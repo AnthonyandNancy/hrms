@@ -1,0 +1,102 @@
+[
+  {
+    "url": "/v1/me",
+    "status": 200,
+    "summary": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "id": 4,
+        "username": "demo.employee",
+        "email": "demo.employee@example.test",
+        "employment_id": 2,
+        "is_privileged": false,
+        "has_mfa": false,
+        "mfa_verified": false,
+        "auth_version": 1,
+        "company_name": "锦禾人事管理系统",
+        "roles": []
+      },
+      "request_id": "01M97CJZ9TFT42G6C2AWCV9RGW"
+    }
+  },
+  {
+    "url": "/v1/me/permissions",
+    "status": 200,
+    "summary": {
+      "menus": 0,
+      "accessible": 0,
+      "wildcard": false
+    }
+  },
+  {
+    "url": "/v1/employees",
+    "status": 403,
+    "summary": {
+      "code": "FORBIDDEN",
+      "message": "You are not allowed to perform this action.",
+      "data": {
+        "reason": "CAPABILITY_DENIED",
+        "capability": "people.employee.read",
+        "anchor_type": "SELF"
+      },
+      "request_id": "01M97CJZDY62FT423YMJAX99KQ"
+    }
+  },
+  {
+    "url": "/v1/users",
+    "status": 403,
+    "summary": {
+      "code": "FORBIDDEN",
+      "message": "You are not allowed to perform this action.",
+      "data": {
+        "reason": "CAPABILITY_DENIED",
+        "capability": "iam.user.read",
+        "anchor_type": "COMPANY"
+      },
+      "request_id": "01M97CJZFB1PR171JWNST4ZF13"
+    }
+  },
+  {
+    "url": "/v1/reporting/dashboard",
+    "status": 403,
+    "summary": {
+      "code": "FORBIDDEN",
+      "message": "You are not allowed to perform this action.",
+      "data": {
+        "reason": "CAPABILITY_DENIED",
+        "capability": "reporting.dashboard.read",
+        "anchor_type": "SELF"
+      },
+      "request_id": "01M97CJZGJ9PRMKYPZC95W6NN9"
+    }
+  },
+  {
+    "url": "/v1/cases",
+    "status": 403,
+    "summary": {
+      "code": "FORBIDDEN",
+      "message": "You are not allowed to perform this action.",
+      "data": {
+        "reason": "CAPABILITY_DENIED",
+        "capability": "workflow.case.read",
+        "anchor_type": "SELF"
+      },
+      "request_id": "01M97CJZHX8DCMBXE8F22EPGJG"
+    }
+  },
+  {
+    "url": "/v1/tasks/my",
+    "status": 403,
+    "summary": {
+      "code": "FORBIDDEN",
+      "message": "You are not allowed to perform this action.",
+      "data": {
+        "reason": "CAPABILITY_DENIED",
+        "capability": "workflow.case.read",
+        "anchor_type": "SELF"
+      },
+      "request_id": "01M97CJZKJMSPMZXR49D09424K"
+    }
+  }
+]

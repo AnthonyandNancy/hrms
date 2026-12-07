@@ -1,0 +1,171 @@
+- generic [ref=f107e3]:
+  - link "跳到主要内容" [ref=f107e4] [cursor=pointer]:
+    - /url: "#main-content"
+  - complementary "主导航" [ref=f107e5]:
+    - generic [ref=f107e6]:
+      - generic [aria-hidden] [ref=f107e7]: 菁
+      - generic [ref=f107e8]:
+        - generic [ref=f107e9]: 菁禾包装 HR
+        - generic [ref=f107e10]: 锦禾人事管理系统
+      - button "收起侧边栏" [expanded] [ref=f107e11] [cursor=pointer]
+    - navigation "主导航" [ref=f107e16]:
+      - button "仪表盘" [ref=f107e18] [cursor=pointer]
+      - button "报表中心" [ref=f107e28] [cursor=pointer]
+      - button "员工档案" [ref=f107e38] [cursor=pointer]
+      - button "部门管理" [ref=f107e48] [cursor=pointer]
+      - button "岗位管理" [ref=f107e58] [cursor=pointer]
+      - button "劳动合同" [ref=f107e68] [cursor=pointer]
+      - button "考勤打卡" [ref=f107e78] [cursor=pointer]
+      - button "请假管理" [ref=f107e90] [cursor=pointer]
+      - button "加班管理" [ref=f107e100] [cursor=pointer]
+      - button "出差管理" [ref=f107e112] [cursor=pointer]
+      - button "薪资管理" [ref=f107e122] [cursor=pointer]
+      - button "绩效考核" [ref=f107e134] [cursor=pointer]
+      - button "系统管理" [ref=f107e144] [cursor=pointer]
+      - button "招聘需求" [ref=f107e155] [cursor=pointer]
+      - button "候选人" [ref=f107e165] [cursor=pointer]
+      - generic [ref=f107e174]:
+        - button "培训管理" [expanded] [ref=f107e175] [cursor=pointer]
+        - link "培训计划" [ref=f107e187] [cursor=pointer]:
+          - /url: /training
+      - button "公告通知 1 条待处理" [ref=f107e194] [cursor=pointer]:
+        - generic [ref=f107e195]:
+          - generic [ref=f107e201]: 公告通知
+          - generic "1 条待处理" [ref=f107e202]: "1"
+  - generic [ref=f107e206]:
+    - banner [ref=f107e207]:
+      - navigation "面包屑" [ref=f107e209]:
+        - generic [ref=f107e210]: 培训管理
+        - generic [ref=f107e212]:
+          - generic [aria-hidden] [ref=f107e213]: /
+          - generic [ref=f107e214]: 培训计划
+      - link "查看未读公告" [ref=f107e215] [cursor=pointer]:
+        - /url: /notices
+        - superscript [ref=f107e222]: "1"
+      - button "打开账户菜单" [ref=f107e224] [cursor=pointer]:
+        - generic [ref=f107e225]:
+          - generic [aria-hidden] [ref=f107e226]: DE
+          - generic [ref=f107e227]: demo.admin
+    - generic [ref=f107e232]:
+      - tablist "已打开页面" [ref=f107e233]:
+        - tab "培训计划" [selected] [ref=f107e235] [cursor=pointer]
+      - button "刷新当前页签" [ref=f107e237] [cursor=pointer]
+    - main [ref=f107e242]:
+      - generic [ref=f107e244]:
+        - generic [ref=f107e245]:
+          - generic [ref=f107e246]:
+            - heading "培训工作台" [level=1] [ref=f107e247]
+            - paragraph [ref=f107e248]: 计划、课程、场次、报名、签到、考试、反馈、档案与报表的唯一入口；场次详情在工作区内以查询参数打开的抽屉呈现。
+          - generic [ref=f107e249]:
+            - button "刷新" [ref=f107e250] [cursor=pointer]
+            - button "新建培训项目" [ref=f107e252] [cursor=pointer]
+        - generic [ref=f107e254]:
+          - search "培训筛选" [ref=f107e255]:
+            - generic [ref=f107e256]:
+              - generic [ref=f107e257]:
+                - generic [ref=f107e258]: 培训项目
+                - generic [ref=f107e261] [cursor=pointer]:
+                  - generic:
+                    - combobox "培训项目" [ref=f107e263]
+                    - generic [ref=f107e264]: 请选择
+              - generic [ref=f107e269]:
+                - generic [ref=f107e270]: 培训计划
+                - generic [ref=f107e273]:
+                  - generic:
+                    - combobox "培训计划" [disabled] [ref=f107e275]
+                    - generic [ref=f107e276]: DEMO-SAFETY · 启用中
+            - generic [ref=f107e277]:
+              - button "查询" [ref=f107e278] [cursor=pointer]
+              - button "重置" [ref=f107e283] [cursor=pointer]
+          - generic [ref=f107e288]:
+            - tablist [ref=f107e292]:
+              - tab "计划" [ref=f107e294]
+              - tab "课程" [ref=f107e295]
+              - tab "场次" [selected] [ref=f107e296]
+              - tab "报名" [ref=f107e297]
+              - tab "签到" [ref=f107e298]
+              - tab "考试" [ref=f107e299]
+              - tab "反馈" [ref=f107e300]
+              - tab "档案" [ref=f107e301]
+              - tab "报表" [ref=f107e302]
+            - generic:
+              - tabpanel "场次"
+          - generic [ref=f107e888]:
+            - generic [ref=f107e889]:
+              - generic [ref=f107e890]:
+                - heading "培训场次" [level=2] [ref=f107e891]
+                - paragraph [ref=f107e892]: 场次必须有项目和容量；结束时间、日期与讲师重叠由服务端再次校验。
+              - button "新建场次" [ref=f107e893] [cursor=pointer]
+            - generic [ref=f107e895]:
+              - region "数据表格，可横向滚动" [ref=f107e897]:
+                - paragraph [ref=f107e898]: 共 1 条记录，第 1 页，共 1 页
+                - table [ref=f107e905]:
+                  - rowgroup [ref=f107e914]:
+                    - row [ref=f107e915]:
+                      - columnheader "场次" [ref=f107e916]
+                      - columnheader "日期" [ref=f107e918]
+                      - columnheader "时间" [ref=f107e920]
+                      - columnheader "地点" [ref=f107e922]
+                      - columnheader "容量" [ref=f107e924]
+                      - columnheader "状态" [ref=f107e926]
+                      - columnheader "操作" [ref=f107e928]
+                  - rowgroup [ref=f107e930]:
+                    - row [ref=f107e931]:
+                      - cell "#1" [ref=f107e932]
+                      - cell "2026年12月7日" [ref=f107e934]
+                      - cell "17:00 –18:00" [ref=f107e936]
+                      - cell "AI测试会议室" [ref=f107e938]
+                      - cell "10" [ref=f107e940]
+                      - cell "已排期" [ref=f107e942]
+                      - cell [ref=f107e944]:
+                        - generic [ref=f107e946]:
+                          - button "操作中心" [ref=f107e947] [cursor=pointer]
+                          - button "编辑" [ref=f107e949] [cursor=pointer]
+                          - button "结束" [ref=f107e951] [cursor=pointer]
+                          - button "取消" [ref=f107e953] [cursor=pointer]
+              - generic [ref=f107e956]:
+                - generic [ref=f107e957]: 共 1 条
+                - generic [ref=f107e958]:
+                  - generic [ref=f107e961] [cursor=pointer]:
+                    - generic:
+                      - combobox [ref=f107e963]
+                      - generic [ref=f107e964]: "1"
+                  - button "上一页" [disabled] [ref=f107e969]
+                  - list [ref=f107e970]:
+                    - listitem "第 1 页" [ref=f107e971]: "1"
+                  - button "下一页" [disabled] [ref=f107e972]
+          - dialog "场次操作中心" [ref=f107e974]:
+            - generic [ref=f107e975]:
+              - heading "场次操作中心" [level=2] [ref=f107e976]
+              - button "关闭此对话框" [ref=f107e977] [cursor=pointer]
+            - generic [ref=f107e983]:
+              - generic [ref=f107e985]:
+                - paragraph [ref=f107e986]: "培训管理 · 场次 #1"
+                - 'heading "场次 #1" [level=2] [ref=f107e987]'
+                - paragraph [ref=f107e988]: "项目 #1 · 场次操作全部为真实命令；任何失败都不会被伪造成成功。"
+              - generic [ref=f107e989]:
+                - tablist [ref=f107e993]:
+                  - tab "报名" [selected] [ref=f107e995]
+                  - tab "签到" [ref=f107e996]
+                  - tab "考核" [ref=f107e997]
+                  - tab "反馈" [ref=f107e998]
+                - tabpanel "报名" [ref=f107e1000]:
+                  - generic [ref=f107e1001]:
+                    - generic [ref=f107e1002]:
+                      - generic [ref=f107e1003]:
+                        - heading "场次报名" [level=2] [ref=f107e1004]
+                        - paragraph [ref=f107e1005]: 容量按有效报名实时计算；重复报名与重复取消都是幂等命令，不会新增第二行。
+                      - generic [ref=f107e1006]:
+                        - generic [ref=f107e1007]: 剩余 10 / 容量 10
+                        - button "报名" [ref=f107e1008] [cursor=pointer]
+                    - status [ref=f107e1010]: 员工目录暂不可读，报名行仅显示员工编号：提交内容未通过校验：The include archived field must be true or false.
+                    - generic [ref=f107e1011]:
+                      - generic [aria-hidden] [ref=f107e1012]: —
+                      - generic [ref=f107e1013]:
+                        - heading "该场次还没有报名" [level=2] [ref=f107e1014]
+                        - paragraph [ref=f107e1015]: 具备 training.enrollment.manage 的账号可以为员工报名。
+            - button "关闭" [ref=f107e1018] [cursor=pointer]
+    - contentinfo [ref=f107e315]:
+      - generic [ref=f107e316]: 菁禾包装 HRMS
+      - generic [ref=f107e317]: 审计与导出操作会记录操作者、目的与时间
+      - generic [ref=f107e318]: 构建 770d945cb8ba82ae6e72ca45af9ba09d20060177

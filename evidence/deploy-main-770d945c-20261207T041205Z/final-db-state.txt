@@ -1,0 +1,41 @@
+captured_at=2026-12-07T04:24:44Z
+company=锦禾人事管理系统
+root_org=FACTORYHR-HQ|锦禾人事管理系统总部|INSTALL
+tables=185
+migrations=122
+users=7
+persons=16
+employments=16
+org_units=8
+assignments=18
+employment_terms=16
+leave_accounts=12
+leave_ledger_entries=12
+stg_leave_openings=12
+payroll_ytd=12
+employment_user_links=4
+iam_ui_permissions=141
+migration_runs=6
+migration_issues=1
+payroll_runs=0
+cases=0
+--- users
+demo.admin|ACTIVE|1
+demo.employee|ACTIVE|0
+demo.hr|ACTIVE|0
+demo.manager|ACTIVE|0
+demo.payroll|ACTIVE|0
+demo.payroll.approver|ACTIVE|0
+demo.payroll.publisher|ACTIVE|0
+--- demo.admin roles
+SUPER_ADMIN,SUPER_ADMIN,SYSTEM_ADMIN
+--- org units
+FACTORYHR-HQ|锦禾人事管理系统总部|COMPANY|INSTALL
+ORG-ENG|研发部|DEPARTMENT|MIGRATION
+ORG-FIN|财务部|DEPARTMENT|MIGRATION
+ORG-HR|人力资源部|DEPARTMENT|MIGRATION
+ORG-OPS|运营部|DEPARTMENT|MIGRATION
+ORG-PLATFORM|平台组|TEAM|MIGRATION
+ORG-SALES|销售部|DEPARTMENT|MIGRATION
+ORG-TECH|技术组|TEAM|MIGRATION
+batch=1|migrations=122

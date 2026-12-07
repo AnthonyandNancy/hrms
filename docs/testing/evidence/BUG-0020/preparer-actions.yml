@@ -1,0 +1,268 @@
+- generic [ref=f8e53]:
+  - link "跳到主要内容" [ref=f8e54] [cursor=pointer]:
+    - /url: "#main-content"
+  - complementary "主导航" [ref=f8e55]:
+    - generic [ref=f8e56]:
+      - generic [aria-hidden] [ref=f8e57]: 菁
+      - generic [ref=f8e58]:
+        - generic [ref=f8e59]: 菁禾包装 HR
+        - generic [ref=f8e60]: 锦禾人事管理系统
+      - button "收起侧边栏" [expanded] [ref=f8e61] [cursor=pointer]
+    - navigation "主导航" [ref=f8e66]:
+      - button "仪表盘" [ref=f8e68] [cursor=pointer]
+      - button "报表中心" [ref=f8e78] [cursor=pointer]
+      - button "薪资管理" [ref=f8e88] [cursor=pointer]
+      - button "系统管理" [ref=f8e109] [cursor=pointer]
+  - generic [ref=f8e119]:
+    - banner [ref=f8e120]:
+      - navigation "面包屑" [ref=f8e122]:
+        - generic [ref=f8e123]: 薪资管理
+        - generic [ref=f8e317]:
+          - generic [aria-hidden] [ref=f8e318]: /
+          - link "薪资概览" [ref=f8e319] [cursor=pointer]:
+            - /url: /payroll
+        - generic [ref=f8e320]:
+          - generic [aria-hidden] [ref=f8e321]: /
+          - generic [ref=f8e322]: 薪资批次详情
+      - link "查看未读公告" [ref=f8e128] [cursor=pointer]:
+        - /url: /notices
+      - button "打开账户菜单" [ref=f8e136] [cursor=pointer]:
+        - generic [ref=f8e137]:
+          - generic [aria-hidden] [ref=f8e138]: DE
+          - generic [ref=f8e139]: demo.payroll
+    - generic [ref=f8e144]:
+      - tablist "已打开页面" [ref=f8e145]:
+        - tab "薪资概览" [ref=f8e147] [cursor=pointer]
+        - generic [ref=f8e323]:
+          - tab "薪资批次详情" [selected] [ref=f8e324] [cursor=pointer]
+          - button "关闭 薪资批次详情" [ref=f8e326] [cursor=pointer]
+      - button "刷新当前页签" [ref=f8e149] [cursor=pointer]
+    - main [ref=f8e154]:
+      - generic [ref=f8e332]:
+        - generic [ref=f8e333]:
+          - generic [ref=f8e334]:
+            - button "← 返回薪资工作台" [ref=f8e335] [cursor=pointer]
+            - heading "2026 年 10 月 工资批次" [level=1] [ref=f8e337]
+            - paragraph [ref=f8e338]: "常规批次 · 批次 #2 · 发放日 2026年10月31日"
+          - generic [ref=f8e339]:
+            - generic [ref=f8e340]: 已提交
+            - generic [ref=f8e341]: 已试算
+        - region "批次基本信息" [ref=f8e342]:
+          - generic [ref=f8e343]:
+            - term [ref=f8e344]: 期间
+            - definition [ref=f8e345]: 2026-10（2026 年 10 月）
+          - generic [ref=f8e346]:
+            - term [ref=f8e347]: 发放日
+            - definition [ref=f8e348]: 2026年10月31日
+          - generic [ref=f8e349]:
+            - term [ref=f8e350]: 人数
+            - definition [ref=f8e351]: 16 人
+          - generic [ref=f8e352]:
+            - term [ref=f8e353]: 应发合计
+            - definition [ref=f8e354]:
+              - generic "¥174,200.00" [ref=f8e355]
+          - generic [ref=f8e357]:
+            - term [ref=f8e358]: 扣款合计
+            - definition [ref=f8e359]:
+              - generic "¥30,124.80" [ref=f8e360]
+          - generic [ref=f8e362]:
+            - term [ref=f8e363]: 实发合计
+            - definition [ref=f8e364]:
+              - generic "¥144,075.20" [ref=f8e365]
+          - generic [ref=f8e367]:
+            - term [ref=f8e368]: 输入锁定时间
+            - definition [ref=f8e369]: 2026-12-07 13:37
+          - generic [ref=f8e370]:
+            - term [ref=f8e371]: 快照版本
+            - definition [ref=f8e372]: v1
+        - generic [ref=f8e373]:
+          - generic [ref=f8e375]:
+            - heading "批次操作" [level=2] [ref=f8e376]
+            - paragraph [ref=f8e377]: 每个动作独立授权；按钮禁用时会说明原因，服务端仍会再次校验状态与职责分离。
+          - generic [ref=f8e378]:
+            - generic [ref=f8e379]:
+              - button "准备（锁定输入）" [disabled] [ref=f8e380]
+              - paragraph [ref=f8e382]: 当前状态或授权不允许此操作。
+            - generic [ref=f8e383]:
+              - button "试算" [disabled] [ref=f8e384]
+              - paragraph [ref=f8e386]: 当前状态或授权不允许此操作。
+            - button "提交复核" [ref=f8e388] [cursor=pointer]
+            - generic [ref=f8e390]:
+              - button "批准" [disabled] [ref=f8e391]
+              - paragraph [ref=f8e393]: 当前状态或授权不允许此操作。
+            - generic [ref=f8e394]:
+              - button "发布" [disabled] [ref=f8e395]
+              - paragraph [ref=f8e397]: 当前状态或授权不允许此操作。
+            - generic [ref=f8e398]:
+              - button "标记发放" [disabled] [ref=f8e399]
+              - paragraph [ref=f8e401]: 当前状态或授权不允许此操作。
+            - generic [ref=f8e402]:
+              - button "关闭批次" [disabled] [ref=f8e403]
+              - paragraph [ref=f8e405]: 当前状态或授权不允许此操作。
+        - generic [ref=f8e406]:
+          - generic [ref=f8e408]:
+            - heading "其他批次操作" [level=2] [ref=f8e409]
+            - paragraph [ref=f8e410]: 按钮由服务端返回的可用动作列表控制。
+          - generic [ref=f8e411]:
+            - button "取消批次" [ref=f8e412] [cursor=pointer]
+            - button "分配成员" [ref=f8e414] [cursor=pointer]
+        - tablist "工资批次详情分区" [ref=f8e416]:
+          - tab "计薪输入" [selected] [ref=f8e417] [cursor=pointer]
+          - tab "复核" [ref=f8e419] [cursor=pointer]
+          - tab "发放登记" [ref=f8e421] [cursor=pointer]
+          - tab "工资条" [ref=f8e423] [cursor=pointer]
+          - tab "导出" [ref=f8e425] [cursor=pointer]
+        - region "计薪输入证据" [ref=f8e427]:
+          - generic [ref=f8e428]:
+            - generic [ref=f8e429]:
+              - heading "计薪输入证据" [level=2] [ref=f8e430]
+              - paragraph [ref=f8e431]: "来自 /v1/payroll/runs/{id}/inputs 的不可变输入快照；金额键只有具备工资条字段权限时才返回。"
+            - generic [ref=f8e432]: 16 条快照
+          - generic [ref=f8e434]:
+            - region "数据表格，可横向滚动" [ref=f8e436]:
+              - paragraph [ref=f8e437]: 共 16 条记录，第 1 页，共 1 页
+              - table [ref=f8e444]:
+                - rowgroup [ref=f8e451]:
+                  - row [ref=f8e452]:
+                    - columnheader "员工关系" [ref=f8e453]
+                    - columnheader "快照类型" [ref=f8e455]
+                    - columnheader "版本" [ref=f8e457]
+                    - columnheader "来源摘要" [ref=f8e459]
+                    - columnheader "记录时间" [ref=f8e461]
+                - rowgroup [ref=f8e463]:
+                  - row [ref=f8e464]:
+                    - 'cell "员工 #1" [ref=f8e465]'
+                    - cell "INPUT" [ref=f8e467]
+                    - cell "v1" [ref=f8e469]
+                    - cell "bf793cd9503e2ff8" [ref=f8e471]
+                    - cell "2026-12-07 13:37" [ref=f8e473]
+                  - row [ref=f8e475]:
+                    - 'cell "员工 #2" [ref=f8e476]'
+                    - cell "INPUT" [ref=f8e478]
+                    - cell "v1" [ref=f8e480]
+                    - cell "7e538756ac53244a" [ref=f8e482]
+                    - cell "2026-12-07 13:37" [ref=f8e484]
+                  - row [ref=f8e486]:
+                    - 'cell "员工 #3" [ref=f8e487]'
+                    - cell "INPUT" [ref=f8e489]
+                    - cell "v1" [ref=f8e491]
+                    - cell "f24d9ad770f2b972" [ref=f8e493]
+                    - cell "2026-12-07 13:37" [ref=f8e495]
+                  - row [ref=f8e497]:
+                    - 'cell "员工 #4" [ref=f8e498]'
+                    - cell "INPUT" [ref=f8e500]
+                    - cell "v1" [ref=f8e502]
+                    - cell "0182af3a84bef80a" [ref=f8e504]
+                    - cell "2026-12-07 13:37" [ref=f8e506]
+                  - row [ref=f8e508]:
+                    - 'cell "员工 #1001" [ref=f8e509]'
+                    - cell "INPUT" [ref=f8e511]
+                    - cell "v1" [ref=f8e513]
+                    - cell "af1500c0dd196cfb" [ref=f8e515]
+                    - cell "2026-12-07 13:37" [ref=f8e517]
+                  - row [ref=f8e519]:
+                    - 'cell "员工 #1002" [ref=f8e520]'
+                    - cell "INPUT" [ref=f8e522]
+                    - cell "v1" [ref=f8e524]
+                    - cell "d9ca375f79f5ca6b" [ref=f8e526]
+                    - cell "2026-12-07 13:37" [ref=f8e528]
+                  - row [ref=f8e530]:
+                    - 'cell "员工 #1003" [ref=f8e531]'
+                    - cell "INPUT" [ref=f8e533]
+                    - cell "v1" [ref=f8e535]
+                    - cell "06dca1f57d65c7f6" [ref=f8e537]
+                    - cell "2026-12-07 13:37" [ref=f8e539]
+                  - row [ref=f8e541]:
+                    - 'cell "员工 #1004" [ref=f8e542]'
+                    - cell "INPUT" [ref=f8e544]
+                    - cell "v1" [ref=f8e546]
+                    - cell "d55a94143e9f3671" [ref=f8e548]
+                    - cell "2026-12-07 13:37" [ref=f8e550]
+                  - row [ref=f8e552]:
+                    - 'cell "员工 #1005" [ref=f8e553]'
+                    - cell "INPUT" [ref=f8e555]
+                    - cell "v1" [ref=f8e557]
+                    - cell "0677d8839d0276b6" [ref=f8e559]
+                    - cell "2026-12-07 13:37" [ref=f8e561]
+                  - row [ref=f8e563]:
+                    - 'cell "员工 #1006" [ref=f8e564]'
+                    - cell "INPUT" [ref=f8e566]
+                    - cell "v1" [ref=f8e568]
+                    - cell "8d454311ce2d3b40" [ref=f8e570]
+                    - cell "2026-12-07 13:37" [ref=f8e572]
+                  - row [ref=f8e574]:
+                    - 'cell "员工 #1007" [ref=f8e575]'
+                    - cell "INPUT" [ref=f8e577]
+                    - cell "v1" [ref=f8e579]
+                    - cell "51c7ff0a4801295f" [ref=f8e581]
+                    - cell "2026-12-07 13:37" [ref=f8e583]
+                  - row [ref=f8e585]:
+                    - 'cell "员工 #1008" [ref=f8e586]'
+                    - cell "INPUT" [ref=f8e588]
+                    - cell "v1" [ref=f8e590]
+                    - cell "8a58be09aeafb3be" [ref=f8e592]
+                    - cell "2026-12-07 13:37" [ref=f8e594]
+                  - row [ref=f8e596]:
+                    - 'cell "员工 #1009" [ref=f8e597]'
+                    - cell "INPUT" [ref=f8e599]
+                    - cell "v1" [ref=f8e601]
+                    - cell "ee8e08f3f5e159e4" [ref=f8e603]
+                    - cell "2026-12-07 13:37" [ref=f8e605]
+                  - row [ref=f8e607]:
+                    - 'cell "员工 #1010" [ref=f8e608]'
+                    - cell "INPUT" [ref=f8e610]
+                    - cell "v1" [ref=f8e612]
+                    - cell "893538b0b1c6624b" [ref=f8e614]
+                    - cell "2026-12-07 13:37" [ref=f8e616]
+                  - row [ref=f8e618]:
+                    - 'cell "员工 #1011" [ref=f8e619]'
+                    - cell "INPUT" [ref=f8e621]
+                    - cell "v1" [ref=f8e623]
+                    - cell "85dfdbeb508c41e7" [ref=f8e625]
+                    - cell "2026-12-07 13:37" [ref=f8e627]
+                  - row [ref=f8e629]:
+                    - 'cell "员工 #1012" [ref=f8e630]'
+                    - cell "INPUT" [ref=f8e632]
+                    - cell "v1" [ref=f8e634]
+                    - cell "91f232303fdfc427" [ref=f8e636]
+                    - cell "2026-12-07 13:37" [ref=f8e638]
+            - generic [ref=f8e641]:
+              - generic [ref=f8e642]: 共 16 条
+              - generic [ref=f8e643]:
+                - generic [ref=f8e646] [cursor=pointer]:
+                  - generic:
+                    - combobox [ref=f8e648]
+                    - generic [ref=f8e649]: "16"
+                - button "上一页" [disabled] [ref=f8e654]
+                - list [ref=f8e655]:
+                  - listitem "第 1 页" [ref=f8e656]: "1"
+                - button "下一页" [disabled] [ref=f8e657]
+        - region "批次对账" [ref=f8e658]:
+          - generic [ref=f8e659]:
+            - generic [ref=f8e660]:
+              - heading "批次对账" [level=2] [ref=f8e661]
+              - paragraph [ref=f8e662]: 工资条、员工结果与批次合计必须一致；差异会逐条列出，不会自动忽略。
+            - generic [ref=f8e663]: 对账通过
+          - generic [ref=f8e664]:
+            - generic [ref=f8e665]:
+              - term [ref=f8e666]: 员工数
+              - definition [ref=f8e667]: "16"
+            - generic [ref=f8e668]:
+              - term [ref=f8e669]: 工资条数
+              - definition [ref=f8e670]: "16"
+            - generic [ref=f8e671]:
+              - term [ref=f8e672]: 应发合计
+              - definition [ref=f8e673]:
+                - generic "¥174,200.00" [ref=f8e674]
+            - generic [ref=f8e676]:
+              - term [ref=f8e677]: 实发合计
+              - definition [ref=f8e678]:
+                - generic "¥144,075.20" [ref=f8e679]
+            - generic [ref=f8e681]:
+              - term [ref=f8e682]: 单位成本
+              - definition [ref=f8e683]:
+                - generic "¥214,266.00" [ref=f8e684]
+    - contentinfo [ref=f8e311]:
+      - generic [ref=f8e312]: 菁禾包装 HRMS
+      - generic [ref=f8e313]: 审计与导出操作会记录操作者、目的与时间
+      - generic [ref=f8e314]: 构建 770d945cb8ba82ae6e72ca45af9ba09d20060177

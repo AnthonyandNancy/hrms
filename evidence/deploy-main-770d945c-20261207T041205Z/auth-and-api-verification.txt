@@ -1,0 +1,14 @@
+login_status=200
+login_code=OK
+login_username=demo.admin
+login_display_name=None
+login_csrf_present=True
+login_session_id_present=True
+me_status=200
+me_username=demo.admin
+me_display_name=None
+page_permissions_status=200
+page_permissions_code=OK
+page_permissions_page_name=员工列表
+page_permissions_count=1
+session_cookie_names=

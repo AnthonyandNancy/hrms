@@ -1,0 +1,4 @@
+1195. [GET] http://localhost:5180/v1/reporting/dashboard?as_of=2026-12-07 => [200] OK
+1196. [GET] http://localhost:5180/v1/reporting/dashboard => [200] OK
+
+Note: 21 static requests not shown, run with "static" option to see them.

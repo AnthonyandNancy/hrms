@@ -1,0 +1,92 @@
+[
+  {
+    "url": "/v1/employees?q=AI_TEST_EMP_20261207&page_size=20",
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "items": [],
+        "page": 1,
+        "page_size": 20,
+        "total": 0
+      },
+      "request_id": "01M97EFBPS3Q0RCWWX2YYN6PKB"
+    }
+  },
+  {
+    "url": "/v1/employees?q=AI_TEST_EMP_20261207&include_archived=1&page_size=20",
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "items": [
+          {
+            "employment_id": 1013,
+            "person_id": 17,
+            "person_name": "员工 AI测试",
+            "employee_no": "AI_TEST_EMP_20261207",
+            "status": "ACTIVE",
+            "employment_type": "FULL_TIME",
+            "hire_date": "2026-12-07",
+            "valid_from": "2026-12-07",
+            "valid_to": "9999-12-31",
+            "archived_at": "2026-12-07T05:08:51Z",
+            "archived_by": 1,
+            "archive_reason": "AI_TEST_20261207 测试完成，归档合成员工",
+            "org_unit_name": "平台组",
+            "position_title": "AI测试工程师",
+            "current_assignment": {
+              "id": 19,
+              "org_unit_id": 3,
+              "org_unit_name": "平台组",
+              "position_id": 1,
+              "position_title": "AI测试工程师",
+              "assignment_type": "PRIMARY",
+              "is_primary": true,
+              "valid_from": "2026-12-07",
+              "valid_to": "9999-12-31"
+            },
+            "manager_employment_id": null
+          }
+        ],
+        "page": 1,
+        "page_size": 20,
+        "total": 1
+      },
+      "request_id": "01M97EFBSG0CY2EC7Y31CMQAD7"
+    }
+  },
+  {
+    "url": "/v1/positions?q=AI_TEST_POS_20261207&as_of=2026-12-07",
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "items": [
+          {
+            "id": 1,
+            "org_unit_id": 3,
+            "code": "AI_TEST_POS_20261207",
+            "title": "AI测试工程师",
+            "grade": null,
+            "headcount_limit": 1,
+            "occupancy": 1,
+            "vacancies": 0,
+            "status": "ACTIVE",
+            "valid_from": "2026-12-07",
+            "valid_to": "9999-12-31"
+          }
+        ],
+        "page": 1,
+        "page_size": 20,
+        "total": 1,
+        "partial": false,
+        "partial_reason": null
+      },
+      "request_id": "01M97EFBW55DXHPP591EBVDSPJ"
+    }
+  }
+]

@@ -1,0 +1,3075 @@
+{
+  "generatedAt": "2026-12-07T05:03:14.654Z",
+  "actor": "demo.hr",
+  "routes": [
+    "/dashboard",
+    "/reports",
+    "/hr/employees",
+    "/hr/departments",
+    "/hr/positions",
+    "/hr/movements",
+    "/hr/contracts",
+    "/attendance",
+    "/leave",
+    "/overtime",
+    "/travel",
+    "/payroll",
+    "/performance",
+    "/account",
+    "/recruitment/requests",
+    "/workflow",
+    "/benefits",
+    "/system/settings",
+    "/notifications",
+    "/recruitment/candidates",
+    "/training",
+    "/notices"
+  ],
+  "results": [
+    {
+      "path": "/dashboard",
+      "navError": null,
+      "dom": {
+        "finalUrl": "http://localhost:5180/dashboard",
+        "title": "首页看板 · HRMS",
+        "h1": [
+          "人力仪表盘",
+          "部门人数分析",
+          "员工构成",
+          "近期动态",
+          "工作提醒",
+          "招聘进展",
+          "薪酬成本"
+        ],
+        "body": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n首页看板\n报表中心\n员工档案\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n招聘需求\n候选人\n培训管理\n公告通知\n1\n仪表盘\n/\n首页看板\n1\nDE\ndemo.hr\n首页看板\n人力仪表盘\n\n部门人数、员工构成、近期动态、工作提醒与招聘进展在本页统一展示；指标、单位、口径与不可用原因均由服务端提供。\n\n刷新快照\n业务日期\n查询\n重置\n部门人数\n员工构成\n近期动态\n工作提醒\n招聘进展\n截至 2026年12月7日\n实时快照\n数据更新于 2026-12-07 13:02\n可用指标 6 / 7\n薪酬成本（无权查看）：当前账号无权查看薪酬金额，成本与单人明细均不展示。\n在职人数\n可用\n\n15人\n\n截至 2026年12月7日\n按当前授权范围\n计算于 2026-12-07 13:02\n实时\n\n查看员工明细\n试用期人数\n可用\n\n1人\n\n截至 2026年12月7日\n按当前授权范围\n计算于 2026-12-07 13:02\n实时\n\n查看员工明细\n即将到期合同\n可用\n\n0份\n\n截至 2026年12月7日\n按当前授权范围\n计算于 2026-12-07 13:02\n实时\n\n查看合同明细\n待审批事项\n可用\n\n0项\n\n截至 2026年12月7日\n按当前授权范围\n计算于 2026-12-07 13:02\n实时\n\n进入流程中心\n假期负债\n可用\n\n52,800分钟\n\n截至 2026年12月7日\n按当前授权范围\n计算于 2026-12-07 13:02\n实时\n\n查看假期余额\n薪酬成本\n无权查看\n\n—\n\n截",
+        "alerts": [
+          "薪酬成本（无权查看）：当前账号无权查看薪酬金额，成本与单人明细均不展示。"
+        ],
+        "rows": 0,
+        "buttons": [
+          {
+            "text": "仪表盘",
+            "disabled": false
+          },
+          {
+            "text": "报表中心",
+            "disabled": false
+          },
+          {
+            "text": "员工档案",
+            "disabled": false
+          },
+          {
+            "text": "部门管理",
+            "disabled": false
+          },
+          {
+            "text": "岗位管理",
+            "disabled": false
+          },
+          {
+            "text": "劳动合同",
+            "disabled": false
+          },
+          {
+            "text": "考勤打卡",
+            "disabled": false
+          },
+          {
+            "text": "请假管理",
+            "disabled": false
+          },
+          {
+            "text": "加班管理",
+            "disabled": false
+          },
+          {
+            "text": "出差管理",
+            "disabled": false
+          },
+          {
+            "text": "薪资管理",
+            "disabled": false
+          },
+          {
+            "text": "绩效考核",
+            "disabled": false
+          },
+          {
+            "text": "系统管理",
+            "disabled": false
+          },
+          {
+            "text": "招聘需求",
+            "disabled": false
+          },
+          {
+            "text": "候选人",
+            "disabled": false
+          },
+          {
+            "text": "培训管理",
+            "disabled": false
+          },
+          {
+            "text": "公告通知1",
+            "disabled": false
+          },
+          {
+            "text": "DEdemo.hr",
+            "disabled": false
+          },
+          {
+            "text": "首页看板",
+            "disabled": false,
+            "testid": "navigation-tab-dashboard"
+          },
+          {
+            "text": "刷新快照",
+            "disabled": false,
+            "testid": "dashboard-refresh"
+          },
+          {
+            "text": "查询",
+            "disabled": false,
+            "testid": "dashboard-search-submit"
+          },
+          {
+            "text": "重置",
+            "disabled": false,
+            "testid": "dashboard-search-reset"
+          },
+          {
+            "text": "查看员工明细",
+            "disabled": false,
+            "testid": "metric-drill-headcount"
+          },
+          {
+            "text": "查看员工明细",
+            "disabled": false,
+            "testid": "metric-drill-probation"
+          },
+          {
+            "text": "查看合同明细",
+            "disabled": false,
+            "testid": "metric-drill-contract_expiring"
+          },
+          {
+            "text": "进入流程中心",
+            "disabled": false,
+            "testid": "metric-drill-pending_approvals"
+          },
+          {
+            "text": "查看假期余额",
+            "disabled": false,
+            "testid": "metric-drill-leave_liability"
+          },
+          {
+            "text": "查看不可用原因",
+            "disabled": false,
+            "testid": "metric-drill-payroll_cost_by_entity"
+          },
+          {
+            "text": "进入候选人",
+            "disabled": false,
+            "testid": "metric-drill-recruitment_funnel"
+          }
+        ]
+      },
+      "logs": [],
+      "errs": [],
+      "fails": [],
+      "https": []
+    },
+    {
+      "path": "/reports",
+      "navError": null,
+      "dom": {
+        "finalUrl": "http://localhost:5180/reports?report=CONTRACT_EXPIRY",
+        "title": "报表目录 · HRMS",
+        "h1": [
+          "报表与导出",
+          "报表目录",
+          "合同到期报表",
+          "尚未运行报表"
+        ],
+        "body": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n报表目录\n员工档案\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n招聘需求\n候选人\n培训管理\n公告通知\n1\n报表中心\n/\n报表目录\n1\nDE\ndemo.hr\n报表目录\n报表与导出\n\n选择报表定义、设置业务日期与筛选条件后运行。结果、截至日期、数据版本与总数均由服务端投影返回。\n\n刷新目录\n报表目录\n\n按业务域分组；字段与筛选由服务端定义。\n\n7 张报表\n人力资源\n合同到期报表\n统计未来 30、60 或 90 天内到期的劳动合同。\n待审批时效报表\n统计未完成审批事项及其已等待天数。\n主动离职报表\n统计主动离职人数与原因；离职投影未发布时返回不可用，不估算。\n人力资源报表\n按统计日与组织范围统计在职员工及其组织、状态分布。\n考勤假勤\n假期负债报表\n按员工与假期类型统计剩余假期账本分钟数。\n薪资\n工资成本报表\n统计工资批次的应发、实发与雇主成本；投影未发布时返回不可用，不估算。\n招聘\n招聘转化报表\n按招聘阶段统计候选人数；招聘投影未发布时返回不可用，不推算。\n合同到期报表\n\n统计未来 30、60 或 90 天内到期的劳动合同。\n\n人力资源\n5 个字段\n业务日期\n到期窗口\n30\n查询\n重置\n—\n尚未运行报表\n\n设置业务日期与筛选条件后点击“运行报表”。未运行不等于 0 行。\n\n菁禾包装 HRMS\n审计与导出操作会记录操作者、目的与时间\n构建 770d945cb8ba82ae6e72ca45af9ba09d20060177",
+        "alerts": [],
+        "rows": 0,
+        "buttons": [
+          {
+            "text": "仪表盘",
+            "disabled": false
+          },
+          {
+            "text": "报表中心",
+            "disabled": false
+          },
+          {
+            "text": "员工档案",
+            "disabled": false
+          },
+          {
+            "text": "部门管理",
+            "disabled": false
+          },
+          {
+            "text": "岗位管理",
+            "disabled": false
+          },
+          {
+            "text": "劳动合同",
+            "disabled": false
+          },
+          {
+            "text": "考勤打卡",
+            "disabled": false
+          },
+          {
+            "text": "请假管理",
+            "disabled": false
+          },
+          {
+            "text": "加班管理",
+            "disabled": false
+          },
+          {
+            "text": "出差管理",
+            "disabled": false
+          },
+          {
+            "text": "薪资管理",
+            "disabled": false
+          },
+          {
+            "text": "绩效考核",
+            "disabled": false
+          },
+          {
+            "text": "系统管理",
+            "disabled": false
+          },
+          {
+            "text": "招聘需求",
+            "disabled": false
+          },
+          {
+            "text": "候选人",
+            "disabled": false
+          },
+          {
+            "text": "培训管理",
+            "disabled": false
+          },
+          {
+            "text": "公告通知1",
+            "disabled": false
+          },
+          {
+            "text": "DEdemo.hr",
+            "disabled": false
+          },
+          {
+            "text": "报表目录",
+            "disabled": false,
+            "testid": "navigation-tab-reports"
+          },
+          {
+            "text": "刷新目录",
+            "disabled": false
+          },
+          {
+            "text": "合同到期报表统计未来 30、60 或 90 天内到期的劳动合同。",
+            "disabled": false,
+            "testid": "report-definition-CONTRACT_EXPIRY"
+          },
+          {
+            "text": "待审批时效报表统计未完成审批事项及其已等待天数。",
+            "disabled": false,
+            "testid": "report-definition-PENDING_APPROVALS"
+          },
+          {
+            "text": "主动离职报表统计主动离职人数与原因；离职投影未发布时返回不可用，不估算。",
+            "disabled": false,
+            "testid": "report-definition-TURNOVER"
+          },
+          {
+            "text": "人力资源报表按统计日与组织范围统计在职员工及其组织、状态分布。",
+            "disabled": false,
+            "testid": "report-definition-WORKFORCE_HEADCOUNT"
+          },
+          {
+            "text": "假期负债报表按员工与假期类型统计剩余假期账本分钟数。",
+            "disabled": false,
+            "testid": "report-definition-LEAVE_LIABILITY"
+          },
+          {
+            "text": "工资成本报表统计工资批次的应发、实发与雇主成本；投影未发布时返回不可用，不估算。",
+            "disabled": false,
+            "testid": "report-definition-PAYROLL_COST"
+          },
+          {
+            "text": "招聘转化报表按招聘阶段统计候选人数；招聘投影未发布时返回不可用，不推算。",
+            "disabled": false,
+            "testid": "report-definition-RECRUITMENT_FUNNEL"
+          },
+          {
+            "text": "查询",
+            "disabled": false,
+            "testid": "report-run"
+          },
+          {
+            "text": "重置",
+            "disabled": false,
+            "testid": "report-reset"
+          }
+        ]
+      },
+      "logs": [],
+      "errs": [],
+      "fails": [],
+      "https": []
+    },
+    {
+      "path": "/hr/employees",
+      "navError": null,
+      "dom": {
+        "finalUrl": "http://localhost:5180/hr/employees",
+        "title": "员工列表 · HRMS",
+        "h1": [
+          "员工列表"
+        ],
+        "body": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n员工列表\n异动列表\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n招聘需求\n候选人\n培训管理\n公告通知\n1\n员工档案\n/\n员工列表\n1\nDE\ndemo.hr\n员工列表\n员工列表\n\n按业务日期、部门与关键词查询员工主数据；归档记录可显式纳入。\n\n刷新\n搜索\n业务日期\n部门\n请选择\n归档\n包含已归档\n查询\n重置\n\n员工列表，共 16 条，第 1 页，共 1 页\n\n员工编号\n\t\n姓名\n\t\n部门\n\t\n岗位\n\t\n状态\n\t\n入职日期\n\t\n操作\nDEMO-0001\n\t\n张伟\n\t\n平台组\n\t\n—\n\t\n在职全职\n\t\n2026年1月1日\n\t\n查看\n\n\nDEMO-0002\n\t\n李娜\n\t\n平台组\n\t\n—\n\t\n在职全职\n\t\n2026年1月1日\n\t\n查看\n\n\nDEMO-0003\n\t\n王强\n\t\n平台组\n\t\n—\n\t\n在职全职\n\t\n2026年1月1日\n\t\n查看\n\n\nDEMO-0004\n\t\n赵敏\n\t\n销售部\n\t\n—\n\t\n在职全职\n\t\n2026年1月1日\n\t\n查看\n\n\nE001\n\t\n孙建国\n\t\n锦禾人事管理系统总部\n\t\n—\n\t\n在职全职\n\t\n2020年1月1日\n\t\n查看\n\n\nE002\n\t\n周晓梅\n\t\n人力资源部\n\t\n—\n\t\n在职全职\n\t\n2020年2月1日\n\t\n查看\n\n\nE003\n\t\n陈志强\n\t\n财务部\n\t\n—\n\t\n在职全职\n\t\n2020年3月1日\n\t\n查看\n\n\nE004\n\t\n刘雅婷\n\t\n研发部\n\t\n—\n\t\n在职全职\n\t\n2020年4月1日\n\t\n查看\n\n\nE005\n\t\n杨磊\n\t\n平台",
+        "alerts": [],
+        "rows": 16,
+        "buttons": [
+          {
+            "text": "仪表盘",
+            "disabled": false
+          },
+          {
+            "text": "报表中心",
+            "disabled": false
+          },
+          {
+            "text": "员工档案",
+            "disabled": false
+          },
+          {
+            "text": "部门管理",
+            "disabled": false
+          },
+          {
+            "text": "岗位管理",
+            "disabled": false
+          },
+          {
+            "text": "劳动合同",
+            "disabled": false
+          },
+          {
+            "text": "考勤打卡",
+            "disabled": false
+          },
+          {
+            "text": "请假管理",
+            "disabled": false
+          },
+          {
+            "text": "加班管理",
+            "disabled": false
+          },
+          {
+            "text": "出差管理",
+            "disabled": false
+          },
+          {
+            "text": "薪资管理",
+            "disabled": false
+          },
+          {
+            "text": "绩效考核",
+            "disabled": false
+          },
+          {
+            "text": "系统管理",
+            "disabled": false
+          },
+          {
+            "text": "招聘需求",
+            "disabled": false
+          },
+          {
+            "text": "候选人",
+            "disabled": false
+          },
+          {
+            "text": "培训管理",
+            "disabled": false
+          },
+          {
+            "text": "公告通知1",
+            "disabled": false
+          },
+          {
+            "text": "DEdemo.hr",
+            "disabled": false
+          },
+          {
+            "text": "员工列表",
+            "disabled": false,
+            "testid": "navigation-tab-hr-employees"
+          },
+          {
+            "text": "刷新",
+            "disabled": false
+          },
+          {
+            "text": "查询",
+            "disabled": false
+          },
+          {
+            "text": "重置",
+            "disabled": false
+          },
+          {
+            "text": "上一页",
+            "disabled": true
+          },
+          {
+            "text": "下一页",
+            "disabled": true
+          }
+        ]
+      },
+      "logs": [],
+      "errs": [],
+      "fails": [],
+      "https": []
+    },
+    {
+      "path": "/hr/departments",
+      "navError": null,
+      "dom": {
+        "finalUrl": "http://localhost:5180/hr/departments?tab=overview&dept=1",
+        "title": "组织架构树 · HRMS",
+        "h1": [
+          "部门工作台",
+          "组织架构",
+          "锦禾人事管理系统总部",
+          "成员概览"
+        ],
+        "body": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n组织架构树\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n招聘需求\n候选人\n培训管理\n公告通知\n1\n部门管理\n/\n组织架构树\n1\nDE\ndemo.hr\n组织架构树\n部门工作台\n\n左树浏览组织层级与在编人数，右侧维护部门、负责人缺口、成员与部门迁移；全部数据来自实时接口。\n\n刷新\n新增部门\n搜索部门\n业务日期\n查询\n重置\n组织架构\n\n业务日期 2026-12-07；节点显示直属在编人数。\n\n▸\n锦禾人事管理系统总部\nFACTORYHR-HQ · 公司\n在编 1 人\n\n部门详情\n\n锦禾人事管理系统总部\n\nFACTORYHR-HQ · 公司\n\n添加下级\n编辑部门\n迁移部门\n概览\n列表\n成员\n编制\n部门编码\nFACTORYHR-HQ\n组织类型\n公司\n状态\n启用\n上级部门\n无（根节点）\n在编人数\n1 人\n编制上限\n未设置\n成员数\n1 人\n有效期\n2026-01-01 至 长期\n负责人：\n未设置\n负责人引用员工关系编号；页面不展开联系方式。\n成员概览\n\n仅展示实时任职投影，联系方式不在此页面渲染。\n\n刷新成员\n员工关系 #1001\n主任职\n2020-01-01 起\n菁禾包装 HRMS\n审计与导出操作会记录操作者、目的与时间\n构建 770d945cb8ba82ae6e72ca45af9ba09d20060177",
+        "alerts": [],
+        "rows": 0,
+        "buttons": [
+          {
+            "text": "仪表盘",
+            "disabled": false
+          },
+          {
+            "text": "报表中心",
+            "disabled": false
+          },
+          {
+            "text": "员工档案",
+            "disabled": false
+          },
+          {
+            "text": "部门管理",
+            "disabled": false
+          },
+          {
+            "text": "岗位管理",
+            "disabled": false
+          },
+          {
+            "text": "劳动合同",
+            "disabled": false
+          },
+          {
+            "text": "考勤打卡",
+            "disabled": false
+          },
+          {
+            "text": "请假管理",
+            "disabled": false
+          },
+          {
+            "text": "加班管理",
+            "disabled": false
+          },
+          {
+            "text": "出差管理",
+            "disabled": false
+          },
+          {
+            "text": "薪资管理",
+            "disabled": false
+          },
+          {
+            "text": "绩效考核",
+            "disabled": false
+          },
+          {
+            "text": "系统管理",
+            "disabled": false
+          },
+          {
+            "text": "招聘需求",
+            "disabled": false
+          },
+          {
+            "text": "候选人",
+            "disabled": false
+          },
+          {
+            "text": "培训管理",
+            "disabled": false
+          },
+          {
+            "text": "公告通知1",
+            "disabled": false
+          },
+          {
+            "text": "DEdemo.hr",
+            "disabled": false
+          },
+          {
+            "text": "组织架构树",
+            "disabled": false,
+            "testid": "navigation-tab-hr-departments"
+          },
+          {
+            "text": "刷新",
+            "disabled": false,
+            "testid": "department-refresh"
+          },
+          {
+            "text": "新增部门",
+            "disabled": false,
+            "testid": "department-create"
+          },
+          {
+            "text": "查询",
+            "disabled": false,
+            "testid": "department-as-of-submit"
+          },
+          {
+            "text": "重置",
+            "disabled": false,
+            "testid": "department-as-of-reset"
+          },
+          {
+            "text": "▸",
+            "disabled": false,
+            "testid": "dept-toggle-1"
+          },
+          {
+            "text": "添加下级",
+            "disabled": false,
+            "testid": "department-add-child"
+          },
+          {
+            "text": "编辑部门",
+            "disabled": false,
+            "testid": "department-edit"
+          },
+          {
+            "text": "迁移部门",
+            "disabled": false,
+            "testid": "department-move"
+          },
+          {
+            "text": "概览",
+            "disabled": false,
+            "testid": "department-tab-overview"
+          },
+          {
+            "text": "列表",
+            "disabled": false,
+            "testid": "department-tab-list"
+          },
+          {
+            "text": "成员",
+            "disabled": false,
+            "testid": "department-tab-members"
+          },
+          {
+            "text": "编制",
+            "disabled": false,
+            "testid": "department-tab-staffing"
+          },
+          {
+            "text": "刷新成员",
+            "disabled": false,
+            "testid": "department-members-refresh"
+          },
+          {
+            "text": "取消",
+            "disabled": false
+          },
+          {
+            "text": "保存",
+            "disabled": false,
+            "testid": "department-save"
+          }
+        ]
+      },
+      "logs": [],
+      "errs": [],
+      "fails": [],
+      "https": []
+    },
+    {
+      "path": "/hr/positions",
+      "navError": null,
+      "dom": {
+        "finalUrl": "http://localhost:5180/hr/positions",
+        "title": "岗位目录 · HRMS",
+        "h1": [
+          "岗位工作台"
+        ],
+        "body": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n岗位管理\n岗位目录\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n招聘需求\n候选人\n培训管理\n公告通知\n1\n岗位管理\n/\n岗位目录\n1\nDE\ndemo.hr\n岗位目录\n岗位工作台\n\n一个入口维护岗位、编制、职级与任职资格；在岗人员按有效任职只读投影。\n\n刷新\n岗位目录\n编制\n职级\n搜索\n业务日期\n状态\n全部状态\n部门\n请选择\n排序\n岗位编码升序\n查询\n重置\n岗位编码\n\t\n岗位名称\n\t\n部门\n\t\n职级\n\t\n编制（核定 / 在岗 / 空缺）\n\t\n状态\n\t\n编制差异\n\t\n操作\n\n\nAI_TEST_POS_20261207\n\t\nAI测试工程师\n\t\n平台组\n\t\n未设置\n\t\n核定 1 人·在岗 0 人·空缺 1 人\n\t\n启用\n\t\n—\n\t\n查看\n共 1 条记录\n上一页\n第 1 / 1 页\n下一页\n菁禾包装 HRMS\n审计与导出操作会记录操作者、目的与时间\n构建 770d945cb8ba82ae6e72ca45af9ba09d20060177",
+        "alerts": [],
+        "rows": 1,
+        "buttons": [
+          {
+            "text": "仪表盘",
+            "disabled": false
+          },
+          {
+            "text": "报表中心",
+            "disabled": false
+          },
+          {
+            "text": "员工档案",
+            "disabled": false
+          },
+          {
+            "text": "部门管理",
+            "disabled": false
+          },
+          {
+            "text": "岗位管理",
+            "disabled": false
+          },
+          {
+            "text": "劳动合同",
+            "disabled": false
+          },
+          {
+            "text": "考勤打卡",
+            "disabled": false
+          },
+          {
+            "text": "请假管理",
+            "disabled": false
+          },
+          {
+            "text": "加班管理",
+            "disabled": false
+          },
+          {
+            "text": "出差管理",
+            "disabled": false
+          },
+          {
+            "text": "薪资管理",
+            "disabled": false
+          },
+          {
+            "text": "绩效考核",
+            "disabled": false
+          },
+          {
+            "text": "系统管理",
+            "disabled": false
+          },
+          {
+            "text": "招聘需求",
+            "disabled": false
+          },
+          {
+            "text": "候选人",
+            "disabled": false
+          },
+          {
+            "text": "培训管理",
+            "disabled": false
+          },
+          {
+            "text": "公告通知1",
+            "disabled": false
+          },
+          {
+            "text": "DEdemo.hr",
+            "disabled": false
+          },
+          {
+            "text": "岗位目录",
+            "disabled": false,
+            "testid": "navigation-tab-hr-positions"
+          },
+          {
+            "text": "刷新",
+            "disabled": false,
+            "testid": "position-refresh"
+          },
+          {
+            "text": "岗位目录",
+            "disabled": false,
+            "testid": "position-tab-catalog"
+          },
+          {
+            "text": "编制",
+            "disabled": false,
+            "testid": "position-tab-headcount"
+          },
+          {
+            "text": "职级",
+            "disabled": false,
+            "testid": "position-tab-grades"
+          },
+          {
+            "text": "查询",
+            "disabled": false
+          },
+          {
+            "text": "重置",
+            "disabled": false
+          },
+          {
+            "text": "查看",
+            "disabled": false,
+            "testid": "position-row-view-1"
+          },
+          {
+            "text": "上一页",
+            "disabled": true,
+            "testid": "position-page-prev"
+          },
+          {
+            "text": "下一页",
+            "disabled": true,
+            "testid": "position-page-next"
+          },
+          {
+            "text": "取消",
+            "disabled": false
+          },
+          {
+            "text": "保存",
+            "disabled": false,
+            "testid": "position-save"
+          }
+        ]
+      },
+      "logs": [],
+      "errs": [],
+      "fails": [],
+      "https": []
+    },
+    {
+      "path": "/hr/movements",
+      "navError": null,
+      "dom": {
+        "finalUrl": "http://localhost:5180/hr/movements",
+        "title": "异动列表 · HRMS",
+        "h1": [
+          "员工异动工作台"
+        ],
+        "body": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n员工列表\n异动列表\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n招聘需求\n候选人\n培训管理\n公告通知\n1\n员工档案\n/\n异动列表\n1\nDE\ndemo.hr\n异动列表\n员工异动工作台\n\n统一查看入职、转正、调岗、调薪、借调与离职案例。异动是生效日导向的审批流程；批准不等于立即变更。\n\n刷新\n全部异动\n入职办理\n试用期转正\n调岗/调部门\n调薪\n借调\n离职办理\n台账\n日历\n异动类型\n全部类型\n案例状态\n请选择\n员工\n请选择\n生效日期从\n生效日期至\n搜索\n查询\n重置\n共 1 条\n第 1 / 1 页\n异动类型\n\t\n案例\n\t\n员工\n\t\n生效日期\n\t\n发起人\n\t\n申请状态\n\t\n生效状态\n\t\n操作\n借调\n\t\n借调至组织 #4\n并行任职（主任职历史保持不变）\n\t\n王强\nDEMO-0003\n\t\n2026年2月1日\n\t\n—\n\t\n已结束\n\t\n已生效\n已生效\n\t\n查看借调任职\n上一页\n下一页\n菁禾包装 HRMS\n审计与导出操作会记录操作者、目的与时间\n构建 770d945cb8ba82ae6e72ca45af9ba09d20060177",
+        "alerts": [],
+        "rows": 1,
+        "buttons": [
+          {
+            "text": "仪表盘",
+            "disabled": false
+          },
+          {
+            "text": "报表中心",
+            "disabled": false
+          },
+          {
+            "text": "员工档案",
+            "disabled": false
+          },
+          {
+            "text": "部门管理",
+            "disabled": false
+          },
+          {
+            "text": "岗位管理",
+            "disabled": false
+          },
+          {
+            "text": "劳动合同",
+            "disabled": false
+          },
+          {
+            "text": "考勤打卡",
+            "disabled": false
+          },
+          {
+            "text": "请假管理",
+            "disabled": false
+          },
+          {
+            "text": "加班管理",
+            "disabled": false
+          },
+          {
+            "text": "出差管理",
+            "disabled": false
+          },
+          {
+            "text": "薪资管理",
+            "disabled": false
+          },
+          {
+            "text": "绩效考核",
+            "disabled": false
+          },
+          {
+            "text": "系统管理",
+            "disabled": false
+          },
+          {
+            "text": "招聘需求",
+            "disabled": false
+          },
+          {
+            "text": "候选人",
+            "disabled": false
+          },
+          {
+            "text": "培训管理",
+            "disabled": false
+          },
+          {
+            "text": "公告通知1",
+            "disabled": false
+          },
+          {
+            "text": "DEdemo.hr",
+            "disabled": false
+          },
+          {
+            "text": "异动列表",
+            "disabled": false,
+            "testid": "navigation-tab-hr-movements"
+          },
+          {
+            "text": "刷新",
+            "disabled": false
+          },
+          {
+            "text": "全部异动",
+            "disabled": false,
+            "testid": "movement-tab-all"
+          },
+          {
+            "text": "入职办理",
+            "disabled": false,
+            "testid": "movement-tab-onboarding"
+          },
+          {
+            "text": "试用期转正",
+            "disabled": false,
+            "testid": "movement-tab-probation"
+          },
+          {
+            "text": "调岗/调部门",
+            "disabled": false,
+            "testid": "movement-tab-transfer"
+          },
+          {
+            "text": "调薪",
+            "disabled": false,
+            "testid": "movement-tab-salary"
+          },
+          {
+            "text": "借调",
+            "disabled": false,
+            "testid": "movement-tab-secondment"
+          },
+          {
+            "text": "离职办理",
+            "disabled": false,
+            "testid": "movement-tab-offboarding"
+          },
+          {
+            "text": "台账",
+            "disabled": false,
+            "testid": "movement-view-ledger"
+          },
+          {
+            "text": "日历",
+            "disabled": false,
+            "testid": "movement-view-calendar"
+          },
+          {
+            "text": "查询",
+            "disabled": false
+          },
+          {
+            "text": "重置",
+            "disabled": false
+          },
+          {
+            "text": "查看借调任职",
+            "disabled": false,
+            "testid": "movement-open-secondment-4"
+          },
+          {
+            "text": "上一页",
+            "disabled": true,
+            "testid": "movement-prev-page"
+          },
+          {
+            "text": "下一页",
+            "disabled": true,
+            "testid": "movement-next-page"
+          }
+        ]
+      },
+      "logs": [],
+      "errs": [],
+      "fails": [],
+      "https": []
+    },
+    {
+      "path": "/hr/contracts",
+      "navError": null,
+      "dom": {
+        "finalUrl": "http://localhost:5180/hr/contracts",
+        "title": "合同台账 · HRMS",
+        "h1": [
+          "劳动合同",
+          "暂无劳动合同"
+        ],
+        "body": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n岗位管理\n劳动合同\n合同台账\n考勤打卡\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n招聘需求\n候选人\n培训管理\n公告通知\n1\n劳动合同\n/\n合同台账\n1\nDE\ndemo.hr\n合同台账\n劳动合同\n\n按员工维护劳动合同版本、续签链、到期预警与合同模板；签订、续签、变更和终止均保留历史。\n\n刷新\n新建合同\n合同台账\n到期管理\n合同模板\n搜索\n查询\n重置\n—\n暂无劳动合同\n\n当前业务日期下没有可读取的劳动合同。可以新建草稿，或调整员工数据范围后重试。\n\n合同变更从详情页追加版本；历史版本与附件只读保留。\n\n菁禾包装 HRMS\n审计与导出操作会记录操作者、目的与时间\n构建 770d945cb8ba82ae6e72ca45af9ba09d20060177",
+        "alerts": [],
+        "rows": 0,
+        "buttons": [
+          {
+            "text": "仪表盘",
+            "disabled": false
+          },
+          {
+            "text": "报表中心",
+            "disabled": false
+          },
+          {
+            "text": "员工档案",
+            "disabled": false
+          },
+          {
+            "text": "部门管理",
+            "disabled": false
+          },
+          {
+            "text": "岗位管理",
+            "disabled": false
+          },
+          {
+            "text": "劳动合同",
+            "disabled": false
+          },
+          {
+            "text": "考勤打卡",
+            "disabled": false
+          },
+          {
+            "text": "请假管理",
+            "disabled": false
+          },
+          {
+            "text": "加班管理",
+            "disabled": false
+          },
+          {
+            "text": "出差管理",
+            "disabled": false
+          },
+          {
+            "text": "薪资管理",
+            "disabled": false
+          },
+          {
+            "text": "绩效考核",
+            "disabled": false
+          },
+          {
+            "text": "系统管理",
+            "disabled": false
+          },
+          {
+            "text": "招聘需求",
+            "disabled": false
+          },
+          {
+            "text": "候选人",
+            "disabled": false
+          },
+          {
+            "text": "培训管理",
+            "disabled": false
+          },
+          {
+            "text": "公告通知1",
+            "disabled": false
+          },
+          {
+            "text": "DEdemo.hr",
+            "disabled": false
+          },
+          {
+            "text": "合同台账",
+            "disabled": false,
+            "testid": "navigation-tab-hr-contracts"
+          },
+          {
+            "text": "刷新",
+            "disabled": false,
+            "testid": "contract-refresh"
+          },
+          {
+            "text": "新建合同",
+            "disabled": false,
+            "testid": "contract-create"
+          },
+          {
+            "text": "合同台账",
+            "disabled": false,
+            "testid": "contract-tab-ledger"
+          },
+          {
+            "text": "到期管理",
+            "disabled": false,
+            "testid": "contract-tab-expiry"
+          },
+          {
+            "text": "合同模板",
+            "disabled": false,
+            "testid": "contract-tab-templates"
+          },
+          {
+            "text": "查询",
+            "disabled": false,
+            "testid": "contract-search-submit"
+          },
+          {
+            "text": "重置",
+            "disabled": false
+          },
+          {
+            "text": "取消",
+            "disabled": false
+          },
+          {
+            "text": "保存草稿",
+            "disabled": false,
+            "testid": "contract-save"
+          }
+        ]
+      },
+      "logs": [],
+      "errs": [],
+      "fails": [],
+      "https": []
+    },
+    {
+      "path": "/attendance",
+      "navError": null,
+      "dom": {
+        "finalUrl": "http://localhost:5180/attendance",
+        "title": "员工考勤 · HRMS",
+        "h1": [
+          "考勤工作台",
+          "请选择员工"
+        ],
+        "body": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n员工考勤\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n招聘需求\n候选人\n培训管理\n公告通知\n1\n考勤打卡\n/\n员工考勤\n1\nDE\ndemo.hr\n员工考勤\n考勤工作台\n\n考勤明细与管理动作收敛在同一个角色化工作区；日期、范围、关账状态和计算结果均由服务端判定。\n\n刷新\n员工考勤\n明细\n日历\n异常\n补卡\n规则\n班次\n月结\n业务月份\n员工\n搜索并选择员工\n组织单元\n搜索并选择部门\n查询\n重置\n—\n请选择员工\n\n管理视角不会默认使用登录账号本人；请先在上方选择要查看的员工。\n\n菁禾包装 HRMS\n审计与导出操作会记录操作者、目的与时间\n构建 770d945cb8ba82ae6e72ca45af9ba09d20060177",
+        "alerts": [],
+        "rows": 0,
+        "buttons": [
+          {
+            "text": "仪表盘",
+            "disabled": false
+          },
+          {
+            "text": "报表中心",
+            "disabled": false
+          },
+          {
+            "text": "员工档案",
+            "disabled": false
+          },
+          {
+            "text": "部门管理",
+            "disabled": false
+          },
+          {
+            "text": "岗位管理",
+            "disabled": false
+          },
+          {
+            "text": "劳动合同",
+            "disabled": false
+          },
+          {
+            "text": "考勤打卡",
+            "disabled": false
+          },
+          {
+            "text": "请假管理",
+            "disabled": false
+          },
+          {
+            "text": "加班管理",
+            "disabled": false
+          },
+          {
+            "text": "出差管理",
+            "disabled": false
+          },
+          {
+            "text": "薪资管理",
+            "disabled": false
+          },
+          {
+            "text": "绩效考核",
+            "disabled": false
+          },
+          {
+            "text": "系统管理",
+            "disabled": false
+          },
+          {
+            "text": "招聘需求",
+            "disabled": false
+          },
+          {
+            "text": "候选人",
+            "disabled": false
+          },
+          {
+            "text": "培训管理",
+            "disabled": false
+          },
+          {
+            "text": "公告通知1",
+            "disabled": false
+          },
+          {
+            "text": "DEdemo.hr",
+            "disabled": false
+          },
+          {
+            "text": "员工考勤",
+            "disabled": false,
+            "testid": "navigation-tab-attendance"
+          },
+          {
+            "text": "刷新",
+            "disabled": false
+          },
+          {
+            "text": "员工考勤",
+            "disabled": false,
+            "testid": "attendance-tab-summary"
+          },
+          {
+            "text": "明细",
+            "disabled": false,
+            "testid": "attendance-tab-punches"
+          },
+          {
+            "text": "日历",
+            "disabled": false,
+            "testid": "attendance-tab-calendar"
+          },
+          {
+            "text": "异常",
+            "disabled": false,
+            "testid": "attendance-tab-exceptions"
+          },
+          {
+            "text": "补卡",
+            "disabled": false,
+            "testid": "attendance-tab-corrections"
+          },
+          {
+            "text": "规则",
+            "disabled": false,
+            "testid": "attendance-tab-rules"
+          },
+          {
+            "text": "班次",
+            "disabled": false,
+            "testid": "attendance-tab-shifts"
+          },
+          {
+            "text": "月结",
+            "disabled": false,
+            "testid": "attendance-tab-closing"
+          },
+          {
+            "text": "查询",
+            "disabled": false
+          },
+          {
+            "text": "重置",
+            "disabled": false
+          }
+        ]
+      },
+      "logs": [],
+      "errs": [],
+      "fails": [],
+      "https": []
+    },
+    {
+      "path": "/leave",
+      "navError": null,
+      "dom": {
+        "finalUrl": "http://localhost:5180/leave",
+        "title": "请假管理 · HRMS",
+        "h1": [
+          "请假与假期余额",
+          "请假台账",
+          "假期类型",
+          "假期规则",
+          "假期余额",
+          "假期日历",
+          "假期余额"
+        ],
+        "body": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n招聘需求\n候选人\n培训管理\n公告通知\n1\n请假管理\n1\nDE\ndemo.hr\n请假管理\n请假与假期余额\n\n配置假期类型与规则、提交或代员工登记申请、核对授权范围台账、余额流水和假期日历；所有写操作由服务端进行权限、规则、冲突与工资冻结校验。\n\n刷新\n请假台账\n假期余额\n假期日历\n申请员工\n搜索并选择员工\n为员工登记请假\n查询\n重置\n\n台账按服务端授权范围读取；选择员工可进一步缩小范围。操作者与申请员工分别记录，审批仍由独立工作流完成。\n\n余额截至：服务端未返回截至日期\n业务日期由服务端公司时区计算，页面不读取浏览器“今天”。\n请假台账\n\n按审批状态筛选；待审批申请可撤回并释放预占。已通过的申请只能走受工资冻结保护的销假。\n\n全部\n1\n待审批\n0\n已通过\n1\n已驳回\n0\n申请人\n\t\n申请编号\n\t\n请假日期\n\t\n时长\n\t\n审批状态\n\t\n操作\nDEMO-0002\n平台组\n由用户 1 代申请\n\t\nCASE-20261207-000001\n事假\n\t\n2026-12-10\n→\n2026-12-10\n\t\n480 分钟\n\t\n已通过\n\t\n—\n菁禾包装 HRMS\n审计与导出操作会记录操作者、目的与时间\n构建 770d945cb8ba82ae6e72ca45af9ba09d20060177",
+        "alerts": [],
+        "rows": 7,
+        "buttons": [
+          {
+            "text": "仪表盘",
+            "disabled": false
+          },
+          {
+            "text": "报表中心",
+            "disabled": false
+          },
+          {
+            "text": "员工档案",
+            "disabled": false
+          },
+          {
+            "text": "部门管理",
+            "disabled": false
+          },
+          {
+            "text": "岗位管理",
+            "disabled": false
+          },
+          {
+            "text": "劳动合同",
+            "disabled": false
+          },
+          {
+            "text": "考勤打卡",
+            "disabled": false
+          },
+          {
+            "text": "请假管理",
+            "disabled": false
+          },
+          {
+            "text": "加班管理",
+            "disabled": false
+          },
+          {
+            "text": "出差管理",
+            "disabled": false
+          },
+          {
+            "text": "薪资管理",
+            "disabled": false
+          },
+          {
+            "text": "绩效考核",
+            "disabled": false
+          },
+          {
+            "text": "系统管理",
+            "disabled": false
+          },
+          {
+            "text": "招聘需求",
+            "disabled": false
+          },
+          {
+            "text": "候选人",
+            "disabled": false
+          },
+          {
+            "text": "培训管理",
+            "disabled": false
+          },
+          {
+            "text": "公告通知1",
+            "disabled": false
+          },
+          {
+            "text": "DEdemo.hr",
+            "disabled": false
+          },
+          {
+            "text": "请假管理",
+            "disabled": false,
+            "testid": "navigation-tab-leave"
+          },
+          {
+            "text": "刷新",
+            "disabled": false
+          },
+          {
+            "text": "请假台账",
+            "disabled": false,
+            "testid": "leave-tab-requests"
+          },
+          {
+            "text": "假期余额",
+            "disabled": false,
+            "testid": "leave-tab-balances"
+          },
+          {
+            "text": "假期日历",
+            "disabled": false,
+            "testid": "leave-tab-calendar"
+          },
+          {
+            "text": "为员工登记请假",
+            "disabled": true,
+            "testid": "leave-on-behalf-open"
+          },
+          {
+            "text": "查询",
+            "disabled": false,
+            "testid": "leave-subject-submit"
+          },
+          {
+            "text": "重置",
+            "disabled": false,
+            "testid": "leave-subject-reset"
+          },
+          {
+            "text": "全部 1",
+            "disabled": false,
+            "testid": "leave-filter-ALL"
+          },
+          {
+            "text": "待审批 0",
+            "disabled": false,
+            "testid": "leave-filter-PENDING"
+          },
+          {
+            "text": "已通过 1",
+            "disabled": false,
+            "testid": "leave-filter-APPROVED"
+          },
+          {
+            "text": "已驳回 0",
+            "disabled": false,
+            "testid": "leave-filter-REJECTED"
+          },
+          {
+            "text": "查看已停用类型",
+            "disabled": false,
+            "testid": "leave-type-toggle-inactive"
+          },
+          {
+            "text": "显示已停用版本",
+            "disabled": false,
+            "testid": "leave-policy-toggle-retired"
+          },
+          {
+            "text": "取消",
+            "disabled": false
+          },
+          {
+            "text": "发布版本",
+            "disabled": false,
+            "testid": "leave-policy-save"
+          },
+          {
+            "text": "查看员工",
+            "disabled": true
+          },
+          {
+            "text": "查看流水",
+            "disabled": true
+          },
+          {
+            "text": "假期汇总",
+            "disabled": false
+          },
+          {
+            "text": "事假",
+            "disabled": false
+          },
+          {
+            "text": "查看员工",
+            "disabled": true
+          },
+          {
+            "text": "查看流水",
+            "disabled": true
+          },
+          {
+            "text": "假期汇总",
+            "disabled": false
+          },
+          {
+            "text": "汇总",
+            "disabled": false
+          },
+          {
+            "text": "取消",
+            "disabled": false
+          },
+          {
+            "text": "提交请假申请",
+            "disabled": true,
+            "testid": "leave-submit"
+          }
+        ]
+      },
+      "logs": [],
+      "errs": [],
+      "fails": [],
+      "https": []
+    },
+    {
+      "path": "/overtime",
+      "navError": null,
+      "dom": {
+        "finalUrl": "http://localhost:5180/overtime?tab=requests",
+        "title": "加班管理 · HRMS",
+        "h1": [
+          "加班工作台",
+          "尚未配置公司加班规则",
+          "加班台账"
+        ],
+        "body": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n加班管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n招聘需求\n候选人\n培训管理\n公告通知\n1\n加班管理\n1\nDE\ndemo.hr\n加班管理\n加班工作台\n\n申请、台账、规则、确认、调休与结算统一入口。规则使用公司生效版本；确认时快照；每条加班只结算一次。\n\n刷新\n加班台账\n调休余额\n尚未配置公司加班规则\n\n服务端没有返回任何公司加班规则版本，页面不会套用内置默认值。 请由有管理权限的账号在“加班规则”页签新建版本。\n\n加班台账\n\n按授权范围读取；选择员工可缩小范围。本人范围仅含当前员工，直属范围仅含直接下属，公司范围覆盖全部授权员工。\n\n0 条\n员工\n搜索并选择员工\n留空查看授权范围台账；登记、调休与结算仍要求明确员工。\n查询\n重置\n当前规则版本\n未配置\n工作日倍率\n—\n法定节假日倍率\n—\n补偿方式\n—\n\n当前授权范围内暂无可显示的加班申请。\n\n菁禾包装 HRMS\n审计与导出操作会记录操作者、目的与时间\n构建 770d945cb8ba82ae6e72ca45af9ba09d20060177",
+        "alerts": [],
+        "rows": 0,
+        "buttons": [
+          {
+            "text": "仪表盘",
+            "disabled": false
+          },
+          {
+            "text": "报表中心",
+            "disabled": false
+          },
+          {
+            "text": "员工档案",
+            "disabled": false
+          },
+          {
+            "text": "部门管理",
+            "disabled": false
+          },
+          {
+            "text": "岗位管理",
+            "disabled": false
+          },
+          {
+            "text": "劳动合同",
+            "disabled": false
+          },
+          {
+            "text": "考勤打卡",
+            "disabled": false
+          },
+          {
+            "text": "请假管理",
+            "disabled": false
+          },
+          {
+            "text": "加班管理",
+            "disabled": false
+          },
+          {
+            "text": "出差管理",
+            "disabled": false
+          },
+          {
+            "text": "薪资管理",
+            "disabled": false
+          },
+          {
+            "text": "绩效考核",
+            "disabled": false
+          },
+          {
+            "text": "系统管理",
+            "disabled": false
+          },
+          {
+            "text": "招聘需求",
+            "disabled": false
+          },
+          {
+            "text": "候选人",
+            "disabled": false
+          },
+          {
+            "text": "培训管理",
+            "disabled": false
+          },
+          {
+            "text": "公告通知1",
+            "disabled": false
+          },
+          {
+            "text": "DEdemo.hr",
+            "disabled": false
+          },
+          {
+            "text": "加班管理",
+            "disabled": false,
+            "testid": "navigation-tab-overtime"
+          },
+          {
+            "text": "刷新",
+            "disabled": false
+          },
+          {
+            "text": "加班台账",
+            "disabled": false,
+            "testid": "overtime-tab-requests"
+          },
+          {
+            "text": "调休余额",
+            "disabled": false,
+            "testid": "overtime-tab-timeoff"
+          },
+          {
+            "text": "查询",
+            "disabled": false,
+            "testid": "overtime-subject-submit"
+          },
+          {
+            "text": "重置",
+            "disabled": false,
+            "testid": "overtime-subject-reset"
+          },
+          {
+            "text": "取消",
+            "disabled": false
+          },
+          {
+            "text": "提交",
+            "disabled": false,
+            "testid": "overtime-request-submit"
+          }
+        ]
+      },
+      "logs": [],
+      "errs": [],
+      "fails": [],
+      "https": []
+    },
+    {
+      "path": "/travel",
+      "navError": null,
+      "dom": {
+        "finalUrl": "http://localhost:5180/travel",
+        "title": "出差管理 · HRMS",
+        "h1": [
+          "出差工作台",
+          "出差台账",
+          "暂无出差申请"
+        ],
+        "body": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n招聘需求\n候选人\n培训管理\n公告通知\n1\n出差管理\n1\nDE\ndemo.hr\n出差管理\n出差工作台\n\n申请、审批、政策、台账、统计与费用统一入口；审批只由真实 Workflow 待办完成，考勤仅接收已批准行程的日期关联。\n\n出差台账\n出差统计\n费用交接\n出差台账\n\n按服务端授权范围查看出差台账；筛选和分页在服务端完成。\n\n0 条\n刷新\n状态\n全部状态\n开始日期\n结束日期\n员工\n搜索并选择员工\n部门\n搜索并选择部门\n查询\n重置\n—\n暂无出差申请\n\n当前筛选条件下没有服务端返回的出差记录。\n\n菁禾包装 HRMS\n审计与导出操作会记录操作者、目的与时间\n构建 770d945cb8ba82ae6e72ca45af9ba09d20060177",
+        "alerts": [],
+        "rows": 0,
+        "buttons": [
+          {
+            "text": "仪表盘",
+            "disabled": false
+          },
+          {
+            "text": "报表中心",
+            "disabled": false
+          },
+          {
+            "text": "员工档案",
+            "disabled": false
+          },
+          {
+            "text": "部门管理",
+            "disabled": false
+          },
+          {
+            "text": "岗位管理",
+            "disabled": false
+          },
+          {
+            "text": "劳动合同",
+            "disabled": false
+          },
+          {
+            "text": "考勤打卡",
+            "disabled": false
+          },
+          {
+            "text": "请假管理",
+            "disabled": false
+          },
+          {
+            "text": "加班管理",
+            "disabled": false
+          },
+          {
+            "text": "出差管理",
+            "disabled": false
+          },
+          {
+            "text": "薪资管理",
+            "disabled": false
+          },
+          {
+            "text": "绩效考核",
+            "disabled": false
+          },
+          {
+            "text": "系统管理",
+            "disabled": false
+          },
+          {
+            "text": "招聘需求",
+            "disabled": false
+          },
+          {
+            "text": "候选人",
+            "disabled": false
+          },
+          {
+            "text": "培训管理",
+            "disabled": false
+          },
+          {
+            "text": "公告通知1",
+            "disabled": false
+          },
+          {
+            "text": "DEdemo.hr",
+            "disabled": false
+          },
+          {
+            "text": "出差管理",
+            "disabled": false,
+            "testid": "navigation-tab-travel"
+          },
+          {
+            "text": "刷新",
+            "disabled": false,
+            "testid": "travel-requests-refresh"
+          },
+          {
+            "text": "查询",
+            "disabled": false
+          },
+          {
+            "text": "重置",
+            "disabled": false
+          },
+          {
+            "text": "取消",
+            "disabled": false
+          },
+          {
+            "text": "提交申请",
+            "disabled": false,
+            "testid": "travel-request-submit"
+          }
+        ]
+      },
+      "logs": [],
+      "errs": [],
+      "fails": [],
+      "https": []
+    },
+    {
+      "path": "/payroll",
+      "navError": null,
+      "dom": {
+        "finalUrl": "http://localhost:5180/payroll",
+        "title": "薪资概览 · HRMS",
+        "h1": [
+          "薪资工作台",
+          "无权访问薪资工作台"
+        ],
+        "body": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n薪资管理\n薪资概览\n绩效考核\n系统管理\n招聘需求\n候选人\n培训管理\n公告通知\n1\n薪资管理\n/\n薪资概览\n1\nDE\ndemo.hr\n薪资概览\n薪资工作台\n\n在一个工作台完成薪资配置、批次核算、工资条与汇总报表。金额由服务端以整数分返回， 费率保持十进制字符串；准备、复核、批准与发布各自独立授权。\n\n无权访问薪资工作台\n\n当前账号缺少 payroll.run.read 能力，页面不会发起任何工资批次读取请求。\n\n菁禾包装 HRMS\n审计与导出操作会记录操作者、目的与时间\n构建 770d945cb8ba82ae6e72ca45af9ba09d20060177",
+        "alerts": [
+          "无权访问薪资工作台当前账号缺少 payroll.run.read 能力，页面不会发起任何工资批次读取请求。"
+        ],
+        "rows": 0,
+        "buttons": [
+          {
+            "text": "仪表盘",
+            "disabled": false
+          },
+          {
+            "text": "报表中心",
+            "disabled": false
+          },
+          {
+            "text": "员工档案",
+            "disabled": false
+          },
+          {
+            "text": "部门管理",
+            "disabled": false
+          },
+          {
+            "text": "岗位管理",
+            "disabled": false
+          },
+          {
+            "text": "劳动合同",
+            "disabled": false
+          },
+          {
+            "text": "考勤打卡",
+            "disabled": false
+          },
+          {
+            "text": "请假管理",
+            "disabled": false
+          },
+          {
+            "text": "加班管理",
+            "disabled": false
+          },
+          {
+            "text": "出差管理",
+            "disabled": false
+          },
+          {
+            "text": "薪资管理",
+            "disabled": false
+          },
+          {
+            "text": "绩效考核",
+            "disabled": false
+          },
+          {
+            "text": "系统管理",
+            "disabled": false
+          },
+          {
+            "text": "招聘需求",
+            "disabled": false
+          },
+          {
+            "text": "候选人",
+            "disabled": false
+          },
+          {
+            "text": "培训管理",
+            "disabled": false
+          },
+          {
+            "text": "公告通知1",
+            "disabled": false
+          },
+          {
+            "text": "DEdemo.hr",
+            "disabled": false
+          },
+          {
+            "text": "薪资概览",
+            "disabled": false,
+            "testid": "navigation-tab-payroll"
+          }
+        ]
+      },
+      "logs": [],
+      "errs": [],
+      "fails": [],
+      "https": []
+    },
+    {
+      "path": "/performance",
+      "navError": null,
+      "dom": {
+        "finalUrl": "http://localhost:5180/performance",
+        "title": "绩效周期 · HRMS",
+        "h1": [
+          "绩效考核工作台",
+          "还没有绩效周期"
+        ],
+        "body": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n绩效周期\n系统管理\n招聘需求\n候选人\n培训管理\n公告通知\n1\n绩效考核\n/\n绩效周期\n1\nDE\ndemo.hr\n绩效周期\n绩效考核工作台\n\n按周期查看参与人数、已提交评估与完成进度。进入周期详情可为直接下属评分；最终等级与结果发布由服务端计算和控制。\n\n刷新\n周期名称\n状态\n请选择\n查询\n重置\n—\n还没有绩效周期\n\n人力资源创建绩效周期后，这里会展示参与人数、提交进度与周期状态。\n\n菁禾包装 HRMS\n审计与导出操作会记录操作者、目的与时间\n构建 770d945cb8ba82ae6e72ca45af9ba09d20060177",
+        "alerts": [],
+        "rows": 0,
+        "buttons": [
+          {
+            "text": "仪表盘",
+            "disabled": false
+          },
+          {
+            "text": "报表中心",
+            "disabled": false
+          },
+          {
+            "text": "员工档案",
+            "disabled": false
+          },
+          {
+            "text": "部门管理",
+            "disabled": false
+          },
+          {
+            "text": "岗位管理",
+            "disabled": false
+          },
+          {
+            "text": "劳动合同",
+            "disabled": false
+          },
+          {
+            "text": "考勤打卡",
+            "disabled": false
+          },
+          {
+            "text": "请假管理",
+            "disabled": false
+          },
+          {
+            "text": "加班管理",
+            "disabled": false
+          },
+          {
+            "text": "出差管理",
+            "disabled": false
+          },
+          {
+            "text": "薪资管理",
+            "disabled": false
+          },
+          {
+            "text": "绩效考核",
+            "disabled": false
+          },
+          {
+            "text": "系统管理",
+            "disabled": false
+          },
+          {
+            "text": "招聘需求",
+            "disabled": false
+          },
+          {
+            "text": "候选人",
+            "disabled": false
+          },
+          {
+            "text": "培训管理",
+            "disabled": false
+          },
+          {
+            "text": "公告通知1",
+            "disabled": false
+          },
+          {
+            "text": "DEdemo.hr",
+            "disabled": false
+          },
+          {
+            "text": "绩效周期",
+            "disabled": false,
+            "testid": "navigation-tab-performance"
+          },
+          {
+            "text": "刷新",
+            "disabled": false
+          },
+          {
+            "text": "查询",
+            "disabled": false
+          },
+          {
+            "text": "重置",
+            "disabled": false
+          }
+        ]
+      },
+      "logs": [],
+      "errs": [],
+      "fails": [],
+      "https": []
+    },
+    {
+      "path": "/account",
+      "navError": null,
+      "dom": {
+        "finalUrl": "http://localhost:5180/account",
+        "title": "登录与账号安全 · HRMS",
+        "h1": [
+          "登录与账号安全",
+          "账号信息",
+          "登录会话",
+          "多因素认证",
+          "当前部署未启用多因素认证"
+        ],
+        "body": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n登录与账号安全\n审批流程中心\n社保公积金与福利\n公司设置\n消息与通知中心\n招聘需求\n候选人\n培训管理\n公告通知\n1\n系统管理\n/\n登录与账号安全\n1\nDE\ndemo.hr\n登录与账号安全\n登录与账号安全\n\n管理与本账号关联的密码、登录设备和可选的第二因素。这里是账号安全，不是员工自助门户；员工业务数据由有权限的管理页面维护。\n\n修改密码\n刷新\n账号信息\n密码登录为唯一必需方式\n公司\n锦禾人事管理系统\n登录账号\ndemo.hr\n邮箱\ndemo.hr@example.test\n角色\nHR_ADMIN\n多因素认证\n未绑定\n登录会话\n服务端 HttpOnly Cookie\n登录设备与会话\n\n标记为“当前”的会话来自本浏览器。撤销后该设备需要重新登录；其他用户无法查看或撤销你的会话。\n\n退出全部会话\n电脑\n\nWindows · Chrome\n当前会话\n\nIP：192.168.144.1 · 最近活动：2026-12-07 13:02\n\n二次验证：未进行\n\n退出此会话\n多因素认证\n当前部署未启用\n—\n当前部署未启用多因素认证\n\n公司当前只要求账号密码登录。这不会绕过任何角色或数据权限校验；如未来启用 MFA，此区域会出现绑定入口。\n\n菁禾包装 HRMS\n审计与导出操作会记录操作者、目的与时间\n构建 770d945cb8ba82ae6e72ca45af9ba09d20060177",
+        "alerts": [],
+        "rows": 0,
+        "buttons": [
+          {
+            "text": "仪表盘",
+            "disabled": false
+          },
+          {
+            "text": "报表中心",
+            "disabled": false
+          },
+          {
+            "text": "员工档案",
+            "disabled": false
+          },
+          {
+            "text": "部门管理",
+            "disabled": false
+          },
+          {
+            "text": "岗位管理",
+            "disabled": false
+          },
+          {
+            "text": "劳动合同",
+            "disabled": false
+          },
+          {
+            "text": "考勤打卡",
+            "disabled": false
+          },
+          {
+            "text": "请假管理",
+            "disabled": false
+          },
+          {
+            "text": "加班管理",
+            "disabled": false
+          },
+          {
+            "text": "出差管理",
+            "disabled": false
+          },
+          {
+            "text": "薪资管理",
+            "disabled": false
+          },
+          {
+            "text": "绩效考核",
+            "disabled": false
+          },
+          {
+            "text": "系统管理",
+            "disabled": false
+          },
+          {
+            "text": "招聘需求",
+            "disabled": false
+          },
+          {
+            "text": "候选人",
+            "disabled": false
+          },
+          {
+            "text": "培训管理",
+            "disabled": false
+          },
+          {
+            "text": "公告通知1",
+            "disabled": false
+          },
+          {
+            "text": "DEdemo.hr",
+            "disabled": false
+          },
+          {
+            "text": "登录与账号安全",
+            "disabled": false,
+            "testid": "navigation-tab-account"
+          },
+          {
+            "text": "修改密码",
+            "disabled": false,
+            "testid": "open-change-password"
+          },
+          {
+            "text": "刷新",
+            "disabled": false
+          },
+          {
+            "text": "退出全部会话",
+            "disabled": false,
+            "testid": "revoke-all-sessions"
+          },
+          {
+            "text": "退出此会话",
+            "disabled": false,
+            "testid": "revoke-session-01M97CHS4909FDSMQGP77YDKBC"
+          }
+        ]
+      },
+      "logs": [],
+      "errs": [],
+      "fails": [],
+      "https": []
+    },
+    {
+      "path": "/recruitment/requests",
+      "navError": null,
+      "dom": {
+        "finalUrl": "http://localhost:5180/recruitment/requests",
+        "title": "招聘需求列表 · HRMS",
+        "h1": [
+          "招聘需求",
+          "还没有招聘需求"
+        ],
+        "body": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n招聘需求\n招聘需求列表\n候选人\n培训管理\n公告通知\n1\n招聘需求\n/\n招聘需求列表\n1\nDE\ndemo.hr\n招聘需求列表\n招聘需求\n\n按组织单元维护招聘需求、编制和预算。创建后进入服务端审批；审批通过前不能发布岗位或安排面试。\n\n刷新\n新建招聘需求\n状态\n请选择\n搜索\n查询\n重置\n—\n还没有招聘需求\n\n新建招聘需求后会进入审批流程；本页不展示演示或虚构需求。\n\n新建招聘需求\n\n关闭需求会保留历史并停止新增候选人；操作需二次确认。编辑会记录审计。\n\n菁禾包装 HRMS\n审计与导出操作会记录操作者、目的与时间\n构建 770d945cb8ba82ae6e72ca45af9ba09d20060177",
+        "alerts": [],
+        "rows": 0,
+        "buttons": [
+          {
+            "text": "仪表盘",
+            "disabled": false
+          },
+          {
+            "text": "报表中心",
+            "disabled": false
+          },
+          {
+            "text": "员工档案",
+            "disabled": false
+          },
+          {
+            "text": "部门管理",
+            "disabled": false
+          },
+          {
+            "text": "岗位管理",
+            "disabled": false
+          },
+          {
+            "text": "劳动合同",
+            "disabled": false
+          },
+          {
+            "text": "考勤打卡",
+            "disabled": false
+          },
+          {
+            "text": "请假管理",
+            "disabled": false
+          },
+          {
+            "text": "加班管理",
+            "disabled": false
+          },
+          {
+            "text": "出差管理",
+            "disabled": false
+          },
+          {
+            "text": "薪资管理",
+            "disabled": false
+          },
+          {
+            "text": "绩效考核",
+            "disabled": false
+          },
+          {
+            "text": "系统管理",
+            "disabled": false
+          },
+          {
+            "text": "招聘需求",
+            "disabled": false
+          },
+          {
+            "text": "候选人",
+            "disabled": false
+          },
+          {
+            "text": "培训管理",
+            "disabled": false
+          },
+          {
+            "text": "公告通知1",
+            "disabled": false
+          },
+          {
+            "text": "DEdemo.hr",
+            "disabled": false
+          },
+          {
+            "text": "招聘需求列表",
+            "disabled": false,
+            "testid": "navigation-tab-recruitment-requests"
+          },
+          {
+            "text": "刷新",
+            "disabled": false
+          },
+          {
+            "text": "新建招聘需求",
+            "disabled": false,
+            "testid": "requisition-create"
+          },
+          {
+            "text": "查询",
+            "disabled": false
+          },
+          {
+            "text": "重置",
+            "disabled": false
+          },
+          {
+            "text": "新建招聘需求",
+            "disabled": false
+          },
+          {
+            "text": "关闭",
+            "disabled": false
+          },
+          {
+            "text": "取消",
+            "disabled": false
+          },
+          {
+            "text": "保存",
+            "disabled": false,
+            "testid": "requisition-save"
+          }
+        ]
+      },
+      "logs": [],
+      "errs": [],
+      "fails": [],
+      "https": []
+    },
+    {
+      "path": "/workflow",
+      "navError": null,
+      "dom": {
+        "finalUrl": "http://localhost:5180/workflow",
+        "title": "审批流程中心 · HRMS",
+        "h1": [
+          "审批流程中心",
+          "审批工作台",
+          "当前没有指派给你的待办审批。"
+        ],
+        "body": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n登录与账号安全\n审批流程中心\n社保公积金与福利\n公司设置\n消息与通知中心\n招聘需求\n候选人\n培训管理\n公告通知\n1\n系统管理\n/\n审批流程中心\n1\nDE\ndemo.hr\n审批流程中心\n审批流程中心\n\n我的待办、我发起的、我审批的与抄送我的四个业务视图；时限来自当前审批任务，申请状态与生效状态分别展示。\n\n审批工作台\n\n“我的待办”只返回服务端指派给我的待办；查看申请人/处理人显示名由服务端投影返回。\n\n刷新\n我的待办\n我发起的\n我审批的\n抄送我的\n模板设置\n状态\n全部状态\n类型\n全部类型\n业务日期\n查询\n重置\n当前没有指派给你的待办审批。\n\n可以切换视图或调整状态与事项类型后重试。\n\n菁禾包装 HRMS\n审计与导出操作会记录操作者、目的与时间\n构建 770d945cb8ba82ae6e72ca45af9ba09d20060177",
+        "alerts": [],
+        "rows": 0,
+        "buttons": [
+          {
+            "text": "仪表盘",
+            "disabled": false
+          },
+          {
+            "text": "报表中心",
+            "disabled": false
+          },
+          {
+            "text": "员工档案",
+            "disabled": false
+          },
+          {
+            "text": "部门管理",
+            "disabled": false
+          },
+          {
+            "text": "岗位管理",
+            "disabled": false
+          },
+          {
+            "text": "劳动合同",
+            "disabled": false
+          },
+          {
+            "text": "考勤打卡",
+            "disabled": false
+          },
+          {
+            "text": "请假管理",
+            "disabled": false
+          },
+          {
+            "text": "加班管理",
+            "disabled": false
+          },
+          {
+            "text": "出差管理",
+            "disabled": false
+          },
+          {
+            "text": "薪资管理",
+            "disabled": false
+          },
+          {
+            "text": "绩效考核",
+            "disabled": false
+          },
+          {
+            "text": "系统管理",
+            "disabled": false
+          },
+          {
+            "text": "招聘需求",
+            "disabled": false
+          },
+          {
+            "text": "候选人",
+            "disabled": false
+          },
+          {
+            "text": "培训管理",
+            "disabled": false
+          },
+          {
+            "text": "公告通知1",
+            "disabled": false
+          },
+          {
+            "text": "DEdemo.hr",
+            "disabled": false
+          },
+          {
+            "text": "审批流程中心",
+            "disabled": false,
+            "testid": "navigation-tab-workflow"
+          },
+          {
+            "text": "刷新",
+            "disabled": false
+          },
+          {
+            "text": "我的待办",
+            "disabled": false,
+            "testid": "workflow-view-my_approvals"
+          },
+          {
+            "text": "我发起的",
+            "disabled": false,
+            "testid": "workflow-view-my_requests"
+          },
+          {
+            "text": "我审批的",
+            "disabled": false,
+            "testid": "workflow-view-my_decided"
+          },
+          {
+            "text": "抄送我的",
+            "disabled": false,
+            "testid": "workflow-view-my_cc"
+          },
+          {
+            "text": "模板设置",
+            "disabled": false,
+            "testid": "workflow-view-templates"
+          },
+          {
+            "text": "查询",
+            "disabled": false,
+            "testid": "workflow-filter-apply"
+          },
+          {
+            "text": "重置",
+            "disabled": false,
+            "testid": "workflow-filter-reset"
+          }
+        ]
+      },
+      "logs": [],
+      "errs": [],
+      "fails": [],
+      "https": []
+    },
+    {
+      "path": "/benefits",
+      "navError": null,
+      "dom": {
+        "finalUrl": "http://localhost:5180/benefits",
+        "title": "社保公积金与福利 · HRMS",
+        "h1": [
+          "社保公积金与福利",
+          "尚未配置福利方案"
+        ],
+        "body": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n登录与账号安全\n审批流程中心\n社保公积金与福利\n公司设置\n消息与通知中心\n招聘需求\n候选人\n培训管理\n公告通知\n1\n系统管理\n/\n社保公积金与福利\n1\nDE\ndemo.hr\n社保公积金与福利\n社保公积金与福利\n\n法定参数、福利方案、员工参保与月度缴费台账在同一工作区维护；参数只有一个事实源，金额以整数分展示，费率以服务端定点小数列展示。\n\n刷新\n福利方案\n参保登记\n缴费台账\n尚未配置福利方案\n\n服务端当前没有可展示的福利方案。 可在下方创建第一个方案版本。\n\n菁禾包装 HRMS\n审计与导出操作会记录操作者、目的与时间\n构建 770d945cb8ba82ae6e72ca45af9ba09d20060177",
+        "alerts": [],
+        "rows": 0,
+        "buttons": [
+          {
+            "text": "仪表盘",
+            "disabled": false
+          },
+          {
+            "text": "报表中心",
+            "disabled": false
+          },
+          {
+            "text": "员工档案",
+            "disabled": false
+          },
+          {
+            "text": "部门管理",
+            "disabled": false
+          },
+          {
+            "text": "岗位管理",
+            "disabled": false
+          },
+          {
+            "text": "劳动合同",
+            "disabled": false
+          },
+          {
+            "text": "考勤打卡",
+            "disabled": false
+          },
+          {
+            "text": "请假管理",
+            "disabled": false
+          },
+          {
+            "text": "加班管理",
+            "disabled": false
+          },
+          {
+            "text": "出差管理",
+            "disabled": false
+          },
+          {
+            "text": "薪资管理",
+            "disabled": false
+          },
+          {
+            "text": "绩效考核",
+            "disabled": false
+          },
+          {
+            "text": "系统管理",
+            "disabled": false
+          },
+          {
+            "text": "招聘需求",
+            "disabled": false
+          },
+          {
+            "text": "候选人",
+            "disabled": false
+          },
+          {
+            "text": "培训管理",
+            "disabled": false
+          },
+          {
+            "text": "公告通知1",
+            "disabled": false
+          },
+          {
+            "text": "DEdemo.hr",
+            "disabled": false
+          },
+          {
+            "text": "社保公积金与福利",
+            "disabled": false,
+            "testid": "navigation-tab-benefits"
+          },
+          {
+            "text": "刷新",
+            "disabled": false
+          },
+          {
+            "text": "取消",
+            "disabled": false
+          },
+          {
+            "text": "保存",
+            "disabled": false
+          },
+          {
+            "text": "取消",
+            "disabled": false
+          },
+          {
+            "text": "保存",
+            "disabled": false
+          }
+        ]
+      },
+      "logs": [],
+      "errs": [],
+      "fails": [],
+      "https": []
+    },
+    {
+      "path": "/system/settings",
+      "navError": null,
+      "dom": {
+        "finalUrl": "http://localhost:5180/system/settings",
+        "title": "公司设置 · HRMS",
+        "h1": [
+          "公司设置",
+          "公司资料"
+        ],
+        "body": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n登录与账号安全\n审批流程中心\n社保公积金与福利\n公司设置\n消息与通知中心\n招聘需求\n候选人\n培训管理\n公告通知\n1\n系统管理\n/\n公司设置\n1\nDE\ndemo.hr\n公司设置\n公司设置\n\n一个入口维护公司资料、工作日历、字典、参数与员工文件；每块数据由唯一后端模块写入。\n\n公司\n日历\n文件\n公司资料\n\n单公司部署只有一份公司资料；时区决定业务日期，修改会写入审计。\n\n刷新\n公司名称 *\n国家代码 *\n时区 *\n中国标准时间（上海）\n币种 *\n保存公司资料\n菁禾包装 HRMS\n审计与导出操作会记录操作者、目的与时间\n构建 770d945cb8ba82ae6e72ca45af9ba09d20060177",
+        "alerts": [],
+        "rows": 0,
+        "buttons": [
+          {
+            "text": "仪表盘",
+            "disabled": false
+          },
+          {
+            "text": "报表中心",
+            "disabled": false
+          },
+          {
+            "text": "员工档案",
+            "disabled": false
+          },
+          {
+            "text": "部门管理",
+            "disabled": false
+          },
+          {
+            "text": "岗位管理",
+            "disabled": false
+          },
+          {
+            "text": "劳动合同",
+            "disabled": false
+          },
+          {
+            "text": "考勤打卡",
+            "disabled": false
+          },
+          {
+            "text": "请假管理",
+            "disabled": false
+          },
+          {
+            "text": "加班管理",
+            "disabled": false
+          },
+          {
+            "text": "出差管理",
+            "disabled": false
+          },
+          {
+            "text": "薪资管理",
+            "disabled": false
+          },
+          {
+            "text": "绩效考核",
+            "disabled": false
+          },
+          {
+            "text": "系统管理",
+            "disabled": false
+          },
+          {
+            "text": "招聘需求",
+            "disabled": false
+          },
+          {
+            "text": "候选人",
+            "disabled": false
+          },
+          {
+            "text": "培训管理",
+            "disabled": false
+          },
+          {
+            "text": "公告通知1",
+            "disabled": false
+          },
+          {
+            "text": "DEdemo.hr",
+            "disabled": false
+          },
+          {
+            "text": "公司设置",
+            "disabled": false,
+            "testid": "navigation-tab-system-settings"
+          },
+          {
+            "text": "刷新",
+            "disabled": false
+          },
+          {
+            "text": "保存公司资料",
+            "disabled": false,
+            "testid": "settings-company-save"
+          }
+        ]
+      },
+      "logs": [],
+      "errs": [],
+      "fails": [],
+      "https": []
+    },
+    {
+      "path": "/notifications",
+      "navError": null,
+      "dom": {
+        "finalUrl": "http://localhost:5180/notifications",
+        "title": "消息与通知中心 · HRMS",
+        "h1": [
+          "消息与通知中心",
+          "通知列表"
+        ],
+        "body": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n登录与账号安全\n审批流程中心\n社保公积金与福利\n公司设置\n消息与通知中心\n招聘需求\n候选人\n培训管理\n公告通知\n1\n系统管理\n/\n消息与通知中心\n1\nDE\ndemo.hr\n消息与通知中心\n消息与通知中心\n\n查看当前账号自己的站内业务通知，按业务类型和阅读状态筛选，并标记已读；列表只返回当前账号的消息。\n\n刷新\n全部标记已读\n阅读状态\n全部 1\n业务类型\n全部类型\n查询\n重置\n渠道偏好设置：该功能暂不可用。当前仅支持站内消息查看与已读标记，邮件、短信等通知渠道无法在此页面配置。\n通知列表\n\n未读 1 条 · 共 1 条 · 当前筛选 1 条\n\n公告发布\n未读\n2026-12-07 12:48\n\n公司公告已发布，需要阅读并确认。\n\n查看公告\n标记已读\n菁禾包装 HRMS\n审计与导出操作会记录操作者、目的与时间\n构建 770d945cb8ba82ae6e72ca45af9ba09d20060177",
+        "alerts": [],
+        "rows": 0,
+        "buttons": [
+          {
+            "text": "仪表盘",
+            "disabled": false
+          },
+          {
+            "text": "报表中心",
+            "disabled": false
+          },
+          {
+            "text": "员工档案",
+            "disabled": false
+          },
+          {
+            "text": "部门管理",
+            "disabled": false
+          },
+          {
+            "text": "岗位管理",
+            "disabled": false
+          },
+          {
+            "text": "劳动合同",
+            "disabled": false
+          },
+          {
+            "text": "考勤打卡",
+            "disabled": false
+          },
+          {
+            "text": "请假管理",
+            "disabled": false
+          },
+          {
+            "text": "加班管理",
+            "disabled": false
+          },
+          {
+            "text": "出差管理",
+            "disabled": false
+          },
+          {
+            "text": "薪资管理",
+            "disabled": false
+          },
+          {
+            "text": "绩效考核",
+            "disabled": false
+          },
+          {
+            "text": "系统管理",
+            "disabled": false
+          },
+          {
+            "text": "招聘需求",
+            "disabled": false
+          },
+          {
+            "text": "候选人",
+            "disabled": false
+          },
+          {
+            "text": "培训管理",
+            "disabled": false
+          },
+          {
+            "text": "公告通知1",
+            "disabled": false
+          },
+          {
+            "text": "DEdemo.hr",
+            "disabled": false
+          },
+          {
+            "text": "消息与通知中心",
+            "disabled": false,
+            "testid": "navigation-tab-notifications"
+          },
+          {
+            "text": "刷新",
+            "disabled": false
+          },
+          {
+            "text": "全部标记已读",
+            "disabled": false,
+            "testid": "notification-mark-all-read"
+          },
+          {
+            "text": "查询",
+            "disabled": false,
+            "testid": "notification-filter-submit"
+          },
+          {
+            "text": "重置",
+            "disabled": false,
+            "testid": "notification-filter-reset"
+          },
+          {
+            "text": "查看公告",
+            "disabled": false,
+            "testid": "notification-open-notice-2"
+          },
+          {
+            "text": "标记已读",
+            "disabled": false,
+            "testid": "notification-mark-read-2"
+          }
+        ]
+      },
+      "logs": [],
+      "errs": [],
+      "fails": [],
+      "https": []
+    },
+    {
+      "path": "/recruitment/candidates",
+      "navError": null,
+      "dom": {
+        "finalUrl": "http://localhost:5180/recruitment/candidates",
+        "title": "候选人列表 · HRMS",
+        "h1": [
+          "候选人管道",
+          "还没有候选人"
+        ],
+        "body": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n招聘需求\n候选人\n候选人列表\n培训管理\n公告通知\n1\n候选人\n/\n候选人列表\n1\nDE\ndemo.hr\n候选人列表\n候选人管道\n\n按真实招聘阶段查看候选人；阶段移动需二次确认并携带幂等键，已入职由录用转入职动作产生。\n\n流程看板\n列表\n刷新\n招聘需求\n请选择\n搜索\n人才库\n仅看人才库\n查询\n重置\n—\n还没有候选人\n\n候选人由导入或新增动作进入管道；本页不会生成演示候选人。\n\n移动阶段会记录审计；“已入职”不能手工设置，必须通过候选人详情的“录用转入职”完成。\n\n菁禾包装 HRMS\n审计与导出操作会记录操作者、目的与时间\n构建 770d945cb8ba82ae6e72ca45af9ba09d20060177",
+        "alerts": [],
+        "rows": 0,
+        "buttons": [
+          {
+            "text": "仪表盘",
+            "disabled": false
+          },
+          {
+            "text": "报表中心",
+            "disabled": false
+          },
+          {
+            "text": "员工档案",
+            "disabled": false
+          },
+          {
+            "text": "部门管理",
+            "disabled": false
+          },
+          {
+            "text": "岗位管理",
+            "disabled": false
+          },
+          {
+            "text": "劳动合同",
+            "disabled": false
+          },
+          {
+            "text": "考勤打卡",
+            "disabled": false
+          },
+          {
+            "text": "请假管理",
+            "disabled": false
+          },
+          {
+            "text": "加班管理",
+            "disabled": false
+          },
+          {
+            "text": "出差管理",
+            "disabled": false
+          },
+          {
+            "text": "薪资管理",
+            "disabled": false
+          },
+          {
+            "text": "绩效考核",
+            "disabled": false
+          },
+          {
+            "text": "系统管理",
+            "disabled": false
+          },
+          {
+            "text": "招聘需求",
+            "disabled": false
+          },
+          {
+            "text": "候选人",
+            "disabled": false
+          },
+          {
+            "text": "培训管理",
+            "disabled": false
+          },
+          {
+            "text": "公告通知1",
+            "disabled": false
+          },
+          {
+            "text": "DEdemo.hr",
+            "disabled": false
+          },
+          {
+            "text": "候选人列表",
+            "disabled": false,
+            "testid": "navigation-tab-recruitment-candidates"
+          },
+          {
+            "text": "流程看板",
+            "disabled": false,
+            "testid": "candidate-view-pipeline"
+          },
+          {
+            "text": "列表",
+            "disabled": false,
+            "testid": "candidate-view-list"
+          },
+          {
+            "text": "刷新",
+            "disabled": false
+          },
+          {
+            "text": "查询",
+            "disabled": false
+          },
+          {
+            "text": "重置",
+            "disabled": false
+          },
+          {
+            "text": "取消",
+            "disabled": false
+          },
+          {
+            "text": "关闭",
+            "disabled": false
+          }
+        ]
+      },
+      "logs": [],
+      "errs": [],
+      "fails": [],
+      "https": []
+    },
+    {
+      "path": "/training",
+      "navError": null,
+      "dom": {
+        "finalUrl": "http://localhost:5180/training",
+        "title": "培训计划 · HRMS",
+        "h1": [
+          "培训工作台",
+          "年度培训计划",
+          "还没有培训计划"
+        ],
+        "body": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n招聘需求\n候选人\n培训管理\n培训计划\n公告通知\n1\n培训管理\n/\n培训计划\n1\nDE\ndemo.hr\n培训计划\n培训工作台\n\n计划、课程、场次、报名、签到、考试、反馈、档案与报表的唯一入口；场次详情在工作区内以查询参数打开的抽屉呈现。\n\n刷新\n培训项目\n请选择\n培训计划\nDEMO-SAFETY · 启用中\n查询\n重置\n计划\n场次\n报名\n档案\n报表\n年度培训计划\n\n计划、课程与场次全部来自实时台账；预算以整数分保存和展示。\n\n新建计划\n—\n还没有培训计划\n\n当前数据范围内没有计划。具备 training.plan.manage 的账号可以新建第一个计划。\n\n菁禾包装 HRMS\n审计与导出操作会记录操作者、目的与时间\n构建 770d945cb8ba82ae6e72ca45af9ba09d20060177",
+        "alerts": [],
+        "rows": 0,
+        "buttons": [
+          {
+            "text": "仪表盘",
+            "disabled": false
+          },
+          {
+            "text": "报表中心",
+            "disabled": false
+          },
+          {
+            "text": "员工档案",
+            "disabled": false
+          },
+          {
+            "text": "部门管理",
+            "disabled": false
+          },
+          {
+            "text": "岗位管理",
+            "disabled": false
+          },
+          {
+            "text": "劳动合同",
+            "disabled": false
+          },
+          {
+            "text": "考勤打卡",
+            "disabled": false
+          },
+          {
+            "text": "请假管理",
+            "disabled": false
+          },
+          {
+            "text": "加班管理",
+            "disabled": false
+          },
+          {
+            "text": "出差管理",
+            "disabled": false
+          },
+          {
+            "text": "薪资管理",
+            "disabled": false
+          },
+          {
+            "text": "绩效考核",
+            "disabled": false
+          },
+          {
+            "text": "系统管理",
+            "disabled": false
+          },
+          {
+            "text": "招聘需求",
+            "disabled": false
+          },
+          {
+            "text": "候选人",
+            "disabled": false
+          },
+          {
+            "text": "培训管理",
+            "disabled": false
+          },
+          {
+            "text": "公告通知1",
+            "disabled": false
+          },
+          {
+            "text": "DEdemo.hr",
+            "disabled": false
+          },
+          {
+            "text": "培训计划",
+            "disabled": false,
+            "testid": "navigation-tab-training"
+          },
+          {
+            "text": "刷新",
+            "disabled": false
+          },
+          {
+            "text": "查询",
+            "disabled": false
+          },
+          {
+            "text": "重置",
+            "disabled": false
+          },
+          {
+            "text": "新建计划",
+            "disabled": false,
+            "testid": "training-plan-create"
+          },
+          {
+            "text": "关闭",
+            "disabled": false
+          },
+          {
+            "text": "取消",
+            "disabled": false
+          },
+          {
+            "text": "保存",
+            "disabled": false,
+            "testid": "training-program-save"
+          }
+        ]
+      },
+      "logs": [],
+      "errs": [],
+      "fails": [],
+      "https": []
+    },
+    {
+      "path": "/notices",
+      "navError": null,
+      "dom": {
+        "finalUrl": "http://localhost:5180/notices",
+        "title": "公告列表 · HRMS",
+        "h1": [
+          "公告工作台"
+        ],
+        "body": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n招聘需求\n候选人\n培训管理\n公告通知\n1\n公告列表\n公告通知\n/\n公告列表\n1\nDE\ndemo.hr\n公告列表\n公告工作台\n\n公告草稿、审批、发布、受众快照、阅读回执与可恢复回收站统一在此工作台完成。发布是独立动作，保存草稿不会通知任何人。\n\n1 条待确认\n新建公告草稿\n模板设置\n公告筛选\n全部公告\n生命周期状态\n全部状态\n关键词\n查询\n重置\n\n共 1 条记录，第 1 页，共 1 页\n\n申请状态\n\t\n生效状态\n\t\n标题\n\t\n逻辑公告 / 版本\n\t\n受众\n\t\n作者\n\t\n发布时间\n\t\n确认进度\n\t\n操作\n已批准\n\t\n已发布\n\t\nAI_TEST_20261207_NOTICE 系统公告\nAI_TEST_20261207_NOTICE body for cross-module publish verification.\n待确认\n\t\n逻辑 #1 · 版本 1\n当前版本\n\t\n全体员工\n\t\n—\n\t\n2026-12-07 12:48\n\t\n1 / 7\n\t\n详情\n撤回\n归档\n确认已读\n共 1 条\n20条/页\n1\n菁禾包装 HRMS\n审计与导出操作会记录操作者、目的与时间\n构建 770d945cb8ba82ae6e72ca45af9ba09d20060177",
+        "alerts": [],
+        "rows": 1,
+        "buttons": [
+          {
+            "text": "仪表盘",
+            "disabled": false
+          },
+          {
+            "text": "报表中心",
+            "disabled": false
+          },
+          {
+            "text": "员工档案",
+            "disabled": false
+          },
+          {
+            "text": "部门管理",
+            "disabled": false
+          },
+          {
+            "text": "岗位管理",
+            "disabled": false
+          },
+          {
+            "text": "劳动合同",
+            "disabled": false
+          },
+          {
+            "text": "考勤打卡",
+            "disabled": false
+          },
+          {
+            "text": "请假管理",
+            "disabled": false
+          },
+          {
+            "text": "加班管理",
+            "disabled": false
+          },
+          {
+            "text": "出差管理",
+            "disabled": false
+          },
+          {
+            "text": "薪资管理",
+            "disabled": false
+          },
+          {
+            "text": "绩效考核",
+            "disabled": false
+          },
+          {
+            "text": "系统管理",
+            "disabled": false
+          },
+          {
+            "text": "招聘需求",
+            "disabled": false
+          },
+          {
+            "text": "候选人",
+            "disabled": false
+          },
+          {
+            "text": "培训管理",
+            "disabled": false
+          },
+          {
+            "text": "公告通知1",
+            "disabled": false
+          },
+          {
+            "text": "DEdemo.hr",
+            "disabled": false
+          },
+          {
+            "text": "公告列表",
+            "disabled": false,
+            "testid": "navigation-tab-notices"
+          },
+          {
+            "text": "新建公告草稿",
+            "disabled": false,
+            "testid": "notice-create"
+          },
+          {
+            "text": "模板设置",
+            "disabled": false,
+            "testid": "notice-templates-entry"
+          },
+          {
+            "text": "查询",
+            "disabled": false,
+            "testid": "notice-filter-submit"
+          },
+          {
+            "text": "重置",
+            "disabled": false,
+            "testid": "notice-filter-reset"
+          },
+          {
+            "text": "详情",
+            "disabled": false,
+            "testid": "notice-view-undefined"
+          },
+          {
+            "text": "归档",
+            "disabled": false,
+            "testid": "notice-archive-undefined"
+          },
+          {
+            "text": "AI_TEST_20261207_NOTICE 系统公告",
+            "disabled": false,
+            "testid": "notice-detail-1"
+          },
+          {
+            "text": "详情",
+            "disabled": false,
+            "testid": "notice-view-1"
+          },
+          {
+            "text": "撤回",
+            "disabled": false,
+            "testid": "notice-retract-1"
+          },
+          {
+            "text": "归档",
+            "disabled": false,
+            "testid": "notice-archive-1"
+          },
+          {
+            "text": "确认已读",
+            "disabled": false,
+            "testid": "notice-acknowledge-1"
+          },
+          {
+            "text": "取消",
+            "disabled": false,
+            "testid": "notice-cancel"
+          },
+          {
+            "text": "保存草稿",
+            "disabled": false,
+            "testid": "notice-save-draft"
+          }
+        ]
+      },
+      "logs": [],
+      "errs": [],
+      "fails": [],
+      "https": []
+    }
+  ]
+}

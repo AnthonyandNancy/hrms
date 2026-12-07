@@ -1,0 +1,89 @@
+Deployment: factoryhr
+Completed: 2026-12-07T04:24:44Z
+URL: http://localhost:5180
+
+Code
+- Git HEAD: 770d945cb8ba82ae6e72ca45af9ba09d20060177
+- Git subject: docs(evidence): record deploy verification runs and fix company name
+- Release tag: main-770d945c-20261207-cn-deploy
+- Code changes since previous deployment 6a9f9872:
+  - 5f937d23 fix(ui): remove page permission metadata description
+  - 770d945c docs(evidence): record deploy verification runs and fix company name
+- Image digests:
+  - factoryhr/php-app:main-770d945c-20261207-cn-deploy = sha256:b6a1ad8c469093f95cc81bf4e78f9412e5d4d09a847e6db22a336faea369ff2e
+  - factoryhr/frontend:main-770d945c-20261207-cn-deploy = sha256:24554bc27acce7848de7ed9d96534fd079ba3ed3cce0c12891f29c87fdcbb1e2
+- Runtime /v1/meta commit and SPA build SHA both equal 770d945cb8ba82ae6e72ca45af9ba09d20060177.
+
+Database reset
+- Removed all factoryhr Compose containers, network and volumes, including factoryhr_mysql-data.
+- Fresh database created with 122 migrations, all in batch 1.
+- Final schema has 185 tables.
+- Company profile: 锦禾人事管理系统.
+- Installer root org: FACTORYHR-HQ / 锦禾人事管理系统总部.
+- Company code identity retained: FACTORYHR.
+
+Seed data
+- iam:seed-demo: 7 synthetic active users.
+- people:seed-demo: synthetic concurrent, secondment and future-transfer employment scenarios.
+- talent:seed-demo: synthetic training and performance reference data.
+- demo:seed --live --json: all six domains APPLIED in LIVE mode, zero deferred domains.
+- Final counts:
+  - users=7
+  - persons=16
+  - employments=16
+  - org_units=8
+  - assignments=18
+  - employment_terms=16
+  - leave_accounts=12
+  - leave_ledger_entries=12
+  - stg_leave_openings=12
+  - payroll_ytd=12
+  - employment_user_links=4
+  - iam_ui_permissions=141
+  - payroll_runs=0
+  - cases=0
+- demo.admin is ACTIVE and privileged; its effective user_roles include SUPER_ADMIN and SYSTEM_ADMIN.
+
+Backup
+- Database backup: backups/deploy/factoryhr-pre-770d945c-20261207T041205Z.sql.gz
+- SHA-256: e2300caf59468b6e7dec951cea4fb6b6caaa71ad111c40cdc68564c4880cd647
+- Restore verification: 185 tables, 122 migrations, 7 users, 16 persons.
+- Private environment backup: backups/deploy/compose.env.pre-770d945c-20261207T041205Z.bak
+- Environment backup SHA-256: e28b81332fa8f5d1c42a4dbd539d9d56eefff812f0909408ddbc5ceda21cf474
+
+Verification
+- 7/7 Compose services healthy.
+- /v1/health: db, cache and storage all true.
+- smoke.sh: 7/7 PASS with expected commit.
+- demo.admin password login: HTTP 200; /v1/me: HTTP 200.
+- Protected page-permission API: HTTP 200.
+- Frontend unit suite: 142 files / 1103 tests PASS.
+- Frontend typecheck: PASS.
+- Changed-file ESLint: PASS.
+- Backend page-permission API test: 24 tests / 205 assertions PASS.
+- capability:audit: OK (47 pre-existing negative-test-manifest warnings).
+- Real browser login and navigation: PASS.
+- Browser page-permission verification:
+  - company name visible
+  - table and create action visible
+  - 页面编码 description count = 0
+  - build SHA visible and correct
+- Dashboard after warm-up: 15 active headcount, 1 probation, 8 organizations, 7/7 metrics available.
+
+Evidence files
+- preflight.txt
+- docker-up.log
+- containers-after-up.txt
+- seed-output.txt
+- cli-verification.txt
+- auth-and-api-verification.txt
+- final-db-state.txt
+- final-state.txt
+- backend-page-permission-test.txt
+- browser-page-permission-verification.json
+- browser-page-permission-visible.png
+- browser-dashboard.png
+
+Known issues
+- demo:verify reports 15 PASS / 1 FAIL. The only failure is organizations reconciliation: {"count":-1}, because the installer root is reused and the reconciler counts only migration-tagged rows. All 8 organization units exist.
+- The first browser dashboard load hit one MySQL deadlock (SQLSTATE 40001) while two requests concurrently rebuilt the reporting projection; the other request and the explicit retry returned HTTP 200. This is a pre-existing reporting concurrency issue, not a seed or deployment failure. The projection was warmed before final browser evidence.

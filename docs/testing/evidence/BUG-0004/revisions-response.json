@@ -1,0 +1,12 @@
+[
+  {
+    "url": "/v1/engagement/notices/1",
+    "status": 200,
+    "text": "{\"code\":\"OK\",\"message\":\"OK\",\"data\":{\"id\":1,\"title\":\"AI_TEST_20261207_NOTICE \\u7cfb\\u7edf\\u516c\\u544a\",\"summary\":\"\\u8fd9\\u662f AI_TEST_20261207_NOTICE \\u5408\\u6210\\u516c\\u544a\\u6b63\\u6587\\uff0c\\u7528\\u4e8e\\u9a8c\\u8bc1\\u516c\\u544a\\u8349\\u7a3f\\u4fdd\\u5b58\\u3001\\u5ba1\\u6279\\u3001\\u53d1\\u5e03\\u3001\\u53d7\\u4f17\\u5feb\\u7167\\u53ca\\u9605\\u8bfb\\u786e\\u8ba4\\u8de8\\u6a21\\u5757\\u6d41\\u7a0b\\u3002\",\"body\":[\"\\u8fd9\\u662f AI_TEST_20261207_NOTICE \\u5408\\u6210\\u516c\\u544a\\u6b63\\u6587\\uff0c\\u7528\\u4e8e\\u9a8c\\u8bc1\\u516c\\u544a\\u8349\\u7a3f\\u4fdd\\u5b58\\u3001\\u5ba1\\u6279\\u3001\\u53d1\\u5e03\\u3001\\u53d7\\u4f17\\u5feb\\u7167\\u53ca\\u9605\\u8bfb\\u786e\\u8ba4\\u8de8\\u6a21\\u5757\\u6d41\\u7a0b\\u3002\"],\"status\":\"DRAFT\",\"application_status\":null,\"effect_status\":\"NONE\",\"storedStatus\":\"DRAFT\",\"trashed\":false,\"audience\":\"ALL\",\"audienceLabel\":\"\\u5168\\u4f53\\u5458\\u5de5\",\"orgUnitIds\":[],\"roleCodes\":[],\"publishedAt\":\"2026-12-07T04:44:49Z\",\"retractedAt\":null,\"expiresAt\":null,\"authorName\":null,\"requiresAck\":true,\"acknowledged\":false,\"acknowledgementCount\":0,\"audienceCount\":7,\"approvalCaseId\":null,\"approval_case_id\":null,\"approvedAt\":null,\"archivedAt\":null,\"templateCode\":null,\"templateVersion\":null,\"aggregate_id\":1,\"logicalId\":1,\"revision_no\":1,\"previous_revision_id\":null,\"is_current\":true},\"request_id\":\"01M97D4CPR3GGMR2YWC3JY34BC\"}"
+  },
+  {
+    "url": "/v1/engagement/notices/1/revisions",
+    "status": 500,
+    "text": "{\"code\":\"INTERNAL\",\"message\":\"An unexpected error occurred.\",\"data\":[],\"request_id\":\"01M97D4CRGYF0KY3YXTQMPCN1X\"}"
+  }
+]

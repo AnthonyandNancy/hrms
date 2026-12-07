@@ -1,0 +1,10 @@
+{
+  "actions": [
+    "payroll.run.detail.close",
+    "payroll.run.detail.correct",
+    "payroll.run.detail.void-correction"
+  ],
+  "state": "PAID",
+  "payslip": "PUBLISHED",
+  "disbursement": "REGISTERED"
+}

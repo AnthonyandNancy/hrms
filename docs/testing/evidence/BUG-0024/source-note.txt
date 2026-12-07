@@ -1,0 +1,1 @@
+frontend/src/modules/talent/training/components/TrainingSessionsPanel.vue:74 utcInstant appends Z to local HH:mm input; line 287 formats instant in business timezone.

@@ -1,0 +1,11 @@
+{
+  "status": 409,
+  "body": {
+    "code": "CONFLICT",
+    "message": "Approval node has no eligible assignee.",
+    "data": {
+      "reason": "WORKFLOW_ASSIGNEE_UNRESOLVED"
+    },
+    "request_id": "01M97EEBNF3R9Q69NA6V78WE86"
+  }
+}

@@ -1,0 +1,5 @@
+575. [GET] http://localhost:5180/v1/me/permissions => [200] OK
+602. [GET] http://localhost:5180/v1/me/permissions => [200] OK
+603. [POST] http://localhost:5180/v1/engagement/notices/1/archive => [403] Forbidden
+
+Note: 27 static requests not shown, run with "static" option to see them.

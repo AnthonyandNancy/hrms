@@ -1,0 +1,5 @@
+{
+  "csrfStatus": "OK",
+  "status": 403,
+  "body": "{\"code\":\"FORBIDDEN\",\"message\":\"You are not allowed to perform this action.\",\"data\":{\"reason\":\"CAPABILITY_DENIED\",\"capability\":\"payroll.run.prepare\",\"anchor_type\":\"COMPANY\"},\"request_id\":\"01M97DFTFQHCCK4RA7JDYJ0SKZ\"}"
+}

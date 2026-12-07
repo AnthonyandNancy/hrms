@@ -1,0 +1,211 @@
+{
+  buttons: [
+    {
+      text: '仪表盘',
+      testid: undefined,
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '报表中心',
+      testid: undefined,
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '员工档案',
+      testid: undefined,
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '部门管理',
+      testid: undefined,
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '岗位管理',
+      testid: undefined,
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '劳动合同',
+      testid: undefined,
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '考勤打卡',
+      testid: undefined,
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '请假管理',
+      testid: undefined,
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '加班管理',
+      testid: undefined,
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '出差管理',
+      testid: undefined,
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '薪资管理',
+      testid: undefined,
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '绩效考核',
+      testid: undefined,
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '系统管理',
+      testid: undefined,
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '招聘需求',
+      testid: undefined,
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '候选人',
+      testid: undefined,
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '培训管理',
+      testid: undefined,
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '公告通知1',
+      testid: undefined,
+      disabled: false,
+      visible: true
+    },
+    {
+      text: 'DEdemo.hr',
+      testid: undefined,
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '组织架构树',
+      testid: 'navigation-tab-hr-departments',
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '刷新',
+      testid: 'department-refresh',
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '新增部门',
+      testid: 'department-create',
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '查询',
+      testid: 'department-as-of-submit',
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '重置',
+      testid: 'department-as-of-reset',
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '▸',
+      testid: 'dept-toggle-1',
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '添加下级',
+      testid: 'department-add-child',
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '编辑部门',
+      testid: 'department-edit',
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '迁移部门',
+      testid: 'department-move',
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '概览',
+      testid: 'department-tab-overview',
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '列表',
+      testid: 'department-tab-list',
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '成员',
+      testid: 'department-tab-members',
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '编制',
+      testid: 'department-tab-staffing',
+      disabled: false,
+      visible: true
+    },
+    {
+      text: '刷新成员',
+      testid: 'department-members-refresh',
+      disabled: false,
+      visible: true
+    }
+  ],
+  ui: [
+    {
+      permission_key: 'people.department',
+      page_code: 'hr-departments',
+      operations: [
+        'read'
+      ]
+    }
+  ],
+  actions: [
+    'addDepartmentMember',
+    'org.departments.create',
+    'org.departments.move',
+    'org.departments.remove.member'
+  ]
+}

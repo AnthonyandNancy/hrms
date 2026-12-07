@@ -1,0 +1,176 @@
+[
+  {
+    "url": "/v1/time/leave/balances?employment_id=2&as_of=2026-12-10",
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": [
+        {
+          "leaveTypeId": 3,
+          "leaveTypeCode": "PERSONAL",
+          "leaveTypeName": "事假",
+          "unit": "DAY",
+          "granted": 0,
+          "used": 1,
+          "pending": 0,
+          "available": 1,
+          "asOf": "2026-12-10",
+          "standardDayMinutes": 480,
+          "grantedMinutes": 0,
+          "consumedMinutes": 480,
+          "reservedMinutes": 480,
+          "availableMinutes": -480,
+          "balanceMinutes": -480,
+          "balanceDays": "-1.00"
+        }
+      ],
+      "request_id": "01M97D1WAQZJJSKF809VZF3528"
+    }
+  },
+  {
+    "url": "/v1/time/leave/balances?employment_id=2&as_of=2026-12-07",
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": [],
+      "request_id": "01M97D1WDKK6V4C1D94F7ZWHW8"
+    }
+  },
+  {
+    "url": "/v1/time/leave/ledger?employment_id=2&leave_type_id=3&as_of=2026-12-10",
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "leave_type_id": 3,
+        "leave_type_code": "PERSONAL",
+        "leave_type_name": "事假",
+        "unit": "DAY",
+        "as_of": "2026-12-10",
+        "opening_minutes": 0,
+        "closing_minutes": -480,
+        "closing": "-1.00",
+        "standard_day_minutes": 480,
+        "balance_after": [
+          -480,
+          0,
+          -480
+        ],
+        "entries": [
+          {
+            "id": "13",
+            "occurredAt": "2026-12-07 04:41:20",
+            "businessDate": "2026-12-07",
+            "effectiveOn": "2026-12-07",
+            "entryType": "RESERVE",
+            "account": "RESERVE",
+            "quantity": -480,
+            "quantityMinutes": -480,
+            "balanceAfter": -480,
+            "reason": "AI_TEST_20261207_LEAVE 合成测试事由",
+            "sourceType": "LEAVE_REQUEST",
+            "sourceId": "1",
+            "sourceCaseNo": "CASE-1",
+            "caseId": 1
+          },
+          {
+            "id": "14",
+            "occurredAt": "2026-12-07 04:43:30",
+            "businessDate": "2026-12-10",
+            "effectiveOn": "2026-12-10",
+            "entryType": "RELEASE",
+            "account": "RELEASE",
+            "quantity": 480,
+            "quantityMinutes": 480,
+            "balanceAfter": 0,
+            "reason": "Leave approved",
+            "sourceType": "LEAVE_REQUEST",
+            "sourceId": "1",
+            "sourceCaseNo": "CASE-1",
+            "caseId": 1
+          },
+          {
+            "id": "15",
+            "occurredAt": "2026-12-07 04:43:30",
+            "businessDate": "2026-12-10",
+            "effectiveOn": "2026-12-10",
+            "entryType": "CONSUME",
+            "account": "CONSUME",
+            "quantity": -480,
+            "quantityMinutes": -480,
+            "balanceAfter": -480,
+            "reason": "Leave approved",
+            "sourceType": "LEAVE_REQUEST",
+            "sourceId": "1",
+            "sourceCaseNo": "CASE-1",
+            "caseId": 1
+          }
+        ],
+        "summary": {
+          "leave_type_id": 3,
+          "leave_type_code": "PERSONAL",
+          "leave_type_name": "事假",
+          "unit": "DAY",
+          "as_of": "2026-12-10",
+          "granted": 0,
+          "reserved": 480,
+          "pending": 0,
+          "consumed": 480,
+          "released": 480,
+          "expired": 0,
+          "adjusted": 0,
+          "reversed": 0,
+          "balance": -480,
+          "available": -480,
+          "unexplained_difference": 0,
+          "balance_minutes": -480,
+          "balance_days": "-1.00",
+          "standard_day_minutes": 480
+        },
+        "source_hash": "b694dcb321523aa70eb0b5e7349244bd2b90e469646ecd60fa666f69fc1b542d"
+      },
+      "request_id": "01M97D1WF5VVA1CG4G3XEHTYF3"
+    }
+  },
+  {
+    "url": "/v1/time/leave/reports/summary?employment_id=2&from=2026-12-01&to=2026-12-31",
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "rows": [
+          {
+            "leave_type_id": 3,
+            "leave_type_code": "PERSONAL",
+            "leave_type_name": "事假",
+            "unit": "DAY",
+            "org_unit_id": 3,
+            "month": "2026-12",
+            "employment_id": 2,
+            "employment_ids": [
+              2
+            ],
+            "requested_minutes": 480,
+            "case_ids": [
+              1
+            ],
+            "granted_minutes": 0,
+            "reserved_minutes": 480,
+            "consumed_minutes": 480,
+            "released_minutes": 480,
+            "reversed_minutes": 0,
+            "balance_minutes": -480
+          }
+        ],
+        "total": 1,
+        "as_of": "2026-12-07",
+        "source_hash": "08a5097f84698080a04f9ee122fecffc87509daacc8712222ab8ac3806d5879f"
+      },
+      "request_id": "01M97D1WH5787GXWMXXQPPQ0NR"
+    }
+  }
+]

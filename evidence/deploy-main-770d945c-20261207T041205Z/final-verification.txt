@@ -1,0 +1,42 @@
+verified_at=2026-12-07T04:25:10Z
+release_tag=main-770d945c-20261207-cn-deploy
+git_head=770d945cb8ba82ae6e72ca45af9ba09d20060177
+git_status:
+## main...origin/main
+?? evidence/deploy-main-770d945c-20261207T041205Z/
+healthy_services=7
+health={"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true},"time":"2026-12-07T04:25:12Z"},"request_id":"01M97BZ98FFMVV0VQ00BSH4ZCA"}
+meta={"code":"OK","message":"OK","data":{"version":"1.0.0","environment":"local","server_time":"2026-12-07T04:25:12Z","supported_timezones":["UTC","Asia\/Shanghai","Asia\/Singapore","Asia\/Hong_Kong","Asia\/Tokyo"],"api_version":"v1","commit":"770d945cb8ba82ae6e72ca45af9ba09d20060177","build_time":"2026-12-07T04:12:05Z","spa_build_sha":"770d945cb8ba82ae6e72ca45af9ba09d20060177"},"request_id":"01M97BZ9D9P5V2R16DDJHM6BQ4"}
+login_status=200
+me_status=200
+database_state:
+company=锦禾人事管理系统
+tables=185
+migrations=122 batches=1
+users=7
+persons=16
+employments=16
+org_units=8
+iam_ui_permissions=141
+payroll_ytd=12
+leave_accounts=12
+payroll_runs=0
+cases=0
+restore_check_dbs=0
+backup_hash_check:
+backups/deploy/factoryhr-pre-770d945c-20261207T041205Z.sql.gz: OK
+smoke:
+[2026-12-07T04:25:14Z] base_url=http://localhost:5180
+  live: code=OK request_id=01M97BZBY4MK2VQS8ZJ75PTQ6H
+  ready: code=OK request_id=01M97BZCEA85PTWWF2CVWMPKBH
+  health: code=OK request_id=01M97BZD2ZDDXA6B877E7NMVHK
+  meta-a: code=OK request_id=01M97BZDMX77YRKPQZ3YBBGS5N
+  meta-b: code=OK request_id=01M97BZE67MY8W3YQKERR11TS7
+  idempotent read: /v1/meta stable fields identical on repeat
+PASS: release commit matches 770d945cb8ba82ae6e72ca45af9ba09d20060177
+  authorized denial: code=UNAUTHENTICATED status=401
+  secret: code=OK request_id=01M97BZG6NVWVD90KMT2S12R9A
+PASS: secret not echoed by /v1/meta
+PASS: feature route unauthenticated=401
+PASS: smoke base_url=http://localhost:5180 checks=7
+evidence_files=22

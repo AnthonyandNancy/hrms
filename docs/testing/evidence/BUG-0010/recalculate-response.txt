@@ -1,0 +1,4 @@
+{
+  "status": 202,
+  "body": "{\"code\":\"ACCEPTED\",\"message\":\"Accepted\",\"data\":{\"accepted\":true,\"month\":\"2026-12\",\"employment_id\":null},\"request_id\":\"01M97DR9STBXVEF0BWA2BVHTM7\"}"
+}

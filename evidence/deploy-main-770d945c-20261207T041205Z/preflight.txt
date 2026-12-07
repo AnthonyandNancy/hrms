@@ -1,0 +1,22 @@
+captured_at=2026-12-07T04:12:51Z
+git_head=770d945cb8ba82ae6e72ca45af9ba09d20060177
+git_subject=docs(evidence): record deploy verification runs and fix company name
+base_url=http://localhost:5180
+--- compose ps
+SERVICE         STATUS                    IMAGE
+minio           Up 14 minutes (healthy)   minio/minio:latest
+mysql           Up 14 minutes (healthy)   mysql:8.4
+nginx           Up 11 minutes (healthy)   factoryhr/frontend:main-6a9f9872-20261207-cn-deploy
+php-app         Up 11 minutes (healthy)   factoryhr/php-app:main-6a9f9872-20261207-cn-deploy
+php-scheduler   Up 11 minutes (healthy)   factoryhr/php-app:main-6a9f9872-20261207-cn-deploy
+php-worker      Up 11 minutes (healthy)   factoryhr/php-app:main-6a9f9872-20261207-cn-deploy
+redis           Up 14 minutes (healthy)   redis:7-alpine
+--- live meta
+{"code":"OK","message":"OK","data":{"version":"1.0.0","environment":"local","server_time":"2026-12-07T04:12:53Z","supported_timezones":["UTC","Asia\/Shanghai","Asia\/Singapore","Asia\/Hong_Kong","Asia\/Tokyo"],"api_version":"v1","commit":"6a9f98720af964b854a4551e63457aa2cb94199a","build_time":"2026-12-07T03:55:52Z","spa_build_sha":"6a9f98720af964b854a4551e63457aa2cb94199a"},"request_id":"01M97B8QDQ6W35P5T8FVPXE43H"}
+--- mysql volume
+name=factoryhr_mysql-data driver=local mountpoint=/var/lib/docker/volumes/factoryhr_mysql-data/_data
+--- current db
+tables=185
+migrations=122
+users=7
+persons=16

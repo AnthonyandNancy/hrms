@@ -1,0 +1,27 @@
+{
+  "items": [
+    {
+      "session_id": 1,
+      "program_id": 1,
+      "plan_id": null,
+      "course_id": 1,
+      "starts_on": "2026-12-07",
+      "ends_on": "2026-12-07",
+      "starts_at": "2026-12-07T09:00:00Z",
+      "ends_at": "2026-12-07T10:00:00Z",
+      "capacity": 10,
+      "location": "AI测试会议室",
+      "status": "SCHEDULED",
+      "recorded_at": "2026-12-07T05:54:46Z"
+    }
+  ],
+  "page": 1,
+  "page_size": 1,
+  "total": 1,
+  "as_of": "2026-12-07",
+  "freshness": "LIVE",
+  "source_hash": "52887badecbffb822a09970333ef130dbb28771a2745f7fbde76615c59e01ce8",
+  "partial": false,
+  "partial_reason": null,
+  "drilldown": null
+}

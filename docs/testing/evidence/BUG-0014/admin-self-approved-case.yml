@@ -1,0 +1,248 @@
+- generic [ref=f35e3]:
+  - link "跳到主要内容" [ref=f35e4] [cursor=pointer]:
+    - /url: "#main-content"
+  - complementary "主导航" [ref=f35e5]:
+    - generic [ref=f35e6]:
+      - generic [aria-hidden] [ref=f35e7]: 菁
+      - generic [ref=f35e8]:
+        - generic [ref=f35e9]: 菁禾包装 HR
+        - generic [ref=f35e10]: 锦禾人事管理系统
+      - button "收起侧边栏" [expanded] [ref=f35e11] [cursor=pointer]
+    - navigation "主导航" [ref=f35e16]:
+      - button "仪表盘" [ref=f35e18] [cursor=pointer]
+      - button "报表中心" [ref=f35e28] [cursor=pointer]
+      - button "员工档案" [ref=f35e38] [cursor=pointer]
+      - button "部门管理" [ref=f35e48] [cursor=pointer]
+      - button "岗位管理" [ref=f35e58] [cursor=pointer]
+      - button "劳动合同" [ref=f35e68] [cursor=pointer]
+      - button "考勤打卡" [ref=f35e78] [cursor=pointer]
+      - button "请假管理" [ref=f35e90] [cursor=pointer]
+      - button "加班管理" [ref=f35e100] [cursor=pointer]
+      - button "出差管理" [ref=f35e112] [cursor=pointer]
+      - button "薪资管理" [ref=f35e122] [cursor=pointer]
+      - button "绩效考核" [ref=f35e134] [cursor=pointer]
+      - button "系统管理" [ref=f35e144] [cursor=pointer]
+      - button "招聘需求" [ref=f35e219] [cursor=pointer]
+      - button "候选人" [ref=f35e229] [cursor=pointer]
+      - button "培训管理" [ref=f35e239] [cursor=pointer]
+      - button "公告通知" [ref=f35e250] [cursor=pointer]
+  - generic [ref=f35e261]:
+    - banner [ref=f35e262]:
+      - navigation "面包屑" [ref=f35e264]:
+        - generic [ref=f35e265]: 系统管理
+        - generic [ref=f35e472]:
+          - generic [aria-hidden] [ref=f35e473]: /
+          - link "审批流程中心" [ref=f35e474] [cursor=pointer]:
+            - /url: /workflow
+        - generic [ref=f35e475]:
+          - generic [aria-hidden] [ref=f35e476]: /
+          - generic [ref=f35e477]: 审批事项详情
+      - link "查看未读公告" [ref=f35e270] [cursor=pointer]:
+        - /url: /notices
+      - button "打开账户菜单" [ref=f35e278] [cursor=pointer]:
+        - generic [ref=f35e279]:
+          - generic [aria-hidden] [ref=f35e280]: DE
+          - generic [ref=f35e281]: demo.admin
+    - generic [ref=f35e286]:
+      - tablist "已打开页面" [ref=f35e287]:
+        - tab "审批流程中心" [ref=f35e289] [cursor=pointer]
+        - generic [ref=f35e478]:
+          - tab "审批事项详情" [selected] [ref=f35e479] [cursor=pointer]
+          - button "关闭 审批事项详情" [ref=f35e481] [cursor=pointer]
+      - button "刷新当前页签" [ref=f35e291] [cursor=pointer]
+    - main [ref=f35e296]:
+      - generic [ref=f35e487]:
+        - generic [ref=f35e488]:
+          - generic [ref=f35e489]:
+            - heading "审批案例详情" [level=1] [ref=f35e490]
+            - paragraph [ref=f35e491]: 查看申请人摘要、审批链、决定上下文与业务生效状态；只有服务端确认的当前待办或管理员覆盖可提交决定。
+          - link "返回流程中心" [ref=f35e493] [cursor=pointer]:
+            - /url: /workflow
+        - generic [ref=f35e494]:
+          - generic [ref=f35e656]:
+            - generic [ref=f35e657]:
+              - generic [ref=f35e658]:
+                - heading "HR leave request" [level=2] [ref=f35e659]
+                - paragraph [ref=f35e660]: CASE-20261207-000001
+              - generic [ref=f35e661]:
+                - generic [ref=f35e662]: 已通过
+                - generic [ref=f35e663]: 已生效
+            - generic [ref=f35e664]:
+              - table [ref=f35e667]:
+                - rowgroup [ref=f35e668]:
+                  - row [ref=f35e669]:
+                    - cell "事项类型" [ref=f35e670]
+                    - cell "请假申请" [ref=f35e671]
+                    - cell "业务对象" [ref=f35e672]
+                    - 'cell "员工任职 #2" [ref=f35e673]'
+                  - row [ref=f35e674]:
+                    - cell "申请人" [ref=f35e675]
+                    - cell "demo.admin" [ref=f35e676]
+                    - cell "当前处理人" [ref=f35e677]
+                    - cell "—" [ref=f35e678]
+                  - row [ref=f35e679]:
+                    - cell "最近决定人" [ref=f35e680]
+                    - cell "demo.admin" [ref=f35e681]
+                    - cell "业务日期" [ref=f35e682]
+                    - cell "2026年12月10日" [ref=f35e683]
+                  - row [ref=f35e684]:
+                    - cell "提交时间" [ref=f35e685]
+                    - cell "2026-12-07 12:41" [ref=f35e686]
+                    - cell "结束时间" [ref=f35e687]
+                    - cell "2026-12-07 12:43" [ref=f35e688]
+                  - row [ref=f35e689]:
+                    - cell "当前环节" [ref=f35e690]
+                    - cell "审批处理" [ref=f35e691]
+                    - cell "流程模板" [ref=f35e692]
+                    - cell "第 2 版" [ref=f35e693]
+              - table [ref=f35e696]:
+                - rowgroup [ref=f35e697]:
+                  - row [ref=f35e698]:
+                    - cell "申请主题" [ref=f35e699]
+                    - cell "HR leave request" [ref=f35e700]
+                    - cell "申请原因" [ref=f35e701]
+                    - cell "AI_TEST_20261207_LEAVE 合成测试事由" [ref=f35e702]
+                  - row [ref=f35e703]:
+                    - cell "目的地" [ref=f35e704]
+                    - cell "—" [ref=f35e705]
+                    - cell "出差事由" [ref=f35e706]
+                    - cell "—" [ref=f35e707]
+                  - row [ref=f35e708]:
+                    - cell "开始日期" [ref=f35e709]
+                    - cell "2026年12月10日" [ref=f35e710]
+                    - cell "结束日期" [ref=f35e711]
+                    - cell "2026年12月10日" [ref=f35e712]
+                  - row [ref=f35e713]:
+                    - cell "假期类型" [ref=f35e714]
+                    - cell "PERSONAL" [ref=f35e715]
+                    - cell "申请时长（分钟）" [ref=f35e716]
+                    - cell "480" [ref=f35e717]
+                  - row [ref=f35e718]:
+                    - cell "是否半天" [ref=f35e719]
+                    - cell "否" [ref=f35e720]
+                    - cell "公告编号" [ref=f35e721]
+                    - cell "—" [ref=f35e722]
+                  - row [ref=f35e723]:
+                    - cell "受众数量" [ref=f35e724]
+                    - cell "—" [ref=f35e725]
+                    - cell "员工任职编号" [ref=f35e726]
+                    - cell "2" [ref=f35e727]
+                  - row [ref=f35e728]:
+                    - cell "员工编号" [ref=f35e729]
+                    - cell "—" [ref=f35e730]
+                    - cell "生效日期" [ref=f35e731]
+                    - cell "—" [ref=f35e732]
+                  - row [ref=f35e733]:
+                    - cell "失效日期" [ref=f35e734]
+                    - cell "—" [ref=f35e735]
+                    - cell "开始日期" [ref=f35e736]
+                    - cell "—" [ref=f35e737]
+                  - row [ref=f35e738]:
+                    - cell "结束日期" [ref=f35e739]
+                    - cell "—" [ref=f35e740]
+                    - cell "金额" [ref=f35e741]
+                    - cell "—" [ref=f35e742]
+                  - row [ref=f35e743]:
+                    - cell "合计金额" [ref=f35e744]
+                    - cell "—" [ref=f35e745]
+                    - cell "基本工资" [ref=f35e746]
+                    - cell "—" [ref=f35e747]
+                  - row [ref=f35e748]:
+                    - cell "币种" [ref=f35e749]
+                    - cell "—" [ref=f35e750]
+          - generic [ref=f35e752]:
+            - heading "只读查看" [level=2] [ref=f35e753]
+            - paragraph [ref=f35e754]: 该案例已有最终结果，审批链与时间线仅供查阅。
+          - generic [ref=f35e755]:
+            - generic [ref=f35e756]:
+              - generic [ref=f35e757]:
+                - heading "业务生效" [level=2] [ref=f35e758]
+                - paragraph [ref=f35e759]: 申请状态回答“流程走到哪里”；生效状态回答“业务事实是否已改变”。
+              - generic [ref=f35e760]: 已生效
+            - list [ref=f35e762]:
+              - listitem [ref=f35e763]:
+                - generic [ref=f35e764]:
+                  - strong [ref=f35e765]: 业务生效处理
+                  - generic [ref=f35e766]: 已生效
+                  - generic [ref=f35e767]: 尝试 1 次
+          - generic [ref=f35e768]:
+            - generic [ref=f35e770]:
+              - heading "审批链与时间线" [level=2] [ref=f35e771]
+              - paragraph [ref=f35e772]: 流程事件、审批决定与生效处理按发生时间排列；决定人显示名与覆盖理由来自服务端。
+            - list [ref=f35e774]:
+              - listitem [ref=f35e775]:
+                - generic [ref=f35e777]:
+                  - generic [ref=f35e778]:
+                    - generic [ref=f35e779]: 流程事件
+                    - strong [ref=f35e780]: 案例已创建
+                    - time [ref=f35e781]: 2026-12-07 12:41
+                  - paragraph [ref=f35e782]: 流程状态已更新。
+                  - paragraph [ref=f35e783]: 操作人：demo.admin
+              - listitem [ref=f35e784]:
+                - generic [ref=f35e786]:
+                  - generic [ref=f35e787]:
+                    - generic [ref=f35e788]: 流程事件
+                    - strong [ref=f35e789]: 案例已提交
+                    - time [ref=f35e790]: 2026-12-07 12:41
+                  - paragraph [ref=f35e791]: 流程状态已更新。
+                  - paragraph [ref=f35e792]: 操作人：demo.admin
+              - listitem [ref=f35e793]:
+                - generic [ref=f35e795]:
+                  - generic [ref=f35e796]:
+                    - generic [ref=f35e797]: 审批决定
+                    - strong [ref=f35e798]: 审批决定
+                    - time [ref=f35e799]: 2026-12-07 12:43
+                  - paragraph [ref=f35e800]: 同意：AI_TEST_20261207_LEAVE 合成测试：管理员代申请并验证跨模块审批闭环。
+                  - paragraph [ref=f35e801]: 操作人：demo.admin
+              - listitem [ref=f35e802]:
+                - generic [ref=f35e804]:
+                  - generic [ref=f35e805]:
+                    - generic [ref=f35e806]: 生效处理
+                    - strong [ref=f35e807]: 业务生效处理
+                    - time [ref=f35e808]: 2026-12-07 12:43
+                  - paragraph [ref=f35e809]: 生效状态：已生效（第 1 次尝试）
+                  - paragraph [ref=f35e810]: 操作人：系统
+              - listitem [ref=f35e811]:
+                - generic [ref=f35e813]:
+                  - generic [ref=f35e814]:
+                    - generic [ref=f35e815]: 流程事件
+                    - strong [ref=f35e816]: 案例已通过
+                    - time [ref=f35e817]: 2026-12-07 12:43
+                  - paragraph [ref=f35e818]: 流程状态已更新。
+                  - paragraph [ref=f35e819]: 操作人：系统
+              - listitem [ref=f35e820]:
+                - generic [ref=f35e822]:
+                  - generic [ref=f35e823]:
+                    - generic [ref=f35e824]: 流程事件
+                    - strong [ref=f35e825]: 生效任务已创建
+                    - time [ref=f35e826]: 2026-12-07 12:43
+                  - paragraph [ref=f35e827]: 流程状态已更新。
+                  - paragraph [ref=f35e828]: 操作人：系统
+              - listitem [ref=f35e829]:
+                - generic [ref=f35e831]:
+                  - generic [ref=f35e832]:
+                    - generic [ref=f35e833]: 流程事件
+                    - strong [ref=f35e834]: 生效状态已变更
+                    - time [ref=f35e835]: 2026-12-07 12:43
+                  - paragraph [ref=f35e836]: 流程状态已更新。
+                  - paragraph [ref=f35e837]: 操作人：系统
+              - listitem [ref=f35e838]:
+                - generic [ref=f35e840]:
+                  - generic [ref=f35e841]:
+                    - generic [ref=f35e842]: 流程事件
+                    - strong [ref=f35e843]: 生效任务已完成
+                    - time [ref=f35e844]: 2026-12-07 12:43
+                  - paragraph [ref=f35e845]: 流程状态已更新。
+                  - paragraph [ref=f35e846]: 操作人：系统
+              - listitem [ref=f35e847]:
+                - generic [ref=f35e849]:
+                  - generic [ref=f35e850]:
+                    - generic [ref=f35e851]: 流程事件
+                    - strong [ref=f35e852]: 审批决定已记录
+                    - time [ref=f35e853]: 2026-12-07 12:43
+                  - paragraph [ref=f35e854]: 流程状态已更新。
+                  - paragraph [ref=f35e855]: 操作人：demo.admin
+    - contentinfo [ref=f35e466]:
+      - generic [ref=f35e467]: 菁禾包装 HRMS
+      - generic [ref=f35e468]: 审计与导出操作会记录操作者、目的与时间
+      - generic [ref=f35e469]: 构建 770d945cb8ba82ae6e72ca45af9ba09d20060177

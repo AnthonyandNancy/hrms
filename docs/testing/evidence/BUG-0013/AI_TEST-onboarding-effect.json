@@ -1,0 +1,164 @@
+[
+  {
+    "url": "/v1/employees?q=AI_TEST_EMP_20261207&page_size=20",
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "items": [
+          {
+            "employment_id": 1013,
+            "person_id": 17,
+            "person_name": "员工 AI测试",
+            "employee_no": "AI_TEST_EMP_20261207",
+            "status": "ACTIVE",
+            "employment_type": "FULL_TIME",
+            "hire_date": "2026-12-07",
+            "valid_from": "2026-12-07",
+            "valid_to": "9999-12-31",
+            "archived_at": null,
+            "archived_by": null,
+            "archive_reason": null,
+            "org_unit_name": "平台组",
+            "position_title": "AI测试工程师",
+            "current_assignment": {
+              "id": 19,
+              "org_unit_id": 3,
+              "org_unit_name": "平台组",
+              "position_id": 1,
+              "position_title": "AI测试工程师",
+              "assignment_type": "PRIMARY",
+              "is_primary": true,
+              "valid_from": "2026-12-07",
+              "valid_to": "9999-12-31"
+            },
+            "manager_employment_id": null
+          }
+        ],
+        "page": 1,
+        "page_size": 20,
+        "total": 1
+      },
+      "request_id": "01M97EDN2SKCH3JYDSKAATVARV"
+    }
+  },
+  {
+    "url": "/v1/positions?q=AI_TEST_POS_20261207&as_of=2026-12-07",
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "items": [
+          {
+            "id": 1,
+            "org_unit_id": 3,
+            "code": "AI_TEST_POS_20261207",
+            "title": "AI测试工程师",
+            "grade": null,
+            "headcount_limit": 1,
+            "occupancy": 1,
+            "vacancies": 0,
+            "status": "ACTIVE",
+            "valid_from": "2026-12-07",
+            "valid_to": "9999-12-31"
+          }
+        ],
+        "page": 1,
+        "page_size": 20,
+        "total": 1,
+        "partial": false,
+        "partial_reason": null
+      },
+      "request_id": "01M97EDN561RTMZBJZCP6PJ8V8"
+    }
+  },
+  {
+    "url": "/v1/cases/4",
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "id": 4,
+        "case_no": "CASE-20261207-000003",
+        "type": "ONBOARDING",
+        "subject_type": "intent",
+        "subject_id": null,
+        "title": "入职办理 · AI_TEST_EMP_20261207",
+        "payload": {
+          "title": null,
+          "reason": null,
+          "destination": null,
+          "purpose": null,
+          "from_date": null,
+          "to_date": null,
+          "leave_type_code": null,
+          "minutes": null,
+          "half_day": null,
+          "notice_id": null,
+          "audience_count": null,
+          "employment_id": null,
+          "employee_no": "AI_TEST_EMP_20261207",
+          "onboarding_draft_id": 1,
+          "effective_from": null,
+          "effective_to": null,
+          "valid_from": null,
+          "valid_to": null,
+          "amount_minor": null,
+          "total_amount_minor": null,
+          "base_salary_cents": null,
+          "currency_code": null
+        },
+        "application_status": "APPROVED",
+        "effect_status": "APPLIED",
+        "requester_user_id": 1,
+        "requester_display_name": "demo.admin",
+        "current_assignee_user_id": null,
+        "current_assignee_display_name": null,
+        "decided_by_user_id": 2,
+        "decided_by_display_name": "demo.hr",
+        "template_id": 11,
+        "template_version": 1,
+        "business_date": "2026-12-07",
+        "submitted_at": "2026-12-07T05:07:11Z",
+        "closed_at": "2026-12-07T05:07:51Z",
+        "current_node_key": "hr_review",
+        "is_mine": false,
+        "is_awaiting_me": false,
+        "decision_context": {
+          "is_awaiting_me": false,
+          "can_admin_override": false,
+          "requires_reason": false,
+          "can_decide": false
+        },
+        "effects": [
+          {
+            "effect_id": 2,
+            "effect_type": "lifecycle.onboarding",
+            "status": "APPLIED",
+            "attempts": 1,
+            "requires_escalation": false,
+            "failure_summary": null,
+            "failed_at": null,
+            "reversal_of_id": null,
+            "reversal_reason": null,
+            "effective_on": null
+          }
+        ]
+      },
+      "request_id": "01M97EDN6XARF7SCVQJFZS1DAX"
+    }
+  },
+  {
+    "url": "/v1/workflow/onboarding/drafts/1",
+    "status": 404,
+    "body": {
+      "code": "NOT_FOUND",
+      "message": "The requested resource was not found.",
+      "data": [],
+      "request_id": "01M97EDN99V79PZQE0KYDQSBR4"
+    }
+  }
+]

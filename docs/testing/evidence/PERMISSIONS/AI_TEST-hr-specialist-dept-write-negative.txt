@@ -1,0 +1,4 @@
+{
+  "status": 403,
+  "text": "{\"code\":\"FORBIDDEN\",\"message\":\"You are not allowed to perform this action.\",\"data\":{\"reason\":\"CAPABILITY_DENIED\",\"capability\":\"org.unit.manage\",\"anchor_type\":\"COMPANY\"},\"request_id\":\"01M97DMBPH5SHAKX9WA8X73XG0\"}"
+}

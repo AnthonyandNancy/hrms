@@ -1,0 +1,269 @@
+[
+  {
+    "url": "/v1/me/permissions",
+    "status": 200,
+    "body": {
+      "wildcard": false,
+      "menus": 11,
+      "accessible": 18,
+      "pages": [
+        "dashboard",
+        "reports",
+        "hr-employees",
+        "hr-departments",
+        "hr-positions",
+        "hr-movements",
+        "hr-contracts",
+        "attendance",
+        "leave",
+        "overtime",
+        "travel",
+        "account",
+        "system-settings",
+        "notifications"
+      ]
+    }
+  },
+  {
+    "url": "/v1/departments",
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "items": [
+          {
+            "id": 1,
+            "parent_id": null,
+            "code": "FACTORYHR-HQ",
+            "name": "锦禾人事管理系统总部",
+            "type": "COMPANY",
+            "status": "ACTIVE",
+            "manager_employment_id": null,
+            "headcount_limit": null,
+            "headcount": 1,
+            "direct_headcount": 1,
+            "valid_from": "2026-01-01",
+            "valid_to": "9999-12-31"
+          },
+          {
+            "id": 2,
+            "parent_id": 1,
+            "code": "ORG-ENG",
+            "name": "研发部",
+            "type": "DEPARTMENT",
+            "status": "ACTIVE",
+            "manager_employment_id": null,
+            "headcount_limit": null,
+            "headcount": 1,
+            "direct_headcount": 1,
+            "valid_from": "2020-01-01",
+            "valid_to": "9999-12-31"
+          },
+          {
+            "id": 103,
+            "parent_id": 1,
+            "code": "ORG-FIN",
+            "name": "财务部",
+            "type": "DEPARTMENT",
+            "status": "ACTIVE",
+            "manager_employment_id": null,
+            "headcount_limit": null,
+            "headcount": 1,
+            "direct_headcount": 1,
+            "valid_from": "2020-01-01",
+            "valid_to": "9999-12-31"
+          },
+          {
+            "id": 102,
+            "parent_id": 1,
+            "code": "ORG-HR",
+            "name": "人力资源部",
+            "type": "DEPARTMENT",
+            "status": "ACTIVE",
+            "manager_employment_id": null,
+            "headcount_limit": null,
+            "headcount": 1,
+            "direct_headcount": 1,
+            "valid_from": "2020-01-01",
+            "valid_to": "9999-12-31"
+          },
+          {
+            "id": 106,
+            "parent_id": 1,
+            "code": "ORG-OPS",
+            "name": "运营部",
+            "type": "DEPARTMENT",
+            "status": "ACTIVE",
+            "manager_employment_id": null,
+            "headcount_limit": null,
+            "headcount": 2,
+            "direct_headcount": 2,
+            "valid_from": "2020-01-01",
+            "valid_to": "9999-12-31"
+          },
+          {
+            "id": 3,
+            "parent_id": 2,
+            "code": "ORG-PLATFORM",
+            "name": "平台组",
+            "type": "TEAM",
+            "status": "ACTIVE",
+            "manager_employment_id": null,
+            "headcount_limit": null,
+            "headcount": 5,
+            "direct_headcount": 5,
+            "valid_from": "2021-01-01",
+            "valid_to": "9999-12-31"
+          },
+          {
+            "id": 4,
+            "parent_id": 1,
+            "code": "ORG-SALES",
+            "name": "销售部",
+            "type": "DEPARTMENT",
+            "status": "ACTIVE",
+            "manager_employment_id": null,
+            "headcount_limit": null,
+            "headcount": 3,
+            "direct_headcount": 3,
+            "valid_from": "2020-01-01",
+            "valid_to": "9999-12-31"
+          },
+          {
+            "id": 107,
+            "parent_id": 2,
+            "code": "ORG-TECH",
+            "name": "技术组",
+            "type": "TEAM",
+            "status": "ACTIVE",
+            "manager_employment_id": null,
+            "headcount_limit": null,
+            "headcount": 2,
+            "direct_headcount": 2,
+            "valid_from": "2021-01-01",
+            "valid_to": "9999-12-31"
+          }
+        ],
+        "page": 1,
+        "page_size": 8,
+        "total": 8
+      },
+      "request_id": "01M97DM4CJ1KCDNTSR4HJAKTKP"
+    }
+  },
+  {
+    "url": "/v1/org-units/tree",
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "items": [
+          {
+            "id": 1,
+            "parent_id": null,
+            "code": "FACTORYHR-HQ",
+            "name": "锦禾人事管理系统总部",
+            "type": "COMPANY"
+          },
+          {
+            "id": 2,
+            "parent_id": 1,
+            "code": "ORG-ENG",
+            "name": "研发部",
+            "type": "DEPARTMENT"
+          },
+          {
+            "id": 3,
+            "parent_id": 2,
+            "code": "ORG-PLATFORM",
+            "name": "平台组",
+            "type": "TEAM"
+          },
+          {
+            "id": 4,
+            "parent_id": 1,
+            "code": "ORG-SALES",
+            "name": "销售部",
+            "type": "DEPARTMENT"
+          },
+          {
+            "id": 102,
+            "parent_id": 1,
+            "code": "ORG-HR",
+            "name": "人力资源部",
+            "type": "DEPARTMENT"
+          },
+          {
+            "id": 103,
+            "parent_id": 1,
+            "code": "ORG-FIN",
+            "name": "财务部",
+            "type": "DEPARTMENT"
+          },
+          {
+            "id": 106,
+            "parent_id": 1,
+            "code": "ORG-OPS",
+            "name": "运营部",
+            "type": "DEPARTMENT"
+          },
+          {
+            "id": 107,
+            "parent_id": 2,
+            "code": "ORG-TECH",
+            "name": "技术组",
+            "type": "TEAM"
+          }
+        ],
+        "page": 1,
+        "page_size": 8,
+        "total": 8
+      },
+      "request_id": "01M97DM4F2BMW04R4MW0T9YHKH"
+    }
+  },
+  {
+    "url": "/v1/users",
+    "status": 403,
+    "body": {
+      "code": "FORBIDDEN",
+      "message": "You are not allowed to perform this action.",
+      "data": {
+        "reason": "CAPABILITY_DENIED",
+        "capability": "iam.user.read",
+        "anchor_type": "COMPANY"
+      },
+      "request_id": "01M97DM4HY0M053SA41NGSYF6V"
+    }
+  },
+  {
+    "url": "/v1/payroll/runs",
+    "status": 403,
+    "body": {
+      "code": "FORBIDDEN",
+      "message": "You are not allowed to perform this action.",
+      "data": {
+        "reason": "CAPABILITY_DENIED",
+        "capability": "payroll.run.read",
+        "anchor_type": "SELF"
+      },
+      "request_id": "01M97DM4KA80N83BH3N3C0R3F1"
+    }
+  },
+  {
+    "url": "/v1/engagement/notices?filter=managed",
+    "status": 403,
+    "body": {
+      "code": "FORBIDDEN",
+      "message": "You are not allowed to perform this action.",
+      "data": {
+        "reason": "CAPABILITY_DENIED",
+        "capability": "engagement.notice.read",
+        "anchor_type": "SELF"
+      },
+      "request_id": "01M97DM4MT88JEXAHFDKCAE3VS"
+    }
+  }
+]

@@ -1,0 +1,8 @@
+SERVICE         STATUS                    IMAGE
+minio           Up 2 minutes (healthy)    minio/minio:latest
+mysql           Up 2 minutes (healthy)    mysql:8.4
+nginx           Up 8 seconds (healthy)    factoryhr/frontend:main-770d945c-20261207-cn-deploy
+php-app         Up 14 seconds (healthy)   factoryhr/php-app:main-770d945c-20261207-cn-deploy
+php-scheduler   Up 7 seconds (healthy)    factoryhr/php-app:main-770d945c-20261207-cn-deploy
+php-worker      Up 7 seconds (healthy)    factoryhr/php-app:main-770d945c-20261207-cn-deploy
+redis           Up 2 minutes (healthy)    redis:7-alpine

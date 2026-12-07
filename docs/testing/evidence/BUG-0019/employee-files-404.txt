@@ -1,0 +1,4 @@
+{
+  "status": 404,
+  "body": "{\"code\":\"NOT_FOUND\",\"message\":\"The requested resource was not found.\",\"data\":[],\"request_id\":\"01M97F5J1NX9R9W172STQR5TZX\"}"
+}

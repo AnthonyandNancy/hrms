@@ -1,0 +1,18 @@
+SERVICE         STATUS                   IMAGE
+minio           Up 7 minutes (healthy)   minio/minio:latest
+mysql           Up 8 minutes (healthy)   mysql:8.4
+nginx           Up 5 minutes (healthy)   factoryhr/frontend:main-770d945c-20261207-cn-deploy
+php-app         Up 5 minutes (healthy)   factoryhr/php-app:main-770d945c-20261207-cn-deploy
+php-scheduler   Up 5 minutes (healthy)   factoryhr/php-app:main-770d945c-20261207-cn-deploy
+php-worker      Up 5 minutes (healthy)   factoryhr/php-app:main-770d945c-20261207-cn-deploy
+redis           Up 7 minutes (healthy)   redis:7-alpine
+
+--- image digests ---
+php-app=sha256:b6a1ad8c469093f95cc81bf4e78f9412e5d4d09a847e6db22a336faea369ff2e
+frontend=sha256:24554bc27acce7848de7ed9d96534fd079ba3ed3cce0c12891f29c87fdcbb1e2
+
+--- health ---
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true},"time":"2026-12-07T04:23:58Z"},"request_id":"01M97BX1331RJ1TWKBFKZFV6AM"}
+
+--- meta ---
+{"code":"OK","message":"OK","data":{"version":"1.0.0","environment":"local","server_time":"2026-12-07T04:23:59Z","supported_timezones":["UTC","Asia\/Shanghai","Asia\/Singapore","Asia\/Hong_Kong","Asia\/Tokyo"],"api_version":"v1","commit":"770d945cb8ba82ae6e72ca45af9ba09d20060177","build_time":"2026-12-07T04:12:05Z","spa_build_sha":"770d945cb8ba82ae6e72ca45af9ba09d20060177"},"request_id":"01M97BX1TAZ8QSHNNXZGBBKPEP"}

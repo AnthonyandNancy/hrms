@@ -1,0 +1,4 @@
+1655. [GET] http://localhost:5180/v1/users/8/role-bindings => [200] OK
+1656. [PUT] http://localhost:5180/v1/users/8/role-bindings => [403] Forbidden
+
+Note: 34 static requests not shown, run with "static" option to see them.

@@ -1,0 +1,4405 @@
+{
+  "me": {
+    "code": "OK",
+    "message": "OK",
+    "data": {
+      "id": 3,
+      "username": "demo.manager",
+      "email": "demo.manager@example.test",
+      "employment_id": 1,
+      "is_privileged": false,
+      "has_mfa": false,
+      "mfa_verified": false,
+      "auth_version": 1,
+      "company_name": "锦禾人事管理系统",
+      "roles": [
+        "LINE_MANAGER"
+      ]
+    },
+    "request_id": "01M97CKGDDZX5R16EGBGHSG7T6"
+  },
+  "permissions": {
+    "code": "OK",
+    "message": "OK",
+    "data": {
+      "catalog_version": 1,
+      "menus": [
+        {
+          "key": "menu-group-0853bf3c01440ea8",
+          "label": "仪表盘",
+          "path": "/dashboard",
+          "icon": "DataAnalysis",
+          "order": 1,
+          "expandable": true,
+          "children": [
+            {
+              "key": "dashboard",
+              "page_code": "dashboard",
+              "label": "首页看板",
+              "path": "/dashboard",
+              "icon": "DataAnalysis",
+              "order": 1,
+              "capability": "reporting.dashboard.read"
+            }
+          ],
+          "pages": [
+            {
+              "key": "dashboard",
+              "page_code": "dashboard",
+              "label": "首页看板",
+              "path": "/dashboard",
+              "icon": "DataAnalysis",
+              "order": 1,
+              "capability": "reporting.dashboard.read"
+            }
+          ]
+        },
+        {
+          "key": "menu-group-81921395adbe0a05",
+          "label": "报表中心",
+          "path": "/reports",
+          "icon": "Document",
+          "order": 7,
+          "expandable": true,
+          "children": [
+            {
+              "key": "reports",
+              "page_code": "reports",
+              "label": "报表目录",
+              "path": "/reports",
+              "icon": "Document",
+              "order": 7,
+              "capability": "reporting.report.read"
+            }
+          ],
+          "pages": [
+            {
+              "key": "reports",
+              "page_code": "reports",
+              "label": "报表目录",
+              "path": "/reports",
+              "icon": "Document",
+              "order": 7,
+              "capability": "reporting.report.read"
+            }
+          ]
+        },
+        {
+          "key": "menu-group-f60282c6d68918d5",
+          "label": "员工档案",
+          "path": "/hr/employees",
+          "icon": "User",
+          "order": 16,
+          "expandable": true,
+          "children": [
+            {
+              "key": "hr-employees",
+              "page_code": "hr-employees",
+              "label": "员工列表",
+              "path": "/hr/employees",
+              "icon": "User",
+              "order": 16,
+              "capability": "people.employee.read"
+            }
+          ],
+          "pages": [
+            {
+              "key": "hr-employees",
+              "page_code": "hr-employees",
+              "label": "员工列表",
+              "path": "/hr/employees",
+              "icon": "User",
+              "order": 16,
+              "capability": "people.employee.read"
+            }
+          ]
+        },
+        {
+          "key": "menu-group-f4ba5f5964570996",
+          "label": "考勤打卡",
+          "path": "/attendance",
+          "icon": "Clock",
+          "order": 55,
+          "expandable": true,
+          "children": [
+            {
+              "key": "attendance",
+              "page_code": "attendance",
+              "label": "员工考勤",
+              "path": "/attendance",
+              "icon": "Clock",
+              "order": 55,
+              "capability": "time.attendance.read"
+            }
+          ],
+          "pages": [
+            {
+              "key": "attendance",
+              "page_code": "attendance",
+              "label": "员工考勤",
+              "path": "/attendance",
+              "icon": "Clock",
+              "order": 55,
+              "capability": "time.attendance.read"
+            }
+          ]
+        },
+        {
+          "key": "menu-group-0fd48c54661913df",
+          "label": "请假管理",
+          "path": "/leave",
+          "icon": "Calendar",
+          "order": 65,
+          "expandable": true,
+          "children": [
+            {
+              "key": "leave",
+              "page_code": "leave",
+              "label": "请假管理",
+              "path": "/leave",
+              "icon": "Calendar",
+              "order": 65,
+              "capability": "time.leave.read"
+            }
+          ],
+          "pages": [
+            {
+              "key": "leave",
+              "page_code": "leave",
+              "label": "请假管理",
+              "path": "/leave",
+              "icon": "Calendar",
+              "order": 65,
+              "capability": "time.leave.read"
+            }
+          ]
+        },
+        {
+          "key": "menu-group-cf89a18a21ce0b27",
+          "label": "加班管理",
+          "path": "/overtime",
+          "icon": "Timer",
+          "order": 73,
+          "expandable": true,
+          "children": [
+            {
+              "key": "overtime",
+              "page_code": "overtime",
+              "label": "加班管理",
+              "path": "/overtime",
+              "icon": "Timer",
+              "order": 73,
+              "capability": "time.overtime.read"
+            }
+          ],
+          "pages": [
+            {
+              "key": "overtime",
+              "page_code": "overtime",
+              "label": "加班管理",
+              "path": "/overtime",
+              "icon": "Timer",
+              "order": 73,
+              "capability": "time.overtime.read"
+            }
+          ]
+        },
+        {
+          "key": "menu-group-0bda9371ce1a6ec6",
+          "label": "出差管理",
+          "path": "/travel",
+          "icon": "Van",
+          "order": 79,
+          "expandable": true,
+          "children": [
+            {
+              "key": "travel",
+              "page_code": "travel",
+              "label": "出差管理",
+              "path": "/travel",
+              "icon": "Van",
+              "order": 79,
+              "capability": "time.travel.read"
+            }
+          ],
+          "pages": [
+            {
+              "key": "travel",
+              "page_code": "travel",
+              "label": "出差管理",
+              "path": "/travel",
+              "icon": "Van",
+              "order": 79,
+              "capability": "time.travel.read"
+            }
+          ]
+        },
+        {
+          "key": "menu-group-c43daa1f17a2e7af",
+          "label": "绩效考核",
+          "path": "/performance",
+          "icon": "TrendCharts",
+          "order": 98,
+          "expandable": true,
+          "children": [
+            {
+              "key": "performance",
+              "page_code": "performance",
+              "label": "绩效周期",
+              "path": "/performance",
+              "icon": "TrendCharts",
+              "order": 98,
+              "capability": "performance.cycle.read"
+            }
+          ],
+          "pages": [
+            {
+              "key": "performance",
+              "page_code": "performance",
+              "label": "绩效周期",
+              "path": "/performance",
+              "icon": "TrendCharts",
+              "order": 98,
+              "capability": "performance.cycle.read"
+            }
+          ]
+        },
+        {
+          "key": "menu-group-848b1b96e1e8429b",
+          "label": "系统管理",
+          "path": "/account",
+          "icon": "Lock",
+          "order": 101,
+          "expandable": true,
+          "children": [
+            {
+              "key": "account",
+              "page_code": "account",
+              "label": "登录与账号安全",
+              "path": "/account",
+              "icon": "Lock",
+              "order": 101,
+              "capability": "iam.session.manage"
+            },
+            {
+              "key": "workflow",
+              "page_code": "workflow",
+              "label": "审批流程中心",
+              "path": "/workflow",
+              "icon": "Lock",
+              "order": 108,
+              "capability": "workflow.case.read"
+            },
+            {
+              "key": "notifications",
+              "page_code": "notifications",
+              "label": "消息与通知中心",
+              "path": "/notifications",
+              "icon": "Lock",
+              "order": 113,
+              "capability": "notification.read"
+            }
+          ],
+          "pages": [
+            {
+              "key": "account",
+              "page_code": "account",
+              "label": "登录与账号安全",
+              "path": "/account",
+              "icon": "Lock",
+              "order": 101,
+              "capability": "iam.session.manage"
+            },
+            {
+              "key": "workflow",
+              "page_code": "workflow",
+              "label": "审批流程中心",
+              "path": "/workflow",
+              "icon": "Lock",
+              "order": 108,
+              "capability": "workflow.case.read"
+            },
+            {
+              "key": "notifications",
+              "page_code": "notifications",
+              "label": "消息与通知中心",
+              "path": "/notifications",
+              "icon": "Lock",
+              "order": 113,
+              "capability": "notification.read"
+            }
+          ]
+        },
+        {
+          "key": "menu-group-f6c1ea9591de8b37",
+          "label": "公告通知",
+          "path": "/notices",
+          "icon": "Bell",
+          "order": 134,
+          "expandable": true,
+          "children": [
+            {
+              "key": "notices",
+              "page_code": "notices",
+              "label": "公告列表",
+              "path": "/notices",
+              "icon": "Bell",
+              "order": 134,
+              "capability": "engagement.notice.read"
+            }
+          ],
+          "pages": [
+            {
+              "key": "notices",
+              "page_code": "notices",
+              "label": "公告列表",
+              "path": "/notices",
+              "icon": "Bell",
+              "order": 134,
+              "capability": "engagement.notice.read"
+            }
+          ]
+        }
+      ],
+      "accessible_pages": [
+        {
+          "id": 21,
+          "page_code": "dashboard",
+          "node_type": "workspace",
+          "parent_id": 1,
+          "parent_code": "menu-group-0853bf3c01440ea8",
+          "route_key": "dashboard",
+          "path": "/dashboard",
+          "component_key": "dashboard/index",
+          "name_zh": "首页看板",
+          "menu_group": "仪表盘",
+          "menu_label": "首页看板",
+          "label": "首页看板",
+          "icon_key": "DataAnalysis",
+          "icon": "DataAnalysis",
+          "sort_order": 1,
+          "order": 1,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "reporting.dashboard.read",
+          "required_capability": "reporting.dashboard.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [],
+          "required_apis": [
+            "GET /v1/reporting/dashboard"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": []
+        },
+        {
+          "id": 22,
+          "page_code": "employee-detail",
+          "node_type": "detail",
+          "parent_id": null,
+          "parent_code": null,
+          "route_key": "employee-detail",
+          "path": "/hr/employees/:id",
+          "component_key": "hr/employees/by-id",
+          "name_zh": "员工档案详情",
+          "menu_group": "员工档案",
+          "menu_label": "员工档案详情",
+          "label": "员工档案详情",
+          "icon_key": null,
+          "icon": "Menu",
+          "sort_order": 5,
+          "order": 5,
+          "menu_visible": false,
+          "state": "ACTIVE",
+          "required_read_code": "people.employee.read",
+          "required_capability": "people.employee.read",
+          "detail_of": "hr-employees",
+          "protected": false,
+          "version": 1,
+          "actions": [],
+          "required_apis": [
+            "GET /v1/employees",
+            "POST /v1/employments/{employment_id}/assignments",
+            "DELETE /v1/employees/{employment_id}",
+            "POST /v1/employees/{employment_id}/restore",
+            "GET /v1/employees/{employment_id}",
+            "POST /v1/employees/{employmentId}/change_requests/{id}/submit",
+            "DELETE /v1/employees/{employmentId}/education/{id}",
+            "DELETE /v1/employees/{employmentId}/experiences/{id}",
+            "DELETE /v1/employees/{employmentId}/contacts/{id}",
+            "DELETE /v1/employees/{employmentId}/certificates/{id}",
+            "DELETE /v1/documents/{document_id}",
+            "POST /v1/employments/{employment_id}/document-files",
+            "PATCH /v1/employees/{employmentId}/certificates/{id}",
+            "PATCH /v1/employees/{employmentId}/change_requests/{id}",
+            "PATCH /v1/employees/{employmentId}/contacts/{id}",
+            "PATCH /v1/employees/{employmentId}/education/{id}",
+            "PATCH /v1/employees/{employmentId}/experiences/{id}",
+            "POST /v1/employees/{employmentId}/certificates",
+            "POST /v1/employees/{employmentId}/change_requests",
+            "POST /v1/employees/{employmentId}/contacts",
+            "POST /v1/employees/{employmentId}/education",
+            "POST /v1/employees/{employmentId}/experiences"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": [
+            {
+              "permission_key": "people.employee.detail",
+              "page_code": "employee-detail",
+              "operations": [
+                "read"
+              ]
+            }
+          ]
+        },
+        {
+          "id": 44,
+          "page_code": "reports",
+          "node_type": "workspace",
+          "parent_id": 2,
+          "parent_code": "menu-group-81921395adbe0a05",
+          "route_key": "reports",
+          "path": "/reports",
+          "component_key": "reports/index",
+          "name_zh": "报表目录",
+          "menu_group": "报表中心",
+          "menu_label": "报表目录",
+          "label": "报表目录",
+          "icon_key": "Document",
+          "icon": "Document",
+          "sort_order": 7,
+          "order": 7,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "reporting.report.read",
+          "required_capability": "reporting.report.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [
+            "reporting.report.read"
+          ],
+          "required_apis": [
+            "GET /v1/reporting/definitions",
+            "POST /v1/reporting/exports",
+            "POST /v1/reporting/run"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "reportingRun"
+          ],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P2_SENSITIVE"
+          ],
+          "field_profile_max": "P2_SENSITIVE",
+          "ui_business_permissions": []
+        },
+        {
+          "id": 27,
+          "page_code": "hr-employees",
+          "node_type": "workspace",
+          "parent_id": 3,
+          "parent_code": "menu-group-f60282c6d68918d5",
+          "route_key": "hr-employees",
+          "path": "/hr/employees",
+          "component_key": "hr/employees/index",
+          "name_zh": "员工列表",
+          "menu_group": "员工档案",
+          "menu_label": "员工列表",
+          "label": "员工列表",
+          "icon_key": "User",
+          "icon": "User",
+          "sort_order": 16,
+          "order": 16,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "people.employee.read",
+          "required_capability": "people.employee.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [],
+          "required_apis": [
+            "GET /v1/employees",
+            "POST /v1/employments",
+            "POST /v1/employments/{employmentId}/contracts",
+            "GET /v1/imports/jobs",
+            "POST /v1/imports/jobs",
+            "POST /v1/employees/onboard"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": [
+            {
+              "permission_key": "people.employee",
+              "page_code": "hr-employees",
+              "operations": [
+                "read"
+              ]
+            }
+          ]
+        },
+        {
+          "id": 40,
+          "page_code": "performance-cycle-detail",
+          "node_type": "detail",
+          "parent_id": null,
+          "parent_code": null,
+          "route_key": "performance-cycle-detail",
+          "path": "/performance/cycles/:id",
+          "component_key": "performance/cycles/by-id",
+          "name_zh": "绩效周期详情",
+          "menu_group": "绩效考核",
+          "menu_label": "绩效周期详情",
+          "label": "绩效周期详情",
+          "icon_key": null,
+          "icon": "Menu",
+          "sort_order": 23,
+          "order": 23,
+          "menu_visible": false,
+          "state": "ACTIVE",
+          "required_read_code": "performance.cycle.read",
+          "required_capability": "performance.cycle.read",
+          "detail_of": "performance",
+          "protected": false,
+          "version": 1,
+          "actions": [
+            "performance.review.manage",
+            "performance.review.submit"
+          ],
+          "required_apis": [
+            "GET /v1/performance/cycles",
+            "POST /v1/performance/reviews",
+            "POST /v1/performance/reviews/{id}/calibration",
+            "POST /v1/performance/reviews/{id}/submit"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "performanceReviewsStore",
+            "performanceReviewsSubmit"
+          ],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": []
+        },
+        {
+          "id": 54,
+          "page_code": "workflow-case-detail",
+          "node_type": "detail",
+          "parent_id": null,
+          "parent_code": null,
+          "route_key": "workflow-case-detail",
+          "path": "/workflow/cases/:id",
+          "component_key": "workflow/cases/by-id",
+          "name_zh": "审批事项详情",
+          "menu_group": "系统管理",
+          "menu_label": "审批事项详情",
+          "label": "审批事项详情",
+          "icon_key": null,
+          "icon": "Menu",
+          "sort_order": 37,
+          "order": 37,
+          "menu_visible": false,
+          "state": "ACTIVE",
+          "required_read_code": "workflow.case.read",
+          "required_capability": "workflow.case.read",
+          "detail_of": "workflow",
+          "protected": false,
+          "version": 1,
+          "actions": [],
+          "required_apis": [
+            "GET /v1/cases/{id}",
+            "GET /v1/cases/{id}/timeline"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": []
+        },
+        {
+          "id": 55,
+          "page_code": "workspace",
+          "node_type": "base",
+          "parent_id": null,
+          "parent_code": null,
+          "route_key": "workspace",
+          "path": "/workspace",
+          "component_key": "base/WorkspaceView",
+          "name_zh": "工作台",
+          "menu_group": null,
+          "menu_label": "工作台",
+          "label": "工作台",
+          "icon_key": null,
+          "icon": "Menu",
+          "sort_order": 38,
+          "order": 38,
+          "menu_visible": false,
+          "state": "ACTIVE",
+          "required_read_code": "iam.session.manage",
+          "required_capability": "iam.session.manage",
+          "detail_of": null,
+          "protected": true,
+          "version": 1,
+          "actions": [],
+          "required_apis": [
+            "GET /v1/me/workspace"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P0_PUBLIC"
+          ],
+          "field_profile_max": "P0_PUBLIC",
+          "ui_business_permissions": []
+        },
+        {
+          "id": 19,
+          "page_code": "attendance",
+          "node_type": "workspace",
+          "parent_id": 7,
+          "parent_code": "menu-group-f4ba5f5964570996",
+          "route_key": "attendance",
+          "path": "/attendance",
+          "component_key": "attendance/index",
+          "name_zh": "员工考勤",
+          "menu_group": "考勤打卡",
+          "menu_label": "员工考勤",
+          "label": "员工考勤",
+          "icon_key": "Clock",
+          "icon": "Clock",
+          "sort_order": 55,
+          "order": 55,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "time.attendance.read",
+          "required_capability": "time.attendance.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [
+            "time.attendance.correct.request"
+          ],
+          "required_apis": [
+            "GET /v1/time/attendance",
+            "GET /v1/time/attendance/records",
+            "GET /v1/time/punches",
+            "GET /v1/time/attendance/records/export",
+            "POST /v1/time/shifts",
+            "PATCH /v1/time/shifts/{id}",
+            "POST /v1/time/shifts/{id}/disable",
+            "POST /v1/time/attendance/rules",
+            "POST /v1/time/shift-schedules",
+            "POST /v1/time/attendance/closings",
+            "POST /v1/time/attendance/closings/{id}/reopen",
+            "POST /v1/time/attendance/recalculate",
+            "POST /v1/time/attendance/corrections"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "attendance.correction.request"
+          ],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": [
+            {
+              "permission_key": "time.attendance",
+              "page_code": "attendance",
+              "operations": [
+                "read"
+              ]
+            }
+          ]
+        },
+        {
+          "id": 31,
+          "page_code": "leave",
+          "node_type": "workspace",
+          "parent_id": 8,
+          "parent_code": "menu-group-0fd48c54661913df",
+          "route_key": "leave",
+          "path": "/leave",
+          "component_key": "leave/index",
+          "name_zh": "请假管理",
+          "menu_group": "请假管理",
+          "menu_label": "请假管理",
+          "label": "请假管理",
+          "icon_key": "Calendar",
+          "icon": "Calendar",
+          "sort_order": 65,
+          "order": 65,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "time.leave.read",
+          "required_capability": "time.leave.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [],
+          "required_apis": [
+            "GET /v1/time/leave/requests",
+            "GET /v1/time/leave/balances",
+            "GET /v1/time/leave/types",
+            "POST /v1/time/leave/types",
+            "PATCH /v1/time/leave/types/{id}",
+            "GET /v1/time/leave/policies",
+            "POST /v1/time/leave/policies",
+            "POST /v1/time/leave/policies/{id}/retire",
+            "POST /v1/time/leave/requests",
+            "POST /v1/time/leave/requests/on-behalf",
+            "POST /v1/time/leave/requests/{caseId}/cancel",
+            "POST /v1/time/leave/requests/{caseId}/revoke",
+            "GET /v1/time/leave/reports/summary"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": [
+            {
+              "permission_key": "time.leave",
+              "page_code": "leave",
+              "operations": [
+                "read"
+              ]
+            }
+          ]
+        },
+        {
+          "id": 36,
+          "page_code": "overtime",
+          "node_type": "workspace",
+          "parent_id": 9,
+          "parent_code": "menu-group-cf89a18a21ce0b27",
+          "route_key": "overtime",
+          "path": "/overtime",
+          "component_key": "overtime/index",
+          "name_zh": "加班管理",
+          "menu_group": "加班管理",
+          "menu_label": "加班管理",
+          "label": "加班管理",
+          "icon_key": "Timer",
+          "icon": "Timer",
+          "sort_order": 73,
+          "order": 73,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "time.overtime.read",
+          "required_capability": "time.overtime.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [
+            "time.overtime.confirm",
+            "time.overtime.request"
+          ],
+          "required_apis": [
+            "GET /v1/time/overtime/records",
+            "GET /v1/time/overtime/policies",
+            "POST /v1/time/overtime/policies",
+            "POST /v1/time/overtime/policies/{id}/retire",
+            "GET /v1/time/overtime/requests",
+            "POST /v1/time/overtime/requests",
+            "POST /v1/time/overtime/requests/{id}/confirm",
+            "POST /v1/time/overtime/requests/{id}/approve",
+            "GET /v1/time/overtime/timeoff-balances",
+            "GET /v1/time/overtime/settlements",
+            "POST /v1/overtime/records/{recordId}/settlements"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "overtime.request.confirm",
+            "overtime.request.self"
+          ],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": [
+            {
+              "permission_key": "time.overtime",
+              "page_code": "overtime",
+              "operations": [
+                "read"
+              ]
+            }
+          ]
+        },
+        {
+          "id": 52,
+          "page_code": "travel",
+          "node_type": "workspace",
+          "parent_id": 10,
+          "parent_code": "menu-group-0bda9371ce1a6ec6",
+          "route_key": "travel",
+          "path": "/travel",
+          "component_key": "travel/index",
+          "name_zh": "出差管理",
+          "menu_group": "出差管理",
+          "menu_label": "出差管理",
+          "label": "出差管理",
+          "icon_key": "Van",
+          "icon": "Van",
+          "sort_order": 79,
+          "order": 79,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "time.travel.read",
+          "required_capability": "time.travel.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [
+            "time.travel.approve",
+            "time.travel.request"
+          ],
+          "required_apis": [
+            "GET /v1/travel/requests",
+            "GET /v1/travel/requests/{id}",
+            "POST /v1/travel/requests",
+            "POST /v1/travel/requests/{id}/change",
+            "POST /v1/travel/requests/{id}/approve",
+            "POST /v1/travel/requests/{id}/cancel",
+            "GET /v1/travel/policies",
+            "POST /v1/travel/policies",
+            "GET /v1/travel/expenses",
+            "POST /v1/travel/expenses",
+            "GET /v1/travel/reports/summary"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "travel.request.approve",
+            "travel.request.cancel",
+            "travel.request.change",
+            "travel.request.create"
+          ],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": [
+            {
+              "permission_key": "time.travel",
+              "page_code": "travel",
+              "operations": [
+                "read"
+              ]
+            }
+          ]
+        },
+        {
+          "id": 39,
+          "page_code": "performance",
+          "node_type": "workspace",
+          "parent_id": 12,
+          "parent_code": "menu-group-c43daa1f17a2e7af",
+          "route_key": "performance",
+          "path": "/performance",
+          "component_key": "performance/index",
+          "name_zh": "绩效周期",
+          "menu_group": "绩效考核",
+          "menu_label": "绩效周期",
+          "label": "绩效周期",
+          "icon_key": "TrendCharts",
+          "icon": "TrendCharts",
+          "sort_order": 98,
+          "order": 98,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "performance.cycle.read",
+          "required_capability": "performance.cycle.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [],
+          "required_apis": [
+            "GET /v1/performance/cycles",
+            "POST /v1/performance/cycles",
+            "POST /v1/performance/cycles/{id}/publish",
+            "POST /v1/performance/reviews/{id}/appeals",
+            "GET /v1/performance/bonus-mappings",
+            "POST /v1/performance/bonus-mappings",
+            "POST /v1/performance/bonus-mappings/{id}/approve"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": [
+            {
+              "permission_key": "talent.performance",
+              "page_code": "performance",
+              "operations": [
+                "read"
+              ]
+            }
+          ]
+        },
+        {
+          "id": 18,
+          "page_code": "account",
+          "node_type": "governance",
+          "parent_id": 13,
+          "parent_code": "menu-group-848b1b96e1e8429b",
+          "route_key": "account",
+          "path": "/account",
+          "component_key": "account",
+          "name_zh": "登录与账号安全",
+          "menu_group": "系统管理",
+          "menu_label": "登录与账号安全",
+          "label": "登录与账号安全",
+          "icon_key": "Lock",
+          "icon": "Lock",
+          "sort_order": 101,
+          "order": 101,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "iam.session.manage",
+          "required_capability": "iam.session.manage",
+          "detail_of": null,
+          "protected": true,
+          "version": 1,
+          "actions": [
+            "iam.session.manage"
+          ],
+          "required_apis": [
+            "GET /v1/me",
+            "GET /v1/auth/mfa/status",
+            "GET /v1/auth/sessions",
+            "POST /v1/auth/password",
+            "POST /v1/auth/logout-all",
+            "DELETE /v1/auth/sessions/{id}",
+            "POST /v1/auth/mfa/totp/enroll",
+            "POST /v1/auth/mfa/totp/confirm",
+            "POST /v1/auth/mfa/totp/disable"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "account.mfa.confirm",
+            "account.mfa.disable",
+            "account.mfa.enroll",
+            "account.password.change",
+            "account.sessions.revoke",
+            "account.sessions.revoke.all"
+          ],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P0_PUBLIC"
+          ],
+          "field_profile_max": "P0_PUBLIC",
+          "ui_business_permissions": []
+        },
+        {
+          "id": 53,
+          "page_code": "workflow",
+          "node_type": "governance",
+          "parent_id": 13,
+          "parent_code": "menu-group-848b1b96e1e8429b",
+          "route_key": "workflow",
+          "path": "/workflow",
+          "component_key": "workflow",
+          "name_zh": "审批流程中心",
+          "menu_group": "系统管理",
+          "menu_label": "审批流程中心",
+          "label": "审批流程中心",
+          "icon_key": "Lock",
+          "icon": "Lock",
+          "sort_order": 108,
+          "order": 108,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "workflow.case.read",
+          "required_capability": "workflow.case.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [
+            "workflow.case.decide"
+          ],
+          "required_apis": [
+            "GET /v1/me/permissions",
+            "GET /v1/cases",
+            "GET /v1/tasks/my",
+            "GET /v1/workflow/templates",
+            "POST /v1/workflow/templates",
+            "POST /v1/cases/{caseId}/decisions",
+            "POST /v1/cases/{id}/withdraw",
+            "POST /v1/effects/{id}/retry"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "workflow.case.decide"
+          ],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": [
+            {
+              "permission_key": "platform.workflow",
+              "page_code": "workflow",
+              "operations": [
+                "read"
+              ]
+            }
+          ]
+        },
+        {
+          "id": 35,
+          "page_code": "notifications",
+          "node_type": "governance",
+          "parent_id": 13,
+          "parent_code": "menu-group-848b1b96e1e8429b",
+          "route_key": "notifications",
+          "path": "/notifications",
+          "component_key": "notifications",
+          "name_zh": "消息与通知中心",
+          "menu_group": "系统管理",
+          "menu_label": "消息与通知中心",
+          "label": "消息与通知中心",
+          "icon_key": "Lock",
+          "icon": "Lock",
+          "sort_order": 113,
+          "order": 113,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "notification.read",
+          "required_capability": "notification.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [
+            "notification.read"
+          ],
+          "required_apis": [
+            "GET /v1/me/permissions",
+            "GET /v1/engagement/notifications",
+            "POST /v1/notifications/deliveries/{id}/retry",
+            "POST /v1/engagement/notifications/{notification}/read"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "engagementNotificationsRead"
+          ],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": []
+        },
+        {
+          "id": 34,
+          "page_code": "notices",
+          "node_type": "workspace",
+          "parent_id": 17,
+          "parent_code": "menu-group-f6c1ea9591de8b37",
+          "route_key": "notices",
+          "path": "/notices",
+          "component_key": "notices/index",
+          "name_zh": "公告列表",
+          "menu_group": "公告通知",
+          "menu_label": "公告列表",
+          "label": "公告列表",
+          "icon_key": "Bell",
+          "icon": "Bell",
+          "sort_order": 134,
+          "order": 134,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "engagement.notice.read",
+          "required_capability": "engagement.notice.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [
+            "engagement.notice.read"
+          ],
+          "required_apis": [
+            "GET /v1/engagement/notices",
+            "POST /v1/engagement/notices",
+            "PATCH /v1/engagement/notices/{notice}",
+            "DELETE /v1/engagement/notices/{notice}",
+            "POST /v1/engagement/notices/{notice}/restore-trash",
+            "GET /v1/engagement/notices/{notice}/revisions",
+            "POST /v1/engagement/notices/{notice}/revisions",
+            "POST /v1/engagement/notices/{notice}/archive",
+            "POST /v1/engagement/notices/{notice}/restore",
+            "POST /v1/engagement/notices/audience-preview",
+            "POST /v1/engagement/notices/{notice}/submit",
+            "POST /v1/engagement/notices/{notice}/decision",
+            "POST /v1/engagement/notices/{notice}/publish",
+            "POST /v1/engagement/notices/{notice}/retract",
+            "GET /v1/engagement/notices/{notice}/reads",
+            "POST /v1/engagement/notice-templates",
+            "POST /v1/engagement/notices/{notice}/remind",
+            "POST /v1/engagement/notices/{notice}/acknowledge"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "engagementNoticesAcknowledge"
+          ],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": []
+        }
+      ],
+      "ui_business_permissions": [
+        {
+          "permission_key": "people.employee",
+          "page_code": "hr-employees",
+          "operations": [
+            "read"
+          ]
+        },
+        {
+          "permission_key": "people.employee.detail",
+          "page_code": "employee-detail",
+          "operations": [
+            "read"
+          ]
+        },
+        {
+          "permission_key": "platform.workflow",
+          "page_code": "workflow",
+          "operations": [
+            "read"
+          ]
+        },
+        {
+          "permission_key": "talent.performance",
+          "page_code": "performance",
+          "operations": [
+            "read"
+          ]
+        },
+        {
+          "permission_key": "time.attendance",
+          "page_code": "attendance",
+          "operations": [
+            "read"
+          ]
+        },
+        {
+          "permission_key": "time.leave",
+          "page_code": "leave",
+          "operations": [
+            "read"
+          ]
+        },
+        {
+          "permission_key": "time.overtime",
+          "page_code": "overtime",
+          "operations": [
+            "read"
+          ]
+        },
+        {
+          "permission_key": "time.travel",
+          "page_code": "travel",
+          "operations": [
+            "read"
+          ]
+        }
+      ],
+      "page_actions": {
+        "dashboard": [],
+        "employee-detail": [],
+        "reports": [
+          "reportingRun"
+        ],
+        "hr-employees": [],
+        "performance-cycle-detail": [
+          "performanceReviewsStore",
+          "performanceReviewsSubmit"
+        ],
+        "workflow-case-detail": [],
+        "workspace": [],
+        "attendance": [
+          "attendance.correction.request"
+        ],
+        "leave": [],
+        "overtime": [
+          "overtime.request.confirm",
+          "overtime.request.self"
+        ],
+        "travel": [
+          "travel.request.approve",
+          "travel.request.cancel",
+          "travel.request.change",
+          "travel.request.create"
+        ],
+        "performance": [],
+        "account": [
+          "account.mfa.confirm",
+          "account.mfa.disable",
+          "account.mfa.enroll",
+          "account.password.change",
+          "account.sessions.revoke",
+          "account.sessions.revoke.all"
+        ],
+        "workflow": [
+          "workflow.case.decide"
+        ],
+        "notifications": [
+          "engagementNotificationsRead"
+        ],
+        "notices": [
+          "engagementNoticesAcknowledge"
+        ]
+      },
+      "grants": [
+        {
+          "capability": "engagement.notice.read",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "iam.session.manage",
+          "anchor_type": "SELF",
+          "anchor_id": null,
+          "field_profile": "P0_PUBLIC",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "lifecycle.case.read",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "lifecycle.probation.manage",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P2_SENSITIVE",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "lifecycle.transfer.manage",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P2_SENSITIVE",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "notification.read",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "org.position.staff.read",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "org.tree.read",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P0_PUBLIC",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "people.employee.read",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "performance.cycle.read",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "performance.feedback.manage",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P2_SENSITIVE",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "performance.goal.manage",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P2_SENSITIVE",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "performance.review.manage",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P2_SENSITIVE",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "performance.review.submit",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P2_SENSITIVE",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "recruitment.evaluation.manage",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P2_SENSITIVE",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "reporting.dashboard.read",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "reporting.report.read",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P2_SENSITIVE",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "time.attendance.correct.request",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "time.attendance.read",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "time.leave.ledger.read",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "time.leave.read",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "time.overtime.confirm",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "time.overtime.read",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "time.overtime.request",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P0_PUBLIC",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "time.shift.schedule.read",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "time.timeoff.read",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "time.travel.approve",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "time.travel.expense",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P2_SENSITIVE",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "time.travel.read",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "time.travel.request",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P0_PUBLIC",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "training.feedback.manage",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "training.report.read",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "workflow.case.decide",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "workflow.case.read",
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_LINE_MANAGER",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        }
+      ],
+      "actions": [
+        "engagement.notice.read",
+        "iam.session.manage",
+        "lifecycle.case.read",
+        "lifecycle.probation.manage",
+        "lifecycle.transfer.manage",
+        "notification.read",
+        "org.position.staff.read",
+        "org.tree.read",
+        "people.employee.read",
+        "performance.cycle.read",
+        "performance.feedback.manage",
+        "performance.goal.manage",
+        "performance.review.manage",
+        "performance.review.submit",
+        "recruitment.evaluation.manage",
+        "reporting.dashboard.read",
+        "reporting.report.read",
+        "time.attendance.correct.request",
+        "time.attendance.read",
+        "time.leave.ledger.read",
+        "time.leave.read",
+        "time.overtime.confirm",
+        "time.overtime.read",
+        "time.overtime.request",
+        "time.shift.schedule.read",
+        "time.timeoff.read",
+        "time.travel.approve",
+        "time.travel.expense",
+        "time.travel.read",
+        "time.travel.request",
+        "training.feedback.manage",
+        "training.report.read",
+        "workflow.case.decide",
+        "workflow.case.read"
+      ],
+      "action_codes": [
+        "engagement.notice.read",
+        "iam.session.manage",
+        "lifecycle.case.read",
+        "lifecycle.probation.manage",
+        "lifecycle.transfer.manage",
+        "notification.read",
+        "org.position.staff.read",
+        "org.tree.read",
+        "people.employee.read",
+        "performance.cycle.read",
+        "performance.feedback.manage",
+        "performance.goal.manage",
+        "performance.review.manage",
+        "performance.review.submit",
+        "recruitment.evaluation.manage",
+        "reporting.dashboard.read",
+        "reporting.report.read",
+        "time.attendance.correct.request",
+        "time.attendance.read",
+        "time.leave.ledger.read",
+        "time.leave.read",
+        "time.overtime.confirm",
+        "time.overtime.read",
+        "time.overtime.request",
+        "time.shift.schedule.read",
+        "time.timeoff.read",
+        "time.travel.approve",
+        "time.travel.expense",
+        "time.travel.read",
+        "time.travel.request",
+        "training.feedback.manage",
+        "training.report.read",
+        "workflow.case.decide",
+        "workflow.case.read"
+      ],
+      "action_definitions": {
+        "account": [
+          {
+            "pageCode": "account",
+            "key": "account.mfa.confirm",
+            "label": "确认动态口令",
+            "capability": "iam.session.manage",
+            "api": "POST /v1/auth/mfa/totp/confirm",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF"
+            ],
+            "fieldProfileMax": "P0_PUBLIC",
+            "sort_order": 1,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "account",
+            "key": "account.mfa.disable",
+            "label": "停用双因素认证",
+            "capability": "iam.session.manage",
+            "api": "POST /v1/auth/mfa/totp/disable",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF"
+            ],
+            "fieldProfileMax": "P0_PUBLIC",
+            "sort_order": 2,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "account",
+            "key": "account.mfa.enroll",
+            "label": "绑定动态口令",
+            "capability": "iam.session.manage",
+            "api": "POST /v1/auth/mfa/totp/enroll",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF"
+            ],
+            "fieldProfileMax": "P0_PUBLIC",
+            "sort_order": 3,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "account",
+            "key": "account.password.change",
+            "label": "修改登录密码",
+            "capability": "iam.session.manage",
+            "api": "POST /v1/auth/password",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF"
+            ],
+            "fieldProfileMax": "P0_PUBLIC",
+            "sort_order": 4,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "account",
+            "key": "account.sessions.revoke",
+            "label": "撤销会话",
+            "capability": "iam.session.manage",
+            "api": "DELETE /v1/auth/sessions/{id}",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF"
+            ],
+            "fieldProfileMax": "P0_PUBLIC",
+            "sort_order": 5,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "account",
+            "key": "account.sessions.revoke.all",
+            "label": "退出全部会话",
+            "capability": "iam.session.manage",
+            "api": "POST /v1/auth/logout-all",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF"
+            ],
+            "fieldProfileMax": "P0_PUBLIC",
+            "sort_order": 6,
+            "state": "ACTIVE"
+          }
+        ],
+        "attendance": [
+          {
+            "pageCode": "attendance",
+            "key": "attendance.close",
+            "label": "考勤关账",
+            "capability": "time.attendance.manage",
+            "api": "POST /v1/time/attendance/closings",
+            "ui": "primary",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 1,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "attendance",
+            "key": "attendance.correction.request",
+            "label": "发起补卡",
+            "capability": "time.attendance.correct.request",
+            "api": "POST /v1/time/attendance/corrections",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF",
+              "MANAGED",
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 2,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "attendance",
+            "key": "attendance.recalculate",
+            "label": "重算考勤月",
+            "capability": "time.attendance.manage",
+            "api": "POST /v1/time/attendance/recalculate",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 3,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "attendance",
+            "key": "attendance.reopen",
+            "label": "重开考勤月结",
+            "capability": "time.attendance.reopen",
+            "api": "POST /v1/time/attendance/closings/{id}/reopen",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 4,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "attendance",
+            "key": "attendance.rule.publish",
+            "label": "发布考勤规则版本",
+            "capability": "time.attendance.rule.manage",
+            "api": "POST /v1/time/attendance/rules",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 5,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "attendance",
+            "key": "attendance.schedule.create",
+            "label": "保存排班",
+            "capability": "time.shift.schedule.manage",
+            "api": "POST /v1/time/shift-schedules",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 6,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "attendance",
+            "key": "attendance.shift.create",
+            "label": "创建班次",
+            "capability": "time.shift.manage",
+            "api": "POST /v1/time/shifts",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 7,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "attendance",
+            "key": "attendance.shift.disable",
+            "label": "停用班次",
+            "capability": "time.shift.manage",
+            "api": "POST /v1/time/shifts/{id}/disable",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 8,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "attendance",
+            "key": "attendance.shift.version",
+            "label": "发布班次新版本",
+            "capability": "time.shift.manage",
+            "api": "PATCH /v1/time/shifts/{id}",
+            "ui": "primary",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 9,
+            "state": "ACTIVE"
+          }
+        ],
+        "dashboard": [],
+        "employee-detail": [
+          {
+            "pageCode": "employee-detail",
+            "key": "createEmployeeCertificates",
+            "label": "新增员工证书",
+            "capability": "people.employee.manage",
+            "api": "POST /v1/employees/{employmentId}/certificates",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 1,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "employee-detail",
+            "key": "createEmployeeChangeRequests",
+            "label": "新增资料变更申请",
+            "capability": "people.employee.manage",
+            "api": "POST /v1/employees/{employmentId}/change_requests",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 2,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "employee-detail",
+            "key": "createEmployeeContacts",
+            "label": "新增员工联系人",
+            "capability": "people.employee.manage",
+            "api": "POST /v1/employees/{employmentId}/contacts",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 3,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "employee-detail",
+            "key": "createEmployeeEducation",
+            "label": "新增教育经历",
+            "capability": "people.employee.manage",
+            "api": "POST /v1/employees/{employmentId}/education",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 4,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "employee-detail",
+            "key": "createEmployeeExperiences",
+            "label": "新增工作经历",
+            "capability": "people.employee.manage",
+            "api": "POST /v1/employees/{employmentId}/experiences",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 5,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "employee-detail",
+            "key": "deleteDocument",
+            "label": "删除员工附件",
+            "capability": "people.employee.manage",
+            "api": "DELETE /v1/documents/{document_id}",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 6,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "employee-detail",
+            "key": "employee.change.submit",
+            "label": "提交资料变更审批",
+            "capability": "people.employee.manage",
+            "api": "POST /v1/employees/{employmentId}/change_requests/{id}/submit",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 7,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "employee-detail",
+            "key": "employee.detail.archive",
+            "label": "归档员工",
+            "capability": "people.employee.archive",
+            "api": "DELETE /v1/employees/{employment_id}",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 8,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "employee-detail",
+            "key": "employee.detail.assign",
+            "label": "调整任职",
+            "capability": "people.assignment.manage",
+            "api": "POST /v1/employments/{employment_id}/assignments",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 9,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "employee-detail",
+            "key": "employee.detail.restore",
+            "label": "恢复员工",
+            "capability": "people.employee.restore",
+            "api": "POST /v1/employees/{employment_id}/restore",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 10,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "employee-detail",
+            "key": "employee.profile.certificates.retire",
+            "label": "退役子档案记录",
+            "capability": "people.employee.manage",
+            "api": "DELETE /v1/employees/{employmentId}/certificates/{id}",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 11,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "employee-detail",
+            "key": "employee.profile.contacts.retire",
+            "label": "退役子档案记录",
+            "capability": "people.employee.manage",
+            "api": "DELETE /v1/employees/{employmentId}/contacts/{id}",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 12,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "employee-detail",
+            "key": "employee.profile.education.retire",
+            "label": "退役子档案记录",
+            "capability": "people.employee.manage",
+            "api": "DELETE /v1/employees/{employmentId}/education/{id}",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 13,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "employee-detail",
+            "key": "employee.profile.experiences.retire",
+            "label": "退役子档案记录",
+            "capability": "people.employee.manage",
+            "api": "DELETE /v1/employees/{employmentId}/experiences/{id}",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 14,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "employee-detail",
+            "key": "updateEmployeeCertificates",
+            "label": "更新员工证书",
+            "capability": "people.employee.manage",
+            "api": "PATCH /v1/employees/{employmentId}/certificates/{id}",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 15,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "employee-detail",
+            "key": "updateEmployeeChangeRequests",
+            "label": "更新资料变更申请",
+            "capability": "people.employee.manage",
+            "api": "PATCH /v1/employees/{employmentId}/change_requests/{id}",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 16,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "employee-detail",
+            "key": "updateEmployeeContacts",
+            "label": "更新员工联系人",
+            "capability": "people.employee.manage",
+            "api": "PATCH /v1/employees/{employmentId}/contacts/{id}",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 17,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "employee-detail",
+            "key": "updateEmployeeEducation",
+            "label": "更新教育经历",
+            "capability": "people.employee.manage",
+            "api": "PATCH /v1/employees/{employmentId}/education/{id}",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 18,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "employee-detail",
+            "key": "updateEmployeeExperiences",
+            "label": "更新工作经历",
+            "capability": "people.employee.manage",
+            "api": "PATCH /v1/employees/{employmentId}/experiences/{id}",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 19,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "employee-detail",
+            "key": "uploadEmploymentDocumentFile",
+            "label": "上传员工附件",
+            "capability": "people.document.read",
+            "api": "POST /v1/employments/{employment_id}/document-files",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF",
+              "MANAGED",
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 20,
+            "state": "ACTIVE"
+          }
+        ],
+        "hr-employees": [
+          {
+            "pageCode": "hr-employees",
+            "key": "hr.employees.contract.create",
+            "label": "签订劳动合同",
+            "capability": "people.contract.manage",
+            "api": "POST /v1/employments/{employmentId}/contracts",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 1,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "hr-employees",
+            "key": "hr.employees.create.employment",
+            "label": "新建任职",
+            "capability": "people.employee.manage",
+            "api": "POST /v1/employments",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 2,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "hr-employees",
+            "key": "people.employee.import.upload",
+            "label": "导入员工主数据",
+            "capability": "platform.import.job.manage",
+            "api": "POST /v1/imports/jobs",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 3,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "hr-employees",
+            "key": "people.employee.onboard",
+            "label": "发起员工入职",
+            "capability": "people.employee.manage",
+            "api": "POST /v1/employees/onboard",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 4,
+            "state": "ACTIVE"
+          }
+        ],
+        "leave": [
+          {
+            "pageCode": "leave",
+            "key": "leave.policy.create",
+            "label": "发布假期规则版本",
+            "capability": "time.leave.policy.manage",
+            "api": "POST /v1/time/leave/policies",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 1,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "leave",
+            "key": "leave.policy.retire",
+            "label": "停用假期规则版本",
+            "capability": "time.leave.policy.manage",
+            "api": "POST /v1/time/leave/policies/{id}/retire",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 2,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "leave",
+            "key": "leave.request.cancel",
+            "label": "撤回请假申请",
+            "capability": "time.leave.request.cancel",
+            "api": "POST /v1/time/leave/requests/{caseId}/cancel",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF"
+            ],
+            "fieldProfileMax": "P0_PUBLIC",
+            "sort_order": 3,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "leave",
+            "key": "leave.request.on-behalf",
+            "label": "代员工申请请假",
+            "capability": "time.leave.request.on-behalf",
+            "api": "POST /v1/time/leave/requests/on-behalf",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 4,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "leave",
+            "key": "leave.request.revoke",
+            "label": "销假冲正",
+            "capability": "time.leave.admin",
+            "api": "POST /v1/time/leave/requests/{caseId}/revoke",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 5,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "leave",
+            "key": "leave.request.self",
+            "label": "提交本人请假",
+            "capability": "time.leave.request",
+            "api": "POST /v1/time/leave/requests",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF"
+            ],
+            "fieldProfileMax": "P0_PUBLIC",
+            "sort_order": 6,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "leave",
+            "key": "leave.type.create",
+            "label": "新增假期类型",
+            "capability": "time.leave.type.manage",
+            "api": "POST /v1/time/leave/types",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 7,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "leave",
+            "key": "leave.type.update",
+            "label": "编辑假期类型",
+            "capability": "time.leave.type.manage",
+            "api": "PATCH /v1/time/leave/types/{id}",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 8,
+            "state": "ACTIVE"
+          }
+        ],
+        "notices": [
+          {
+            "pageCode": "notices",
+            "key": "engagement.notice-templates.create",
+            "label": "发布公告模板版本",
+            "capability": "engagement.notice.manage",
+            "api": "POST /v1/engagement/notice-templates",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 1,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "notices",
+            "key": "engagement.notices.archive",
+            "label": "归档公告",
+            "capability": "engagement.notice.manage",
+            "api": "POST /v1/engagement/notices/{notice}/archive",
+            "ui": "secondary",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 2,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "notices",
+            "key": "engagement.notices.audience-preview",
+            "label": "预览公告受众",
+            "capability": "engagement.notice.manage",
+            "api": "POST /v1/engagement/notices/audience-preview",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 3,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "notices",
+            "key": "engagement.notices.create",
+            "label": "保存公告草稿",
+            "capability": "engagement.notice.manage",
+            "api": "POST /v1/engagement/notices",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 4,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "notices",
+            "key": "engagement.notices.create-revision",
+            "label": "创建下一版公告草稿",
+            "capability": "engagement.notice.manage",
+            "api": "POST /v1/engagement/notices/{notice}/revisions",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 5,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "notices",
+            "key": "engagement.notices.decide",
+            "label": "公告审批决定",
+            "capability": "engagement.notice.publish",
+            "api": "POST /v1/engagement/notices/{notice}/decision",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 6,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "notices",
+            "key": "engagement.notices.publish-approved",
+            "label": "发布已批准公告",
+            "capability": "engagement.notice.publish",
+            "api": "POST /v1/engagement/notices/{notice}/publish",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 7,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "notices",
+            "key": "engagement.notices.remind",
+            "label": "催阅未读受众",
+            "capability": "engagement.notice.manage",
+            "api": "POST /v1/engagement/notices/{notice}/remind",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 8,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "notices",
+            "key": "engagement.notices.restore",
+            "label": "恢复公告",
+            "capability": "engagement.notice.manage",
+            "api": "POST /v1/engagement/notices/{notice}/restore",
+            "ui": "secondary",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 9,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "notices",
+            "key": "engagement.notices.restore-trash",
+            "label": "从回收站恢复公告",
+            "capability": "engagement.notice.manage",
+            "api": "POST /v1/engagement/notices/{notice}/restore-trash",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 10,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "notices",
+            "key": "engagement.notices.retract",
+            "label": "撤回公告",
+            "capability": "engagement.notice.publish",
+            "api": "POST /v1/engagement/notices/{notice}/retract",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 11,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "notices",
+            "key": "engagement.notices.submit",
+            "label": "提交公告审批",
+            "capability": "engagement.notice.manage",
+            "api": "POST /v1/engagement/notices/{notice}/submit",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 12,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "notices",
+            "key": "engagement.notices.trash",
+            "label": "移入回收站",
+            "capability": "engagement.notice.manage",
+            "api": "DELETE /v1/engagement/notices/{notice}",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 13,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "notices",
+            "key": "engagement.notices.update",
+            "label": "保存公告草稿",
+            "capability": "engagement.notice.manage",
+            "api": "PATCH /v1/engagement/notices/{notice}",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 14,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "notices",
+            "key": "engagementNoticesAcknowledge",
+            "label": "确认公告",
+            "capability": "engagement.notice.read",
+            "api": "POST /v1/engagement/notices/{notice}/acknowledge",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF",
+              "MANAGED",
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 15,
+            "state": "ACTIVE"
+          }
+        ],
+        "notifications": [
+          {
+            "pageCode": "notifications",
+            "key": "engagementNotificationsRead",
+            "label": "标记通知已读",
+            "capability": "notification.read",
+            "api": "POST /v1/engagement/notifications/{notification}/read",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF",
+              "MANAGED",
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 1,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "notifications",
+            "key": "notifications.delivery.retry",
+            "label": "重试消息投递",
+            "capability": "notification.delivery.manage",
+            "api": "POST /v1/notifications/deliveries/{id}/retry",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 2,
+            "state": "ACTIVE"
+          }
+        ],
+        "overtime": [
+          {
+            "pageCode": "overtime",
+            "key": "overtime.policy.create",
+            "label": "新建加班规则版本",
+            "capability": "time.overtime.manage",
+            "api": "POST /v1/time/overtime/policies",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 1,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "overtime",
+            "key": "overtime.policy.retire",
+            "label": "停用加班规则版本",
+            "capability": "time.overtime.manage",
+            "api": "POST /v1/time/overtime/policies/{id}/retire",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 2,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "overtime",
+            "key": "overtime.request.approve",
+            "label": "审批加班申请",
+            "capability": "time.overtime.manage",
+            "api": "POST /v1/time/overtime/requests/{id}/approve",
+            "ui": "primary",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 3,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "overtime",
+            "key": "overtime.request.confirm",
+            "label": "确认加班时长",
+            "capability": "time.overtime.confirm",
+            "api": "POST /v1/time/overtime/requests/{id}/confirm",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "MANAGED",
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 4,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "overtime",
+            "key": "overtime.request.self",
+            "label": "提交本人加班",
+            "capability": "time.overtime.request",
+            "api": "POST /v1/time/overtime/requests",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF",
+              "MANAGED",
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P0_PUBLIC",
+            "sort_order": 5,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "overtime",
+            "key": "overtime.settlement.create",
+            "label": "结算加班",
+            "capability": "time.overtime.settle",
+            "api": "POST /v1/overtime/records/{recordId}/settlements",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "PAYROLL_RUN",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 6,
+            "state": "ACTIVE"
+          }
+        ],
+        "performance": [
+          {
+            "pageCode": "performance",
+            "key": "performance.appeal.create",
+            "label": "提交绩效申诉",
+            "capability": "performance.appeal.manage",
+            "api": "POST /v1/performance/reviews/{id}/appeals",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF",
+              "MANAGED",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 1,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "performance",
+            "key": "performance.bonus-mapping.approve",
+            "label": "审批绩效奖金映射",
+            "capability": "performance.result.publish",
+            "api": "POST /v1/performance/bonus-mappings/{id}/approve",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 2,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "performance",
+            "key": "performance.bonus-mapping.create",
+            "label": "创建绩效奖金映射",
+            "capability": "performance.result.publish",
+            "api": "POST /v1/performance/bonus-mappings",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 3,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "performance",
+            "key": "performance.cycle.create",
+            "label": "新建绩效周期",
+            "capability": "performance.cycle.manage",
+            "api": "POST /v1/performance/cycles",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 4,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "performance",
+            "key": "performance.cycle.publish",
+            "label": "发布绩效结果",
+            "capability": "performance.result.publish",
+            "api": "POST /v1/performance/cycles/{id}/publish",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 5,
+            "state": "ACTIVE"
+          }
+        ],
+        "performance-cycle-detail": [
+          {
+            "pageCode": "performance-cycle-detail",
+            "key": "calibratePerformanceReview",
+            "label": "校准绩效评估",
+            "capability": "performance.calibration.manage",
+            "api": "POST /v1/performance/reviews/{id}/calibration",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "MANAGED",
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 1,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "performance-cycle-detail",
+            "key": "performanceReviewsStore",
+            "label": "新增绩效评估",
+            "capability": "performance.review.manage",
+            "api": "POST /v1/performance/reviews",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "MANAGED",
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 2,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "performance-cycle-detail",
+            "key": "performanceReviewsSubmit",
+            "label": "提交绩效评估",
+            "capability": "performance.review.submit",
+            "api": "POST /v1/performance/reviews/{id}/submit",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "MANAGED",
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 3,
+            "state": "ACTIVE"
+          }
+        ],
+        "reports": [
+          {
+            "pageCode": "reports",
+            "key": "reportingExportsStore",
+            "label": "创建报表导出",
+            "capability": "reporting.export",
+            "api": "POST /v1/reporting/exports",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 1,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "reports",
+            "key": "reportingRun",
+            "label": "运行报表",
+            "capability": "reporting.report.read",
+            "api": "POST /v1/reporting/run",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF",
+              "MANAGED",
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 2,
+            "state": "ACTIVE"
+          }
+        ],
+        "travel": [
+          {
+            "pageCode": "travel",
+            "key": "travel.expense.claim",
+            "label": "登记出差费用",
+            "capability": "time.travel.expense.manage",
+            "api": "POST /v1/travel/expenses",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 1,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "travel",
+            "key": "travel.policy.publish",
+            "label": "发布差旅政策",
+            "capability": "time.travel.policy.manage",
+            "api": "POST /v1/travel/policies",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 2,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "travel",
+            "key": "travel.request.approve",
+            "label": "审批出差申请",
+            "capability": "time.travel.approve",
+            "api": "POST /v1/travel/requests/{id}/approve",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "MANAGED",
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 3,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "travel",
+            "key": "travel.request.cancel",
+            "label": "取消出差申请",
+            "capability": "time.travel.request",
+            "api": "POST /v1/travel/requests/{id}/cancel",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF",
+              "MANAGED",
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P0_PUBLIC",
+            "sort_order": 4,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "travel",
+            "key": "travel.request.change",
+            "label": "申请出差变更",
+            "capability": "time.travel.request",
+            "api": "POST /v1/travel/requests/{id}/change",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF",
+              "MANAGED",
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P0_PUBLIC",
+            "sort_order": 5,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "travel",
+            "key": "travel.request.create",
+            "label": "申请出差",
+            "capability": "time.travel.request",
+            "api": "POST /v1/travel/requests",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF",
+              "MANAGED",
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P0_PUBLIC",
+            "sort_order": 6,
+            "state": "ACTIVE"
+          }
+        ],
+        "workflow": [
+          {
+            "pageCode": "workflow",
+            "key": "workflow.case.decide",
+            "label": "处理审批决定",
+            "capability": "workflow.case.decide",
+            "api": "POST /v1/cases/{caseId}/decisions",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "CASE",
+              "MANAGED"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 1,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "workflow",
+            "key": "workflow.case.withdraw",
+            "label": "撤回审批事项",
+            "capability": "workflow.case.create",
+            "api": "POST /v1/cases/{id}/withdraw",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF",
+              "MANAGED",
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 2,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "workflow",
+            "key": "workflow.effect.retry",
+            "label": "重试失效效果",
+            "capability": "workflow.case.admin",
+            "api": "POST /v1/effects/{id}/retry",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "CASE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 3,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "workflow",
+            "key": "workflow.template.version.create",
+            "label": "新建流程模板版本",
+            "capability": "workflow.template.manage",
+            "api": "POST /v1/workflow/templates",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 4,
+            "state": "ACTIVE"
+          }
+        ],
+        "workflow-case-detail": [],
+        "workspace": []
+      },
+      "field_capabilities": [
+        "P0_PUBLIC",
+        "P1_INTERNAL",
+        "P2_SENSITIVE"
+      ],
+      "scope_labels": [
+        {
+          "anchor_type": "MANAGED",
+          "label": "下属"
+        },
+        {
+          "anchor_type": "SELF",
+          "label": "仅本人"
+        }
+      ],
+      "auth_version": 1,
+      "roles": [
+        {
+          "code": "LINE_MANAGER",
+          "name": "直属主管",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07"
+        }
+      ],
+      "pages": [
+        {
+          "id": 21,
+          "page_code": "dashboard",
+          "node_type": "workspace",
+          "parent_id": 1,
+          "parent_code": "menu-group-0853bf3c01440ea8",
+          "route_key": "dashboard",
+          "path": "/dashboard",
+          "component_key": "dashboard/index",
+          "name_zh": "首页看板",
+          "menu_group": "仪表盘",
+          "menu_label": "首页看板",
+          "label": "首页看板",
+          "icon_key": "DataAnalysis",
+          "icon": "DataAnalysis",
+          "sort_order": 1,
+          "order": 1,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "reporting.dashboard.read",
+          "required_capability": "reporting.dashboard.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [],
+          "required_apis": [
+            "GET /v1/reporting/dashboard"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": []
+        },
+        {
+          "id": 22,
+          "page_code": "employee-detail",
+          "node_type": "detail",
+          "parent_id": null,
+          "parent_code": null,
+          "route_key": "employee-detail",
+          "path": "/hr/employees/:id",
+          "component_key": "hr/employees/by-id",
+          "name_zh": "员工档案详情",
+          "menu_group": "员工档案",
+          "menu_label": "员工档案详情",
+          "label": "员工档案详情",
+          "icon_key": null,
+          "icon": "Menu",
+          "sort_order": 5,
+          "order": 5,
+          "menu_visible": false,
+          "state": "ACTIVE",
+          "required_read_code": "people.employee.read",
+          "required_capability": "people.employee.read",
+          "detail_of": "hr-employees",
+          "protected": false,
+          "version": 1,
+          "actions": [],
+          "required_apis": [
+            "GET /v1/employees",
+            "POST /v1/employments/{employment_id}/assignments",
+            "DELETE /v1/employees/{employment_id}",
+            "POST /v1/employees/{employment_id}/restore",
+            "GET /v1/employees/{employment_id}",
+            "POST /v1/employees/{employmentId}/change_requests/{id}/submit",
+            "DELETE /v1/employees/{employmentId}/education/{id}",
+            "DELETE /v1/employees/{employmentId}/experiences/{id}",
+            "DELETE /v1/employees/{employmentId}/contacts/{id}",
+            "DELETE /v1/employees/{employmentId}/certificates/{id}",
+            "DELETE /v1/documents/{document_id}",
+            "POST /v1/employments/{employment_id}/document-files",
+            "PATCH /v1/employees/{employmentId}/certificates/{id}",
+            "PATCH /v1/employees/{employmentId}/change_requests/{id}",
+            "PATCH /v1/employees/{employmentId}/contacts/{id}",
+            "PATCH /v1/employees/{employmentId}/education/{id}",
+            "PATCH /v1/employees/{employmentId}/experiences/{id}",
+            "POST /v1/employees/{employmentId}/certificates",
+            "POST /v1/employees/{employmentId}/change_requests",
+            "POST /v1/employees/{employmentId}/contacts",
+            "POST /v1/employees/{employmentId}/education",
+            "POST /v1/employees/{employmentId}/experiences"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": [
+            {
+              "permission_key": "people.employee.detail",
+              "page_code": "employee-detail",
+              "operations": [
+                "read"
+              ]
+            }
+          ]
+        },
+        {
+          "id": 44,
+          "page_code": "reports",
+          "node_type": "workspace",
+          "parent_id": 2,
+          "parent_code": "menu-group-81921395adbe0a05",
+          "route_key": "reports",
+          "path": "/reports",
+          "component_key": "reports/index",
+          "name_zh": "报表目录",
+          "menu_group": "报表中心",
+          "menu_label": "报表目录",
+          "label": "报表目录",
+          "icon_key": "Document",
+          "icon": "Document",
+          "sort_order": 7,
+          "order": 7,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "reporting.report.read",
+          "required_capability": "reporting.report.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [
+            "reporting.report.read"
+          ],
+          "required_apis": [
+            "GET /v1/reporting/definitions",
+            "POST /v1/reporting/exports",
+            "POST /v1/reporting/run"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "reportingRun"
+          ],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P2_SENSITIVE"
+          ],
+          "field_profile_max": "P2_SENSITIVE",
+          "ui_business_permissions": []
+        },
+        {
+          "id": 27,
+          "page_code": "hr-employees",
+          "node_type": "workspace",
+          "parent_id": 3,
+          "parent_code": "menu-group-f60282c6d68918d5",
+          "route_key": "hr-employees",
+          "path": "/hr/employees",
+          "component_key": "hr/employees/index",
+          "name_zh": "员工列表",
+          "menu_group": "员工档案",
+          "menu_label": "员工列表",
+          "label": "员工列表",
+          "icon_key": "User",
+          "icon": "User",
+          "sort_order": 16,
+          "order": 16,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "people.employee.read",
+          "required_capability": "people.employee.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [],
+          "required_apis": [
+            "GET /v1/employees",
+            "POST /v1/employments",
+            "POST /v1/employments/{employmentId}/contracts",
+            "GET /v1/imports/jobs",
+            "POST /v1/imports/jobs",
+            "POST /v1/employees/onboard"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": [
+            {
+              "permission_key": "people.employee",
+              "page_code": "hr-employees",
+              "operations": [
+                "read"
+              ]
+            }
+          ]
+        },
+        {
+          "id": 40,
+          "page_code": "performance-cycle-detail",
+          "node_type": "detail",
+          "parent_id": null,
+          "parent_code": null,
+          "route_key": "performance-cycle-detail",
+          "path": "/performance/cycles/:id",
+          "component_key": "performance/cycles/by-id",
+          "name_zh": "绩效周期详情",
+          "menu_group": "绩效考核",
+          "menu_label": "绩效周期详情",
+          "label": "绩效周期详情",
+          "icon_key": null,
+          "icon": "Menu",
+          "sort_order": 23,
+          "order": 23,
+          "menu_visible": false,
+          "state": "ACTIVE",
+          "required_read_code": "performance.cycle.read",
+          "required_capability": "performance.cycle.read",
+          "detail_of": "performance",
+          "protected": false,
+          "version": 1,
+          "actions": [
+            "performance.review.manage",
+            "performance.review.submit"
+          ],
+          "required_apis": [
+            "GET /v1/performance/cycles",
+            "POST /v1/performance/reviews",
+            "POST /v1/performance/reviews/{id}/calibration",
+            "POST /v1/performance/reviews/{id}/submit"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "performanceReviewsStore",
+            "performanceReviewsSubmit"
+          ],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": []
+        },
+        {
+          "id": 54,
+          "page_code": "workflow-case-detail",
+          "node_type": "detail",
+          "parent_id": null,
+          "parent_code": null,
+          "route_key": "workflow-case-detail",
+          "path": "/workflow/cases/:id",
+          "component_key": "workflow/cases/by-id",
+          "name_zh": "审批事项详情",
+          "menu_group": "系统管理",
+          "menu_label": "审批事项详情",
+          "label": "审批事项详情",
+          "icon_key": null,
+          "icon": "Menu",
+          "sort_order": 37,
+          "order": 37,
+          "menu_visible": false,
+          "state": "ACTIVE",
+          "required_read_code": "workflow.case.read",
+          "required_capability": "workflow.case.read",
+          "detail_of": "workflow",
+          "protected": false,
+          "version": 1,
+          "actions": [],
+          "required_apis": [
+            "GET /v1/cases/{id}",
+            "GET /v1/cases/{id}/timeline"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": []
+        },
+        {
+          "id": 55,
+          "page_code": "workspace",
+          "node_type": "base",
+          "parent_id": null,
+          "parent_code": null,
+          "route_key": "workspace",
+          "path": "/workspace",
+          "component_key": "base/WorkspaceView",
+          "name_zh": "工作台",
+          "menu_group": null,
+          "menu_label": "工作台",
+          "label": "工作台",
+          "icon_key": null,
+          "icon": "Menu",
+          "sort_order": 38,
+          "order": 38,
+          "menu_visible": false,
+          "state": "ACTIVE",
+          "required_read_code": "iam.session.manage",
+          "required_capability": "iam.session.manage",
+          "detail_of": null,
+          "protected": true,
+          "version": 1,
+          "actions": [],
+          "required_apis": [
+            "GET /v1/me/workspace"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P0_PUBLIC"
+          ],
+          "field_profile_max": "P0_PUBLIC",
+          "ui_business_permissions": []
+        },
+        {
+          "id": 19,
+          "page_code": "attendance",
+          "node_type": "workspace",
+          "parent_id": 7,
+          "parent_code": "menu-group-f4ba5f5964570996",
+          "route_key": "attendance",
+          "path": "/attendance",
+          "component_key": "attendance/index",
+          "name_zh": "员工考勤",
+          "menu_group": "考勤打卡",
+          "menu_label": "员工考勤",
+          "label": "员工考勤",
+          "icon_key": "Clock",
+          "icon": "Clock",
+          "sort_order": 55,
+          "order": 55,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "time.attendance.read",
+          "required_capability": "time.attendance.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [
+            "time.attendance.correct.request"
+          ],
+          "required_apis": [
+            "GET /v1/time/attendance",
+            "GET /v1/time/attendance/records",
+            "GET /v1/time/punches",
+            "GET /v1/time/attendance/records/export",
+            "POST /v1/time/shifts",
+            "PATCH /v1/time/shifts/{id}",
+            "POST /v1/time/shifts/{id}/disable",
+            "POST /v1/time/attendance/rules",
+            "POST /v1/time/shift-schedules",
+            "POST /v1/time/attendance/closings",
+            "POST /v1/time/attendance/closings/{id}/reopen",
+            "POST /v1/time/attendance/recalculate",
+            "POST /v1/time/attendance/corrections"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "attendance.correction.request"
+          ],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": [
+            {
+              "permission_key": "time.attendance",
+              "page_code": "attendance",
+              "operations": [
+                "read"
+              ]
+            }
+          ]
+        },
+        {
+          "id": 31,
+          "page_code": "leave",
+          "node_type": "workspace",
+          "parent_id": 8,
+          "parent_code": "menu-group-0fd48c54661913df",
+          "route_key": "leave",
+          "path": "/leave",
+          "component_key": "leave/index",
+          "name_zh": "请假管理",
+          "menu_group": "请假管理",
+          "menu_label": "请假管理",
+          "label": "请假管理",
+          "icon_key": "Calendar",
+          "icon": "Calendar",
+          "sort_order": 65,
+          "order": 65,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "time.leave.read",
+          "required_capability": "time.leave.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [],
+          "required_apis": [
+            "GET /v1/time/leave/requests",
+            "GET /v1/time/leave/balances",
+            "GET /v1/time/leave/types",
+            "POST /v1/time/leave/types",
+            "PATCH /v1/time/leave/types/{id}",
+            "GET /v1/time/leave/policies",
+            "POST /v1/time/leave/policies",
+            "POST /v1/time/leave/policies/{id}/retire",
+            "POST /v1/time/leave/requests",
+            "POST /v1/time/leave/requests/on-behalf",
+            "POST /v1/time/leave/requests/{caseId}/cancel",
+            "POST /v1/time/leave/requests/{caseId}/revoke",
+            "GET /v1/time/leave/reports/summary"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": [
+            {
+              "permission_key": "time.leave",
+              "page_code": "leave",
+              "operations": [
+                "read"
+              ]
+            }
+          ]
+        },
+        {
+          "id": 36,
+          "page_code": "overtime",
+          "node_type": "workspace",
+          "parent_id": 9,
+          "parent_code": "menu-group-cf89a18a21ce0b27",
+          "route_key": "overtime",
+          "path": "/overtime",
+          "component_key": "overtime/index",
+          "name_zh": "加班管理",
+          "menu_group": "加班管理",
+          "menu_label": "加班管理",
+          "label": "加班管理",
+          "icon_key": "Timer",
+          "icon": "Timer",
+          "sort_order": 73,
+          "order": 73,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "time.overtime.read",
+          "required_capability": "time.overtime.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [
+            "time.overtime.confirm",
+            "time.overtime.request"
+          ],
+          "required_apis": [
+            "GET /v1/time/overtime/records",
+            "GET /v1/time/overtime/policies",
+            "POST /v1/time/overtime/policies",
+            "POST /v1/time/overtime/policies/{id}/retire",
+            "GET /v1/time/overtime/requests",
+            "POST /v1/time/overtime/requests",
+            "POST /v1/time/overtime/requests/{id}/confirm",
+            "POST /v1/time/overtime/requests/{id}/approve",
+            "GET /v1/time/overtime/timeoff-balances",
+            "GET /v1/time/overtime/settlements",
+            "POST /v1/overtime/records/{recordId}/settlements"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "overtime.request.confirm",
+            "overtime.request.self"
+          ],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": [
+            {
+              "permission_key": "time.overtime",
+              "page_code": "overtime",
+              "operations": [
+                "read"
+              ]
+            }
+          ]
+        },
+        {
+          "id": 52,
+          "page_code": "travel",
+          "node_type": "workspace",
+          "parent_id": 10,
+          "parent_code": "menu-group-0bda9371ce1a6ec6",
+          "route_key": "travel",
+          "path": "/travel",
+          "component_key": "travel/index",
+          "name_zh": "出差管理",
+          "menu_group": "出差管理",
+          "menu_label": "出差管理",
+          "label": "出差管理",
+          "icon_key": "Van",
+          "icon": "Van",
+          "sort_order": 79,
+          "order": 79,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "time.travel.read",
+          "required_capability": "time.travel.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [
+            "time.travel.approve",
+            "time.travel.request"
+          ],
+          "required_apis": [
+            "GET /v1/travel/requests",
+            "GET /v1/travel/requests/{id}",
+            "POST /v1/travel/requests",
+            "POST /v1/travel/requests/{id}/change",
+            "POST /v1/travel/requests/{id}/approve",
+            "POST /v1/travel/requests/{id}/cancel",
+            "GET /v1/travel/policies",
+            "POST /v1/travel/policies",
+            "GET /v1/travel/expenses",
+            "POST /v1/travel/expenses",
+            "GET /v1/travel/reports/summary"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "travel.request.approve",
+            "travel.request.cancel",
+            "travel.request.change",
+            "travel.request.create"
+          ],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": [
+            {
+              "permission_key": "time.travel",
+              "page_code": "travel",
+              "operations": [
+                "read"
+              ]
+            }
+          ]
+        },
+        {
+          "id": 39,
+          "page_code": "performance",
+          "node_type": "workspace",
+          "parent_id": 12,
+          "parent_code": "menu-group-c43daa1f17a2e7af",
+          "route_key": "performance",
+          "path": "/performance",
+          "component_key": "performance/index",
+          "name_zh": "绩效周期",
+          "menu_group": "绩效考核",
+          "menu_label": "绩效周期",
+          "label": "绩效周期",
+          "icon_key": "TrendCharts",
+          "icon": "TrendCharts",
+          "sort_order": 98,
+          "order": 98,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "performance.cycle.read",
+          "required_capability": "performance.cycle.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [],
+          "required_apis": [
+            "GET /v1/performance/cycles",
+            "POST /v1/performance/cycles",
+            "POST /v1/performance/cycles/{id}/publish",
+            "POST /v1/performance/reviews/{id}/appeals",
+            "GET /v1/performance/bonus-mappings",
+            "POST /v1/performance/bonus-mappings",
+            "POST /v1/performance/bonus-mappings/{id}/approve"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": [
+            {
+              "permission_key": "talent.performance",
+              "page_code": "performance",
+              "operations": [
+                "read"
+              ]
+            }
+          ]
+        },
+        {
+          "id": 18,
+          "page_code": "account",
+          "node_type": "governance",
+          "parent_id": 13,
+          "parent_code": "menu-group-848b1b96e1e8429b",
+          "route_key": "account",
+          "path": "/account",
+          "component_key": "account",
+          "name_zh": "登录与账号安全",
+          "menu_group": "系统管理",
+          "menu_label": "登录与账号安全",
+          "label": "登录与账号安全",
+          "icon_key": "Lock",
+          "icon": "Lock",
+          "sort_order": 101,
+          "order": 101,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "iam.session.manage",
+          "required_capability": "iam.session.manage",
+          "detail_of": null,
+          "protected": true,
+          "version": 1,
+          "actions": [
+            "iam.session.manage"
+          ],
+          "required_apis": [
+            "GET /v1/me",
+            "GET /v1/auth/mfa/status",
+            "GET /v1/auth/sessions",
+            "POST /v1/auth/password",
+            "POST /v1/auth/logout-all",
+            "DELETE /v1/auth/sessions/{id}",
+            "POST /v1/auth/mfa/totp/enroll",
+            "POST /v1/auth/mfa/totp/confirm",
+            "POST /v1/auth/mfa/totp/disable"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "account.mfa.confirm",
+            "account.mfa.disable",
+            "account.mfa.enroll",
+            "account.password.change",
+            "account.sessions.revoke",
+            "account.sessions.revoke.all"
+          ],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P0_PUBLIC"
+          ],
+          "field_profile_max": "P0_PUBLIC",
+          "ui_business_permissions": []
+        },
+        {
+          "id": 53,
+          "page_code": "workflow",
+          "node_type": "governance",
+          "parent_id": 13,
+          "parent_code": "menu-group-848b1b96e1e8429b",
+          "route_key": "workflow",
+          "path": "/workflow",
+          "component_key": "workflow",
+          "name_zh": "审批流程中心",
+          "menu_group": "系统管理",
+          "menu_label": "审批流程中心",
+          "label": "审批流程中心",
+          "icon_key": "Lock",
+          "icon": "Lock",
+          "sort_order": 108,
+          "order": 108,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "workflow.case.read",
+          "required_capability": "workflow.case.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [
+            "workflow.case.decide"
+          ],
+          "required_apis": [
+            "GET /v1/me/permissions",
+            "GET /v1/cases",
+            "GET /v1/tasks/my",
+            "GET /v1/workflow/templates",
+            "POST /v1/workflow/templates",
+            "POST /v1/cases/{caseId}/decisions",
+            "POST /v1/cases/{id}/withdraw",
+            "POST /v1/effects/{id}/retry"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "workflow.case.decide"
+          ],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": [
+            {
+              "permission_key": "platform.workflow",
+              "page_code": "workflow",
+              "operations": [
+                "read"
+              ]
+            }
+          ]
+        },
+        {
+          "id": 35,
+          "page_code": "notifications",
+          "node_type": "governance",
+          "parent_id": 13,
+          "parent_code": "menu-group-848b1b96e1e8429b",
+          "route_key": "notifications",
+          "path": "/notifications",
+          "component_key": "notifications",
+          "name_zh": "消息与通知中心",
+          "menu_group": "系统管理",
+          "menu_label": "消息与通知中心",
+          "label": "消息与通知中心",
+          "icon_key": "Lock",
+          "icon": "Lock",
+          "sort_order": 113,
+          "order": 113,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "notification.read",
+          "required_capability": "notification.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [
+            "notification.read"
+          ],
+          "required_apis": [
+            "GET /v1/me/permissions",
+            "GET /v1/engagement/notifications",
+            "POST /v1/notifications/deliveries/{id}/retry",
+            "POST /v1/engagement/notifications/{notification}/read"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "engagementNotificationsRead"
+          ],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": []
+        },
+        {
+          "id": 34,
+          "page_code": "notices",
+          "node_type": "workspace",
+          "parent_id": 17,
+          "parent_code": "menu-group-f6c1ea9591de8b37",
+          "route_key": "notices",
+          "path": "/notices",
+          "component_key": "notices/index",
+          "name_zh": "公告列表",
+          "menu_group": "公告通知",
+          "menu_label": "公告列表",
+          "label": "公告列表",
+          "icon_key": "Bell",
+          "icon": "Bell",
+          "sort_order": 134,
+          "order": 134,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "engagement.notice.read",
+          "required_capability": "engagement.notice.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [
+            "engagement.notice.read"
+          ],
+          "required_apis": [
+            "GET /v1/engagement/notices",
+            "POST /v1/engagement/notices",
+            "PATCH /v1/engagement/notices/{notice}",
+            "DELETE /v1/engagement/notices/{notice}",
+            "POST /v1/engagement/notices/{notice}/restore-trash",
+            "GET /v1/engagement/notices/{notice}/revisions",
+            "POST /v1/engagement/notices/{notice}/revisions",
+            "POST /v1/engagement/notices/{notice}/archive",
+            "POST /v1/engagement/notices/{notice}/restore",
+            "POST /v1/engagement/notices/audience-preview",
+            "POST /v1/engagement/notices/{notice}/submit",
+            "POST /v1/engagement/notices/{notice}/decision",
+            "POST /v1/engagement/notices/{notice}/publish",
+            "POST /v1/engagement/notices/{notice}/retract",
+            "GET /v1/engagement/notices/{notice}/reads",
+            "POST /v1/engagement/notice-templates",
+            "POST /v1/engagement/notices/{notice}/remind",
+            "POST /v1/engagement/notices/{notice}/acknowledge"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "engagementNoticesAcknowledge"
+          ],
+          "granted_by_role": [
+            "LINE_MANAGER"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": []
+        }
+      ],
+      "denied": [
+        {
+          "page_code": "forbidden",
+          "path": "/forbidden",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "hr-contracts-by-id",
+          "path": "/hr/contracts/:id",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "hr-movements-by-id",
+          "path": "/hr/movements/:id",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "login",
+          "path": "/login",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "not-found",
+          "path": "/not-found",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "payroll-run-detail",
+          "path": "/payroll/runs/:id",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "recruitment-candidates-by-id",
+          "path": "/recruitment/candidates/:id",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "hr-departments",
+          "path": "/hr/departments",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "hr-positions",
+          "path": "/hr/positions",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "hr-movements",
+          "path": "/hr/movements",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "hr-contracts",
+          "path": "/hr/contracts",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "payroll",
+          "path": "/payroll",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "system-users",
+          "path": "/system/users",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "system-roles",
+          "path": "/system/roles",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "system-pages",
+          "path": "/system/pages",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "system-permissions",
+          "path": "/system/permissions",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "recruitment-requests",
+          "path": "/recruitment/requests",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "benefits",
+          "path": "/benefits",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "system-settings",
+          "path": "/system/settings",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "system-audit",
+          "path": "/system/audit",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "recruitment-candidates",
+          "path": "/recruitment/candidates",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "training",
+          "path": "/training",
+          "reason": "CAPABILITY_NOT_GRANTED"
+        }
+      ],
+      "wildcard": false
+    },
+    "request_id": "01M97CKGDE8WNX4KWRGAXDT89F"
+  }
+}

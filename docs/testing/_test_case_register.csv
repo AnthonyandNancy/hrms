@@ -1,0 +1,104 @@
+case_id,family,feature,status,evidence,defect
+AUTH-001,AUTH,未登录直接访问受保护页面跳转登录,PASS,evidence/ROUTE_AUDIT + browser,
+AUTH-002,AUTH,未登录调用受保护 API 返回 401,PASS,evidence/PERMISSIONS/demo-employee-api-matrix.json,
+AUTH-003,AUTH,空账号/空密码前端校验,PASS,BOOT/login-* snapshot,
+AUTH-004,AUTH,错误凭据提示可读性,FAIL,BUG-0007/login-raw-error.png,BUG-0007
+AUTH-005,AUTH,demo.admin 正确登录,PASS,BOOT/login-success-dashboard.png,
+AUTH-006,AUTH,会话 Cookie 属性 HttpOnly+SameSite=Lax,PASS,MCP context.cookies(),
+AUTH-007,AUTH,二次确认退出登录,PASS,logout-confirm.yml; 登录页,
+AUTH-008,AUTH,退出后直接访问受保护页面,PASS,/payroll -> /login?redirect=/payroll,
+NAV-001,NAV,管理员页面/菜单投影盘点,PASS,BOOT/me-permissions.json,
+NAV-002,NAV,管理员 30 条主路由页面就绪巡检,PASS,ROUTE_AUDIT/page-audit-admin-1/2.json,
+NAV-003,NAV,HR_ADMIN 22 条可见路由巡检,PASS,ROUTE_AUDIT/page-audit-hr.json,
+NAV-004,NAV,LINE_MANAGER 13 条路由巡检,FAIL,ROUTE_AUDIT/page-audit-manager.json,BUG-0001/BUG-0002
+NAV-005,NAV,薪资专员 7 条允许/拒绝路由巡检,PASS,ROUTE_AUDIT/page-audit-payroll.json,
+NAV-006,NAV,薪资审批人 7 条允许/拒绝路由巡检,PASS,ROUTE_AUDIT/page-audit-payroll-approver.json,
+NAV-007,NAV,未知 URL 进入 not-found,PASS,page-audit-admin-2,
+NAV-008,NAV,五个无数据详情/子权限路由错误态,PASS,ROUTE_AUDIT/detail-route-matrix.json,
+PERM-001,PERM,主管仅看到 2 名下属员工,PASS,PERMISSIONS/demo-manager-api-matrix.json,
+PERM-002,PERM,主管访问非授权员工详情被拒,PASS,PERMISSIONS/demo-manager-idor-matrix.json,
+PERM-003,PERM,主管访问非授权员工假期余额被拒,PASS,PERMISSIONS/demo-manager-idor-matrix.json,
+PERM-004,PERM,主管访问工资/用户/角色/审计 API 被拒,PASS,PERMISSIONS/demo-manager-api-matrix.json,
+PERM-005,PERM,薪资审批人创建工资批次被拒,PASS,PERMISSIONS/demo-payroll-approver-write-negative.txt,
+PERM-006,PERM,无业务角色员工业务 API 全拒绝,PASS,PERMISSIONS/demo-employee-api-matrix.json,
+PERM-007,PERM,HR_SPECIALIST 写部门被拒,PASS,PERMISSIONS/AI_TEST-hr-specialist-dept-write-negative.txt,
+PERM-008,PERM,主管归档公告 API 被拒,PASS,BUG-0006/network.txt,
+PERM-009,PERM,主管公告页面未授权操作按钮仍可见,FAIL,BUG-0006/manager-notice-buttons.png,BUG-0006
+PERM-010,PERM,主管报表页面因 UI 权限缺失空白,FAIL,BUG-0001/manager-reports-blank.png,BUG-0001
+PERM-011,PERM,写接口缺少 CSRF 头未返回 419,FAIL,BUG-0015/csrf-negative-change-request.txt,BUG-0015
+PERM-012,PERM,角色撤权后旧会话下一次请求 401,PASS,PERMISSIONS/AI_TEST-revoked-session-response.txt,
+DASH-001,DASH,仪表盘指标、分区与授权提示加载,PASS,BOOT/login-success-dashboard.png,
+DASH-002,DASH,指定 as_of 查询仪表盘,PASS,BUG-0011/BUG-headcount-probation-overwrite.json,
+DASH-003,DASH,仪表盘页面触发重复快照请求,FAIL,BUG-0003/dashboard-duplicate-network.txt,BUG-0003
+DASH-004,DASH,headcount 投影漏掉试用期员工,FAIL,BUG-0011/counts.sql.txt,BUG-0011
+REP-001,REP,报表目录 7 个定义加载,PASS,page-audit-admin-1,
+REP-002,REP,执行合同到期报表,PASS,reports run browser evidence,
+REP-003,REP,异步导出任务完成与下载,FAIL,BUG-0009/ui-failed.png,BUG-0009
+REP-004,REP,按 OpenAPI definition_code 创建导出,FAIL,BUG-0016/export-contract-response.json,BUG-0016
+PEOPLE-001,PEOPLE,员工列表默认排除归档记录,PASS,employee reset browser snapshot; DB,
+PEOPLE-002,PEOPLE,员工搜索无结果,PASS,employee search browser snapshot,
+PEOPLE-003,PEOPLE,员工搜索重置恢复列表,PASS,employee reset browser snapshot,
+PEOPLE-004,PEOPLE,包含已归档查询返回归档记录,PASS,AI_TEST-employee-archive-effect.json,
+PEOPLE-005,PEOPLE,员工归档需原因并成功,PASS,DELETE employees.archive 200,
+PEOPLE-006,PEOPLE,归档员工仍计入部门/岗位在编,FAIL,BUG-0012/AI_TEST-employee-archive-effect.json,BUG-0012
+PEOPLE-007,PEOPLE,有效员工入职表单提交 202,PASS,AI_TEST-onboarding-case.json,
+PEOPLE-008,PEOPLE,入职审批案例指派 HR,PASS,HR workflow task page 4,
+PEOPLE-009,PEOPLE,HR 审批后生成员工及主任职,PASS,AI_TEST-onboarding-effect.json,
+PEOPLE-010,PEOPLE,入职生效后岗位在编增加,PASS,AI_TEST-onboarding-effect.json,
+PEOPLE-011,PEOPLE,新员工无直属主管导致请假 409,FAIL,BUG-0013/AI_TEST-leave-new-hire-no-manager.json,BUG-0013
+PEOPLE-012,PEOPLE,岗位表单空值阻断,PASS,position validation snapshot,
+PEOPLE-013,PEOPLE,岗位创建、查询、重置,PASS,positions browser evidence,
+PEOPLE-014,PEOPLE,员工详情跨范围返回明确 404,PASS,manager employee detail snapshot,
+LEAVE-001,LEAVE,假期类型与规则加载,PASS,leave page snapshots,
+LEAVE-002,LEAVE,缺少显式员工主体时页面发起 422/404,FAIL,BUG-0002/network.txt,BUG-0002
+LEAVE-003,LEAVE,员工选择器可列出员工,PASS,leave employee picker snapshot,
+LEAVE-004,LEAVE,选中后显示未知选项 #2,FAIL,leave drawer snapshot,BUG-0002
+LEAVE-005,LEAVE,请假预览由服务端计算,PASS,leave preview region,
+LEAVE-006,LEAVE,代申请提交成功并生成案例,PASS,BUG-0014/leave-case-created.json,
+LEAVE-007,LEAVE,请假案例指派给直属主管,FAIL,BUG-0014/approval-routing.sql.txt,BUG-0014
+LEAVE-008,LEAVE,申请人自审批被阻止,FAIL,BUG-0014/admin-self-approved-case.yml,BUG-0014
+LEAVE-009,LEAVE,效果 APPLIED 且台账写入,PASS,BUG-0014/leave-approved-reflection.json,
+LEAVE-010,LEAVE,余额截止日与负余额显示一致,FAIL,BUG-0005/balance-asof-responses.json,BUG-0005
+NOTICE-001,NOTICE,公告空标题/空正文校验,PASS,notice validation snapshot,
+NOTICE-002,NOTICE,公告草稿创建,PASS,notice create evidence,
+NOTICE-003,NOTICE,公告版本历史加载,FAIL,BUG-0004/revisions-response.json,BUG-0004
+NOTICE-004,NOTICE,中文正文提交审批,FAIL,BUG-0004/backend-exception.log,BUG-0004
+NOTICE-005,NOTICE,安全正文提交审批 201,PASS,notice submit network 201,
+NOTICE-006,NOTICE,HR 公告复核任务与审批,PASS,HR workflow case3,
+NOTICE-007,NOTICE,公告发布并生成 7 条通知,PASS,published notice + notifications DB,
+NOTICE-008,NOTICE,经理阅读确认并标记通知已读,PASS,manager notices/notifications snapshots,
+NOTICE-009,NOTICE,公告作者与发布时间语义完整,FAIL,BUG-0018/AI_TEST-notice-submitted.json,BUG-0018
+IAM-001,IAM,用户空表单字段校验,PASS,user validation snapshot,
+IAM-002,IAM,创建临时用户,PASS,user created snapshot; DB user8,
+IAM-003,IAM,角色分配默认无截止日可保存,FAIL,BUG-0008/*,BUG-0008
+IAM-004,IAM,填写受限截止日后角色分配成功,PASS,role bindings PUT 200,
+IAM-005,IAM,新用户登录并获得 HR_SPECIALIST 页面集,PASS,PERMISSIONS/AI_TEST-hr-specialist-api-matrix.json,
+IAM-006,IAM,撤角色后旧会话立即失效,PASS,PERMISSIONS/AI_TEST-revoked-session-response.txt,
+IAM-007,IAM,demo.employee 角色悬空仍可登录但无页面,FAIL,BUG-0017/dangling-role.sql.txt,BUG-0017
+SYS-001,SYS,公司设置五个页签可切换,PASS,settings snapshot,
+SYS-002,SYS,公司名称空值阻断且数据库不变,PASS,company-profile-after-invalid-save.json,
+SYS-003,SYS,页面/权限目录 55 节点与 204 能力,PASS,system-pages snapshot + DB,
+SYS-004,SYS,页面业务权限子路由可直达,PASS,ROUTE_AUDIT/detail-route-matrix.json,
+SYS-005,SYS,安全审计事件列表可读,PASS,AI_TEST-audit-events-all.json,
+SYS-006,SYS,健康检查与版本元数据,PASS,"/v1/health,/v1/meta",
+SYS-007,SYS,未认证业务 API 401,PASS,/v1/employees curl,
+SYS-008,SYS,停用账号再次登录被拒,PASS,disabled login browser snapshot,
+NOTIF-001,NOTIF,管理员站内通知标记已读,PASS,admin notifications snapshot,
+NOTIF-002,NOTIF,经理站内通知标记已读,PASS,manager notifications snapshot,
+PAY-001,PAYROLL,薪资专员仅能看到所属薪资批次,PASS,payroll run list snapshot; membership DB,
+PAY-002,PAYROLL,批次详情人数/金额/对账一致,PASS,payroll run detail snapshot; reconciliation,
+PAY-003,PAYROLL,预填人页面提交复核是否符合职责分离,FAIL,BUG-0020/review-by-preparer-409.json,BUG-0020
+PAY-004,PAYROLL,独立复核人提交复核,PASS,POST payroll/runs/2/review 200,
+PAY-005,PAYROLL,复核人页面批准是否符合职责分离,FAIL,BUG-0020/approve-by-reviewer-409.json,BUG-0020
+PAY-006,PAYROLL,独立批准人批准批次,PASS,payroll run2 status APPROVED,
+PAY-007,PAYROLL,独立发布人发布批次,PASS,POST payroll/runs/2/publish 200,
+PAY-008,PAYROLL,发布后标记发放/关闭按钮是否可用,FAIL,BUG-0021/paid-close-disabled.yml,BUG-0021
+PAY-009,PAYROLL,API登记发放并关闭批次,PASS,BUG-0021/mark-paid-response.json; close-response.json,
+PAY-010,PAYROLL,薪资报表按期间聚合已关闭批次,PASS,payroll report tab snapshot,
+PAY-011,PAYROLL,已关闭批次银行/税务导出,FAIL,BUG-0022/bank-export-500.json,BUG-0022
+TAL-001,TALENT,创建培训年度计划,PASS,training plan POST 201; page row,
+TAL-002,TALENT,创建培训课程,PASS,training course POST 201; page row,
+TAL-003,TALENT,创建培训场次,PASS,training session POST 201; page row,
+TAL-004,TALENT,培训场次本地时间往返,FAIL,BUG-0024/session-request.json; session-time-shift.png,BUG-0024
+TAL-005,TALENT,培训报名员工目录加载,FAIL,BUG-0023/BUG-training-employee-directory-422.json,BUG-0023
+TAL-006,TALENT,培训报名/完成 API（绕过前端员工目录）,PASS,BUG-0023/backend-enrollment-create.json; backend-enrollment-complete.json,

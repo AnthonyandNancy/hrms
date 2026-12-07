@@ -1,0 +1,11 @@
+{
+  "status": 401,
+  "body": {
+    "code": "UNAUTHENTICATED",
+    "message": "Authentication failed.",
+    "data": {
+      "reason": "BAD_CREDENTIALS"
+    },
+    "request_id": "01M97FQD45MEFQZMJY7C84JSB9"
+  }
+}

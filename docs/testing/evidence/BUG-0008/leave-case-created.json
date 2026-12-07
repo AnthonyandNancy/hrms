@@ -1,0 +1,102 @@
+{
+  "cases": {
+    "code": "OK",
+    "message": "OK",
+    "data": {
+      "items": [
+        {
+          "id": 1,
+          "case_no": "CASE-20261207-000001",
+          "type": "LEAVE_REQUEST",
+          "subject_type": "employment",
+          "subject_id": 2,
+          "title": "HR leave request",
+          "payload": {
+            "title": "HR leave request",
+            "reason": "AI_TEST_20261207_LEAVE 合成测试事由",
+            "destination": null,
+            "purpose": null,
+            "from_date": "2026-12-10",
+            "to_date": "2026-12-10",
+            "leave_type_code": "PERSONAL",
+            "minutes": 480,
+            "half_day": false,
+            "notice_id": null,
+            "audience_count": null,
+            "employment_id": 2,
+            "employee_no": null,
+            "onboarding_draft_id": null,
+            "effective_from": null,
+            "effective_to": null,
+            "valid_from": null,
+            "valid_to": null,
+            "amount_minor": null,
+            "total_amount_minor": null,
+            "base_salary_cents": null,
+            "currency_code": null
+          },
+          "application_status": "SUBMITTED",
+          "effect_status": "NONE",
+          "requester_user_id": 1,
+          "requester_display_name": "demo.admin",
+          "current_assignee_user_id": 1,
+          "current_assignee_display_name": "demo.admin",
+          "decided_by_user_id": null,
+          "decided_by_display_name": null,
+          "template_id": 1,
+          "template_version": 2,
+          "business_date": "2026-12-10",
+          "submitted_at": "2026-12-07T04:41:20Z",
+          "closed_at": null,
+          "current_node_key": "approval",
+          "is_mine": true,
+          "is_awaiting_me": true,
+          "decision_context": {
+            "is_awaiting_me": true,
+            "can_admin_override": true,
+            "requires_reason": false
+          },
+          "effects": []
+        }
+      ],
+      "page": 1,
+      "page_size": 100,
+      "total": 1
+    },
+    "request_id": "01M97CX005QR9SXATZM539TCST"
+  },
+  "requests": {
+    "code": "OK",
+    "message": "OK",
+    "data": {
+      "items": [
+        {
+          "id": 1,
+          "caseId": 1,
+          "caseNo": "CASE-20261207-000001",
+          "title": "HR leave request",
+          "applicationStatus": "SUBMITTED",
+          "effectStatus": "NONE",
+          "currentNode": "approval",
+          "dueAt": "2026-12-08T04:41:20Z",
+          "employment_id": 2,
+          "actor_user_id": 1,
+          "subject_employment_id": 2,
+          "org_unit_id": 3,
+          "leaveTypeId": 3,
+          "leave_policy_version_id": 3,
+          "fromDate": "2026-12-10",
+          "toDate": "2026-12-10",
+          "minutes": 480,
+          "state": "SUBMITTED",
+          "employeeNo": "DEMO-0002",
+          "departmentName": "平台组"
+        }
+      ],
+      "total": 1,
+      "page": 1,
+      "page_size": 100
+    },
+    "request_id": "01M97CX02TYVBBM44SJ7PVRBBZ"
+  }
+}

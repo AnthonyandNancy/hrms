@@ -1,0 +1,122 @@
+{
+  me: {
+    id: 6,
+    username: 'demo.payroll.approver',
+    email: 'demo.payroll.approver@example.test',
+    employment_id: null,
+    is_privileged: false,
+    has_mfa: false,
+    mfa_verified: false,
+    auth_version: 1,
+    company_name: '锦禾人事管理系统',
+    roles: [
+      'PAYROLL_APPROVER'
+    ]
+  },
+  accessible: [
+    {
+      code: 'dashboard',
+      path: '/dashboard',
+      ui: [],
+      actions: []
+    },
+    {
+      code: 'reports',
+      path: '/reports',
+      ui: [
+        {
+          permission_key: 'reporting.report',
+          page_code: 'reports',
+          operations: [
+            'read'
+          ]
+        }
+      ],
+      actions: [
+        'reportingRun'
+      ]
+    },
+    {
+      code: 'payroll-run-detail',
+      path: '/payroll/runs/:id',
+      ui: [
+        {
+          permission_key: 'payroll.run.detail',
+          page_code: 'payroll-run-detail',
+          operations: [
+            'publish',
+            'read'
+          ]
+        }
+      ],
+      actions: [
+        'payroll.run.detail.approve',
+        'payroll.run.detail.close',
+        'payroll.run.detail.mark-paid',
+        'payroll.run.detail.publish',
+        'payroll.run.detail.review'
+      ]
+    },
+    {
+      code: 'workspace',
+      path: '/workspace',
+      ui: [],
+      actions: []
+    },
+    {
+      code: 'payroll',
+      path: '/payroll',
+      ui: [
+        {
+          permission_key: 'payroll.run',
+          page_code: 'payroll',
+          operations: [
+            'approve',
+            'publish',
+            'read'
+          ]
+        }
+      ],
+      actions: [
+        'payroll.run.publish',
+        'payroll.run.review'
+      ]
+    },
+    {
+      code: 'account',
+      path: '/account',
+      ui: [],
+      actions: [
+        'account.mfa.confirm',
+        'account.mfa.disable',
+        'account.mfa.enroll',
+        'account.password.change',
+        'account.sessions.revoke',
+        'account.sessions.revoke.all'
+      ]
+    },
+    {
+      code: 'notifications',
+      path: '/notifications',
+      ui: [],
+      actions: [
+        'engagementNotificationsRead'
+      ]
+    }
+  ],
+  payrollUi: [
+    {
+      permission_key: 'payroll.run',
+      page_code: 'payroll',
+      operations: [
+        'approve',
+        'publish',
+        'read'
+      ]
+    }
+  ],
+  runs: {
+    status: 200,
+    body: '{"code":"OK","message":"OK","data":{"items":[],"page":1,"page_size":20,"total":0},"request_id":"01M97DFEQF0AQ0TKX314SRMAVG"}'
+  }
+}

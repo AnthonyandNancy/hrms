@@ -1,0 +1,81 @@
+- generic [ref=f38e3]:
+  - link "跳到主要内容" [ref=f38e4] [cursor=pointer]:
+    - /url: "#main-content"
+  - complementary "主导航" [ref=f38e5]:
+    - generic [ref=f38e6]:
+      - generic [aria-hidden] [ref=f38e7]: 菁
+      - generic [ref=f38e8]:
+        - generic [ref=f38e9]: 菁禾包装 HR
+        - generic [ref=f38e10]: 锦禾人事管理系统
+      - button "收起侧边栏" [expanded] [ref=f38e11] [cursor=pointer]
+    - navigation "主导航" [ref=f38e16]:
+      - button "仪表盘" [ref=f38e18] [cursor=pointer]
+      - button "报表中心" [ref=f38e28] [cursor=pointer]
+      - button "员工档案" [ref=f38e38] [cursor=pointer]
+      - button "部门管理" [ref=f38e48] [cursor=pointer]
+      - button "岗位管理" [ref=f38e58] [cursor=pointer]
+      - button "劳动合同" [ref=f38e68] [cursor=pointer]
+      - button "考勤打卡" [ref=f38e78] [cursor=pointer]
+      - button "请假管理" [ref=f38e90] [cursor=pointer]
+      - button "加班管理" [ref=f38e100] [cursor=pointer]
+      - button "出差管理" [ref=f38e112] [cursor=pointer]
+      - button "薪资管理" [ref=f38e122] [cursor=pointer]
+      - button "绩效考核" [ref=f38e134] [cursor=pointer]
+      - generic [ref=f38e143]:
+        - button "系统管理" [expanded] [ref=f38e144] [cursor=pointer]
+        - generic [ref=f38e154]:
+          - link "登录与账号安全" [ref=f38e156] [cursor=pointer]:
+            - /url: /account
+          - link "用户管理" [ref=f38e163] [cursor=pointer]:
+            - /url: /system/users
+          - link "角色管理" [ref=f38e170] [cursor=pointer]:
+            - /url: /system/roles
+          - link "页面与权限" [ref=f38e177] [cursor=pointer]:
+            - /url: /system/pages
+          - link "审批流程中心" [ref=f38e184] [cursor=pointer]:
+            - /url: /workflow
+          - link "社保公积金与福利" [ref=f38e191] [cursor=pointer]:
+            - /url: /benefits
+          - link "公司设置" [ref=f38e198] [cursor=pointer]:
+            - /url: /system/settings
+          - link "消息与通知中心" [ref=f38e205] [cursor=pointer]:
+            - /url: /notifications
+          - link "日志审计与运维" [ref=f38e212] [cursor=pointer]:
+            - /url: /system/audit
+      - button "招聘需求" [ref=f38e219] [cursor=pointer]
+      - button "候选人" [ref=f38e229] [cursor=pointer]
+      - button "培训管理" [ref=f38e239] [cursor=pointer]
+      - button "公告通知 1 条待处理" [ref=f38e250] [cursor=pointer]:
+        - generic [ref=f38e251]:
+          - generic [ref=f38e257]: 公告通知
+          - generic "1 条待处理" [ref=f38e258]: "1"
+  - generic [ref=f38e262]:
+    - banner [ref=f38e263]:
+      - navigation "面包屑" [ref=f38e265]:
+        - generic [ref=f38e266]: 系统管理
+        - generic [ref=f38e268]:
+          - generic [aria-hidden] [ref=f38e269]: /
+          - generic [ref=f38e270]: 用户管理
+      - link "查看未读公告" [ref=f38e271] [cursor=pointer]:
+        - /url: /notices
+        - superscript [ref=f38e278]: "1"
+      - button "打开账户菜单" [ref=f38e280] [cursor=pointer]:
+        - generic [ref=f38e281]:
+          - generic [aria-hidden] [ref=f38e282]: DE
+          - generic [ref=f38e283]: demo.admin
+    - generic [ref=f38e288]:
+      - tablist "已打开页面" [ref=f38e289]:
+        - tab "用户管理" [selected] [ref=f38e291] [cursor=pointer]
+      - button "刷新当前页签" [ref=f38e293] [cursor=pointer]
+    - main [ref=f38e298]:
+      - generic [ref=f38e300]:
+        - generic [ref=f38e301]:
+          - generic [ref=f38e302]
+          - button "新增用户" [ref=f38e306] [cursor=pointer]
+        - generic [ref=f38e308]:
+          - paragraph [ref=f38e1080]: 角色变更已提交；该用户的旧会话已撤销，当前管理员权限已刷新。
+          - generic [ref=f38e309]
+    - contentinfo [ref=f38e607]:
+      - generic [ref=f38e608]: 菁禾包装 HRMS
+      - generic [ref=f38e609]: 审计与导出操作会记录操作者、目的与时间
+      - generic [ref=f38e610]: 构建 770d945cb8ba82ae6e72ca45af9ba09d20060177

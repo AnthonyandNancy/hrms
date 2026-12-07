@@ -1,0 +1,44 @@
+=== demo:verify ===
++-----------------------------+--------+--------------------------------------+
+| Check                       | Result | Detail                               |
++-----------------------------+--------+--------------------------------------+
+| demo dataset exists         | PASS   | Dataset registered.                  |
+| mode is declared honestly   | PASS   | Dataset mode is LIVE.                |
+| organizations applied       | PASS   | run 1, staged rows 8.                |
+| organizations reconciles    | FAIL   | Differences: {"count":-1}            |
+| people applied              | PASS   | run 2, staged rows 12.               |
+| people reconciles           | PASS   | Counts and sums match.               |
+| assignments applied         | PASS   | run 3, staged rows 12.               |
+| assignments reconciles      | PASS   | Counts and sums match.               |
+| terms applied               | PASS   | run 4, staged rows 12.               |
+| terms reconciles            | PASS   | Counts and sums match.               |
+| leave_openings applied      | PASS   | run 5, staged rows 12.               |
+| leave_openings reconciles   | PASS   | Counts and sums match.               |
+| payroll_ytd applied         | PASS   | run 6, staged rows 12.               |
+| payroll_ytd reconciles      | PASS   | Counts and sums match.               |
+| payroll YTD opening present | PASS   | 1 payroll YTD run(s).                |
+| all six domains reported    | PASS   | 6 domain(s) in the dataset manifest. |
++-----------------------------+--------+--------------------------------------+
+Walkthrough:
+  1. Sign in with a demo operator account (credentials are documented in README; none are production accounts).
+  2. Open the employee directory and confirm 12 synthetic employees and 8 organization units.
+  3. Open one employment timeline and verify hire date, primary assignment and manager chain.
+  4. Open leave balances and trace each opening balance to its migration staging row and GRANT ledger entry.
+  5. Open payroll YTD for one employee and compare gross/net/tax totals with database/migration-fixtures/known-good/payroll_ytd.csv.
+  6. Toggle a risky feature flag off and confirm the corresponding route returns 404 NOT_FOUND, then restore it with a reason.
+  7. Run retention:preview --all to confirm legal-hold visibility without deleting data.
+FAIL: demo:verify mode=LIVE
+=== smoke ===
+[2026-12-07T04:19:00Z] base_url=http://localhost:5180
+  live: code=OK request_id=01M97BKY0ZY989DSR1HXJP8K5E
+  ready: code=OK request_id=01M97BKYJBEKYD44EJ7NXR1214
+  health: code=OK request_id=01M97BKZ3KQC42ZWX2FSQJSJYW
+  meta-a: code=OK request_id=01M97BKZN75FY5V4DT4ANM0PA9
+  meta-b: code=OK request_id=01M97BM0421QRB8Q4RSKNTQWG0
+  idempotent read: /v1/meta stable fields identical on repeat
+PASS: release commit matches 770d945cb8ba82ae6e72ca45af9ba09d20060177
+  authorized denial: code=UNAUTHENTICATED status=401
+  secret: code=OK request_id=01M97BM1WH2WD7C3BYSF7BV0H8
+PASS: secret not echoed by /v1/meta
+PASS: feature route unauthenticated=401
+PASS: smoke base_url=http://localhost:5180 checks=7

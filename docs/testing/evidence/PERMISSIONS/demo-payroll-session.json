@@ -1,0 +1,2030 @@
+{
+  "me": {
+    "code": "OK",
+    "message": "OK",
+    "data": {
+      "id": 5,
+      "username": "demo.payroll",
+      "email": "demo.payroll@example.test",
+      "employment_id": null,
+      "is_privileged": false,
+      "has_mfa": false,
+      "mfa_verified": false,
+      "auth_version": 1,
+      "company_name": "锦禾人事管理系统",
+      "roles": [
+        "PAYROLL_SPECIALIST"
+      ]
+    },
+    "request_id": "01M97DEM8PY557FHHGDPE57DHB"
+  },
+  "permissions": {
+    "code": "OK",
+    "message": "OK",
+    "data": {
+      "catalog_version": 1,
+      "menus": [
+        {
+          "key": "menu-group-0853bf3c01440ea8",
+          "label": "仪表盘",
+          "path": "/dashboard",
+          "icon": "DataAnalysis",
+          "order": 1,
+          "expandable": true,
+          "children": [
+            {
+              "key": "dashboard",
+              "page_code": "dashboard",
+              "label": "首页看板",
+              "path": "/dashboard",
+              "icon": "DataAnalysis",
+              "order": 1,
+              "capability": "reporting.dashboard.read"
+            }
+          ],
+          "pages": [
+            {
+              "key": "dashboard",
+              "page_code": "dashboard",
+              "label": "首页看板",
+              "path": "/dashboard",
+              "icon": "DataAnalysis",
+              "order": 1,
+              "capability": "reporting.dashboard.read"
+            }
+          ]
+        },
+        {
+          "key": "menu-group-81921395adbe0a05",
+          "label": "报表中心",
+          "path": "/reports",
+          "icon": "Document",
+          "order": 7,
+          "expandable": true,
+          "children": [
+            {
+              "key": "reports",
+              "page_code": "reports",
+              "label": "报表目录",
+              "path": "/reports",
+              "icon": "Document",
+              "order": 7,
+              "capability": "reporting.report.read"
+            }
+          ],
+          "pages": [
+            {
+              "key": "reports",
+              "page_code": "reports",
+              "label": "报表目录",
+              "path": "/reports",
+              "icon": "Document",
+              "order": 7,
+              "capability": "reporting.report.read"
+            }
+          ]
+        },
+        {
+          "key": "menu-group-81a6855ccf0025ef",
+          "label": "薪资管理",
+          "path": "/payroll",
+          "icon": "Money",
+          "order": 86,
+          "expandable": true,
+          "children": [
+            {
+              "key": "payroll",
+              "page_code": "payroll",
+              "label": "薪资概览",
+              "path": "/payroll",
+              "icon": "Money",
+              "order": 86,
+              "capability": "payroll.run.read"
+            }
+          ],
+          "pages": [
+            {
+              "key": "payroll",
+              "page_code": "payroll",
+              "label": "薪资概览",
+              "path": "/payroll",
+              "icon": "Money",
+              "order": 86,
+              "capability": "payroll.run.read"
+            }
+          ]
+        },
+        {
+          "key": "menu-group-848b1b96e1e8429b",
+          "label": "系统管理",
+          "path": "/account",
+          "icon": "Lock",
+          "order": 101,
+          "expandable": true,
+          "children": [
+            {
+              "key": "account",
+              "page_code": "account",
+              "label": "登录与账号安全",
+              "path": "/account",
+              "icon": "Lock",
+              "order": 101,
+              "capability": "iam.session.manage"
+            },
+            {
+              "key": "notifications",
+              "page_code": "notifications",
+              "label": "消息与通知中心",
+              "path": "/notifications",
+              "icon": "Lock",
+              "order": 113,
+              "capability": "notification.read"
+            }
+          ],
+          "pages": [
+            {
+              "key": "account",
+              "page_code": "account",
+              "label": "登录与账号安全",
+              "path": "/account",
+              "icon": "Lock",
+              "order": 101,
+              "capability": "iam.session.manage"
+            },
+            {
+              "key": "notifications",
+              "page_code": "notifications",
+              "label": "消息与通知中心",
+              "path": "/notifications",
+              "icon": "Lock",
+              "order": 113,
+              "capability": "notification.read"
+            }
+          ]
+        }
+      ],
+      "accessible_pages": [
+        {
+          "id": 21,
+          "page_code": "dashboard",
+          "node_type": "workspace",
+          "parent_id": 1,
+          "parent_code": "menu-group-0853bf3c01440ea8",
+          "route_key": "dashboard",
+          "path": "/dashboard",
+          "component_key": "dashboard/index",
+          "name_zh": "首页看板",
+          "menu_group": "仪表盘",
+          "menu_label": "首页看板",
+          "label": "首页看板",
+          "icon_key": "DataAnalysis",
+          "icon": "DataAnalysis",
+          "sort_order": 1,
+          "order": 1,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "reporting.dashboard.read",
+          "required_capability": "reporting.dashboard.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [],
+          "required_apis": [
+            "GET /v1/reporting/dashboard"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [],
+          "granted_by_role": [
+            "PAYROLL_SPECIALIST"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": []
+        },
+        {
+          "id": 44,
+          "page_code": "reports",
+          "node_type": "workspace",
+          "parent_id": 2,
+          "parent_code": "menu-group-81921395adbe0a05",
+          "route_key": "reports",
+          "path": "/reports",
+          "component_key": "reports/index",
+          "name_zh": "报表目录",
+          "menu_group": "报表中心",
+          "menu_label": "报表目录",
+          "label": "报表目录",
+          "icon_key": "Document",
+          "icon": "Document",
+          "sort_order": 7,
+          "order": 7,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "reporting.report.read",
+          "required_capability": "reporting.report.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [
+            "reporting.report.read"
+          ],
+          "required_apis": [
+            "GET /v1/reporting/definitions",
+            "POST /v1/reporting/exports",
+            "POST /v1/reporting/run"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "reportingRun"
+          ],
+          "granted_by_role": [
+            "PAYROLL_SPECIALIST"
+          ],
+          "field_profiles": [
+            "P2_SENSITIVE"
+          ],
+          "field_profile_max": "P2_SENSITIVE",
+          "ui_business_permissions": [
+            {
+              "permission_key": "reporting.report",
+              "page_code": "reports",
+              "operations": [
+                "read"
+              ]
+            }
+          ]
+        },
+        {
+          "id": 38,
+          "page_code": "payroll-run-detail",
+          "node_type": "detail",
+          "parent_id": null,
+          "parent_code": null,
+          "route_key": "payroll-run-detail",
+          "path": "/payroll/runs/:id",
+          "component_key": "payroll/runs/by-id",
+          "name_zh": "薪资批次详情",
+          "menu_group": "薪资管理",
+          "menu_label": "薪资批次详情",
+          "label": "薪资批次详情",
+          "icon_key": null,
+          "icon": "Menu",
+          "sort_order": 21,
+          "order": 21,
+          "menu_visible": false,
+          "state": "ACTIVE",
+          "required_read_code": "payroll.run.read",
+          "required_capability": "payroll.run.read",
+          "detail_of": "payroll",
+          "protected": false,
+          "version": 1,
+          "actions": [
+            "payroll.run.correct",
+            "payroll.run.prepare"
+          ],
+          "required_apis": [
+            "GET /v1/payroll/runs/{id}",
+            "GET /v1/payroll/runs/{id}/employees",
+            "GET /v1/payroll/runs/{id}/exports/bank",
+            "GET /v1/payroll/runs/{id}/exports/tax",
+            "POST /v1/payroll/runs/{id}/lock-inputs",
+            "POST /v1/payroll/runs/{id}/calculate",
+            "POST /v1/payroll/runs/{id}/review",
+            "POST /v1/payroll/runs/{id}/approve",
+            "POST /v1/payroll/runs/{id}/publish",
+            "POST /v1/payroll/runs/{id}/cancel",
+            "POST /v1/payroll/runs/{id}/reopen",
+            "POST /v1/payroll/runs/{id}/corrections",
+            "POST /v1/payroll/runs/{id}/corrections/void",
+            "POST /v1/payroll/runs/{id}/mark-paid",
+            "POST /v1/payroll/runs/{id}/close",
+            "POST /v1/payroll/runs/{id}/members"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "payroll.run.detail.assign-member",
+            "payroll.run.detail.calculate",
+            "payroll.run.detail.cancel",
+            "payroll.run.detail.correct",
+            "payroll.run.detail.lock-inputs",
+            "payroll.run.detail.void-correction"
+          ],
+          "granted_by_role": [
+            "PAYROLL_SPECIALIST"
+          ],
+          "field_profiles": [
+            "P2_SENSITIVE"
+          ],
+          "field_profile_max": "P2_SENSITIVE",
+          "ui_business_permissions": [
+            {
+              "permission_key": "payroll.run.detail",
+              "page_code": "payroll-run-detail",
+              "operations": [
+                "read"
+              ]
+            }
+          ]
+        },
+        {
+          "id": 55,
+          "page_code": "workspace",
+          "node_type": "base",
+          "parent_id": null,
+          "parent_code": null,
+          "route_key": "workspace",
+          "path": "/workspace",
+          "component_key": "base/WorkspaceView",
+          "name_zh": "工作台",
+          "menu_group": null,
+          "menu_label": "工作台",
+          "label": "工作台",
+          "icon_key": null,
+          "icon": "Menu",
+          "sort_order": 38,
+          "order": 38,
+          "menu_visible": false,
+          "state": "ACTIVE",
+          "required_read_code": "iam.session.manage",
+          "required_capability": "iam.session.manage",
+          "detail_of": null,
+          "protected": true,
+          "version": 1,
+          "actions": [],
+          "required_apis": [
+            "GET /v1/me/workspace"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [],
+          "granted_by_role": [
+            "PAYROLL_SPECIALIST"
+          ],
+          "field_profiles": [
+            "P0_PUBLIC"
+          ],
+          "field_profile_max": "P0_PUBLIC",
+          "ui_business_permissions": []
+        },
+        {
+          "id": 37,
+          "page_code": "payroll",
+          "node_type": "workspace",
+          "parent_id": 11,
+          "parent_code": "menu-group-81a6855ccf0025ef",
+          "route_key": "payroll",
+          "path": "/payroll",
+          "component_key": "payroll/workspace",
+          "name_zh": "薪资概览",
+          "menu_group": "薪资管理",
+          "menu_label": "薪资概览",
+          "label": "薪资概览",
+          "icon_key": "Money",
+          "icon": "Money",
+          "sort_order": 86,
+          "order": 86,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "payroll.run.read",
+          "required_capability": "payroll.run.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [
+            "payroll.compensation.manage",
+            "payroll.run.prepare"
+          ],
+          "required_apis": [
+            "GET /v1/payroll/runs",
+            "GET /v1/payroll/runs/{id}",
+            "GET /v1/payroll/runs/{id}/employees",
+            "POST /v1/payroll/runs",
+            "POST /v1/payroll/runs/{id}/review",
+            "POST /v1/payroll/runs/{id}/publish",
+            "GET /v1/payroll/runs/{id}/exports/bank",
+            "POST /v1/payroll/items/{id}/versions",
+            "POST /v1/payroll/items/{id}/retire",
+            "GET /v1/payroll/reports/summary",
+            "GET /v1/payroll/payslips",
+            "GET /v1/payroll/management/payslips",
+            "GET /v1/payroll/management/payslips/{id}",
+            "GET /v1/payroll/management/payslips/export",
+            "POST /v1/payroll/employee-plans",
+            "POST /v1/payroll/items",
+            "POST /v1/payroll/schemes",
+            "GET /v1/payroll/rules",
+            "POST /v1/payroll/scheme-items/{id}/rules",
+            "POST /v1/payroll/rules/{id}/publish",
+            "POST /v1/payroll/rules/{id}/retire"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "payroll.compensation.create",
+            "payroll.item.create",
+            "payroll.item.retire",
+            "payroll.item.version",
+            "payroll.rule-version.create",
+            "payroll.rule-version.publish",
+            "payroll.rule-version.retire",
+            "payroll.run.create",
+            "payroll.scheme.create"
+          ],
+          "granted_by_role": [
+            "PAYROLL_SPECIALIST"
+          ],
+          "field_profiles": [
+            "P2_SENSITIVE"
+          ],
+          "field_profile_max": "P2_SENSITIVE",
+          "ui_business_permissions": [
+            {
+              "permission_key": "payroll.run",
+              "page_code": "payroll",
+              "operations": [
+                "read"
+              ]
+            }
+          ]
+        },
+        {
+          "id": 18,
+          "page_code": "account",
+          "node_type": "governance",
+          "parent_id": 13,
+          "parent_code": "menu-group-848b1b96e1e8429b",
+          "route_key": "account",
+          "path": "/account",
+          "component_key": "account",
+          "name_zh": "登录与账号安全",
+          "menu_group": "系统管理",
+          "menu_label": "登录与账号安全",
+          "label": "登录与账号安全",
+          "icon_key": "Lock",
+          "icon": "Lock",
+          "sort_order": 101,
+          "order": 101,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "iam.session.manage",
+          "required_capability": "iam.session.manage",
+          "detail_of": null,
+          "protected": true,
+          "version": 1,
+          "actions": [
+            "iam.session.manage"
+          ],
+          "required_apis": [
+            "GET /v1/me",
+            "GET /v1/auth/mfa/status",
+            "GET /v1/auth/sessions",
+            "POST /v1/auth/password",
+            "POST /v1/auth/logout-all",
+            "DELETE /v1/auth/sessions/{id}",
+            "POST /v1/auth/mfa/totp/enroll",
+            "POST /v1/auth/mfa/totp/confirm",
+            "POST /v1/auth/mfa/totp/disable"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "account.mfa.confirm",
+            "account.mfa.disable",
+            "account.mfa.enroll",
+            "account.password.change",
+            "account.sessions.revoke",
+            "account.sessions.revoke.all"
+          ],
+          "granted_by_role": [
+            "PAYROLL_SPECIALIST"
+          ],
+          "field_profiles": [
+            "P0_PUBLIC"
+          ],
+          "field_profile_max": "P0_PUBLIC",
+          "ui_business_permissions": []
+        },
+        {
+          "id": 35,
+          "page_code": "notifications",
+          "node_type": "governance",
+          "parent_id": 13,
+          "parent_code": "menu-group-848b1b96e1e8429b",
+          "route_key": "notifications",
+          "path": "/notifications",
+          "component_key": "notifications",
+          "name_zh": "消息与通知中心",
+          "menu_group": "系统管理",
+          "menu_label": "消息与通知中心",
+          "label": "消息与通知中心",
+          "icon_key": "Lock",
+          "icon": "Lock",
+          "sort_order": 113,
+          "order": 113,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "notification.read",
+          "required_capability": "notification.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [
+            "notification.read"
+          ],
+          "required_apis": [
+            "GET /v1/me/permissions",
+            "GET /v1/engagement/notifications",
+            "POST /v1/notifications/deliveries/{id}/retry",
+            "POST /v1/engagement/notifications/{notification}/read"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "engagementNotificationsRead"
+          ],
+          "granted_by_role": [
+            "PAYROLL_SPECIALIST"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": []
+        }
+      ],
+      "ui_business_permissions": [
+        {
+          "permission_key": "payroll.run",
+          "page_code": "payroll",
+          "operations": [
+            "read"
+          ]
+        },
+        {
+          "permission_key": "payroll.run.detail",
+          "page_code": "payroll-run-detail",
+          "operations": [
+            "read"
+          ]
+        },
+        {
+          "permission_key": "reporting.report",
+          "page_code": "reports",
+          "operations": [
+            "read"
+          ]
+        }
+      ],
+      "page_actions": {
+        "dashboard": [],
+        "reports": [
+          "reportingRun"
+        ],
+        "payroll-run-detail": [
+          "payroll.run.detail.assign-member",
+          "payroll.run.detail.calculate",
+          "payroll.run.detail.cancel",
+          "payroll.run.detail.correct",
+          "payroll.run.detail.lock-inputs",
+          "payroll.run.detail.void-correction"
+        ],
+        "workspace": [],
+        "payroll": [
+          "payroll.compensation.create",
+          "payroll.item.create",
+          "payroll.item.retire",
+          "payroll.item.version",
+          "payroll.rule-version.create",
+          "payroll.rule-version.publish",
+          "payroll.rule-version.retire",
+          "payroll.run.create",
+          "payroll.scheme.create"
+        ],
+        "account": [
+          "account.mfa.confirm",
+          "account.mfa.disable",
+          "account.mfa.enroll",
+          "account.password.change",
+          "account.sessions.revoke",
+          "account.sessions.revoke.all"
+        ],
+        "notifications": [
+          "engagementNotificationsRead"
+        ]
+      },
+      "grants": [
+        {
+          "capability": "benefit.import",
+          "anchor_type": "COMPANY",
+          "anchor_id": null,
+          "field_profile": "P2_SENSITIVE",
+          "purpose_code": "DEMO_PAYROLL_SPECIALIST",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "iam.session.manage",
+          "anchor_type": "SELF",
+          "anchor_id": null,
+          "field_profile": "P0_PUBLIC",
+          "purpose_code": "DEMO_PAYROLL_SPECIALIST",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "notification.read",
+          "anchor_type": "COMPANY",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_PAYROLL_SPECIALIST",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "payroll.compensation.import",
+          "anchor_type": "COMPANY",
+          "anchor_id": null,
+          "field_profile": "P3_RESTRICTED",
+          "purpose_code": "DEMO_PAYROLL_SPECIALIST",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "payroll.compensation.manage",
+          "anchor_type": "COMPANY",
+          "anchor_id": null,
+          "field_profile": "P2_SENSITIVE",
+          "purpose_code": "DEMO_PAYROLL_SPECIALIST",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "payroll.compensation.read",
+          "anchor_type": "COMPANY",
+          "anchor_id": null,
+          "field_profile": "P2_SENSITIVE",
+          "purpose_code": "DEMO_PAYROLL_SPECIALIST",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "payroll.export",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": null,
+          "field_profile": "P3_RESTRICTED",
+          "purpose_code": "ROLE_PAYROLL_SPECIALIST",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": "PAYROLL_SPECIALIST",
+          "source_binding_key": "01M97BKCR60P8174W20Z4MHVKH"
+        },
+        {
+          "capability": "payroll.parameters.read",
+          "anchor_type": "COMPANY",
+          "anchor_id": null,
+          "field_profile": "P2_SENSITIVE",
+          "purpose_code": "DEMO_PAYROLL_SPECIALIST",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "payroll.payslip.read",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": null,
+          "field_profile": "P3_RESTRICTED",
+          "purpose_code": "ROLE_PAYROLL_SPECIALIST",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": "PAYROLL_SPECIALIST",
+          "source_binding_key": "01M97BKCR60P8174W20Z4MHVKH"
+        },
+        {
+          "capability": "payroll.run.correct",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": null,
+          "field_profile": "P2_SENSITIVE",
+          "purpose_code": "ROLE_PAYROLL_SPECIALIST",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": "PAYROLL_SPECIALIST",
+          "source_binding_key": "01M97BKCR60P8174W20Z4MHVKH"
+        },
+        {
+          "capability": "payroll.run.prepare",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": null,
+          "field_profile": "P2_SENSITIVE",
+          "purpose_code": "ROLE_PAYROLL_SPECIALIST",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": "PAYROLL_SPECIALIST",
+          "source_binding_key": "01M97BKCR60P8174W20Z4MHVKH"
+        },
+        {
+          "capability": "payroll.run.read",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": null,
+          "field_profile": "P2_SENSITIVE",
+          "purpose_code": "ROLE_PAYROLL_SPECIALIST",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": "PAYROLL_SPECIALIST",
+          "source_binding_key": "01M97BKCR60P8174W20Z4MHVKH"
+        },
+        {
+          "capability": "people.contract.read",
+          "anchor_type": "COMPANY",
+          "anchor_id": null,
+          "field_profile": "P2_SENSITIVE",
+          "purpose_code": "DEMO_PAYROLL_SPECIALIST",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "people.employee.read",
+          "anchor_type": "COMPANY",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_PAYROLL_SPECIALIST",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "platform.import.job.manage",
+          "anchor_type": "COMPANY",
+          "anchor_id": null,
+          "field_profile": "P2_SENSITIVE",
+          "purpose_code": "DEMO_PAYROLL_SPECIALIST",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "reporting.dashboard.read",
+          "anchor_type": "COMPANY",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_PAYROLL_SPECIALIST",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "reporting.report.read",
+          "anchor_type": "COMPANY",
+          "anchor_id": null,
+          "field_profile": "P2_SENSITIVE",
+          "purpose_code": "DEMO_PAYROLL_SPECIALIST",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "time.overtime.read",
+          "anchor_type": "COMPANY",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_PAYROLL_SPECIALIST",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        },
+        {
+          "capability": "time.overtime.settle",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": null,
+          "field_profile": "P2_SENSITIVE",
+          "purpose_code": "ROLE_PAYROLL_SPECIALIST",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": "PAYROLL_SPECIALIST",
+          "source_binding_key": "01M97BKCR60P8174W20Z4MHVKH"
+        },
+        {
+          "capability": "time.timeoff.read",
+          "anchor_type": "COMPANY",
+          "anchor_id": null,
+          "field_profile": "P1_INTERNAL",
+          "purpose_code": "DEMO_PAYROLL_SPECIALIST",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07",
+          "source_role": null,
+          "source_binding_key": ""
+        }
+      ],
+      "actions": [
+        "benefit.import",
+        "iam.session.manage",
+        "notification.read",
+        "payroll.compensation.import",
+        "payroll.compensation.manage",
+        "payroll.compensation.read",
+        "payroll.export",
+        "payroll.parameters.read",
+        "payroll.payslip.read",
+        "payroll.run.correct",
+        "payroll.run.prepare",
+        "payroll.run.read",
+        "people.contract.read",
+        "people.employee.read",
+        "platform.import.job.manage",
+        "reporting.dashboard.read",
+        "reporting.report.read",
+        "time.overtime.read",
+        "time.overtime.settle",
+        "time.timeoff.read"
+      ],
+      "action_codes": [
+        "benefit.import",
+        "iam.session.manage",
+        "notification.read",
+        "payroll.compensation.import",
+        "payroll.compensation.manage",
+        "payroll.compensation.read",
+        "payroll.export",
+        "payroll.parameters.read",
+        "payroll.payslip.read",
+        "payroll.run.correct",
+        "payroll.run.prepare",
+        "payroll.run.read",
+        "people.contract.read",
+        "people.employee.read",
+        "platform.import.job.manage",
+        "reporting.dashboard.read",
+        "reporting.report.read",
+        "time.overtime.read",
+        "time.overtime.settle",
+        "time.timeoff.read"
+      ],
+      "action_definitions": {
+        "account": [
+          {
+            "pageCode": "account",
+            "key": "account.mfa.confirm",
+            "label": "确认动态口令",
+            "capability": "iam.session.manage",
+            "api": "POST /v1/auth/mfa/totp/confirm",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF"
+            ],
+            "fieldProfileMax": "P0_PUBLIC",
+            "sort_order": 1,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "account",
+            "key": "account.mfa.disable",
+            "label": "停用双因素认证",
+            "capability": "iam.session.manage",
+            "api": "POST /v1/auth/mfa/totp/disable",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF"
+            ],
+            "fieldProfileMax": "P0_PUBLIC",
+            "sort_order": 2,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "account",
+            "key": "account.mfa.enroll",
+            "label": "绑定动态口令",
+            "capability": "iam.session.manage",
+            "api": "POST /v1/auth/mfa/totp/enroll",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF"
+            ],
+            "fieldProfileMax": "P0_PUBLIC",
+            "sort_order": 3,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "account",
+            "key": "account.password.change",
+            "label": "修改登录密码",
+            "capability": "iam.session.manage",
+            "api": "POST /v1/auth/password",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF"
+            ],
+            "fieldProfileMax": "P0_PUBLIC",
+            "sort_order": 4,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "account",
+            "key": "account.sessions.revoke",
+            "label": "撤销会话",
+            "capability": "iam.session.manage",
+            "api": "DELETE /v1/auth/sessions/{id}",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF"
+            ],
+            "fieldProfileMax": "P0_PUBLIC",
+            "sort_order": 5,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "account",
+            "key": "account.sessions.revoke.all",
+            "label": "退出全部会话",
+            "capability": "iam.session.manage",
+            "api": "POST /v1/auth/logout-all",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF"
+            ],
+            "fieldProfileMax": "P0_PUBLIC",
+            "sort_order": 6,
+            "state": "ACTIVE"
+          }
+        ],
+        "dashboard": [],
+        "notifications": [
+          {
+            "pageCode": "notifications",
+            "key": "engagementNotificationsRead",
+            "label": "标记通知已读",
+            "capability": "notification.read",
+            "api": "POST /v1/engagement/notifications/{notification}/read",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF",
+              "MANAGED",
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 1,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "notifications",
+            "key": "notifications.delivery.retry",
+            "label": "重试消息投递",
+            "capability": "notification.delivery.manage",
+            "api": "POST /v1/notifications/deliveries/{id}/retry",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P1_INTERNAL",
+            "sort_order": 2,
+            "state": "ACTIVE"
+          }
+        ],
+        "payroll": [
+          {
+            "pageCode": "payroll",
+            "key": "payroll.compensation.create",
+            "label": "新增薪资档案版本",
+            "capability": "payroll.compensation.manage",
+            "api": "POST /v1/payroll/employee-plans",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 1,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "payroll",
+            "key": "payroll.item.create",
+            "label": "新增薪资项目",
+            "capability": "payroll.run.prepare",
+            "api": "POST /v1/payroll/items",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "PAYROLL_RUN",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 2,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "payroll",
+            "key": "payroll.item.retire",
+            "label": "停用薪资项目",
+            "capability": "payroll.run.prepare",
+            "api": "POST /v1/payroll/items/{id}/retire",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "PAYROLL_RUN",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 3,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "payroll",
+            "key": "payroll.item.version",
+            "label": "复制薪资项目为新版本",
+            "capability": "payroll.run.prepare",
+            "api": "POST /v1/payroll/items/{id}/versions",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "PAYROLL_RUN",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 4,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "payroll",
+            "key": "payroll.rule-version.create",
+            "label": "创建薪酬规则版本",
+            "capability": "payroll.run.prepare",
+            "api": "POST /v1/payroll/scheme-items/{id}/rules",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "PAYROLL_RUN",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 5,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "payroll",
+            "key": "payroll.rule-version.publish",
+            "label": "发布薪酬规则版本",
+            "capability": "payroll.run.prepare",
+            "api": "POST /v1/payroll/rules/{id}/publish",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "PAYROLL_RUN",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 6,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "payroll",
+            "key": "payroll.rule-version.retire",
+            "label": "退役薪酬规则版本",
+            "capability": "payroll.run.prepare",
+            "api": "POST /v1/payroll/rules/{id}/retire",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "PAYROLL_RUN",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 7,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "payroll",
+            "key": "payroll.run.create",
+            "label": "创建工资批次",
+            "capability": "payroll.run.prepare",
+            "api": "POST /v1/payroll/runs",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "PAYROLL_RUN",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 8,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "payroll",
+            "key": "payroll.run.publish",
+            "label": "发布工资批次",
+            "capability": "payroll.run.publish",
+            "api": "POST /v1/payroll/runs/{id}/publish",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "PAYROLL_RUN",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 9,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "payroll",
+            "key": "payroll.run.review",
+            "label": "复核工资批次",
+            "capability": "payroll.run.review",
+            "api": "POST /v1/payroll/runs/{id}/review",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "PAYROLL_RUN",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 10,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "payroll",
+            "key": "payroll.scheme.create",
+            "label": "新建薪酬方案",
+            "capability": "payroll.run.prepare",
+            "api": "POST /v1/payroll/schemes",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "PAYROLL_RUN",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 11,
+            "state": "ACTIVE"
+          }
+        ],
+        "payroll-run-detail": [
+          {
+            "pageCode": "payroll-run-detail",
+            "key": "payroll.run.detail.approve",
+            "label": "审批工资批次",
+            "capability": "payroll.run.approve",
+            "api": "POST /v1/payroll/runs/{id}/approve",
+            "ui": "primary",
+            "confirm": "sod",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "PAYROLL_RUN",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 1,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "payroll-run-detail",
+            "key": "payroll.run.detail.assign-member",
+            "label": "预分配工资批次成员",
+            "capability": "payroll.run.prepare",
+            "api": "POST /v1/payroll/runs/{id}/members",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "PAYROLL_RUN",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 2,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "payroll-run-detail",
+            "key": "payroll.run.detail.calculate",
+            "label": "试算工资批次",
+            "capability": "payroll.run.prepare",
+            "api": "POST /v1/payroll/runs/{id}/calculate",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "PAYROLL_RUN",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 3,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "payroll-run-detail",
+            "key": "payroll.run.detail.cancel",
+            "label": "取消工资批次",
+            "capability": "payroll.run.prepare",
+            "api": "POST /v1/payroll/runs/{id}/cancel",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "PAYROLL_RUN",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 4,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "payroll-run-detail",
+            "key": "payroll.run.detail.close",
+            "label": "关闭工资批次",
+            "capability": "payroll.run.close",
+            "api": "POST /v1/payroll/runs/{id}/close",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "PAYROLL_RUN",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 5,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "payroll-run-detail",
+            "key": "payroll.run.detail.correct",
+            "label": "创建冲正批次",
+            "capability": "payroll.run.correct",
+            "api": "POST /v1/payroll/runs/{id}/corrections",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "PAYROLL_RUN",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 6,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "payroll-run-detail",
+            "key": "payroll.run.detail.lock-inputs",
+            "label": "锁定计薪数据",
+            "capability": "payroll.run.prepare",
+            "api": "POST /v1/payroll/runs/{id}/lock-inputs",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "PAYROLL_RUN",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 7,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "payroll-run-detail",
+            "key": "payroll.run.detail.mark-paid",
+            "label": "登记工资发放",
+            "capability": "payroll.run.close",
+            "api": "POST /v1/payroll/runs/{id}/mark-paid",
+            "ui": "primary",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "PAYROLL_RUN",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 8,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "payroll-run-detail",
+            "key": "payroll.run.detail.publish",
+            "label": "发布工资批次",
+            "capability": "payroll.run.publish",
+            "api": "POST /v1/payroll/runs/{id}/publish",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "PAYROLL_RUN",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 9,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "payroll-run-detail",
+            "key": "payroll.run.detail.reopen",
+            "label": "重开工资批次",
+            "capability": "payroll.run.reopen",
+            "api": "POST /v1/payroll/runs/{id}/reopen",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "PAYROLL_RUN",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 10,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "payroll-run-detail",
+            "key": "payroll.run.detail.review",
+            "label": "复核工资批次",
+            "capability": "payroll.run.review",
+            "api": "POST /v1/payroll/runs/{id}/review",
+            "ui": "primary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "PAYROLL_RUN",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 11,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "payroll-run-detail",
+            "key": "payroll.run.detail.void-correction",
+            "label": "作废未支付更正",
+            "capability": "payroll.run.correct",
+            "api": "POST /v1/payroll/runs/{id}/corrections/void",
+            "ui": "danger",
+            "confirm": "danger",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "PAYROLL_RUN",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 12,
+            "state": "ACTIVE"
+          }
+        ],
+        "reports": [
+          {
+            "pageCode": "reports",
+            "key": "reportingExportsStore",
+            "label": "创建报表导出",
+            "capability": "reporting.export",
+            "api": "POST /v1/reporting/exports",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 1,
+            "state": "ACTIVE"
+          },
+          {
+            "pageCode": "reports",
+            "key": "reportingRun",
+            "label": "运行报表",
+            "capability": "reporting.report.read",
+            "api": "POST /v1/reporting/run",
+            "ui": "secondary",
+            "confirm": "none",
+            "disposition": "PAGE_ACTION",
+            "anchorTypes": [
+              "SELF",
+              "MANAGED",
+              "ORG_UNIT",
+              "ORG_SUBTREE",
+              "COMPANY"
+            ],
+            "fieldProfileMax": "P2_SENSITIVE",
+            "sort_order": 2,
+            "state": "ACTIVE"
+          }
+        ],
+        "workspace": []
+      },
+      "field_capabilities": [
+        "P0_PUBLIC",
+        "P1_INTERNAL",
+        "P2_SENSITIVE",
+        "P3_RESTRICTED"
+      ],
+      "scope_labels": [
+        {
+          "anchor_type": "COMPANY",
+          "label": "本公司"
+        },
+        {
+          "anchor_type": "PAYROLL_RUN",
+          "label": "指定工资批次"
+        },
+        {
+          "anchor_type": "SELF",
+          "label": "仅本人"
+        }
+      ],
+      "auth_version": 1,
+      "roles": [
+        {
+          "code": "PAYROLL_SPECIALIST",
+          "name": "薪资专员",
+          "valid_from": "2026-12-07",
+          "valid_to": "2027-12-07"
+        }
+      ],
+      "pages": [
+        {
+          "id": 21,
+          "page_code": "dashboard",
+          "node_type": "workspace",
+          "parent_id": 1,
+          "parent_code": "menu-group-0853bf3c01440ea8",
+          "route_key": "dashboard",
+          "path": "/dashboard",
+          "component_key": "dashboard/index",
+          "name_zh": "首页看板",
+          "menu_group": "仪表盘",
+          "menu_label": "首页看板",
+          "label": "首页看板",
+          "icon_key": "DataAnalysis",
+          "icon": "DataAnalysis",
+          "sort_order": 1,
+          "order": 1,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "reporting.dashboard.read",
+          "required_capability": "reporting.dashboard.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [],
+          "required_apis": [
+            "GET /v1/reporting/dashboard"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [],
+          "granted_by_role": [
+            "PAYROLL_SPECIALIST"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": []
+        },
+        {
+          "id": 44,
+          "page_code": "reports",
+          "node_type": "workspace",
+          "parent_id": 2,
+          "parent_code": "menu-group-81921395adbe0a05",
+          "route_key": "reports",
+          "path": "/reports",
+          "component_key": "reports/index",
+          "name_zh": "报表目录",
+          "menu_group": "报表中心",
+          "menu_label": "报表目录",
+          "label": "报表目录",
+          "icon_key": "Document",
+          "icon": "Document",
+          "sort_order": 7,
+          "order": 7,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "reporting.report.read",
+          "required_capability": "reporting.report.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [
+            "reporting.report.read"
+          ],
+          "required_apis": [
+            "GET /v1/reporting/definitions",
+            "POST /v1/reporting/exports",
+            "POST /v1/reporting/run"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "reportingRun"
+          ],
+          "granted_by_role": [
+            "PAYROLL_SPECIALIST"
+          ],
+          "field_profiles": [
+            "P2_SENSITIVE"
+          ],
+          "field_profile_max": "P2_SENSITIVE",
+          "ui_business_permissions": [
+            {
+              "permission_key": "reporting.report",
+              "page_code": "reports",
+              "operations": [
+                "read"
+              ]
+            }
+          ]
+        },
+        {
+          "id": 38,
+          "page_code": "payroll-run-detail",
+          "node_type": "detail",
+          "parent_id": null,
+          "parent_code": null,
+          "route_key": "payroll-run-detail",
+          "path": "/payroll/runs/:id",
+          "component_key": "payroll/runs/by-id",
+          "name_zh": "薪资批次详情",
+          "menu_group": "薪资管理",
+          "menu_label": "薪资批次详情",
+          "label": "薪资批次详情",
+          "icon_key": null,
+          "icon": "Menu",
+          "sort_order": 21,
+          "order": 21,
+          "menu_visible": false,
+          "state": "ACTIVE",
+          "required_read_code": "payroll.run.read",
+          "required_capability": "payroll.run.read",
+          "detail_of": "payroll",
+          "protected": false,
+          "version": 1,
+          "actions": [
+            "payroll.run.correct",
+            "payroll.run.prepare"
+          ],
+          "required_apis": [
+            "GET /v1/payroll/runs/{id}",
+            "GET /v1/payroll/runs/{id}/employees",
+            "GET /v1/payroll/runs/{id}/exports/bank",
+            "GET /v1/payroll/runs/{id}/exports/tax",
+            "POST /v1/payroll/runs/{id}/lock-inputs",
+            "POST /v1/payroll/runs/{id}/calculate",
+            "POST /v1/payroll/runs/{id}/review",
+            "POST /v1/payroll/runs/{id}/approve",
+            "POST /v1/payroll/runs/{id}/publish",
+            "POST /v1/payroll/runs/{id}/cancel",
+            "POST /v1/payroll/runs/{id}/reopen",
+            "POST /v1/payroll/runs/{id}/corrections",
+            "POST /v1/payroll/runs/{id}/corrections/void",
+            "POST /v1/payroll/runs/{id}/mark-paid",
+            "POST /v1/payroll/runs/{id}/close",
+            "POST /v1/payroll/runs/{id}/members"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "payroll.run.detail.assign-member",
+            "payroll.run.detail.calculate",
+            "payroll.run.detail.cancel",
+            "payroll.run.detail.correct",
+            "payroll.run.detail.lock-inputs",
+            "payroll.run.detail.void-correction"
+          ],
+          "granted_by_role": [
+            "PAYROLL_SPECIALIST"
+          ],
+          "field_profiles": [
+            "P2_SENSITIVE"
+          ],
+          "field_profile_max": "P2_SENSITIVE",
+          "ui_business_permissions": [
+            {
+              "permission_key": "payroll.run.detail",
+              "page_code": "payroll-run-detail",
+              "operations": [
+                "read"
+              ]
+            }
+          ]
+        },
+        {
+          "id": 55,
+          "page_code": "workspace",
+          "node_type": "base",
+          "parent_id": null,
+          "parent_code": null,
+          "route_key": "workspace",
+          "path": "/workspace",
+          "component_key": "base/WorkspaceView",
+          "name_zh": "工作台",
+          "menu_group": null,
+          "menu_label": "工作台",
+          "label": "工作台",
+          "icon_key": null,
+          "icon": "Menu",
+          "sort_order": 38,
+          "order": 38,
+          "menu_visible": false,
+          "state": "ACTIVE",
+          "required_read_code": "iam.session.manage",
+          "required_capability": "iam.session.manage",
+          "detail_of": null,
+          "protected": true,
+          "version": 1,
+          "actions": [],
+          "required_apis": [
+            "GET /v1/me/workspace"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [],
+          "granted_by_role": [
+            "PAYROLL_SPECIALIST"
+          ],
+          "field_profiles": [
+            "P0_PUBLIC"
+          ],
+          "field_profile_max": "P0_PUBLIC",
+          "ui_business_permissions": []
+        },
+        {
+          "id": 37,
+          "page_code": "payroll",
+          "node_type": "workspace",
+          "parent_id": 11,
+          "parent_code": "menu-group-81a6855ccf0025ef",
+          "route_key": "payroll",
+          "path": "/payroll",
+          "component_key": "payroll/workspace",
+          "name_zh": "薪资概览",
+          "menu_group": "薪资管理",
+          "menu_label": "薪资概览",
+          "label": "薪资概览",
+          "icon_key": "Money",
+          "icon": "Money",
+          "sort_order": 86,
+          "order": 86,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "payroll.run.read",
+          "required_capability": "payroll.run.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [
+            "payroll.compensation.manage",
+            "payroll.run.prepare"
+          ],
+          "required_apis": [
+            "GET /v1/payroll/runs",
+            "GET /v1/payroll/runs/{id}",
+            "GET /v1/payroll/runs/{id}/employees",
+            "POST /v1/payroll/runs",
+            "POST /v1/payroll/runs/{id}/review",
+            "POST /v1/payroll/runs/{id}/publish",
+            "GET /v1/payroll/runs/{id}/exports/bank",
+            "POST /v1/payroll/items/{id}/versions",
+            "POST /v1/payroll/items/{id}/retire",
+            "GET /v1/payroll/reports/summary",
+            "GET /v1/payroll/payslips",
+            "GET /v1/payroll/management/payslips",
+            "GET /v1/payroll/management/payslips/{id}",
+            "GET /v1/payroll/management/payslips/export",
+            "POST /v1/payroll/employee-plans",
+            "POST /v1/payroll/items",
+            "POST /v1/payroll/schemes",
+            "GET /v1/payroll/rules",
+            "POST /v1/payroll/scheme-items/{id}/rules",
+            "POST /v1/payroll/rules/{id}/publish",
+            "POST /v1/payroll/rules/{id}/retire"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "payroll.compensation.create",
+            "payroll.item.create",
+            "payroll.item.retire",
+            "payroll.item.version",
+            "payroll.rule-version.create",
+            "payroll.rule-version.publish",
+            "payroll.rule-version.retire",
+            "payroll.run.create",
+            "payroll.scheme.create"
+          ],
+          "granted_by_role": [
+            "PAYROLL_SPECIALIST"
+          ],
+          "field_profiles": [
+            "P2_SENSITIVE"
+          ],
+          "field_profile_max": "P2_SENSITIVE",
+          "ui_business_permissions": [
+            {
+              "permission_key": "payroll.run",
+              "page_code": "payroll",
+              "operations": [
+                "read"
+              ]
+            }
+          ]
+        },
+        {
+          "id": 18,
+          "page_code": "account",
+          "node_type": "governance",
+          "parent_id": 13,
+          "parent_code": "menu-group-848b1b96e1e8429b",
+          "route_key": "account",
+          "path": "/account",
+          "component_key": "account",
+          "name_zh": "登录与账号安全",
+          "menu_group": "系统管理",
+          "menu_label": "登录与账号安全",
+          "label": "登录与账号安全",
+          "icon_key": "Lock",
+          "icon": "Lock",
+          "sort_order": 101,
+          "order": 101,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "iam.session.manage",
+          "required_capability": "iam.session.manage",
+          "detail_of": null,
+          "protected": true,
+          "version": 1,
+          "actions": [
+            "iam.session.manage"
+          ],
+          "required_apis": [
+            "GET /v1/me",
+            "GET /v1/auth/mfa/status",
+            "GET /v1/auth/sessions",
+            "POST /v1/auth/password",
+            "POST /v1/auth/logout-all",
+            "DELETE /v1/auth/sessions/{id}",
+            "POST /v1/auth/mfa/totp/enroll",
+            "POST /v1/auth/mfa/totp/confirm",
+            "POST /v1/auth/mfa/totp/disable"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "account.mfa.confirm",
+            "account.mfa.disable",
+            "account.mfa.enroll",
+            "account.password.change",
+            "account.sessions.revoke",
+            "account.sessions.revoke.all"
+          ],
+          "granted_by_role": [
+            "PAYROLL_SPECIALIST"
+          ],
+          "field_profiles": [
+            "P0_PUBLIC"
+          ],
+          "field_profile_max": "P0_PUBLIC",
+          "ui_business_permissions": []
+        },
+        {
+          "id": 35,
+          "page_code": "notifications",
+          "node_type": "governance",
+          "parent_id": 13,
+          "parent_code": "menu-group-848b1b96e1e8429b",
+          "route_key": "notifications",
+          "path": "/notifications",
+          "component_key": "notifications",
+          "name_zh": "消息与通知中心",
+          "menu_group": "系统管理",
+          "menu_label": "消息与通知中心",
+          "label": "消息与通知中心",
+          "icon_key": "Lock",
+          "icon": "Lock",
+          "sort_order": 113,
+          "order": 113,
+          "menu_visible": true,
+          "state": "ACTIVE",
+          "required_read_code": "notification.read",
+          "required_capability": "notification.read",
+          "detail_of": null,
+          "protected": false,
+          "version": 1,
+          "actions": [
+            "notification.read"
+          ],
+          "required_apis": [
+            "GET /v1/me/permissions",
+            "GET /v1/engagement/notifications",
+            "POST /v1/notifications/deliveries/{id}/retry",
+            "POST /v1/engagement/notifications/{notification}/read"
+          ],
+          "parent_chain_active": true,
+          "page_actions": [
+            "engagementNotificationsRead"
+          ],
+          "granted_by_role": [
+            "PAYROLL_SPECIALIST"
+          ],
+          "field_profiles": [
+            "P1_INTERNAL"
+          ],
+          "field_profile_max": "P1_INTERNAL",
+          "ui_business_permissions": []
+        }
+      ],
+      "denied": [
+        {
+          "page_code": "employee-detail",
+          "path": "/hr/employees/:id",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "forbidden",
+          "path": "/forbidden",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "hr-contracts-by-id",
+          "path": "/hr/contracts/:id",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "hr-movements-by-id",
+          "path": "/hr/movements/:id",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "login",
+          "path": "/login",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "hr-employees",
+          "path": "/hr/employees",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "not-found",
+          "path": "/not-found",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "performance-cycle-detail",
+          "path": "/performance/cycles/:id",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "recruitment-candidates-by-id",
+          "path": "/recruitment/candidates/:id",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "hr-departments",
+          "path": "/hr/departments",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "hr-positions",
+          "path": "/hr/positions",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "workflow-case-detail",
+          "path": "/workflow/cases/:id",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "hr-movements",
+          "path": "/hr/movements",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "hr-contracts",
+          "path": "/hr/contracts",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "attendance",
+          "path": "/attendance",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "leave",
+          "path": "/leave",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "overtime",
+          "path": "/overtime",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "travel",
+          "path": "/travel",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "performance",
+          "path": "/performance",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "system-users",
+          "path": "/system/users",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "system-roles",
+          "path": "/system/roles",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "system-pages",
+          "path": "/system/pages",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "system-permissions",
+          "path": "/system/permissions",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "recruitment-requests",
+          "path": "/recruitment/requests",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "workflow",
+          "path": "/workflow",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "benefits",
+          "path": "/benefits",
+          "reason": "CAPABILITY_NOT_GRANTED"
+        },
+        {
+          "page_code": "system-settings",
+          "path": "/system/settings",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "system-audit",
+          "path": "/system/audit",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "recruitment-candidates",
+          "path": "/recruitment/candidates",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "training",
+          "path": "/training",
+          "reason": "PAGE_NOT_GRANTED"
+        },
+        {
+          "page_code": "notices",
+          "path": "/notices",
+          "reason": "PAGE_NOT_GRANTED"
+        }
+      ],
+      "wildcard": false
+    },
+    "request_id": "01M97DEM8PZ40VAVTSJY6VNW6J"
+  }
+}

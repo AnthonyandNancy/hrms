@@ -1,0 +1,113 @@
+[
+  {
+    "url": "/v1/employees/1",
+    "status": 404,
+    "body": {
+      "code": "NOT_FOUND",
+      "message": "The requested resource was not found.",
+      "data": [],
+      "request_id": "01M97CKVSEZGFV5AZYXH9PK49W"
+    }
+  },
+  {
+    "url": "/v1/employees/2",
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "employment_id": 2,
+        "person_id": 2,
+        "person_name": "李娜",
+        "employee_no": "DEMO-0002",
+        "status": "ACTIVE",
+        "employment_type": "FULL_TIME",
+        "hire_date": "2026-01-01",
+        "valid_from": "2026-01-01",
+        "valid_to": "9999-12-31",
+        "archived_at": null,
+        "archived_by": null,
+        "archive_reason": null,
+        "org_unit_name": "平台组",
+        "position_title": null,
+        "current_assignment": {
+          "id": 2,
+          "org_unit_id": 3,
+          "org_unit_name": "平台组",
+          "position_id": null,
+          "position_title": null,
+          "assignment_type": "PRIMARY",
+          "is_primary": true,
+          "valid_from": "2026-01-01",
+          "valid_to": "9999-12-31"
+        },
+        "manager_employment_id": 1,
+        "person": {
+          "id": 2,
+          "legal_name": "李娜",
+          "preferred_name": null,
+          "email": "demo-employee@example.test"
+        },
+        "terms": {
+          "id": 2,
+          "version": 1,
+          "effective_from": "2026-01-01",
+          "effective_to": "9999-12-31",
+          "work_location": "上海",
+          "work_schedule": "STANDARD",
+          "salary_scheme_code": "DEMO-SCHEME",
+          "notice_period_days": 30,
+          "confidentiality": true,
+          "non_compete": false,
+          "probation_end_date": null
+        },
+        "active_contracts": []
+      },
+      "request_id": "01M97CKVWAZPMZ231SB7Z8QT01"
+    }
+  },
+  {
+    "url": "/v1/employees/999999",
+    "status": 404,
+    "body": {
+      "code": "NOT_FOUND",
+      "message": "The requested resource was not found.",
+      "data": [],
+      "request_id": "01M97CKVZCNDAX87W254KENN2E"
+    }
+  },
+  {
+    "url": "/v1/employments/1/contracts",
+    "status": 403,
+    "body": {
+      "code": "FORBIDDEN",
+      "message": "You are not allowed to perform this action.",
+      "data": {
+        "reason": "CAPABILITY_DENIED",
+        "capability": "people.contract.read",
+        "anchor_type": "SELF"
+      },
+      "request_id": "01M97CKW1K2B6M9YJF0YNFPADQ"
+    }
+  },
+  {
+    "url": "/v1/time/leave/balances?employment_id=1",
+    "status": 404,
+    "body": {
+      "code": "NOT_FOUND",
+      "message": "The requested resource was not found.",
+      "data": [],
+      "request_id": "01M97CKW32XJY6PD25FN7J8EK1"
+    }
+  },
+  {
+    "url": "/v1/time/leave/balances?employment_id=2",
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": [],
+      "request_id": "01M97CKW5BCVDZA9QR5H8F5MRX"
+    }
+  }
+]

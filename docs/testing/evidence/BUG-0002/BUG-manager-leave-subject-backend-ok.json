@@ -1,0 +1,69 @@
+[
+  {
+    "url": "/v1/time/leave/requests?scope=all&employment_id=2&page_size=100",
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "items": [
+          {
+            "id": 1,
+            "caseId": 1,
+            "caseNo": "CASE-20261207-000001",
+            "title": "HR leave request",
+            "applicationStatus": "APPROVED",
+            "effectStatus": "APPLIED",
+            "currentNode": "approval",
+            "dueAt": null,
+            "employment_id": 2,
+            "actor_user_id": 1,
+            "subject_employment_id": 2,
+            "org_unit_id": 3,
+            "leaveTypeId": 3,
+            "leave_policy_version_id": 3,
+            "fromDate": "2026-12-10",
+            "toDate": "2026-12-10",
+            "minutes": 480,
+            "state": "APPROVED",
+            "employeeNo": "DEMO-0002",
+            "departmentName": "平台组"
+          }
+        ],
+        "total": 1,
+        "page": 1,
+        "page_size": 100
+      },
+      "request_id": "01M97F4ZB02QP54Q1SMQBDPVEH"
+    }
+  },
+  {
+    "url": "/v1/time/leave/balances?employment_id=2&as_of=2026-12-10",
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": [
+        {
+          "leaveTypeId": 3,
+          "leaveTypeCode": "PERSONAL",
+          "leaveTypeName": "事假",
+          "unit": "DAY",
+          "granted": 0,
+          "used": 1,
+          "pending": 0,
+          "available": 1,
+          "asOf": "2026-12-10",
+          "standardDayMinutes": 480,
+          "grantedMinutes": 0,
+          "consumedMinutes": 480,
+          "reservedMinutes": 480,
+          "availableMinutes": -480,
+          "balanceMinutes": -480,
+          "balanceDays": "-1.00"
+        }
+      ],
+      "request_id": "01M97F4ZD9EYKF0W063QTEH8H3"
+    }
+  }
+]

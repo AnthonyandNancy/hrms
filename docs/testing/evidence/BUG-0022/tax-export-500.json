@@ -1,0 +1,9 @@
+{
+  "status": 500,
+  "body": {
+    "code": "INTERNAL",
+    "message": "An unexpected error occurred.",
+    "data": [],
+    "request_id": "01M97GDMP03XD6X13BNZEJHG58"
+  }
+}

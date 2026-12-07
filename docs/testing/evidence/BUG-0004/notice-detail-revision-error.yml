@@ -1,0 +1,173 @@
+- generic [ref=f36e3]:
+  - link "跳到主要内容" [ref=f36e4] [cursor=pointer]:
+    - /url: "#main-content"
+  - complementary "主导航" [ref=f36e5]:
+    - generic [ref=f36e6]:
+      - generic [aria-hidden] [ref=f36e7]: 菁
+      - generic [ref=f36e8]:
+        - generic [ref=f36e9]: 菁禾包装 HR
+        - generic [ref=f36e10]: 锦禾人事管理系统
+      - button "收起侧边栏" [expanded] [ref=f36e11] [cursor=pointer]
+    - navigation "主导航" [ref=f36e16]:
+      - button "仪表盘" [ref=f36e18] [cursor=pointer]
+      - button "报表中心" [ref=f36e28] [cursor=pointer]
+      - button "员工档案" [ref=f36e38] [cursor=pointer]
+      - button "部门管理" [ref=f36e48] [cursor=pointer]
+      - button "岗位管理" [ref=f36e58] [cursor=pointer]
+      - button "劳动合同" [ref=f36e68] [cursor=pointer]
+      - button "考勤打卡" [ref=f36e78] [cursor=pointer]
+      - button "请假管理" [ref=f36e90] [cursor=pointer]
+      - button "加班管理" [ref=f36e100] [cursor=pointer]
+      - button "出差管理" [ref=f36e112] [cursor=pointer]
+      - button "薪资管理" [ref=f36e122] [cursor=pointer]
+      - button "绩效考核" [ref=f36e134] [cursor=pointer]
+      - button "系统管理" [ref=f36e144] [cursor=pointer]
+      - button "招聘需求" [ref=f36e155] [cursor=pointer]
+      - button "候选人" [ref=f36e165] [cursor=pointer]
+      - button "培训管理" [ref=f36e175] [cursor=pointer]
+      - generic [ref=f36e185]:
+        - button "公告通知" [expanded] [ref=f36e186] [cursor=pointer]
+        - link "公告列表" [ref=f36e199] [cursor=pointer]:
+          - /url: /notices
+  - generic [ref=f36e206]:
+    - banner [ref=f36e207]:
+      - navigation "面包屑" [ref=f36e209]:
+        - generic [ref=f36e210]: 公告通知
+        - generic [ref=f36e212]:
+          - generic [aria-hidden] [ref=f36e213]: /
+          - generic [ref=f36e214]: 公告列表
+      - link "查看未读公告" [ref=f36e215] [cursor=pointer]:
+        - /url: /notices
+      - button "打开账户菜单" [ref=f36e223] [cursor=pointer]:
+        - generic [ref=f36e224]:
+          - generic [aria-hidden] [ref=f36e225]: DE
+          - generic [ref=f36e226]: demo.admin
+    - generic [ref=f36e231]:
+      - tablist "已打开页面" [ref=f36e232]:
+        - tab "公告列表" [selected] [ref=f36e234] [cursor=pointer]
+      - button "刷新当前页签" [ref=f36e236] [cursor=pointer]
+    - main [ref=f36e241]:
+      - generic [ref=f36e243]:
+        - generic [ref=f36e244]:
+          - generic [ref=f36e245]:
+            - heading "公告工作台" [level=1] [ref=f36e246]
+            - paragraph [ref=f36e247]: 公告草稿、审批、发布、受众快照、阅读回执与可恢复回收站统一在此工作台完成。发布是独立动作，保存草稿不会通知任何人。
+          - generic [ref=f36e248]:
+            - generic [ref=f36e433]: 1 条待确认
+            - button "新建公告草稿" [ref=f36e250] [cursor=pointer]
+            - button "模板设置" [ref=f36e252] [cursor=pointer]
+        - generic [ref=f36e434]:
+          - search [ref=f36e436]:
+            - generic [ref=f36e437]:
+              - generic [ref=f36e438]:
+                - generic [ref=f36e439]: 公告筛选
+                - generic [ref=f36e442] [cursor=pointer]:
+                  - generic:
+                    - combobox "公告筛选" [ref=f36e444]
+                    - generic [ref=f36e445]: 管理视图
+              - generic [ref=f36e450]:
+                - generic [ref=f36e451]: 生命周期状态
+                - generic [ref=f36e454] [cursor=pointer]:
+                  - generic:
+                    - combobox "生命周期状态" [ref=f36e456]
+                    - generic [ref=f36e457]: 全部状态
+              - generic [ref=f36e462]:
+                - generic [ref=f36e463]: 关键词
+                - textbox "关键词" [ref=f36e467]:
+                  - /placeholder: 标题、摘要、受众或公告编号
+            - generic [ref=f36e469]:
+              - button "查询" [ref=f36e470] [cursor=pointer]
+              - button "重置" [ref=f36e475] [cursor=pointer]
+          - status [ref=f36e480]: 公告草稿已保存，未发布。
+          - generic [ref=f36e481]:
+            - region "数据表格，可横向滚动" [ref=f36e483]:
+              - paragraph [ref=f36e484]: 共 1 条记录，第 1 页，共 1 页
+              - generic [ref=f36e486]:
+                - table [ref=f36e488]:
+                  - rowgroup [ref=f36e499]:
+                    - row [ref=f36e500]:
+                      - columnheader "申请状态" [ref=f36e501]
+                      - columnheader "生效状态" [ref=f36e503]
+                      - columnheader "标题" [ref=f36e505]
+                      - columnheader "逻辑公告 / 版本" [ref=f36e507]
+                      - columnheader "受众" [ref=f36e509]
+                      - columnheader "作者" [ref=f36e511]
+                      - columnheader "发布时间" [ref=f36e513]
+                      - columnheader "确认进度" [ref=f36e515]
+                      - columnheader "操作" [ref=f36e517]
+                - table [ref=f36e523]:
+                  - rowgroup [ref=f36e534]:
+                    - row [ref=f36e535]:
+                      - cell "—" [ref=f36e536]
+                      - cell "未生效" [ref=f36e538]
+                      - cell "AI_TEST_20261207_NOTICE 系统公告 这是 AI_TEST_20261207_NOTICE 合成公告正文，用于验证公告草稿保存、审批、发布、受众快照及阅读确认跨模块流程。 待确认" [ref=f36e540]:
+                        - generic [ref=f36e541]:
+                          - button "AI_TEST_20261207_NOTICE 系统公告" [ref=f36e542] [cursor=pointer]
+                          - generic [ref=f36e544]: 这是 AI_TEST_20261207_NOTICE 合成公告正文，用于验证公告草稿保存、审批、发布、受众快照及阅读确认跨模块流程。
+                          - generic [ref=f36e545]: 待确认
+                      - 'cell "逻辑 #1 · 版本 1 当前版本" [ref=f36e546]':
+                        - generic [ref=f36e547]:
+                          - generic [ref=f36e548]: "逻辑 #1 · 版本 1"
+                          - generic [ref=f36e549]: 当前版本
+                      - cell "全体员工" [ref=f36e550]
+                      - cell "—" [ref=f36e552]
+                      - cell "2026-12-07 12:44" [ref=f36e554]
+                      - cell "0 / 7" [ref=f36e556]
+                      - cell [ref=f36e558]:
+                        - generic [ref=f36e560]:
+                          - button "详情" [ref=f36e561] [cursor=pointer]
+                          - button "编辑草稿" [ref=f36e564] [cursor=pointer]
+                          - button "提交审批" [ref=f36e567] [cursor=pointer]
+                          - button "归档" [ref=f36e570] [cursor=pointer]
+                          - button "移入回收站" [ref=f36e573] [cursor=pointer]
+                          - button "确认已读" [ref=f36e576] [cursor=pointer]
+            - generic [ref=f36e579]:
+              - generic [ref=f36e580]: 共 1 条
+              - generic [ref=f36e581]:
+                - generic [ref=f36e584] [cursor=pointer]:
+                  - generic:
+                    - combobox [ref=f36e586]
+                    - generic [ref=f36e587]: 20条/页
+                - button "上一页" [disabled] [ref=f36e592]
+                - list [ref=f36e593]:
+                  - listitem "第 1 页" [ref=f36e594]: "1"
+                - button "下一页" [disabled] [ref=f36e595]
+          - dialog "公告详情" [ref=f36e597]:
+            - generic [ref=f36e598]:
+              - heading "公告详情" [level=2] [ref=f36e599]
+              - button "关闭此对话框" [ref=f36e600] [cursor=pointer]
+            - generic [ref=f36e606]:
+              - generic [ref=f36e607]:
+                - generic [ref=f36e608]:
+                  - paragraph [ref=f36e609]: 公告详情
+                  - heading "AI_TEST_20261207_NOTICE 系统公告" [level=2] [ref=f36e610]
+                  - paragraph [ref=f36e611]: "逻辑 #1 · 版本 1 · 草稿 · 全体员工 · 受众快照 7 个可登录接收人"
+                  - paragraph [ref=f36e612]: 申请状态 — · 生效状态 未生效
+                - button "关闭" [ref=f36e613] [cursor=pointer]
+              - tablist "公告详情标签页" [ref=f36e615]:
+                - tab "公告内容" [selected] [ref=f36e616] [cursor=pointer]
+                - tab "审批" [ref=f36e618] [cursor=pointer]
+                - tab "受众" [ref=f36e620] [cursor=pointer]
+                - tab "阅读记录" [ref=f36e622] [cursor=pointer]
+                - tab "模板" [ref=f36e624] [cursor=pointer]
+              - generic [ref=f36e627]:
+                - paragraph [ref=f36e628]: 这是 AI_TEST_20261207_NOTICE 合成公告正文，用于验证公告草稿保存、审批、发布、受众快照及阅读确认跨模块流程。
+                - generic [ref=f36e629]:
+                  - generic [ref=f36e630]:
+                    - term [ref=f36e631]: 发布时间
+                    - definition [ref=f36e632]: 2026-12-07 12:44
+                  - generic [ref=f36e633]:
+                    - term [ref=f36e634]: 审批案例
+                    - definition [ref=f36e635]: 无
+                  - generic [ref=f36e636]:
+                    - term [ref=f36e637]: 模板版本
+                    - definition [ref=f36e638]: 无
+                - button "确认已读" [ref=f36e640] [cursor=pointer]
+                - generic [ref=f36e642]:
+                  - heading "版本历史" [level=3] [ref=f36e643]
+                  - alert [ref=f36e644]: 系统暂时无法完成该操作，请稍后重试并联系管理员。
+            - button "关闭" [ref=f36e647] [cursor=pointer]
+    - contentinfo [ref=f36e364]:
+      - generic [ref=f36e365]: 菁禾包装 HRMS
+      - generic [ref=f36e366]: 审计与导出操作会记录操作者、目的与时间
+      - generic [ref=f36e367]: 构建 770d945cb8ba82ae6e72ca45af9ba09d20060177

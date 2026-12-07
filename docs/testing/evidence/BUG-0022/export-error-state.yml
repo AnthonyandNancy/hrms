@@ -1,0 +1,141 @@
+- generic [ref=f104e3]:
+  - link "跳到主要内容" [ref=f104e4] [cursor=pointer]:
+    - /url: "#main-content"
+  - complementary "主导航" [ref=f104e5]:
+    - generic [ref=f104e6]:
+      - generic [aria-hidden] [ref=f104e7]: 菁
+      - generic [ref=f104e8]:
+        - generic [ref=f104e9]: 菁禾包装 HR
+        - generic [ref=f104e10]: 锦禾人事管理系统
+      - button "收起侧边栏" [expanded] [ref=f104e11] [cursor=pointer]
+    - navigation "主导航" [ref=f104e16]:
+      - button "仪表盘" [ref=f104e18] [cursor=pointer]
+      - button "报表中心" [ref=f104e28] [cursor=pointer]
+      - button "员工档案" [ref=f104e38] [cursor=pointer]
+      - button "部门管理" [ref=f104e48] [cursor=pointer]
+      - button "岗位管理" [ref=f104e58] [cursor=pointer]
+      - button "劳动合同" [ref=f104e68] [cursor=pointer]
+      - button "考勤打卡" [ref=f104e78] [cursor=pointer]
+      - button "请假管理" [ref=f104e90] [cursor=pointer]
+      - button "加班管理" [ref=f104e100] [cursor=pointer]
+      - button "出差管理" [ref=f104e112] [cursor=pointer]
+      - button "薪资管理" [ref=f104e122] [cursor=pointer]
+      - button "绩效考核" [ref=f104e134] [cursor=pointer]
+      - button "系统管理" [ref=f104e144] [cursor=pointer]
+      - button "招聘需求" [ref=f104e155] [cursor=pointer]
+      - button "候选人" [ref=f104e165] [cursor=pointer]
+      - button "培训管理" [ref=f104e175] [cursor=pointer]
+      - button "公告通知 1 条待处理" [ref=f104e186] [cursor=pointer]:
+        - generic [ref=f104e187]:
+          - generic [ref=f104e193]: 公告通知
+          - generic "1 条待处理" [ref=f104e194]: "1"
+  - generic [ref=f104e198]:
+    - banner [ref=f104e199]:
+      - navigation "面包屑" [ref=f104e201]:
+        - generic [ref=f104e202]: 薪资管理
+        - generic [ref=f104e204]:
+          - generic [aria-hidden] [ref=f104e205]: /
+          - link "薪资概览" [ref=f104e206] [cursor=pointer]:
+            - /url: /payroll
+        - generic [ref=f104e207]:
+          - generic [aria-hidden] [ref=f104e208]: /
+          - generic [ref=f104e209]: 薪资批次详情
+      - link "查看未读公告" [ref=f104e210] [cursor=pointer]:
+        - /url: /notices
+        - superscript [ref=f104e217]: "1"
+      - button "打开账户菜单" [ref=f104e219] [cursor=pointer]:
+        - generic [ref=f104e220]:
+          - generic [aria-hidden] [ref=f104e221]: DE
+          - generic [ref=f104e222]: demo.admin
+    - generic [ref=f104e227]:
+      - tablist "已打开页面" [ref=f104e228]:
+        - tab "薪资批次详情" [selected] [ref=f104e230] [cursor=pointer]
+      - button "刷新当前页签" [ref=f104e232] [cursor=pointer]
+    - main [ref=f104e237]:
+      - generic [ref=f104e239]:
+        - generic [ref=f104e240]:
+          - generic [ref=f104e241]:
+            - button "← 返回薪资工作台" [ref=f104e242] [cursor=pointer]
+            - heading "2026 年 10 月 工资批次" [level=1] [ref=f104e244]
+            - paragraph [ref=f104e245]: "常规批次 · 批次 #2 · 发放日 2026年10月31日"
+          - generic [ref=f104e246]:
+            - generic [ref=f104e247]: 已发布
+            - generic [ref=f104e248]: 已关闭
+        - status [ref=f104e249]: 该批次已发布，为只读状态：准备、试算、复核、批准与发布均已禁用；银行与税务导出仍然可用，如需修正请新建更正批次。
+        - region "批次基本信息" [ref=f104e250]:
+          - generic [ref=f104e251]:
+            - term [ref=f104e252]: 期间
+            - definition [ref=f104e253]: 2026-10（2026 年 10 月）
+          - generic [ref=f104e254]:
+            - term [ref=f104e255]: 发放日
+            - definition [ref=f104e256]: 2026年10月31日
+          - generic [ref=f104e257]:
+            - term [ref=f104e258]: 人数
+            - definition [ref=f104e259]: 16 人
+          - generic [ref=f104e260]:
+            - term [ref=f104e261]: 应发合计
+            - definition [ref=f104e262]:
+              - generic "¥174,200.00" [ref=f104e263]
+          - generic [ref=f104e265]:
+            - term [ref=f104e266]: 扣款合计
+            - definition [ref=f104e267]:
+              - generic "¥30,124.80" [ref=f104e268]
+          - generic [ref=f104e270]:
+            - term [ref=f104e271]: 实发合计
+            - definition [ref=f104e272]:
+              - generic "¥144,075.20" [ref=f104e273]
+          - generic [ref=f104e275]:
+            - term [ref=f104e276]: 输入锁定时间
+            - definition [ref=f104e277]: 2026-12-07 13:37
+          - generic [ref=f104e278]:
+            - term [ref=f104e279]: 快照版本
+            - definition [ref=f104e280]: v1
+        - generic [ref=f104e281]:
+          - generic [ref=f104e283]:
+            - heading "批次操作" [level=2] [ref=f104e284]
+            - paragraph [ref=f104e285]: 每个动作独立授权；按钮禁用时会说明原因，服务端仍会再次校验状态与职责分离。
+          - generic [ref=f104e286]:
+            - generic [ref=f104e287]:
+              - button "准备（锁定输入）" [disabled] [ref=f104e288]
+              - paragraph [ref=f104e290]: 已发布批次为只读；导出仍可用，如需更正请新建更正批次。
+            - generic [ref=f104e291]:
+              - button "试算" [disabled] [ref=f104e292]
+              - paragraph [ref=f104e294]: 已发布批次为只读；导出仍可用，如需更正请新建更正批次。
+            - generic [ref=f104e295]:
+              - button "提交复核" [disabled] [ref=f104e296]
+              - paragraph [ref=f104e298]: 已发布批次为只读；导出仍可用，如需更正请新建更正批次。
+            - generic [ref=f104e299]:
+              - button "批准" [disabled] [ref=f104e300]
+              - paragraph [ref=f104e302]: 已发布批次为只读；导出仍可用，如需更正请新建更正批次。
+            - generic [ref=f104e303]:
+              - button "发布" [disabled] [ref=f104e304]
+              - paragraph [ref=f104e306]: 已发布批次为只读；导出仍可用，如需更正请新建更正批次。
+            - generic [ref=f104e307]:
+              - button "标记发放" [disabled] [ref=f104e308]
+              - paragraph [ref=f104e310]: 已发布批次为只读；导出仍可用，如需更正请新建更正批次。
+            - generic [ref=f104e311]:
+              - button "关闭批次" [disabled] [ref=f104e312]
+              - paragraph [ref=f104e314]: 已发布批次为只读；导出仍可用，如需更正请新建更正批次。
+        - generic [ref=f104e315]:
+          - generic [ref=f104e317]:
+            - heading "其他批次操作" [level=2] [ref=f104e318]
+            - paragraph [ref=f104e319]: 按钮由服务端返回的可用动作列表控制。
+          - button "创建更正" [ref=f104e321] [cursor=pointer]
+        - tablist "工资批次详情分区" [ref=f104e323]:
+          - tab "计薪输入" [ref=f104e324] [cursor=pointer]
+          - tab "复核" [ref=f104e326] [cursor=pointer]
+          - tab "发放登记" [ref=f104e328] [cursor=pointer]
+          - tab "工资条" [ref=f104e330] [cursor=pointer]
+          - tab "导出" [selected] [ref=f104e332] [cursor=pointer]
+        - region "批次导出" [ref=f104e334]:
+          - generic [ref=f104e336]:
+            - heading "导出" [level=2] [ref=f104e337]
+            - paragraph [ref=f104e338]: 导出由服务端生成并返回文件名、CSV 内容与 SHA-256 摘要；页面不会拼接下载地址。
+          - generic [ref=f104e339]:
+            - button "银行代发导出" [ref=f104e340] [cursor=pointer]
+            - button "税务申报导出" [ref=f104e342] [cursor=pointer]
+          - alert [ref=f104e348]: 系统暂时无法完成该操作，请稍后重试并联系管理员。
+    - contentinfo [ref=f104e344]:
+      - generic [ref=f104e345]: 菁禾包装 HRMS
+      - generic [ref=f104e346]: 审计与导出操作会记录操作者、目的与时间
+      - generic [ref=f104e347]: 构建 770d945cb8ba82ae6e72ca45af9ba09d20060177

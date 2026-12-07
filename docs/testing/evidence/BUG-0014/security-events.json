@@ -1,0 +1,145 @@
+{
+  total: 20,
+  actions: [
+    {
+      action: 'logout',
+      result: 'SUCCESS',
+      time: '2026-12-07T05:06:09Z',
+      user: 6,
+      metadata: undefined
+    },
+    {
+      action: 'login.failure',
+      result: 'FAILURE',
+      time: '2026-12-07T04:55:12Z',
+      user: 8,
+      metadata: undefined
+    },
+    {
+      action: 'user.disabled',
+      result: 'SUCCESS',
+      time: '2026-12-07T04:55:01Z',
+      user: 1,
+      metadata: undefined
+    },
+    {
+      action: 'role.bindings.replaced',
+      result: 'SUCCESS',
+      time: '2026-12-07T04:54:35Z',
+      user: 1,
+      metadata: undefined
+    },
+    {
+      action: 'login.succeeded',
+      result: 'SUCCESS',
+      time: '2026-12-07T04:53:53Z',
+      user: 8,
+      metadata: undefined
+    },
+    {
+      action: 'role.bindings.replaced',
+      result: 'SUCCESS',
+      time: '2026-12-07T04:53:44Z',
+      user: 1,
+      metadata: undefined
+    },
+    {
+      action: 'user.created',
+      result: 'SUCCESS',
+      time: '2026-12-07T04:53:04Z',
+      user: 1,
+      metadata: undefined
+    },
+    {
+      action: 'login.failure',
+      result: 'FAILURE',
+      time: '2026-12-07T04:51:57Z',
+      user: null,
+      metadata: undefined
+    },
+    {
+      action: 'login.succeeded',
+      result: 'SUCCESS',
+      time: '2026-12-07T04:51:27Z',
+      user: 6,
+      metadata: undefined
+    },
+    {
+      action: 'login.succeeded',
+      result: 'SUCCESS',
+      time: '2026-12-07T04:51:00Z',
+      user: 5,
+      metadata: undefined
+    },
+    {
+      action: 'login.succeeded',
+      result: 'SUCCESS',
+      time: '2026-12-07T04:36:10Z',
+      user: 3,
+      metadata: undefined
+    },
+    {
+      action: 'login.succeeded',
+      result: 'SUCCESS',
+      time: '2026-12-07T04:35:55Z',
+      user: 4,
+      metadata: undefined
+    },
+    {
+      action: 'login.succeeded',
+      result: 'SUCCESS',
+      time: '2026-12-07T04:35:18Z',
+      user: 2,
+      metadata: undefined
+    },
+    {
+      action: 'login.succeeded',
+      result: 'SUCCESS',
+      time: '2026-12-07T04:31:10Z',
+      user: 1,
+      metadata: undefined
+    },
+    {
+      action: 'logout',
+      result: 'SUCCESS',
+      time: '2026-12-07T04:28:38Z',
+      user: 1,
+      metadata: undefined
+    },
+    {
+      action: 'login.succeeded',
+      result: 'SUCCESS',
+      time: '2026-12-07T04:28:02Z',
+      user: 1,
+      metadata: undefined
+    },
+    {
+      action: 'login.succeeded',
+      result: 'SUCCESS',
+      time: '2026-12-07T04:25:13Z',
+      user: 1,
+      metadata: undefined
+    },
+    {
+      action: 'login.succeeded',
+      result: 'SUCCESS',
+      time: '2026-12-07T04:20:06Z',
+      user: 1,
+      metadata: undefined
+    },
+    {
+      action: 'login.succeeded',
+      result: 'SUCCESS',
+      time: '2026-12-07T04:19:49Z',
+      user: 1,
+      metadata: undefined
+    },
+    {
+      action: 'login.succeeded',
+      result: 'SUCCESS',
+      time: '2026-12-07T04:19:30Z',
+      user: 1,
+      metadata: undefined
+    }
+  ]
+}

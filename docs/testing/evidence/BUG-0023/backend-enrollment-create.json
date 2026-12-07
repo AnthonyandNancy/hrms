@@ -1,0 +1,20 @@
+{
+  "status": 201,
+  "body": {
+    "code": "CREATED",
+    "message": "Created",
+    "data": {
+      "enrollment_id": 1,
+      "session_id": 1,
+      "employment_id": 1,
+      "status": "ENROLLED",
+      "attended": false,
+      "completion_result": null,
+      "score": null,
+      "completed_at": null,
+      "latest_exam_attempt_id": null,
+      "latest_exam_attempt_score": null
+    },
+    "request_id": "01M97HHFPCS0BS5DY1PJ49Q7Y4"
+  }
+}

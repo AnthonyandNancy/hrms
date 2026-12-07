@@ -1,0 +1,10 @@
+frontend/src\modules\people\departments\pages\DepartmentWorkspacePage.vue
+600:        <UiPermissionGate permission-key="people.department" operation="create">
+711:              <UiPermissionGate permission-key="people.department" operation="create">
+745:                  <UiPermissionGate permission-key="people.department" operation="create">
+frontend/src\modules\reporting\pages\NoticesPage.vue
+622:      <UiPermissionGate permission-key="platform.notice" operation="create">
+629:      <UiPermissionGate permission-key="platform.notice" operation="create">
+748:            <UiPermissionGate v-if="!row.trashed && row.status === 'DRAFT'" permission-key="platform.notice" operation="update">
+frontend/src\modules\time\leave\pages\LeaveWorkspacePage.vue
+304:  <UiPermissionGate permission-key="time.leave" operation="read">

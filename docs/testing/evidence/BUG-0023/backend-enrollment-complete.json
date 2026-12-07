@@ -1,0 +1,20 @@
+{
+  "status": 200,
+  "body": {
+    "code": "OK",
+    "message": "OK",
+    "data": {
+      "enrollment_id": 1,
+      "session_id": 1,
+      "employment_id": 1,
+      "status": "COMPLETED",
+      "attended": true,
+      "completion_result": "PASS",
+      "score": 90,
+      "completed_at": "2026-12-07T00:00:00Z",
+      "latest_exam_attempt_id": null,
+      "latest_exam_attempt_score": null
+    },
+    "request_id": "01M97HHS8JZZHNMV9RHJKNE7B6"
+  }
+}

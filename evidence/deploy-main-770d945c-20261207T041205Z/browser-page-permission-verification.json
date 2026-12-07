@@ -1,0 +1,10 @@
+{
+  "path": "/system/pages/hr-employees/permissions",
+  "title": "页面业务权限 · HRMS",
+  "companyNameVisible": true,
+  "pageCodeDescriptionCount": 0,
+  "permissionViewVisible": true,
+  "permissionTableVisible": true,
+  "createButtonVisible": true,
+  "buildShaVisible": true
+}

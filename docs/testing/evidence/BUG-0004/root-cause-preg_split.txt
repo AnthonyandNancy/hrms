@@ -1,0 +1,9 @@
+> $s = "公";
+
+> $parts = preg_split("/\R/", $s) ?: [];
+> <export(mb_check_encoding($s,"UTF-8"),true).PHP_EOL;
+> <ing($p,"UTF-8"),true)." hex=".bin2hex($p).PHP_EOL;}
+> exit;
+> parts=2 raw_valid=true
+0 valid=false hex=e5
+1 valid=false hex=ac

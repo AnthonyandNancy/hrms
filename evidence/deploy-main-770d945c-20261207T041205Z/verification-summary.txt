@@ -1,0 +1,25 @@
+Checks executed for factoryhr deployment 770d945c
+=================================================
+
+PASS  docker_up.sh fresh-install path
+PASS  7/7 Compose services healthy
+PASS  /v1/health db/cache/storage
+PASS  /v1/meta commit and SPA SHA
+PASS  smoke.sh 7/7
+PASS  demo.admin login HTTP 200
+PASS  /v1/me HTTP 200
+PASS  page permission API HTTP 200
+PASS  demo:seed all 6 domains LIVE, deferred=[]
+PASS  frontend unit 142 files / 1103 tests
+PASS  frontend typecheck
+PASS  changed-file ESLint
+PASS  backend V27PageUiPermissionApiTest 24 tests / 205 assertions
+PASS  capability:audit OK (47 pre-existing warnings)
+PASS  real browser login / dashboard navigation
+PASS  browser page-permission UI assertions
+
+FAIL  demo:verify organizations reconciles {"count":-1}
+      All 8 organization units exist; installer root is reused and not counted by the migration-only reconciler.
+
+NOTE  First concurrent dashboard projection rebuild hit one MySQL 40001 deadlock.
+      Retry returned HTTP 200; subsequent dashboard API and browser render returned 200.

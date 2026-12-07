@@ -1,0 +1,18 @@
+{
+  "status": 422,
+  "body": {
+    "code": "VALIDATION_FAILED",
+    "message": "The given data was invalid.",
+    "data": {
+      "fields": {
+        "reportCode": [
+          "The report code field is required when report code is not present."
+        ],
+        "report_code": [
+          "The report code field is required when report code is not present."
+        ]
+      }
+    },
+    "request_id": "01M97EZ1XK05MRV5SXNM0JR321"
+  }
+}

@@ -1,0 +1,125 @@
+- generic [ref=f16e3]:
+  - link "跳到主要内容" [ref=f16e4] [cursor=pointer]:
+    - /url: "#main-content"
+  - complementary "主导航" [ref=f16e5]:
+    - generic [ref=f16e6]:
+      - generic [aria-hidden] [ref=f16e7]: 菁
+      - generic [ref=f16e8]:
+        - generic [ref=f16e9]: 菁禾包装 HR
+        - generic [ref=f16e10]: 锦禾人事管理系统
+      - button "收起侧边栏" [expanded] [ref=f16e11] [cursor=pointer]
+    - navigation "主导航" [ref=f16e16]:
+      - button "仪表盘" [ref=f16e18] [cursor=pointer]
+      - button "报表中心" [ref=f16e28] [cursor=pointer]
+      - button "员工档案" [ref=f16e38] [cursor=pointer]
+      - button "考勤打卡" [ref=f16e48] [cursor=pointer]
+      - button "请假管理" [ref=f16e60] [cursor=pointer]
+      - button "加班管理" [ref=f16e70] [cursor=pointer]
+      - button "出差管理" [ref=f16e82] [cursor=pointer]
+      - button "绩效考核" [ref=f16e92] [cursor=pointer]
+      - button "系统管理" [ref=f16e102] [cursor=pointer]
+      - generic [ref=f16e112]:
+        - button "公告通知 1 条待处理" [expanded] [ref=f16e113] [cursor=pointer]:
+          - generic [ref=f16e114]:
+            - generic [ref=f16e120]: 公告通知
+            - generic "1 条待处理" [ref=f16e121]: "1"
+        - link "公告列表" [ref=f16e127] [cursor=pointer]:
+          - /url: /notices
+  - generic [ref=f16e134]:
+    - banner [ref=f16e135]:
+      - navigation "面包屑" [ref=f16e137]:
+        - generic [ref=f16e138]: 公告通知
+        - generic [ref=f16e140]:
+          - generic [aria-hidden] [ref=f16e141]: /
+          - generic [ref=f16e142]: 公告列表
+      - link "查看未读公告" [ref=f16e143] [cursor=pointer]:
+        - /url: /notices
+        - superscript [ref=f16e150]: "1"
+      - button "打开账户菜单" [ref=f16e152] [cursor=pointer]:
+        - generic [ref=f16e153]:
+          - generic [aria-hidden] [ref=f16e154]: DE
+          - generic [ref=f16e155]: demo.manager
+    - generic [ref=f16e160]:
+      - tablist "已打开页面" [ref=f16e161]:
+        - tab "公告列表" [selected] [ref=f16e163] [cursor=pointer]
+      - button "刷新当前页签" [ref=f16e165] [cursor=pointer]
+    - main [ref=f16e170]:
+      - generic [ref=f16e172]:
+        - generic [ref=f16e173]:
+          - generic [ref=f16e174]:
+            - heading "公告工作台" [level=1] [ref=f16e175]
+            - paragraph [ref=f16e176]: 公告草稿、审批、发布、受众快照、阅读回执与可恢复回收站统一在此工作台完成。发布是独立动作，保存草稿不会通知任何人。
+          - generic [ref=f16e177]:
+            - button "新建公告草稿" [ref=f16e180] [cursor=pointer]
+            - button "模板设置" [ref=f16e182] [cursor=pointer]
+        - generic [ref=f16e184]:
+          - search [ref=f16e186]:
+            - generic [ref=f16e187]:
+              - generic [ref=f16e188]:
+                - generic [ref=f16e189]: 公告筛选
+                - generic [ref=f16e192] [cursor=pointer]:
+                  - generic:
+                    - combobox "公告筛选" [ref=f16e194]
+                    - generic [ref=f16e195]: 全部公告
+              - generic [ref=f16e200]:
+                - generic [ref=f16e201]: 关键词
+                - textbox "关键词" [ref=f16e205]:
+                  - /placeholder: 标题、摘要、受众或公告编号
+            - generic [ref=f16e207]:
+              - button "查询" [ref=f16e208] [cursor=pointer]
+              - button "重置" [ref=f16e213] [cursor=pointer]
+          - status [ref=f16e355]: 已确认阅读，确认记录已保存。
+          - generic [ref=f16e218]:
+            - region "数据表格，可横向滚动" [ref=f16e220]:
+              - paragraph [ref=f16e221]: 共 1 条记录，第 1 页，共 1 页
+              - generic [ref=f16e223]:
+                - table [ref=f16e225]:
+                  - rowgroup [ref=f16e236]:
+                    - row [ref=f16e237]:
+                      - columnheader "申请状态" [ref=f16e238]
+                      - columnheader "生效状态" [ref=f16e240]
+                      - columnheader "标题" [ref=f16e242]
+                      - columnheader "逻辑公告 / 版本" [ref=f16e244]
+                      - columnheader "受众" [ref=f16e246]
+                      - columnheader "作者" [ref=f16e248]
+                      - columnheader "发布时间" [ref=f16e250]
+                      - columnheader "确认进度" [ref=f16e252]
+                      - columnheader "操作" [ref=f16e254]
+                - table [ref=f16e260]:
+                  - rowgroup [ref=f16e271]:
+                    - row [ref=f16e356]:
+                      - cell "已批准" [ref=f16e273]
+                      - cell "已发布" [ref=f16e275]
+                      - cell "AI_TEST_20261207_NOTICE 系统公告 AI_TEST_20261207_NOTICE body for cross-module publish verification. ✓ 已确认" [ref=f16e357]:
+                        - generic [ref=f16e278]:
+                          - button "AI_TEST_20261207_NOTICE 系统公告" [ref=f16e279] [cursor=pointer]
+                          - generic [ref=f16e281]: AI_TEST_20261207_NOTICE body for cross-module publish verification.
+                          - generic [ref=f16e282]: ✓ 已确认
+                      - 'cell "逻辑 #1 · 版本 1 当前版本" [ref=f16e283]':
+                        - generic [ref=f16e284]:
+                          - generic [ref=f16e285]: "逻辑 #1 · 版本 1"
+                          - generic [ref=f16e286]: 当前版本
+                      - cell "全体员工" [ref=f16e287]
+                      - cell "—" [ref=f16e289]
+                      - cell "2026-12-07 12:48" [ref=f16e291]
+                      - cell "1 / 7" [ref=f16e358]
+                      - cell [ref=f16e359]:
+                        - generic [ref=f16e297]:
+                          - button "详情" [ref=f16e298] [cursor=pointer]
+                          - button "撤回" [ref=f16e301] [cursor=pointer]
+                          - button "归档" [ref=f16e304] [cursor=pointer]
+            - generic [ref=f16e310]:
+              - generic [ref=f16e311]: 共 1 条
+              - generic [ref=f16e312]:
+                - generic [ref=f16e315] [cursor=pointer]:
+                  - generic:
+                    - combobox [ref=f16e317]
+                    - generic [ref=f16e318]: 20条/页
+                - button "上一页" [disabled] [ref=f16e323]
+                - list [ref=f16e324]:
+                  - listitem "第 1 页" [ref=f16e325]: "1"
+                - button "下一页" [disabled] [ref=f16e326]
+    - contentinfo [ref=f16e327]:
+      - generic [ref=f16e328]: 菁禾包装 HRMS
+      - generic [ref=f16e329]: 审计与导出操作会记录操作者、目的与时间
+      - generic [ref=f16e330]: 构建 770d945cb8ba82ae6e72ca45af9ba09d20060177

@@ -1,0 +1,5 @@
+560. [GET] http://localhost:5180/v1/time/leave/balances => [422] Unprocessable Content
+562. [GET] http://localhost:5180/v1/time/leave/types => [200] OK
+563. [GET] http://localhost:5180/v1/time/leave/requests => [404] Not Found
+
+Note: 30 static requests not shown, run with "static" option to see them.

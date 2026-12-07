@@ -1,0 +1,4 @@
+{
+  "status": 401,
+  "body": "{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication is required or the session is no longer valid.\",\"data\":{\"reason\":\"SESSION_INVALID\"},\"request_id\":\"01M97DN9J6N094A34VKQ5RRDBX\"}"
+}

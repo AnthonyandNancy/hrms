@@ -1,0 +1,29 @@
+FactoryHR audit test data (2026-12-07)
+Prefix: AI_TEST_20261207
+
+USER	8	ai_test_hr_specialist_20261207	DISABLED
+EMPLOYMENT	1013	AI_TEST_EMP_20261207	ACTIVE	2026-12-07 05:08:51
+POSITION	1	AI_TEST_POS_20261207	ACTIVE
+WORKFLOW CASES
+1	CASE-20261207-000001	LEAVE_REQUEST	APPROVED	APPLIED	HR leave request
+3	CASE-20261207-000002	NOTICE_APPROVAL	APPROVED	NONE	AI_TEST_20261207_NOTICE ????
+4	CASE-20261207-000003	ONBOARDING	APPROVED	APPLIED	???? � AI_TEST_EMP_20261207
+NOTICES
+1	AI_TEST_20261207_NOTICE ????	PUBLISHED	3
+EXPORTS
+1	CONTRACT_EXPIRY	FAILED	The requested resource was not found.
+2	CONTRACT_EXPIRY	FAILED	The requested resource was not found.
+
+PAYROLL TEST DATA (see payroll-test-data.txt)
+- statutory_parameters: 3 DEMO-2026-V1 sets, 9 rows
+- payroll_schemes: id=1 DEMO-MONTHLY
+- payroll_runs: id=1 2026-11 CALCULATED (16 rows); id=2 2026-10 CLOSED (16 rows, 4 members)
+
+TRAINING TEST DATA (see training-test-data.txt)
+- training_programs: id=1 DEMO-SAFETY
+- training_plans: id=1 AI_TEST_TRAINING_2026
+- training_courses: id=1 AI_TEST_COURSE_2026
+- training_sessions: id=1 (starts_at 09:00Z / 10:00Z; business display 17:00-18:00)
+- training_enrollments: id=1 COMPLETED/PASS/score=90
+
+FINAL COUNTS: audit_events=113; notifications=9; notice_acknowledgements=1

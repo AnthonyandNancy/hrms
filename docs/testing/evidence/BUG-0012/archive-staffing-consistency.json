@@ -1,0 +1,29 @@
+{
+  "platform": {
+    "id": 3,
+    "parent_id": 2,
+    "code": "ORG-PLATFORM",
+    "name": "平台组",
+    "type": "TEAM",
+    "status": "ACTIVE",
+    "manager_employment_id": null,
+    "headcount_limit": null,
+    "headcount": 6,
+    "direct_headcount": 6,
+    "valid_from": "2021-01-01",
+    "valid_to": "9999-12-31"
+  },
+  "position": {
+    "id": 1,
+    "org_unit_id": 3,
+    "code": "AI_TEST_POS_20261207",
+    "title": "AI测试工程师",
+    "grade": null,
+    "headcount_limit": 1,
+    "occupancy": 1,
+    "vacancies": 0,
+    "status": "ACTIVE",
+    "valid_from": "2026-12-07",
+    "valid_to": "9999-12-31"
+  }
+}

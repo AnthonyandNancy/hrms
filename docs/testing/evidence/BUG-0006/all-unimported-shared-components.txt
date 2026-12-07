@@ -1,0 +1,8 @@
+COMPONENT UiPermissionGate
+frontend\src\modules\people\departments\pages\DepartmentWorkspacePage.vue
+frontend\src\modules\reporting\pages\NoticesPage.vue
+frontend\src\modules\time\leave\pages\LeaveWorkspacePage.vue
+COMPONENT BusinessField
+frontend\src\modules\platform\components\SettingsFileTab.vue
+COMPONENT BusinessForm
+frontend\src\modules\talent\performance\pages\PerformanceWorkspacePage.vue
