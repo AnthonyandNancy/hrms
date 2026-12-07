@@ -1,0 +1,18 @@
+1	ERROR	RECONCILIATION_COUNT_MISMATCH	Reconciliation count differs by -1 (target minus source).
+org_unit_rows
+1	DEMO-CN-HQ	Demo China Co Ltd??	COMPANY	INSTALL	NULL	NULL
+2	ORG-ENG	???	DEPARTMENT	MIGRATION	4	1
+3	ORG-PLATFORM	???	TEAM	MIGRATION	8	2
+4	ORG-SALES	???	DEPARTMENT	MIGRATION	5	1
+102	ORG-HR	?????	DEPARTMENT	MIGRATION	2	1
+103	ORG-FIN	???	DEPARTMENT	MIGRATION	3	1
+106	ORG-OPS	???	DEPARTMENT	MIGRATION	6	1
+107	ORG-TECH	???	TEAM	MIGRATION	7	2
+demo_users
+demo.admin	ACTIVE	1
+demo.hr	ACTIVE	0
+demo.manager	ACTIVE	0
+demo.employee	ACTIVE	0
+demo.payroll	ACTIVE	0
+demo.payroll.approver	ACTIVE	0
+demo.payroll.publisher	ACTIVE	0

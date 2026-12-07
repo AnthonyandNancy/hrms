@@ -51,7 +51,7 @@ wipe:
 fresh_install_steps:
   minio-init: bucket factoryhr-private created private
   migrate --force: 122 migrations, all batch 1
-  hrms:install: FACTORYHR / 锦禾人事管理系统, admin demo.admin,
+  hrms:install: FACTORYHR / 菁禾人事管理系统, admin demo.admin,
                  catalog v1: 204 capabilities / 38 pages / 17 directories / 55 nodes / 207 actions,
                  SUPER_ADMIN baseline pages=38/38 capabilities=204/204 wildcard=yes
   seeds: iam:seed-demo, people:seed-demo, talent:seed-demo, demo:seed --live

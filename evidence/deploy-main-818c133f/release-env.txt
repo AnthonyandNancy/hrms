@@ -1,0 +1,5 @@
+release_tag=main-818c133f-20261207-cn-deploy
+git_sha=818c133fc3cf3e821856303b8210333c2ae570f4
+build_time=2026-12-07T02:09:50Z
+compose_config=PASS
+demo_seed_password_configured=yes

@@ -1,0 +1,89 @@
+deployed_at_utc=2026-12-07T02:23:33Z
+mode=WIPE_AND_FRESH_INSTALL_WITH_SEED
+compose_project=factoryhr
+url=http://localhost:5180
+git_commit=818c133fc3cf3e821856303b8210333c2ae570f4
+git_subject=docs(evidence): record main deployment verification runs
+functional_code_commit=d45d80de06ce467690f0bb837a06d2266b398399
+functional_code_subject=fix(shell): prevent keepalive white screen and align navigation UI
+release_tag=main-818c133f-20261207-cn-deploy
+build_time=2026-12-07T02:09:50Z
+
+images:
+  factoryhr/php-app:main-818c133f-20261207-cn-deploy      sha256:278fb73df19890e38dc08fcfa9faf51e9e225fcd13304bb7b2ac8a699060ed56
+  factoryhr/frontend:main-818c133f-20261207-cn-deploy     sha256:7b10d9796124613059e3ee1e8f471cd6905e50aacd3b54f0ec2e30d1d469c1a8
+
+backup_before_wipe:
+  db=backups/deploy/factoryhr-pre-d45d80de-20261207T020610Z.sql.gz
+  db_sha256=629f2ae6d6da57faa4acb6a8e86de4a085fc9875c21a99811873a316586c4a44
+  db_bytes=97765
+  restore_verified=yes (185 tables, 122 migrations, users=7, persons=16, employments=16)
+  env=evidence/deploy-main-818c133f/compose.env.pre-20261207T020610Z.bak
+  env_sha256=baa2c3f522f4762e34fb448f99b34689633a1e301b485c8df501d53946319442
+
+wipe:
+  database_volume=factoryhr_mysql-data removed after stack shutdown
+  redis_cache=FLUSHALL before shutdown
+  other named volumes preserved
+
+fresh_install:
+  migrations=122, all batch 1
+  installation_status=COMPLETED
+  company=菁禾人事管理系统
+  root_org_code=FACTORYHR-HQ
+  admin=demo.admin
+  enabled_features=payroll,time,self_service
+  iam_catalog=55 pages, 141 UI permissions, 430 role capabilities
+  seeds=iam:seed-demo, people:seed-demo, talent:seed-demo, demo:seed --live
+  demo_domains=organizations,people,assignments,terms,leave_openings,payroll_ytd (LIVE)
+
+final_database_state:
+  tables=185
+  migrations=122
+  migration_batches=1
+  users=7
+  persons=16
+  employments=16
+  org_units=8 (1 company root + 7 migrated departments/teams)
+  assignments=18
+  employment_terms=16
+  leave_openings=12
+  payroll_ytd=12
+  demo_datasets=1 (mode=LIVE)
+  iam_pages=55
+  iam_ui_permissions=141
+  role_ui_permissions=198
+  role_capabilities=430
+  authority_bindings=247
+  user_roles=9
+  roles=14
+  payroll_runs=0
+  cases=0
+
+runtime_verification:
+  containers=7/7 healthy (minio mysql redis nginx php-app php-worker php-scheduler)
+  health=/v1/health OK (db/cache/storage true)
+  meta.commit=818c133fc3cf3e821856303b8210333c2ae570f4
+  meta.spa_build_sha=818c133fc3cf3e821856303b8210333c2ae570f4
+  frontend_root=HTTP 200, title=HRMS · 人事工作台
+  smoke=7/7 PASS (--expect-commit matched)
+  demo.admin_login=HTTP 200
+  migrate_status=all migrations Ran, no pending
+  capability:audit=OK
+
+pre_deploy_gates:
+  frontend_typecheck=PASS
+  frontend_unit=142 files / 1100 tests PASS
+  frontend_lint=FAIL (532 pre-existing vue/html-indent warnings, 0 errors; --max-warnings=0)
+  arch:test=FAIL (1 pre-existing module-boundary violation: Workflow imports Payroll\Models\PayrollRun; 7 non-blocking warnings)
+
+known_seed_verification_note:
+  demo:verify reports one FAIL: organizations reconciliation count -1.
+  Actual state is correct: 8 fixture rows are present as the installer-owned company root
+  plus 7 migration-tagged departments/teams. The reconciler counts only rows tagged
+  source_type=MIGRATION and therefore reports 7 vs 8. No business rows are missing.
+  demo:verify exit code is therefore non-zero; all other 15 checks PASS and mode=LIVE.
+
+rollback:
+  images retained locally by release tag
+  db rollback source=backups/deploy/factoryhr-pre-d45d80de-20261207T020610Z.sql.gz

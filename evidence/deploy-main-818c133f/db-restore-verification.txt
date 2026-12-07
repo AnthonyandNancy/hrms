@@ -1,0 +1,7 @@
+restore_db=factoryhr_restore_check_d45d80de
+tables=185
+migrations=122
+users=7
+persons=16
+employments=16
+result=PASS

@@ -1,0 +1,15 @@
+tables=185
+migrations=122
+migration_batches=1
+installation_status=COMPLETED
+users=7
+persons=4
+employments=4
+iam_pages=55
+iam_ui_permissions=141
+role_ui_permissions=198
+role_capabilities=430
+authority_bindings=247
+user_roles=9
+roles=14
+demo_datasets=0

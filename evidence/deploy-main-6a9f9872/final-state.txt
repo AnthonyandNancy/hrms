@@ -1,0 +1,30 @@
+verified_at_utc=2026-12-07T04:03:33Z
+--- images ---
+php-app=sha256:6be46acc56ad0e06ee4e86cc2c19548ceaf6214628ee9cd8280cc7edc989cc40 size=225266701
+frontend=sha256:a383949fb99cc89f8cb7e0102dc1536b459038d37e20f651f2e960c9dc0a14f4 size=51981947
+--- db ---
+company_name=菁禾人事管理系统
+root_org_code=FACTORYHR-HQ
+tables=185
+migrations=122
+installation_status=COMPLETED
+users=7
+persons=16
+employments=16
+org_units=8
+assignments=18
+employment_terms=16
+leave_openings=12
+payroll_ytd=12
+demo_datasets=1
+iam_ui_permissions=141
+temporary_verify_permissions=0
+migration_issues=1
+--- health ---
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true},"time":"2026-12-07T04:03:35Z"},"request_id":"01M97AQPS3YQY49VV159GY6FJW"}
+--- meta ---
+{"code":"OK","message":"OK","data":{"version":"1.0.0","environment":"local","server_time":"2026-12-07T04:03:35Z","supported_timezones":["UTC","Asia\/Shanghai","Asia\/Singapore","Asia\/Hong_Kong","Asia\/Tokyo"],"api_version":"v1","commit":"6a9f98720af964b854a4551e63457aa2cb94199a","build_time":"2026-12-07T03:55:52Z","spa_build_sha":"6a9f98720af964b854a4551e63457aa2cb94199a"},"request_id":"01M97AQPZY45BK0GEMBQA3T2M0"}
+--- git ---
+## main...origin/main
+?? evidence/deploy-main-6a9f9872/
+?? evidence/deploy-main-818c133f/

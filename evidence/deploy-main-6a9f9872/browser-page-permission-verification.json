@@ -1,0 +1,18 @@
+{
+  "baseURL": "http://127.0.0.1:5180",
+  "key": "synthetic.deploy.verify",
+  "pass": true,
+  "loginStatus": 200,
+  "invalidCreate": {
+    "putRequests": 0,
+    "keyErrorVisible": true,
+    "operationErrorVisible": true,
+    "dialogStillOpen": true
+  },
+  "createPutStatus": 200,
+  "visibleAfterSave": true,
+  "createDialogClosed": true,
+  "visibleAfterReload": true,
+  "cleanupDeleteStatus": 200,
+  "cleanupVerified": true
+}

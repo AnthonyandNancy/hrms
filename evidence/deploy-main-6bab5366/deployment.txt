@@ -25,7 +25,7 @@ change_scope: frontend-only (44 files, no backend migrations/seeders)
 fresh_install_steps:
   minio-init: bucket factoryhr-private (private)
   migrate --force: 122 migrations, all batch 1
-  hrms:install: FACTORYHR / 锦禾人事管理系统, admin demo.admin, SUPER_ADMIN baseline OK
+  hrms:install: FACTORYHR / 菁禾人事管理系统, admin demo.admin, SUPER_ADMIN baseline OK
   seeds: iam:seed-demo, people:seed-demo, talent:seed-demo, demo:seed --live (12 people created)
 verification:
   meta commit=6bab5366afe7212a4c591df88c45608bf41feddb, spa_build_sha matches

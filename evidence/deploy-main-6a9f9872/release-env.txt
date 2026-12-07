@@ -1,0 +1,7 @@
+release_tag=main-6a9f9872-20261207-cn-deploy
+git_sha=6a9f98720af964b854a4551e63457aa2cb94199a
+build_time=2026-12-07T03:55:52Z
+compose_config=PASS
+company_code=FACTORYHR
+company_name=菁禾人事管理系统
+demo_seed_password_configured=yes

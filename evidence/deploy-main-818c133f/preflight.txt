@@ -1,0 +1,28 @@
+captured_at_utc=2026-12-07T02:06:13Z
+source_commit=d45d80de06ce467690f0bb837a06d2266b398399
+source_subject=fix(shell): prevent keepalive white screen and align navigation UI
+compose_project=factoryhr
+url=http://localhost:5180
+db_backup=backups/deploy/factoryhr-pre-d45d80de-20261207T020610Z.sql.gz
+db_backup_bytes=97765
+env_backup=evidence/deploy-main-d45d80de/compose.env.pre-20261207T020610Z.bak
+--- pre-deploy db state ---
+tables=185
+migrations=122
+users=7
+persons=16
+employments=16
+--- running images ---
+CONTAINER                                REPOSITORY           TAG                                PLATFORM            IMAGE ID            SIZE                CREATED
+factoryhr-minio-1                        minio/minio          latest                             linux/amd64         69b2ec208575        175MB               15 months ago
+factoryhr-mysql-1                        mysql                8.4                                linux/amd64         33f341bb4280        803MB               4 days ago
+factoryhr-nginx-1                        factoryhr/frontend   main-598af3b3-20261207-cn-deploy   linux/amd64         032510c4fcbd        52MB                46 minutes ago
+factoryhr-php-app-1                      factoryhr/php-app    main-598af3b3-20261207-cn-deploy   linux/amd64         474baf1be3fc        225MB               45 minutes ago
+factoryhr-php-scheduler-1                factoryhr/php-app    main-598af3b3-20261207-cn-deploy   linux/amd64         474baf1be3fc        225MB               45 minutes ago
+factoryhr-php-worker-1                   factoryhr/php-app    main-598af3b3-20261207-cn-deploy   linux/amd64         474baf1be3fc        225MB               45 minutes ago
+factoryhr-redis-1                        redis                7-alpine                           linux/amd64         bb8953020f65        39.6MB              3 weeks ago
+factoryhr-v27accept-api                  factoryhr/php-app    v27-main-ee5924b0-20261204100721   linux/amd64         dbd29572341c        224MB               3 days ago
+factoryhr-v27accept-baseline-suite-api   factoryhr/php-app    v27-main-ee5924b0-20261204100721   linux/amd64         dbd29572341c        224MB               3 days ago
+factoryhr-v27accept-empty-api            factoryhr/php-app    v27-main-ee5924b0-20261204100721   linux/amd64         dbd29572341c        224MB               3 days ago
+factoryhr-v27accept-seeded-api           factoryhr/php-app    v27-main-ee5924b0-20261204100721   linux/amd64         dbd29572341c        224MB               3 days ago
+factoryhr-v27accept-seeded-suite-api     factoryhr/php-app    v27-main-ee5924b0-20261204100721   linux/amd64         dbd29572341c        224MB               3 days ago
