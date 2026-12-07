@@ -184,9 +184,7 @@ test('@real route page headings are visually hidden while shell context stays vi
   await expect(headings.nth(0)).toHaveClass(/visually-hidden/)
   await expect(headings.nth(1)).toHaveClass(/visually-hidden/)
 
-  await expect(
-    page.locator('.page-shell__description').filter({ hasText: '页面编码：hr-employees' }),
-  ).toBeVisible()
+  await expect(page.locator('#main-content').getByText(/页面编码：/)).toHaveCount(0)
   await expect(page.getByTestId('page-ui-permissions-back')).toBeVisible()
   await expect(page.getByTestId('system-page-ui-permissions-table')).toBeVisible()
 

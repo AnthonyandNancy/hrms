@@ -24,7 +24,6 @@ const loading = ref(true)
 const loadError = ref<string | null>(null)
 const forbidden = ref(false)
 const pageName = ref('')
-const nodeType = ref('PAGE')
 const nodeState = ref('ACTIVE')
 const catalogVersion = ref(0)
 const permissions = ref<UiPermissionItem[]>([])
@@ -103,7 +102,6 @@ async function load(): Promise<void> {
   try {
     const record = await resourceGet<PlatformRow>(`/v1/system/pages/${encodeURIComponent(props.pageCode)}/ui-permissions`)
     pageName.value = rowText(record, 'name_zh', props.pageCode)
-    nodeType.value = rowText(record, 'node_type', 'PAGE')
     nodeState.value = rowText(record, 'node_state', 'ACTIVE')
     catalogVersion.value = rowNumber(record, 'catalog_version') ?? 0
     permissions.value = rowsFrom(record, 'permissions').map(normaliseItem).filter((item) => item.permission_key !== '')
@@ -315,7 +313,6 @@ onMounted(load)
 <template>
   <PageShell
     :title="title"
-    :description="`页面编码：${props.pageCode} · ${nodeType} · ${nodeState}`"
     :state="forbidden ? 'forbidden' : loading ? 'loading' : loadError ? 'error' : 'ready'"
     :state-description="loadError ?? undefined"
     data-testid="system-page-ui-permissions-view"

@@ -116,7 +116,7 @@ describe('system page UI permission administration', () => {
     expect(wrapper.get('[data-testid="system-page-ui-permissions-view"]').text()).toContain('员工档案')
     expect(wrapper.get('h1').classes()).toContain('visually-hidden')
     expect(wrapper.get('h1').text()).toBe('页面业务权限 · 员工档案')
-    expect(wrapper.text()).toContain('页面编码：hr-employees · PAGE · ACTIVE')
+    expect(wrapper.text()).not.toContain('页面编码：hr-employees · PAGE · ACTIVE')
     expect(wrapper.get('[data-testid="system-page-ui-permissions-table"]').text()).toContain('查看档案')
     expect(wrapper.get('[data-testid="system-page-ui-permissions-table"]').text()).toContain('2 个角色')
     expect(wrapper.find('[data-testid="page-ui-permission-create"]').exists()).toBe(true)
