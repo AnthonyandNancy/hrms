@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
@@ -36,6 +37,7 @@ type UserRow = PlatformRow & {
 }
 
 const session = useSessionStore()
+const router = useRouter()
 
 const USERS_PAGE_SIZE = 20
 
@@ -316,8 +318,21 @@ async function refreshAfterPasswordReset(): Promise<void> {
 }
 
 async function refreshAfterRoleSave(): Promise<void> {
-  actionMessage.value = '角色变更已提交；该用户的旧会话已撤销，下一次请求将按新权限求值。'
+  const targetIsCurrentUser = selectedUser.value?.id === session.principal?.userId
+
+  if (targetIsCurrentUser) {
+    session.expire('你的角色已变更，请重新登录。')
+    await router.push({ name: 'login', query: { expired: '1' } })
+    return
+  }
+
+  actionMessage.value = '角色变更已提交；该用户的旧会话已撤销，当前管理员权限已刷新。'
   await loadUsers()
+  try {
+    await session.loadPermissions()
+  } catch {
+    actionMessage.value = '角色变更已提交；该用户的旧会话已撤销，当前管理员权限刷新失败，请刷新页面重试。'
+  }
   if (selectedUser.value !== null) {
     const refreshed = users.value.find((user) => user.id === selectedUser.value?.id)
     if (refreshed !== undefined) selectedUser.value = refreshed

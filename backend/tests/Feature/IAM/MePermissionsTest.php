@@ -42,6 +42,10 @@ final class MePermissionsTest extends TestCase
             ->group(function (): void {
                 Route::get('/me/permissions', [\App\Modules\IAM\Http\Controllers\MeController::class, 'permissions'])
                     ->name('me.permissions.test');
+                Route::get('/me', [\App\Modules\IAM\Http\Controllers\MeController::class, 'show'])
+                    ->name('me.show.test');
+                Route::get('/me/capabilities', [\App\Modules\IAM\Http\Controllers\MeController::class, 'capabilities'])
+                    ->name('me.capabilities.test');
             });
     }
 
@@ -181,6 +185,78 @@ final class MePermissionsTest extends TestCase
         $this->app->make(AuthenticationContext::class)->set($principal);
 
         return $this;
+    }
+
+    public function test_capability_and_permission_projections_agree_for_multi_role_user(): void
+    {
+        $user = User::factory()->create(['auth_version' => 1]);
+        $this->assignRole($user, 'SYSTEM_ADMIN');
+        $this->assignRole($user, 'BENEFITS_ADMIN');
+        $this->grant($user, 'people.employee.manage', 'COMPANY', null, 'P1_INTERNAL', 'ROLE_SYSTEM_ADMIN');
+        $this->grant($user, 'benefit.manage', 'COMPANY', null, 'P2_SENSITIVE', 'ROLE_BENEFITS_ADMIN');
+
+        $this->actAs($user);
+        $caps = $this->getJson('/v1/me/capabilities')->assertOk()->json('data.capabilities');
+        $perms = $this->getJson('/v1/me/permissions')->assertOk()->json('data.action_codes');
+
+        $capCodes = array_values(array_unique(array_map(static fn (array $row): string => (string) $row['capability'], $caps)));
+        sort($capCodes);
+        sort($perms);
+
+        $this->assertSame($capCodes, $perms);
+        $this->assertContains('people.employee.manage', $capCodes);
+        $this->assertContains('benefit.manage', $capCodes);
+    }
+
+    public function test_me_lists_only_active_non_revoked_roles_for_the_current_generation(): void
+    {
+        $user = User::factory()->create(['auth_version' => 1]);
+        $this->assignRole($user, 'SYSTEM_ADMIN');
+        Role::query()->create([
+            'code' => 'HR_ADMIN',
+            'name' => 'Synthetic HR admin',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'purpose' => 'Synthetic active role with a revoked binding.',
+            'expires_at' => null,
+        ]);
+
+        $revoked = UserRole::query()->create([
+            'user_id' => (int) $user->id,
+            'role_code' => 'HR_ADMIN',
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2027-01-01 00:00:00',
+            'reason' => 'Synthetic revoked role',
+            'auth_version' => (int) $user->auth_version,
+            'state' => 'REVOKED',
+            'revoked_at' => now(),
+            'created_at' => now(),
+        ]);
+        $this->assertNotNull($revoked->revoked_at);
+
+        $disabledRole = Role::query()->create([
+            'code' => 'DISABLED_ME_ROLE',
+            'name' => 'Synthetic disabled Me role',
+            'kind' => 'NORMAL',
+            'status' => 'DISABLED',
+            'purpose' => 'Synthetic disabled role.',
+            'expires_at' => null,
+        ]);
+        $this->assertSame('DISABLED', $disabledRole->status);
+        UserRole::query()->create([
+            'user_id' => (int) $user->id,
+            'role_code' => 'DISABLED_ME_ROLE',
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2027-01-01 00:00:00',
+            'reason' => 'Synthetic disabled role assignment',
+            'auth_version' => (int) $user->auth_version,
+            'created_at' => now(),
+        ]);
+
+        $this->actAs($user)
+            ->getJson('/v1/me')
+            ->assertOk()
+            ->assertJsonPath('data.roles', ['SYSTEM_ADMIN']);
     }
 
     private function assignRole(User $user, string $roleCode): void

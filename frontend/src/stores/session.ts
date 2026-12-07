@@ -147,6 +147,7 @@ export const useSessionStore = defineStore('session', () => {
     )
     grants.value = result.grants
     uiBusinessPermissions.value = result.ui_business_permissions
+    capabilities.value = [...result.action_codes]
     pages.value = result.accessible_pages.map((page) => ({ pageCode: page.page_code, path: page.path }))
     permissionsError.value = null
   }

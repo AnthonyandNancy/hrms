@@ -32,10 +32,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Authorization\AuthorizationTestSupport;
 use Tests\Support\AuthenticatesRequests;
+use Tests\Support\SeedsRootOrgUnit;
 
 final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
 {
     use AuthenticatesRequests;
+    use SeedsRootOrgUnit;
 
     public function test_replacement_requires_sod_acknowledgement_for_cumulative_role_risk(): void
     {
@@ -1438,6 +1440,77 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
     private function publishedCatalogVersion(): int
     {
         return (int) IamCatalogRevision::query()->where('status', 'PUBLISHED')->max('version');
+    }
+
+    public function test_real_template_multi_role_union_survives_adding_benefits_admin(): void
+    {
+        $this->seedRootOrgUnit();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
+        [$actor] = $this->roleManager();
+        AuthorityBinding::query()->where('principal_id', (int) $actor->id)->update(['valid_to' => null]);
+        $target = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
+        $service = app(UserRoleBindingService::class);
+
+        $first = $service->replace(
+            (int) $target->id,
+            1,
+            $this->publishedCatalogVersion(),
+            [
+                ['role_code' => 'SYSTEM_ADMIN', 'valid_from' => '2026-11-23', 'valid_to' => null],
+                ['role_code' => 'HR_ADMIN', 'valid_from' => '2026-11-23', 'valid_to' => null],
+            ],
+            'Synthetic real-template multi-role baseline',
+            (int) $actor->id,
+            Request::create('/test', 'PUT'),
+            acknowledgeSodRisk: true,
+        );
+
+        $byCode = collect($first['bindings'])->keyBy('role_code');
+        $second = $service->replace(
+            (int) $target->id,
+            $first['row_version'],
+            $this->publishedCatalogVersion(),
+            [
+                ['binding_id' => $byCode['SYSTEM_ADMIN']['binding_id'], 'role_code' => 'SYSTEM_ADMIN', 'valid_from' => '2026-11-23', 'valid_to' => null],
+                ['binding_id' => $byCode['HR_ADMIN']['binding_id'], 'role_code' => 'HR_ADMIN', 'valid_from' => '2026-11-23', 'valid_to' => null],
+                ['role_code' => 'BENEFITS_ADMIN', 'valid_from' => '2026-11-23', 'valid_to' => null],
+            ],
+            'Synthetic real-template add benefits admin',
+            (int) $actor->id,
+            Request::create('/test', 'PUT'),
+            acknowledgeSodRisk: true,
+        );
+
+        $target->refresh();
+        $version = (int) $target->auth_version;
+        $currentRoles = UserRole::query()
+            ->where('user_id', (int) $target->id)
+            ->where('auth_version', $version)
+            ->where('state', 'ACTIVE')
+            ->whereNull('revoked_at')
+            ->pluck('role_code')
+            ->sort()
+            ->values()
+            ->all();
+
+        $this->assertSame(['BENEFITS_ADMIN', 'HR_ADMIN', 'SYSTEM_ADMIN'], $currentRoles);
+        $purposes = AuthorityBinding::query()
+            ->where('principal_id', (int) $target->id)
+            ->where('auth_version', $version)
+            ->distinct()
+            ->pluck('purpose_code')
+            ->all();
+        $this->assertContains('ROLE_SYSTEM_ADMIN', $purposes);
+        $this->assertContains('ROLE_HR_ADMIN', $purposes);
+        $this->assertContains('ROLE_BENEFITS_ADMIN', $purposes);
+
+        $projection = app(PermissionProjection::class)->forUser((int) $target->id, $version);
+        $this->assertContains('people.employee.manage', $projection['action_codes']);
+        $this->assertContains('benefit.manage', $projection['action_codes']);
+        $this->assertContains('employee-detail', array_column($projection['accessible_pages'], 'page_code'));
+        $this->assertContains('benefits', array_column($projection['accessible_pages'], 'page_code'));
+        $this->assertContains('employee.change.submit', $projection['page_actions']['employee-detail'] ?? []);
+        $this->assertSame($second['auth_version'], $version);
     }
 
     public function test_role_binding_http_open_end_produces_live_null_grant(): void

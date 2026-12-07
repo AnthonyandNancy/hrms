@@ -49,6 +49,8 @@ final class MeController
                 UserRole::query()
                     ->where('user_id', $principal->userId())
                     ->where('auth_version', $principal->authVersion())
+                    ->where('state', 'ACTIVE')
+                    ->whereNull('revoked_at')
                     ->whereHas('role', static fn ($query) => BindingValidity::whereRoleActiveOn(
                         $query->where('status', 'ACTIVE'),
                         $utcDate,

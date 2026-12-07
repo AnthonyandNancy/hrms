@@ -68,13 +68,6 @@ type BackendMe = {
   roles: string[]
 }
 
-type BackendCapabilities = {
-  capabilities: Array<{ capability: string }>
-  wildcard?: boolean
-  mfa_required: boolean
-  mfa_verified: boolean
-}
-
 function resolveBaseUrl(): string {
   return import.meta.env.VITE_API_BASE_URL ?? '/v1'
 }
@@ -283,16 +276,6 @@ export function createHttpAdapter(): ApiAdapter {
       csrfToken = csrf.csrf_token
     }
 
-    let capabilities: string[] = []
-    try {
-      const caps = await unwrap<BackendCapabilities>(
-        client.get<ApiEnvelope<BackendCapabilities>>('/me/capabilities'),
-      )
-      capabilities = caps.capabilities.map((c) => c.capability)
-    } catch {
-      capabilities = []
-    }
-
     return {
       authenticated: true,
       principal: {
@@ -310,7 +293,7 @@ export function createHttpAdapter(): ApiAdapter {
         tenantTimezone: 'Asia/Shanghai',
         companyName: me.company_name,
       },
-      capabilities,
+      capabilities: [],
       csrfToken,
       sessionExpiresAt,
       mfaEnrollmentRequired: me.is_privileged && !me.has_mfa,

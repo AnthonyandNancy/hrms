@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import ElementPlus, { ElMessage } from 'element-plus'
 import { defineComponent, h } from 'vue'
 import { readFileSync } from 'node:fs'
@@ -196,9 +197,18 @@ beforeEach(() => {
 async function mountPage(capabilities = ALL_CAPABILITIES) {
   sessionWith(capabilities)
   grantUi('platform.system-users', ["read","create","update","assign","activate","deactivate","reset_password","revoke_sessions"])
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/login', name: 'login', component: { template: '<div />' } },
+      { path: '/system/users', name: 'system-users', component: { template: '<div />' } },
+    ],
+  })
+  await router.push('/system/users')
+  await router.isReady()
   const wrapper = mount(SystemUsersPage, {
     global: {
-      components: { UiPermissionGate }, plugins: [ElementPlus],
+      components: { UiPermissionGate }, plugins: [ElementPlus, router],
       stubs: {
         ElDialog: OverlayStub,
         ElPagination: true,
@@ -396,6 +406,39 @@ describe('system users permissions management', () => {
       })],
     })
     expect(resourcePut.mock.calls[0]?.[2]).toMatchObject({ idempotencyKey: expect.any(String) })
+  })
+
+  it('refreshes the current permission projection after changing another user roles', async () => {
+    const wrapper = await mountPage()
+    const session = useSessionStore()
+    const loadPermissions = vi.spyOn(session, 'loadPermissions').mockResolvedValue()
+
+    await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
+    await flushPromises()
+    await selectRoles(wrapper, ['HR_ADMIN'])
+    await wrapper.get('[data-testid="role-reason"]').setValue('Synthetic role refresh')
+    await buttonByText(wrapper, '保存').trigger('click')
+    await flushPromises()
+
+    expect(loadPermissions).toHaveBeenCalledTimes(1)
+    expect(session.status).toBe('authenticated')
+  })
+
+  it('expires the current session when the current user roles are changed', async () => {
+    const wrapper = await mountPage()
+    const session = useSessionStore()
+
+    await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
+    await flushPromises()
+    session.principal = { ...session.principal!, userId: 12 } as never
+    await selectRoles(wrapper, ['HR_ADMIN'])
+    await wrapper.get('[data-testid="role-reason"]').setValue('Synthetic self role refresh')
+    await buttonByText(wrapper, '保存').trigger('click')
+    await flushPromises()
+
+    expect(session.status).toBe('expired')
+    expect(wrapper.vm.$router.currentRoute.value.name).toBe('login')
+    expect(wrapper.vm.$router.currentRoute.value.query.expired).toBe('1')
   })
 
   it('assigns a selected role with a reason and idempotency key', async () => {

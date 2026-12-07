@@ -63,11 +63,73 @@ function permissions(overrides: Record<string, unknown> = {}) {
   }
 }
 
+describe('canonical permission projection synchronization', () => {
+  it('synchronizes capabilities from the canonical permission projection', async () => {
+    setActivePinia(createPinia())
+    auth.bootstrap.mockResolvedValue({ ...authenticated, capabilities: [] })
+    auth.permissions.mockResolvedValue(permissions({
+      action_codes: ['people.employee.manage', 'benefit.manage'],
+      actions: ['people.employee.manage', 'benefit.manage'],
+      accessible_pages: [
+        { page_code: 'hr-employees', path: '/hr/employees', state: 'ACTIVE', menu_group: '员工档案', menu_label: '员工列表', required_capability: 'people.employee.read' },
+        { page_code: 'benefits', path: '/benefits', state: 'ACTIVE', menu_group: '薪酬福利', menu_label: '福利管理', required_capability: 'benefit.read' },
+      ],
+    }))
+
+    const session = useSessionStore()
+    await session.bootstrap()
+
+    expect(session.capabilities).toEqual(['people.employee.manage', 'benefit.manage'])
+    expect(session.can('people.employee.manage')).toBe(true)
+    expect(session.can('benefit.manage')).toBe(true)
+    expect(session.pageActions['hr-employees']).toEqual(['hr.employees.create.employment'])
+  })
+
+  it('does not let a missing capability bootstrap response erase the permission projection', async () => {
+    setActivePinia(createPinia())
+    auth.bootstrap.mockResolvedValue({ ...authenticated, capabilities: [] })
+    auth.permissions.mockResolvedValue(permissions({
+      action_codes: ['people.employee.manage'],
+      actions: ['people.employee.manage'],
+    }))
+
+    const session = useSessionStore()
+    await session.bootstrap()
+
+    expect(session.can('people.employee.manage')).toBe(true)
+  })
+
+  it('replaces capabilities on refresh instead of retaining revoked grants', async () => {
+    setActivePinia(createPinia())
+    auth.bootstrap.mockResolvedValue({ ...authenticated, capabilities: [] })
+    auth.permissions.mockResolvedValue(permissions({
+      action_codes: ['people.employee.manage', 'benefit.manage'],
+      actions: ['people.employee.manage', 'benefit.manage'],
+    }))
+
+    const session = useSessionStore()
+    await session.bootstrap()
+    expect(session.can('people.employee.manage')).toBe(true)
+
+    auth.permissions.mockResolvedValue(permissions({
+      action_codes: ['benefit.manage'],
+      actions: ['benefit.manage'],
+    }))
+    await session.loadPermissions()
+
+    expect(session.can('people.employee.manage')).toBe(false)
+    expect(session.can('benefit.manage')).toBe(true)
+    expect(session.capabilities).toEqual(['benefit.manage'])
+  })
+})
+
 describe('session page grant projection', () => {
   it('uses the visible workspace for landing while keeping a hidden deep link accessible', async () => {
     setActivePinia(createPinia())
     auth.bootstrap.mockResolvedValue({ ...authenticated, capabilities: ['iam.page.read', 'iam.permission.read'] })
     const projection = permissions({
+      action_codes: ['iam.page.read', 'iam.permission.read'],
+      actions: ['iam.page.read', 'iam.permission.read'],
       accessible_pages: [
         { page_code: 'system-pages', path: '/system/pages', state: 'ACTIVE', menu_visible: false, required_capability: 'iam.page.read' },
         { page_code: 'system-permissions', path: '/system/permissions', state: 'ACTIVE', menu_visible: true, required_capability: 'iam.permission.read' },
