@@ -278,6 +278,17 @@ describe('global navigation tabs UI', () => {
     expect(wrapper.get('[data-testid="navigation-tab-close-reports"]').attributes('aria-label'))
       .toBe('关闭 报表目录')
   })
+
+  it('renders a card-style active tab state without changing tab semantics', () => {
+    const wrapper = mountNavigationTabs([
+      navTab({ key: 'dashboard', title: '首页看板', closeable: false }),
+      navTab({ key: 'reports', title: '报表目录' }),
+    ], 'reports')
+
+    expect(wrapper.get('.navigation-tabs__item--active').text()).toContain('报表目录')
+    expect(wrapper.get('[role="tablist"]').attributes('aria-label')).toBe('已打开页面')
+    expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toContain('报表目录')
+  })
 })
 
 

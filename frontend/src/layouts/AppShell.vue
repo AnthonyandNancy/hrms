@@ -423,7 +423,6 @@ onBeforeUnmount(() => {
           <el-icon aria-hidden="true"><Menu /></el-icon>
         </el-button>
         <div class="topbar__context">
-          <p class="topbar__eyebrow">菁禾包装 · 人力资源</p>
           <nav v-if="breadcrumbs.length > 0" class="topbar__breadcrumb" aria-label="面包屑">
             <span
               v-for="(item, index) in breadcrumbs"
@@ -431,7 +430,20 @@ onBeforeUnmount(() => {
               class="topbar__breadcrumb-item"
             >
               <span v-if="index > 0" class="topbar__breadcrumb-separator" aria-hidden="true">/</span>
-              <span :aria-current="index === breadcrumbs.length - 1 ? 'page' : undefined">{{ item.label }}</span>
+              <RouterLink
+                v-if="item.to"
+                :to="item.to"
+                class="topbar__breadcrumb-link"
+              >
+                {{ item.label }}
+              </RouterLink>
+              <span
+                v-else
+                class="topbar__breadcrumb-current"
+                :aria-current="index === breadcrumbs.length - 1 ? 'page' : undefined"
+              >
+                {{ item.label }}
+              </span>
             </span>
           </nav>
         </div>

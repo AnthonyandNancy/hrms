@@ -34,6 +34,21 @@ describe('breadcrumb derivation', () => {
     })).toEqual(['员工档案', '员工列表', '员工档案详情'])
   })
 
+  it('links a detail parent to the real parent route', () => {
+    const items = deriveBreadcrumbs({
+      pageCode: 'employee-detail',
+      title: '员工档案详情',
+      detailOf: 'hr-employees',
+    })
+
+    expect(items).toEqual([
+      { key: 'group', label: '员工档案' },
+      { key: 'page', label: '员工列表', to: { name: 'hr-employees' } },
+      { key: 'current', label: '员工档案详情' },
+    ])
+    expect(items.at(-1)?.to).toBeUndefined()
+  })
+
   it('keeps the detail title when its parent page is unknown', () => {
     expect(labels({
       pageCode: 'employee-detail',

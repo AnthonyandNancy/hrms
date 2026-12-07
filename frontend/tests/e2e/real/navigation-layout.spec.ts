@@ -125,6 +125,8 @@ test('@real sidebar groups stay aligned in the mobile drawer', async ({ page }) 
 test('@real shell breadcrumb and keepalive tabs stay operable', async ({ page }) => {
   await openWorkspace(page)
 
+  await expect(page.locator('.topbar__eyebrow')).toHaveCount(0)
+
   const breadcrumb = page.getByRole('navigation', { name: '面包屑' })
   await expect(breadcrumb).toBeVisible()
   await expect(breadcrumb.getByText('管理工作台')).toBeVisible()
@@ -144,4 +146,31 @@ test('@real shell breadcrumb and keepalive tabs stay operable', async ({ page })
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow).toBeLessThanOrEqual(0)
+})
+
+test('@real consecutive menu pages never leave the main outlet blank', async ({ page }) => {
+  await openWorkspace(page)
+  await openDashboardGroup(page)
+
+  const sequence = [
+    ['报表中心', '报表目录'],
+    ['员工档案', '员工列表'],
+    ['薪资管理', '薪资概览'],
+  ]
+
+  for (const [group, pageName] of sequence) {
+    const groupButton = page.locator('button.nav-link--group', { hasText: group }).first()
+    if (await groupButton.getAttribute('aria-expanded') !== 'true') await groupButton.click()
+    await page.getByRole('link', { name: pageName }).click()
+    await expect(page.locator('#main-content h1')).toBeVisible()
+    const mainText = await page.locator('#main-content').innerText()
+    expect(mainText.trim().length, pageName).toBeGreaterThan(0)
+  }
+
+  await page.goto('/hr/employees/1', { waitUntil: 'load' })
+  await expect(page.getByRole('heading', { name: '员工档案详情', level: 1 })).toBeVisible({ timeout: 20_000 })
+  const detailBreadcrumb = page.getByRole('navigation', { name: '面包屑' })
+  await expect(detailBreadcrumb.getByRole('link', { name: '员工列表' })).toBeVisible()
+  await detailBreadcrumb.getByRole('link', { name: '员工列表' }).click()
+  await expect(page).toHaveURL(/\/hr\/employees$/)
 })

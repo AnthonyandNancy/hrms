@@ -151,6 +151,18 @@ async function mountShell(options: {
             meta: { title: '员工列表', navKey: 'hr-employees', pageCode: 'hr-employees', menu: { group: '员工档案', label: '员工列表', order: 16, icon: 'User' } },
           },
           {
+            path: 'hr/employees/:id',
+            name: 'employee-detail',
+            component: RoutePage,
+            props: true,
+            meta: {
+              title: '员工档案详情',
+              navKey: 'employee-detail',
+              pageCode: 'employee-detail',
+              detailOf: 'hr-employees',
+            },
+          },
+          {
             path: 'payroll',
             name: 'payroll',
             component: RoutePage,
@@ -204,6 +216,16 @@ describe('V1.1 expandable shell menu', () => {
     expect(wrapper.find('.topbar__title').exists()).toBe(false)
   })
 
+  it('links the detail parent breadcrumb to the list route', async () => {
+    const wrapper = await mountShell({ path: '/hr/employees/1' })
+    const breadcrumb = wrapper.get('nav.topbar__breadcrumb')
+    const parentLink = breadcrumb.get('a.topbar__breadcrumb-link')
+
+    expect(parentLink.text()).toBe('员工列表')
+    expect(parentLink.attributes('href')).toBe('/hr/employees')
+    expect(breadcrumb.get('[aria-current="page"]').text()).toBe('员工档案详情')
+  })
+
   it('clears tabs when the session expires', async () => {
     await mountShell({ path: '/hr/employees' })
     const session = useSessionStore()
@@ -244,7 +266,7 @@ describe('V1.1 expandable shell menu', () => {
 
     expect(wrapper.get('.sidebar__mark').text()).toBe('菁')
     expect(wrapper.get('.sidebar__name').text()).toBe('菁禾包装 HR')
-    expect(wrapper.get('.topbar__eyebrow').text()).toBe('菁禾包装 · 人力资源')
+    expect(wrapper.find('.topbar__eyebrow').exists()).toBe(false)
     expect(wrapper.get('footer.app-footer').text()).toContain('菁禾包装 HRMS')
     expect(wrapper.text()).not.toContain('澄明')
   })

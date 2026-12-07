@@ -218,6 +218,21 @@ describe('PageErrorBoundary', () => {
     expect(wrapper.text()).toContain('页面暂时无法显示')
   })
 
+  it('renders a normal page after a page render error', async () => {
+    const { wrapper, router } = await mountShellRoute()
+
+    await router.push('/boom')
+    await flushPromises()
+    await nextTick()
+    expect(wrapper.text()).toContain('页面暂时无法显示')
+
+    await router.push('/workspace')
+    await flushPromises()
+    await nextTick()
+    expect(wrapper.find('[data-testid="safe-page"]').exists()).toBe(true)
+    expect(wrapper.find('#main-content').text()).not.toBe('')
+  })
+
   it('shows a local refresh panel for a lazy chunk load failure', async () => {
     const { wrapper, router } = await mountShellRoute()
 

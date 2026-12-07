@@ -106,7 +106,8 @@ function setTabRef(key: string, element: Element | null): void {
   align-items: center;
   gap: var(--v25-space-2);
   min-width: 0;
-  padding: var(--v25-space-1) var(--v25-content-padding);
+  min-height: var(--v25-control-height);
+  padding: 0 var(--v25-content-padding);
   background: var(--v25-surface);
   border-bottom: 1px solid var(--v25-border);
 }
@@ -114,6 +115,7 @@ function setTabRef(key: string, element: Element | null): void {
 .navigation-tabs__scroller {
   display: flex;
   flex: 1;
+  align-items: stretch;
   gap: var(--v25-space-1);
   min-width: 0;
   overflow-x: auto;
@@ -125,20 +127,25 @@ function setTabRef(key: string, element: Element | null): void {
   flex: 0 0 auto;
   align-items: center;
   max-width: 240px;
-  border: 1px solid var(--v25-border);
-  border-radius: var(--v25-radius-control);
-  background: var(--v25-layout);
+  border: 1px solid transparent;
+  border-bottom: 2px solid transparent;
+  border-radius: var(--v25-radius-control) var(--v25-radius-control) 0 0;
+  background: transparent;
 }
 
 .navigation-tabs__item--active {
-  border-color: var(--v25-primary);
+  border-color: var(--v25-primary-soft);
+  border-bottom-color: var(--v25-primary);
   background: var(--v25-primary-soft);
 }
 
 .navigation-tabs__tab {
   min-width: 0;
+  height: var(--v25-control-height);
+  padding: 0 var(--v25-space-3);
   overflow: hidden;
   color: var(--v25-text-secondary);
+  font-size: var(--v25-font-size-base);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -148,17 +155,21 @@ function setTabRef(key: string, element: Element | null): void {
   font-weight: var(--v25-font-weight-heading);
 }
 
-.navigation-tabs__close,
-.navigation-tabs__refresh {
+.navigation-tabs__close {
   flex: 0 0 auto;
   width: var(--v25-control-height-compact);
   height: var(--v25-control-height-compact);
   padding: 0;
+  margin-left: 0;
   color: var(--v25-text-muted);
+  border-radius: var(--v25-radius-control);
 }
 
 .navigation-tabs__refresh {
+  flex: 0 0 auto;
   width: var(--v25-control-height);
   height: var(--v25-control-height);
+  padding: 0;
+  color: var(--v25-text-muted);
 }
 </style>

@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { defineComponent, h, onMounted } from 'vue'
+import { defineComponent, h, nextTick, onMounted } from 'vue'
 import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AppShell from '@/layouts/AppShell.vue'
@@ -55,6 +55,14 @@ const DetailPage = defineComponent({
 })
 
 // eslint-disable-next-line vue/one-component-per-file
+const RoutePage = defineComponent({
+  name: 'RoutePage',
+  setup() {
+    return () => h('div', { 'data-testid': 'route-page' }, '页面内容')
+  },
+})
+
+// eslint-disable-next-line vue/one-component-per-file
 const ShellHost = defineComponent({
   components: { RouterView },
   template: '<RouterView />',
@@ -92,6 +100,10 @@ async function mountShell(path: string): Promise<{ wrapper: ReturnType<typeof mo
       component: AppShell,
       children: [
         { path: 'workspace', name: 'workspace', component: WorkspacePage, meta: { title: '管理工作台', pageCode: 'workspace' } },
+        { path: 'reports', name: 'reports', component: RoutePage, meta: { title: '报表目录', pageCode: 'reports' } },
+        { path: 'payroll', name: 'payroll', component: RoutePage, meta: { title: '薪资概览', pageCode: 'payroll' } },
+        { path: 'performance', name: 'performance', component: RoutePage, meta: { title: '绩效周期', pageCode: 'performance' } },
+        { path: 'hr/employees', name: 'hr-employees', component: RoutePage, meta: { title: '员工列表', pageCode: 'hr-employees', menu: { group: '员工档案', label: '员工列表', order: 16, icon: 'User' } } },
         { path: 'hr/employees/:id', name: 'employee-detail', component: DetailPage, props: true, meta: { title: '员工档案详情', pageCode: 'employee-detail', detailOf: 'hr-employees' } },
       ],
     }],
@@ -142,5 +154,17 @@ describe('shell keepalive route cache', () => {
     await flushPromises()
 
     expect(loads.mountedIds).toEqual(['1', '2'])
+  })
+
+  it('keeps a visible page root after four consecutive route changes', async () => {
+    const { wrapper, router } = await mountShell('/workspace')
+
+    for (const path of ['/reports', '/payroll', '/performance', '/reports']) {
+      await router.push(path)
+      await flushPromises()
+      await nextTick()
+      expect(wrapper.find('#main-content').text(), path).not.toBe('')
+      expect(wrapper.find('[data-testid="route-page"]').exists(), path).toBe(true)
+    }
   })
 })

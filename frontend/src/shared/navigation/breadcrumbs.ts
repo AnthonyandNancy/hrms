@@ -1,10 +1,15 @@
-import type { RouteLocationNormalizedLoadedGeneric, RouteLocationResolvedGeneric } from 'vue-router'
+import type {
+  RouteLocationNormalizedLoadedGeneric,
+  RouteLocationRaw,
+  RouteLocationResolvedGeneric,
+} from 'vue-router'
 import { pageByName, type PageSpec } from '@/router/registry'
 import type { PageMenu } from '@/shared/navigation/pageModel'
 
 export type BreadcrumbItem = {
   key: string
   label: string
+  to?: RouteLocationRaw
 }
 
 export type BreadcrumbInput = {
@@ -34,7 +39,7 @@ function compact(items: BreadcrumbItem[]): BreadcrumbItem[] {
     if (label === '') continue
     const previous = output.at(-1)
     if (previous?.label === label) continue
-    output.push({ key: item.key, label })
+    output.push({ ...item, label })
   }
   return output
 }
@@ -53,8 +58,16 @@ export function deriveBreadcrumbs(input: BreadcrumbInput): BreadcrumbItem[] {
     : menuGroupOf(parent.menu)
   const group = cleanLabel(input.menuGroup) || parentGroup
 
+  const parentTo = parent === undefined ? undefined : { name: parent.name }
+
   const tail: BreadcrumbItem[] = []
-  if (parentLabel !== '') tail.push({ key: 'page', label: parentLabel })
+  if (parentLabel !== '') {
+    tail.push({
+      key: 'page',
+      label: parentLabel,
+      ...(parentTo === undefined ? {} : { to: parentTo }),
+    })
+  }
   if (title !== '') tail.push({ key: 'current', label: title })
 
   return compact([
