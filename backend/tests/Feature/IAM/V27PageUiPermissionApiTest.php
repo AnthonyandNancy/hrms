@@ -899,6 +899,13 @@ final class V27PageUiPermissionApiTest extends TestCase
             'source_hash' => null,
         ]);
 
+        $this->getJson('/v1/system/pages/hr-employees/ui-permissions', $headers)
+            ->assertOk()
+            ->assertJsonPath('data.permissions.1.permission_key', 'synthetic.custom.item')
+            ->assertJsonPath('data.permissions.1.origin', 'CUSTOM')
+            ->assertJsonPath('data.permissions.1.operations.0.operation_key', 'export')
+            ->assertJsonPath('data.permissions.1.operations.0.configured', true);
+
         $role = Role::query()->create([
             'code' => 'UI_CUSTOM_ROLE',
             'name' => '合成自定义权限角色',

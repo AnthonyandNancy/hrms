@@ -232,6 +232,16 @@ async function previewReduction(next: UiPermissionItem[]): Promise<boolean> {
 }
 
 async function save(input: UiPermissionItemInput): Promise<void> {
+  const mode = dialogMode.value
+  const intendedOperationKeys = input.operations
+    .map((operation) => operation.operation_key)
+    .filter((operationKey) => operationKey !== '')
+
+  if (mode === 'create' && intendedOperationKeys.length === 0) {
+    dialogError.value = '新增权限项至少需要一个有效操作。'
+    return
+  }
+
   dialogSaving.value = true
   dialogError.value = null
   impact.value = null
@@ -239,10 +249,33 @@ async function save(input: UiPermissionItemInput): Promise<void> {
     const next = snapshotWith(input)
     const reduced = [...permissionPairs(catalogSnapshot.value)].some((pair) => !permissionPairs(next).has(pair))
     if (reduced && !await previewReduction(next)) return
-    await resourcePut<PlatformRow>(`/v1/system/pages/${encodeURIComponent(props.pageCode)}/ui-permissions`, payloadFor(next), { idempotencyKey: nextIdempotencyKey(`page-ui-permission-${props.pageCode}`) })
+    await resourcePut<PlatformRow>(
+      `/v1/system/pages/${encodeURIComponent(props.pageCode)}/ui-permissions`,
+      payloadFor(next),
+      { idempotencyKey: nextIdempotencyKey(`page-ui-permission-${props.pageCode}`) },
+    )
+
+    await load()
+
+    const shouldVerifyTarget = mode === 'create' || intendedOperationKeys.length > 0
+    if (shouldVerifyTarget) {
+      const saved = permissions.value.find((item) => item.permission_key === input.permission_key)
+      const savedOperationKeys = new Set(
+        saved?.operations
+          .filter((operation) => operation.configured)
+          .map((operation) => operation.operation_key) ?? [],
+      )
+      const targetMissing = saved === undefined
+        || intendedOperationKeys.some((operationKey) => !savedOperationKeys.has(operationKey))
+
+      if (targetMissing) {
+        dialogError.value = '保存请求已完成，但刷新后的权限列表未包含目标权限项，请复核后重试。'
+        return
+      }
+    }
+
     ElMessage.success('页面业务权限已保存。')
     dialogMode.value = null
-    await load()
   } catch (reason) {
     dialogError.value = errorCopy(reason)
   } finally {

@@ -65,12 +65,19 @@ const form = reactive({
   operations: [] as OperationDraft[],
 })
 
+const formErrors = reactive<Record<string, string>>({})
+
+function clearFormErrors(): void {
+  for (const key of Object.keys(formErrors)) delete formErrors[key]
+}
+
 const readOnly = computed(() => props.mode === 'view' || props.mode === 'delete')
 const title = computed(() => ({ view: '查看业务权限', create: '新增业务权限', edit: '编辑业务权限', delete: '删除业务权限' }[props.mode]))
 const selectedCandidate = computed(() => props.candidates.find((candidate) => candidate.permission_key === form.permission_key) ?? null)
 const currentItem = computed(() => props.item ?? selectedCandidate.value)
 
 function reset(): void {
+  clearFormErrors()
   const item = props.item
   form.permission_key = item?.permission_key ?? ''
   form.label = item?.label ?? ''
@@ -81,10 +88,12 @@ function reset(): void {
 }
 
 function addOperation(): void {
+  delete formErrors.operations
   form.operations.push({ operation_key: '', label: '' })
 }
 
 function removeOperation(index: number): void {
+  delete formErrors.operations
   form.operations.splice(index, 1)
 }
 
@@ -104,9 +113,26 @@ function input(): UiPermissionItemInput {
   }
 }
 
+function validateCreate(): boolean {
+  clearFormErrors()
+  if (form.permission_key.trim() === '') {
+    formErrors.permission_key = '请输入权限键。'
+  }
+  if (input().operations.length === 0) {
+    formErrors.operations = '新增权限项至少需要一个操作键。'
+  }
+  return Object.keys(formErrors).length === 0
+}
+
 function confirm(): void {
-  if (props.mode === 'delete') emit('delete')
-  else emit('save', input())
+  if (props.mode === 'delete') {
+    emit('delete')
+    return
+  }
+  if (props.mode === 'create' && !validateCreate()) {
+    return
+  }
+  emit('save', input())
 }
 
 watch(() => [props.modelValue, props.mode, props.item?.permission_key] as const, ([open]) => {
@@ -141,7 +167,7 @@ watch(() => [props.modelValue, props.mode, props.item?.permission_key] as const,
       </el-alert>
     </template>
     <BusinessForm v-else :model="form" :disabled="readOnly || props.saving" data-testid="page-ui-permission-form">
-      <BusinessField label="权限项" prop="permission_key" help="权限键需在当前页面全局唯一；自定义项只控制前端显示，不产生后端能力。">
+      <BusinessField label="权限项" prop="permission_key" :error="formErrors.permission_key" help="权限键需在当前页面全局唯一；自定义项只控制前端显示，不产生后端能力。">
         <el-input v-model="form.permission_key" maxlength="120" :disabled="readOnly || props.saving || props.mode !== 'create'" placeholder="例如 people.employee.export" data-testid="page-ui-permission-key" />
       </BusinessField>
       <BusinessField label="中文名称" prop="label">
@@ -153,7 +179,7 @@ watch(() => [props.modelValue, props.mode, props.item?.permission_key] as const,
       <BusinessField label="排序" prop="sort_order">
         <el-input-number v-model="form.sort_order" :min="0" :disabled="readOnly || props.saving" data-testid="page-ui-permission-sort-order" />
       </BusinessField>
-      <BusinessField label="操作" :span="2" help="操作键与中文名称保存为精确 permission_key + operation_key 对；编辑时键只读。">
+      <BusinessField label="操作" :span="2" :error="formErrors.operations" help="操作键与中文名称保存为精确 permission_key + operation_key 对；新增时至少填写一个操作键，编辑时键只读。">
         <div class="page-ui-permission-operations-editor" data-testid="page-ui-permission-operations">
           <div v-for="(operation, index) in form.operations" :key="index" class="page-ui-permission-operation">
             <el-input v-model="operation.operation_key" :disabled="readOnly || props.saving || props.mode === 'edit'" :data-testid="`page-ui-permission-operation-key-${index}`" placeholder="操作键，如 export" />

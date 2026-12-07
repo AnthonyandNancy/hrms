@@ -150,6 +150,28 @@ describe('system page UI permission administration', () => {
   })
 
   it('creates and saves a custom permission item with free-form key and operation rows', async () => {
+    const created = {
+      permission_key: 'synthetic.custom.ui',
+      label: '自定义导出',
+      kind: 'RESOURCE',
+      origin: 'CUSTOM',
+      responsibility: '导出合成数据',
+      sort_order: 30,
+      configured: true,
+      operations: [
+        { operation_key: 'export', label: '导出数据', configured: true, publication_state: 'ACTIVE', role_usage_count: 0 },
+      ],
+    }
+    const persisted = {
+      ...detail,
+      catalog_version: 10,
+      permissions: [...detail.permissions, created],
+    }
+    resource.get
+      .mockResolvedValueOnce(detail)
+      .mockImplementation(() => Promise.resolve(resource.put.mock.calls.length > 0 ? persisted : detail))
+    resource.put.mockResolvedValue(persisted)
+
     const wrapper = mountView()
     await flushPromises()
 
@@ -175,6 +197,54 @@ describe('system page UI permission administration', () => {
         }),
       ]),
     }), expect.objectContaining({ idempotencyKey: expect.any(String) }))
+    expect(wrapper.get('[data-testid="system-page-ui-permissions-table"]').text()).toContain('自定义导出')
+    wrapper.unmount()
+  })
+
+  it('blocks creation until a permission key and operation key are supplied', async () => {
+    const wrapper = mountView()
+    await flushPromises()
+
+    await wrapper.get('[data-testid="page-ui-permission-create"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="page-ui-permission-save"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.put).not.toHaveBeenCalled()
+    expect(document.body.textContent ?? '').toContain('请输入权限键。')
+    expect(document.body.textContent ?? '').toContain('新增权限项至少需要一个操作键。')
+
+    await wrapper.get('[data-testid="page-ui-permission-key"]').setValue('synthetic.custom.ui')
+    await wrapper.get('[data-testid="page-ui-permission-save"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.put).not.toHaveBeenCalled()
+    expect(wrapper.get('[data-testid="page-ui-permission-key"]').isVisible()).toBe(true)
+    expect(document.body.textContent ?? '').toContain('新增权限项至少需要一个操作键。')
+    wrapper.unmount()
+  })
+
+  it('keeps the create dialog open when the refreshed list omits the new item', async () => {
+    resource.get.mockResolvedValue(detail)
+    resource.put.mockResolvedValue({ ...detail, catalog_version: 10 })
+
+    const wrapper = mountView()
+    await flushPromises()
+
+    await wrapper.get('[data-testid="page-ui-permission-create"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="page-ui-permission-key"]').setValue('synthetic.custom.ui')
+    await wrapper.get('[data-testid="page-ui-permission-label"]').setValue('自定义导出')
+    await wrapper.get('[data-testid="page-ui-permission-operation-key-0"]').setValue('export')
+    await wrapper.get('[data-testid="page-ui-permission-operation-label-0"]').setValue('导出数据')
+    await wrapper.get('[data-testid="page-ui-permission-save"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.put).toHaveBeenCalled()
+    expect(wrapper.find('[data-testid="page-ui-permission-key"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="page-ui-permission-key"]').isVisible()).toBe(true)
+    expect(document.body.textContent ?? '').toContain('刷新后的权限列表未包含目标权限项')
+    expect(wrapper.get('[data-testid="system-page-ui-permissions-table"]').text()).not.toContain('自定义导出')
     wrapper.unmount()
   })
 
