@@ -255,7 +255,7 @@ onMounted(load)
   <UiPermissionGate permission-key="platform.system-roles" operation="read">
     <main class="page-stack system-role-page" data-testid="system-roles-page">
       <header class="page-header">
-        <div><h1>角色工作台</h1><p class="muted">角色基础信息与授权分别维护；页面访问、动作、数据范围和字段档位保持独立。</p></div>
+        <div><h1 class="visually-hidden">角色工作台</h1><p class="muted">角色基础信息与授权分别维护；页面访问、动作、数据范围和字段档位保持独立。</p></div>
         <div class="platform-inline-actions">
           <span class="plain-chip">{{ filteredRoles.length }} 个角色</span>
           <el-button text :disabled="loading" @click="load">刷新</el-button>

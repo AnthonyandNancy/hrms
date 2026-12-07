@@ -68,6 +68,7 @@ describe('ResourcePage', () => {
 
     expect(resourceGet).toHaveBeenCalledWith('/v1/departments', expect.any(Object))
     expect(wrapper.text()).toContain('部门列表')
+    expect(wrapper.get('h1').classes()).toContain('visually-hidden')
     expect(wrapper.text()).toContain('DEP-001')
     expect(wrapper.text()).toContain('Synthetic Department')
     expect(wrapper.text()).toContain('共 1 条记录')

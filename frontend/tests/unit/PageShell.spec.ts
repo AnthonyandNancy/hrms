@@ -12,6 +12,7 @@ describe('PageShell', () => {
       },
     })
     expect(wrapper.text()).toContain('员工列表')
+    expect(wrapper.get('h1').classes()).toContain('visually-hidden')
     expect(wrapper.text()).toContain('新增员工')
     expect(wrapper.get('.page-shell__body [data-testid="search"]').text()).toContain('搜索')
     expect(wrapper.get('.page-shell__body [data-testid="results"]').text()).toContain('结果')

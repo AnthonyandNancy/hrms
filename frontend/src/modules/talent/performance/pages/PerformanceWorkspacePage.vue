@@ -222,7 +222,7 @@ onMounted(() => {
     <div class="performance-workspace" data-page="performance-workspace">
       <header class="performance-workspace__header">
         <div>
-          <h1 class="performance-workspace__title">绩效考核工作台</h1>
+          <h1 class="performance-workspace__title visually-hidden">绩效考核工作台</h1>
           <p class="performance-workspace__description">
             按周期查看参与人数、已提交评估与完成进度。进入周期详情可为直接下属评分；最终等级与结果发布由服务端计算和控制。
           </p>

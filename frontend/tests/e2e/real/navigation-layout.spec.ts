@@ -14,7 +14,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 async function openWorkspace(page: Page): Promise<void> {
   await page.goto('/workspace', { waitUntil: 'load' })
-  await expect(page.getByRole('heading', { name: '管理工作台' })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByTestId('management-workspace')).toBeVisible({ timeout: 20_000 })
 }
 
 type NavGeometry = {
@@ -138,11 +138,11 @@ test('@real shell breadcrumb and keepalive tabs stay operable', async ({ page })
 
   await openDashboardGroup(page)
   await page.getByRole('link', { name: '首页看板' }).click()
-  await expect(page.getByRole('heading', { name: '人力仪表盘', level: 1 })).toBeVisible()
+  await expect(page.getByTestId('dashboard-page')).toBeVisible()
   await expect(tablist.getByRole('tab')).toHaveCount(2)
 
   await tablist.getByRole('tab', { name: '管理工作台' }).click()
-  await expect(page.getByRole('heading', { name: '管理工作台', level: 1 })).toBeVisible()
+  await expect(page.getByTestId('management-workspace')).toBeVisible()
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow).toBeLessThanOrEqual(0)
@@ -162,15 +162,37 @@ test('@real consecutive menu pages never leave the main outlet blank', async ({ 
     const groupButton = page.locator('button.nav-link--group', { hasText: group }).first()
     if (await groupButton.getAttribute('aria-expanded') !== 'true') await groupButton.click()
     await page.getByRole('link', { name: pageName }).click()
-    await expect(page.locator('#main-content h1')).toBeVisible()
+    await expect(page.locator('#main-content h1').first()).toHaveClass(/visually-hidden/)
     const mainText = await page.locator('#main-content').innerText()
     expect(mainText.trim().length, pageName).toBeGreaterThan(0)
   }
 
   await page.goto('/hr/employees/1', { waitUntil: 'load' })
-  await expect(page.getByRole('heading', { name: '员工档案详情', level: 1 })).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('#main-content h1').first()).toHaveClass(/visually-hidden/)
   const detailBreadcrumb = page.getByRole('navigation', { name: '面包屑' })
   await expect(detailBreadcrumb.getByRole('link', { name: '员工列表' })).toBeVisible()
   await detailBreadcrumb.getByRole('link', { name: '员工列表' }).click()
   await expect(page).toHaveURL(/\/hr\/employees$/)
+})
+
+test('@real route page headings are visually hidden while shell context stays visible', async ({ page }) => {
+  await openWorkspace(page)
+  await page.goto('/system/pages/hr-employees/permissions', { waitUntil: 'load' })
+
+  const headings = page.locator('#main-content h1')
+  await expect(headings).toHaveCount(2)
+  await expect(headings.nth(0)).toHaveClass(/visually-hidden/)
+  await expect(headings.nth(1)).toHaveClass(/visually-hidden/)
+
+  await expect(
+    page.locator('.page-shell__description').filter({ hasText: '页面编码：hr-employees' }),
+  ).toBeVisible()
+  await expect(page.getByTestId('page-ui-permissions-back')).toBeVisible()
+  await expect(page.getByTestId('system-page-ui-permissions-table')).toBeVisible()
+
+  const dimensions = await headings.evaluateAll((nodes) => nodes.map((node) => {
+    const box = node.getBoundingClientRect()
+    return { width: box.width, height: box.height }
+  }))
+  expect(dimensions.every(({ width, height }) => width <= 1 && height <= 1)).toBe(true)
 })

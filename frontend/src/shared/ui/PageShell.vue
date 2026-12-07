@@ -57,7 +57,7 @@ const stateCopy = computed(() => {
   <section class="page-shell" :aria-busy="props.state === 'loading' ? 'true' : undefined">
     <header class="page-shell__header">
       <div class="page-shell__copy">
-        <h1 class="page-shell__title">{{ props.title }}</h1>
+        <h1 class="page-shell__title visually-hidden">{{ props.title }}</h1>
         <p v-if="props.description" class="page-shell__description">{{ props.description }}</p>
       </div>
       <div class="page-shell__actions"><slot name="actions" /></div>

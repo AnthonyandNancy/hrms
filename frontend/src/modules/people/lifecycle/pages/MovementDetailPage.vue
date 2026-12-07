@@ -487,7 +487,7 @@ onMounted(() => {
         <el-button link class="movement-detail__back" data-testid="movement-back" @click="backToList">
           ← 返回员工异动
         </el-button>
-        <h1 class="movement-detail__title">
+        <h1 class="movement-detail__title visually-hidden">
           {{ kind === 'onboarding' && lifecycle?.title ? lifecycle.title : `${typeLabel}详情` }}
           <span v-if="lifecycle !== null" class="movement-detail__case-no">{{ lifecycle.caseNo }}</span>
         </h1>

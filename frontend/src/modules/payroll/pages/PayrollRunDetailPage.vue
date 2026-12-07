@@ -491,7 +491,7 @@ onMounted(() => {
       <header class="payroll-detail__header">
         <div>
           <el-button link class="payroll-detail__back" @click="backToWorkspace">← 返回薪资工作台</el-button>
-          <h1 class="payroll-detail__title">
+          <h1 class="payroll-detail__title visually-hidden">
             <template v-if="detail !== null">{{ periodLabel }} 工资批次</template>
             <template v-else>工资批次详情</template>
           </h1>

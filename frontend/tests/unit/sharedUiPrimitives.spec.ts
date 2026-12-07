@@ -400,9 +400,47 @@ describe('PageShell primitive', () => {
     })
 
     expect(wrapper.get('h1').text()).toBe('员工列表')
+    expect(wrapper.get('h1').classes()).toContain('visually-hidden')
     expect(wrapper.text()).toContain('管理员工主数据')
     expect(wrapper.get('.page-shell__actions').text()).toContain('新增')
     expect(wrapper.get('.page-shell__body').text()).toContain('body')
+  })
+
+  it('keeps every route-level page h1 accessible but visually hidden', () => {
+    const exemptions = new Set([
+      'src/App.vue',
+      'src/views/LoginView.vue',
+      'src/views/ForbiddenView.vue',
+      'src/views/NotFoundView.vue',
+    ])
+    const root = resolve(process.cwd(), 'src')
+    const violations: string[] = []
+
+    const visit = (directory: string): void => {
+      for (const entry of readdirSync(directory, { withFileTypes: true })) {
+        const absolutePath = join(directory, entry.name)
+        if (entry.isDirectory()) {
+          visit(absolutePath)
+          continue
+        }
+        if (!entry.name.endsWith('.vue')) continue
+
+        const relativePath = absolutePath
+          .slice(resolve(process.cwd()).length + 1)
+          .replaceAll('\\', '/')
+        if (exemptions.has(relativePath)) continue
+
+        const source = readFileSync(absolutePath, 'utf8')
+        for (const match of source.matchAll(/<h1\b[^>]*>/g)) {
+          if (!match[0].includes('visually-hidden')) {
+            violations.push(`${relativePath}: ${match[0]}`)
+          }
+        }
+      }
+    }
+
+    visit(root)
+    expect(violations).toEqual([])
   })
 })
 

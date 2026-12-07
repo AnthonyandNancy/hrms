@@ -183,7 +183,7 @@ void load()
     <div class="page reports-page" data-testid="reports-page">
       <header class="page-header">
         <div class="page-header__copy">
-          <h1 class="page-header__title">报表与导出</h1>
+          <h1 class="page-header__title visually-hidden">报表与导出</h1>
           <p class="page-header__description">
             选择报表定义、设置业务日期与筛选条件后运行。结果、截至日期、数据版本与总数均由服务端投影返回。
           </p>

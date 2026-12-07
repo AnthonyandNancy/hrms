@@ -345,7 +345,7 @@ onMounted(() => {
     <div class="movement-workspace" data-page="movement-workspace">
       <header class="movement-workspace__header">
         <div>
-          <h1 class="movement-workspace__title">员工异动工作台</h1>
+          <h1 class="movement-workspace__title visually-hidden">员工异动工作台</h1>
           <p class="movement-workspace__description">
             统一查看入职、转正、调岗、调薪、借调与离职案例。异动是生效日导向的审批流程；批准不等于立即变更。
           </p>

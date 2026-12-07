@@ -199,7 +199,7 @@ onMounted(load)
   <div class="page resource-page" :data-page="props.page.name">
     <header class="page-header">
       <div class="page-header__copy">
-        <h1 class="page-header__title">{{ pageTitle }}</h1>
+        <h1 class="page-header__title visually-hidden">{{ pageTitle }}</h1>
         <p class="page-header__description">{{ pageDescription }}</p>
       </div>
       <div class="page-header__actions">

@@ -473,7 +473,7 @@ onBeforeUnmount(() => {
     <div class="position-workspace-page">
       <header class="position-page-header">
         <div>
-          <h1 class="position-page-header__title">岗位工作台</h1>
+          <h1 class="position-page-header__title visually-hidden">岗位工作台</h1>
           <p class="position-page-header__description">
             一个入口维护岗位、编制、职级与任职资格；在岗人员按有效任职只读投影。
           </p>

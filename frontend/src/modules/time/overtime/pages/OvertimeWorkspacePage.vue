@@ -326,7 +326,7 @@ onMounted(() => {
     <div class="overtime-workspace" data-page="overtime">
       <header class="overtime-workspace__header">
         <div>
-          <h1 class="overtime-workspace__title">加班工作台</h1>
+          <h1 class="overtime-workspace__title visually-hidden">加班工作台</h1>
           <p class="overtime-workspace__description">
             申请、台账、规则、确认、调休与结算统一入口。规则使用公司生效版本；确认时快照；每条加班只结算一次。
           </p>

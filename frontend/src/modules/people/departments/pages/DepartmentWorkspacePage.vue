@@ -590,7 +590,7 @@ watch(
   <div class="page department-workspace-page">
     <header class="page-header">
       <div class="page-header__copy">
-        <h1 class="page-header__title">部门工作台</h1>
+        <h1 class="page-header__title visually-hidden">部门工作台</h1>
         <p class="page-header__description">
           左树浏览组织层级与在编人数，右侧维护部门、负责人缺口、成员与部门迁移；全部数据来自实时接口。
         </p>

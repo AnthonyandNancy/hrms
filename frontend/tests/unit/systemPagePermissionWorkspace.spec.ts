@@ -82,6 +82,8 @@ describe('shared page and permission workspace', () => {
     await wrapper.vm.$nextTick()
     expect(permissions.exists()).toBe(false)
     expect(wrapper.get('[data-testid="system-page-permission-workspace"]').text()).toContain('页面与权限')
+    expect(wrapper.get('h1').classes()).toContain('visually-hidden')
+    expect(wrapper.get('h1').text()).toBe('页面与权限')
     wrapper.unmount()
   })
 

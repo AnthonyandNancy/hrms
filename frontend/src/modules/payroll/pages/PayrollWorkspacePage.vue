@@ -100,7 +100,7 @@ onMounted(() => {
   <div class="payroll-workspace" data-page="payroll-workspace">
       <header class="payroll-workspace__header">
         <div>
-          <h1 class="payroll-workspace__title">薪资工作台</h1>
+          <h1 class="payroll-workspace__title visually-hidden">薪资工作台</h1>
           <p class="payroll-workspace__description">
             在一个工作台完成薪资配置、批次核算、工资条与汇总报表。金额由服务端以整数分返回，
             费率保持十进制字符串；准备、复核、批准与发布各自独立授权。

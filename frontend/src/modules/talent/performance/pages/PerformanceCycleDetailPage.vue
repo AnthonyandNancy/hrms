@@ -606,7 +606,7 @@ onMounted(() => {
     <header class="performance-detail__header">
       <div>
         <el-button text class="performance-detail__back" @click="backToWorkspace">← 返回绩效考核工作台</el-button>
-        <h1 class="performance-detail__title">
+        <h1 class="performance-detail__title visually-hidden">
           <template v-if="cycle !== null">{{ cycle.name }}</template>
           <template v-else>绩效周期详情</template>
         </h1>

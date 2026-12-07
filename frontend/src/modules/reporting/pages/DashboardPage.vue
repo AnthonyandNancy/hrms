@@ -179,7 +179,7 @@ void load()
   <div class="page dashboard-page" data-testid="dashboard-page">
     <header class="page-header">
       <div class="page-header__copy">
-        <h1 class="page-header__title">人力仪表盘</h1>
+        <h1 class="page-header__title visually-hidden">人力仪表盘</h1>
         <p class="page-header__description">
           部门人数、员工构成、近期动态、工作提醒与招聘进展在本页统一展示；指标、单位、口径与不可用原因均由服务端提供。
         </p>
