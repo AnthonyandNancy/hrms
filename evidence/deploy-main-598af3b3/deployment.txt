@@ -1,0 +1,164 @@
+deployed_at_utc=2026-12-07T01:45:41Z
+mode=WIPE_AND_FRESH_INSTALL
+git_commit=598af3b3f2e3ba310d7b105cddf5c0241e184c34
+git_subject=fix(iam): unify multi-role permission projection in the SPA
+previous_commit=6bab5366afe7212a4c591df88c45608bf41feddb
+compose_project=factoryhr
+url=http://localhost:5180
+release_tag=main-598af3b3-20261207-cn-deploy
+images:
+  factoryhr/php-app:main-598af3b3-20261207-cn-deploy    sha256:474baf1be3fc1200263f526cf585fe8269056dd20d7d46246f4b41111de53957
+  factoryhr/frontend:main-598af3b3-20261207-cn-deploy   sha256:032510c4fcbdbff1e6586df47267a225d61b88f0f6dcea66636df54dbffc8c14
+image_build_finished_utc=2026-12-07T01:20:46Z
+spa_assets=138
+spa_contains_new_role_change_message=SystemUsersPage-BZ45T1ci.js
+image_env:
+  APP_COMMIT=598af3b3f2e3ba310d7b105cddf5c0241e184c34
+  SPA_BUILD_SHA=598af3b3f2e3ba310d7b105cddf5c0241e184c34
+
+change_scope:
+  backend/app/Modules/IAM/Http/Controllers/MeController.php        |   2 +
+  backend/tests/Feature/IAM/MePermissionsTest.php                   |  76 ++
+  backend/tests/Feature/IAM/V27UserRoleBindingApiTest.php           |  73 ++
+  docs/.../2026-12-07-global-multi-role-permission-consistency-...  | 1074 +++
+  frontend/src/api/http.ts                                          |  19 +-
+  frontend/src/modules/platform/pages/SystemUsersPage.vue           |  17 +-
+  frontend/src/stores/session.ts                                    |   1 +
+  frontend/tests/unit/{LoginView,canComponent,sessionPageGuard,
+                       systemUsersPage}.spec.ts                     | 155 +-
+  11 files changed, 1395 insertions(+), 22 deletions(-)
+  no database migrations, no seeders, no route or OpenAPI changes
+
+backup_before_wipe:
+  db=backups/deploy/factoryhr-pre-598af3b3-20261207T011734Z.sql.gz
+  db_sha256=87a281cfa3e9df8fc08230cdda18a5ead8f93a67718d0123dba492b553f927b1
+  db_bytes=101756
+  db_restore_verified=temporary database restored: 185 tables, 122 migrations, users=7, persons=16, employments=16
+  env=backups/deploy/compose.env.pre-598af3b3.bak
+  env_sha256=4ac5248295e6e18bf8ab2c0c85b256cb54e774cb8d73656e53e06f765c3db228
+
+wipe:
+  volumes_before=90
+  volumes_after=86
+  removed=factoryhr_mysql-data factoryhr_redis-data factoryhr_minio-data factoryhr_app-storage
+  added=none
+  unrelated_volumes_preserved=86
+  sampled_preserved=factoryhr-t19_mysql-data factoryhr-v25-clean_mysql-data
+                   factoryhr_v25_upgrade_mysql-data factoryhrv21_mysql-data
+  note=the four-volume wipe was executed twice: once for the deployment and once
+       more after live multi-role mutation tests, so the delivered instance is pristine.
+
+fresh_install_steps:
+  minio-init: bucket factoryhr-private created private
+  migrate --force: 122 migrations, all batch 1
+  hrms:install: FACTORYHR / 锦禾人事管理系统, admin demo.admin,
+                 catalog v1: 204 capabilities / 38 pages / 17 directories / 55 nodes / 207 actions,
+                 SUPER_ADMIN baseline pages=38/38 capabilities=204/204 wildcard=yes
+  seeds: iam:seed-demo, people:seed-demo, talent:seed-demo, demo:seed --live
+         demo domains organizations/people/assignments/terms/leave_openings/payroll_ytd
+         all APPLIED, 12 people created
+
+final_database_state:
+  tables=185
+  migrations=122
+  migration_batches=1
+  installation_status=COMPLETED
+  users=7
+  persons=16
+  employments=16
+  iam_pages=55
+  iam_ui_permissions=141
+  role_ui_permissions=198
+  role_capabilities=430
+  authority_bindings=247
+  user_roles=9
+  roles=14
+  anchor_mode_BINDING=0
+  user_role_anchors_table=absent
+  temp_verify_users=0
+  demo_hr_current_roles=HR_ADMIN
+  demo_hr_auth_version=1
+  migrate_status_pending=none
+  capability:audit=OK
+
+runtime_verification:
+  containers=7/7 healthy (minio mysql redis nginx php-app php-worker php-scheduler)
+  health_ready: db/cache/storage/migrations/installation/administrator all true,
+                workflow_assignees=configured
+  meta.commit=598af3b3f2e3ba310d7b105cddf5c0241e184c34
+  meta.spa_build_sha=598af3b3f2e3ba310d7b105cddf5c0241e184c34
+  smoke=7/7 PASS (--expect-commit matched)
+  smoke_log=evidence/deploy-main-598af3b3/smoke-final.log
+  reinit_log=evidence/deploy-main-598af3b3/reinit.log
+
+multi_role_api_evidence:
+  subject=demo.hr (real seeded HR_ADMIN user, no synthetic shortcut)
+  baseline: HR_ADMIN only, auth_version=1, binding 01M971JRHTJ5EK1WRBGNCFHH9H
+  add BENEFITS_ADMIN via PUT /v1/users/2/role-bindings
+    first attempt with a window beyond the administrator's own authority was rejected
+      403 FORBIDDEN / PRIVILEGE_ESCALATION_FORBIDDEN; verified no partial write
+    retry within the administrator's authority window -> HTTP 200,
+      auth_version=2, both bindings present, original HR binding id preserved
+  re-login as demo.hr:
+    GET /v1/me -> roles = [BENEFITS_ADMIN, HR_ADMIN]
+    GET /v1/me/permissions -> action_codes=138, accessible pages=30
+    people.employee.manage=true, benefit.manage=true
+    employee-detail page=true, benefits page=true
+    employee-detail page_actions includes employee.change.submit and 19 more actions
+  browser as demo.hr:
+    /hr/employees listed 16 rows
+    /hr/employees/3 rendered 编辑 / 发起异动 / 归档 write controls
+    /benefits rendered the benefits workspace in the same session
+  inverse boundary on a clean synthetic user (no demo direct bindings):
+    assign HR_ADMIN + BENEFITS_ADMIN -> both capabilities and both pages true
+    remove HR_ADMIN -> people.employee.manage=false, employee-detail=false,
+                       benefit.manage=true, benefits=true
+  seed artifact observed (NOT a defect in this commit):
+    removing HR_ADMIN from demo.hr left people.employee.manage in action_codes.
+    cause: iam:seed-demo also writes direct DEMO_HR_ADMIN authority_bindings
+    (411 rows for user 2) independent of ROLE_* bindings. The clean synthetic
+    subject proved role removal semantics are correct.
+  cleanup: full final re-init removed the temporary user and all test mutations.
+
+browser_verification_final:
+  login demo.admin -> /dashboard OK, footer 构建 598af3b3f2e3ba310d7b105cddf5c0241e184c34
+  /system/users rendered 7 users and 新增用户 / 分配角色 / 权限预览 / 编辑 / 停用 actions
+  role drawer for demo.admin showed SUPER_ADMIN (2026-12-07..2027-01-06) and
+    SYSTEM_ADMIN (2026-12-07..2027-12-07); cancelled without writing
+  network trace after login: GET /v1/me, GET /v1/me/permissions only
+    (the removed /v1/me/capabilities bootstrap request is absent)
+
+tests_and_gates:
+  focused backend IAM (deployed SHA, clean backend tree):
+    phpunit --filter 'V27UserRoleBindingApiTest|MePermissionsTest'
+    -> 42 tests, 346 assertions, OK
+  focused frontend (clean detached worktree at 598af3b3):
+    sessionPageGuard + systemUsersPage + canComponent + LoginView
+    -> 4 files / 50 tests PASS
+  full frontend (clean detached worktree at 598af3b3):
+    -> 142 files / 1095 tests PASS
+  full frontend against the later dirty working tree (NOT the deployed artifact):
+    -> 142 files / 1100 tests PASS; superseded by the clean-worktree run above
+  pnpm gate:all -> FAIL at backend:phpunit
+    Tests: 2543, Assertions: 70332, Errors: 37, Failures: 108
+    previous release 6bab5366: 2540 tests, 70309 assertions, 37 errors, 108 failures
+    difference is exactly the commit's 3 added backend tests and 23 assertions
+    fail-fast: pint, phpstan, openapi/contract gates, frontend lint/build,
+               product audits, Playwright collection = NOT RUN
+  known pre-existing failures reproduced unchanged:
+    workflow 403s (WorkflowTestHelpers.php:175), role-template/contract counts,
+    OpenAPI indentation at line 4626, legacy route ledger 445 vs 447,
+    arch module-boundary and docs phrase, MySql84 integration environment
+
+observations:
+  meta.build_time=unknown because BUILD_TIME was not supplied to the image build;
+    APP_COMMIT and SPA_BUILD_SHA are correct. Cosmetic, no functional impact.
+  after the image was built, unrelated uncommitted shell-navigation edits appeared
+    in the main working tree (11 modified frontend files + 1 untracked plan,
+    mtimes 09:22-09:38 local). They were not present at build time (09:19-09:20)
+    and are NOT part of the deployed image. They were not modified or reverted.
+    Test evidence above was therefore re-run in a detached worktree at 598af3b3.
+
+rollback:
+  images retained locally per tag; data rollback requires importing
+  backups/deploy/factoryhr-pre-598af3b3-20261207T011734Z.sql.gz

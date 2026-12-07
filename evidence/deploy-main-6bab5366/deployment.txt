@@ -1,0 +1,63 @@
+deployed_at_utc=2026-12-06T23:09:50Z
+mode=WIPE_AND_FRESH_INSTALL
+git_commit=6bab5366afe7212a4c591df88c45608bf41feddb
+git_subject=feat(ui): unify breadcrumbs and add keepalive navigation tabs
+previous_commit=3a381f0c3ca6bf5ac8758d6b1e430f4bf4d2b3ea
+compose_project=factoryhr
+url=http://localhost:5180
+release_tag=main-6bab5366-20261207-cn-deploy
+images:
+factoryhr/frontend:main-6bab5366-20261207-cn-deploy c3fd029e1d52
+factoryhr/php-app:main-6bab5366-20261207-cn-deploy 7230d408cb2c
+wipe_removed_volumes=factoryhr_mysql-data factoryhr_redis-data factoryhr_minio-data factoryhr_app-storage
+unrelated_volumes_untouched=12
+backup_db=backups/deploy/factoryhr-pre-6bab5366-20261206T230201Z.sql.gz
+backup_db_sha256=27bd7a53db8bfcef783251369913804cefec7a5c911a5abd5b7f080ccdec3051
+backup_env=backups/deploy/compose.env.pre-6bab5366.bak
+change_scope::
+ frontend/tsconfig.app.json                         |    2 +-
+ 44 files changed, 3476 insertions(+), 223 deletions(-)
+
+change_scope: frontend-only (44 files, no backend migrations/seeders)
+  - unified breadcrumbs (frontend/src/shared/navigation/breadcrumbs.ts, PageShell/ResourcePage)
+  - keepalive navigation tabs (stores/tabs.ts, NavigationTabs.vue, router keep-alive)
+  - role authorization hides FIXED system pages (RoleAuthorizationDrawer/RoleUiPermissionTree)
+fresh_install_steps:
+  minio-init: bucket factoryhr-private (private)
+  migrate --force: 122 migrations, all batch 1
+  hrms:install: FACTORYHR / 锦禾人事管理系统, admin demo.admin, SUPER_ADMIN baseline OK
+  seeds: iam:seed-demo, people:seed-demo, talent:seed-demo, demo:seed --live (12 people created)
+verification:
+  meta commit=6bab5366afe7212a4c591df88c45608bf41feddb, spa_build_sha matches
+  health_ready=ready, workflow_assignees=configured
+  smoke_7_checks=PASS
+  capability:audit=OK; migrate:status --pending=none
+  tables=185 migrations=122 batch=1 installation_state=COMPLETED
+  data: users=7 persons=16 employments=16 iam_pages=55 iam_ui_permissions=141
+        role_ui_permissions=198 role_capabilities=430
+  anchor modes: BINDING=0 (single-track role-owned scope); user_role_anchors absent
+browser:
+  demo.admin login OK
+  breadcrumb on dashboard = "仪表盘 / 首页看板"; on roles = "系统管理 / 角色管理" (unified)
+  tab bar: after visiting dashboard then roles -> tabs [首页看板(unselected), 角色管理(selected)] (keepalive tabs working)
+  role authorization drawer for HR_ADMIN renders page/operation tree and NO longer lists the fixed
+  system nodes 登录 / 工作台 / 无权访问 / 页面不存在 (previously visible in 3a381f0c)
+observed_issue_not_from_this_change:
+  first authenticated GET /v1/reporting/dashboard after fresh install returned 500 with MySQL 1213 deadlock
+  while building reporting_projection_rows concurrently; 5 subsequent calls all 200. One-off cold-start
+  race in the reporting projection rebuild, not a frontend change and not reproducible.
+gate:
+  pnpm gate:all -> FAIL at backend:phpunit: tests=2540 assertions=70309 errors=37 failures=108
+    identical numbers to the previous release 3a381f0c (frontend-only change, no backend impact)
+  not_run (fail-fast): pint, phpstan, openapi/contract gates, frontend gates, product audits
+
+additional_frontend_verification (run separately):
+  new specs: breadcrumbs/appTabs/keepAliveShell/PageShell -> 4 files / 32 tests PASS
+  typecheck: vue-tsc build used by image build succeeded (image built = typecheck+build green)
+  full vitest: 142 files / 1089 tests -> 1088 pass, 1 fail
+    failing: tests/unit/systemPermissionsPage.spec.ts "retires, activates and deletes a draft through the confirmation flow"
+    (expects sessionStore.loadPermissions x3, observed 0)
+  same spec run in isolation -> 14/14 PASS
+  previous commit 3a381f0c full vitest -> 3 files / 6 tests FAIL; current -> 1 file / 1 test FAIL
+  conclusion: cross-file state pollution in the full-suite run (pre-existing), not a functional regression;
+              the failing spec and its source file are untouched by this release

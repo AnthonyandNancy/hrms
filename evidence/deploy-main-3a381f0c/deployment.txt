@@ -1,0 +1,65 @@
+deployed_at_utc=2026-12-06T14:40:53Z
+mode=WIPE_AND_FRESH_INSTALL
+git_commit=3a381f0c3ca6bf5ac8758d6b1e430f4bf4d2b3ea
+git_subject=feat(iam): return role scope ownership to role definitions
+previous_commit=b86e951635a137989a6dd998a6d94583db2b57fe
+compose_project=factoryhr
+url=http://localhost:5180
+release_tag=main-3a381f0c-20261206-cn-deploy
+images:
+factoryhr/frontend:main-3a381f0c-20261206-cn-deploy bfece9e80431
+factoryhr/php-app:main-3a381f0c-20261206-cn-deploy a68f8d59d1af
+wipe: docker compose down --volumes --remove-orphans
+  volumes_removed=factoryhr_mysql-data factoryhr_redis-data factoryhr_minio-data factoryhr_app-storage
+  unrelated_volumes_untouched=12
+backup_db=backups/deploy/factoryhr-pre-3a381f0c-20261206T143022Z.sql.gz
+backup_db_sha256=adbb3746b3ef2e6bec35372274e649007b59760c5aaf427a82cff96bfae3f7b8
+backup_env=backups/deploy/compose.env.pre-3a381f0c.bak
+
+fresh_install_steps:
+  minio-init: bucket factoryhr-private created (private)
+  migrate --force: 122 migrations, all in batch 1 (true empty-schema install)
+  hrms:install: company FACTORYHR / 锦禾人事管理系统, admin demo.admin
+    superadmin_baseline: pages=38/38 capabilities=204/204 wildcard=yes bindings_company=yes
+    installation_state=COMPLETED, feature flags payroll/time/self_service on
+  seeds: iam:seed-demo, people:seed-demo, talent:seed-demo,
+         demo:seed --live (organizations 4 created/3 updated, people 12, assignments 12,
+         terms 12, leave_openings 12, payroll_ytd 12 -> all APPLIED)
+verification:
+  meta commit=3a381f0c3ca6bf5ac8758d6b1e430f4bf4d2b3ea, spa_build_sha matches
+  health_ready=ready; workflow_assignees=configured (was missing_configuration before this change)
+  smoke_7_checks=PASS (commit matched)
+  capability:audit=OK
+  migrate:status --pending=none
+  tables=185 migrations=122 batch=1 installation_state=COMPLETED
+  data: users=7 persons=16 employments=16 iam_pages=55 iam_ui_permissions=141
+        role_ui_permissions=198 role_capabilities=430
+  user_role_anchors table present=false (drop migration applied)
+  role_capabilities anchor modes: DYNAMIC assigned_case=3, DYNAMIC assigned_run=12,
+        FIXED=415, BINDING=0  (single-track role-owned scope)
+  binding API /v1/users/2/role-bindings returns scope.mode=DYNAMIC
+browser:
+  demo.admin login OK -> dashboard; system/users lists 7 accounts with roles+employee links;
+  system/roles lists 14 roles; role authorization drawer renders page/operation tree.
+  note: full-page reload loses the SPA session (pre-existing behaviour, not a regression);
+        in-app navigation works.
+gate:
+  pnpm gate:all started separately; see gate result below (backend:phpunit baseline failures).
+rollback:
+  previous_release=main-b86e9516-20261206-cn-deploy
+  db_backup=backups/deploy/factoryhr-pre-3a381f0c-20261206T143022Z.sql.gz
+  note: this deployment intentionally destroyed and recreated all factoryhr data.
+gate:
+  pnpm gate:all -> FAIL at backend:phpunit: tests=2540 assertions=70309 errors=37 failures=108
+  previous b86e9516: tests=2545 assertions=70391 errors=37 failures=113
+  previous 022347b8: tests=2540 assertions=70353 errors=37 failures=113
+  earliest measured 80d2cf04: tests=2494 errors=38 failures=138
+  failure-class breakdown (verified individually):
+    - Integration\IAM\MySql84*: 36 errors = missing V27_MYSQL84_RUN_ID (requires the isolated MySQL 8.4 harness)
+    - Unit role-template counts asserting 14 while catalog holds 15: pre-existing on 80d2cf04
+    - Workflow 403 class: pre-existing on 80d2cf04 (WorkflowTestHelpers:175)
+    - Architecture: payroll module-boundary import + docs phrase assertion: pre-existing
+    - Contract: OpenAPI indentation, 207/206 and 256/255 counts: pre-existing
+  scope-ownership change specifically: RoleAssignmentTest|UserRoleAssignmentApiTest|V27UserRoleBindingApiTest
+    -> 41 tests / 334 assertions PASS; IAM suite 541 tests with only the 2 doc assertions above
+  not_run (fail-fast): pint, phpstan, openapi/contract gates, frontend typecheck/lint/unit/build, product audits
