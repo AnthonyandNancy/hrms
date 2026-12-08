@@ -180,6 +180,7 @@ beforeEach(() => {
       expected_version: 3, catalog_version: 12,
       current: users[0]!.roles.map((role, index) => ({ binding_id: `01JROLE0000000000000000000${index + 1}`, auth_version: 3, role_code: role.role_code, role_name: '人事专员', state: 'ACTIVE', scope: fixedScope, valid_from: role.valid_from, valid_to: role.valid_to, granted_by: 1, reason: '合成', source: 'USER_ROLE', row_version: 3 })),
       history: [],
+      validity_limits: roles.map((role) => ({ role_code: role.code, valid_from: '2026-11-23', max_valid_to: '2029-12-31', unbounded_allowed: false, assignable: true, reason: null })),
     })
     if (path === '/v1/roles') return Promise.resolve({ roles })
     if (path === '/v1/users/12/permissions-preview') return Promise.resolve(preview)
@@ -239,6 +240,10 @@ function bindingRows(wrapper: Awaited<ReturnType<typeof mountPage>>) {
   return wrapper.get('[data-testid="role-binding-table"]').findAll('tbody tr')
 }
 
+function limitsFor(codes: string[]) {
+  return codes.map((roleCode) => ({ role_code: roleCode, valid_from: '2026-11-23', max_valid_to: '2029-12-31', unbounded_allowed: true, assignable: true, reason: null }))
+}
+
 function roleOptions(wrapper: Awaited<ReturnType<typeof mountPage>>) {
   const options = wrapper.findAllComponents({ name: 'ElOption' })
   return new Map(options.map((option) => [String(option.props('value')), option]))
@@ -264,7 +269,7 @@ describe('system users permissions management', () => {
     resourceGet.mockImplementation((path: string) => {
       if (path === '/v1/users') return Promise.resolve({ items: users, page: 1, page_size: 20, total: 1 })
       if (path === '/v1/roles') return Promise.resolve({ roles: [{ code: 'GLOBAL_ZERO_CATALOG', name: '零版本全局角色', status: 'ACTIVE', actions: { assign_users: true }, last_superadmin_safe: { can_assign_users: true }, scope: fixedScope }] })
-      if (path === '/v1/users/12/role-bindings') return Promise.resolve({ user: { id: 12, username: 'alice.synthetic', display_name: '爱丽丝（合成）' }, expected_version: 3, catalog_version: 0, current: [], history: [] })
+      if (path === '/v1/users/12/role-bindings') return Promise.resolve({ user: { id: 12, username: 'alice.synthetic', display_name: '爱丽丝（合成）' }, expected_version: 3, catalog_version: 0, current: [], history: [], validity_limits: limitsFor(['GLOBAL_ZERO_CATALOG']) })
       return Promise.resolve({})
     })
     const wrapper = await mountPage()
@@ -279,7 +284,7 @@ describe('system users permissions management', () => {
     expect(resourcePut).toHaveBeenCalledWith('/v1/users/12/role-bindings', expect.objectContaining({
       expected_version: 3,
       catalog_version: 0,
-      bindings: [expect.objectContaining({ role_code: 'GLOBAL_ZERO_CATALOG', valid_from: expect.any(String), valid_to: null })],
+      bindings: [expect.objectContaining({ role_code: 'GLOBAL_ZERO_CATALOG', valid_from: expect.any(String), valid_to: '2029-12-31' })],
     }), expect.any(Object))
     const payload = resourcePut.mock.calls[0]?.[1]
     expect(JSON.stringify(payload)).not.toContain('parameters')
@@ -298,6 +303,7 @@ describe('system users permissions management', () => {
       ] })
       if (path === '/v1/users/12/role-bindings') return Promise.resolve({
         user: { id: 12, username: 'alice.synthetic', display_name: '爱丽丝（合成）' }, expected_version: 3, catalog_version: 12, current: [], history: [],
+        validity_limits: limitsFor(['MULTI_SCOPE', 'DYNAMIC_SCOPE']),
       })
       return Promise.resolve({})
     })
@@ -327,7 +333,7 @@ describe('system users permissions management', () => {
         { code: 'PROTECTED_ROLE', name: '受保护角色', status: 'ACTIVE', actions: { assign_users: false }, last_superadmin_safe: { can_assign_users: false } },
         { code: 'VALID_SCOPE', name: '有效范围', status: 'ACTIVE', actions: { assign_users: true }, last_superadmin_safe: { can_assign_users: true }, scope: fixedScope },
       ] })
-      if (path === '/v1/users/12/role-bindings') return Promise.resolve({ user: { id: 12, username: 'alice.synthetic', display_name: '爱丽丝（合成）' }, expected_version: 3, catalog_version: 12, current: [], history: [] })
+      if (path === '/v1/users/12/role-bindings') return Promise.resolve({ user: { id: 12, username: 'alice.synthetic', display_name: '爱丽丝（合成）' }, expected_version: 3, catalog_version: 12, current: [], history: [], validity_limits: limitsFor(['VALID_SCOPE', 'FIXED_ONLY']) })
       return Promise.resolve({})
     })
     const wrapper = await mountPage()
@@ -356,7 +362,7 @@ describe('system users permissions management', () => {
         { code: 'MISSING_STATUS', name: '受保护角色', actions: { assign_users: false } },
         { code: 'FIXED_ONLY', name: '固定范围', status: 'ACTIVE', actions: { assign_users: true }, last_superadmin_safe: { can_assign_users: true }, scope: fixedScope },
       ] })
-      if (path === '/v1/users/12/role-bindings') return Promise.resolve({ user: { id: 12, username: 'alice.synthetic', display_name: '爱丽丝（合成）' }, expected_version: 3, catalog_version: 12, current: [], history: [] })
+      if (path === '/v1/users/12/role-bindings') return Promise.resolve({ user: { id: 12, username: 'alice.synthetic', display_name: '爱丽丝（合成）' }, expected_version: 3, catalog_version: 12, current: [], history: [], validity_limits: limitsFor(['FIXED_ONLY']) })
       return Promise.resolve({})
     })
     const wrapper = await mountPage()

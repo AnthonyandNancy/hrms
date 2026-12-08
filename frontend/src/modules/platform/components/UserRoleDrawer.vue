@@ -144,6 +144,7 @@ function parseValidityLimit(value: unknown): RoleValidityLimit | null {
   if (!(value.max_valid_to === null || isStrictDate(value.max_valid_to))) return null
   if (typeof value.unbounded_allowed !== 'boolean' || typeof value.assignable !== 'boolean') return null
   if (!(value.reason === null || (typeof value.reason === 'string' && value.reason.trim() !== ''))) return null
+  if (value.assignable && !value.unbounded_allowed && value.max_valid_to === null) return null
   return value as RoleValidityLimit
 }
 function parseBindingResponse(value: unknown, userId: number): { displayName: string; expectedVersion: number; catalogVersion: number; current: UserRoleRow[]; history: UserRoleRow[]; validityLimits: RoleValidityLimit[] } {
@@ -289,6 +290,15 @@ function historyStatus(item: UserRoleRow): string {
   if (oldGeneration) parts.push(`历史授权版本 ${item.auth_version}`)
   return parts.join(' · ')
 }
+function validityLimitFor(roleCode: string): RoleValidityLimit | undefined {
+  return validityLimits.value.find((item) => item.role_code === roleCode)
+}
+function isAboveCurrentCeiling(row: DraftBinding): boolean {
+  const limit = validityLimitFor(row.role_code)
+  if (limit === undefined || limit.assignable === false || limit.unbounded_allowed) return false
+  if (limit.max_valid_to === null) return true
+  return row.valid_to === null || row.valid_to > limit.max_valid_to
+}
 function queueSelectedRoles(): void {
   if (submitting.value || loading.value || loadFailed.value) return
   const pending = [...selectedRoles.value]
@@ -302,16 +312,24 @@ function queueSelectedRoles(): void {
     }
     // A second live window for the same role is rejected by the service, so
     // the drawer reuses the existing row instead of creating a duplicate.
-    if (draft.value.some((item) => item.role_code === code && item.valid_to === null)) {
+    if (draft.value.some((item) => item.role_code === code)) {
       fail(`角色“${role.name}”已生效，请直接修改其有效期。`)
       continue
     }
-    const limit = validityLimits.value.find((item) => item.role_code === code)
-    if (limit?.assignable === false) {
+    const limit = validityLimitFor(code)
+    if (limit === undefined) {
+      fail('无法确认该角色的可授予期限，请刷新后重试。')
+      continue
+    }
+    if (limit.assignable === false) {
       fail(limit.reason ?? `角色“${role.name}”超出当前可授予期限。`)
       continue
     }
-    draft.value.push({ renderKey: 'draft-' + ++nextDraftKey, role_code: code, role_name: role.name, valid_from: validityStart.value, valid_to: limit?.max_valid_to ?? null })
+    if (!limit.unbounded_allowed && limit.max_valid_to === null) {
+      fail('无法确认该角色的可授予期限，请刷新后重试。')
+      continue
+    }
+    draft.value.push({ renderKey: 'draft-' + ++nextDraftKey, role_code: code, role_name: role.name, valid_from: validityStart.value, valid_to: limit.max_valid_to })
   }
 }
 function setBindingStart(row: DraftBinding, value: string | null): void {
@@ -385,6 +403,12 @@ function rejectionCopy(cause: unknown): string {
   const requestId = requestIdFromError(cause)
   const suffix = requestId === null ? '' : `（请求编号：${requestId}）`
   if (!(cause instanceof ApiError)) return `操作未完成，请稍后重试。${suffix}`
+  if (cause.serverReason === 'PRIVILEGE_ESCALATION_FORBIDDEN') return `本次角色分配超出当前账号可授予的上限：${cause.message}${suffix}`
+  if (cause.serverReason === 'SUPER_ADMIN_GRANT_FORBIDDEN') return `只有现有超级管理员可以授予超级管理员角色。${suffix}`
+  if (cause.serverReason === 'VALIDITY_NOT_COVERED') return `授权有效期不能超过当前账号自身的授权有效期。${suffix}`
+  if (cause.serverReason === 'ANCHOR_NOT_COVERED') return `授权范围不能超过当前账号自身可授予的范围。${suffix}`
+  if (cause.serverReason === 'FIELD_PROFILE_NOT_COVERED') return `授权字段档位不能超过当前账号自身的字段上限。${suffix}`
+  if (cause.serverReason === 'ROLE_HAS_NO_GRANTS') return `该角色没有可授予的权限，暂时不能分配。${suffix}`
   if (cause.serverReason === 'BINDING_OVERLAP') return `该角色已存在有效期重叠的分配，请调整有效期或先撤销原分配。${suffix}`
   if (cause.serverReason === 'ROLE_INACTIVE') return `所选角色已停用或已过期，请刷新角色列表。${suffix}`
   if (cause.serverReason === 'ROLE_VERSION_CONFLICT' || cause.serverReason === 'STALE_CATALOG') return `角色或权限目录已变更，请刷新后重试。${suffix}`
@@ -518,6 +542,9 @@ async function confirmSodRisk(): Promise<void> {
               <div class="role-cell">
                 <strong>{{ roleLabel(row.role_code, row.role_name) }}</strong>
                 <span v-if="row.binding_id" class="muted small">{{ row.binding_id }}</span>
+                <span v-if="isAboveCurrentCeiling(row)" class="inline-warning" :data-testid="`binding-over-ceiling-${row.renderKey}`">
+                  该日期高于当前账号可授予的上限；原样保存不会扩大权限，修改前请先获得更高上限。
+                </span>
               </div>
             </template>
           </el-table-column>

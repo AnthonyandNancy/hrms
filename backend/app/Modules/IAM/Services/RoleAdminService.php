@@ -394,18 +394,76 @@ final class RoleAdminService
     /** @return list<array<string, mixed>> */
     public function list(): array
     {
-        return Role::query()->orderByDesc('kind')->orderBy('code')->get()
-            ->map(fn (Role $role): array => $this->listRow($role))->all();
+        $roles = Role::query()->orderByDesc('kind')->orderBy('code')->get();
+        $codes = $roles->pluck('code')->map(static fn (mixed $code): string => (string) $code)->all();
+        $grantsByRole = RoleCapability::query()
+            ->whereIn('role_code', $codes)
+            ->orderBy('capability_code')
+            ->orderBy('anchor_type')
+            ->orderBy('anchor_key')
+            ->get()
+            ->groupBy(static fn (RoleCapability $grant): string => (string) $grant->role_code);
+        $assignmentsByRole = UserRole::query()
+            ->whereIn('role_code', $codes)
+            ->orderBy('id')
+            ->get()
+            ->groupBy(static fn (UserRole $assignment): string => (string) $assignment->role_code);
+        $pageCounts = RolePage::query()
+            ->whereIn('role_code', $codes)
+            ->selectRaw('role_code, COUNT(*) AS aggregate')
+            ->groupBy('role_code')
+            ->pluck('aggregate', 'role_code');
+        $utcDate = $this->clock->now()->utc()->toDateString();
+        $activeUserIdsByRole = $assignmentsByRole->map(
+            static fn (Collection $assignments): array => $assignments->filter(static fn (UserRole $assignment): bool => (string) $assignment->state === 'ACTIVE'
+                && $assignment->revoked_at === null
+                && BindingValidity::isActiveOn(
+                    CarbonImmutable::parse((string) $assignment->valid_from)->format('Y-m-d H:i:s'),
+                    $assignment->valid_to === null
+                        ? null
+                        : CarbonImmutable::parse((string) $assignment->valid_to)->format('Y-m-d H:i:s'),
+                    $utcDate,
+                ))->pluck('user_id')->unique()->values()->all(),
+        );
+        $allActiveUserIds = $activeUserIdsByRole->flatten()->unique()->values()->all();
+        $activeUsers = $allActiveUserIds === []
+            ? collect()
+            : User::query()
+                ->whereIn('id', $allActiveUserIds)
+                ->where('status', User::STATUS_ACTIVE)
+                ->pluck('id')
+                ->mapWithKeys(static fn (mixed $id): array => [(int) $id => true]);
+
+        return $roles->map(fn (Role $role): array => $this->listRow(
+            role: $role,
+            grants: $grantsByRole->get((string) $role->code, collect()),
+            assignments: $assignmentsByRole->get((string) $role->code, collect()),
+            pageCount: (int) ($pageCounts[(string) $role->code] ?? 0),
+            activeUserIds: $activeUserIdsByRole->get((string) $role->code, []),
+            activeUsers: $activeUsers,
+        ))->all();
     }
 
-    /** @return array<string, mixed> */
-    private function listRow(Role $role): array
-    {
+    /**
+     * @param  Collection<int, RoleCapability>  $grants
+     * @param  Collection<int, UserRole>  $assignments
+     * @param  list<int>  $activeUserIds
+     * @param  Collection<int, true>  $activeUsers
+     * @return array<string, mixed>
+     */
+    private function listRow(
+        Role $role,
+        ?Collection $grants = null,
+        ?Collection $assignments = null,
+        ?int $pageCount = null,
+        ?array $activeUserIds = null,
+        ?Collection $activeUsers = null,
+    ): array {
         $code = (string) $role->code;
-        $row = $this->payload($role);
-        $assignments = UserRole::query()->where('role_code', $code)->orderBy('id')->get();
+        $row = $this->payload($role, $grants);
+        $assignments ??= UserRole::query()->where('role_code', $code)->orderBy('id')->get();
         $utcDate = $this->clock->now()->utc()->toDateString();
-        $activeUserIds = $assignments->filter(static fn (UserRole $assignment): bool => (string) $assignment->state === 'ACTIVE'
+        $activeUserIds ??= $assignments->filter(static fn (UserRole $assignment): bool => (string) $assignment->state === 'ACTIVE'
             && $assignment->revoked_at === null
             && BindingValidity::isActiveOn(
                 CarbonImmutable::parse((string) $assignment->valid_from)->format('Y-m-d H:i:s'),
@@ -414,8 +472,10 @@ final class RoleAdminService
                     : CarbonImmutable::parse((string) $assignment->valid_to)->format('Y-m-d H:i:s'),
                 $utcDate,
             ))->pluck('user_id')->unique()->values()->all();
-        $activeCount = User::query()->whereIn('id', $activeUserIds)->where('status', User::STATUS_ACTIVE)->count();
-        $pageCount = RolePage::query()->where('role_code', $code)->count();
+        $activeCount = $activeUsers !== null
+            ? count(array_filter($activeUserIds, static fn (int $id): bool => $activeUsers->has($id)))
+            : User::query()->whereIn('id', $activeUserIds)->where('status', User::STATUS_ACTIVE)->count();
+        $pageCount ??= RolePage::query()->where('role_code', $code)->count();
         $memberCount = $assignments->pluck('user_id')->unique()->count();
         $protected = $role->isProtected();
         $lastSuper = $code === 'SUPER_ADMIN' && $activeCount <= 1;
@@ -764,12 +824,13 @@ final class RoleAdminService
     }
 
     /**
+     * @param  Collection<int, RoleCapability>|null  $grants
      * @return array<string, mixed>
      */
-    private function payload(Role $role): array
+    private function payload(Role $role, ?Collection $grants = null): array
     {
         $updatedAt = $role->getAttribute('updated_at');
-        $grants = RoleCapability::query()
+        $grants ??= RoleCapability::query()
             ->where('role_code', (string) $role->code)
             ->orderBy('capability_code')
             ->orderBy('anchor_type')

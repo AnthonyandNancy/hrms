@@ -109,7 +109,10 @@ describe('V2.7 role assignment drawer', () => {
       catalog_version: 12,
       current,
       history: [{ ...current[0]!, role_code: 'MISSING_ROLE', role_name: 'MISSING_ROLE', auth_version: 2, state: 'REVOKED' }],
-      validity_limits: [],
+      validity_limits: [
+        { role_code: 'HR', valid_from: '2026-11-23', max_valid_to: '2029-12-31', unbounded_allowed: false, assignable: true, reason: null },
+        { role_code: 'RECRUITER', valid_from: '2026-11-23', max_valid_to: null, unbounded_allowed: true, assignable: true, reason: null },
+      ],
     })
     const wrapper = mountDrawer()
     await flushPromises()
@@ -119,7 +122,7 @@ describe('V2.7 role assignment drawer', () => {
     wrapper.unmount()
   })
   it('offers a multi-select of roles and never asks for business scope', async () => {
-    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '无绑定合成用户' }, expected_version: 7, catalog_version: 14, current: [], history: [] })
+    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '无绑定合成用户' }, expected_version: 7, catalog_version: 14, current: [], history: [], validity_limits: [{ role_code: 'HR', valid_from: '2026-11-23', max_valid_to: '2029-12-31', unbounded_allowed: false, assignable: true, reason: null }] })
     const wrapper = mountDrawer()
     await flushPromises()
     expect(wrapper.find('[data-testid="role-select"]').exists()).toBe(true)
@@ -189,7 +192,7 @@ describe('V2.7 role assignment drawer', () => {
     wrapper.unmount()
   })
   it('submits only role codes and validity, with no parameters field', async () => {
-    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '无绑定合成用户' }, expected_version: 7, catalog_version: 14, current: [], history: [] })
+    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '无绑定合成用户' }, expected_version: 7, catalog_version: 14, current: [], history: [], validity_limits: [{ role_code: 'HR', valid_from: '2026-11-23', max_valid_to: '2029-12-31', unbounded_allowed: false, assignable: true, reason: null }] })
     const wrapper = mountDrawer()
     await flushPromises()
     await selectRole(wrapper, 'HR')
@@ -205,7 +208,7 @@ describe('V2.7 role assignment drawer', () => {
     expect(payload.reason).toBe('添加合成角色授权')
     const bindings = payload.bindings as Array<Record<string, unknown>>
     expect(bindings).toHaveLength(1)
-    expect(bindings[0]).toEqual({ role_code: 'HR', valid_from: expect.any(String), valid_to: null })
+    expect(bindings[0]).toEqual({ role_code: 'HR', valid_from: expect.any(String), valid_to: '2029-12-31' })
     expect(JSON.stringify(payload)).not.toContain('parameters')
     expect(wrapper.emitted('saved')).toHaveLength(1)
   })
@@ -249,7 +252,7 @@ describe('V2.7 role assignment drawer', () => {
   })
 
   it('blocks same-role overlapping windows before calling the API', async () => {
-    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '无绑定合成用户' }, expected_version: 7, catalog_version: 14, current: [], history: [] })
+    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '无绑定合成用户' }, expected_version: 7, catalog_version: 14, current: [], history: [], validity_limits: [{ role_code: 'HR', valid_from: '2026-11-23', max_valid_to: '2029-12-31', unbounded_allowed: false, assignable: true, reason: null }] })
     const wrapper = mountDrawer()
     await flushPromises()
     await selectRole(wrapper, 'HR')
@@ -265,7 +268,7 @@ describe('V2.7 role assignment drawer', () => {
   })
 
   it('asks for acknowledgement before retrying a role assignment with a separation-of-duties risk', async () => {
-    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '无绑定合成用户' }, expected_version: 7, catalog_version: 14, current: [], history: [] })
+    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '无绑定合成用户' }, expected_version: 7, catalog_version: 14, current: [], history: [], validity_limits: [{ role_code: 'HR', valid_from: '2026-11-23', max_valid_to: '2029-12-31', unbounded_allowed: false, assignable: true, reason: null }] })
     const wrapper = mountDrawer()
     await flushPromises()
     await selectRole(wrapper, 'HR')
@@ -297,7 +300,7 @@ describe('V2.7 role assignment drawer', () => {
   })
 
   it('keeps the drawer open when the save is still pending', async () => {
-    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '无绑定合成用户' }, expected_version: 7, catalog_version: 14, current: [], history: [] })
+    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '无绑定合成用户' }, expected_version: 7, catalog_version: 14, current: [], history: [], validity_limits: [{ role_code: 'HR', valid_from: '2026-11-23', max_valid_to: '2029-12-31', unbounded_allowed: false, assignable: true, reason: null }] })
     const wrapper = mountDrawer()
     await flushPromises()
     await selectRole(wrapper, 'HR')
@@ -310,6 +313,66 @@ describe('V2.7 role assignment drawer', () => {
     resolve({})
     await flushPromises()
     expect(wrapper.emitted('update:modelValue')).toHaveLength(1)
+  })
+
+  it('fails closed when the selected role has no verified validity limit', async () => {
+    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '无绑定合成用户' }, expected_version: 7, catalog_version: 14, current: [], history: [], validity_limits: [] })
+    const wrapper = mountDrawer()
+    await flushPromises()
+    await selectRole(wrapper, 'HR')
+    expect(wrapper.get('[data-testid="role-action-error"]').text()).toContain('无法确认该角色的可授予期限')
+    expect(wrapper.findAll('[data-testid="role-binding-table"] tbody tr')).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  it('warns about an existing binding above the current ceiling without changing its dates', async () => {
+    const aboveCeiling = { ...current[0]!, valid_from: '2026-11-23', valid_to: '2027-12-08' }
+    resourceGet.mockResolvedValueOnce({
+      user: { id: 12, username: 'synth', display_name: '合成员工' },
+      expected_version: 3,
+      catalog_version: 12,
+      current: [aboveCeiling],
+      history: [],
+      validity_limits: [
+        { role_code: 'HR', valid_from: '2026-11-23', max_valid_to: '2027-01-07', unbounded_allowed: false, assignable: true, reason: null },
+        { role_code: 'RECRUITER', valid_from: '2026-11-23', max_valid_to: null, unbounded_allowed: true, assignable: true, reason: null },
+      ],
+    })
+    const wrapper = mountDrawer()
+    await flushPromises()
+    const warning = wrapper.get(`[data-testid="binding-over-ceiling-${aboveCeiling.binding_id}"]`)
+    expect(warning.text()).toContain('原样保存不会扩大权限')
+    const picker = wrapper.findAllComponents({ name: 'BusinessDatePicker' }).find((entry) => entry.vm.$attrs['data-testid'] === `binding-to-${aboveCeiling.binding_id}`)
+    expect(picker?.props('modelValue')).toBe('2027-12-08')
+    await selectRole(wrapper, 'RECRUITER')
+    await wrapper.get('[data-testid="role-reason"]').setValue('保留历史超限授权')
+    await wrapper.get('[data-testid="save"]').trigger('click')
+    await flushPromises()
+    const payload = resourcePut.mock.calls[0]?.[1] as { bindings: Array<Record<string, unknown>> }
+    expect(payload.bindings[0]).toMatchObject({ binding_id: aboveCeiling.binding_id, valid_from: '2026-11-23', valid_to: '2027-12-08' })
+    wrapper.unmount()
+  })
+
+  it('shows the server ceiling explanation and request id for a privilege escalation rejection', async () => {
+    const toast = vi.spyOn(ElMessage, 'error').mockImplementation(() => undefined as never)
+    const wrapper = mountDrawer()
+    await flushPromises()
+    await wrapper.get('[data-testid="binding-remove-01JDEPARTMENT00000000000021"]').trigger('click')
+    await wrapper.get('[data-testid="role-reason"]').setValue('Synthetic ceiling failure')
+    resourcePut.mockRejectedValueOnce(new ApiError('FORBIDDEN', '授权有效期不能超过操作者自身的授权有效期。', {
+      status: 403,
+      requestId: 'req-ceiling-403',
+      details: { reason: 'PRIVILEGE_ESCALATION_FORBIDDEN' },
+    }))
+    await wrapper.get('[data-testid="save"]').trigger('click')
+    await flushPromises()
+    const message = String(toast.mock.calls[0]?.[0])
+    expect(message).toContain('上限')
+    expect(message).toContain('授权有效期不能超过操作者自身的授权有效期。')
+    expect(message).toContain('req-ceiling-403')
+    expect(message).not.toContain('你没有执行此操作的权限')
+    toast.mockRestore()
+    wrapper.unmount()
   })
 
   it('keeps an edited validity window when the save fails', async () => {

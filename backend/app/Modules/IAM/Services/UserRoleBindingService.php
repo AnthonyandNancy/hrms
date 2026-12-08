@@ -566,12 +566,22 @@ final class UserRoleBindingService
                 $to = CarbonImmutable::parse($roleExpiryDate.' 00:00:00', 'UTC');
             }
 
-            $this->adminProtection->assertRoleAssignmentWithinActorCeiling(
-                $actorUserId,
-                $roleCode,
-                $from->format('Y-m-d H:i:s'),
-                $to?->format('Y-m-d H:i:s'),
-            );
+            $existing = $bindingId === null ? null : $currentByKey->get($bindingId);
+            $preserved = $existing instanceof UserRole
+                && (string) $existing->role_code === $roleCode
+                && CarbonImmutable::parse((string) $existing->valid_from)->utc()->toDateString() === $from->toDateString()
+                && ($existing->valid_to === null
+                    ? $to === null
+                    : $to !== null && CarbonImmutable::parse((string) $existing->valid_to)->utc()->toDateString() === $to->toDateString());
+
+            if (! $preserved) {
+                $this->adminProtection->assertRoleAssignmentWithinActorCeiling(
+                    $actorUserId,
+                    $roleCode,
+                    $from->format('Y-m-d H:i:s'),
+                    $to?->format('Y-m-d H:i:s'),
+                );
+            }
             $candidates[] = [
                 'binding_id' => $bindingId === null ? null : (string) $bindingId,
                 'role_code' => $roleCode,

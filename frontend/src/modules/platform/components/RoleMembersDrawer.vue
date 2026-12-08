@@ -74,6 +74,12 @@ let loadSequence = 0
 
 const currentUserIds = computed(() => new Set(current.value.map((binding) => binding.user_id)))
 const currentValidityLimit = computed(() => validityLimits.value.find((item) => item.role_code === props.roleCode))
+function isAboveCurrentCeiling(binding: MemberBinding): boolean {
+  const limit = currentValidityLimit.value
+  if (limit === undefined || limit.assignable === false || limit.unbounded_allowed) return false
+  if (limit.max_valid_to === null) return true
+  return binding.valid_to === null || binding.valid_to > limit.max_valid_to
+}
 const selectedUser = computed(() => userOptions.value.find((option) => option.id === selectedUserId.value) ?? null)
 const pendingCount = computed(() => pending.value.length)
 const canSave = computed(() => props.editable && pending.value.length > 0 && !saving.value)
@@ -238,9 +244,25 @@ function addMember(): void {
     error.value = '请选择要添加的用户账号。'
     return
   }
-  const limit = validityLimits.value.find((item) => item.role_code === props.roleCode)
-  if (limit?.assignable === false) {
+  const limit = currentValidityLimit.value
+  if (limit === undefined) {
+    error.value = '无法确认该角色的可授予期限，请刷新后重试。'
+    return
+  }
+  if (limit.assignable === false) {
     error.value = limit.reason ?? '当前账号不能授予该角色。'
+    return
+  }
+  if (!limit.unbounded_allowed && limit.max_valid_to === null) {
+    error.value = '无法确认该角色的可授予期限，请刷新后重试。'
+    return
+  }
+  if (!limit.unbounded_allowed && addValidTo.value === '') {
+    error.value = '该角色必须填写明确的截止日期。'
+    return
+  }
+  if (limit.max_valid_to !== null && (addValidTo.value === '' || addValidTo.value > limit.max_valid_to)) {
+    error.value = `授权有效期不能超过当前账号可授予的上限（${limit.max_valid_to}）。`
     return
   }
   if (!validWindow(addValidFrom.value, addValidTo.value)) {
@@ -306,6 +328,21 @@ function changeLabel(change: MemberChange): string {
   return `${user?.display_name || user?.username || `#${change.user_id}`} · ${change.operation === 'REVOKE' ? '撤销' : change.binding_id ? '修改有效期' : '新增'}`
 }
 
+function memberRejectionCopy(cause: unknown): string {
+  const requestId = cause instanceof ApiError ? cause.requestId : null
+  const suffix = requestId === null ? '' : `（请求编号：${requestId}）`
+  if (!(cause instanceof ApiError)) return `操作未完成，请稍后重试。${suffix}`
+  const reason = cause.serverReason
+  if (reason === 'PRIVILEGE_ESCALATION_FORBIDDEN') return `本次角色成员变更超出当前账号可授予的上限：${cause.message}${suffix}`
+  if (reason === 'VALIDITY_NOT_COVERED') return `授权有效期不能超过当前账号自身的授权有效期。${suffix}`
+  if (reason === 'ANCHOR_NOT_COVERED') return `授权范围不能超过当前账号自身可授予的范围。${suffix}`
+  if (reason === 'FIELD_PROFILE_NOT_COVERED') return `授权字段档位不能超过当前账号自身的字段上限。${suffix}`
+  if (reason === 'USER_VERSION_CONFLICT') return `成员账号已变化，请刷新后重试。${suffix}`
+  if (reason === 'ROLE_VERSION_CONFLICT') return `角色定义已变化，请刷新后重试。${suffix}`
+
+  return `${errorCopy(cause)}${suffix}`
+}
+
 async function save(): Promise<void> {
   error.value = ''
   message.value = ''
@@ -331,12 +368,7 @@ async function save(): Promise<void> {
     emit('saved')
     await load()
   } catch (cause) {
-    const stable = cause instanceof ApiError ? cause.serverReason : null
-    error.value = stable === 'USER_VERSION_CONFLICT'
-      ? '成员账号已变化，请刷新后重试。'
-      : stable === 'ROLE_VERSION_CONFLICT'
-        ? '角色定义已变化，请刷新后重试。'
-        : errorCopy(cause)
+    error.value = memberRejectionCopy(cause)
     ElMessage.error(error.value)
   } finally {
     saving.value = false
@@ -432,6 +464,9 @@ watch(() => [props.open, props.roleCode] as const, ([open]) => {
                 <div class="role-member-validity">
                   <el-date-picker :model-value="validityDrafts[row.binding_id]?.valid_from ?? row.valid_from" type="date" value-format="YYYY-MM-DD" :disabled="!props.editable" :data-testid="`member-from-${row.binding_id}`" @update:model-value="setValidity(row.binding_id, 'valid_from', $event)" />
                   <el-date-picker :model-value="validityDrafts[row.binding_id]?.valid_to ?? row.valid_to ?? ''" type="date" value-format="YYYY-MM-DD" clearable :disabled="!props.editable" :data-testid="`member-to-${row.binding_id}`" @update:model-value="setValidity(row.binding_id, 'valid_to', $event)" />
+                  <span v-if="isAboveCurrentCeiling(row as MemberBinding)" class="inline-warning" :data-testid="`member-over-ceiling-${String(row.binding_id)}`">
+                    该日期高于当前账号可授予的上限；原样保存不会扩大权限，修改前请先获得更高上限。
+                  </span>
                 </div>
               </template>
             </el-table-column>

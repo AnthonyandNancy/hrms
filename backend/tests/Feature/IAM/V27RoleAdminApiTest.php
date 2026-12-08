@@ -1153,6 +1153,44 @@ final class V27RoleAdminApiTest extends AuthorizationTestSupport
         $this->assertDatabaseHas('roles', ['code' => 'SUPER_ADMIN']);
     }
 
+    public function test_role_list_query_count_is_bounded_and_preserves_response_shape(): void
+    {
+        [$actor, $headers] = $this->admin();
+        foreach (['LIST_BUDGET_A', 'LIST_BUDGET_B', 'LIST_BUDGET_C', 'LIST_BUDGET_D', 'LIST_BUDGET_E'] as $code) {
+            $role = $this->role($code, (int) $actor->id);
+            RoleCapability::query()->create([
+                'role_code' => $role->code, 'capability_code' => 'people.employee.read', 'anchor_type' => 'COMPANY',
+                'anchor_mode' => 'FIXED', 'anchor_key' => '0', 'anchor_id' => null, 'field_profile' => 'P1_INTERNAL',
+            ]);
+            RolePage::query()->create(['role_code' => $role->code, 'page_code' => 'hr-employees', 'created_at' => $this->clock->now()]);
+        }
+
+        $queries = 0;
+        DB::listen(static function (QueryExecuted $query) use (&$queries): void {
+            $queries++;
+        });
+
+        $response = $this->getJson('/v1/roles', $headers)->assertOk();
+        /** @var list<array<string, mixed>> $roles */
+        $roles = $response->json('data.roles');
+        $byCode = collect($roles)->keyBy(static fn (array $role): string => (string) $role['code']);
+
+        foreach (['LIST_BUDGET_A', 'LIST_BUDGET_B', 'LIST_BUDGET_C', 'LIST_BUDGET_D', 'LIST_BUDGET_E'] as $code) {
+            $role = $byCode->get($code);
+            $this->assertIsArray($role);
+            $this->assertSame(1, $role['capability_count']);
+            $this->assertSame(1, $role['counts']['capabilities']);
+            $this->assertSame(1, $role['page_count']);
+            $this->assertSame(0, $role['member_count']);
+            $this->assertArrayHasKey('actions', $role);
+            $this->assertArrayHasKey('last_superadmin_safe', $role);
+            $this->assertArrayHasKey('scope', $role);
+            $this->assertArrayHasKey('capabilities', $role);
+        }
+
+        $this->assertLessThanOrEqual(17, $queries, 'The role list must batch grants, memberships, pages and active members.');
+    }
+
     /** @return array{0: User, 1: array<string, string>} */
     private function admin(): array
     {

@@ -355,81 +355,183 @@ final class AdminProtectionGuard
         ?CarbonImmutable $targetTo,
         bool $ceilingOnly = false,
     ): array {
-        $grants = $this->effectiveGrants($actorUserId);
+        return $this->coverageForBatch(
+            actorUserId: $actorUserId,
+            targets: [[
+                'capability_code' => $capabilityCode,
+                'anchor_type' => $anchor,
+                'field_profile' => $profile,
+                'anchor_mode' => $anchorMode,
+                'anchor_id' => $anchorId,
+            ]],
+            targetFrom: $targetFrom,
+            targetTo: $targetTo,
+            ceilingOnly: $ceilingOnly,
+        )[0];
+    }
 
-        if ($grants->isEmpty()) {
-            return ['covered' => false, 'max_valid_to' => null, 'reason' => 'NO_EFFECTIVE_GRANTS'];
+    /**
+     * Read-only ceiling calculation for many target grants. The actor, their
+     * effective bindings and anchor facts are loaded once per call; every
+     * target is still evaluated independently against the same rules.
+     *
+     * @param  list<array{
+     *     capability_code: string,
+     *     anchor_type: AnchorType,
+     *     field_profile: FieldProfile,
+     *     anchor_mode: string,
+     *     anchor_id: int|null
+     * }>  $targets
+     * @return list<array{covered:bool,max_valid_to:CarbonImmutable|null,reason:string|null}>
+     */
+    public function coverageForBatch(
+        int $actorUserId,
+        array $targets,
+        ?CarbonImmutable $targetFrom,
+        ?CarbonImmutable $targetTo = null,
+        bool $ceilingOnly = false,
+    ): array {
+        /** @var User|null $actor */
+        $actor = User::query()->whereKey($actorUserId)->first();
+        $grants = $actor instanceof User ? $this->effectiveGrantsFor($actor) : collect();
+
+        if (! $actor instanceof User || $grants->isEmpty()) {
+            return array_map(
+                static fn (): array => ['covered' => false, 'max_valid_to' => null, 'reason' => 'NO_EFFECTIVE_GRANTS'],
+                $targets,
+            );
         }
 
-        $matching = $grants->filter(
-            static fn (AuthorityBinding $grant): bool => CapabilityWildcard::is((string) $grant->capability_code)
-                || (string) $grant->capability_code === $capabilityCode,
-        );
+        $results = [];
+        $anchorQueries = [];
+        $anchorTargets = [];
 
-        if ($matching->isEmpty()) {
-            return ['covered' => false, 'max_valid_to' => null, 'reason' => 'CAPABILITY_NOT_HELD'];
-        }
+        foreach ($targets as $index => $target) {
+            $matching = $grants->filter(
+                static fn (AuthorityBinding $grant): bool => CapabilityWildcard::is((string) $grant->capability_code)
+                    || (string) $grant->capability_code === $target['capability_code'],
+            );
 
-        $profileBlocked = false;
-        $anchorBlocked = false;
-        $validityBlocked = false;
-        $maxTo = null;
-        $unbounded = false;
-
-        foreach ($matching as $holder) {
-            $holderProfile = FieldProfile::tryFrom((string) $holder->field_profile);
-
-            if ($holderProfile === null || $profile->rank() > $holderProfile->rank()) {
-                $profileBlocked = true;
+            if ($matching->isEmpty()) {
+                $results[$index] = ['covered' => false, 'max_valid_to' => null, 'reason' => 'CAPABILITY_NOT_HELD'];
 
                 continue;
             }
 
-            if ($targetFrom !== null
-                && $targetFrom->lessThan(CarbonImmutable::instance($holder->valid_from)->utc()->startOfDay())) {
-                $validityBlocked = true;
+            $profileBlocked = false;
+            $anchorBlocked = false;
+            $validityBlocked = false;
+            $eligible = [];
 
-                continue;
+            foreach ($matching as $holder) {
+                $holderProfile = FieldProfile::tryFrom((string) $holder->field_profile);
+
+                if ($holderProfile === null || $target['field_profile']->rank() > $holderProfile->rank()) {
+                    $profileBlocked = true;
+
+                    continue;
+                }
+
+                if ($targetFrom !== null
+                    && $targetFrom->lessThan(CarbonImmutable::instance($holder->valid_from)->utc()->startOfDay())) {
+                    $validityBlocked = true;
+
+                    continue;
+                }
+
+                if ($target['anchor_mode'] === 'DYNAMIC') {
+                    if (! $this->typeCovers($holder, $target['anchor_type'])) {
+                        $anchorBlocked = true;
+
+                        continue;
+                    }
+                } else {
+                    $anchorTargets[$index][] = $holder;
+                }
+
+                if (! $ceilingOnly && ! $this->holderCoversValidity($holder, $targetFrom, $targetTo)) {
+                    $validityBlocked = true;
+
+                    continue;
+                }
+
+                $eligible[] = $holder;
             }
 
-            $covered = $anchorMode === 'DYNAMIC'
-                ? $this->typeCovers($holder, $anchor)
-                : $this->anchorCoverage->covers($holder, $anchor, $anchorId);
+            $results[$index] = [
+                'profileBlocked' => $profileBlocked,
+                'anchorBlocked' => $anchorBlocked,
+                'validityBlocked' => $validityBlocked,
+                'eligible' => $eligible,
+            ];
+        }
 
-            if (! $covered) {
-                $anchorBlocked = true;
-
-                continue;
-            }
-
-            if (! $ceilingOnly && ! $this->holderCoversValidity($holder, $targetFrom, $targetTo)) {
-                $validityBlocked = true;
-
-                continue;
-            }
-
-            $holderTo = $holder->valid_to instanceof \DateTimeInterface
-                ? CarbonImmutable::instance($holder->valid_to)->utc()
-                : null;
-
-            if ($holderTo === null) {
-                $unbounded = true;
-            } elseif ($maxTo === null || $holderTo->lessThan($maxTo)) {
-                $maxTo = $holderTo;
+        $fixedQueries = [];
+        foreach ($anchorTargets as $index => $holders) {
+            foreach ($holders as $holder) {
+                $fixedQueries[] = [
+                    'index' => $index,
+                    'held' => $holder,
+                    'target_type' => $targets[$index]['anchor_type'],
+                    'target_id' => $targets[$index]['anchor_id'],
+                ];
             }
         }
 
-        if ($maxTo !== null || $unbounded) {
-            return ['covered' => true, 'max_valid_to' => $maxTo, 'reason' => null];
+        if ($fixedQueries !== []) {
+            $anchorCoverage = $this->anchorCoverage->coversMany(
+                principal: $actor,
+                queries: array_map(static fn (array $query): array => [
+                    'held' => $query['held'],
+                    'target_type' => $query['target_type'],
+                    'target_id' => $query['target_id'],
+                ], $fixedQueries),
+            );
+            foreach ($anchorCoverage as $position => $covered) {
+                $index = $fixedQueries[$position]['index'];
+                $holder = $fixedQueries[$position]['held'];
+                if (! $covered) {
+                    $results[$index]['anchorBlocked'] = true;
+                    $results[$index]['eligible'] = array_values(array_filter(
+                        $results[$index]['eligible'],
+                        static fn (AuthorityBinding $eligible): bool => (int) $eligible->id !== (int) $holder->id,
+                    ));
+                }
+            }
         }
 
-        return [
-            'covered' => false,
-            'max_valid_to' => null,
-            'reason' => $profileBlocked ? 'FIELD_PROFILE_NOT_COVERED'
-                : ($validityBlocked ? 'VALIDITY_NOT_COVERED'
-                : ($anchorBlocked ? 'ANCHOR_NOT_COVERED' : self::REASON_ESCALATION)),
-        ];
+        return array_map(static function (array $result): array {
+            if (array_key_exists('covered', $result)) {
+                return $result;
+            }
+
+            $maxTo = null;
+            $unbounded = false;
+
+            foreach ($result['eligible'] as $holder) {
+                $holderTo = $holder->valid_to instanceof \DateTimeInterface
+                    ? CarbonImmutable::instance($holder->valid_to)->utc()
+                    : null;
+
+                if ($holderTo === null) {
+                    $unbounded = true;
+                } elseif ($maxTo === null || $holderTo->greaterThan($maxTo)) {
+                    $maxTo = $holderTo;
+                }
+            }
+
+            if ($maxTo !== null || $unbounded) {
+                return ['covered' => true, 'max_valid_to' => $unbounded ? null : $maxTo, 'reason' => null];
+            }
+
+            return [
+                'covered' => false,
+                'max_valid_to' => null,
+                'reason' => $result['profileBlocked'] ? 'FIELD_PROFILE_NOT_COVERED'
+                    : ($result['validityBlocked'] ? 'VALIDITY_NOT_COVERED'
+                    : ($result['anchorBlocked'] ? 'ANCHOR_NOT_COVERED' : self::REASON_ESCALATION)),
+            ];
+        }, $results);
     }
 
     /**
@@ -740,17 +842,15 @@ final class AdminProtectionGuard
     /**
      * @return Collection<int, AuthorityBinding>
      */
-    private function effectiveGrants(int $userId): Collection
+    private function effectiveGrantsFor(User $user): Collection
     {
-        $user = User::query()->whereKey($userId)->first();
-
-        if (! $user instanceof User || ! $user->isActive()) {
+        if (! $user->isActive()) {
             return collect();
         }
 
         return BindingValidity::whereActiveOn(
             AuthorityBinding::query()
-                ->where('principal_id', $userId)
+                ->where('principal_id', (int) $user->id)
                 ->where('auth_version', (int) $user->auth_version)
                 ->whereIn('anchor_type', array_map(static fn (AnchorType $type): string => $type->value, AnchorType::cases()))
                 ->orderBy('id'),

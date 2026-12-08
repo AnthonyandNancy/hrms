@@ -26,90 +26,12 @@ final class RoleValidityLimitService
     public function forRole(int $actorUserId, string $roleCode, string $validFrom): array
     {
         $roleCode = strtoupper(trim($roleCode));
-        $from = CarbonImmutable::parse($validFrom, 'UTC')->startOfDay();
-        $role = Role::query()->whereKey($roleCode)->first();
 
-        if (! $role instanceof Role || (string) $role->status !== 'ACTIVE') {
+        if ($roleCode === '') {
             return $this->unassignable($roleCode, $validFrom, 'ROLE_INACTIVE');
         }
 
-        $roleExpiry = $role->expires_at instanceof \DateTimeInterface
-            ? CarbonImmutable::instance($role->expires_at)->utc()->startOfDay()
-            : null;
-
-        if ($roleExpiry !== null && $roleExpiry->lessThanOrEqualTo($from)) {
-            return $this->unassignable($roleCode, $validFrom, 'ROLE_INACTIVE');
-        }
-
-        $grants = RoleCapability::query()->where('role_code', $roleCode)->orderBy('id')->get();
-
-        if ($grants->isEmpty()) {
-            return $this->unassignable($roleCode, $validFrom, 'ROLE_HAS_NO_GRANTS');
-        }
-
-        if ($roleCode === 'SUPER_ADMIN' && ! $this->guard->isSuperAdmin($actorUserId)) {
-            return $this->unassignable($roleCode, $validFrom, AdminProtectionGuard::REASON_SUPER_ADMIN);
-        }
-
-        $maxTo = null;
-        $allUnbounded = true;
-
-        foreach ($grants as $grant) {
-            $capability = (string) $grant->capability_code;
-            $anchor = AnchorType::tryFrom(strtoupper((string) $grant->anchor_type));
-            $profile = FieldProfile::tryFrom((string) $grant->field_profile);
-            $mode = strtoupper((string) ($grant->anchor_mode ?: 'FIXED'));
-
-            if ($anchor === null || $profile === null) {
-                return $this->unassignable($roleCode, $validFrom, AdminProtectionGuard::REASON_ESCALATION);
-            }
-
-            $anchorId = $grant->anchor_id === null ? null : (int) $grant->anchor_id;
-
-            if ($mode === 'FIXED' && ! $this->targetAnchorShapeValid($anchor, $anchorId)) {
-                return $this->unassignable($roleCode, $validFrom, 'CAPABILITY_ANCHOR_ID_INVALID');
-            }
-
-            $coverage = $this->guard->coverageFor(
-                actorUserId: $actorUserId,
-                capabilityCode: $capability,
-                anchor: $anchor,
-                profile: $profile,
-                anchorMode: $mode,
-                anchorId: $anchorId,
-                targetFrom: $from,
-                targetTo: null,
-                ceilingOnly: true,
-            );
-
-            if (! $coverage['covered']) {
-                return $this->unassignable($roleCode, $validFrom, (string) $coverage['reason']);
-            }
-
-            if ($coverage['max_valid_to'] === null) {
-                continue;
-            }
-
-            $allUnbounded = false;
-
-            if ($maxTo === null || $coverage['max_valid_to']->lessThan($maxTo)) {
-                $maxTo = $coverage['max_valid_to'];
-            }
-        }
-
-        if ($roleExpiry !== null && ($maxTo === null || $roleExpiry->lessThan($maxTo))) {
-            $maxTo = $roleExpiry;
-            $allUnbounded = false;
-        }
-
-        return [
-            'role_code' => $roleCode,
-            'valid_from' => $validFrom,
-            'max_valid_to' => $maxTo?->format('Y-m-d'),
-            'unbounded_allowed' => $allUnbounded,
-            'assignable' => true,
-            'reason' => null,
-        ];
+        return $this->forRoles($actorUserId, [$roleCode], $validFrom)[0];
     }
 
     /**
@@ -118,17 +40,157 @@ final class RoleValidityLimitService
      */
     public function forRoles(int $actorUserId, array $roleCodes, string $validFrom): array
     {
-        $limits = [];
+        $normalizedCodes = [];
+        foreach ($roleCodes as $roleCode) {
+            $code = strtoupper(trim((string) $roleCode));
+            if ($code !== '') {
+                $normalizedCodes[$code] = true;
+            }
+        }
+        $codes = array_keys($normalizedCodes);
 
-        foreach (array_values(array_unique(array_map(
-            static fn (mixed $code): string => strtoupper(trim((string) $code)),
-            $roleCodes,
-        ))) as $roleCode) {
-            if ($roleCode === '') {
+        if ($codes === []) {
+            return [];
+        }
+
+        $from = CarbonImmutable::parse($validFrom, 'UTC')->startOfDay();
+        $roles = Role::query()
+            ->whereIn('code', $codes)
+            ->get()
+            ->keyBy(static fn (Role $role): string => (string) $role->code);
+        $grantsByRole = RoleCapability::query()
+            ->whereIn('role_code', $codes)
+            ->orderBy('id')
+            ->get()
+            ->groupBy(static fn (RoleCapability $grant): string => (string) $grant->role_code);
+
+        $targets = [];
+        $targetIndexesByGrant = [];
+        $roleTargetIndexes = [];
+        $immediateReasons = [];
+
+        foreach ($codes as $code) {
+            $role = $roles->get($code);
+            $roleExpiry = $role instanceof Role && $role->expires_at instanceof \DateTimeInterface
+                ? CarbonImmutable::instance($role->expires_at)->utc()->startOfDay()
+                : null;
+
+            if (! $role instanceof Role || (string) $role->status !== 'ACTIVE'
+                || ($roleExpiry !== null && $roleExpiry->lessThanOrEqualTo($from))) {
+                $immediateReasons[$code] = 'ROLE_INACTIVE';
+
                 continue;
             }
 
-            $limits[] = $this->forRole($actorUserId, $roleCode, $validFrom);
+            $grants = $grantsByRole->get($code, collect());
+            if ($grants->isEmpty()) {
+                $immediateReasons[$code] = 'ROLE_HAS_NO_GRANTS';
+
+                continue;
+            }
+
+            if ($code === 'SUPER_ADMIN' && ! $this->guard->isSuperAdmin($actorUserId)) {
+                $immediateReasons[$code] = AdminProtectionGuard::REASON_SUPER_ADMIN;
+
+                continue;
+            }
+
+            foreach ($grants as $grant) {
+                $anchor = AnchorType::tryFrom(strtoupper((string) $grant->anchor_type));
+                $profile = FieldProfile::tryFrom((string) $grant->field_profile);
+                $mode = strtoupper((string) ($grant->anchor_mode ?: 'FIXED'));
+
+                if ($anchor === null || $profile === null) {
+                    $immediateReasons[$code] = AdminProtectionGuard::REASON_ESCALATION;
+
+                    continue 2;
+                }
+
+                $anchorId = $grant->anchor_id === null ? null : (int) $grant->anchor_id;
+                if ($mode === 'FIXED' && ! $this->targetAnchorShapeValid($anchor, $anchorId)) {
+                    $immediateReasons[$code] = 'CAPABILITY_ANCHOR_ID_INVALID';
+
+                    continue 2;
+                }
+
+                $targetKey = implode('|', [
+                    (string) $grant->capability_code,
+                    $anchor->value,
+                    $mode,
+                    $anchorId === null ? 'null' : (string) $anchorId,
+                    $profile->value,
+                ]);
+                if (! isset($targetIndexesByGrant[$targetKey])) {
+                    $targetIndexesByGrant[$targetKey] = count($targets);
+                    $targets[] = [
+                        'capability_code' => (string) $grant->capability_code,
+                        'anchor_type' => $anchor,
+                        'field_profile' => $profile,
+                        'anchor_mode' => $mode,
+                        'anchor_id' => $anchorId,
+                    ];
+                }
+                $roleTargetIndexes[$code][] = $targetIndexesByGrant[$targetKey];
+            }
+        }
+
+        $coverage = $targets === []
+            ? []
+            : $this->guard->coverageForBatch($actorUserId, $targets, $from, null, true);
+
+        $limits = [];
+        foreach ($codes as $code) {
+            if (isset($immediateReasons[$code])) {
+                $limits[] = $this->unassignable($code, $validFrom, $immediateReasons[$code]);
+
+                continue;
+            }
+
+            $role = $roles->get($code);
+            $maxTo = null;
+            $allUnbounded = true;
+            $reason = null;
+
+            foreach ($roleTargetIndexes[$code] ?? [] as $index) {
+                $result = $coverage[$index];
+                if (! $result['covered']) {
+                    $reason = (string) $result['reason'];
+
+                    break;
+                }
+
+                if ($result['max_valid_to'] === null) {
+                    continue;
+                }
+
+                $allUnbounded = false;
+                if ($maxTo === null || $result['max_valid_to']->lessThan($maxTo)) {
+                    $maxTo = $result['max_valid_to'];
+                }
+            }
+
+            if ($reason !== null) {
+                $limits[] = $this->unassignable($code, $validFrom, $reason);
+
+                continue;
+            }
+
+            $roleExpiry = $role instanceof Role && $role->expires_at instanceof \DateTimeInterface
+                ? CarbonImmutable::instance($role->expires_at)->utc()->startOfDay()
+                : null;
+            if ($roleExpiry !== null && ($maxTo === null || $roleExpiry->lessThan($maxTo))) {
+                $maxTo = $roleExpiry;
+                $allUnbounded = false;
+            }
+
+            $limits[] = [
+                'role_code' => $code,
+                'valid_from' => $validFrom,
+                'max_valid_to' => $maxTo?->format('Y-m-d'),
+                'unbounded_allowed' => $allUnbounded,
+                'assignable' => true,
+                'reason' => null,
+            ];
         }
 
         return $limits;

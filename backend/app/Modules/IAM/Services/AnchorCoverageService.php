@@ -34,69 +34,119 @@ final class AnchorCoverageService
 
     public function covers(AuthorityBinding $held, AnchorType $targetType, ?int $targetId): bool
     {
-        $heldType = AnchorType::tryFrom(strtoupper((string) $held->anchor_type));
-
-        if ($heldType === null
-            || ! $this->bindingActive($held)
-            || ! $this->heldShapeValid($held, $heldType)
-            || ! $this->targetShapeValid($targetType, $targetId)) {
-            return false;
-        }
-
-        $principalId = (int) $held->principal_id;
-        $utcDate = $this->clock->now()->utc()->toDateString();
         /** @var User|null $user */
-        $user = User::query()->whereKey($principalId)->first();
+        $user = User::query()->whereKey((int) $held->principal_id)->first();
 
-        if (! $user instanceof User
-            || ! $user->isActive()
-            || (int) $held->auth_version !== (int) $user->auth_version
-            || ! $this->heldSourceRoleCurrent($user, $held, $utcDate)) {
+        if (! $user instanceof User) {
             return false;
         }
 
-        return match ($heldType) {
-            AnchorType::COMPANY => $this->companyCovers($targetType, $targetId),
-            AnchorType::ORG_UNIT => $targetType === AnchorType::ORG_UNIT
-                && $targetId !== null
-                && $held->anchor_id !== null
-                && $targetId === (int) $held->anchor_id
-                && $this->organization->orgUnitExists($targetId),
-            AnchorType::ORG_SUBTREE => $this->subtreeCovers($held, $targetType, $targetId),
-            AnchorType::MANAGED => in_array($targetType, [AnchorType::MANAGED, AnchorType::SELF], true)
-                && $this->people->managerEmploymentIds($principalId, $utcDate) !== [],
-            AnchorType::SELF => $targetType === AnchorType::SELF
-                && $this->people->employmentIdsForUser($principalId, $utcDate) !== [],
-            AnchorType::CASE => $targetType === AnchorType::CASE
-                && $targetId !== null
-                && $held->anchor_id !== null
-                && $targetId === (int) $held->anchor_id
-                && $this->cases->isMember($principalId, $targetId, (string) $held->capability_code),
-            AnchorType::PAYROLL_RUN => $targetType === AnchorType::PAYROLL_RUN
-                && $targetId !== null
-                && $held->anchor_id !== null
-                && $targetId === (int) $held->anchor_id
-                && $this->payroll->isMember($principalId, $targetId, (string) $held->capability_code),
-        };
+        return $this->coversMany($user, [[
+            'held' => $held,
+            'target_type' => $targetType,
+            'target_id' => $targetId,
+        ]])[0];
     }
 
-    private function heldSourceRoleCurrent(User $user, AuthorityBinding $held, string $utcDate): bool
+    /**
+     * Batch anchor coverage for one principal. Actor identity, active role
+     * source keys and repeated anchor lookups are loaded once for the call.
+     *
+     * @param  list<array{held: AuthorityBinding, target_type: AnchorType, target_id: int|null}>  $queries
+     * @return list<bool>
+     */
+    public function coversMany(User $principal, array $queries): array
     {
-        if (strtoupper((string) $held->source_type) !== 'ROLE') {
-            return true;
+        $utcDate = $this->clock->now()->utc()->toDateString();
+
+        if (! $principal->isActive()) {
+            return array_fill(0, count($queries), false);
         }
 
-        $sourceKey = (string) $held->source_binding_key;
+        $roleSourceKeys = $this->activeRoleSourceKeys($principal, $utcDate);
+        $orgUnitCache = [];
+        $descendantCache = [];
+        $managerEmploymentIds = null;
+        $selfEmploymentIds = null;
+        $caseMembershipCache = [];
+        $payrollMembershipCache = [];
 
-        if ($sourceKey === '') {
-            return false;
+        $results = [];
+        foreach ($queries as $query) {
+            $held = $query['held'];
+            $targetType = $query['target_type'];
+            $targetId = $query['target_id'];
+            $heldType = AnchorType::tryFrom(strtoupper((string) $held->anchor_type));
+
+            if ($heldType === null
+                || (int) $held->principal_id !== (int) $principal->id
+                || (int) $held->auth_version !== (int) $principal->auth_version
+                || ! $this->bindingActive($held)
+                || ! $this->heldShapeValid($held, $heldType)
+                || ! $this->targetShapeValid($targetType, $targetId)
+                || ! $this->heldSourceRoleCurrent($held, $roleSourceKeys)) {
+                $results[] = false;
+
+                continue;
+            }
+
+            $results[] = match ($heldType) {
+                AnchorType::COMPANY => $this->companyCovers(
+                    $targetType,
+                    $targetId,
+                    $orgUnitCache,
+                ),
+                AnchorType::ORG_UNIT => $targetType === AnchorType::ORG_UNIT
+                    && $targetId !== null
+                    && $held->anchor_id !== null
+                    && $targetId === (int) $held->anchor_id
+                    && $this->orgUnitExists($targetId, $orgUnitCache),
+                AnchorType::ORG_SUBTREE => $this->subtreeCovers(
+                    $held,
+                    $targetType,
+                    $targetId,
+                    $orgUnitCache,
+                    $descendantCache,
+                ),
+                AnchorType::MANAGED => in_array($targetType, [AnchorType::MANAGED, AnchorType::SELF], true)
+                    && ($managerEmploymentIds ??= $this->people->managerEmploymentIds((int) $principal->id, $utcDate)) !== [],
+                AnchorType::SELF => $targetType === AnchorType::SELF
+                    && ($selfEmploymentIds ??= $this->people->employmentIdsForUser((int) $principal->id, $utcDate)) !== [],
+                AnchorType::CASE => $targetType === AnchorType::CASE
+                    && $targetId !== null
+                    && $held->anchor_id !== null
+                    && $targetId === (int) $held->anchor_id
+                    && $this->caseMembership(
+                        (int) $principal->id,
+                        $targetId,
+                        (string) $held->capability_code,
+                        $caseMembershipCache,
+                    ),
+                AnchorType::PAYROLL_RUN => $targetType === AnchorType::PAYROLL_RUN
+                    && $targetId !== null
+                    && $held->anchor_id !== null
+                    && $targetId === (int) $held->anchor_id
+                    && $this->payrollMembership(
+                        (int) $principal->id,
+                        $targetId,
+                        (string) $held->capability_code,
+                        $payrollMembershipCache,
+                    ),
+            };
         }
 
-        return BindingValidity::whereActiveOn(
+        return $results;
+    }
+
+    /**
+     * @return array<string, true>
+     */
+    private function activeRoleSourceKeys(User $principal, string $utcDate): array
+    {
+        $activeKeys = BindingValidity::whereActiveOn(
             UserRole::query()
-                ->where('user_id', (int) $user->id)
-                ->where('auth_version', (int) $user->auth_version)
-                ->where('binding_key', $sourceKey)
+                ->where('user_id', (int) $principal->id)
+                ->where('auth_version', (int) $principal->auth_version)
                 ->where('state', 'ACTIVE')
                 ->whereNull('revoked_at')
                 ->whereHas('role', static fn ($query) => BindingValidity::whereRoleActiveOn(
@@ -104,7 +154,31 @@ final class AnchorCoverageService
                     $utcDate,
                 )),
             $utcDate,
-        )->exists();
+        )->pluck('binding_key')
+            ->map(static fn (mixed $key): string => (string) $key)
+            ->values()
+            ->all();
+        $keys = [];
+
+        foreach ($activeKeys as $key) {
+            $keys[$key] = true;
+        }
+
+        return $keys;
+    }
+
+    /**
+     * @param  array<string, true>  $activeRoleSourceKeys
+     */
+    private function heldSourceRoleCurrent(AuthorityBinding $held, array $activeRoleSourceKeys): bool
+    {
+        if (strtoupper((string) $held->source_type) !== 'ROLE') {
+            return true;
+        }
+
+        $sourceKey = (string) $held->source_binding_key;
+
+        return $sourceKey !== '' && isset($activeRoleSourceKeys[$sourceKey]);
     }
 
     private function bindingActive(AuthorityBinding $held): bool
@@ -134,11 +208,14 @@ final class AnchorCoverageService
         return $targetId === null || $targetId === 0;
     }
 
-    private function companyCovers(AnchorType $targetType, ?int $targetId): bool
+    /**
+     * @param  array<int, bool>  $orgUnitCache
+     */
+    private function companyCovers(AnchorType $targetType, ?int $targetId, array &$orgUnitCache): bool
     {
         return match ($targetType) {
             AnchorType::ORG_UNIT, AnchorType::ORG_SUBTREE => $targetId !== null
-                && $this->organization->orgUnitExists($targetId),
+                && $this->orgUnitExists($targetId, $orgUnitCache),
             // The Shared ports do not expose a separate existence call for
             // cases or runs. Identity is still concrete; membership remains
             // enforced when a CASE/PAYROLL_RUN holder delegates that scope.
@@ -147,15 +224,56 @@ final class AnchorCoverageService
         };
     }
 
-    private function subtreeCovers(AuthorityBinding $held, AnchorType $targetType, ?int $targetId): bool
-    {
+    /**
+     * @param  array<int, bool>  $orgUnitCache
+     * @param  array<int, list<int>>  $descendantCache
+     */
+    private function subtreeCovers(
+        AuthorityBinding $held,
+        AnchorType $targetType,
+        ?int $targetId,
+        array &$orgUnitCache,
+        array &$descendantCache,
+    ): bool {
         if (! in_array($targetType, [AnchorType::ORG_UNIT, AnchorType::ORG_SUBTREE], true)
             || $targetId === null
             || $held->anchor_id === null
-            || ! $this->organization->orgUnitExists($targetId)) {
+            || ! $this->orgUnitExists($targetId, $orgUnitCache)) {
             return false;
         }
 
-        return in_array($targetId, $this->organization->descendantOrgUnitIds((int) $held->anchor_id), true);
+        $heldAnchorId = (int) $held->anchor_id;
+        $descendants = $descendantCache[$heldAnchorId]
+            ??= $this->organization->descendantOrgUnitIds($heldAnchorId);
+
+        return in_array($targetId, $descendants, true);
+    }
+
+    /**
+     * @param  array<int, bool>  $orgUnitCache
+     */
+    private function orgUnitExists(int $orgUnitId, array &$orgUnitCache): bool
+    {
+        return $orgUnitCache[$orgUnitId] ??= $this->organization->orgUnitExists($orgUnitId);
+    }
+
+    /**
+     * @param  array<string, bool>  $cache
+     */
+    private function caseMembership(int $userId, int $caseId, string $capabilityCode, array &$cache): bool
+    {
+        $key = $userId.'|'.$caseId.'|'.$capabilityCode;
+
+        return $cache[$key] ??= $this->cases->isMember($userId, $caseId, $capabilityCode);
+    }
+
+    /**
+     * @param  array<string, bool>  $cache
+     */
+    private function payrollMembership(int $userId, int $runId, string $capabilityCode, array &$cache): bool
+    {
+        $key = $userId.'|'.$runId.'|'.$capabilityCode;
+
+        return $cache[$key] ??= $this->payroll->isMember($userId, $runId, $capabilityCode);
     }
 }

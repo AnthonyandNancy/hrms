@@ -18,6 +18,7 @@ use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use App\Modules\IAM\Services\AdminProtectionGuard;
 use App\Modules\IAM\Services\AuthorizationMaterializer;
+use App\Modules\IAM\Services\RoleValidityLimitService;
 use App\Modules\IAM\Services\UserRoleBindingService;
 use App\Shared\Authorization\AnchorRef;
 use App\Shared\Authorization\AnchorType;
@@ -28,6 +29,7 @@ use App\Shared\Authorization\SodRules;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Time\CompanyBusinessDate;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Authorization\AuthorizationTestSupport;
@@ -1741,7 +1743,274 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
         $this->assertSame('USER_HTTP_OPEN_END', $openEnded['source_role']);
     }
 
-    /** @return array{0:User,1:array<string,string>} */
+    public function test_unchanged_over_ceiling_binding_survives_adding_a_role_within_the_actor_ceiling(): void
+    {
+        [$actor, $target, $legacy, $service] = $this->overCeilingBindingFixture();
+        $session = Session::factory()->create(['user_id' => (int) $target->id, 'auth_version' => 1]);
+        $legacyBefore = $legacy->fresh()->toArray();
+
+        $result = $service->replace(
+            (int) $target->id,
+            1,
+            $this->publishedCatalogVersion(),
+            [
+                [
+                    'binding_id' => (string) $legacy->binding_key,
+                    'role_code' => 'LEGACY_OVER_CEILING',
+                    'valid_from' => '2026-11-23',
+                    'valid_to' => '2027-12-08',
+                ],
+                [
+                    'role_code' => 'SAFE_ADDITION',
+                    'valid_from' => '2026-11-23',
+                    'valid_to' => '2027-01-07',
+                ],
+            ],
+            'Synthetic preserved over-ceiling binding plus safe addition',
+            (int) $actor->id,
+            Request::create('/test', 'PUT'),
+            acknowledgeSodRisk: true,
+        );
+
+        $this->assertSame(2, $result['auth_version']);
+        $this->assertSame(2, $result['row_version']);
+        $this->assertSame(
+            ['LEGACY_OVER_CEILING', 'SAFE_ADDITION'],
+            collect($result['bindings'])->pluck('role_code')->sort()->values()->all(),
+        );
+
+        $legacy->refresh();
+        $this->assertSame('LEGACY_OVER_CEILING', (string) $legacy->role_code);
+        $this->assertSame('2027-12-08', $legacy->valid_to instanceof \DateTimeInterface ? $legacy->valid_to->format('Y-m-d') : $legacy->valid_to);
+        $this->assertSame('ACTIVE', (string) $legacy->state);
+        $this->assertSame((int) $legacyBefore['row_version'] + 1, (int) $legacy->row_version);
+        $this->assertDatabaseHas('user_roles', [
+            'user_id' => (int) $target->id,
+            'role_code' => 'SAFE_ADDITION',
+            'valid_from' => '2026-11-23 00:00:00',
+            'valid_to' => '2027-01-07 00:00:00',
+            'state' => 'ACTIVE',
+        ]);
+        $this->assertNotNull($session->fresh()->revoked_at);
+        $this->assertDatabaseHas('audit_events', [
+            'action' => 'iam.user.role-bindings.replaced',
+            'aggregate_type' => 'user',
+            'aggregate_id' => (int) $target->id,
+        ]);
+    }
+
+    public function test_over_ceiling_existing_binding_cannot_be_widened_repurposed_or_reintroduced(): void
+    {
+        [$actor, $target, $legacy, $service] = $this->overCeilingBindingFixture();
+        $legacyBefore = $legacy->fresh()->toArray();
+        $auditBefore = DB::table('audit_events')->count();
+
+        foreach ([
+            [[
+                'binding_id' => (string) $legacy->binding_key,
+                'role_code' => 'LEGACY_OVER_CEILING',
+                'valid_from' => '2026-11-23',
+                'valid_to' => '2027-12-09',
+            ]],
+            [[
+                'binding_id' => (string) $legacy->binding_key,
+                'role_code' => 'SAFE_ADDITION',
+                'valid_from' => '2026-11-23',
+                'valid_to' => '2027-12-08',
+            ]],
+            [[
+                'role_code' => 'SAFE_ADDITION',
+                'valid_from' => '2026-11-23',
+                'valid_to' => '2027-12-08',
+            ]],
+        ] as $bindings) {
+            try {
+                $service->replace(
+                    (int) $target->id,
+                    1,
+                    $this->publishedCatalogVersion(),
+                    $bindings,
+                    'Synthetic forbidden over-ceiling replacement',
+                    (int) $actor->id,
+                    Request::create('/test', 'PUT'),
+                    acknowledgeSodRisk: true,
+                );
+                $this->fail('An over-ceiling binding change must be rejected.');
+            } catch (\App\Shared\Exceptions\DomainException $exception) {
+                $this->assertSame('PRIVILEGE_ESCALATION_FORBIDDEN', $exception->details()['reason'] ?? null);
+            }
+        }
+
+        $this->assertSame($legacyBefore, $legacy->fresh()->toArray());
+        $this->assertSame(1, (int) $target->fresh()->auth_version);
+        $this->assertSame(1, (int) $target->fresh()->row_version);
+        $this->assertSame($auditBefore, DB::table('audit_events')->count());
+    }
+
+    public function test_removing_an_over_ceiling_binding_is_allowed_because_it_reduces_authority(): void
+    {
+        [$actor, $target, $legacy, $service] = $this->overCeilingBindingFixture();
+
+        $service->replace(
+            (int) $target->id,
+            1,
+            $this->publishedCatalogVersion(),
+            [],
+            'Synthetic removal of an over-ceiling historical binding',
+            (int) $actor->id,
+            Request::create('/test', 'PUT'),
+            acknowledgeSodRisk: true,
+        );
+
+        $legacy->refresh();
+        $this->assertSame('REVOKED', (string) $legacy->state);
+        $this->assertNotNull($legacy->revoked_at);
+        $this->assertSame(2, (int) $target->fresh()->auth_version);
+    }
+
+    public function test_coverage_uses_the_latest_eligible_holder_end(): void
+    {
+        $actor = User::factory()->create(['auth_version' => 1]);
+        AuthorityBinding::factory()->forPrincipal((int) $actor->id, 1)
+            ->anchor(AnchorType::COMPANY, null, FieldProfile::P3_RESTRICTED)
+            ->create([
+                'capability_code' => CapabilityWildcard::WILDCARD,
+                'valid_from' => '2025-01-01 00:00:00',
+                'valid_to' => '2027-01-07 00:00:00',
+            ]);
+        AuthorityBinding::factory()->forPrincipal((int) $actor->id, 1)
+            ->anchor(AnchorType::COMPANY, null, FieldProfile::P2_SENSITIVE)
+            ->create([
+                'capability_code' => 'iam.user.assign-roles',
+                'valid_from' => '2025-01-01 00:00:00',
+                'valid_to' => '2027-12-08 00:00:00',
+            ]);
+        $guard = app(AdminProtectionGuard::class);
+        $from = CarbonImmutable::parse('2026-11-23', 'UTC');
+
+        $covered = $guard->coverageFor(
+            (int) $actor->id,
+            'iam.user.assign-roles',
+            AnchorType::COMPANY,
+            FieldProfile::P2_SENSITIVE,
+            'FIXED',
+            null,
+            $from,
+            CarbonImmutable::parse('2027-12-08', 'UTC'),
+        );
+        $this->assertTrue($covered['covered']);
+        $this->assertSame('2027-12-08', $covered['max_valid_to']?->toDateString());
+
+        $tooLate = $guard->coverageFor(
+            (int) $actor->id,
+            'iam.user.assign-roles',
+            AnchorType::COMPANY,
+            FieldProfile::P2_SENSITIVE,
+            'FIXED',
+            null,
+            $from,
+            CarbonImmutable::parse('2027-12-09', 'UTC'),
+        );
+        $this->assertFalse($tooLate['covered']);
+        $this->assertSame('VALIDITY_NOT_COVERED', $tooLate['reason']);
+
+        AuthorityBinding::factory()->forPrincipal((int) $actor->id, 1)
+            ->anchor(AnchorType::COMPANY, null, FieldProfile::P2_SENSITIVE)
+            ->openEnded()
+            ->create([
+                'capability_code' => 'iam.user.assign-roles',
+                'valid_from' => '2024-01-01 00:00:00',
+            ]);
+        $openEnded = $guard->coverageFor(
+            (int) $actor->id,
+            'iam.user.assign-roles',
+            AnchorType::COMPANY,
+            FieldProfile::P2_SENSITIVE,
+            'FIXED',
+            null,
+            $from,
+            CarbonImmutable::parse('2027-12-08', 'UTC'),
+        );
+        $this->assertTrue($openEnded['covered']);
+        $this->assertNull($openEnded['max_valid_to']);
+    }
+
+    public function test_role_validity_projection_query_count_is_bounded(): void
+    {
+        [$actor] = $this->roleManager();
+        $codes = [];
+        foreach (['BUDGET_ROLE_A', 'BUDGET_ROLE_B', 'BUDGET_ROLE_C', 'BUDGET_ROLE_D', 'BUDGET_ROLE_E'] as $code) {
+            $this->seedFixedBindingRole($code, 'people.employee.read');
+            $codes[] = $code;
+        }
+
+        $queries = 0;
+        DB::listen(static function (QueryExecuted $query) use (&$queries): void {
+            $queries++;
+        });
+
+        $limits = app(RoleValidityLimitService::class)->forRoles(
+            (int) $actor->id,
+            $codes,
+            '2026-11-23',
+        );
+
+        $this->assertCount(5, $limits);
+        $this->assertLessThanOrEqual(20, $queries, 'The validity projection must batch actor and role-grant reads.');
+    }
+
+    public function test_role_binding_http_projection_query_count_is_bounded(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        [$actor] = $this->roleManager();
+        $this->enableMfa($actor);
+        $auth = $this->loginAs($actor);
+        $this->stepUp();
+        $headers = ['X-CSRF-Token' => $auth['csrf']];
+        $target = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
+        foreach (['HTTP_BUDGET_A', 'HTTP_BUDGET_B', 'HTTP_BUDGET_C', 'HTTP_BUDGET_D', 'HTTP_BUDGET_E'] as $code) {
+            $this->seedFixedBindingRole($code, 'people.employee.read');
+        }
+
+        $queries = 0;
+        DB::listen(static function (QueryExecuted $query) use (&$queries): void {
+            $queries++;
+        });
+
+        $this->getJson('/v1/users/'.$target->id.'/role-bindings?valid_from=2026-11-23', $headers)
+            ->assertOk()
+            ->assertJsonPath('data.current', []);
+
+        $this->assertLessThanOrEqual(30, $queries, 'The role-binding HTTP projection must use a bounded number of queries.');
+    }
+
+    /** @return array{0:User,1:User,2:UserRole,3:UserRoleBindingService} */
+    private function overCeilingBindingFixture(): array
+    {
+        [$actor] = $this->roleManager();
+        AuthorityBinding::query()
+            ->where('principal_id', (int) $actor->id)
+            ->update(['valid_to' => '2027-01-07 00:00:00']);
+        $target = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
+        $this->seedFixedBindingRole('LEGACY_OVER_CEILING', 'people.employee.read');
+        $this->seedFixedBindingRole('SAFE_ADDITION', 'people.employee.read');
+        $legacy = UserRole::query()->create([
+            'user_id' => (int) $target->id,
+            'role_code' => 'LEGACY_OVER_CEILING',
+            'valid_from' => '2026-11-23 00:00:00',
+            'valid_to' => '2027-12-08 00:00:00',
+            'granted_by' => null,
+            'reason' => 'Synthetic historical over-ceiling binding',
+            'auth_version' => 1,
+            'state' => 'ACTIVE',
+            'row_version' => 1,
+            'created_at' => $this->clock->now(),
+        ]);
+
+        return [$actor, $target, $legacy, app(UserRoleBindingService::class)];
+    }
+
+    /** @return array{0:User,1:list<string>} */
     private function roleManager(): array
     {
         $actor = User::factory()->create(['auth_version' => 1]);
