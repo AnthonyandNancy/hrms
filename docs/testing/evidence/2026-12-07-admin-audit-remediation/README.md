@@ -54,3 +54,11 @@
 - 不包含 `.env`、真实凭据、真实个人数据、SQLite 数据库或依赖目录。
 - 既有未跟踪 `nul` 未修改、未提交。
 - 未操作现有共享 Docker 容器、共享 MySQL/Redis/MinIO；未推送远程。
+
+
+## 本地主分支交付
+
+- main 实际交付提交：`b921d380e78dc7bbd0080c5bad1bd375f897b2ee`（`fix(admin-audit): close 24 remediation defects`）。
+- 该提交以 `--ff-only` 从隔离分支合入；本地 `main` 领先 `origin/main` 1 个提交，**未 push**。
+- 交付后在 main 实际复跑：IAM 模块 `21 tests / 106 assertions` PASS；前端 5 文件 `72/72` PASS，见 `main-delivery-verification.log`。
+- 工作树仅保留既有未跟踪 `nul`；未执行部署或共享数据库写入。
