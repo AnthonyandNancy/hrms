@@ -1,0 +1,19 @@
+### Result
+{
+  "url": "http://localhost:5180/dashboard",
+  "title": "首页看板 · HRMS",
+  "company_name_visible": true,
+  "build_sha_visible": true,
+  "active_headcount": "16",
+  "probation": "1",
+  "org_units": 0,
+  "metrics_available": 12,
+  "body_has_dashboard": true
+}
+### Ran Playwright code
+```js
+await page.evaluate('() => ({url: location.href, title: document.title, company_name_visible: document.body.innerText.includes(\'锦禾人事管理系统\'), build_sha_visible: document.body.innerText.includes(\'244467579d916f9c250197c2b2bb217d607ab8da\'), active_headcount: (document.body.innerText.match(/在职合计\\s*(\\d+)/) || [])[1] || null, probation: (document.body.innerText.match(/试用期\\s*(\\d+)\\s*人/) || [])[1] || null, org_units: (document.body.innerText.match(/组织单元|组织架构/g) || []).length, metrics_available: (document.body.innerText.match(/可用/g) || []).length, body_has_dashboard: document.body.innerText.includes(\'员工构成\') && document.body.innerText.includes(\'薪酬成本\')})');
+```
+### Page
+- Page URL: http://localhost:5180/dashboard
+- Page Title: 首页看板 · HRMS

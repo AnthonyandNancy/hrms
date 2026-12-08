@@ -1,0 +1,54 @@
+Deployment: factoryhr
+Verified: 2026-12-08T03:38:23Z
+URL: http://localhost:5180
+
+Code
+- Branch: main
+- Git HEAD: 244467579d916f9c250197c2b2bb217d607ab8da
+- Git subject: docs(admin-audit): record module unit-test self-check
+- Release tag: main-24446757-20261208T031633Z-cn-deploy
+- Newest main commit at deployment: 24446757
+- Prior deployed commit: 770d945c
+- Commits added since prior deploy:
+  - 8fe5b930 docs(testing): add system inventory, test case register and defect evidence
+  - b921d380 fix(admin-audit): close 24 remediation defects
+  - 69c2abf9 docs(admin-audit): record local main delivery verification
+  - 24446757 docs(admin-audit): record module unit-test self-check
+
+Database reset
+- All factoryhr Compose containers, network and project volumes were removed.
+- Fresh database proven empty by docker_up.sh database gate.
+- 125 migrations, all batch 1; 187 tables.
+- Company: 锦禾人事管理系统 | CN | Asia/Shanghai | CNY.
+- Installer root org: FACTORYHR-HQ | 锦禾人事管理系统总部 | INSTALL.
+
+Seed data
+- iam:seed-demo, people:seed-demo, talent:seed-demo succeeded.
+- demo:seed --live: six domains APPLIED, deferred=[].
+- users=7 persons=16 employments=16 org_units=8 assignments=18
+- employment_terms=16 leave_accounts=12 leave_ledger_entries=12
+- stg_leave_openings=12 payroll_ytd=12 employment_user_links=4
+- iam_ui_permissions=141 payroll_runs=0 cases=0
+
+Verification
+- 7/7 Compose services healthy.
+- /v1/health: db/cache/storage all true.
+- /v1/meta commit and spa_build_sha: 244467579d916f9c250197c2b2bb217d607ab8da.
+- smoke.sh: 7/7 PASS with expected commit.
+- demo.admin login HTTP 200; /v1/me HTTP 200; /v1/system/pages HTTP 200.
+- Effective demo.admin roles: SUPER_ADMIN, SYSTEM_ADMIN.
+- demo.employee has no business role (intrinsic account authority only).
+- Frontend unit: 146 files / 1245 tests PASS (bounded 4 workers).
+- Frontend typecheck: PASS.
+- Backend V27PageUiPermissionApiTest: 24 tests / 205 assertions PASS.
+- capability:audit: OK.
+- Browser: company name and build SHA visible; page permission table and create button visible; 页面编码 count=0; dashboard sections available.
+
+Artifacts
+- Backups: backups/deploy/factoryhr-pre-24446757-20261208T031633Z.sql.gz
+- Environment backup: backups/deploy/compose.env.pre-24446757-20261208T031633Z.bak
+- Evidence directory: evidence/deploy-24446757-20261208T031633Z/
+
+Known issues
+- demo:verify: 15 PASS / 1 FAIL (organizations reconciles, count -1). All 8 org units exist; installer root is reused while migration reconciliation counts only migration-tagged rows.
+- First unbounded frontend test run aborted under 16 workers with exit 1 and no failing assertion (worker/OOM style abort); rerun with --maxWorkers=4 completed 146/146 files and 1245/1245 tests.

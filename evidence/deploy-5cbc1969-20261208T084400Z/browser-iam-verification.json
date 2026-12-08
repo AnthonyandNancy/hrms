@@ -1,0 +1,18 @@
+### Result
+{
+  "url": "http://localhost:5180/system/users",
+  "title": "用户管理 · HRMS",
+  "company": true,
+  "sha": true,
+  "table": true,
+  "rows": 7,
+  "has_admin": true,
+  "has_roles": true
+}
+### Ran Playwright code
+```js
+await page.evaluate('() => ({url: location.href, title: document.title, company: document.body.innerText.includes(\'锦禾人事管理系统\'), sha: document.body.innerText.includes(\'5cbc1969f182b3f35eaab57ee921b49977decab8\'), table: !!document.querySelector(\'table\'), rows: document.querySelectorAll(\'tbody tr\').length, has_admin: document.body.innerText.includes(\'demo.admin\'), has_roles: document.body.innerText.includes(\'系统管理员\')})');
+```
+### Page
+- Page URL: http://localhost:5180/system/users
+- Page Title: 用户管理 · HRMS

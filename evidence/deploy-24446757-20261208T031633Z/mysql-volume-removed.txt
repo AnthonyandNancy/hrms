@@ -1,0 +1,8 @@
+factoryhr_v25_clean_app-storage
+factoryhr_v25_clean_minio-data
+factoryhr_v25_clean_mysql-data
+factoryhr_v25_clean_redis-data
+factoryhr_v25_upgrade_app-storage
+factoryhr_v25_upgrade_minio-data
+factoryhr_v25_upgrade_mysql-data
+factoryhr_v25_upgrade_redis-data

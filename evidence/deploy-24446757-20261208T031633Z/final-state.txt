@@ -1,0 +1,15 @@
+=== containers ===
+minio|Up 4 minutes (healthy)|minio/minio:latest
+mysql|Up 5 minutes (healthy)|mysql:8.4
+nginx|Up 2 minutes (healthy)|factoryhr/frontend:main-24446757-20261208T031633Z-cn-deploy
+php-app|Up 2 minutes (healthy)|factoryhr/php-app:main-24446757-20261208T031633Z-cn-deploy
+php-scheduler|Up 2 minutes (healthy)|factoryhr/php-app:main-24446757-20261208T031633Z-cn-deploy
+php-worker|Up 2 minutes (healthy)|factoryhr/php-app:main-24446757-20261208T031633Z-cn-deploy
+redis|Up 4 minutes (healthy)|redis:7-alpine
+=== image ids ===
+factoryhr/php-app:main-24446757-20261208T031633Z-cn-deploy sha256:37aef9125b6ba2996c275bfe93b9281e6237adc726c087f3d67c8bd7509dd3fc
+factoryhr/frontend:main-24446757-20261208T031633Z-cn-deploy sha256:31f7b12c40dae3457be3ae32c6a97141000008696b92eb51b9e4ac6e2b534c3f
+=== health ===
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true},"time":"2026-12-08T03:25:36Z"},"request_id":"01M99TYWA4XSK3MSK6AKV03Y5N"}
+=== errors in php-app logs ===
+=== errors in nginx logs ===

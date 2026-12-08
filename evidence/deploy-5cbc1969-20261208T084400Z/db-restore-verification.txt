@@ -1,0 +1,6 @@
+Restore verification: 2026-12-08T08:44:04Z
+tables=187
+migrations=125
+users=7
+persons=16
+company=锦禾人事管理系统

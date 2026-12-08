@@ -1,0 +1,7 @@
+demo.admin|SUPER_ADMIN,SYSTEM_ADMIN
+demo.employee|NONE
+demo.hr|HR_ADMIN
+demo.manager|LINE_MANAGER
+demo.payroll|PAYROLL_SPECIALIST
+demo.payroll.approver|PAYROLL_APPROVER
+demo.payroll.publisher|PAYROLL_APPROVER

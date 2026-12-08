@@ -1,0 +1,49 @@
+Deployment: factoryhr
+Verified: 2026-12-08T08:52:48Z
+URL: http://localhost:5180
+
+Code
+- Branch: main
+- Git HEAD: 5cbc1969f182b3f35eaab57ee921b49977decab8
+- Git subject: fix(iam): preserve unchanged role bindings and batch authority reads
+- Release tag: main-5cbc1969-20261208T084400Z-cn-deploy
+- Changes since previous deployment 24446757:
+  - 5cbc1969 fix(iam): preserve unchanged role bindings and batch authority reads
+- Deploy/seed scripts and migration fixtures unchanged in this commit.
+
+Database reset
+- All factoryhr containers, network and project volumes removed.
+- Fresh database gate: FRESH_EMPTY.
+- 125 migrations, all batch 1; 187 tables.
+- Company: 锦禾人事管理系统 | CN | Asia/Shanghai | CNY.
+- Root org: FACTORYHR-HQ | 锦禾人事管理系统总部 | INSTALL.
+
+Seed data
+- iam:seed-demo, people:seed-demo, talent:seed-demo succeeded.
+- demo:seed --live: 6 domains APPLIED, deferred=[].
+- users=7 persons=16 employments=16 org_units=8 assignments=18
+- employment_terms=16 leave_accounts=12 leave_ledger_entries=12
+- stg_leave_openings=12 payroll_ytd=12 employment_user_links=4
+- iam_ui_permissions=141 payroll_runs=0 cases=0
+
+Verification
+- 7/7 Compose services healthy.
+- /v1/health: db/cache/storage true.
+- /v1/meta commit and spa_build_sha: 5cbc1969f182b3f35eaab57ee921b49977decab8.
+- smoke.sh: 7/7 PASS.
+- demo.admin login 200, /v1/me 200, /v1/system/pages 200.
+- Effective demo.admin roles: SUPER_ADMIN, SYSTEM_ADMIN.
+- Backend changed IAM suites: 81 tests / 803 assertions PASS.
+- Frontend changed IAM suites: 3 files / 54 tests PASS.
+- Frontend typecheck: PASS.
+- capability:audit: OK.
+- Browser: dashboard 7/7 metrics, user page 7 rows, company name and build SHA visible.
+
+Artifacts
+- DB backup: backups/deploy/factoryhr-pre-5cbc1969-20261208T084400Z.sql.gz
+- DB backup SHA-256: 5e27d8937b7b669cac1b86ad3a4f7b2109771f2f9d766b9f159c33c457d963f1
+- Env backup: backups/deploy/compose.env.pre-5cbc1969-20261208T084400Z.bak
+- Evidence: evidence/deploy-5cbc1969-20261208T084400Z/
+
+Known issues
+- demo:verify: 15 PASS / 1 FAIL (organizations reconciles count -1). All 8 org units exist; installer root is reused while reconciliation counts only MIGRATION-source rows.

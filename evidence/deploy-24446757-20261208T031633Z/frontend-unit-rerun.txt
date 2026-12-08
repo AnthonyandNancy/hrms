@@ -1,0 +1,68 @@
+
+ RUN  v3.2.7 D:/code/ai/factoryHR/frontend
+
+ ✓ tests/unit/systemPagesPage.spec.ts (19 tests) 7894ms
+   ✓ DB-published page management workspace > restores a filtered result under its same-version directory without granting actions on the locator  592ms
+   ✓ DB-published page management workspace > loads the page list with server filters, pagination and server sort keys  603ms
+   ✓ DB-published page management workspace > renders empty, error and forbidden states without inventing local data  1039ms
+   ✓ DB-published page management workspace > creates a directory through the drawer with only presentation metadata  604ms
+   ✓ DB-published page management workspace > creates a registered page by selecting a real resource and derives identity fields  564ms
+   ✓ DB-published page management workspace > edits page metadata from the drawer without resubmitting immutable identity  556ms
+   ✓ DB-published page management workspace > publishes, disables and deletes drafts through row actions  425ms
+   ✓ DB-published page management workspace > previews and applies resource synchronization only with the sync capability  701ms
+   ✓ DB-published page management workspace > offers directory rows the same node permission entry without requesting legacy relations  338ms
+   ✓ DB-published page management workspace > keeps the expand arrow and the page name on the same visual row  387ms
+   ✓ DB-published page management workspace > keeps the page name icon and title in one inline row with a readable full title  333ms
+   ✓ DB-published page management workspace > gates every write control on the page action projection while keeping read access independent  751ms
+   ✓ DB-published page management workspace > offers only genuinely creatable registered resources in the create-page drawer  613ms
+ ✓ tests/unit/systemRolesPage.spec.ts (13 tests) 10585ms
+   ✓ role authorization workbench > starts the create metadata form clean and becomes clean again when an edit is reverted  1705ms
+   ✓ role authorization workbench > starts the edit metadata form clean and becomes clean again when an edit is reverted  893ms
+   ✓ role authorization workbench > starts the copy metadata form clean and becomes clean again when an edit is reverted  764ms
+   ✓ role authorization workbench > shows only projected action definitions under the corresponding page  805ms
+   ✓ role authorization workbench > sends one versioned atomic save from the mounted role page drawer with actions, scopes, and field policy  1935ms
+   ✓ role authorization workbench > shows a retryable warning when the saved authorization cannot refresh the session projection  1193ms
+   ✓ role authorization workbench > preserves the draft on 409 in the mounted role page authorization drawer  971ms
+   ✓ role authorization workbench > renders create/rename/copy/delete and lifecycle actions and submits an empty role without capabilities  1169ms
+   ✓ role authorization workbench > previews disable impact and confirms role activation through the dedicated lifecycle API  838ms
+ ✓ tests/unit/systemUsersPage.spec.ts (29 tests) 11979ms
+   ✓ hides system user writes when only the entry is granted  653ms
+   ✓ system users permissions management > assigns a role through the multi-select with no business scope input  1032ms
+   ✓ system users permissions management > assigns multiple roles without displaying business scope and sends only the relationship  892ms
+   ✓ system users permissions management > lists only roles the server marks assignable and explains the rest  507ms
+   ✓ system users permissions management > does not offer a role the server cannot assign  550ms
+   ✓ system users permissions management > loads user binding current and history then persists a whole replacement with one versioned PUT  541ms
+   ✓ system users permissions management > refreshes the current permission projection after changing another user roles  712ms
+   ✓ system users permissions management > expires the current session when the current user roles are changed  787ms
+   ✓ system users permissions management > assigns a selected role with a reason and idempotency key  816ms
+   ✓ system users permissions management > submits a scoped role without anchors because the role already owns its scope  815ms
+   ✓ system users permissions management > revokes a role and shows immediate denial reasons in the preview  491ms
+   ✓ system users permissions management > opens the create dialog and refetches the list after a successful create  320ms
+   ✓ system users permissions management > shows a clear role diff before saving additions and removals  676ms
+   ✓ system users permissions management > shows a Chinese role conflict and refreshes the list after a conflict  430ms
+ ✓ tests/unit/v27RoleAuthorizationDrawer.spec.ts (35 tests) 13545ms
+   ✓ Step 13 authorization drawer > selects a directory page and its read grant together and retains both while filtering  1278ms
+   ✓ Step 13 authorization drawer > shows one shared discard dialog for dirty authorization via X  1560ms
+   ✓ Step 13 authorization drawer > shows one shared discard dialog for dirty authorization via footer  1240ms
+   ✓ Step 13 authorization drawer > shows one shared discard dialog for dirty authorization via Esc on a page  1226ms
+   ✓ Step 13 authorization drawer > shows one shared discard dialog for dirty authorization via Esc on an action  1360ms
+   ✓ Step 13 authorization drawer > opens from the role list and loads role and catalog versions  699ms
+   ✓ Step 13 authorization drawer > sends Step 9A expected_version, catalog_version and an idempotency key  1266ms
+   ✓ Step 13 authorization drawer > preserves current edits after a 409 conflict  1256ms
+   ✓ Step 13 authorization drawer > renders only server-published actions with server risk metadata and scopes the selected action in place  374ms
+   ✓ Step 13 authorization drawer > requires a separate confirmation for each high-risk action and newly added high-risk scope  1302ms
+   ✓ Step 13 authorization drawer > removes only exclusive grants when sharing cannot be proven safe  910ms
+ ✓ tests/unit/systemPermissionsPage.spec.ts (14 tests) 6043ms
+   ✓ permission administration workspace > previews a move to a matching published action and sets confirmation only on the write  1205ms
+   ✓ permission administration workspace > loads the permission list with server filters, pagination and sort  416ms
+   ✓ permission administration workspace > renders forbidden and error states without local fallback data  343ms
+   ✓ permission administration workspace > shows a read-only capability summary and only allows Chinese metadata editing  333ms
+   ✓ permission administration workspace > does not report the metadata update as fully successful when projection refresh fails  315ms
+   ✓ permission administration workspace > offers the explicit activation action for DRAFT permissions  324ms
+   ✓ permission administration workspace > retires, activates and deletes a draft through the confirmation flow  348ms
+   ✓ permission administration workspace > opens the same page-permission drawer as the page workspace after choosing a related page  438ms
+   ✓ permission administration workspace > reloads the drawer relations after a 409 and exposes role navigation  378ms
+   ✓ permission administration workspace > gates permission writes on page actions while keeping the permission list readable  484ms
+   ✓ permission administration workspace > creates a permission draft from compiled capability options and refreshes the projection  525ms
+   ✓ permission administration workspace > limits new permission candidates to the selected page and rejects stale selections  398ms
+   ✓ permission administration workspace > keeps the create dialog open and reports a server rejection without refreshing  443ms

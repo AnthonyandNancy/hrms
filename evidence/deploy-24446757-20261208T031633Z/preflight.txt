@@ -1,0 +1,30 @@
+Deployment preflight
+Started: 2026-12-08T03:16:34Z
+Git branch: main
+Git HEAD: 244467579d916f9c250197c2b2bb217d607ab8da
+Git subject: docs(admin-audit): record module unit-test self-check
+Release tag: main-24446757-20261208T031633Z-cn-deploy
+Host URL: http://localhost:5180
+Docker: Docker version 29.9.2, build a82e528
+Compose project: factoryhr
+Existing services:
+minio Up 23 hours (healthy) minio/minio:latest
+mysql Up 23 hours (healthy) mysql:8.4
+nginx Up 23 hours (healthy) factoryhr/frontend:main-770d945c-20261207-cn-deploy
+php-app Up 23 hours (healthy) factoryhr/php-app:main-770d945c-20261207-cn-deploy
+php-scheduler Up 23 hours (healthy) factoryhr/php-app:main-770d945c-20261207-cn-deploy
+php-worker Up 23 hours (healthy) factoryhr/php-app:main-770d945c-20261207-cn-deploy
+redis Up 23 hours (healthy) redis:7-alpine
+Volumes:
+factoryhr_app-storage
+factoryhr_minio-data
+factoryhr_mysql-data
+factoryhr_redis-data
+factoryhr_v25_clean_app-storage
+factoryhr_v25_clean_minio-data
+factoryhr_v25_clean_mysql-data
+factoryhr_v25_clean_redis-data
+factoryhr_v25_upgrade_app-storage
+factoryhr_v25_upgrade_minio-data
+factoryhr_v25_upgrade_mysql-data
+factoryhr_v25_upgrade_redis-data

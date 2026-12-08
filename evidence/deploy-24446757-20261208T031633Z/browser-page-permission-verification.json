@@ -1,0 +1,16 @@
+### Result
+{
+  "url": "http://localhost:5180/system/pages/menu-group-0853bf3c01440ea8/permissions",
+  "title": "页面业务权限 · HRMS",
+  "page_code_mentions": 0,
+  "company_name_visible": true,
+  "build_sha_visible": true,
+  "permission_table_visible": true,
+  "create_permission_button_visible": true,
+  "permission_rows": 1,
+  "sidebar_company": true
+}
+### Ran Playwright code
+```js
+await page.evaluate('() => ({url: location.href, title: document.title, page_code_mentions: (document.body.innerText.match(/页面编码/g) || []).length, company_name_visible: document.body.innerText.includes(\'锦禾人事管理系统\'), build_sha_visible: document.body.innerText.includes(\'244467579d916f9c250197c2b2bb217d607ab8da\'), permission_table_visible: !!document.querySelector(\'table\'), create_permission_button_visible: Array.from(document.querySelectorAll(\'button\')).some(b => b.textContent.trim() === \'新增权限项\'), permission_rows: document.querySelectorAll(\'tbody tr\').length, sidebar_company: document.body.innerText.includes(\'锦禾人事管理系统\')})');
+```

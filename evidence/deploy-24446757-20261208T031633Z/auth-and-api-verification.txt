@@ -1,0 +1,11 @@
+login_status=200
+login_code=OK
+login_username=demo.admin
+login_csrf_present=True
+me_status=200
+me_username=demo.admin
+me_roles=["SUPER_ADMIN", "SYSTEM_ADMIN"]
+page_list_status=200
+page_list_code=OK
+page_list_count=20
+session_cookie_names=

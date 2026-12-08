@@ -1,0 +1,18 @@
+### Result
+{
+  "url": "http://localhost:5180/dashboard",
+  "metrics": [
+    "7",
+    "7"
+  ],
+  "active": null,
+  "company": true,
+  "sha": true
+}
+### Ran Playwright code
+```js
+await page.evaluate('() => ({url: location.href, metrics: (document.body.innerText.match(/可用指标\\s*(\\d+)\\s*\\/\\s*(\\d+)/) || []).slice(1,3), active: (document.body.innerText.match(/在职人数\\s*(\\d+)/) || [])[1] || null, company: document.body.innerText.includes(\'锦禾人事管理系统\'), sha: document.body.innerText.includes(\'5cbc1969f182b3f35eaab57ee921b49977decab8\')})');
+```
+### Page
+- Page URL: http://localhost:5180/dashboard
+- Page Title: 首页看板 · HRMS

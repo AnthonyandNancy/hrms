@@ -1,0 +1,40 @@
+
+ RUN  v3.2.7 D:/code/ai/factoryHR/frontend
+
+ ✓ tests/unit/v27UserRoleBindings.spec.ts (17 tests) 5287ms
+   ✓ V2.7 role assignment drawer > loads current and history bindings without displaying business scope  725ms
+   ✓ V2.7 role assignment drawer > labels a history row whose role is now missing and keeps it out of the writable draft  387ms
+   ✓ V2.7 role assignment drawer > disables protected and inactive roles with a reason  365ms
+   ✓ V2.7 role assignment drawer > reports a specific server reason instead of a generic validation message  325ms
+   ✓ V2.7 role assignment drawer > keeps the draft and shows the request id when a validation failure has no specific reason  334ms
+   ✓ V2.7 role assignment drawer > asks for acknowledgement before retrying a role assignment with a separation-of-duties risk  305ms
+   ✓ V2.7 role assignment drawer > keeps the drawer open when the save is still pending  305ms
+   ✓ V2.7 role assignment drawer > warns about an existing binding above the current ceiling without changing its dates  522ms
+   ✓ V2.7 role assignment drawer > shows the server ceiling explanation and request id for a privilege escalation rejection  402ms
+   ✓ V2.7 role assignment drawer > keeps an edited validity window when the save fails  434ms
+ ✓ tests/unit/systemUsersPage.spec.ts (29 tests) 9937ms
+   ✓ hides system user writes when only the entry is granted  502ms
+   ✓ system users permissions management > assigns a role through the multi-select with no business scope input  618ms
+   ✓ system users permissions management > assigns multiple roles without displaying business scope and sends only the relationship  559ms
+   ✓ system users permissions management > lists only roles the server marks assignable and explains the rest  401ms
+   ✓ system users permissions management > does not offer a role the server cannot assign  411ms
+   ✓ system users permissions management > loads user binding current and history then persists a whole replacement with one versioned PUT  583ms
+   ✓ system users permissions management > refreshes the current permission projection after changing another user roles  732ms
+   ✓ system users permissions management > expires the current session when the current user roles are changed  600ms
+   ✓ system users permissions management > assigns a selected role with a reason and idempotency key  611ms
+   ✓ system users permissions management > submits a scoped role without anchors because the role already owns its scope  774ms
+   ✓ system users permissions management > revokes a role and shows immediate denial reasons in the preview  502ms
+   ✓ system users permissions management > shows a clear role diff before saving additions and removals  477ms
+   ✓ system users permissions management > shows a Chinese role conflict and refreshes the list after a conflict  378ms
+ ✓ tests/unit/v27RoleMembersDrawer.spec.ts (8 tests) 3816ms
+   ✓ role member drawer > shows the role-owned dynamic scope and updates member validity without parameters  1127ms
+   ✓ role member drawer > uses the server validity limit for the add form default and reloads when the start date changes  470ms
+   ✓ role member drawer > warns about an existing over-ceiling member and preserves the stored dates  586ms
+   ✓ role member drawer > shows the ceiling explanation and request id when member assignment is forbidden  365ms
+   ✓ role member drawer > loads current members, adds and revokes users, and saves one atomic change set  584ms
+
+ Test Files  3 passed (3)
+      Tests  54 passed (54)
+   Start at  16:50:55
+   Duration  21.60s (transform 1.49s, setup 0ms, collect 13.34s, tests 19.04s, environment 6.25s, prepare 561ms)
+

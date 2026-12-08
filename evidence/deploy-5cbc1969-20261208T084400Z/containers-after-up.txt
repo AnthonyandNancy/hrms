@@ -1,0 +1,7 @@
+minio|Up 2 minutes (healthy)|minio/minio:latest
+mysql|Up 3 minutes (healthy)|mysql:8.4
+nginx|Up 12 seconds (healthy)|factoryhr/frontend:main-5cbc1969-20261208T084400Z-cn-deploy
+php-app|Up 18 seconds (healthy)|factoryhr/php-app:main-5cbc1969-20261208T084400Z-cn-deploy
+php-scheduler|Up 11 seconds (healthy)|factoryhr/php-app:main-5cbc1969-20261208T084400Z-cn-deploy
+php-worker|Up 11 seconds (healthy)|factoryhr/php-app:main-5cbc1969-20261208T084400Z-cn-deploy
+redis|Up 2 minutes (healthy)|redis:7-alpine

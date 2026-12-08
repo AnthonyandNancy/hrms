@@ -1,0 +1,16 @@
+Deployment preflight
+Started: 2026-12-08T08:43:31Z
+Git branch: main
+Git HEAD: 5cbc1969f182b3f35eaab57ee921b49977decab8
+Git subject: fix(iam): preserve unchanged role bindings and batch authority reads
+Release tag: main-5cbc1969-20261208T084400Z-cn-deploy
+Host URL: http://localhost:5180
+Docker version 29.9.2, build a82e528
+Existing services:
+minio Up 5 hours (healthy) minio/minio:latest
+mysql Up 5 hours (healthy) mysql:8.4
+nginx Up 5 hours (healthy) factoryhr/frontend:main-24446757-20261208T031633Z-cn-deploy
+php-app Up 5 hours (healthy) factoryhr/php-app:main-24446757-20261208T031633Z-cn-deploy
+php-scheduler Up 5 hours (healthy) factoryhr/php-app:main-24446757-20261208T031633Z-cn-deploy
+php-worker Up 5 hours (healthy) factoryhr/php-app:main-24446757-20261208T031633Z-cn-deploy
+redis Up 5 hours (healthy) redis:7-alpine
