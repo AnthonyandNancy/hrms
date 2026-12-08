@@ -108,6 +108,26 @@ final class TimeEndpointsTest extends TimeHttpTestCase
         $this->assertSame(0, PunchRecord::query()->count());
     }
 
+    public function test_repeating_the_same_correction_intent_reuses_one_case_and_correction(): void
+    {
+        $this->actAsHttp(TimeTestFixtures::actor());
+        $payload = [
+            'date' => '2026-11-23',
+            'correctionType' => 'MISSING_PUNCH',
+            'firstIn' => '09:00',
+            'lastOut' => '18:00',
+            'reason' => 'Device missed the punch',
+        ];
+        $headers = ['Idempotency-Key' => 'attendance-correction-same-intent'];
+
+        $first = $this->postJson('/v1/time/attendance/corrections', $payload, $headers)->assertOk();
+        $second = $this->postJson('/v1/time/attendance/corrections', $payload, $headers)->assertOk();
+
+        $this->assertSame($first->json('data.caseId'), $second->json('data.caseId'));
+        $this->assertSame($first->json('data.correctionId'), $second->json('data.correctionId'));
+        $this->assertDatabaseCount('attendance_corrections', 1);
+    }
+
     public function test_leave_balances_and_preview_use_ledger_projection(): void
     {
         $type = $this->leaveType();
@@ -167,6 +187,73 @@ final class TimeEndpointsTest extends TimeHttpTestCase
 
         $this->assertSame(1, \App\Modules\Time\Models\LeaveLedgerEntry::query()->where('case_id', $caseId)->where('account', 'RELEASE')->count());
         $this->assertSame(4800, app(LeaveBalanceService::class)->available(1, $type->id, '2026-11-23'));
+    }
+
+    public function test_negative_available_display_keeps_its_sign_while_canonical_minutes_remain_signed(): void
+    {
+        $type = $this->leaveType(['allow_negative' => true]);
+        $this->leaveAccount($type);
+        app(LeaveLedgerService::class)->reserve(1, (int) $type->id, 960, '2026-11-23', 'LEAVE_REQUEST', 'case-negative', 'Overbook allowed');
+        $this->actAsHttp(TimeTestFixtures::actor());
+
+        $this->getJson('/v1/time/leave/balances?as_of=2026-11-23')
+            ->assertOk()
+            ->assertJsonPath('data.0.available', -2)
+            ->assertJsonPath('data.0.availableMinutes', -960)
+            ->assertJsonPath('data.0.balanceMinutes', -960);
+    }
+
+    public function test_future_request_date_opens_account_at_posted_on_so_todays_reserve_is_visible(): void
+    {
+        $type = $this->leaveType(['allow_negative' => true]);
+        $this->ensureLeavePolicy((int) $type->id);
+        $this->actAsHttp(TimeTestFixtures::actor());
+
+        $this->postJson('/v1/time/leave/requests', [
+            'leaveTypeCode' => 'ANNUAL',
+            'startDate' => '2026-12-01',
+            'endDate' => '2026-12-01',
+            'halfDay' => false,
+            'reason' => 'Future planned leave.',
+        ], ['Idempotency-Key' => 'leave-future-open'])->assertCreated();
+
+        $this->getJson('/v1/time/leave/balances?as_of=2026-11-23')
+            ->assertOk()
+            ->assertJsonPath('data.0.leaveTypeCode', 'ANNUAL')
+            ->assertJsonPath('data.0.pending', 1)
+            ->assertJsonPath('data.0.available', -1)
+            ->assertJsonPath('data.0.availableMinutes', -480);
+
+        $this->assertDatabaseHas('leave_accounts', [
+            'employment_id' => 1,
+            'leave_type_id' => (int) $type->id,
+            'opened_on' => '2026-11-23',
+        ]);
+        $this->assertDatabaseHas('leave_ledger_entries', [
+            'employment_id' => 1,
+            'leave_type_id' => (int) $type->id,
+            'account' => 'RESERVE',
+            'business_date' => '2026-11-23',
+            'effective_on' => '2026-11-23',
+        ]);
+    }
+
+    public function test_failed_future_request_does_not_leave_an_empty_leave_account(): void
+    {
+        $type = $this->leaveType(['allow_negative' => false]);
+        $this->ensureLeavePolicy((int) $type->id);
+        $this->actAsHttp(TimeTestFixtures::actor());
+
+        $this->postJson('/v1/time/leave/requests', [
+            'leaveTypeCode' => 'ANNUAL',
+            'startDate' => '2026-12-01',
+            'endDate' => '2026-12-01',
+            'halfDay' => false,
+            'reason' => 'Insufficient future balance.',
+        ], ['Idempotency-Key' => 'leave-future-fail'])->assertStatus(409);
+
+        $this->assertDatabaseCount('leave_accounts', 0);
+        $this->assertDatabaseCount('leave_ledger_entries', 0);
     }
 
     public function test_leave_ledger_drilldown_matches_balance_equation(): void

@@ -12,6 +12,9 @@ use RuntimeException;
 
 abstract class TestCase extends BaseTestCase
 {
+    /** Disable the convenience key for tests that prove the missing-key contract. */
+    protected bool $autoIdempotencyTestKeys = false;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -21,6 +24,34 @@ abstract class TestCase extends BaseTestCase
         // testable. Production bootstrap aliases still apply to app code.
         $this->app['router']->aliasMiddleware('auth.session', Support\TestSessionMiddleware::class);
         $this->app['router']->aliasMiddleware('capability', Support\TestCapabilityMiddleware::class);
+    }
+
+    /**
+     * The production Idempotency-Key is mandatory for every ledger-backed
+     * command. Existing business tests focus on the owner behavior, so omit a
+     * key only for those routes; tests that prove the missing-key contract
+     * call the HTTP kernel through a dedicated helper and pass an explicit
+     * empty value where needed.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  array<string, string>  $headers
+     * @return \Illuminate\Testing\TestResponse<\Illuminate\Http\Response>
+     */
+    public function json($method, $uri, array $data = [], array $headers = [], $options = 0)
+    {
+        try {
+            $route = $this->app['router']->getRoutes()->match(Request::create($uri, $method));
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+            return parent::json($method, $uri, $data, $headers, $options);
+        }
+
+        if (in_array('App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand', $route->gatherMiddleware(), true)
+            && ! array_key_exists('Idempotency-Key', $headers)
+            && $this->autoIdempotencyTestKeys) {
+            $headers['Idempotency-Key'] = 'test-'.bin2hex(random_bytes(16));
+        }
+
+        return parent::json($method, $uri, $data, $headers, $options);
     }
 
     /**

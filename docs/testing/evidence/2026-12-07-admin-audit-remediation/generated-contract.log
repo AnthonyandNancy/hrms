@@ -1,0 +1,44 @@
+=== generated OpenAPI check ===
+
+> factoryhr@1.0.0 openapi:check D:\code\ai\factoryHR\.worktrees\admin-audit-24-defects
+> node scripts/frontend-workspace.mjs openapi:check
+
+
+> @hrms/frontend@0.1.0 openapi:check D:\code\ai\factoryHR\.worktrees\admin-audit-24-defects\frontend
+> node scripts/generate-api.mjs --check
+
+[openapi:generate] D:\code\ai\factoryHR\.worktrees\admin-audit-24-defects\frontend\src\generated\api.ts is current
+(node:45944) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+=== action manifest check ===
+
+> factoryhr@1.0.0 actions:check D:\code\ai\factoryHR\.worktrees\admin-audit-24-defects
+> node scripts/audit_action_manifest.mjs
+
+workbench skip system-menus (Volume 2 Task 8): page is not yet present in PAGE_REGISTRY; the owning task has not landed it
+workbench skip system-data-scopes (Volume 2 Task 8): page is not yet present in PAGE_REGISTRY; the owning task has not landed it
+workbench skip system-field-policies (Volume 2 Task 8): page is not yet present in PAGE_REGISTRY; the owning task has not landed it
+actions:check OK (38 registered pages, 208 page actions, 49 service actions, 49 explicit write gaps, 0 owned capability gaps, 1 public write exceptions)
+
+=== page components check ===
+
+> factoryhr@1.0.0 page-components:check D:\code\ai\factoryHR\.worktrees\admin-audit-24-defects
+> node scripts/audit_page_components.mjs
+
+{
+  "ok": true,
+  "total": 38,
+  "expected": 38,
+  "mapped": 34,
+  "moduleMapped": 34,
+  "baseMapped": 4,
+  "mappedIncludingBase": 38,
+  "missingMappings": [],
+  "missingFiles": [],
+  "staleManifestKeys": [],
+  "allowedSharedGroups": [],
+  "failures": []
+}
+
+EXIT_CODE=0

@@ -123,6 +123,8 @@ function search(value: string): void {
 }
 
 function emitValue(value: number | number[] | null): void {
+  const ids = Array.isArray(value) ? value : value === null ? [] : [value]
+  selectedRows.value = options.value.filter((row) => ids.includes(row.employmentId) && row.status !== 'UNKNOWN')
   if (props.multiple && typeof value === 'number') {
     emit('update:modelValue', [value])
     return
@@ -131,6 +133,10 @@ function emitValue(value: number | number[] | null): void {
 }
 
 watch(() => [props.asOf, props.orgUnitId, props.status, props.purpose] as const, () => {
+  if (debounce !== null) clearTimeout(debounce)
+  debounce = null
+  sequence += 1
+  loading.value = false
   rows.value = []
   selectedRows.value = []
   loaded.value = false

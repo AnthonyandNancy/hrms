@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\People\Services;
 
+use App\Modules\People\Models\Assignment;
 use App\Modules\People\Models\Document;
 use App\Modules\People\Models\Employment;
 use App\Modules\Platform\Contracts\FileObjectReader;
 use App\Modules\Platform\Contracts\PrivateFileStore;
+use App\Shared\Authorization\Authorizer;
+use App\Shared\Authorization\PrincipalResolver;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
@@ -15,6 +18,8 @@ use App\Shared\Files\FileMetadataReader;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Projections\ProjectionResult;
 use App\Shared\Time\Clock;
+use App\Shared\Time\CompanyBusinessDate;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 
@@ -40,7 +45,42 @@ final class DocumentService
         private readonly PrivateFileStore $store,
         private readonly FileObjectReader $reader,
         private readonly Clock $clock,
+        private readonly Authorizer $authorizer,
+        private readonly PrincipalResolver $principals,
+        private readonly CompanyBusinessDate $businessDates,
     ) {}
+
+    public function assertEmploymentAccess(int $employmentId, string $capability): void
+    {
+        $principal = $this->principals->resolve();
+        $today = $this->businessDates->today()->value();
+        $authorizationDate = $this->clock->now()->utc()->toDateString();
+        $employment = Employment::query()->select('employments.*')->selectSub(
+            Assignment::query()->select('org_unit_id')
+                ->whereColumn('employment_id', 'employments.id')
+                ->where('valid_from', '<=', $today)
+                ->where('valid_to', '>', $today)
+                ->orderByDesc('is_primary')->orderBy('id')->limit(1),
+            'org_unit_id',
+        );
+        $query = Employment::query()->fromSub($employment, 'employments')->whereKey($employmentId);
+        foreach (array_unique(['people.employee.read', $capability]) as $required) {
+            $this->authorizer->constrain($query, $principal, $required, $authorizationDate);
+        }
+
+        if (! $query->exists()) {
+            throw new NotFoundOrForbiddenException;
+        }
+    }
+
+    public function assertDocumentAccess(Document $document, string $capability): void
+    {
+        if ($document->owner_type !== 'EMPLOYMENT') {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        $this->assertEmploymentAccess((int) $document->owner_id, $capability);
+    }
 
     /**
      * @param  array<string, mixed>  $input
@@ -79,28 +119,46 @@ final class DocumentService
             throw new ValidationException(['file' => ['The uploaded file is empty.']]);
         }
 
-        return DB::transaction(function () use ($employmentId, $input, $contents, $originalName, $mime, $actorUserId): Document {
-            if (! Employment::query()->whereKey($employmentId)->exists()) {
-                throw new NotFoundOrForbiddenException;
-            }
+        if (! Employment::query()->whereKey($employmentId)->exists()) {
+            throw new NotFoundOrForbiddenException;
+        }
 
-            $fileObjectId = $this->store->store(
-                contents: $contents,
-                originalName: $originalName,
-                mime: $mime,
-                purpose: 'EMPLOYEE_DOCUMENT',
-                ownerUserId: $actorUserId,
-                metadata: ['category' => (string) ($input['category'] ?? 'OTHER')],
-            );
+        $fileObjectId = $this->stageBytes($contents, $originalName, $mime, $actorUserId, (string) ($input['category'] ?? 'OTHER'));
 
-            return $this->persist(
+        try {
+            return DB::transaction(fn (): Document => $this->persist(
                 $employmentId,
                 $input,
                 $actorUserId,
                 $fileObjectId,
                 hash('sha256', $contents),
-            );
-        });
+            ));
+        } catch (\Throwable $exception) {
+            $this->store->delete($fileObjectId);
+
+            throw $exception;
+        }
+    }
+
+    public function stageBytes(string $contents, string $originalName, string $mime, ?int $actorUserId, string $category): int
+    {
+        if ($contents === '') {
+            throw new ValidationException(['file' => ['The uploaded file is empty.']]);
+        }
+
+        return $this->store->store(
+            contents: $contents,
+            originalName: $originalName,
+            mime: $mime,
+            purpose: 'EMPLOYEE_DOCUMENT',
+            ownerUserId: $actorUserId,
+            metadata: ['category' => $category],
+        );
+    }
+
+    public function discardStagedBytes(int $fileObjectId): void
+    {
+        $this->store->delete($fileObjectId);
     }
 
     /**
@@ -183,8 +241,8 @@ final class DocumentService
     }
 
     /**
-     * Mint a short-lived signed URL. The URL itself is the capability: it
-     * expires quickly and is bound to the document id.
+     * Mint a short-lived URL bound to the document id. Delivery still requires
+     * an authenticated session and current employee/document authority.
      */
     public function signedDownloadUrl(Document $document, ?int $actorUserId = null): string
     {
@@ -193,7 +251,7 @@ final class DocumentService
         // are already expired relative to the request validator.
         $url = URL::temporarySignedRoute(
             'documents.content',
-            \Carbon\CarbonImmutable::now('UTC')->addMinutes(self::SIGNED_URL_TTL_MINUTES),
+            CarbonImmutable::now('UTC')->addMinutes(self::SIGNED_URL_TTL_MINUTES),
             ['document_id' => (int) $document->id],
         );
 
@@ -259,7 +317,7 @@ final class DocumentService
             'size_bytes' => $file->sizeBytes,
             'sha256' => (string) $document->getAttribute('sha256'),
             'signed_at' => $document->getAttribute('signed_at') !== null
-                ? \Carbon\CarbonImmutable::parse((string) $document->getAttribute('signed_at'))->toIso8601ZuluString()
+                ? CarbonImmutable::parse((string) $document->getAttribute('signed_at'))->toIso8601ZuluString()
                 : null,
             'expires_at' => $document->getAttribute('expires_at'),
             'retention_class' => (string) $document->retention_class,

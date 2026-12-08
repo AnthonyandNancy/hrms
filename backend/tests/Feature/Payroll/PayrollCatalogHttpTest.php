@@ -80,6 +80,7 @@ final class PayrollCatalogHttpTest extends PayrollTestCase
     public function test_missing_idempotency_key_is_a_validation_error(): void
     {
         $this->actAs(10);
+        $this->autoIdempotencyTestKeys = false;
 
         $this->postJson('/v1/payroll/items', [
             'code' => 'DEMO_NO_KEY',

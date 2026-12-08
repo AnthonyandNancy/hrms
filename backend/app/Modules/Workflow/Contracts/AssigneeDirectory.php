@@ -12,6 +12,9 @@ interface AssigneeDirectory
 {
     public function managerUserIdForSubject(string $subjectType, int $subjectId, string $businessDate): ?int;
 
+    /** @return list<int> The assignedApproval flag comes only from the code-owned node registry. */
+    public function managerUserIdsForSubject(string $subjectType, int $subjectId, string $businessDate, int $caseId, int $requesterUserId, bool $assignedApproval = false): array;
+
     /**
      * @return list<int>
      */

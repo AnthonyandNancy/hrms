@@ -49,6 +49,8 @@ function statusForCode(code: ApiErrorCode): number {
       return 409
     case 'VALIDATION_FAILED':
       return 422
+    case 'CSRF_FAILED':
+      return 419
     case 'RATE_LIMITED':
       return 429
     case 'SERVICE_UNAVAILABLE':
@@ -68,6 +70,7 @@ const ERROR_COPY: Record<ApiErrorCode, string> = {
   CONFLICT: '数据状态已发生变化，请刷新后重试。',
   NO_ACTIVE_EMPLOYMENT: '当前账号未绑定员工，员工自助功能不可用。',
   VALIDATION_FAILED: '提交内容未通过校验，请检查标记的字段。',
+  CSRF_FAILED: '会话安全校验失败，请刷新会话后重试。',
   RATE_LIMITED: '操作过于频繁，请稍后再试。',
   INTERNAL: '系统暂时无法完成该操作，请稍后重试并联系管理员。',
   SERVICE_UNAVAILABLE: '服务暂时不可用，当前页面展示的是最近一次成功数据。',
@@ -82,6 +85,7 @@ const STATUS_ERROR_CODE: Partial<Record<number, ApiErrorCode>> = {
   409: 'CONFLICT',
   422: 'VALIDATION_FAILED',
   429: 'RATE_LIMITED',
+  419: 'CSRF_FAILED',
   503: 'SERVICE_UNAVAILABLE',
 }
 
@@ -115,10 +119,13 @@ export function apiReasonCopy(error: unknown): string | null {
   return null
 }
 
-export function errorCopy(error: unknown): string {
+export function errorCopy(error: unknown, context: 'login' | 'default' = 'default'): string {
   if (error instanceof ApiError) {
     const reasonCopy = apiReasonCopy(error)
     if (reasonCopy !== null) return reasonCopy
+    if (context === 'login' && error.status === 401) {
+      return '账号或密码错误'
+    }
     if (error.code === 'VALIDATION_FAILED' && Object.keys(error.fieldErrors).length > 0) {
       return error.message || ERROR_COPY.VALIDATION_FAILED
     }

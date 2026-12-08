@@ -32,5 +32,14 @@ final class AssignedApprovalNodeTest extends TestCase
         yield 'onboarding' => ['lifecycle.onboarding', $hrApproval, true];
         yield 'probation confirmation' => ['lifecycle.probation_confirm', $hrApproval, true];
         yield 'unsupported template' => ['lifecycle.transfer', $hrApproval, false];
+        $managerApproval = ['key' => 'approval', 'type' => 'APPROVAL', 'assignee_rule' => ['type' => 'MANAGER_OF_SUBJECT']];
+        foreach (['leave.request', 'attendance.correction', 'travel.request', 'overtime.request', 'transfer.request', 'contract.renewal', 'onboarding.request', 'offboarding.request'] as $code) {
+            yield 'registered manager '.$code => [$code, $managerApproval, true];
+        }
+        foreach (['generic.approval', 'payroll.approval', 'unknown.manager'] as $code) {
+            yield 'unsupported manager '.$code => [$code, $managerApproval, false];
+        }
+        yield 'wrong manager node' => ['leave.request', array_replace($managerApproval, ['key' => 'unregistered']), false];
+
     }
 }

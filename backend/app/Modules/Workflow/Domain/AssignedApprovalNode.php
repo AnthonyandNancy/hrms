@@ -10,6 +10,15 @@ final class AssignedApprovalNode
     /** @param array<string, mixed> $node */
     public static function matches(mixed $templateCode, array $node): bool
     {
+        if (($node['type'] ?? null) === 'APPROVAL'
+            && ($node['key'] ?? null) === 'approval'
+            && ($node['assignee_rule']['type'] ?? null) === 'MANAGER_OF_SUBJECT') {
+            return in_array($templateCode, [
+                'leave.request', 'attendance.correction', 'travel.request', 'overtime.request',
+                'transfer.request', 'contract.renewal', 'onboarding.request', 'offboarding.request',
+            ], true);
+        }
+
         return in_array($templateCode, [
             'lifecycle.onboarding',
             'lifecycle.probation_confirm',

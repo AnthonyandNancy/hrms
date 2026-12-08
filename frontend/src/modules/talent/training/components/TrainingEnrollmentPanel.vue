@@ -17,6 +17,7 @@ import {
   completeEnrollment,
   enroll,
   isActiveEnrollment,
+  newTrainingIdempotencyKey,
   listEmployees,
   listEnrollments,
   listSessions,
@@ -46,6 +47,7 @@ const errorMessage = ref('')
 const errorCodeValue = ref('')
 const errorRequestId = ref<string | null>(null)
 const partialNote = ref('')
+const employeeDirectoryFailed = ref(false)
 const success = ref('')
 
 const enrollments = ref<TrainingEnrollment[]>([])
@@ -54,6 +56,7 @@ const sessionRow = ref<TrainingSession | null>(null)
 
 const enrollOpen = ref(false)
 const enrollEmployeeId = ref<number | null>(null)
+const enrollmentIdempotencyKey = ref<string | null>(null)
 const submitting = ref(false)
 const enrollError = ref('')
 
@@ -106,6 +109,24 @@ function captureError(reason: unknown): void {
       : trainingActionErrorCopy(reason) || errorCopy(reason)
 }
 
+async function loadEmployeeDirectory(): Promise<void> {
+  if (!session.can('people.employee.read')) {
+    employeeDirectoryFailed.value = false
+    partialNote.value = '当前账号没有 people.employee.read 能力；报名行仅显示员工编号，不展示姓名。'
+    return
+  }
+
+  try {
+    employees.value = await listEmployees()
+    employeeDirectoryFailed.value = false
+    partialNote.value = ''
+  } catch {
+    employees.value = []
+    employeeDirectoryFailed.value = true
+    partialNote.value = '员工目录暂不可读，报名行仅显示员工编号。'
+  }
+}
+
 async function load(): Promise<void> {
   if (!canRead.value) {
     loaded.value = true
@@ -124,17 +145,7 @@ async function load(): Promise<void> {
     ])
     sessionRow.value = sessions.find((item) => item.id === props.sessionId) ?? null
     enrollments.value = rows
-
-    if (session.can('people.employee.read')) {
-      try {
-        employees.value = await listEmployees()
-      } catch (reason) {
-        employees.value = []
-        partialNote.value = `员工目录暂不可读，报名行仅显示员工编号：${trainingActionErrorCopy(reason)}`
-      }
-    } else {
-      partialNote.value = '当前账号没有 people.employee.read 能力；报名行仅显示员工编号，不展示姓名。'
-    }
+    await loadEmployeeDirectory()
   } catch (reason) {
     enrollments.value = []
     sessionRow.value = null
@@ -146,10 +157,21 @@ async function load(): Promise<void> {
 }
 
 function openEnroll(): void {
-  enrollEmployeeId.value = employees.value[0]?.employmentId ?? null
+  enrollEmployeeId.value = null
+  enrollmentIdempotencyKey.value = null
   enrollError.value = ''
   enrollOpen.value = true
 }
+
+async function retryEmployeeDirectory(): Promise<void> {
+  if (loading.value) return
+  partialNote.value = ''
+  await loadEmployeeDirectory()
+}
+
+watch([enrollEmployeeId, () => props.sessionId], () => {
+  enrollmentIdempotencyKey.value = null
+})
 
 async function submitEnrollment(): Promise<void> {
   enrollError.value = ''
@@ -158,11 +180,16 @@ async function submitEnrollment(): Promise<void> {
     return
   }
 
+  const employmentId = enrollEmployeeId.value
+  const idempotencyKey = enrollmentIdempotencyKey.value ?? newTrainingIdempotencyKey('enroll')
+  enrollmentIdempotencyKey.value = idempotencyKey
   submitting.value = true
   try {
-    const created = await enroll(props.sessionId, enrollEmployeeId.value)
+    const created = await enroll(props.sessionId, employmentId, idempotencyKey)
     enrollments.value = [created, ...enrollments.value.filter((row) => row.id !== created.id)]
     enrollOpen.value = false
+    enrollEmployeeId.value = null
+    enrollmentIdempotencyKey.value = null
     success.value = '报名成功，容量与名单来自服务端最新事实。'
   } catch (reason) {
     enrollError.value = trainingActionErrorCopy(reason)
@@ -270,7 +297,17 @@ watch(() => props.selectedProgramId, () => void load())
       >
         {{ success }}
       </p>
-      <p v-if="partialNote !== ''" class="training-panel__warning" role="status">{{ partialNote }}</p>
+      <p v-if="partialNote !== ''" class="training-panel__warning" role="status">
+        {{ partialNote }}
+        <el-button
+          v-if="employeeDirectoryFailed"
+          link
+          data-testid="training-employee-directory-retry"
+          @click="retryEmployeeDirectory"
+        >
+          重试
+        </el-button>
+      </p>
       <LoadingState v-if="loading" :rows="4" label="正在加载报名" />
       <ErrorState
         v-else-if="errorMessage !== ''"
@@ -309,7 +346,7 @@ watch(() => props.selectedProgramId, () => void load())
         <p v-if="enrollError !== ''" class="training-panel__error" role="alert" data-testid="training-enroll-error">{{ enrollError }}</p>
       </BusinessForm>
       <template #footer>
-        <el-button @click="enrollOpen = false">取消</el-button>
+        <el-button @click="enrollOpen = false; enrollEmployeeId = null; enrollmentIdempotencyKey = null">取消</el-button>
         <ActionGate page-code="training" action-key="trainingEnrollmentsStore">
           <el-button type="primary" :loading="submitting" data-testid="training-enroll-submit" @click="submitEnrollment">确认报名</el-button>
         </ActionGate>

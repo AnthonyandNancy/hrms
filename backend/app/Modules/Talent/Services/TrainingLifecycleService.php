@@ -17,6 +17,7 @@ use App\Shared\Exceptions\NotFoundException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Projections\ProjectionResult;
+use App\Shared\Time\CanonicalInstant;
 use App\Shared\Time\Clock;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -168,8 +169,8 @@ final class TrainingLifecycleService
                 return ['created' => false, 'data' => $this->checkinData($existing)];
             }
 
-            $checkedInAt = $this->parseInstant($input['checked_in_at'] ?? null) ?? $this->clock->now();
-            $checkedOutAt = $this->parseInstant($input['checked_out_at'] ?? null);
+            $checkedInAt = $this->parseInstant($input['checked_in_at'] ?? null, 'checked_in_at') ?? $this->clock->now();
+            $checkedOutAt = $this->parseInstant($input['checked_out_at'] ?? null, 'checked_out_at');
 
             if ($checkedOutAt !== null && $checkedOutAt->lessThan($checkedInAt)) {
                 throw new ValidationException(['checked_out_at' => ['The check-out time must not precede check-in.']]);
@@ -599,13 +600,13 @@ final class TrainingLifecycleService
         return max(0, (int) $checkedInAt->diffInMinutes($checkedOutAt, false));
     }
 
-    private function parseInstant(mixed $value): ?CarbonImmutable
+    private function parseInstant(mixed $value, string $field): ?CarbonImmutable
     {
         if (! is_string($value) || trim($value) === '') {
             return null;
         }
 
-        return CarbonImmutable::parse($value)->utc();
+        return CanonicalInstant::parse($value, $field);
     }
 
     private function iso(mixed $value): ?string

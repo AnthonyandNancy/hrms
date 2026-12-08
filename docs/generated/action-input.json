@@ -1638,19 +1638,19 @@
       ],
       "disposition": "PAGE_ACTION"
     },
-{
-  "pageCode": "system-pages",
-  "key": "system.pages.ui-permissions.manage",
-  "label": "维护页面业务权限",
-  "capability": "iam.page.bind-permission",
-  "api": "PUT /v1/system/pages/{pageCode}/ui-permissions",
-  "ui": "primary",
-  "confirm": "none",
-  "services": [
-    "PageUiPermissionService::replace"
-  ],
-  "disposition": "PAGE_ACTION"
-},
+    {
+      "pageCode": "system-pages",
+      "key": "system.pages.ui-permissions.manage",
+      "label": "维护页面业务权限",
+      "capability": "iam.page.bind-permission",
+      "api": "PUT /v1/system/pages/{pageCode}/ui-permissions",
+      "ui": "primary",
+      "confirm": "none",
+      "services": [
+        "PageUiPermissionService::replace"
+      ],
+      "disposition": "PAGE_ACTION"
+    },
     {
       "pageCode": "system-pages",
       "key": "system.pages.configure-permissions",
@@ -2107,6 +2107,16 @@
       "api": "POST /v1/reporting/run",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION"
+    },
+    {
+      "pageCode": "attendance",
+      "key": "attendance.recalculation.retry",
+      "label": "重试考勤重算",
+      "capability": "time.attendance.manage",
+      "api": "POST /v1/time/attendance/recalculations/{id}/retry",
+      "ui": "danger",
+      "confirm": "danger",
       "disposition": "PAGE_ACTION"
     }
   ]

@@ -146,16 +146,30 @@ test.describe('@real settings workspace', () => {
     await expect(page.getByTestId('settings-files')).toContainText('员工附件')
     const employeePicker = page.getByTestId('settings-files-employment')
     await expect(employeePicker).toBeVisible()
-    // The picker is the only way to choose a subject. Opening an attachment
-    // route requires a real selected employment, not a typed identifier.
-    const employeeOption = employeePicker.locator('[data-testid^="employee-option-"]').first()
-    if (await employeeOption.count()) {
-      await employeeOption.click()
-      const fileLink = page.getByTestId('settings-files-link')
-      if (await fileLink.count()) {
-        const href = await fileLink.getAttribute('href')
-        expect(href ?? '').toMatch(/^\/hr\/employees\/\d+\/files$/)
-      }
-    }
+    await expect(employeePicker.locator('.object-picker__selection')).toHaveCount(0)
+    await expect(page.getByTestId('settings-files-link')).toHaveCount(0)
+    const lookup = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === '/v1/employees' && response.request().method() === 'GET',
+    )
+    await employeePicker.locator('.el-select').click()
+    const lookupResponse = await lookup
+    expect(lookupResponse.status()).toBe(200)
+    expect(new URL(lookupResponse.url()).searchParams.get('include_archived')).toBe('1')
+    const employeeOption = page.locator('.el-select-dropdown:visible [data-testid^="employee-option-"]').first()
+    await expect(employeeOption).toBeVisible()
+    const selectedId = (await employeeOption.getAttribute('data-testid'))?.replace('employee-option-', '')
+    expect(selectedId).toMatch(/^\d+$/)
+    await employeeOption.click()
+    const fileLink = page.getByTestId('settings-files-link')
+    await expect(fileLink).toHaveAttribute('href', `/hr/employees/${selectedId}?tab=files`)
+    const documents = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === `/v1/employments/${selectedId}/document-files`
+      && response.request().method() === 'GET',
+    )
+    await fileLink.click()
+    await expect(page).toHaveURL(new RegExp(String.raw`/hr/employees/${selectedId}\?tab=files$`))
+    expect((await documents).status()).toBe(200)
+    await expect(page.getByTestId('employee-file-list')).toBeVisible()
+    await expect(page.getByTestId('employee-forbidden')).toHaveCount(0)
   })
 })

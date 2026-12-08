@@ -28,6 +28,14 @@ final class RetentionClass
                 'permanent' => false,
                 'owner' => 'Payroll',
             ],
+            'payroll_export_artifacts' => [
+                'label' => 'Payroll export artifacts',
+                'table' => 'payroll_export_artifacts',
+                'timestamp_column' => 'generated_at',
+                'period_months' => 360,
+                'permanent' => false,
+                'owner' => 'Payroll',
+            ],
             'accounting_vouchers' => [
                 'label' => 'Accounting vouchers and ledgers',
                 'table' => 'payroll_runs',

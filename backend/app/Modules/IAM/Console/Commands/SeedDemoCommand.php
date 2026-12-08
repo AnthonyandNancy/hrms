@@ -6,6 +6,7 @@ namespace App\Modules\IAM\Console\Commands;
 
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\MfaFactor;
+use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
@@ -49,14 +50,14 @@ final class SeedDemoCommand extends Command
         // order; the seeder is idempotent.
         app(DemoOrganizationSeeder::class)->seedDemo();
 
-        // EMPLOYEE is the account-security-only template. Mixed management
-        // demo accounts keep their explicit management role; the plain
-        // employee account intentionally has no business role.
+        // The plain employee account is not a business role holder. Its
+        // intrinsic account-security authority is supplied by IAM; demo
+        // seeding must not create an EMPLOYEE role, pages or business grants.
         $users = [
             ['demo.admin', '系统管理员', true, ['SYSTEM_ADMIN']],
             ['demo.hr', '人事管理员', false, ['HR_ADMIN']],
             ['demo.manager', '部门经理', false, ['LINE_MANAGER']],
-            ['demo.employee', '普通员工', false, ['EMPLOYEE']],
+            ['demo.employee', '普通员工', false, []],
             ['demo.payroll', '薪资专员', false, ['PAYROLL_SPECIALIST']],
             // Review, approval and publication are separate duties. A
             // dedicated approver keeps the demo able to exercise real SOD
@@ -136,6 +137,18 @@ final class SeedDemoCommand extends Command
             // through user_roles, so a missing role row silently hides every
             // page while capabilities still resolve.
             foreach ($roles as $roleCode) {
+                // Never manufacture a user_role pointing at a role template
+                // that the catalog/preset step has not published.
+                $roleExists = Role::query()
+                    ->whereKey((string) $roleCode)
+                    ->where('status', 'ACTIVE')
+                    ->exists();
+                if (! $roleExists) {
+                    $this->warn("Skipping unseeded synthetic role {$roleCode}; run iam:seed-role-presets first.");
+
+                    continue;
+                }
+
                 UserRole::query()->firstOrCreate(
                     [
                         'user_id' => (int) $user->id,
@@ -153,6 +166,16 @@ final class SeedDemoCommand extends Command
             }
 
             foreach ($roles as $roleCode) {
+                // Never project capabilities from a missing, inactive or
+                // unpublished role; stale rows must not become authority.
+                $roleExists = Role::query()
+                    ->whereKey((string) $roleCode)
+                    ->where('status', 'ACTIVE')
+                    ->exists();
+                if (! $roleExists) {
+                    continue;
+                }
+
                 $grants = RoleCapability::query()->where('role_code', $roleCode)->get();
 
                 foreach ($grants as $grant) {

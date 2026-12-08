@@ -94,8 +94,14 @@ test('@real M04 employee directory, detail tabs, profile/change actions and dele
   }
   await expect(list.getByText('已提交').first()).toBeVisible({ timeout: 20_000 })
 
-  // Documents never fabricate a download URL.
-  await page.getByTestId('tab-credentials').click()
+  // The surviving files query opens the same employee workspace directly.
+  const documents = page.waitForResponse((response) =>
+    new URL(response.url()).pathname === `/v1/employments/${EMPLOYMENT_ID}/document-files`
+    && response.request().method() === 'GET',
+  )
+  await page.goto(`/hr/employees/${EMPLOYMENT_ID}?tab=files`, { waitUntil: 'load' })
+  await expect(page).toHaveURL(new RegExp(String.raw`/hr/employees/${EMPLOYMENT_ID}\?tab=files$`))
+  expect((await documents).status()).toBe(200)
   const files = page.getByTestId('employee-file-list')
   await expect(files).toBeVisible()
   await expect(files.locator('a[download]')).toHaveCount(0)

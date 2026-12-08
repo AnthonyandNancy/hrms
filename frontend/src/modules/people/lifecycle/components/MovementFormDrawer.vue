@@ -52,6 +52,7 @@ type Draft = {
   orgUnitId: string
   positionId: string
   managerAssignmentId: string
+  managerEmploymentId: number | null
   effectiveDate: string
   reason: string
   reasonCode: string
@@ -191,6 +192,7 @@ function emptyDraft(kind: MovementKind): Draft {
     orgUnitId: '',
     positionId: '',
     managerAssignmentId: '',
+    managerEmploymentId: null,
     effectiveDate: '',
     reason: '',
     reasonCode: '',
@@ -268,6 +270,7 @@ function fieldErrorName(field: string): string {
     reason_code: '离职原因代码',
     position_id: '岗位',
     manager_assignment_id: '直属主管任职',
+    manager_employment_id: '直属主管',
     salary_currency: '币种',
     work_location: '工作地点',
     work_schedule: '工作安排',
@@ -370,7 +373,7 @@ function buildPayload(): Record<string, unknown> | null {
       employee_no: draft.employeeNo.trim(),
       org_unit_id: orgUnitId,
       position_id: numericId(draft.positionId),
-      manager_assignment_id: numericId(draft.managerAssignmentId),
+      manager_employment_id: draft.managerEmploymentId,
       hire_date: draft.effectiveDate,
       employment_type: draft.employmentType,
       terms: {
@@ -623,6 +626,21 @@ function submitForApproval(): void {
             data-testid="movement-target-org"
             label="选择入职组织"
             @update:model-value="(value) => (draft.orgUnitId = value === null ? '' : String(value))"
+          />
+        </BusinessField>
+        <BusinessField
+          label="直属主管（可选）"
+          prop="managerEmploymentId"
+          :error="firstFieldError('manager_employment_id', 'manager_assignment_id')"
+        >
+          <EmployeePicker
+            v-model="draft.managerEmploymentId"
+            :as-of="draft.effectiveDate"
+            purpose="write"
+            :disabled="submitting !== null"
+            data-testid="movement-manager-employment"
+            label="选择直属主管"
+            :aria-invalid="firstFieldError('manager_employment_id', 'manager_assignment_id') ? 'true' : undefined"
           />
         </BusinessField>
         <BusinessField label="工作地点" prop="workLocation" :rules="fieldRules(true, '请输入工作地点')" :error="firstFieldError('terms.work_location', 'work_location')">

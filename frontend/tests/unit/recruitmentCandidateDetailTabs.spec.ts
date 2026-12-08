@@ -20,6 +20,7 @@ vi.mock('@/api/resourceClient', () => ({
 }))
 
 import CandidateDetailPage from '@/modules/talent/recruiting/pages/CandidateDetailPage.vue'
+import CandidateInterviewsPanel from '@/modules/talent/recruiting/components/CandidateInterviewsPanel.vue'
 
 type EmitHost = { $emit: (event: string, ...args: unknown[]) => void }
 
@@ -226,5 +227,81 @@ describe('M16 candidate detail eight tabs', () => {
     expect(wrapper.text()).toContain('员工编号已存在')
     expect(wrapper.text()).toContain('req-convert-duplicate')
     expect((wrapper.get('[data-testid="conversion-employee-no"]').element as HTMLInputElement).value).toBe('CONV-2026-0001')
+  })
+})
+
+
+describe('candidate interview company timezone', () => {
+  async function mountInterviews(zone: string): Promise<VueWrapper> {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const session = useSessionStore()
+    session.status = 'authenticated'
+    session.capabilities = ['recruitment.interview.manage']
+    session.pageActions = { 'recruitment-candidates-by-id': ['recruitmentInterviewsStore'] }
+    session.principal = {
+      userId: 17, employmentId: null, displayName: '合成招聘管理员', email: '', employmentNo: '',
+      jobTitle: '', orgName: '', initials: '合成', isPrivileged: false, hasMfa: false,
+      authVersion: 1, tenantTimezone: zone,
+    }
+    const wrapper = mount(CandidateInterviewsPanel, {
+      props: { candidateId: 21, canManage: true },
+      global: { plugins: [pinia, ElementPlus], stubs: { ElDialog: {
+        props: ['modelValue'], template: '<div v-if="modelValue"><slot /><slot name="footer" /></div>',
+      } } },
+    })
+    await flushPromises()
+    return wrapper
+  }
+
+  const interview = {
+    interview_id: 91, candidate_id: 21, requisition_id: 11, application_id: 31,
+    application_stage: 'INTERVIEW', scheduled_at: '2026-12-10T01:00:00Z', duration_minutes: 60,
+    interviewer: '合成面试官', mode: 'VIDEO', status: 'SCHEDULED', recommendation: null, feedback: null,
+  }
+
+  beforeEach(() => {
+    resource.get.mockReset()
+    resource.post.mockReset()
+    resource.patch.mockReset()
+    resource.get.mockImplementation((path: string) => {
+      if (path.endsWith('/interviews')) return Promise.resolve(envelope([interview]))
+      if (path.endsWith('/applications')) return Promise.resolve(envelope([{
+        application_id: 31, candidate_id: 21, requisition_id: 11, stage: 'INTERVIEW',
+        status: 'ACTIVE', requisition_status: 'APPROVED', requisition_no: 'SYN-REQ-11',
+      }]))
+      return Promise.reject(new Error('Unexpected interview GET ' + path))
+    })
+    resource.post.mockResolvedValue(interview)
+  })
+
+  it('sends a Shanghai 09:00 wall clock as 01:00Z through the existing interview command', async () => {
+    const wrapper = await mountInterviews('Asia/Shanghai')
+    try {
+      await wrapper.get('[data-testid="interview-form-open"]').trigger('click')
+      await flushPromises()
+      wrapper.getComponent({ name: 'ElSelect' }).vm.$emit('update:modelValue', '11')
+      wrapper.getComponent({ name: 'ElDatePicker' }).vm.$emit('update:modelValue', '2026-12-10 09:00:00')
+      await wrapper.get('[data-testid="interview-interviewer"]').setValue('合成面试官')
+      await flushPromises()
+      await wrapper.get('[data-testid="interview-submit"]').trigger('click')
+      await flushPromises()
+      expect(resource.post).toHaveBeenCalledWith(
+        '/v1/recruitment/candidates/21/interviews',
+        expect.objectContaining({ scheduled_at: '2026-12-10T01:00:00.000Z' }),
+        expect.objectContaining({ idempotencyKey: expect.any(String) }),
+      )
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('displays the stored interview instant using the company UTC zone', async () => {
+    const wrapper = await mountInterviews('UTC')
+    try {
+      expect(wrapper.get('[data-testid="interview-row-91"]').text()).toContain('2026-12-10 01:00')
+    } finally {
+      wrapper.unmount()
+    }
   })
 })

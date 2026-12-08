@@ -33,16 +33,25 @@ final class DelegationController
             validTo: (string) $validated['valid_to'],
             maxAmountMinor: isset($validated['max_amount_minor']) ? (int) $validated['max_amount_minor'] : null,
             scope: (array) ($validated['scope'] ?? []),
+            idempotencyKey: (string) $request->header('Idempotency-Key', ''),
         );
 
-        return ApiResponse::created([
+        $body = [
             'id' => $delegation->id,
             'proxy_user_id' => $delegation->proxy_user_id,
             'principal_user_id' => $delegation->principal_user_id,
             'valid_from' => $delegation->valid_from->toDateString(),
             'valid_to' => $delegation->valid_to->toDateString(),
             'max_amount_minor' => $delegation->max_amount_minor,
-        ]);
+        ];
+
+        $replayed = (bool) $delegation->getAttribute('_idempotency_replayed');
+        $response = $replayed ? ApiResponse::ok($body) : ApiResponse::created($body);
+        if ($replayed) {
+            $response->headers->set('Idempotency-Replayed', 'true');
+        }
+
+        return $response;
     }
 
     public function destroy(Request $request, int $id): JsonResponse

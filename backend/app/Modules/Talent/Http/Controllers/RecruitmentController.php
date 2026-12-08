@@ -28,6 +28,7 @@ use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\CompanyBusinessDate;
 use App\Shared\Validation\BusinessDateRule;
+use App\Shared\Validation\CanonicalInstantRule;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -453,7 +454,7 @@ final class RecruitmentController
 
         $data = $request->validate([
             'requisition_id' => ['required', 'integer', 'min:1'],
-            'scheduled_at' => ['required', 'date'],
+            'scheduled_at' => ['required', new CanonicalInstantRule],
             'duration_minutes' => ['nullable', 'integer', 'min:15', 'max:480'],
             'interviewer' => ['required', 'string', 'max:120'],
             'mode' => ['nullable', 'string', 'in:VIDEO,ONSITE,PHONE'],

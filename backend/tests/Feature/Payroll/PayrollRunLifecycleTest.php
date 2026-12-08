@@ -48,7 +48,10 @@ final class PayrollRunLifecycleTest extends PayrollTestCase
         $this->assertNotContains('payroll.run.detail.publish', $blocked);
         $this->assertNotContains('payroll.run.detail.close', $blocked);
 
+        $this->registerRunMembership($run, 13);
+        $principal = $this->actAs(13);
         $approved = $resolver->for($principal, 'payroll_run', (int) $run->id, [
+            'prepared_by' => 10, 'reviewed_by' => 11, 'approved_by' => 12, 'published_by' => null,
             'status' => 'APPROVED',
             'payslip_status' => 'UNPUBLISHED',
             'disbursement_status' => 'NOT_REGISTERED',
@@ -291,7 +294,7 @@ final class PayrollRunLifecycleTest extends PayrollTestCase
         // proven above with the production authorizer, so the 409 below comes
         // from ApprovalService::assertSod, not from a middleware denial.
         $this->actAs($actorId);
-        $this->postJson('/v1/payroll/runs/'.(int) $run->id.'/approve', [], [])
+        $this->postJson('/v1/payroll/runs/'.(int) $run->id.'/approve', [], ['Idempotency-Key' => 'dual-capability-sod-approval'])
             ->assertStatus(409)
             ->assertJsonPath('data.reason', 'SOD_CONFLICT')
             ->assertJsonPath('data.step', 'approve')

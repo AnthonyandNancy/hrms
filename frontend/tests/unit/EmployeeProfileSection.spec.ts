@@ -274,6 +274,16 @@ describe('EmployeeProfileSection', () => {
 })
 
 describe('EmployeeFileList', () => {
+  it('shows an isolated forbidden state when the server denies the selected employee files', async () => {
+    resource.get.mockRejectedValueOnce(new ApiError('FORBIDDEN', 'Selected employment is out of scope', { status: 403 }))
+    const wrapper = await mountComponent(EmployeeFileList, { employmentId: 77 })
+    expect(resource.get).toHaveBeenCalledWith('/v1/employments/77/document-files', { page: 1, page_size: 20 })
+    expect(wrapper.get('[data-testid="file-forbidden"]').text()).toContain('无权查看')
+    expect(wrapper.find('[data-testid="file-upload-open"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('合成合同.pdf')
+    wrapper.unmount()
+  })
+
   it('shows filename, size, uploader and uploaded time, and marks omitted metadata as 无权查看', async () => {
     resource.get.mockResolvedValue({ items: [FILE_ROW, FILE_HIDDEN_ROW], total: 2 })
 

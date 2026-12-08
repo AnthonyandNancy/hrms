@@ -451,7 +451,10 @@ watch(
       <section v-if="!standaloneTemplates && activeTab === 'content' && notice" data-testid="notice-panel-content">
         <p v-for="(line, index) in notice.body" :key="index">{{ line }}</p>
         <dl class="notice-detail-facts">
-          <div><dt>发布时间</dt><dd>{{ formatDateTimeInTimezone(notice.publishedAt) }}</dd></div>
+          <div>
+            <dt>{{ notice.publishedAt ? '发布时间' : '计划发布' }}</dt>
+            <dd>{{ formatDateTimeInTimezone(notice.publishedAt ?? notice.scheduledAt ?? null) }}</dd>
+          </div>
           <div v-if="notice.expiresAt"><dt>失效时间</dt><dd>{{ formatDateTimeInTimezone(notice.expiresAt) }}</dd></div>
           <div><dt>审批案例</dt><dd>{{ notice?.approvalCaseId ?? '无' }}</dd></div>
           <div><dt>模板版本</dt><dd>{{ notice?.templateCode ?? '无' }} {{ notice?.templateVersion ?? '' }}</dd></div>
@@ -499,7 +502,7 @@ watch(
               <p class="notice-revision-list__facts">
                 受众：{{ revision.audienceLabel || audienceTypeLabel(revision.audience) }}
                 · 确认：{{ revision.acknowledgementCount }} / {{ revision.audienceCount }}
-                · 发布：{{ formatDateTimeInTimezone(revision.publishedAt) }}
+                · {{ revision.publishedAt ? '发布' : '计划发布' }}：{{ formatDateTimeInTimezone(revision.publishedAt ?? revision.scheduledAt ?? null) }}
               </p>
               <el-collapse class="notice-revision-list__details">
                 <el-collapse-item title="查看该版本内容与事实" :name="String(revision.id)">

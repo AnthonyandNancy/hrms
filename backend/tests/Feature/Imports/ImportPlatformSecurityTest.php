@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Imports;
 
+use App\Modules\IAM\Models\Role;
 use App\Modules\Platform\Imports\Models\ImportJob;
 use App\Modules\Platform\Imports\Models\ImportRow;
 use App\Modules\Platform\Imports\Support\ImportFileParser;
@@ -283,6 +284,18 @@ final class ImportPlatformSecurityTest extends PeopleTestCase
 
     private function bindWorkflowFixture(): void
     {
+        Role::query()->firstOrCreate(
+            ['code' => 'HR_ADMIN'],
+            [
+                'name' => 'Synthetic HR administrator',
+                'kind' => 'NORMAL',
+                'purpose' => 'Import workflow fixture role',
+                'status' => 'ACTIVE',
+            ],
+        );
+        $this->artisan('iam:sync-catalog', ['--reason' => 'Import workflow authorization fixture baseline'])
+            ->assertExitCode(0);
+
         $resolver = new \Tests\Support\FakeWorkflowPrincipalResolver;
         $resolver->setPrincipal(new \App\Modules\Workflow\Contracts\WorkflowPrincipal(
             userId: 10,
@@ -295,6 +308,14 @@ final class ImportPlatformSecurityTest extends PeopleTestCase
         $this->app->instance(\App\Modules\Workflow\Contracts\ActorDirectory::class, new \Tests\Support\FakeActorDirectory);
         $this->app->instance(\App\Modules\Workflow\Contracts\AssigneeDirectory::class, new class implements \App\Modules\Workflow\Contracts\AssigneeDirectory
         {
+            /** @return list<int> */
+            public function managerUserIdsForSubject(string $subjectType, int $subjectId, string $businessDate, int $caseId, int $requesterUserId, bool $assignedApproval = false): array
+            {
+                $id = $this->managerUserIdForSubject($subjectType, $subjectId, $businessDate);
+
+                return $id !== null && $id !== $requesterUserId ? [$id] : [];
+            }
+
             public function managerUserIdForSubject(string $subjectType, int $subjectId, string $businessDate): ?int
             {
                 return null;

@@ -1,0 +1,112 @@
+
+=== product:page-model ===
+{
+  "ok": true,
+  "failures": []
+}
+
+=== product:ui-primitives ===
+{
+  "ok": true,
+  "failures": [],
+  "scannedVueFiles": 219
+}
+
+=== product:user-copy ===
+{
+  "ok": true,
+  "failures": []
+}
+
+=== product:page-components ===
+{
+  "ok": true,
+  "total": 38,
+  "expected": 38,
+  "mapped": 34,
+  "moduleMapped": 34,
+  "baseMapped": 4,
+  "mappedIncludingBase": 38,
+  "missingMappings": [],
+  "missingFiles": [],
+  "staleManifestKeys": [],
+  "allowedSharedGroups": [],
+  "failures": []
+}
+
+=== product:route-coverage ===
+{
+  "ok": true,
+  "inventory": {
+    "business": 133,
+    "platform": 14,
+    "total": 151
+  },
+  "registry": {
+    "entries": 38,
+    "layers": {
+      "business": 134,
+      "platform": 10,
+      "base": 4
+    },
+    "missingRenderers": 0,
+    "matureViews": 38,
+    "fallbackViews": 0
+  },
+  "coverage": {
+    "business": "22/134",
+    "platform": "14/14",
+    "base": "4/4"
+  },
+  "clusters": {
+    "total": 10,
+    "counts": {
+      "K5": 1,
+      "K8": 1,
+      "K10": 1,
+      "K11": 7
+    },
+    "expected": {
+      "K1": 4,
+      "K2": 2,
+      "K3": 1,
+      "K4": 4,
+      "K5": 4,
+      "K6": 3,
+      "K7": 2,
+      "K8": 6,
+      "K9": 10,
+      "K10": 7,
+      "K11": 10,
+      "K12": 5
+    },
+    "gapMarkers": 0,
+    "membershipDrift": 50,
+    "unparsedFiles": 0,
+    "hardcodedPanels": 0,
+    "gapByDomain": {}
+  },
+  "mode": "scaffold",
+  "failures": []
+}
+
+=== product:frontend-modules ===
+{
+  "ok": true,
+  "scanned": 220,
+  "pagesScanned": 34,
+  "moduleComponentsScanned": 42,
+  "moduleApiScanned": 6,
+  "moduleOtherScanned": 138,
+  "sharedComponentsScanned": 37,
+  "allowlistEntries": 3,
+  "failures": []
+}
+
+=== product:single-company ===
+{
+  "ok": true,
+  "failures": []
+}
+
+EXIT_CODE=0

@@ -18,7 +18,10 @@ use App\Shared\Time\Clock;
  */
 final class EloquentNoticeWorkspaceDirectory implements NoticeWorkspaceDirectory
 {
-    public function __construct(private readonly Clock $clock) {}
+    public function __construct(
+        private readonly Clock $clock,
+        private readonly NoticeMetadataPresenter $metadata,
+    ) {}
 
     /**
      * @return list<array{id: int, title: string, publishedAt: string|null, requiresAck: bool, acknowledged: bool, authorName: string|null}>
@@ -53,10 +56,11 @@ final class EloquentNoticeWorkspaceDirectory implements NoticeWorkspaceDirectory
         return $notices->map(fn (Notice $notice): array => [
             'id' => (int) $notice->id,
             'title' => (string) $notice->title,
-            'publishedAt' => $notice->publish_at?->toIso8601ZuluString(),
+            'publishedAt' => $this->metadata->publishedAt($notice),
+            'scheduledAt' => $this->metadata->scheduledAt($notice),
             'requiresAck' => (bool) $notice->requires_ack,
             'acknowledged' => in_array((int) $notice->id, $acknowledgedIds, true),
-            'authorName' => null,
+            'authorName' => $this->metadata->authorName($notice),
         ])->all();
     }
 }

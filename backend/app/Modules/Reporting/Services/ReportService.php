@@ -6,11 +6,14 @@ namespace App\Modules\Reporting\Services;
 
 use App\Modules\IAM\Contracts\Principal;
 use App\Modules\Reporting\Models\ReportRun;
+use App\Shared\Authorization\Authorizer;
+use App\Shared\Authorization\Contracts\AuthorityBindingRepository;
 use App\Shared\Authorization\Contracts\SensitiveAccessAuditor;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Projections\ProjectionResult;
 use App\Shared\Time\Clock;
+use Illuminate\Auth\Access\AuthorizationException;
 
 /**
  * Synchronous report query for the report screen. Export uses the same Report
@@ -29,6 +32,8 @@ final class ReportService
         private readonly Clock $clock,
         private readonly SensitiveAccessAuditor $sensitiveAudit,
         private readonly FieldTierResolver $fieldTiers,
+        private readonly Authorizer $authorizer,
+        private readonly AuthorityBindingRepository $bindings,
     ) {}
 
     /**
@@ -43,7 +48,7 @@ final class ReportService
         $this->projections->ensure($asOf);
         $definition = $this->definition($code);
         $fields = $this->visibleFields($principal, (array) $definition['fields'], $asOf);
-        $result = $this->rows($principal, $code, $asOf, $filters, $fields);
+        $result = $this->rows($principal, $code, $asOf, $filters, $fields, 'reporting.report.read');
         $projected = $result['items'];
 
         $run = ReportRun::query()->create([
@@ -79,6 +84,51 @@ final class ReportService
             'generatedAt' => $this->clock->now()->toIso8601ZuluString(),
             'watermark' => null,
         ];
+    }
+
+    /**
+     * Re-evaluate the live report/export grants and the field whitelist before
+     * a queued worker reads rows. A stored fingerprint is optional for callers
+     * creating a job and required by workers reusing an existing job.
+     *
+     * @param  list<string>  $requestedFields
+     *
+     * @throws AuthorizationException
+     */
+    public function assertExportAuthorized(
+        Principal $principal,
+        string $code,
+        string $asOf,
+        array $requestedFields,
+        ?string $expectedFingerprint = null,
+    ): string {
+        $definition = $this->definition($code);
+
+        $currentUtcDate = $this->clock->now()->utc()->toDateString();
+
+        foreach ([$asOf, $currentUtcDate] as $authorizationDate) {
+            if (! $this->authorizer->permits($principal, 'reporting.report.read', $authorizationDate)
+                || ! $this->authorizer->permits($principal, 'reporting.export', $authorizationDate)) {
+                throw new AuthorizationException('Forbidden.');
+            }
+
+            $visible = $this->visibleFields($principal, (array) $definition['fields'], $authorizationDate, 'reporting.export');
+            $visibleKeys = array_column($visible, 'key');
+
+            foreach ($requestedFields as $field) {
+                if (! in_array($field, $visibleKeys, true)) {
+                    throw new AuthorizationException('Forbidden.');
+                }
+            }
+        }
+
+        $fingerprint = $this->scopeFingerprint($principal, $asOf, $requestedFields, $definition, $currentUtcDate);
+
+        if ($expectedFingerprint !== null && ($expectedFingerprint === '' || ! hash_equals($expectedFingerprint, $fingerprint))) {
+            throw new AuthorizationException('Forbidden.');
+        }
+
+        return $fingerprint;
     }
 
     /**
@@ -133,7 +183,7 @@ final class ReportService
             $fields[] = $byKey[$key];
         }
 
-        $result = $this->rows($principal, $code, $asOf, $filters, $fields);
+        $result = $this->rows($principal, $code, $asOf, $filters, $fields, 'reporting.report.read', 'reporting.export');
 
         $this->auditSensitive($principal, null, $fields, $result['items'], $code);
 
@@ -194,7 +244,7 @@ final class ReportService
      * @param  list<array<string, mixed>>  $fields
      * @return array{items: list<array<string, mixed>>, source_hash: string}
      */
-    private function rows(Principal $principal, string $code, string $asOf, array $filters, array $fields): array
+    private function rows(Principal $principal, string $code, string $asOf, array $filters, array $fields, string $capability = 'reporting.report.read', ?string $fieldCapability = null): array
     {
         $metric = match ($code) {
             'WORKFORCE_HEADCOUNT' => 'headcount',
@@ -213,7 +263,7 @@ final class ReportService
             $metric = $this->metricForDefinition($code);
         }
 
-        $result = $this->metrics->query($principal, $metric, $asOf, $filters, requireMoney: false);
+        $result = $this->metrics->query($principal, $metric, $asOf, $filters, requireMoney: false, capability: $capability, fieldCapability: $fieldCapability);
 
         if ($result['status'] !== 'AVAILABLE') {
             throw new \App\Shared\Exceptions\ServiceUnavailableException((string) ($result['reason'] ?? 'This report is unavailable.'));
@@ -356,8 +406,55 @@ final class ReportService
     }
 
     /**
-     * P2/P3 report reads and exports must leave evidence without values.
-     *
+     * @param  array<string, mixed>  $definition
+     * @param  list<string>  $requestedFields
+     */
+    private function scopeFingerprint(Principal $principal, string $asOf, array $requestedFields, array $definition, string $currentUtcDate): string
+    {
+        $grants = [];
+
+        foreach (['report_as_of' => $asOf, 'current_authority' => $currentUtcDate] as $context => $authorizationDate) {
+            foreach (['reporting.report.read', 'reporting.export'] as $capability) {
+                foreach ($this->bindings->effectiveBindings($principal->userId(), $capability, $principal->authVersion(), $authorizationDate) as $grant) {
+                    $grants[] = [
+                        'context' => $context,
+                        'capability' => $grant->capabilityCode,
+                        'anchor_type' => $grant->anchorType->value,
+                        'anchor_id' => $grant->anchorId,
+                        'field_profile' => $grant->fieldProfile->value,
+                        'valid_from' => $grant->validFrom,
+                        'valid_to' => $grant->validTo,
+                        'purpose_code' => $grant->purposeCode,
+                    ];
+                }
+            }
+        }
+
+        $fields = [];
+        $catalog = [];
+
+        foreach ((array) ($definition['fields'] ?? []) as $field) {
+            $catalog[(string) ($field['key'] ?? '')] = $field;
+        }
+
+        foreach (array_values(array_unique($requestedFields)) as $key) {
+            $field = $catalog[$key] ?? null;
+            $fields[] = ['key' => $key, 'profile' => is_array($field) ? (string) ($field['profile'] ?? '') : ''];
+        }
+
+        usort($grants, static fn (array $left, array $right): int => strcmp(json_encode($left, JSON_THROW_ON_ERROR), json_encode($right, JSON_THROW_ON_ERROR)));
+
+        return hash('sha256', json_encode([
+            'user_id' => $principal->userId(),
+            'auth_version' => $principal->authVersion(),
+            'as_of' => $asOf,
+            'definition_code' => (string) ($definition['code'] ?? ''),
+            'fields' => $fields,
+            'grants' => $grants,
+        ], JSON_THROW_ON_ERROR));
+    }
+
+    /**
      * @param  list<array<string, mixed>>  $fields
      * @param  list<array<string, mixed>>  $rows
      */

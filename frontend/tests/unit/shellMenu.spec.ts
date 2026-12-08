@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { defineComponent } from 'vue'
+import { defineComponent, nextTick } from 'vue'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import { ArrowDown, ArrowRight } from '@element-plus/icons-vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -13,17 +13,46 @@ import type {
 import { PAGE_REGISTRY } from '@/router/registry'
 import { useSessionStore } from '@/stores/session'
 import { useTabsStore } from '@/stores/tabs'
+import { useAppStore } from '@/stores/app'
+import type { Notice } from '@/modules/reporting/components/noticeApi'
 
+const counterApi = vi.hoisted(() => ({ get: vi.fn(), dashboard: vi.fn() }))
 vi.mock('@/api', () => ({
-  getApi: () => ({
-    dashboard: {
-      getDashboard: vi.fn().mockResolvedValue({ metrics: [] }),
-    },
-    notices: {
-      listNotices: vi.fn().mockResolvedValue([]),
-    },
-  }),
+  getApi: () => ({ dashboard: { getDashboard: counterApi.dashboard } }),
 }))
+vi.mock('@/api/resourceClient', () => ({ resourceGet: counterApi.get }))
+
+const TASKS = [1, 2].map((id) => ({
+  task_id: id, case_id: 100 + id, case_no: `TEST-${id}`, title: `待办 ${id}`,
+  node_key: 'review', application_status: 'IN_APPROVAL', effect_status: null,
+  due_at: null, sla_state: 'NONE',
+}))
+const UNREAD_NOTICE: Notice = {
+  id: 11, title: '测试公告', summary: '公告摘要', body: ['测试正文'],
+  status: 'PUBLISHED', storedStatus: 'PUBLISHED', trashed: false,
+  audience: 'ALL', audienceLabel: '全部账号', orgUnitIds: [],
+  logicalId: 11, revisionNo: 1, previousRevisionId: null, isCurrent: true,
+  publishedAt: '2026-12-01T00:00:00Z', scheduledAt: '2026-12-01T00:00:00Z', authorName: '测试发布人',
+  requiresAck: true, acknowledged: false, acknowledgementCount: 0, audienceCount: 20,
+}
+function unreadResult(total = 17) {
+  return { items: [UNREAD_NOTICE], total, page: 1, page_size: 1, partial: false, partial_reason: null }
+}
+function counterResult(path: string): unknown {
+  if (path === '/v1/tasks/my') return { items: TASKS, total: 2, page: 1, page_size: 2 }
+  if (path === '/v1/engagement/notices') return unreadResult()
+  throw new Error(`Unexpected shell request: ${path}`)
+}
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((done) => { resolve = done })
+  return { promise, resolve }
+}
+
+beforeEach(() => {
+  counterApi.get.mockReset().mockImplementation(async (path: string) => counterResult(path))
+  counterApi.dashboard.mockReset().mockResolvedValue({ metrics: [{ code: 'pending_approvals', value: 99 }] })
+})
 
 const NAV_EXPANDED_KEY = 'hrms.nav.expanded'
 const ALL_MENU_CAPABILITIES = [
@@ -504,5 +533,116 @@ describe('V1.1 expandable shell menu', () => {
     const session = useSessionStore()
     expect(session.canPage('/payroll')).toBe(true)
     expect(session.canPage('/hr/employees')).toBe(false)
+  })
+})
+
+describe('shell personal counters', () => {
+  const bothCapabilities = ['workflow.case.read', 'engagement.notice.read']
+
+  it('loads personal tasks and one unread row using the server notice total', async () => {
+    const wrapper = await mountShell({ capabilities: bothCapabilities })
+    const app = useAppStore()
+    expect(app.pendingApprovalCount).toBe(2)
+    expect(app.unreadNoticeCount).toBe(17)
+    expect(counterApi.get.mock.calls).toEqual([
+      ['/v1/tasks/my'],
+      ['/v1/engagement/notices', { filter: 'unread', status: undefined, q: undefined, page: 1, page_size: 1 }],
+    ])
+    expect(counterApi.dashboard).not.toHaveBeenCalled()
+    expect(wrapper.get('.nav-link__badge[aria-label="待我处理 2 条"]').text()).toBe('待我处理 2')
+    expect(wrapper.get('.nav-link__badge[aria-label="未读公告 17 条"]').text()).toBe('17')
+    expect('dashboardCache' in app).toBe(false)
+    wrapper.unmount()
+  })
+
+  it.each([
+    { capabilities: ['workflow.case.read'], paths: ['/v1/tasks/my'], pending: 2, unread: 0 },
+    { capabilities: ['engagement.notice.read'], paths: ['/v1/engagement/notices'], pending: 0, unread: 17 },
+    { capabilities: [], paths: [], pending: 0, unread: 0 },
+  ])('only requests permitted resources for $capabilities', async ({ capabilities, paths, pending, unread }) => {
+    const wrapper = await mountShell({ capabilities })
+    expect(counterApi.get.mock.calls.map(([path]) => path)).toEqual(paths)
+    expect(counterApi.dashboard).not.toHaveBeenCalled()
+    expect(useAppStore().pendingApprovalCount).toBe(pending)
+    expect(useAppStore().unreadNoticeCount).toBe(unread)
+    wrapper.unmount()
+  })
+
+  it('does not request counters for an unauthenticated session with residual capabilities', async () => {
+    setActivePinia(createPinia())
+    useSessionStore().$patch({ status: 'anonymous', capabilities: bothCapabilities })
+    const app = useAppStore()
+    await app.loadShellCounters()
+    expect(counterApi.get).not.toHaveBeenCalled()
+    expect(counterApi.dashboard).not.toHaveBeenCalled()
+    expect(app.pendingApprovalCount).toBe(0)
+    expect(app.unreadNoticeCount).toBe(0)
+  })
+
+  it.each(['tasks', 'notices'])('keeps the other counter when %s fail', async (failedResource) => {
+    counterApi.get.mockImplementation(async (path: string) => {
+      if (path === (failedResource === 'tasks' ? '/v1/tasks/my' : '/v1/engagement/notices')) {
+        throw new Error('counter unavailable')
+      }
+      return counterResult(path)
+    })
+    const wrapper = await mountShell({ capabilities: bothCapabilities })
+    expect(useAppStore().pendingApprovalCount).toBe(failedResource === 'tasks' ? 0 : 2)
+    expect(useAppStore().unreadNoticeCount).toBe(failedResource === 'notices' ? 0 : 17)
+    wrapper.unmount()
+  })
+
+  it('decrements the server total once per unique acknowledgement including notices outside the sample', async () => {
+    const wrapper = await mountShell({ capabilities: bothCapabilities })
+    const app = useAppStore()
+    app.markNoticeRead({ ...UNREAD_NOTICE, id: 12, acknowledged: true })
+    expect(app.unreadNoticeCount).toBe(16)
+    app.markNoticeRead({ ...UNREAD_NOTICE, id: 12, acknowledged: true })
+    expect(app.unreadNoticeCount).toBe(16)
+    app.markNoticeRead(UNREAD_NOTICE)
+    expect(app.notices[0]?.acknowledged).toBe(true)
+    expect(app.unreadNoticeCount).toBe(15)
+    app.markNoticeRead(UNREAD_NOTICE)
+    expect(app.unreadNoticeCount).toBe(15)
+    wrapper.unmount()
+  })
+
+  it.each(['actor', 'authVersion', 'principalAuthVersion', 'session', 'capabilities', 'logout'])('clears and invalidates old responses on %s change', async (change) => {
+    const wrapper = await mountShell({ capabilities: bothCapabilities })
+    const app = useAppStore()
+    const session = useSessionStore()
+    const oldTasks = deferred<unknown>()
+    const oldNotices = deferred<unknown>()
+    const nextTasks = deferred<unknown>()
+    const nextNotices = deferred<unknown>()
+    counterApi.get.mockImplementationOnce(() => oldTasks.promise).mockImplementationOnce(() => oldNotices.promise)
+    const staleRequest = app.loadShellCounters()
+    counterApi.get.mockImplementation((path: string) => path === '/v1/tasks/my' ? nextTasks.promise : nextNotices.promise)
+
+    if (change === 'actor') session.principal = { ...PRINCIPAL, userId: 202 }
+    if (change === 'authVersion') session.authVersion = 8
+    if (change === 'principalAuthVersion') session.principal = { ...PRINCIPAL, authVersion: 8 }
+    if (change === 'session') session.csrfToken = 'replacement-session'
+    if (change === 'capabilities') session.capabilities = []
+    if (change === 'logout') session.expire()
+    await nextTick()
+
+    expect(app.pendingApprovalCount).toBe(0)
+    expect(app.unreadNoticeCount).toBe(0)
+    expect(app.notices).toEqual([])
+    const canReload = change !== 'capabilities' && change !== 'logout'
+    nextTasks.resolve({ items: TASKS.slice(0, 1), total: 1, page: 1, page_size: 1 })
+    nextNotices.resolve(unreadResult(9))
+    await flushPromises()
+    expect(app.pendingApprovalCount).toBe(canReload ? 1 : 0)
+    expect(app.unreadNoticeCount).toBe(canReload ? 9 : 0)
+
+    oldTasks.resolve(counterResult('/v1/tasks/my'))
+    oldNotices.resolve(unreadResult())
+    await staleRequest
+    expect(app.pendingApprovalCount).toBe(canReload ? 1 : 0)
+    expect(app.unreadNoticeCount).toBe(canReload ? 9 : 0)
+    expect(counterApi.get).toHaveBeenCalledTimes(canReload ? 6 : 4)
+    wrapper.unmount()
   })
 })

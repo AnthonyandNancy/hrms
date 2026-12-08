@@ -17,31 +17,40 @@ final class EloquentEmploymentManagerDirectory implements EmploymentManagerDirec
 {
     public function managerUserIdForEmployment(int $employmentId, string $businessDate): ?int
     {
-        $managerEmploymentId = Assignment::query()
+        return $this->managerUserIdsForEmployment($employmentId, $businessDate)[0] ?? null;
+    }
+
+    public function managerUserIdsForEmployment(int $employmentId, string $businessDate): array
+    {
+        $managerAssignmentId = Assignment::query()
             ->where('employment_id', $employmentId)
+            ->where('is_primary', true)
             ->tap(fn ($query) => AsOfQuery::whereValidOn($query, $businessDate))
-            ->orderByDesc('is_primary')
+            ->orderByDesc('valid_from')
             ->orderBy('id')
             ->value('manager_assignment_id');
 
-        if ($managerEmploymentId === null) {
-            return null;
+        if ($managerAssignmentId === null) {
+            return [];
         }
 
-        $managerEmployment = Assignment::query()
-            ->whereKey((int) $managerEmploymentId)
+        $managerEmploymentId = Assignment::query()
+            ->whereKey((int) $managerAssignmentId)
+            ->tap(fn ($query) => AsOfQuery::whereValidOn($query, $businessDate))
             ->value('employment_id');
 
-        if ($managerEmployment === null) {
-            return null;
+        if ($managerEmploymentId === null) {
+            return [];
         }
 
-        $userId = EmploymentUserLink::query()
-            ->where('employment_id', (int) $managerEmployment)
+        return EmploymentUserLink::query()
+            ->where('employment_id', (int) $managerEmploymentId)
             ->tap(fn ($query) => AsOfQuery::whereValidOn($query, $businessDate))
             ->orderBy('user_id')
-            ->value('user_id');
-
-        return $userId === null ? null : (int) $userId;
+            ->distinct()
+            ->pluck('user_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->values()
+            ->all();
     }
 }

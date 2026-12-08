@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import ElementPlus from 'element-plus'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import { defineComponent } from 'vue'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
-import UiPermissionGate from '@/components/UiPermissionGate.vue'
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -145,7 +145,7 @@ async function mountAt(
 
   const wrapper = mount(component, {
     global: {
-      components: { UiPermissionGate }, plugins: [pinia, router, ElementPlus],
+      plugins: [pinia, router, ElementPlus],
       stubs: {
         ElDrawer: OverlayStub,
         ElDialog: OverlayStub,
@@ -228,7 +228,7 @@ describe('performance goal table', () => {
         ],
         readOnly: false,
       },
-      global: { components: { UiPermissionGate }, plugins: [ElementPlus] },
+      global: { plugins: [ElementPlus] },
     })
     await flushPromises()
 
@@ -252,7 +252,7 @@ describe('performance goal table', () => {
         ],
         readOnly: true,
       },
-      global: { components: { UiPermissionGate }, plugins: [ElementPlus] },
+      global: { plugins: [ElementPlus] },
     })
     await flushPromises()
 
@@ -293,6 +293,18 @@ describe('performance goal table', () => {
   })
 
 describe('performance workspace cycle list', () => {
+  it('provides a real business form context to cycle creation fields', async () => {
+    resource.get.mockResolvedValue(page([]))
+    const wrapper = await mountAt(PerformanceWorkspacePage, '/performance')
+    await wrapper.get('[data-testid="performance-cycle-create"]').trigger('click')
+    await flushPromises()
+    const dialog = wrapper.get('[data-testid="performance-cycle-create-dialog"]')
+    expect(dialog.findComponent(BusinessForm).exists()).toBe(true)
+    expect(dialog.find('form.business-form .business-field .el-input').exists()).toBe(true)
+    expect(dialog.find('business-form, business-field').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('renders real cycle rows with Chinese status, period, participants and progress', async () => {
     resource.get.mockResolvedValue(
       page([
@@ -686,7 +698,7 @@ describe('performance score drawer component', () => {
         canSubmit: true,
       },
       global: {
-        components: { UiPermissionGate }, plugins: [ElementPlus],
+        plugins: [ElementPlus],
         stubs: { ElDrawer: OverlayStub, ElDialog: OverlayStub, teleport: true, ElPagination: true },
       },
     })

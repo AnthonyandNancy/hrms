@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
+use App\Modules\IAM\Models\Role;
 use App\Modules\People\Services\EmployeeProfileChangeEffectHandler;
 use App\Modules\Workflow\Contracts\WorkflowPrincipalResolver;
 use App\Modules\Workflow\Domain\EffectRegistry;
@@ -92,6 +93,8 @@ final class EmployeeChangeWorkflowAdapterTest extends PeopleTestCase
             ['Idempotency-Key' => 'chg-adapter-submit-2'],
         )->assertOk()->json('data.case_id');
 
+        $this->actAs(20);
+        $this->bindWorkflowPrincipal(20);
         $this->postJson("/v1/cases/{$caseId}/decisions", [
             'action' => 'APPROVE',
             'comment' => '合成审批通过',
@@ -112,6 +115,18 @@ final class EmployeeChangeWorkflowAdapterTest extends PeopleTestCase
 
     private function bindWorkflowPrincipal(int $userId): void
     {
+        Role::query()->firstOrCreate(
+            ['code' => 'HR_ADMIN'],
+            [
+                'name' => 'Synthetic HR administrator',
+                'kind' => 'NORMAL',
+                'purpose' => 'Employee workflow fixture role',
+                'status' => 'ACTIVE',
+            ],
+        );
+        $this->artisan('iam:sync-catalog', ['--reason' => 'Employee workflow authorization fixture baseline'])
+            ->assertExitCode(0);
+
         $resolver = new FakeWorkflowPrincipalResolver;
         $resolver->setPrincipal(new \App\Modules\Workflow\Contracts\WorkflowPrincipal(
             userId: $userId,
@@ -130,6 +145,14 @@ final class EmployeeChangeWorkflowAdapterTest extends PeopleTestCase
             \App\Modules\Workflow\Contracts\AssigneeDirectory::class,
             new class implements \App\Modules\Workflow\Contracts\AssigneeDirectory
             {
+                /** @return list<int> */
+                public function managerUserIdsForSubject(string $subjectType, int $subjectId, string $businessDate, int $caseId, int $requesterUserId, bool $assignedApproval = false): array
+                {
+                    $id = $this->managerUserIdForSubject($subjectType, $subjectId, $businessDate);
+
+                    return $id !== null && $id !== $requesterUserId ? [$id] : [];
+                }
+
                 public function managerUserIdForSubject(string $subjectType, int $subjectId, string $businessDate): ?int
                 {
                     return null;
@@ -142,7 +165,7 @@ final class EmployeeChangeWorkflowAdapterTest extends PeopleTestCase
 
                 public function userIdsWithRole(string $roleCode, string $businessDate, ?int $assignedApprovalCaseId = null): array
                 {
-                    return [10];
+                    return [20];
                 }
 
                 public function reassignmentCandidates(int $caseId, int $currentAssigneeId, string $businessDate): array

@@ -54,7 +54,7 @@ final class V27RegisteredResourceContractTest extends TestCase
         $this->assertSame(hash('sha256', $payload), $php['registry_digest'], 'registry_digest must cover pages, menus, API capabilities, service APIs and service actions.');
     }
 
-    public function test_contract_records_38_pages_206_page_actions_49_service_actions_and_system_permissions(): void
+    public function test_contract_records_exact_disposition_page_actions_and_system_permissions(): void
     {
         $root = $this->repositoryRoot();
         /** @var array<string, mixed> $resources */
@@ -65,13 +65,12 @@ final class V27RegisteredResourceContractTest extends TestCase
         );
         $pages = $resources['pages'];
         $serviceActions = $resources['service_actions'];
-        $pageActions = array_merge(...array_values(array_map(
-            static fn (array $page): array => $page['actions'],
-            $pages,
-        )));
+        $registryIdentities = $this->sortedActionIdentities($pages);
+        $dispositionIdentities = $this->dispositionPageActionIdentities($root);
 
+        $this->assertSame($dispositionIdentities, $registryIdentities, 'Generated page actions must match the exact PAGE_ACTION identities in the disposition registry.');
         $this->assertCount(38, $pages);
-        $this->assertCount(206, $pageActions);
+        $this->assertCount(208, $registryIdentities);
         $this->assertCount(49, $serviceActions);
         $this->assertArrayHasKey('system-permissions', $pages, 'system-permissions must be present after Step 12.');
         $this->assertCount(6, $pages['system-permissions']['actions']);
@@ -235,8 +234,8 @@ final class V27RegisteredResourceContractTest extends TestCase
         $this->assertSame(self::DISPOSITION_COLUMNS, $header);
 
         $rows = array_map(static fn (string $line): array => str_getcsv($line, ',', '"', ''), $lines);
-        $this->assertCount(255, $rows);
-        $this->assertCount(206, array_filter($rows, static fn (array $row): bool => $row[5] === 'PAGE_ACTION'));
+        $this->assertCount(257, $rows);
+        $this->assertCount(208, array_filter($rows, static fn (array $row): bool => $row[5] === 'PAGE_ACTION'));
         $this->assertSame([], array_values(array_filter(
             $rows,
             static fn (array $row): bool => count($row) !== count(self::DISPOSITION_COLUMNS)
@@ -267,6 +266,7 @@ final class V27RegisteredResourceContractTest extends TestCase
         }
         $this->assertSame([], $gapDocument['pageGaps'], 'The final Step 12 page no longer has a page gap.');
         $this->assertArrayHasKey('historical', $gapDocument['measurement']);
+        // The dated 2026-12-01 snapshot remains immutable; live identities are checked above.
         $this->assertSame([
             'measuredAt' => '2026-12-01',
             'capabilityGuardedWrites' => 238,
@@ -281,6 +281,59 @@ final class V27RegisteredResourceContractTest extends TestCase
             'capabilityGaps' => 0,
             'dispositionRows' => 255,
         ], $gapDocument['measurement']['current']);
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $pages
+     * @return list<string>
+     */
+    private function sortedActionIdentities(array $pages): array
+    {
+        $identities = [];
+
+        foreach ($pages as $page) {
+            foreach ($page['actions'] as $action) {
+                $identities[] = implode('|', [
+                    (string) $page['page_code'],
+                    (string) $action['action_key'],
+                    (string) $action['api'],
+                    (string) $action['capability_code'],
+                ]);
+            }
+        }
+
+        sort($identities);
+
+        return $identities;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function dispositionPageActionIdentities(string $root): array
+    {
+        $lines = preg_split('/\r\n|\n|\r/', trim((string) file_get_contents($root.'/docs/implementation/v27/action-disposition.csv'))) ?: [];
+        array_shift($lines);
+        $identities = [];
+
+        foreach ($lines as $line) {
+            $row = str_getcsv($line, ',', '"', '');
+
+            if (($row[5] ?? null) !== 'PAGE_ACTION') {
+                continue;
+            }
+
+            $identities[] = implode('|', [
+                (string) $row[0],
+                (string) $row[1],
+                (string) $row[2],
+                (string) $row[4],
+            ]);
+        }
+
+        sort($identities);
+
+        return $identities;
     }
 
     public function test_generated_php_is_a_runtime_safe_array_without_executable_payloads(): void

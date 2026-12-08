@@ -6,6 +6,8 @@ namespace App\Modules\IAM\Services;
 
 use App\Modules\IAM\Models\BreakGlassGrant;
 use App\Modules\IAM\Models\User;
+use App\Modules\Platform\Contracts\IdempotencyRunner;
+use App\Modules\Platform\Contracts\IdempotentResult;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
@@ -27,13 +29,14 @@ final class BreakGlassService
         private readonly OutboxRecorder $outbox,
         private readonly AuditRecorder $audit,
         private readonly SecurityEventService $events,
+        private readonly IdempotencyRunner $idempotency,
     ) {}
 
     /**
      * @param  list<string>|null  $scope
-     * @return array{grant: BreakGlassGrant, capabilities: list<string>}
+     * @return array{grant: BreakGlassGrant, capabilities: list<string>}|array{body: array<string, mixed>, capabilities: list<string>, replayed: bool, status: int, result: IdempotentResult}
      */
-    public function activate(Request $request, User $requester, int $approverUserId, string $reason, ?array $scope = null): array
+    public function activate(Request $request, User $requester, int $approverUserId, string $reason, ?array $scope = null, ?string $idempotencyKey = null): array
     {
         if ($requester->id === $approverUserId) {
             throw new ValidationException(['approver_user_id' => ['The approver must be a different person.']], 'The given data was invalid.', ['reason' => 'BREAK_GLASS_SEPARATION_REQUIRED']);
@@ -65,7 +68,7 @@ final class BreakGlassService
         $now = $this->clock->now();
         $expiresAt = $now->addMinutes((int) config('iam.break_glass.duration_minutes', 30));
 
-        $grant = DB::transaction(function () use ($request, $requester, $approver, $reason, $scope, $now, $expiresAt): BreakGlassGrant {
+        $execute = function () use ($request, $requester, $approver, $reason, $scope, $now, $expiresAt): BreakGlassGrant {
             /** @var BreakGlassGrant $grant */
             $grant = BreakGlassGrant::query()->create([
                 'requester_user_id' => (int) $requester->id,
@@ -103,9 +106,45 @@ final class BreakGlassService
             );
 
             return $grant;
-        });
+        };
 
-        return ['grant' => $grant, 'capabilities' => $scope];
+        $idempotencyKey = trim((string) $idempotencyKey);
+        if ($idempotencyKey === '') {
+            $grant = DB::transaction($execute);
+
+            return ['grant' => $grant, 'capabilities' => $scope];
+        }
+
+        $result = $this->idempotency->run(
+            principalId: (int) $requester->id,
+            scope: 'IAM:BREAK_GLASS:ACTIVATE',
+            key: $idempotencyKey,
+            payload: [
+                'requester_user_id' => (int) $requester->id,
+                'approver_user_id' => (int) $approver->id,
+                'reason' => trim($reason),
+                'scope' => $scope,
+            ],
+            operation: function () use ($execute, $scope): array {
+                $grant = $execute();
+
+                return [
+                    'http_status' => 201,
+                    'body' => [
+                        'grant_id' => (int) $grant->id,
+                        'requester_user_id' => (int) $grant->requester_user_id,
+                        'approver_user_id' => (int) $grant->approver_user_id,
+                        'expires_at' => $grant->expires_at->toIso8601ZuluString(),
+                        'scope' => $scope,
+                        'revoked_at' => null,
+                    ],
+                    'resource_type' => 'break_glass_grant',
+                    'resource_id' => (string) $grant->id,
+                ];
+            },
+        );
+
+        return ['body' => $result->body, 'capabilities' => $scope, 'replayed' => $result->replayed, 'status' => $result->status, 'result' => $result];
     }
 
     public function revoke(Request $request, User $actor, int $grantId): BreakGlassGrant

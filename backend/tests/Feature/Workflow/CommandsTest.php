@@ -59,7 +59,7 @@ class CommandsTest extends TestCase
 
         $assignees = app(AssigneeDirectory::class);
         $this->assertInstanceOf(FakeAssigneeDirectory::class, $assignees);
-        $assignees->managers['employment:100'] = 10;
+        $assignees->managers['employment:100'] = 20;
 
         $created = $this->postJson('/v1/cases', $payload, $headers)->assertCreated();
         $this->postJson('/v1/cases', $payload, $headers)
@@ -83,7 +83,7 @@ class CommandsTest extends TestCase
             'assignee_rule' => ['type' => 'MANAGER_OF_SUBJECT'],
             'required_count' => 1,
         ];
-        $case = $this->submittedCase($this->createTemplate(definition: $definition));
+        $case = $this->submittedCaseForIndependentApprover($this->createTemplate(definition: $definition));
 
         $this->decideThroughApi($case->id, 'advance-case-to-next-node')
             ->assertConflict()
@@ -222,7 +222,7 @@ class CommandsTest extends TestCase
                 ['type' => 'workflow.noop', 'execution' => 'LOCAL', 'aggregate_type' => 'case', 'aggregate_id_field' => 'case_id'],
             ],
         ]);
-        $case = $this->submittedCase($template);
+        $case = $this->submittedCaseForIndependentApprover($template);
         $this->decideThroughApi($case->id, 'check-key-1')->assertSuccessful();
 
         $this->artisan('workflow:check')->assertSuccessful();
@@ -243,7 +243,7 @@ class CommandsTest extends TestCase
                 ],
             ],
         ]);
-        $case = $this->submittedCase($template);
+        $case = $this->submittedCaseForIndependentApprover($template);
         $this->decideThroughApi($case->id, 'check-scheduled-key-1')->assertSuccessful();
 
         $this->assertSame(1, Effect::query()->where('case_id', $case->id)->count());

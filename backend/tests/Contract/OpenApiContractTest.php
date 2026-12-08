@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Contract;
 
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\Yaml\Exception\ParseException;
+use Symfony\Component\Yaml\Yaml;
 use Tests\TestCase;
 
 /**
@@ -12,8 +14,8 @@ use Tests\TestCase;
  *
  * Routes under `storage/` are excluded explicitly; framework probes (`up`)
  * are outside `/v1` and therefore not part of the documented API surface.
- * The test is dependency-free: it reads the small set of fields it needs and
- * validates structure rather than pretending to be a full OpenAPI compiler.
+ * The installed Symfony YAML parser validates the document syntax, including
+ * duplicate keys, before these assertions check the API contract structure.
  */
 class OpenApiContractTest extends TestCase
 {
@@ -144,6 +146,14 @@ class OpenApiContractTest extends TestCase
         $this->assertSame(5, $schemas['DashboardData']['properties']['contractAlerts']['maxItems']);
     }
 
+    public function test_yaml_parser_rejects_duplicate_mapping_keys(): void
+    {
+        $this->expectException(ParseException::class);
+        $this->expectExceptionMessage('Duplicate key "type"');
+
+        $this->readYaml("schema:\n  type: object\n  type: string\n");
+    }
+
     private function repositoryRoot(): string
     {
         return (string) realpath(__DIR__.'/../../..');
@@ -175,235 +185,14 @@ class OpenApiContractTest extends TestCase
     }
 
     /**
-     * A deliberately small YAML reader for the subset used by this spec:
-     * mappings, sequences, flow sequences, quoted/unquoted scalars, `|` and
-     * `>` block scalars. It fails loudly on duplicate keys so malformed
-     * documents cannot silently pass.
-     *
      * @return array<string, mixed>
      */
     private function readYaml(string $contents): array
     {
-        $lines = preg_split('/\r\n|\n|\r/', $contents) ?: [];
-        $index = 0;
+        $spec = Yaml::parse($contents);
+        $this->assertIsArray($spec, 'The OpenAPI YAML document must be a mapping.');
 
-        return $this->parseBlock($lines, $index, $this->indent($lines[0] ?? ''));
-    }
-
-    /**
-     * @param  list<string>  $lines
-     * @return array<array-key, mixed>
-     */
-    private function parseBlock(array $lines, int &$index, int $indent): array
-    {
-        $result = [];
-        $isList = false;
-
-        while ($index < count($lines)) {
-            $line = rtrim($lines[$index]);
-
-            if ($line === '' || str_starts_with(ltrim($line), '#')) {
-                $index++;
-
-                continue;
-            }
-
-            $lineIndent = $this->indent($line);
-
-            if ($lineIndent < $indent) {
-                break;
-            }
-
-            if ($lineIndent !== $indent) {
-                $this->fail('Unexpected indentation at line '.($index + 1));
-            }
-
-            $trimmed = substr($line, $indent);
-
-            if (str_starts_with($trimmed, '- ')) {
-                $isList = true;
-                $result[] = $this->parseListItem($trimmed, $lines, $index, $indent);
-
-                continue;
-            }
-
-            if (! str_contains($trimmed, ':')) {
-                $this->fail('Expected a mapping key at line '.($index + 1));
-            }
-
-            [$key, $value] = explode(':', $trimmed, 2);
-            $key = trim($key);
-
-            if (strlen($key) >= 2 && str_starts_with($key, "'") && str_ends_with($key, "'")) {
-                $key = str_replace("''", "'", substr($key, 1, -1));
-            } elseif (strlen($key) >= 2 && str_starts_with($key, '"') && str_ends_with($key, '"')) {
-                $key = stripcslashes(substr($key, 1, -1));
-            }
-
-            $value = trim($value);
-
-            if ($key === '') {
-                $this->fail('Empty mapping key at line '.($index + 1));
-            }
-
-            if (array_key_exists($key, $result)) {
-                $this->fail("Duplicate YAML key '{$key}' at line ".($index + 1));
-            }
-
-            $index++;
-
-            if (in_array($value, ['|', '>'], true)) {
-                $result[$key] = $this->parseBlockScalar($lines, $index, $indent, $value);
-
-                continue;
-            }
-
-            if ($value !== '') {
-                $result[$key] = $this->parseScalar($value);
-
-                continue;
-            }
-
-            while ($index < count($lines)) {
-                $next = $lines[$index];
-                $nextTrimmed = ltrim($next);
-
-                if ($next === '' || str_starts_with($nextTrimmed, '#')) {
-                    $index++;
-
-                    continue;
-                }
-
-                $nextIndent = $this->indent($next);
-
-                if ($nextIndent <= $indent) {
-                    $result[$key] = [];
-
-                    continue 2;
-                }
-
-                $result[$key] = $this->parseBlock($lines, $index, $nextIndent);
-
-                continue 2;
-            }
-
-            $result[$key] = [];
-        }
-
-        if ($isList && $result !== []) {
-            $this->assertTrue(array_is_list($result), 'Mixed list/mapping YAML block.');
-        }
-
-        return $result;
-    }
-
-    /**
-     * @param  list<string>  $lines
-     */
-    private function parseListItem(string $trimmed, array $lines, int &$index, int $indent): mixed
-    {
-        $value = trim(substr($trimmed, 2));
-
-        if ($value === '') {
-            $index++;
-            $nextIndent = $this->indent($lines[$index] ?? '');
-            $this->assertGreaterThan($indent, $nextIndent, 'List item without nested value.');
-
-            return $this->parseBlock($lines, $index, $nextIndent);
-        }
-
-        if (str_contains($value, ':')) {
-            [$key, $rest] = explode(':', $value, 2);
-            $index++;
-            $nested = [$key => $rest === '' ? [] : $this->parseScalar(trim($rest))];
-
-            $next = $lines[$index] ?? '';
-            $nextTrimmed = ltrim($next);
-
-            if ($next !== '' && ! str_starts_with($nextTrimmed, '#') && $this->indent($next) > $indent) {
-                $child = $this->parseBlock($lines, $index, $this->indent($next));
-                $nested = array_merge($nested, $child);
-            }
-
-            return $nested;
-        }
-
-        $index++;
-
-        return $this->parseScalar($value);
-    }
-
-    /**
-     * @param  list<string>  $lines
-     */
-    private function parseBlockScalar(array $lines, int &$index, int $parentIndent, string $style): string
-    {
-        $parts = [];
-
-        while ($index < count($lines)) {
-            $line = $lines[$index];
-
-            if (trim($line) === '') {
-                $parts[] = '';
-                $index++;
-
-                continue;
-            }
-
-            if ($this->indent($line) <= $parentIndent) {
-                break;
-            }
-
-            $parts[] = substr($line, $parentIndent + 2);
-            $index++;
-        }
-
-        return $style === '|' ? implode("\n", $parts) : preg_replace('/\s+/', ' ', implode(' ', $parts)) ?? '';
-    }
-
-    private function parseScalar(string $value): mixed
-    {
-        $value = trim($value);
-
-        if ($value === '') {
-            return '';
-        }
-
-        if (str_starts_with($value, '#')) {
-            return '';
-        }
-
-        if (str_starts_with($value, '[') && str_ends_with($value, ']')) {
-            $inner = trim(substr($value, 1, -1));
-
-            return $inner === '' ? [] : array_map(fn (string $part): mixed => $this->parseScalar($part), explode(',', $inner));
-        }
-
-        if (str_starts_with($value, "'") && str_ends_with($value, "'")) {
-            return str_replace("''", "'", substr($value, 1, -1));
-        }
-
-        if (str_starts_with($value, '"') && str_ends_with($value, '"')) {
-            return stripcslashes(substr($value, 1, -1));
-        }
-
-        if ($value === 'true') {
-            return true;
-        }
-
-        if ($value === 'false') {
-            return false;
-        }
-
-        if ($value === 'null' || $value === '~') {
-            return null;
-        }
-
-        if (is_numeric($value)) {
-            return str_contains($value, '.') ? (float) $value : (int) $value;
-        }
-
-        return $value;
+        return $spec;
     }
 
     /**
@@ -426,10 +215,5 @@ class OpenApiContractTest extends TestCase
         }
 
         return false;
-    }
-
-    private function indent(string $line): int
-    {
-        return strlen($line) - strlen(ltrim($line));
     }
 }

@@ -147,6 +147,13 @@ final class RoleMatrixTest extends AuthorizationMatrixScenario
         );
         $this->bindDirect(
             $user,
+            'reporting.report.read',
+            AnchorType::COMPANY,
+            null,
+            \App\Shared\Authorization\FieldProfile::P2_SENSITIVE,
+        );
+        $this->bindDirect(
+            $user,
             'iam.session.manage',
             AnchorType::SELF,
             null,

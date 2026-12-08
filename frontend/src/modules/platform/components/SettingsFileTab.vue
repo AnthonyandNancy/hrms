@@ -1,16 +1,25 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, ref } from 'vue'
 import { useSessionStore } from '@/stores/session'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import { todayBusinessDate } from '@/utils/format'
 
 const session = useSessionStore()
-const employmentId = ref<number | null>(session.principal?.employmentId ?? null)
+const employmentId = ref<number | null>(null)
 const pickerDate = todayBusinessDate()
 
+const accessError = computed(() => {
+  if (!session.uiCanPage('employee-detail')) return '没有员工详情页的访问权限，无法打开员工附件。'
+  if (!session.uiCan('people.employee.detail', 'read')) return '没有员工详情的查看权限，无法打开员工附件。'
+  if (!session.can('people.employee.read')) return '没有员工档案的读取权限，无法打开员工附件。'
+  if (!session.can('people.document.read')) return '没有员工附件的读取权限，无法打开员工附件。'
+  return ''
+})
+
 const filesRoute = computed(() =>
-  employmentId.value !== null && Number.isSafeInteger(employmentId.value) && employmentId.value > 0
-    ? `/hr/employees/${employmentId.value}/files`
+  accessError.value === '' && employmentId.value !== null && Number.isSafeInteger(employmentId.value) && employmentId.value > 0
+    ? { name: 'employee-detail', params: { id: employmentId.value }, query: { tab: 'files' } }
     : null,
 )
 </script>
@@ -30,6 +39,7 @@ const filesRoute = computed(() =>
           <EmployeePicker
             v-model="employmentId"
             :as-of="pickerDate"
+            purpose="filter"
             data-testid="settings-files-employment"
             label="选择员工文件"
           />
@@ -42,6 +52,7 @@ const filesRoute = computed(() =>
         >
           打开员工附件页
         </router-link>
+        <span v-else-if="accessError" class="muted small" role="status">{{ accessError }}</span>
         <span v-else class="muted small">选择员工后打开员工附件页。</span>
       </div>
       <p class="muted small">附件列表与上传都由员工附件服务提供，需先选择任职记录。文件容量与全局访问策略尚无 API，本页不展示虚构开关。</p>

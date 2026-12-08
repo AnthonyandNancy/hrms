@@ -22,7 +22,7 @@ class StatusSeparationTest extends TestCase
                 ['type' => 'workflow.noop', 'execution' => 'LOCAL', 'aggregate_type' => 'case', 'aggregate_id_field' => 'case_id'],
             ],
         ]);
-        $case = $this->submittedCase($template);
+        $case = $this->submittedCaseForIndependentApprover($template);
 
         $this->decideThroughApi($case->id, 'status-separation-key-1')->assertSuccessful();
 
@@ -58,7 +58,7 @@ class StatusSeparationTest extends TestCase
                 ['type' => 'workflow.noop', 'execution' => 'LOCAL', 'aggregate_type' => 'case', 'aggregate_id_field' => 'case_id'],
             ],
         ]);
-        $case = $this->submittedCase($template);
+        $case = $this->submittedCaseForIndependentApprover($template);
 
         $this->decideThroughApi($case->id, 'status-separation-key-2')
             ->assertSuccessful()

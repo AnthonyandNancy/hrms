@@ -1,6 +1,6 @@
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createPinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ElementPlus from 'element-plus'
 import DataTable from '@/components/DataTable.vue'
 import { ApiError } from '@/api/errors'
@@ -10,6 +10,8 @@ import PermissionCreateDialog from '@/modules/platform/components/PermissionCrea
 import { useSessionStore } from '@/stores/session'
 import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { PAGE_REGISTRY } from '@/router/registry'
+
+enableAutoUnmount(afterEach)
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -128,18 +130,19 @@ function mountWith(
   relatedPage?: { code: string; name: string; catalogVersion: number },
 ) {
   const pinia = createPinia()
-  setActivePinia(pinia)
-  useSessionStore().$patch({
+  const session = useSessionStore(pinia)
+  session.$patch({
     status: 'authenticated',
     capabilities: capabilitiesGranted,
     pageActions: actionGrants,
   })
-  useSessionStore().uiBusinessPermissions = [{ permission_key: 'platform.system-permissions', page_code: 'system-permissions', operations: ['read', 'create', 'update', 'delete', 'activate', 'deactivate'] }]
-  return mount(SystemPermissionsPage, {
+  session.uiBusinessPermissions = [{ permission_key: 'platform.system-permissions', page_code: 'system-permissions', operations: ['read', 'create', 'update', 'delete', 'activate', 'deactivate'] }]
+  const wrapper = mount(SystemPermissionsPage, {
     props: { relatedPage },
     global: { components: { UiPermissionGate }, plugins: [pinia, ElementPlus] },
     attachTo: document.body,
   })
+  return { wrapper, pinia, session }
 }
 
 function defaultGet(path: string, params?: Record<string, unknown>): Promise<unknown> {
@@ -215,8 +218,8 @@ describe('permission administration workspace', () => {
       return defaultGet(path, params)
     })
     resource.post.mockResolvedValue({ affected_roles: ['HR_ADMIN'], blockers: [] })
-    const wrapper = mountWith(['iam.permission.read'], pageActions('system.permissions.bind-page'))
-    vi.spyOn(useSessionStore(), 'loadPermissions').mockResolvedValue()
+    const { wrapper, session } = mountWith(['iam.permission.read'], pageActions('system.permissions.bind-page'))
+    vi.spyOn(session, 'loadPermissions').mockResolvedValue()
     await flushPromises()
     await wrapper.get(`[data-testid="permission-move-${code}"]`).trigger('click')
     await flushPromises()
@@ -241,11 +244,10 @@ describe('permission administration workspace', () => {
     expect(resource.put).toHaveBeenCalledWith('/v1/system/pages/employee-detail/permissions', expect.objectContaining({
       confirm_move: true, actions: [{ action_key: 'target', capability_code: code, state: 'ACTIVE', sort_order: 30 }],
     }), expect.objectContaining({ idempotencyKey: expect.any(String) }))
-    wrapper.unmount()
   })
 
   it('loads the permission list with server filters, pagination and sort', async () => {
-    const wrapper = mountWith(['iam.permission.read'])
+    const { wrapper } = mountWith(['iam.permission.read'])
     await flushPromises()
 
     expect(resource.get).toHaveBeenCalledWith(
@@ -303,22 +305,22 @@ describe('permission administration workspace', () => {
 
   it('renders forbidden and error states without local fallback data', async () => {
     resource.get.mockReset()
-    const forbidden = mountWith(['iam.user.read'])
+    const { wrapper: forbidden } = mountWith(['iam.user.read'])
     await flushPromises()
     expect(forbidden.get('[data-testid="system-permissions-forbidden"]').text()).toContain('无权')
     expect(resource.get).not.toHaveBeenCalled()
 
     resource.get.mockRejectedValueOnce(new ApiError('INTERNAL', 'boom', { status: 500 }))
-    const failed = mountWith(['iam.permission.read'])
+    const { wrapper: failed } = mountWith(['iam.permission.read'])
     await flushPromises()
     expect(failed.get('[data-testid="system-permissions-error"]').text()).toContain('暂时无法')
   })
 
   it('shows a read-only capability summary and only allows Chinese metadata editing', async () => {
-    const wrapper = mountWith(['iam.permission.read'], pageActions('system.permissions.update'))
+    const { wrapper, session } = mountWith(['iam.permission.read'], pageActions('system.permissions.update'))
     await flushPromises()
     const operationOrder: string[] = []
-    const refreshProjection = vi.spyOn(useSessionStore(), 'loadPermissions').mockImplementation(async () => {
+    const refreshProjection = vi.spyOn(session, 'loadPermissions').mockImplementation(async () => {
       operationOrder.push('projection')
     })
     resource.get.mockImplementation((path: string) => {
@@ -362,9 +364,9 @@ describe('permission administration workspace', () => {
   })
 
   it('does not report the metadata update as fully successful when projection refresh fails', async () => {
-    const wrapper = mountWith(['iam.permission.read'], pageActions('system.permissions.update'))
+    const { wrapper, session } = mountWith(['iam.permission.read'], pageActions('system.permissions.update'))
     await flushPromises()
-    vi.spyOn(useSessionStore(), 'loadPermissions').mockRejectedValue(new Error('projection unavailable'))
+    vi.spyOn(session, 'loadPermissions').mockRejectedValue(new Error('projection unavailable'))
 
     await wrapper.get('[data-testid="permission-edit-people.employee.manage"]').trigger('click')
     await flushPromises()
@@ -378,7 +380,7 @@ describe('permission administration workspace', () => {
   })
 
   it('offers the explicit activation action for DRAFT permissions', async () => {
-    const wrapper = mountWith(
+    const { wrapper } = mountWith(
       ['iam.permission.read'],
       pageActions('system.permissions.activate'),
     )
@@ -425,7 +427,7 @@ describe('permission administration workspace', () => {
       }
       return Promise.resolve(permissionRows[0])
     })
-    const wrapper = mountWith(
+    const { wrapper, session } = mountWith(
       ['iam.permission.read'],
       pageActions(
         'deleteAdminPermissionDraft',
@@ -434,7 +436,7 @@ describe('permission administration workspace', () => {
       ),
     )
     await flushPromises()
-    const refreshProjection = vi.spyOn(useSessionStore(), 'loadPermissions').mockResolvedValue(undefined)
+    const refreshProjection = vi.spyOn(session, 'loadPermissions').mockResolvedValue(undefined)
 
     await wrapper.get('[data-testid="permission-retire-people.employee.manage"]').trigger('click')
     await flushPromises()
@@ -475,12 +477,12 @@ describe('permission administration workspace', () => {
   })
 
   it('opens the same page-permission drawer as the page workspace after choosing a related page', async () => {
-    const wrapper = mountWith(
+    const { wrapper, session } = mountWith(
       ['iam.permission.read'],
       pageActions('system.permissions.bind-page'),
     )
     await flushPromises()
-    const refreshProjection = vi.spyOn(useSessionStore(), 'loadPermissions').mockResolvedValue(undefined)
+    const refreshProjection = vi.spyOn(session, 'loadPermissions').mockResolvedValue(undefined)
 
     await wrapper.get('[data-testid="permission-bind-page-people.employee.manage"]').trigger('click')
     await flushPromises()
@@ -513,7 +515,7 @@ describe('permission administration workspace', () => {
 
   it('reloads the drawer relations after a 409 and exposes role navigation', async () => {
     resource.put.mockRejectedValueOnce(new ApiError('CONFLICT', 'changed', { status: 409 }))
-    const wrapper = mountWith(['iam.permission.read'], pageActions('system.permissions.bind-page'))
+    const { wrapper } = mountWith(['iam.permission.read'], pageActions('system.permissions.bind-page'))
     await flushPromises()
 
     await wrapper.get('[data-testid="permission-bind-page-people.employee.manage"]').trigger('click')
@@ -569,7 +571,7 @@ describe('permission administration workspace', () => {
       'iam.page.bind-permission',
     ]
 
-    const withoutActions = mountWith(['iam.permission.read', ...writeCapabilities])
+    const { wrapper: withoutActions } = mountWith(['iam.permission.read', ...writeCapabilities])
     await flushPromises()
     expect(withoutActions.get('[data-testid="system-permissions-table"]').text()).toContain('维护员工')
     for (const testId of [
@@ -591,7 +593,7 @@ describe('permission administration workspace', () => {
       'system.permissions.activate',
       'system.permissions.bind-page',
     ]
-    const withActions = mountWith(
+    const { wrapper: withActions, session } = mountWith(
       ['iam.permission.read'],
       pageActions(...actionGrants),
     )
@@ -607,7 +609,7 @@ describe('permission administration workspace', () => {
       expect(withActions.find(`[data-testid="${testId}"]`).exists()).toBe(true)
     }
 
-    useSessionStore().$patch({
+    session.$patch({
       pageActions: pageActions(...actionGrants.filter((key) => key !== 'system.permissions.update')),
     })
     await flushPromises()
@@ -616,12 +618,12 @@ describe('permission administration workspace', () => {
   })
 
   it('creates a permission draft from compiled capability options and refreshes the projection', async () => {
-    const wrapper = mountWith(
+    const { wrapper, session } = mountWith(
       ['iam.permission.read'],
       pageActions('system.permissions.create'),
     )
     await flushPromises()
-    const refreshProjection = vi.spyOn(useSessionStore(), 'loadPermissions').mockResolvedValue(undefined)
+    const refreshProjection = vi.spyOn(session, 'loadPermissions').mockResolvedValue(undefined)
     await wrapper.get('[data-testid="system-permissions-create"]').trigger('click')
     await flushPromises()
 
@@ -656,7 +658,7 @@ describe('permission administration workspace', () => {
   })
 
   it('limits new permission candidates to the selected page and rejects stale selections', async () => {
-    const wrapper = mountWith(
+    const { wrapper } = mountWith(
       ['iam.permission.read'],
       pageActions('system.permissions.create'),
       { code: 'hr-employees', name: '员工档案', catalogVersion: 9 },
@@ -679,12 +681,12 @@ describe('permission administration workspace', () => {
       status: 422,
       details: { reason: 'UNKNOWN_CAPABILITY_CODE', code: 'time.shift.manage' },
     }))
-    const wrapper = mountWith(
+    const { wrapper, session } = mountWith(
       ['iam.permission.read'],
       pageActions('system.permissions.create'),
     )
     await flushPromises()
-    const refreshProjection = vi.spyOn(useSessionStore(), 'loadPermissions').mockResolvedValue(undefined)
+    const refreshProjection = vi.spyOn(session, 'loadPermissions').mockResolvedValue(undefined)
     await wrapper.get('[data-testid="system-permissions-create"]').trigger('click')
     await flushPromises()
     ;(wrapper.getComponent('[data-testid="permission-create-code"]') as VueWrapper)

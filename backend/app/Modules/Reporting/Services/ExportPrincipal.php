@@ -14,6 +14,7 @@ final readonly class ExportPrincipal implements Principal
 {
     public function __construct(
         private int $userId,
+        private int $authVersion,
     ) {}
 
     public function userId(): int
@@ -28,7 +29,7 @@ final readonly class ExportPrincipal implements Principal
 
     public function authVersion(): int
     {
-        return 1;
+        return $this->authVersion;
     }
 
     public function isPrivileged(): bool

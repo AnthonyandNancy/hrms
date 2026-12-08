@@ -13,6 +13,14 @@ use App\Modules\Workflow\Contracts\AssigneeDirectory;
  */
 final class DefaultAssigneeDirectory implements AssigneeDirectory
 {
+    /** @return list<int> */
+    public function managerUserIdsForSubject(string $subjectType, int $subjectId, string $businessDate, int $caseId, int $requesterUserId, bool $assignedApproval = false): array
+    {
+        $id = $this->managerUserIdForSubject($subjectType, $subjectId, $businessDate);
+
+        return $id !== null && $id !== $requesterUserId ? [$id] : [];
+    }
+
     public function managerUserIdForSubject(string $subjectType, int $subjectId, string $businessDate): ?int
     {
         return null;

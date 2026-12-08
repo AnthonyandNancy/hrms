@@ -17,6 +17,12 @@ final class DepartmentStaffingService implements DepartmentStaffingDirectory
 
         return DB::table('assignments')
             ->whereIn('org_unit_id', $orgUnitIds)
+            ->whereExists(fn ($query) => $query->select(DB::raw(1))
+                ->from('employments')
+                ->whereColumn('employments.id', 'assignments.employment_id')
+                ->whereNull('employments.archived_at')
+                ->where('employments.valid_from', '<=', $on)
+                ->where('employments.valid_to', '>', $on))
             ->where('valid_from', '<=', $on)
             ->where('valid_to', '>', $on)
             ->groupBy('org_unit_id')
@@ -29,10 +35,20 @@ final class DepartmentStaffingService implements DepartmentStaffingDirectory
     {
         return DB::table('assignments')
             ->where('org_unit_id', $orgUnitId)
+            ->whereExists(fn ($query) => $query->select(DB::raw(1))
+                ->from('employments')
+                ->whereColumn('employments.id', 'assignments.employment_id')
+                ->whereNull('employments.archived_at')
+                ->where('employments.valid_from', '<=', $on)
+                ->where('employments.valid_to', '>', $on))
             ->where('valid_from', '<=', $on)
             ->where('valid_to', '>', $on)
             ->orderBy('employment_id')
+            ->orderByDesc('is_primary')
+            ->orderBy('id')
             ->get()
+            ->unique('employment_id')
+            ->values()
             ->map(static fn (object $row): array => [
                 'employment_id' => (int) $row->employment_id,
                 'assignment_id' => (int) $row->id,

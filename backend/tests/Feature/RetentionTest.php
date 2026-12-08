@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Modules\Payroll\Models\PayrollExportArtifact;
 use App\Modules\Platform\Models\AuditEvent;
 use App\Modules\Platform\Retention\LegalHold;
 use App\Modules\Platform\Retention\RetentionClass;
@@ -106,6 +107,55 @@ class RetentionTest extends TestCase
         $this->assertTrue(RetentionClass::get('annual_financial_reports')['permanent']);
     }
 
+    public function test_payroll_export_artifacts_have_payroll_owned_360_month_retention(): void
+    {
+        $definition = RetentionClass::get('payroll_export_artifacts');
+
+        $this->assertSame('payroll_export_artifacts', $definition['table']);
+        $this->assertSame('generated_at', $definition['timestamp_column']);
+        $this->assertSame(360, $definition['period_months']);
+        $this->assertFalse($definition['permanent']);
+        $this->assertSame('Payroll', $definition['owner']);
+    }
+
+    public function test_payroll_export_artifact_retention_preview_uses_utc_30_year_cutoff(): void
+    {
+        $preview = app(RetentionService::class)->preview(
+            'payroll_export_artifacts',
+            CarbonImmutable::parse('2026-12-08T00:00:00Z'),
+        );
+
+        $this->assertSame('1996-12-08', $preview['cutoff']);
+        $this->assertSame('payroll_export_artifacts', $preview['table']);
+        $this->assertFalse($preview['permanent']);
+    }
+
+    public function test_payroll_export_artifact_retention_skips_holds_and_purges_unheld_rows(): void
+    {
+        $heldArtifact = $this->seedPayrollExportArtifact('a');
+        $purgeableArtifact = $this->seedPayrollExportArtifact('b');
+        LegalHold::query()->create([
+            'retention_class' => 'payroll_export_artifacts',
+            'subject_type' => 'payroll_export_artifacts',
+            'subject_id' => (string) $heldArtifact,
+            'reason' => 'Synthetic export evidence hold',
+            'starts_at' => CarbonImmutable::parse('2026-01-01T00:00:00Z'),
+            'ends_at' => null,
+        ]);
+
+        $result = app(RetentionService::class)->purge(
+            'payroll_export_artifacts',
+            CarbonImmutable::parse('2026-12-08T00:00:00Z'),
+            confirm: true,
+            actorUserId: 7,
+        );
+
+        $this->assertSame(1, $result['preview']['held']);
+        $this->assertSame(1, $result['purged']);
+        $this->assertDatabaseHas('payroll_export_artifacts', ['id' => $heldArtifact]);
+        $this->assertDatabaseMissing('payroll_export_artifacts', ['id' => $purgeableArtifact]);
+    }
+
     public function test_permanent_classes_are_never_purged(): void
     {
         $this->expectException(\RuntimeException::class);
@@ -114,6 +164,20 @@ class RetentionTest extends TestCase
         // Reporting now owns a real `report_runs` table via migration, so the
         // permanent-class guard is asserted without creating a duplicate stub.
         app(RetentionService::class)->purge('annual_financial_reports', confirm: true);
+    }
+
+    private function seedPayrollExportArtifact(string $suffix): int
+    {
+        return (int) PayrollExportArtifact::query()->create([
+            'run_id' => 100 + ord($suffix),
+            'type' => 'BANK',
+            'csv_sha256' => str_repeat($suffix, 64),
+            'generated_by' => 10,
+            'generated_at' => CarbonImmutable::parse('1990-01-01T00:00:00Z'),
+            'format_version' => 'CSV_V1',
+            'currency' => 'CNY',
+            'legal_hold' => false,
+        ])->id;
     }
 
     private function seedPayslip(string $publishedAt): int

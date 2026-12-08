@@ -53,7 +53,7 @@ describe('HTTP adapter MFA challenge', () => {
     })
     get.mockImplementation((url: string) => {
       if (url === '/me') {
-        return Promise.resolve({ data: { code: 'OK', data: { id: 1, tenant_id: 1, username: 'installer', is_privileged: true, auth_version: 2, mfa_verified: true } } })
+        return Promise.resolve({ data: { code: 'OK', data: { id: 1, tenant_id: 1, username: 'installer', is_privileged: true, auth_version: 2, mfa_verified: true, tenant_timezone: 'Asia/Shanghai' } } })
       }
       if (url === '/me/capabilities') {
         return Promise.resolve({ data: { code: 'OK', data: { capabilities: [], wildcard: true, mfa_required: true, mfa_verified: true } } })

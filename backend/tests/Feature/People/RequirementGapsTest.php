@@ -33,7 +33,7 @@ final class RequirementGapsTest extends PeopleTestCase
             'effective_to' => '2027-12-31',
             'work_location' => 'Shanghai',
             'work_schedule' => 'STANDARD',
-        ])->assertCreated();
+        ], ['Idempotency-Key' => 'terms-clip-0001'])->assertCreated();
 
         $this->assertSame('2026-12-31', $response->json('data.effective_to'));
     }
@@ -73,15 +73,34 @@ final class RequirementGapsTest extends PeopleTestCase
             'file_object_id' => $scenario->fileObject(),
             'category' => 'CONTRACT',
             'retention_class' => 'CONTRACT_10Y',
-        ])->assertCreated();
+        ], ['Idempotency-Key' => 'doc-version-0001'])->assertCreated();
         $second = $this->postJson("/v1/employments/{$employment->id}/documents", [
             'file_object_id' => $scenario->fileObject(),
             'category' => 'CONTRACT',
             'retention_class' => 'CONTRACT_10Y',
-        ])->assertCreated();
+        ], ['Idempotency-Key' => 'doc-version-0002'])->assertCreated();
 
         $this->assertSame(1, $first->json('data.version'));
         $this->assertSame(2, $second->json('data.version'));
+    }
+
+    public function test_document_same_key_cannot_replay_across_employments(): void
+    {
+        $scenario = $this->scenario();
+        $first = $scenario->employment($scenario->person(), 'DOC-TARGET-A');
+        $second = $scenario->employment($scenario->person(), 'DOC-TARGET-B');
+        $payload = [
+            'file_object_id' => $scenario->fileObject(),
+            'category' => 'CONTRACT',
+            'retention_class' => 'CONTRACT_10Y',
+        ];
+        $headers = ['Idempotency-Key' => 'doc-target-identity'];
+
+        $this->postJson("/v1/employments/{$first->id}/documents", $payload, $headers)->assertCreated();
+
+        $this->postJson("/v1/employments/{$second->id}/documents", $payload, $headers)
+            ->assertConflict()
+            ->assertJsonPath('data.reason', 'IDEMPOTENCY_PAYLOAD_MISMATCH');
     }
 
     public function test_document_download_returns_no_storage_key_and_requires_both_capabilities(): void
@@ -108,7 +127,7 @@ final class RequirementGapsTest extends PeopleTestCase
             'effective_from' => '2026-06-01',
             'work_location' => 'Singapore',
             'work_schedule' => 'STANDARD',
-        ])->assertCreated();
+        ], ['Idempotency-Key' => 'terms-history-0001'])->assertCreated();
 
         $old = EmploymentTerms::query()->where('version', 1)->firstOrFail();
         $this->assertSame('Shanghai', $old->work_location);

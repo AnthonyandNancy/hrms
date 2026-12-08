@@ -15,6 +15,7 @@ interface PayrollApprovalWorkflow
         int $runId,
         int $assigneeUserId,
         string $businessDate,
+        string $displayPeriod,
     ): int;
 
     /**

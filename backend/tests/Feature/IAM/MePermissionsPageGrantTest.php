@@ -10,19 +10,24 @@ use App\Modules\IAM\Authorization\RegisteredResourceCatalog;
 use App\Modules\IAM\Contracts\Principal;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Role;
+use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
+use App\Modules\IAM\Models\RoleUiPermission;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
+use App\Modules\IAM\Services\AuthorizationMaterializer;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Time\Clock;
 use App\Shared\Time\FrozenClock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\SeedsRootOrgUnit;
 use Tests\TestCase;
 
 final class MePermissionsPageGrantTest extends TestCase
 {
     use RefreshDatabase;
+    use SeedsRootOrgUnit;
 
     protected function setUp(): void
     {
@@ -30,6 +35,60 @@ final class MePermissionsPageGrantTest extends TestCase
         $this->app->instance(Clock::class, new FrozenClock('2026-11-23T09:00:00Z'));
         $this->artisan('iam:sync-catalog', ['--reason' => 'synthetic page grant baseline'])
             ->assertExitCode(0);
+    }
+
+    public function test_line_manager_preset_report_read_projects_without_changing_capabilities_or_scope(): void
+    {
+        $this->seedRootOrgUnit();
+        $this->artisan('iam:seed-role-presets')->assertExitCode(0);
+        $user = User::factory()->create(['auth_version' => 1]);
+        $this->role($user, 'LINE_MANAGER');
+        app(AuthorizationMaterializer::class)->rebuildForUser($user, 'Synthetic manager preset projection.');
+        $user->refresh();
+        $before = $this->permissions($user);
+        $reportUi = array_values(array_filter($before['ui_business_permissions'],
+            static fn (array $row): bool => $row['permission_key'] === 'reporting.report'));
+        $this->assertSame([[
+            'permission_key' => 'reporting.report', 'page_code' => 'reports', 'operations' => ['read'],
+        ]], $reportUi);
+        $report = $this->pageByCode($before['pages'], 'reports');
+        $this->assertSame($reportUi, $report['ui_business_permissions']);
+        $reportGrants = array_values(array_filter($before['grants'],
+            static fn (array $row): bool => str_starts_with($row['capability'], 'reporting.report.')));
+        $this->assertCount(1, $reportGrants);
+        $this->assertSame('reporting.report.read', $reportGrants[0]['capability']);
+        $this->assertSame('MANAGED', $reportGrants[0]['anchor_type']);
+        $this->assertNull($reportGrants[0]['anchor_id']);
+        $this->assertSame('P2_SENSITIVE', $reportGrants[0]['field_profile']);
+        $this->assertSame('LINE_MANAGER', $reportGrants[0]['source_role']);
+        $this->assertNotContains('reporting.export', $before['action_codes']);
+
+        RoleUiPermission::query()->where('role_code', 'LINE_MANAGER')->where('permission_key', 'reporting.report')->delete();
+        $withoutUi = $this->permissions($user);
+        $this->assertSame($before['grants'], $withoutUi['grants']);
+        $this->assertSame($before['action_codes'], $withoutUi['action_codes']);
+        $this->assertSame($before['scope_labels'], $withoutUi['scope_labels']);
+        $this->assertSame([], array_values(array_filter($withoutUi['ui_business_permissions'],
+            static fn (array $row): bool => $row['permission_key'] === 'reporting.report')));
+    }
+
+    public function test_line_manager_report_ui_read_does_not_manufacture_a_missing_capability(): void
+    {
+        $this->seedRootOrgUnit();
+        $this->artisan('iam:seed-role-presets')->assertExitCode(0);
+        RoleCapability::query()->where('role_code', 'LINE_MANAGER')->where('capability_code', 'reporting.report.read')->delete();
+        $user = User::factory()->create(['auth_version' => 1]);
+        $this->role($user, 'LINE_MANAGER');
+        app(AuthorizationMaterializer::class)->rebuildForUser($user, 'Synthetic missing report capability.');
+        $data = $this->permissions($user->fresh());
+        $this->assertSame([[
+            'permission_key' => 'reporting.report', 'page_code' => 'reports', 'operations' => ['read'],
+        ]], array_values(array_filter($data['ui_business_permissions'],
+            static fn (array $row): bool => $row['permission_key'] === 'reporting.report')));
+        $this->assertNotContains('reporting.report.read', $data['action_codes']);
+        $this->assertNotContains('reporting.export', $data['action_codes']);
+        $this->assertSame([], array_values(array_filter($data['grants'],
+            static fn (array $row): bool => str_starts_with($row['capability'], 'reporting.report.'))));
     }
 
     public function test_only_pages_granted_to_an_effective_role_are_visible(): void

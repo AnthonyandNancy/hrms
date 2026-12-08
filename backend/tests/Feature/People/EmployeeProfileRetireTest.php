@@ -111,6 +111,7 @@ final class EmployeeProfileRetireTest extends PeopleTestCase
         $this->assertNull(EmployeeEducation::query()->whereKey($id)->value('superseded_at'));
 
         $this->actingAsUserWithCapabilities(['people.employee.read', 'people.employee.manage']);
+        $this->autoIdempotencyTestKeys = false;
         $this->deleteJson("/v1/employees/{$employment->id}/education/{$id}", [
             'reason' => '缺少幂等键',
             'effective_from' => '2026-11-27',

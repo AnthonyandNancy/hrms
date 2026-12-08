@@ -30,6 +30,7 @@ class OutboxOnDecisionTest extends TestCase
                 ],
             ],
         ]);
+        $this->actAs(90);
         $case = $this->submittedCase($template, [
             'payload' => [
                 'days' => 2,
@@ -41,6 +42,7 @@ class OutboxOnDecisionTest extends TestCase
             ],
         ]);
 
+        $this->actAs(10);
         $this->decideThroughApi($case->id, 'outbox-key-1')->assertSuccessful();
 
         $event = OutboxEvent::query()->where('event_type', 'workflow.case.notification_requested.v1')->firstOrFail();
@@ -69,7 +71,7 @@ class OutboxOnDecisionTest extends TestCase
                 ['type' => 'workflow.notify.external', 'execution' => 'EXTERNAL', 'aggregate_type' => 'case', 'aggregate_id_field' => 'case_id'],
             ],
         ]);
-        $case = $this->submittedCase($template);
+        $case = $this->submittedCaseForIndependentApprover($template);
 
         $this->decideThroughApi($case->id, 'external-key-1')->assertSuccessful();
 

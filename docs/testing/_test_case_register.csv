@@ -102,3 +102,5 @@ TAL-003,TALENT,创建培训场次,PASS,training session POST 201; page row,
 TAL-004,TALENT,培训场次本地时间往返,FAIL,BUG-0024/session-request.json; session-time-shift.png,BUG-0024
 TAL-005,TALENT,培训报名员工目录加载,FAIL,BUG-0023/BUG-training-employee-directory-422.json,BUG-0023
 TAL-006,TALENT,培训报名/完成 API（绕过前端员工目录）,PASS,BUG-0023/backend-enrollment-create.json; backend-enrollment-complete.json,
+ATT-001,TIME,考勤重算HTTP→worker→事实闭环,NOT RUN,2026-12-07-admin-audit-remediation; module tests only, real worker/MySQL pending,BUG-0010
+SYS-009,SYS,设置页员工文件真实Tab及对象范围,NOT RUN,2026-12-07-admin-audit-remediation; module tests only, real browser pending,BUG-0019

@@ -220,9 +220,28 @@ final class V27CapabilityCatalogTest extends TestCase
         }
     }
 
-    public function test_fourteen_templates_remain_code_owned(): void
+    public function test_fifteen_templates_remain_code_owned(): void
     {
-        $this->assertCount(14, RoleTemplateCatalog::templates());
+        $templates = RoleTemplateCatalog::templates();
+
+        $this->assertCount(15, $templates);
+        $this->assertSame([
+            'SUPER_ADMIN',
+            'SYSTEM_ADMIN',
+            'HR_ADMIN',
+            'ONBOARDING_CLERK',
+            'HR_SPECIALIST',
+            'RECRUITER',
+            'PAYROLL_SPECIALIST',
+            'PAYROLL_APPROVER',
+            'ATTENDANCE_SPECIALIST',
+            'LINE_MANAGER',
+            'EMPLOYEE',
+            'AUDITOR',
+            'TRAINING_ADMIN',
+            'BENEFITS_ADMIN',
+            'REPORT_VIEWER',
+        ], array_map(static fn ($template): string => $template->code, $templates));
     }
 
     public function test_every_definition_has_a_localized_name_and_a_module(): void

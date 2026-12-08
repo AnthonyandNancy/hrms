@@ -49,6 +49,26 @@ final class PositionStaffProjectionTest extends PeopleTestCase
             ->assertJsonPath('data.drilldown.filters.position_id', (int) $selected->id);
     }
 
+    public function test_archived_employment_is_not_a_current_incumbent_and_restore_returns_it(): void
+    {
+        $scenario = $this->scenario();
+        $org = $scenario->orgUnit('STAFF-ARCHIVE-ORG');
+        $position = $scenario->position($org, 'STAFF-ARCHIVE');
+        $employment = $scenario->employment($scenario->person(['legal_name' => '合成归档员工']), 'STAFF-ARCHIVE-001');
+        $scenario->assignment($employment, $org, ['position_id' => $position->id]);
+
+        $employment->forceFill(['archived_at' => $this->clock->now()])->save();
+
+        $this->getJson("/v1/positions/{$position->id}/staff?as_of=2026-11-27")
+            ->assertOk()
+            ->assertJsonPath('data.total', 0);
+
+        $employment->forceFill(['archived_at' => null])->save();
+        $this->getJson("/v1/positions/{$position->id}/staff?as_of=2026-11-27")
+            ->assertOk()
+            ->assertJsonPath('data.total', 1);
+    }
+
     public function test_staff_projection_is_effective_dated(): void
     {
         $scenario = $this->scenario();

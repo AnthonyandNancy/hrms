@@ -6,6 +6,7 @@ namespace App\Modules\Lifecycle\EffectHandlers;
 
 use App\Modules\IAM\Contracts\UserDirectory;
 use App\Modules\Lifecycle\Domain\LifecycleCaseType;
+use App\Modules\Lifecycle\Domain\LifecycleValidator;
 use App\Modules\Lifecycle\Services\LifecycleEffectSupport;
 use App\Modules\Organization\Contracts\CompanyProfileReader;
 use App\Modules\Organization\Contracts\OrganizationFacts;
@@ -33,6 +34,7 @@ final class OnboardingEffectHandler implements DomainEffectHandler
         private readonly OnboardingDraftStore $onboardingDrafts,
         private readonly OnboardingContractDraftWriter $contractDrafts,
         private readonly OnboardingCompensationDraftWriter $compensationDrafts,
+        private readonly LifecycleValidator $validator,
     ) {}
 
     public function supports(string $effectType): bool
@@ -58,6 +60,7 @@ final class OnboardingEffectHandler implements DomainEffectHandler
 
             $payload = $this->support->payload($command);
             $this->assertPayload($payload, $command->effectType === LifecycleCaseType::REHIRE->effectType());
+            $this->validator->assertOnboardingManagerAssignment($payload);
 
             $personId = $this->resolvePerson($payload);
             $org = $this->organization->orgUnit((int) $payload['org_unit_id']);

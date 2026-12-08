@@ -131,6 +131,7 @@ final class AttendanceOperationsTest extends TimeHttpTestCase
         $this->actAsAttendanceSpecialist();
         $this->seedEmployment();
         $this->shift(code: 'DAY');
+        $this->autoIdempotencyTestKeys = false;
 
         $this->postJson('/v1/time/shift-schedules', [
             'employment_id' => 1,
@@ -214,6 +215,18 @@ final class AttendanceOperationsTest extends TimeHttpTestCase
 
     public function test_reopening_a_period_requires_a_reason_and_is_audited(): void
     {
+        $this->app->instance(\App\Shared\Authorization\Contracts\AccessSubjectStateDirectory::class, new class implements \App\Shared\Authorization\Contracts\AccessSubjectStateDirectory
+        {
+            public function currentAuthVersion(int $userId): int
+            {
+                return $userId === 10 ? 1 : 0;
+            }
+
+            public function isEnabled(int $userId): bool
+            {
+                return $userId === 10;
+            }
+        });
         $this->actAsAttendanceSpecialist();
         $this->seedFactDay('2026-11-02');
 

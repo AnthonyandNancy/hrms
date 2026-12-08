@@ -23,6 +23,14 @@ type MemberBinding = {
 type UserOption = { id: number; username: string; display_name: string; row_version: number }
 type RoleScopeAnchor = { anchor_type: string; anchor_id?: number | null; label?: string }
 type RoleScopeSummary = { mode: 'FIXED' | 'DYNAMIC'; anchors?: RoleScopeAnchor[] }
+type RoleValidityLimit = {
+  role_code: string
+  valid_from: string
+  max_valid_to: string | null
+  unbounded_allowed: boolean
+  assignable: boolean
+  reason: string | null
+}
 type MemberChange = {
   user_id: number
   expected_user_version: number
@@ -55,6 +63,7 @@ const selectedUserId = ref<number | null>(null)
 const addValidFrom = ref(todayUtc)
 const addValidTo = ref('')
 const validityDrafts = reactive<Record<string, { valid_from: string; valid_to: string }>>({})
+const validityLimits = ref<RoleValidityLimit[]>([])
 const pending = ref<MemberChange[]>([])
 const reason = ref('')
 const saving = ref(false)
@@ -64,6 +73,7 @@ let searchSequence = 0
 let loadSequence = 0
 
 const currentUserIds = computed(() => new Set(current.value.map((binding) => binding.user_id)))
+const currentValidityLimit = computed(() => validityLimits.value.find((item) => item.role_code === props.roleCode))
 const selectedUser = computed(() => userOptions.value.find((option) => option.id === selectedUserId.value) ?? null)
 const pendingCount = computed(() => pending.value.length)
 const canSave = computed(() => props.editable && pending.value.length > 0 && !saving.value)
@@ -107,6 +117,21 @@ function normalizeMember(row: PlatformRow): MemberBinding | null {
   }
 }
 
+function normalizeValidityLimit(value: unknown): RoleValidityLimit | null {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return null
+  const row = value as PlatformRow
+  const roleCode = rowText(row, 'role_code', '')
+  const validFrom = rowText(row, 'valid_from', '')
+  const maxValidTo = row.max_valid_to
+  const unbounded = row.unbounded_allowed
+  const assignable = row.assignable
+  const reason = row.reason
+  if (roleCode === '' || !validDate(validFrom) || !(maxValidTo === null || (typeof maxValidTo === 'string' && validDate(maxValidTo)))) return null
+  if (typeof unbounded !== 'boolean' || typeof assignable !== 'boolean' || !(reason === null || typeof reason === 'string')) return null
+  if (assignable && !unbounded && maxValidTo === null) return null
+
+  return { role_code: roleCode, valid_from: validFrom, max_valid_to: maxValidTo as string | null, unbounded_allowed: unbounded, assignable, reason: reason as string | null }
+}
 function memberSnapshotKey(row: MemberBinding): string {
   return `${row.binding_id}:${row.auth_version}`
 }
@@ -128,7 +153,7 @@ async function load(): Promise<void> {
   reason.value = ''
   try {
     const [membersPayload, detailPayload] = await Promise.all([
-      resourceGet<unknown>(`/v1/roles/${encodeURIComponent(props.roleCode)}/members`),
+      resourceGet<unknown>(`/v1/roles/${encodeURIComponent(props.roleCode)}/members`, { valid_from: addValidFrom.value }),
       resourceGet<unknown>(`/v1/roles/${encodeURIComponent(props.roleCode)}`),
     ])
     if (request !== loadSequence || !props.open) return
@@ -147,6 +172,11 @@ async function load(): Promise<void> {
       throw new Error('授权数据无法验证，请刷新后重试。')
     }
     roleScope.value = parseScope(detail.scope)
+    validityLimits.value = Array.isArray(members.validity_limits)
+      ? members.validity_limits.map(normalizeValidityLimit).filter((limit): limit is RoleValidityLimit => limit !== null)
+      : []
+    const limit = validityLimits.value.find((item) => item.role_code === props.roleCode)
+    addValidTo.value = limit?.assignable === false ? '' : (limit?.max_valid_to ?? '')
     refreshValidityDrafts()
   } catch (cause) {
     if (request === loadSequence) loadError.value = errorCopy(cause)
@@ -208,6 +238,11 @@ function addMember(): void {
     error.value = '请选择要添加的用户账号。'
     return
   }
+  const limit = validityLimits.value.find((item) => item.role_code === props.roleCode)
+  if (limit?.assignable === false) {
+    error.value = limit.reason ?? '当前账号不能授予该角色。'
+    return
+  }
   if (!validWindow(addValidFrom.value, addValidTo.value)) {
     error.value = '有效期必须使用 YYYY-MM-DD，且截止日期必须晚于起始日期。'
     return
@@ -221,7 +256,7 @@ function addMember(): void {
   })
   selectedUserId.value = null
   addValidFrom.value = todayUtc
-  addValidTo.value = ''
+  addValidTo.value = validityLimits.value.find((item) => item.role_code === props.roleCode)?.max_valid_to ?? ''
 }
 
 function queueRevoke(binding: MemberBinding): void {
@@ -317,6 +352,9 @@ function setValidity(bindingId: string, field: 'valid_from' | 'valid_to', value:
   validityDrafts[bindingId] = { ...currentDraft, [field]: value ?? '' }
 }
 
+watch(addValidFrom, () => {
+  if (props.open) void load()
+})
 watch(() => [props.open, props.roleCode] as const, ([open]) => {
   if (open) void load()
   else loadSequence += 1
@@ -335,6 +373,9 @@ watch(() => [props.open, props.roleCode] as const, ([open]) => {
       </header>
 
       <p v-if="loadError" class="inline-error" role="alert">{{ loadError }}</p>
+      <p v-if="currentValidityLimit?.assignable === false" class="inline-warning" role="alert" data-testid="member-validity-limit">
+        当前账号不能授予该角色：{{ currentValidityLimit.reason ?? '超出可授予范围' }}。
+      </p>
       <p v-if="error" class="inline-error" role="alert" data-testid="role-members-error">{{ error }}</p>
       <p v-if="message" class="inline-success" role="status">{{ message }}</p>
       <section v-if="!loadError && props.editable" class="role-members-drawer__add panel">
@@ -367,7 +408,7 @@ watch(() => [props.open, props.roleCode] as const, ([open]) => {
             </div>
           </BusinessField>
           <div class="role-members-drawer__add-action">
-            <el-button type="primary" data-testid="member-add" @click="addMember">加入待保存变更</el-button>
+            <el-button type="primary" data-testid="member-add" :disabled="currentValidityLimit?.assignable === false" @click="addMember">加入待保存变更</el-button>
           </div>
         </div>
       </section>
@@ -409,7 +450,12 @@ watch(() => [props.open, props.roleCode] as const, ([open]) => {
         <div class="panel__header"><h3 class="panel__title">待保存变更</h3><span class="plain-chip">{{ pendingCount }} 项</span></div>
         <div class="panel__body role-members-drawer__pending">
           <div v-for="(change, index) in pending" :key="`${change.user_id}-${change.binding_id ?? index}`" class="role-members-drawer__pending-row">
-            <span>{{ changeLabel(change) }}</span>
+            <div>
+              <span>{{ changeLabel(change) }}</span>
+              <p v-if="change.operation === 'UPSERT'" class="muted small" data-testid="member-pending-validity">
+                {{ change.valid_from }} 至 {{ change.valid_to || '长期有效' }}（UTC，截止不含）
+              </p>
+            </div>
             <el-button link type="danger" @click="removePending(index)">移除</el-button>
           </div>
           <BusinessField label="变更原因" prop="reason">

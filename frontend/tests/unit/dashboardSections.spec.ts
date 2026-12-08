@@ -125,6 +125,7 @@ function snapshot(overrides: Partial<DashboardSnapshot> = {}): DashboardSnapshot
         id: 301,
         title: '合成公告',
         publishedAt: '2026-11-24T09:00:00Z',
+        scheduledAt: '2026-11-24T09:00:00Z',
         requiresAck: true,
         acknowledged: false,
         authorName: null,

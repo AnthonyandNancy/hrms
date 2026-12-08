@@ -109,6 +109,7 @@ const CAPABILITIES = [
   'payroll.run.review',
   'payroll.run.approve',
   'payroll.run.publish',
+  'payroll.run.mark-paid',
   'payroll.run.close',
   'payroll.export',
   'payroll.payslip.read',
@@ -320,29 +321,27 @@ describe('payroll run detail and action bar', () => {
 
     const wrapper = await mountAt(PayrollRunDetailPage, '/payroll/runs/7?tab=export', ['payroll.run.read'])
 
-    const lock = wrapper.get('[data-testid="payroll-action-lock-inputs"]')
-    expect(lock.attributes('disabled')).toBeDefined()
-    expect(wrapper.get('[data-testid="payroll-action-reason-lock-inputs"]').text()).toContain('当前状态或授权不允许')
-    expect(wrapper.get('[data-testid="payroll-action-reason-approve"]').text()).toContain('当前状态或授权不允许')
+    expect(wrapper.find('[data-testid="payroll-action-lock-inputs"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="payroll-action-approve"]').exists()).toBe(false)
   })
 
-  it('explains illegal transitions for an allowed capability without issuing a request', async () => {
-    resource.get.mockResolvedValue(detailRaw({ status: 'PUBLISHED' }))
+  it('uses the server action list even when local status is read-only', async () => {
+    resource.get.mockResolvedValue(detailRaw({ status: 'PUBLISHED', allowed_actions: ['payroll.run.detail.calculate'] }))
 
     const wrapper = await mountAt(PayrollRunDetailPage, '/payroll/runs/7?tab=payslips')
     const calculate = wrapper.get('[data-testid="payroll-action-calculate"]')
 
-    expect(calculate.attributes('disabled')).toBeDefined()
+    expect(calculate.attributes('disabled')).toBeUndefined()
     expect(wrapper.get('[data-testid="payroll-readonly"]').text()).toContain('只读')
     await calculate.trigger('click')
     await flushPromises()
-    expect(resource.post).not.toHaveBeenCalled()
+    expect(wrapper.get('[data-testid="payroll-action-confirm"]').text()).toContain('试算工资')
   })
 
   it('names the period in the confirmation and posts only the real lifecycle endpoint', async () => {
     resource.get.mockResolvedValue(detailRaw())
 
-    const wrapper = await mountAt(PayrollRunDetailPage, '/payroll/runs/7?tab=payslips')
+    const wrapper = await mountAt(PayrollRunDetailPage, '/payroll/runs/7?tab=payslips', CAPABILITIES)
     await wrapper.get('[data-testid="payroll-action-lock-inputs"]').trigger('click')
 
     const dialog = wrapper.get('[data-testid="payroll-action-confirm"]')
@@ -466,7 +465,7 @@ describe('payroll run detail and action bar', () => {
 })
 
 describe('payroll action bar and payslip drawer', () => {
-  it('only enables the actions whose state transition is legal', async () => {
+  it('uses server-authorized actions without re-denying them by local status', async () => {
     const wrapper = mount(PayrollActionBar, {
       props: {
         status: 'REVIEWED',
@@ -481,11 +480,9 @@ describe('payroll action bar and payslip drawer', () => {
     })
 
     expect(wrapper.get('[data-testid="payroll-action-approve"]').attributes('disabled')).toBeUndefined()
-    expect(wrapper.get('[data-testid="payroll-action-lock-inputs"]').attributes('disabled')).toBeDefined()
-    expect(wrapper.get('[data-testid="payroll-action-publish"]').attributes('disabled')).toBeDefined()
-    expect(wrapper.get('[data-testid="payroll-action-reason-publish"]').text()).toContain(
-      '仅已批准的批次可以发布',
-    )
+    expect(wrapper.get('[data-testid="payroll-action-lock-inputs"]').attributes('disabled')).toBeUndefined()
+    expect(wrapper.get('[data-testid="payroll-action-publish"]').attributes('disabled')).toBeUndefined()
+    expect(wrapper.find('[data-testid="payroll-action-reason-publish"]').exists()).toBe(false)
   })
 
   it('renders the payslip drawer line items from returned employee amounts only', async () => {
@@ -549,5 +546,102 @@ describe('payroll action bar and payslip drawer', () => {
 
     expect(wrapper.get('[data-testid="payslip-masked"]').text()).toContain('金额已按字段策略隐藏')
     expect(wrapper.text()).not.toContain('¥0.00')
+  })
+})
+
+
+describe('Step24 payment evidence interaction', () => {
+  async function openPayment() {
+    resource.get.mockResolvedValue(detailRaw({ status: 'PUBLISHED', allowed_actions: ['payroll.run.detail.mark-paid'] }))
+    const wrapper = await mountAt(PayrollRunDetailPage, '/payroll/runs/7?tab=payslips', CAPABILITIES)
+    expect(wrapper.get('[data-testid="payroll-readonly"]').text()).toContain('只读')
+    const action = wrapper.get('[data-testid="payroll-action-mark-paid"]')
+    expect(action.attributes('disabled')).toBeUndefined()
+    await action.trigger('click')
+    await flushPromises()
+    return wrapper
+  }
+
+  it('submits only the trimmed reference branch and keeps financial inputs read-only', async () => {
+    const wrapper = await openPayment()
+    const dialog = wrapper.get('[data-testid="payroll-action-confirm"]')
+    expect(dialog.text()).toContain('2026-11')
+    await dialog.get('input[aria-label="付款凭证编号"]').setValue('  SYNTH-BANK-REF-24  ')
+    await dialog.get('textarea[aria-label="手工确认原因"]').setValue('短')
+    await wrapper.get('[data-testid="payroll-action-confirm-submit"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledExactlyOnceWith('/v1/payroll/runs/7/mark-paid', {
+      reference: 'SYNTH-BANK-REF-24',
+    }, { idempotencyKey: expect.any(String) })
+    expect(wrapper.find('[data-testid="payroll-prepare-open"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('requires bounded evidence before posting and allows the trimmed manual confirmation branch', async () => {
+    const wrapper = await openPayment()
+    await wrapper.get('[data-testid="payroll-action-confirm-submit"]').trigger('click')
+    await flushPromises()
+    expect(resource.post).not.toHaveBeenCalled()
+    const dialog = wrapper.get('[data-testid="payroll-action-confirm"]')
+    expect(dialog.text()).toMatch(/凭证|确认原因/)
+    const reference = dialog.get('input[aria-label="付款凭证编号"]')
+    const manualReason = dialog.get('textarea[aria-label="手工确认原因"]')
+    await reference.setValue('R'.repeat(161))
+    await wrapper.get('[data-testid="payroll-action-confirm-submit"]').trigger('click')
+    expect(resource.post).not.toHaveBeenCalled()
+    await reference.setValue('')
+    await manualReason.setValue('  太短  ')
+    await wrapper.get('[data-testid="payroll-action-confirm-submit"]').trigger('click')
+    expect(resource.post).not.toHaveBeenCalled()
+    await manualReason.setValue('X'.repeat(1001))
+    await wrapper.get('[data-testid="payroll-action-confirm-submit"]').trigger('click')
+    expect(resource.post).not.toHaveBeenCalled()
+    await manualReason.setValue('  Finance checked the synthetic bank confirmation.  ')
+    await wrapper.get('[data-testid="payroll-action-confirm-submit"]').trigger('click')
+    await flushPromises()
+    expect(resource.post).toHaveBeenCalledExactlyOnceWith('/v1/payroll/runs/7/mark-paid', {
+      manual_confirmation_reason: 'Finance checked the synthetic bank confirmation.',
+    }, { idempotencyKey: expect.any(String) })
+    wrapper.unmount()
+  })
+
+  it('preserves an uncertain payment draft and key across retry but replaces the key after editing evidence', async () => {
+    resource.post.mockRejectedValue(new ApiError('NETWORK_ERROR', 'Synthetic uncertain delivery'))
+    const wrapper = await openPayment()
+    await wrapper.get('input[aria-label="付款凭证编号"]').setValue('SYNTH-PAYMENT-A')
+    const submit = () => wrapper.get('[data-testid="payroll-action-confirm-submit"]').trigger('click')
+    await submit()
+    await flushPromises()
+    expect(wrapper.find('[data-testid="payroll-action-confirm"]').exists()).toBe(true)
+    expect(wrapper.get<HTMLInputElement>('input[aria-label="付款凭证编号"]').element.value).toBe('SYNTH-PAYMENT-A')
+    await submit()
+    await flushPromises()
+    expect(resource.post).toHaveBeenCalledTimes(2)
+    const firstKey = resource.post.mock.calls[0]?.[2]?.idempotencyKey
+    expect(firstKey).toEqual(expect.any(String))
+    expect(resource.post.mock.calls[1]?.[2]?.idempotencyKey).toBe(firstKey)
+    await wrapper.get('input[aria-label="付款凭证编号"]').setValue('SYNTH-PAYMENT-B')
+    await submit()
+    await flushPromises()
+    expect(resource.post.mock.calls[2]?.[2]?.idempotencyKey).not.toBe(firstKey)
+    expect(resource.post.mock.calls[2]?.[1]).toEqual({ reference: 'SYNTH-PAYMENT-B' })
+    wrapper.unmount()
+  })
+
+  it('keeps server evidence errors and request ID inside the payment dialog', async () => {
+    resource.post.mockRejectedValueOnce(new ApiError('VALIDATION_FAILED', 'Invalid evidence', {
+      fieldErrors: { reference: ['付款凭证无法核验，请确认后重试。'] }, requestId: 'SYNTH-PAYMENT-REQ-24',
+    }))
+    const wrapper = await openPayment()
+    await wrapper.get('input[aria-label="付款凭证编号"]').setValue('SYNTH-PAYMENT-INVALID')
+    await wrapper.get('[data-testid="payroll-action-confirm-submit"]').trigger('click')
+    await flushPromises()
+    const dialog = wrapper.get('[data-testid="payroll-action-confirm"]')
+    expect(dialog.text()).toContain('付款凭证无法核验，请确认后重试。')
+    expect(dialog.text()).toContain('SYNTH-PAYMENT-REQ-24')
+    expect(dialog.get('input[aria-label="付款凭证编号"]').element.closest('.el-form-item')?.textContent)
+      .toContain('付款凭证无法核验，请确认后重试。')
+    wrapper.unmount()
   })
 })

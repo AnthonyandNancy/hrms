@@ -12,6 +12,7 @@ use App\Modules\IAM\Services\AdminProtectionGuard;
 use App\Modules\IAM\Services\AuthorizationMaterializer;
 use App\Modules\IAM\Services\CatalogPublicationLock;
 use App\Modules\IAM\Services\PasswordHasher;
+use App\Modules\IAM\Services\RoleValidityLimitService;
 use App\Modules\IAM\Services\SecurityEventService;
 use App\Modules\IAM\Services\SessionManager;
 use App\Modules\IAM\Services\UserRoleBindingService;
@@ -46,6 +47,7 @@ final class UserAdminController
         private readonly AdminProtectionGuard $adminProtection,
         private readonly UserRoleBindingService $roleBindings,
         private readonly CatalogPublicationLock $catalogLock,
+        private readonly RoleValidityLimitService $validityLimits,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -473,12 +475,31 @@ final class UserAdminController
 
     public function roleBindings(Request $request, int $id): JsonResponse
     {
+        $data = $request->validate([
+            'valid_from' => ['sometimes', 'nullable', 'string', 'regex:/^\d{4}-\d{2}-\d{2}$/', 'date_format:Y-m-d'],
+        ]);
         $target = User::query()->whereKey($id)->first();
         if (! $target instanceof User) {
             throw new NotFoundOrForbiddenException;
         }
 
-        return ApiResponse::ok($this->roleBindings->list($target));
+        $payload = $this->roleBindings->list($target);
+        $start = isset($data['valid_from'])
+            ? (string) $data['valid_from']
+            : $this->clock->now()->utc()->toDateString();
+        $roleCodes = Role::query()
+            ->where('status', 'ACTIVE')
+            ->orderBy('code')
+            ->pluck('code')
+            ->map(static fn (mixed $code): string => (string) $code)
+            ->all();
+        $payload['validity_limits'] = $this->validityLimits->forRoles(
+            (int) $this->context->requirePrincipal()->userId(),
+            $roleCodes,
+            $start,
+        );
+
+        return ApiResponse::ok($payload);
     }
 
     public function replaceRoleBindings(Request $request, int $id): JsonResponse

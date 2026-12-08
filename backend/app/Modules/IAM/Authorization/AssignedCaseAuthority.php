@@ -63,7 +63,11 @@ final class AssignedCaseAuthority implements WorkflowAssigneeConfiguration
         $assigned = $this->published()
             ? $this->configuredBindings($date)
                 ->whereHas('role.roleCapabilities', static fn ($query) => $query
-                    ->where('capability_code', $capabilityCode))
+                    ->where('capability_code', $capabilityCode)
+                    ->where('anchor_type', 'CASE')
+                    ->where('anchor_mode', 'DYNAMIC')
+                    ->where('anchor_key', self::ANCHOR_KEY)
+                    ->whereNull('anchor_id'))
                 ->pluck('user_roles.user_id')
                 ->all()
             : [];

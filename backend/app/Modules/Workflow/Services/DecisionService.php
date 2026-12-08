@@ -19,6 +19,7 @@ use App\Modules\Workflow\Models\Decision;
 use App\Modules\Workflow\Models\WorkflowInstance;
 use App\Modules\Workflow\Models\WorkflowTask;
 use App\Shared\Exceptions\ConflictException;
+use App\Shared\Exceptions\DomainException;
 use App\Shared\Exceptions\NotFoundException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
@@ -53,6 +54,7 @@ final class DecisionService
         private readonly EffectService $effects,
         private readonly DelegationService $delegations,
         private readonly AuditRecorder $audit,
+        private readonly WorkflowDecisionGuard $guard,
     ) {}
 
     public function decide(
@@ -106,8 +108,11 @@ final class DecisionService
                 ]);
             }
 
+            $case->setRelation('instance', $instance);
             $node = $this->currentNode($case);
             $grant = $this->resolveActingGrant($principal, $case, $action, $node, $reason);
+
+            $this->guard->assertAllowed($action, (int) $case->requester_user_id, $principal->userId, $grant?->principalUserId);
 
             $this->assertActorEligible($principal, $case, $grant);
 
@@ -193,12 +198,33 @@ final class DecisionService
         });
     }
 
+    /** @return array{can_decide: bool, can_admin_override: bool, requires_reason: bool} */
+    public function approvalContext(WorkflowPrincipal $principal, CaseModel $case, bool $authorized): array
+    {
+        $unavailable = ['can_decide' => false, 'can_admin_override' => false, 'requires_reason' => false];
+
+        if (! $authorized || ! in_array($case->status, [CaseStatus::SUBMITTED, CaseStatus::IN_REVIEW], true)
+            || $case->instance?->status !== InstanceStatus::RUNNING) {
+            return $unavailable;
+        }
+
+        try {
+            $grant = $this->resolveActingGrant($principal, $case, DecisionAction::APPROVE, $this->currentNode($case), null, false);
+            $this->guard->assertAllowed(DecisionAction::APPROVE, (int) $case->requester_user_id, $principal->userId, $grant?->principalUserId);
+            $this->assertActorEligible($principal, $case, $grant);
+        } catch (DomainException) {
+            return $unavailable;
+        }
+
+        return ['can_decide' => true, 'can_admin_override' => $principal->can('workflow.case.admin'), 'requires_reason' => $grant?->adminOverride === true];
+    }
+
     /**
      * @return array<string, mixed>
      */
     private function currentNode(CaseModel $case): array
     {
-        $instance = WorkflowInstance::query()->where('case_id', $case->id)->firstOrFail();
+        $instance = $case->instance ?? WorkflowInstance::query()->where('case_id', $case->id)->firstOrFail();
         $nodes = (array) (($case->template_snapshot_json ?? [])['nodes'] ?? []);
 
         foreach ($nodes as $node) {
@@ -223,6 +249,7 @@ final class DecisionService
         DecisionAction $action,
         array $node,
         ?string $reason,
+        bool $requireReason = true,
     ): ?ActingGrant {
         $directTask = WorkflowTask::query()
             ->where('case_id', $case->id)
@@ -251,14 +278,14 @@ final class DecisionService
         }
 
         if ($principal->can('workflow.case.admin')) {
-            if (! is_string($reason) || mb_strlen(trim($reason)) < 10) {
+            if ($requireReason && (! is_string($reason) || mb_strlen(trim($reason)) < 10)) {
                 throw new ValidationException(
                     ['reason' => ['An admin override requires a reason of at least 10 characters.']],
                     'An admin override requires a reason of at least 10 characters.',
                 );
             }
 
-            return ActingGrant::admin($principal->userId, $reason);
+            return ActingGrant::admin($principal->userId, $reason ?? '');
         }
 
         throw NotFoundException::forResource();

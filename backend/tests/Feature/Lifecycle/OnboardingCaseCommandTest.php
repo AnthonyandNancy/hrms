@@ -54,6 +54,116 @@ final class OnboardingCaseCommandTest extends LifecycleTestCase
         $this->assertSame(0, EmploymentTerms::query()->count());
     }
 
+    public function test_the_lifecycle_entry_freezes_the_selected_manager_and_effect_keeps_the_same_people_fact(): void
+    {
+        $org = $this->peopleScenario->orgUnit('LIFECYCLE-MANAGER-ORG');
+        $manager = $this->peopleScenario->employment($this->peopleScenario->person(), 'LIFECYCLE-MANAGER');
+        $selectedAssignment = $this->peopleScenario->assignment($manager, $org);
+        $payload = $this->managerPayload((int) $org->id, 'LIFECYCLE-MANAGED');
+        $payload['manager_employment_id'] = (int) $manager->id;
+        $caseId = (int) $this->createLifecycleCase('onboarding', $payload, 'lifecycle-selected-manager')
+            ->assertCreated()->json('data.case_id');
+
+        $frozen = (array) LifecycleIntent::query()->where('case_id', $caseId)->firstOrFail()->intent_json;
+        $this->assertSame((int) $manager->id, $frozen['manager_employment_id'] ?? null);
+        $this->assertSame((int) $selectedAssignment->id, $frozen['manager_assignment_id'] ?? null);
+        $case = \App\Modules\Workflow\Models\CaseModel::query()->findOrFail($caseId);
+        $this->assertSame((int) $selectedAssignment->id, $case->payload_json['manager_assignment_id'] ?? null);
+        $this->approveCase($caseId, 'lifecycle-selected-manager-approve')->assertOk()->assertJsonPath('data.effect_status', 'APPLIED');
+
+        $employee = Employment::query()->where('source_id', $caseId)->firstOrFail();
+        $this->assertDatabaseHas('assignments', ['employment_id' => $employee->id, 'manager_assignment_id' => $selectedAssignment->id]);
+        $snapshot = app(\App\Modules\People\Contracts\PeopleDirectory::class)->employmentSnapshot((int) $employee->id, '2026-12-01');
+        $this->assertSame((int) $manager->id, $snapshot?->managerEmploymentId);
+    }
+
+    public function test_the_lifecycle_entry_rejects_a_manager_without_a_primary_assignment_on_the_hire_date(): void
+    {
+        $org = $this->peopleScenario->orgUnit('MANAGER-DATE-ORG');
+        $manager = $this->peopleScenario->employment($this->peopleScenario->person(), 'MANAGER-DATE');
+        $this->peopleScenario->assignment($manager, $org, ['valid_from' => '2026-12-02']);
+        $payload = $this->managerPayload((int) $org->id, 'MANAGER-DATE-CANDIDATE');
+        $payload['manager_employment_id'] = (int) $manager->id;
+
+        $this->createLifecycleCase('onboarding', $payload, 'manager-date-invalid')
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'MANAGER_NOT_ACTIVE');
+        $this->assertSame(0, LifecycleIntent::query()->count());
+    }
+
+    public function test_the_lifecycle_entry_rejects_conflicting_or_explicitly_null_canonical_manager_references(): void
+    {
+        $org = $this->peopleScenario->orgUnit('MANAGER-CONFLICT-ORG');
+        $manager = $this->peopleScenario->employment($this->peopleScenario->person(), 'MANAGER-CONFLICT');
+        $assignment = $this->peopleScenario->assignment($manager, $org);
+        $other = $this->peopleScenario->employment($this->peopleScenario->person(), 'OTHER-MANAGER-CONFLICT');
+        $otherAssignment = $this->peopleScenario->assignment($other, $org);
+        $payload = $this->managerPayload((int) $org->id, 'MANAGER-CONFLICT-CANDIDATE');
+        $payload['manager_employment_id'] = (int) $manager->id;
+        $payload['manager_assignment_id'] = (int) $otherAssignment->id;
+
+        $this->createLifecycleCase('onboarding', $payload, 'manager-conflict-invalid')
+            ->assertUnprocessable()->assertJsonPath('data.reason', 'MANAGER_REFERENCE_CONFLICT');
+        $payload['manager_employment_id'] = null;
+        $payload['manager_assignment_id'] = (int) $assignment->id;
+        $this->createLifecycleCase('onboarding', $payload, 'manager-null-conflict-invalid')
+            ->assertUnprocessable()->assertJsonPath('data.reason', 'MANAGER_REFERENCE_CONFLICT');
+        $this->assertSame(0, LifecycleIntent::query()->count());
+    }
+
+    public function test_the_lifecycle_entry_accepts_matching_and_legacy_only_manager_assignment_references(): void
+    {
+        $org = $this->peopleScenario->orgUnit('MANAGER-LEGACY-ORG');
+        $manager = $this->peopleScenario->employment($this->peopleScenario->person(), 'MANAGER-LEGACY');
+        $assignment = $this->peopleScenario->assignment($manager, $org);
+
+        foreach ([false, true] as $canonical) {
+            $payload = $this->managerPayload((int) $org->id, 'MANAGER-LEGACY-CANDIDATE-'.(int) $canonical);
+            $payload['manager_assignment_id'] = (int) $assignment->id;
+            if ($canonical) {
+                $payload['manager_employment_id'] = (int) $manager->id;
+            }
+            $caseId = (int) $this->createLifecycleCase('onboarding', $payload, 'manager-legacy-'.(int) $canonical)
+                ->assertCreated()->json('data.case_id');
+            $frozen = (array) LifecycleIntent::query()->where('case_id', $caseId)->firstOrFail()->intent_json;
+            $this->assertSame((int) $assignment->id, $frozen['manager_assignment_id'] ?? null);
+        }
+    }
+
+    public function test_nullable_manager_never_defaults_to_the_management_actor(): void
+    {
+        $org = $this->peopleScenario->orgUnit('NULLABLE-MANAGER-ORG');
+        $actor = $this->peopleScenario->employment($this->peopleScenario->person(), 'NULLABLE-MANAGER-ACTOR');
+        $this->peopleScenario->assignment($actor, $org);
+        $this->actAs(10, (int) $actor->id);
+        $this->bindWorkflowPrincipal(10, (int) $actor->id);
+        $payload = $this->managerPayload((int) $org->id, 'NULLABLE-MANAGER-CANDIDATE');
+        $payload['manager_employment_id'] = null;
+        $caseId = (int) $this->createLifecycleCase('onboarding', $payload, 'nullable-manager')->assertCreated()->json('data.case_id');
+        $frozen = (array) LifecycleIntent::query()->where('case_id', $caseId)->firstOrFail()->intent_json;
+        $this->assertArrayHasKey('manager_assignment_id', $frozen);
+        $this->assertNull($frozen['manager_assignment_id']);
+        $this->approveCase($caseId, 'nullable-manager-approve')->assertOk()->assertJsonPath('data.effect_status', 'APPLIED');
+        $employee = Employment::query()->where('source_id', $caseId)->firstOrFail();
+        $this->assertNull(Assignment::query()->where('employment_id', $employee->id)->firstOrFail()->manager_assignment_id);
+        $this->assertSame(0, \App\Modules\People\Models\EmploymentUserLink::query()->where('employment_id', $employee->id)->count());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function managerPayload(int $orgUnitId, string $employeeNo): array
+    {
+        return [
+            'person' => ['legal_name' => 'Synthetic Managed Onboarding'],
+            'employee_no' => $employeeNo,
+            'org_unit_id' => $orgUnitId,
+            'hire_date' => '2026-12-01',
+            'employment_type' => 'FULL_TIME',
+            'terms' => ['work_location' => 'Shanghai', 'work_schedule' => 'STANDARD'],
+        ];
+    }
+
     public function test_the_contract_replays_the_same_case_for_the_same_idempotency_key(): void
     {
         $org = $this->peopleScenario->orgUnit('CONTRACT-REPLAY-ORG');

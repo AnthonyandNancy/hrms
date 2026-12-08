@@ -1,8 +1,7 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
-import type { DashboardData, Notice } from '@/api/contracts'
-import { getApi } from '@/api'
-import { listNotices as listResourceNotices } from '@/modules/reporting/components/noticeApi'
+import { computed, ref, watch } from 'vue'
+import { listNotices as listResourceNotices, type Notice } from '@/modules/reporting/components/noticeApi'
+import { loadMyTasks } from '@/modules/platform/workbench/api'
 import { useSessionStore } from '@/stores/session'
 
 /**
@@ -15,8 +14,18 @@ export const useAppStore = defineStore('app', () => {
   const pendingApprovalCount = ref(0)
   const unreadNoticeCount = ref(0)
   const globalBanner = ref<{ tone: 'warning' | 'danger' | 'info'; text: string } | null>(null)
-  const dashboardCache = ref<DashboardData | null>(null)
   const notices = ref<Notice[]>([])
+  const session = useSessionStore()
+  const acknowledgedNoticeIds = new Set<number>()
+  let counterRequest = 0
+  const counterIdentity = computed(() => JSON.stringify([
+    session.status,
+    session.principal?.userId,
+    session.principal?.authVersion,
+    session.authVersion,
+    session.csrfToken,
+    [...session.capabilities].sort(),
+  ]))
 
   const approvalBadge = computed(() => (pendingApprovalCount.value > 0 ? String(pendingApprovalCount.value) : ''))
   const noticeBadge = computed(() => (unreadNoticeCount.value > 0 ? String(unreadNoticeCount.value) : ''))
@@ -30,32 +39,48 @@ export const useAppStore = defineStore('app', () => {
   }
 
   async function loadShellCounters(): Promise<void> {
-    const api = getApi()
-    const session = useSessionStore()
-    try {
-      const [dashboard, unread] = await Promise.all([
-        api.dashboard.getDashboard(),
-        session.can('engagement.notice.read')
-          ? listResourceNotices({ filter: 'unread', page: 1, pageSize: 100 })
-          : Promise.resolve({ items: [], total: 0, page: 1, pageSize: 100, partial: false, partialReason: null }),
-      ])
-      dashboardCache.value = dashboard
-      notices.value = unread.items as unknown as Notice[]
-      pendingApprovalCount.value = dashboard.metrics.find((metric) => metric.code === 'pending_approvals')?.value ?? 0
-      unreadNoticeCount.value = unread.total
-    } catch {
-      // Shell counters are non-blocking; page-level error states own the detail.
-    }
+    const request = ++counterRequest
+    const identity = counterIdentity.value
+    pendingApprovalCount.value = 0
+    unreadNoticeCount.value = 0
+    notices.value = []
+    if (!session.isAuthenticated) return
+
+    const isCurrent = (): boolean => request === counterRequest && identity === counterIdentity.value
+    await Promise.allSettled([
+      session.can('workflow.case.read')
+        ? loadMyTasks().then((tasks) => {
+          if (isCurrent()) pendingApprovalCount.value = tasks.length
+        })
+        : Promise.resolve(),
+      session.can('engagement.notice.read')
+        ? listResourceNotices({ filter: 'unread', page: 1, pageSize: 1 }).then((unread) => {
+          if (!isCurrent()) return
+          notices.value = unread.items
+          unreadNoticeCount.value = unread.total
+        })
+        : Promise.resolve(),
+    ])
+    // Failed sources remain zero; page-level error states own the detail.
   }
+
+  watch(counterIdentity, () => {
+    acknowledgedNoticeIds.clear()
+    void loadShellCounters()
+  }, { immediate: true })
 
   function decrementApprovals(): void {
     pendingApprovalCount.value = Math.max(0, pendingApprovalCount.value - 1)
   }
 
   function markNoticeRead(notice: Notice): void {
+    if (!session.isAuthenticated || !session.can('engagement.notice.read')) return
+    if (acknowledgedNoticeIds.has(notice.id)) return
     const cached = notices.value.find((item) => item.id === notice.id)
+    acknowledgedNoticeIds.add(notice.id)
+    if (cached?.acknowledged) return
     if (cached) cached.acknowledged = true
-    unreadNoticeCount.value = notices.value.filter((item) => !item.acknowledged).length
+    unreadNoticeCount.value = Math.max(0, unreadNoticeCount.value - 1)
   }
 
   return {
@@ -64,7 +89,6 @@ export const useAppStore = defineStore('app', () => {
     pendingApprovalCount,
     unreadNoticeCount,
     globalBanner,
-    dashboardCache,
     notices,
     approvalBadge,
     noticeBadge,

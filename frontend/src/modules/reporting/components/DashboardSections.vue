@@ -152,7 +152,7 @@ function alertSummary(alert: DashboardContractAlert): string {
             <li v-for="notice in recentNotices" :key="notice.id">
               <div>
                 <p class="dashboard-event-list__title">{{ notice.title }}</p>
-                <p class="small muted">{{ notice.authorName || '系统发布' }}</p>
+                <p class="small muted">{{ notice.authorName || '未知账号' }}</p>
               </div>
               <span v-if="notice.requiresAck && !notice.acknowledged" class="plain-chip">待确认</span>
             </li>

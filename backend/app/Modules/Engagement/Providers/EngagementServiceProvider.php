@@ -18,6 +18,7 @@ use App\Modules\Engagement\Services\MigrationRoleReferenceReaderService;
 use App\Modules\Engagement\Services\NoticeAccessPolicy;
 use App\Modules\Engagement\Services\NoticeAudienceService;
 use App\Modules\Engagement\Services\NoticeGovernanceService;
+use App\Modules\Engagement\Services\NoticeMetadataPresenter;
 use App\Modules\Engagement\Services\NoticeService;
 use App\Modules\Engagement\Services\NotificationService;
 use App\Modules\Engagement\Services\PayslipNotificationService;
@@ -35,6 +36,10 @@ final class EngagementServiceProvider extends ServiceProvider
         $this->app->bind(MigrationRoleReferenceReader::class, MigrationRoleReferenceReaderService::class);
         $this->app->bindIf(ExternalNotificationChannel::class, UnavailableExternalNotificationChannel::class);
         $this->app->bind(PayslipPublicationNotifier::class, PayslipPublicationNotifierAdapter::class);
+        $this->app->bind(NoticeMetadataPresenter::class, fn ($app): NoticeMetadataPresenter => new NoticeMetadataPresenter(
+            $app->make(UserAudienceDirectory::class),
+            $app->make(\App\Shared\Time\Clock::class),
+        ));
         $this->app->bind(NoticeWorkspaceDirectory::class, EloquentNoticeWorkspaceDirectory::class);
         $this->app->bind(RoleReferenceReader::class, EloquentRoleReferenceReader::class);
 
@@ -76,6 +81,7 @@ final class EngagementServiceProvider extends ServiceProvider
             $app->make(NoticeAccessPolicy::class),
             $app->make(\App\Shared\Time\CompanyBusinessDate::class),
             $app->make(\App\Shared\Time\Clock::class),
+            $app->make(NoticeMetadataPresenter::class),
             $app->make(\App\Shared\Observability\AuditRecorder::class),
             $app->make(NoticeApprovalPort::class),
         ));
@@ -95,6 +101,7 @@ final class EngagementServiceProvider extends ServiceProvider
             $app->make(\App\Shared\Authorization\Contracts\SensitiveAccessAuditor::class),
             $app->make(\App\Shared\Time\CompanyBusinessDate::class),
             $app->make(\App\Shared\Time\Clock::class),
+            $app->make(NoticeMetadataPresenter::class),
         ));
     }
 

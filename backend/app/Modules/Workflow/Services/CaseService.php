@@ -335,7 +335,10 @@ final class CaseService
 
         $ids = match ($type) {
             'USER' => isset($rule['user_id']) ? [(int) $rule['user_id']] : [],
-            'MANAGER_OF_SUBJECT' => array_filter([$this->assignees->managerUserIdForSubject($case->subject_type, $subjectId, $date)]),
+            'MANAGER_OF_SUBJECT' => $this->assignees->managerUserIdsForSubject(
+                $case->subject_type, $subjectId, $date, (int) $case->id, (int) $case->requester_user_id,
+                AssignedApprovalNode::matches($case->template_snapshot_json['code'] ?? null, $node),
+            ),
             'ORG_HEAD' => $this->assignees->orgHeadUserIdsForSubject($case->subject_type, $subjectId, $date),
             'ROLE' => isset($rule['role_code']) ? $this->assignees->userIdsWithRole(
                 (string) $rule['role_code'],
@@ -349,7 +352,12 @@ final class CaseService
             ),
         };
 
-        return array_values(array_unique(array_map('intval', $ids)));
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        if ($type === 'MANAGER_OF_SUBJECT' && count($ids) > 1) {
+            throw new ConflictException('The manager approval line has multiple eligible accounts.', ['reason' => 'WORKFLOW_ASSIGNEE_AMBIGUOUS']);
+        }
+
+        return $ids;
     }
 
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\People;
 
 use App\Modules\People\Models\EmployeeImportBatch;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Support\PeopleTestCase;
 
 /**
@@ -51,6 +52,36 @@ final class EmployeeImportListTest extends PeopleTestCase
             ->assertOk()
             ->assertJsonPath('data.total', 0)
             ->assertJsonPath('data.items', []);
+    }
+
+    public function test_employee_directory_accepts_numeric_zero_and_excludes_archived_rows(): void
+    {
+        $scenario = $this->scenario();
+        $employment = $scenario->employment($scenario->person(), 'TRAINING-DIRECTORY-0');
+        $scenario->assignment($employment, $scenario->orgUnit('TRAINING-DIRECTORY-ORG'));
+        $this->deleteJson("/v1/employees/{$employment->id}", ['reason' => 'Synthetic training directory boundary'])
+            ->assertOk();
+
+        $this->getJson('/v1/employees?include_archived=0')
+            ->assertOk()
+            ->assertJsonPath('data.total', 0)
+            ->assertJsonPath('data.items', []);
+
+        $this->getJson('/v1/employees?include_archived=1')
+            ->assertOk()
+            ->assertJsonPath('data.total', 1)
+            ->assertJsonPath('data.items.0.employment_id', (int) $employment->id);
+    }
+
+    #[TestWith(['false'])]
+    #[TestWith(['true'])]
+    #[TestWith(['2'])]
+    public function test_employee_directory_rejects_invalid_boolean_query_strings_with_422(string $value): void
+    {
+        $this->getJson('/v1/employees?include_archived='.$value)
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'VALIDATION_FAILED')
+            ->assertJsonStructure(['data' => ['fields' => ['include_archived']]]);
     }
 
     public function test_import_list_requires_manage_capability(): void

@@ -1,0 +1,48 @@
+
+=== verification rerun: frontend regression modules ===
+
+ RUN  v3.2.7 D:/code/ai/factoryHR/.worktrees/admin-audit-24-defects/frontend
+
+ ✓ tests/unit/mfaChallenge.spec.ts (1 test) 108ms
+ ✓ tests/unit/apiErrorFeedback.spec.ts (28 tests) 24ms
+ ✓ tests/unit/systemUsersPage.spec.ts (29 tests) 6885ms
+   ✓ hides system user writes when only the entry is granted  374ms
+   ✓ system users permissions management > assigns a role through the multi-select with no business scope input  433ms
+   ✓ system users permissions management > assigns multiple roles without displaying business scope and sends only the relationship  447ms
+   ✓ system users permissions management > lists only roles the server marks assignable and explains the rest  313ms
+   ✓ system users permissions management > does not offer a role the server cannot assign  325ms
+   ✓ system users permissions management > loads user binding current and history then persists a whole replacement with one versioned PUT  315ms
+   ✓ system users permissions management > refreshes the current permission projection after changing another user roles  419ms
+   ✓ system users permissions management > expires the current session when the current user roles are changed  460ms
+   ✓ system users permissions management > assigns a selected role with a reason and idempotency key  466ms
+   ✓ system users permissions management > submits a scoped role without anchors because the role already owns its scope  428ms
+   ✓ system users permissions management > revokes a role and shows immediate denial reasons in the preview  311ms
+   ✓ system users permissions management > shows a clear role diff before saving additions and removals  400ms
+
+ Test Files  3 passed (3)
+      Tests  58 passed (58)
+   Start at  09:19:28
+   Duration  12.07s (transform 879ms, setup 0ms, collect 3.90s, tests 7.02s, environment 3.22s, prepare 526ms)
+
+
+=== frontend typecheck ===
+
+> factoryhr@1.0.0 typecheck D:\code\ai\factoryHR\.worktrees\admin-audit-24-defects
+> node scripts/frontend-workspace.mjs typecheck
+
+
+> @hrms/frontend@0.1.0 typecheck D:\code\ai\factoryHR\.worktrees\admin-audit-24-defects\frontend
+> vue-tsc -b
+
+
+=== frontend lint ===
+
+> factoryhr@1.0.0 lint D:\code\ai\factoryHR\.worktrees\admin-audit-24-defects
+> node scripts/frontend-workspace.mjs lint
+
+
+> @hrms/frontend@0.1.0 lint D:\code\ai\factoryHR\.worktrees\admin-audit-24-defects\frontend
+> eslint . --max-warnings=0
+
+
+EXIT_CODE=0

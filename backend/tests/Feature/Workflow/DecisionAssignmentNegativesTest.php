@@ -21,6 +21,36 @@ final class DecisionAssignmentNegativesTest extends TestCase
     use RefreshDatabase;
     use WorkflowTestHelpers;
 
+    public function test_direct_requester_task_cannot_approve_its_own_case(): void
+    {
+        $this->bootWorkflow(userId: 10);
+        $template = $this->createTemplate([], $this->singleApprovalDefinition([], 'USER', ['user_id' => 10]));
+        $case = $this->submittedCase($template);
+
+        $this->decideThroughApi($case->id, 'requester-direct-approval')
+            ->assertConflict()->assertJsonPath('data.reason', 'SELF_APPROVAL_FORBIDDEN');
+
+        $this->assertSame(0, Decision::query()->where('case_id', $case->id)->count());
+        $this->assertSame(0, Effect::query()->where('case_id', $case->id)->count());
+        $this->assertSame('SUBMITTED', $case->refresh()->status->value);
+        $this->assertDatabaseHas('workflow_tasks', ['case_id' => $case->id, 'assignee_user_id' => 10, 'status' => 'PENDING']);
+    }
+
+    public function test_requester_admin_override_cannot_approve_its_own_case(): void
+    {
+        $this->bootWorkflow(userId: 10);
+        $template = $this->createTemplate([], $this->singleApprovalDefinition([], 'USER', ['user_id' => 55]));
+        $case = $this->submittedCase($template);
+
+        $this->decideThroughApi($case->id, 'requester-override-approval', 'APPROVE', [
+            'reason' => 'Synthetic administrative override still obeys object separation.',
+        ])->assertConflict()->assertJsonPath('data.reason', 'SELF_APPROVAL_FORBIDDEN');
+
+        $this->assertSame(0, Decision::query()->where('case_id', $case->id)->count());
+        $this->assertSame(0, Effect::query()->where('case_id', $case->id)->count());
+        $this->assertSame('SUBMITTED', $case->refresh()->status->value);
+    }
+
     public function test_non_assignee_gets_404_and_admin_override_requires_reason(): void
     {
         $this->bootWorkflow(userId: 10);
@@ -89,7 +119,7 @@ final class DecisionAssignmentNegativesTest extends TestCase
     {
         $this->bootWorkflow(userId: 10);
         $template = $this->createTemplate();
-        $case = $this->submittedCase($template);
+        $case = $this->submittedCaseForIndependentApprover($template);
 
         $first = $this->decideThroughApi($case->id, 'payload-mismatch-key')->assertOk();
         $replay = $this->decideThroughApi($case->id, 'payload-mismatch-key')->assertOk();
@@ -137,7 +167,7 @@ final class DecisionAssignmentNegativesTest extends TestCase
                 'aggregate_id_field' => 'case_id',
             ]],
         ]);
-        $case = $this->submittedCase($template);
+        $case = $this->submittedCaseForIndependentApprover($template);
 
         $this->decideThroughApi($case->id, 'retry-count-key')->assertOk();
         $effect = Effect::query()->where('case_id', $case->id)->firstOrFail();
@@ -179,7 +209,7 @@ final class DecisionAssignmentNegativesTest extends TestCase
                 'aggregate_id_field' => 'case_id',
             ]],
         ]);
-        $case = $this->submittedCase($template);
+        $case = $this->submittedCaseForIndependentApprover($template);
         $this->decideThroughApi($case->id, 'retry-permission-key')->assertOk();
         $effect = Effect::query()->where('case_id', $case->id)->firstOrFail();
 

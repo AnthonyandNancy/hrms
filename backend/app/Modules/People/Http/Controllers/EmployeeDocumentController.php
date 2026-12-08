@@ -19,9 +19,8 @@ use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
 
 /**
- * Thin HTTP layer for K3 employee documents. All authority checks happen in the
- * `capability:` middleware; this controller only validates, delegates and maps
- * the result to the standard envelope.
+ * Route middleware checks capabilities; People additionally checks the current
+ * employee object scope before exposing metadata, bytes or command results.
  */
 final class EmployeeDocumentController
 {
@@ -34,6 +33,7 @@ final class EmployeeDocumentController
 
     public function index(Request $request, int $employmentId): JsonResponse
     {
+        $this->documents->assertEmploymentAccess($employmentId, 'people.document.read');
         $data = $request->validate([
             'page' => ['sometimes', 'integer', 'min:1'],
             'page_size' => ['sometimes', 'integer', 'min:1', 'max:100'],
@@ -50,6 +50,7 @@ final class EmployeeDocumentController
 
     public function store(Request $request, int $employmentId): JsonResponse
     {
+        $this->documents->assertEmploymentAccess($employmentId, 'people.document.read');
         $actor = $this->principals->resolve();
 
         $data = $request->validate([
@@ -74,40 +75,54 @@ final class EmployeeDocumentController
             auditAction: 'people.document.attached',
         );
 
-        $result = $this->commands->run(
-            definition: $definition,
-            // The idempotency ledger hashes the payload as JSON, so the raw
-            // upload cannot be part of it. A content hash plus the metadata is
-            // the stable identity of this command.
-            payload: [
-                'employment_id' => $employmentId,
-                'category' => $data['category'],
-                'retention_class' => $data['retention_class'],
-                'signed_at' => $data['signed_at'] ?? null,
-                'expires_at' => $data['expires_at'] ?? null,
-                'legal_hold' => (bool) ($data['legal_hold'] ?? false),
-                'content_sha256' => hash('sha256', $contents),
-                'size_bytes' => strlen($contents),
-            ],
-            operation: function () use ($employmentId, $data, $contents, $upload, $actor): array {
-                $document = $this->documents->openBytes(
-                    employmentId: $employmentId,
-                    input: $data,
-                    contents: $contents,
-                    originalName: (string) $upload->getClientOriginalName(),
-                    mime: (string) ($upload->getClientMimeType() ?? 'application/octet-stream'),
-                    actorUserId: $actor->userId(),
-                );
-
-                return [
-                    'http_status' => 201,
-                    'body' => ['id' => (int) $document->id, 'version' => (int) $document->version],
-                    'resource_type' => 'document',
-                    'resource_id' => (string) $document->id,
-                ];
-            },
-            idempotencyKey: (string) $request->header('Idempotency-Key', ''),
+        $fileObjectId = $this->documents->stageBytes(
+            $contents,
+            (string) $upload->getClientOriginalName(),
+            (string) ($upload->getClientMimeType() ?? 'application/octet-stream'),
+            $actor->userId(),
+            $data['category'],
         );
+        $retained = false;
+        try {
+            $result = $this->commands->run(
+                definition: $definition,
+                // The idempotency ledger hashes the payload as JSON, so the raw
+                // upload cannot be part of it. A content hash plus the metadata is
+                // the stable identity of this command.
+                payload: [
+                    'employment_id' => $employmentId,
+                    'category' => $data['category'],
+                    'retention_class' => $data['retention_class'],
+                    'signed_at' => $data['signed_at'] ?? null,
+                    'expires_at' => $data['expires_at'] ?? null,
+                    'legal_hold' => (bool) ($data['legal_hold'] ?? false),
+                    'content_sha256' => hash('sha256', $contents),
+                    'size_bytes' => strlen($contents),
+                ],
+                operation: function () use ($employmentId, $data, $fileObjectId, $actor): array {
+                    $this->documents->assertEmploymentAccess($employmentId, 'people.document.read');
+                    $document = $this->documents->open(
+                        employmentId: $employmentId,
+                        input: [...$data, 'file_object_id' => $fileObjectId],
+                        actorUserId: $actor->userId(),
+                    );
+
+                    return [
+                        'http_status' => 201,
+                        'body' => ['id' => (int) $document->id, 'version' => (int) $document->version],
+                        'resource_type' => 'document',
+                        'resource_id' => (string) $document->id,
+                    ];
+                },
+                idempotencyKey: (string) $request->header('Idempotency-Key', ''),
+            );
+
+            $retained = ! $result->replayed;
+        } finally {
+            if (! $retained) {
+                $this->documents->discardStagedBytes($fileObjectId);
+            }
+        }
 
         $response = ApiResponse::created($result->body);
 
@@ -127,6 +142,8 @@ final class EmployeeDocumentController
             throw new NotFoundOrForbiddenException;
         }
 
+        $this->documents->assertDocumentAccess($document, 'people.document.download');
+
         return ApiResponse::ok([
             'document_id' => (int) $document->id,
             'url' => $this->documents->signedDownloadUrl($document, $actor->userId()),
@@ -135,9 +152,8 @@ final class EmployeeDocumentController
     }
 
     /**
-     * Signed endpoint reached only through the minted URL; the signature is the
-     * authorization, so this route is not capability-guarded but is registered
-     * as a signed route. It still re-checks document ownership.
+     * A valid signature only binds the URL to a document. Session, capability
+     * and current employee object authorization are still required.
      */
     public function content(Request $request, int $documentId): Response
     {
@@ -146,6 +162,8 @@ final class EmployeeDocumentController
         if ($document === null) {
             throw new NotFoundOrForbiddenException;
         }
+
+        $this->documents->assertDocumentAccess($document, 'people.document.download');
 
         return response($this->documents->contents($document), 200, [
             'Content-Type' => 'application/octet-stream',
@@ -158,8 +176,8 @@ final class EmployeeDocumentController
         $actor = $this->principals->resolve();
         $document = $this->documents->findForDownload($documentId);
 
-        if ($document === null) {
-            throw new NotFoundOrForbiddenException;
+        if ($document !== null) {
+            $this->documents->assertDocumentAccess($document, 'people.employee.manage');
         }
 
         $definition = new CommandDefinition(
@@ -175,15 +193,27 @@ final class EmployeeDocumentController
         $result = $this->commands->run(
             definition: $definition,
             payload: ['document_id' => $documentId],
-            operation: function () use ($document, $actor): array {
+            operation: function () use ($documentId, $actor): array {
+                $document = $this->documents->findForDownload($documentId);
+                if ($document === null) {
+                    throw new NotFoundOrForbiddenException;
+                }
+                $this->documents->assertDocumentAccess($document, 'people.employee.manage');
                 $this->documents->delete($document, $actor->userId());
 
-                return ['http_status' => 200, 'body' => ['deleted' => true], 'resource_type' => 'document', 'resource_id' => (string) $document->id];
+                return ['http_status' => 200, 'body' => ['deleted' => true, '_owner_employment_id' => (int) $document->owner_id], 'resource_type' => 'document', 'resource_id' => (string) $document->id];
             },
             idempotencyKey: (string) $request->header('Idempotency-Key', ''),
         );
 
-        $response = ApiResponse::ok($result->body);
+        $ownerEmploymentId = $result->body['_owner_employment_id'] ?? null;
+        if (! is_int($ownerEmploymentId) || $ownerEmploymentId <= 0) {
+            throw new NotFoundOrForbiddenException;
+        }
+        $this->documents->assertEmploymentAccess($ownerEmploymentId, 'people.employee.manage');
+        $body = $result->body;
+        unset($body['_owner_employment_id']);
+        $response = ApiResponse::ok($body);
 
         if ($result->replayed) {
             $response->headers->set('Idempotency-Replayed', 'true');

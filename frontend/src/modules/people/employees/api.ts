@@ -72,6 +72,7 @@ export type OnboardPayload = {
   assignment: {
     org_unit_id: number
     position_id: number | null
+    manager_employment_id: number | null
     valid_from: string | null
   }
   terms: {

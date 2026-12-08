@@ -25,6 +25,7 @@ use App\Modules\Time\Services\AttendanceClosingService;
 use App\Modules\Time\Services\LeaveApprovalService;
 use App\Modules\Time\Services\LeaveLedgerService;
 use App\Modules\Time\Services\PayrollFreezeGuard;
+use App\Shared\Authorization\Contracts\AccessSubjectStateDirectory;
 use Illuminate\Testing\TestResponse;
 use RuntimeException;
 use Tests\Support\Time\TimeHttpTestCase;
@@ -1058,6 +1059,19 @@ final class TimeFactVersionTest extends TimeHttpTestCase
 
     private function actingAsCloser(): void
     {
+        $this->app->instance(AccessSubjectStateDirectory::class, new class implements AccessSubjectStateDirectory
+        {
+            public function currentAuthVersion(int $userId): int
+            {
+                return 1;
+            }
+
+            public function isEnabled(int $userId): bool
+            {
+                return true;
+            }
+        });
+
         $this->actAsHttp(TimeTestFixtures::actor(
             employmentId: 1,
             scope: 'COMPANY',

@@ -10,6 +10,7 @@ use App\Modules\Time\Adapters\PeopleEmploymentDirectory;
 use App\Modules\Time\Adapters\WorkflowCaseAdapter;
 use App\Modules\Time\Console\SeedCalendarCommand;
 use App\Modules\Time\Console\SeedLeaveTypesCommand;
+use App\Modules\Time\Contracts\AttendanceRecalculationDispatcher;
 use App\Modules\Time\Contracts\AttendanceWorkspaceReader;
 use App\Modules\Time\Contracts\EmploymentDirectory;
 use App\Modules\Time\Contracts\LeaveBalanceReader;
@@ -27,6 +28,7 @@ use App\Modules\Time\Services\EloquentLeaveLiabilityDirectory;
 use App\Modules\Time\Services\LeaveBalanceReaderService;
 use App\Modules\Time\Services\LeaveRequestReaderService;
 use App\Modules\Time\Services\PayrollInputDirectoryService;
+use App\Modules\Time\Services\QueueAttendanceRecalculationDispatcher;
 use App\Modules\Workflow\Contracts\CaseCommandPort;
 use App\Modules\Workflow\Contracts\DomainEffectHandler;
 use App\Modules\Workflow\Contracts\WorkflowPrincipalResolver;
@@ -64,6 +66,10 @@ final class TimeServiceProvider extends ServiceProvider
                 $app->make(CaseCommandPort::class),
                 $app->make(WorkflowPrincipalResolver::class),
             );
+        });
+
+        $this->app->bind(AttendanceRecalculationDispatcher::class, function (Application $app): AttendanceRecalculationDispatcher {
+            return new QueueAttendanceRecalculationDispatcher;
         });
 
         $this->app->bind(AttendanceWorkspaceReader::class, AttendanceWorkspaceReaderService::class);

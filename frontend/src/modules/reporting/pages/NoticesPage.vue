@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -733,7 +734,11 @@ watch(
 
         <template #cell-audience="{ row }">{{ row.audienceLabel || row.audience }}</template>
         <template #cell-author="{ row }">{{ row.authorName ?? '—' }}</template>
-        <template #cell-published="{ row }">{{ formatDateTimeInTimezone(row.publishedAt as string | null) }}</template>
+        <template #cell-published="{ row }">
+          <span v-if="row.publishedAt">{{ formatDateTimeInTimezone(row.publishedAt as string | null) }}</span>
+          <span v-else-if="row.scheduledAt" class="small muted">计划 {{ formatDateTimeInTimezone(row.scheduledAt as string | null) }}</span>
+          <span v-else>—</span>
+        </template>
         <template #cell-acknowledgement="{ row }">
           <span v-if="row.requiresAck">{{ row.acknowledgementCount }} / {{ row.audienceCount }}</span>
           <span v-else>无需确认</span>

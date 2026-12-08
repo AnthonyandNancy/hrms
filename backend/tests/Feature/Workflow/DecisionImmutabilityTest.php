@@ -22,7 +22,7 @@ class DecisionImmutabilityTest extends TestCase
     {
         $this->bootWorkflow();
         $template = $this->createTemplate();
-        $case = $this->submittedCase($template);
+        $case = $this->submittedCaseForIndependentApprover($template);
 
         $response = $this->decideThroughApi($case->id, 'immutable-key-1');
         $response->assertSuccessful();
@@ -50,7 +50,7 @@ class DecisionImmutabilityTest extends TestCase
     {
         $this->bootWorkflow();
         $v1 = $this->createTemplate(['version' => 1]);
-        $case = $this->submittedCase($v1);
+        $case = $this->submittedCaseForIndependentApprover($v1);
 
         $snapshotBefore = $case->fresh()?->template_snapshot_json;
         $this->assertSame(1, $case->fresh()?->template_version);
@@ -76,7 +76,7 @@ class DecisionImmutabilityTest extends TestCase
     {
         $this->bootWorkflow(userId: 42);
         $template = $this->createTemplate([], $this->singleApprovalDefinition([], 'USER', ['user_id' => 42]));
-        $case = $this->submittedCase($template);
+        $case = $this->submittedCaseForIndependentApprover($template);
 
         $this->decideThroughApi($case->id, 'actor-snapshot-key-1')->assertSuccessful();
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use App\Modules\IAM\Models\Role;
 use App\Modules\Workflow\Contracts\ActorDirectory;
 use App\Modules\Workflow\Contracts\ActorSnapshot;
 use App\Modules\Workflow\Contracts\EffectHandler;
@@ -57,6 +58,18 @@ trait WorkflowTestHelpers
             roles: ['HR_ADMIN'],
             capabilities: $capabilities,
         ));
+
+        Role::query()->firstOrCreate(
+            ['code' => 'HR_ADMIN'],
+            [
+                'name' => 'Synthetic HR administrator',
+                'kind' => 'NORMAL',
+                'purpose' => 'Workflow fixture role',
+                'status' => 'ACTIVE',
+            ],
+        );
+        $this->artisan('iam:sync-catalog', ['--reason' => 'Workflow authorization fixture baseline'])
+            ->assertExitCode(0);
 
         $this->app->instance(WorkflowPrincipalResolver::class, $this->principalResolver);
         $this->app->instance(ActorDirectory::class, $this->actorDirectory);
@@ -165,6 +178,22 @@ trait WorkflowTestHelpers
             ],
             'effects' => $effects,
         ];
+    }
+
+    /** Create a legitimate task under a separate requester, then restore the approver. */
+    protected function submittedCaseForIndependentApprover(WorkflowTemplate $template, int $requesterUserId = 90): \App\Modules\Workflow\Models\CaseModel
+    {
+        $approver = $this->principalResolver->resolve();
+        $this->actAs($requesterUserId);
+
+        try {
+            $this->createCaseThroughApi($template, ['submit' => true])->assertCreated();
+        } finally {
+            $this->principalResolver->setPrincipal($approver);
+            $this->bindIamBridge();
+        }
+
+        return \App\Modules\Workflow\Models\CaseModel::query()->latest('id')->firstOrFail();
     }
 
     /**

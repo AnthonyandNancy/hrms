@@ -5,7 +5,7 @@ declare(strict_types=1);
 // @generated. Do not edit by hand.
 
 return [
-    'registry_digest' => 'aaa1d6cd975d4f0d3a4f7a77949bebb5842ae07a904935b76bbdfa62d6e55cdd',
+    'registry_digest' => '1841c66b1894d79ca505617f2188807987c56b7ea14699629deb1a734a616eb4',
     'pages' => [
         'account' => [
             'page_code' => 'account',
@@ -102,6 +102,8 @@ return [
                 'POST /v1/time/attendance/closings',
                 'POST /v1/time/attendance/closings/{id}/reopen',
                 'POST /v1/time/attendance/recalculate',
+                'GET /v1/time/attendance/recalculations/{id}',
+                'POST /v1/time/attendance/recalculations/{id}/retry',
                 'POST /v1/time/attendance/corrections',
             ],
             'actions' => [
@@ -122,6 +124,12 @@ return [
                     'capability_code' => 'time.attendance.manage',
                     'api' => 'POST /v1/time/attendance/recalculate',
                     'label' => '重算考勤月',
+                ],
+                [
+                    'action_key' => 'attendance.recalculation.retry',
+                    'capability_code' => 'time.attendance.manage',
+                    'api' => 'POST /v1/time/attendance/recalculations/{id}/retry',
+                    'label' => '重试考勤重算',
                 ],
                 [
                     'action_key' => 'attendance.reopen',
@@ -3405,6 +3413,12 @@ return [
             ],
         ],
         [
+            'api' => 'GET /v1/time/attendance/recalculations/{id}',
+            'capability_codes' => [
+                'time.attendance.manage',
+            ],
+        ],
+        [
             'api' => 'GET /v1/time/attendance/records',
             'capability_codes' => [
                 'time.attendance.read',
@@ -4720,6 +4734,12 @@ return [
         ],
         [
             'api' => 'POST /v1/time/attendance/recalculate',
+            'capability_codes' => [
+                'time.attendance.manage',
+            ],
+        ],
+        [
+            'api' => 'POST /v1/time/attendance/recalculations/{id}/retry',
             'capability_codes' => [
                 'time.attendance.manage',
             ],

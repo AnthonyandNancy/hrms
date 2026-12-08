@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Reporting;
 
+use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\Reporting\Models\ExportJob;
 use App\Modules\Reporting\Models\ProjectionRow;
+use App\Shared\Authorization\AnchorType;
+use App\Shared\Authorization\FieldProfile;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -70,6 +74,87 @@ final class ExportScopeTest extends ReportingTestCase
         $this->assertStringNotContainsString('SYNTH-B-002', $allValues);
         $this->assertStringNotContainsString('attacker_field', $allValues);
         $this->assertStringNotContainsString('salary', $allValues);
+    }
+
+    public function test_report_and_export_rows_use_report_scope_when_dashboard_scope_is_broader(): void
+    {
+        $ids = $this->seedSyntheticWorkforce();
+        $this->authenticate(
+            (int) $ids['broad_user']->id,
+            (int) $ids['employment_a1_id'],
+            (int) $ids['broad_user']->auth_version,
+        );
+
+        AuthorityBinding::query()
+            ->where('principal_id', (int) $ids['broad_user']->id)
+            ->where('capability_code', 'reporting.report.read')
+            ->delete();
+        $this->grant(
+            $ids['broad_user'],
+            'reporting.report.read',
+            AnchorType::ORG_UNIT,
+            (int) $ids['org_a_id'],
+            FieldProfile::P2_SENSITIVE,
+        );
+        Cache::flush();
+
+        $report = $this->postJson('/v1/reporting/run', [
+            'definition_code' => 'WORKFORCE_HEADCOUNT',
+            'as_of' => self::BUSINESS_DATE,
+        ])->assertOk()->json('data');
+        $export = $this->postExport('WORKFORCE_HEADCOUNT', [
+            'fields' => ['employee_no'],
+        ])->assertAccepted()->json('data');
+
+        $this->assertSame(2, $report['totalRows']);
+        $this->assertSame(2, $export['rowCount']);
+        $csv = $this->downloadCsv((int) $export['id'], (string) $export['downloadToken']);
+        $values = implode('\\n', array_map(static fn (array $row): string => implode('|', $row), $csv['rows']));
+        $this->assertStringContainsString('SYNTH-A-001', $values);
+        $this->assertStringContainsString('SYNTH-A-002', $values);
+        $this->assertStringNotContainsString('SYNTH-B-001', $values);
+        $this->assertStringNotContainsString('SYNTH-B-002', $values);
+    }
+
+    public function test_export_accepts_canonical_definition_code_and_rejects_a_conflicting_alias(): void
+    {
+        $ids = $this->seedSyntheticWorkforce();
+        $this->authenticate((int) $ids['broad_user']->id, (int) $ids['employment_a1_id'], (int) $ids['broad_user']->auth_version);
+
+        $created = $this->postExport('WORKFORCE_HEADCOUNT', [
+            'fields' => ['employee_no'],
+        ])->assertAccepted()->json('data');
+        $this->assertSame('WORKFORCE_HEADCOUNT', $created['reportCode']);
+
+        $this->postJson('/v1/reporting/exports', [
+            'definition_code' => 'WORKFORCE_HEADCOUNT',
+            'reportCode' => 'PAYROLL_COST',
+            'purpose' => 'BUSINESS_OPERATION',
+            'fields' => ['employee_no'],
+            'as_of' => self::BUSINESS_DATE,
+        ], ['Idempotency-Key' => 'definition-code-conflict', 'X-CSRF-Token' => 'test-csrf-token'])->assertStatus(422)
+            ->assertJsonPath('data.reason', 'EXPORT_DEFINITION_CONFLICT');
+    }
+
+    public function test_export_rejects_conflicting_legacy_aliases_and_requires_a_definition(): void
+    {
+        $ids = $this->seedSyntheticWorkforce();
+        $this->authenticate((int) $ids['broad_user']->id, (int) $ids['employment_a1_id'], (int) $ids['broad_user']->auth_version);
+
+        $this->postJson('/v1/reporting/exports', [
+            'reportCode' => 'WORKFORCE_HEADCOUNT',
+            'report_code' => 'PAYROLL_COST',
+            'purpose' => 'BUSINESS_OPERATION',
+            'fields' => ['employee_no'],
+        ], ['Idempotency-Key' => 'legacy-alias-conflict'])->assertStatus(422)
+            ->assertJsonPath('data.reason', 'EXPORT_DEFINITION_CONFLICT');
+
+        $this->postJson('/v1/reporting/exports', [
+            'purpose' => 'BUSINESS_OPERATION',
+            'fields' => ['employee_no'],
+        ], ['Idempotency-Key' => 'missing-definition'])->assertStatus(422)
+            ->assertJsonPath('data.reason', 'EXPORT_DEFINITION_REQUIRED');
+        $this->assertDatabaseCount('export_jobs', 0);
     }
 
     public function test_narrower_authorized_scope_yields_fewer_export_rows_and_matches_the_report_page(): void
@@ -220,6 +305,7 @@ final class ExportScopeTest extends ReportingTestCase
             (int) $ids['narrow_user']->auth_version,
         );
 
+        $this->seedReportingSourceSyncMarkers();
         $this->seedProjectionRows(50_001, (int) $ids['org_a_id']);
 
         $response = $this->postExport('WORKFORCE_HEADCOUNT', [
@@ -265,6 +351,51 @@ final class ExportScopeTest extends ReportingTestCase
         $this->getJson(
             '/v1/reporting/exports/'.$expiring['id'].'/download?token='.$expiring['downloadToken'],
         )->assertStatus(409)->assertJsonPath('data.reason', 'EXPORT_EXPIRED');
+    }
+
+    private function seedReportingSourceSyncMarkers(): void
+    {
+        $fingerprint = $this->workforceFingerprint(self::BUSINESS_DATE);
+        ProjectionRow::query()->create([
+            'source_projection' => 'workforce',
+            'business_date' => self::BUSINESS_DATE,
+            'metric_code' => 'source_sync',
+            'entity_type' => 'SOURCE_SYNC',
+            'entity_id' => 'workforce',
+            'label' => '员工主数据投影同步标记',
+            'secondary_label' => null,
+            'status' => 'AVAILABLE',
+            'numeric_value' => 0,
+            'attributes_json' => ['source' => 'workforce', 'fingerprint' => $fingerprint],
+            'source_hash' => hash('sha256', $fingerprint),
+            'computed_at' => $this->clock->now(),
+        ]);
+
+        foreach (['payroll_cost', 'recruitment_funnel'] as $source) {
+            $attributes = ['source' => $source, 'available' => true];
+            $payload = [
+                'label' => $source === 'payroll_cost' ? '薪酬成本投影同步标记' : '招聘漏斗投影同步标记',
+                'secondary_label' => null,
+                'status' => 'AVAILABLE',
+                'numeric_value' => 0,
+                'attributes_json' => $attributes,
+            ];
+
+            ProjectionRow::query()->create([
+                'source_projection' => $source,
+                'business_date' => self::BUSINESS_DATE,
+                'metric_code' => 'source_sync',
+                'entity_type' => 'SOURCE_SYNC',
+                'entity_id' => $source,
+                'label' => $payload['label'],
+                'secondary_label' => null,
+                'status' => 'AVAILABLE',
+                'numeric_value' => 0,
+                'attributes_json' => $attributes,
+                'source_hash' => hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)),
+                'computed_at' => $this->clock->now(),
+            ]);
+        }
     }
 
     /**

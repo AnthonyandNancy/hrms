@@ -13,6 +13,7 @@ use App\Modules\Talent\Models\Offer;
 use App\Modules\Talent\Models\Requisition;
 use App\Modules\Talent\Models\RequisitionOpening;
 use App\Shared\Authorization\Contracts\SensitiveAccessAuditor;
+use Carbon\CarbonImmutable;
 use Tests\Fakes\SpySensitiveAccessAuditor;
 use Tests\Support\TalentTestCase;
 
@@ -260,6 +261,48 @@ final class RecruitmentFunnelTest extends TalentTestCase
         $this->assertNotEmpty($offerAudits);
         $this->assertContains('base_salary_minor', $offerAudits[0]['fields']);
         $this->assertArrayNotHasKey('email', $response->json('data.items.0'));
+    }
+
+    public function test_interview_instants_require_an_offset_and_persist_offset_values_as_utc(): void
+    {
+        $candidate = Candidate::query()->create([
+            'display_name' => 'Synthetic Interview Candidate',
+            'status' => 'NEW',
+            'recorded_at' => $this->clock->now(),
+        ]);
+        $org = $this->peopleScenario->orgUnit('FUNNEL-INTERVIEW-TIME-ORG');
+        $requisition = Requisition::query()->create([
+            'org_unit_id' => (int) $org->id,
+            'requisition_no' => 'REQ-FUNNEL-INTERVIEW-TIME',
+            'title' => 'Synthetic interview role',
+            'status' => 'APPROVED',
+            'headcount' => 1,
+            'recorded_at' => $this->clock->now(),
+        ]);
+
+        $this->postJson("/v1/recruitment/candidates/{$candidate->id}/interviews", [
+            'requisition_id' => (int) $requisition->id,
+            'scheduled_at' => '2026-12-10T09:00:00',
+            'interviewer' => 'Synthetic Interviewer',
+        ], ['Idempotency-Key' => 'interview-local-time'])
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'VALIDATION_FAILED')
+            ->assertJsonStructure(['data' => ['fields' => ['scheduled_at']]]);
+
+        $created = $this->postJson("/v1/recruitment/candidates/{$candidate->id}/interviews", [
+            'requisition_id' => (int) $requisition->id,
+            'scheduled_at' => '2026-12-10T09:00:00+08:00',
+            'interviewer' => 'Synthetic Interviewer',
+        ], ['Idempotency-Key' => 'interview-offset-time'])->assertCreated();
+
+        $this->assertSame(
+            '2026-12-10 01:00:00',
+            CarbonImmutable::parse((string) Interview::query()
+                ->findOrFail((int) $created->json('data.interview_id'))
+                ->getAttribute('scheduled_at'))
+                ->utc()
+                ->format('Y-m-d H:i:s'),
+        );
     }
 
     public function test_evaluations_communications_and_talent_pool_round_trip_through_real_endpoints(): void

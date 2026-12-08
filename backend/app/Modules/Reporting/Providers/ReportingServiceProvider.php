@@ -63,6 +63,8 @@ final class ReportingServiceProvider extends ServiceProvider
             $app->make(\App\Shared\Time\Clock::class),
             $app->make(\App\Shared\Authorization\Contracts\SensitiveAccessAuditor::class),
             $app->make(FieldTierResolver::class),
+            $app->make(\App\Shared\Authorization\Authorizer::class),
+            $app->make(\App\Shared\Authorization\Contracts\AuthorityBindingRepository::class),
         ));
 
         $this->app->bind(FieldTierResolver::class, fn ($app): FieldTierResolver => new FieldTierResolver(
@@ -83,6 +85,7 @@ final class ReportingServiceProvider extends ServiceProvider
             $app->make(\App\Modules\Platform\Contracts\PrivateFileStore::class),
             $app->make(\App\Modules\Platform\Contracts\FileObjectReader::class),
             $app->make(\App\Shared\Time\Clock::class),
+            $app->make(\App\Shared\Authorization\Contracts\AccessSubjectStateDirectory::class),
         ));
 
         $this->app->bind(ExportDispatcher::class, function ($app): ExportDispatcher {

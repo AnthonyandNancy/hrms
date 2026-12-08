@@ -22,10 +22,12 @@ use App\Shared\Time\FrozenClock;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Authorization\AuthorizationTestSupport;
 use Tests\Support\AuthenticatesRequests;
+use Tests\Support\SeedsRootOrgUnit;
 
 final class RoleUiPermissionAuthorizationApiTest extends AuthorizationTestSupport
 {
     use AuthenticatesRequests;
+    use SeedsRootOrgUnit;
 
     protected function setUp(): void
     {
@@ -33,6 +35,100 @@ final class RoleUiPermissionAuthorizationApiTest extends AuthorizationTestSuppor
         $this->app->instance(Clock::class, new FrozenClock('2026-12-05T09:00:00Z'));
         config()->set('app.key', 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=');
         $this->artisan('iam:sync-catalog', ['--reason' => 'synthetic ui role api baseline'])->assertExitCode(0);
+    }
+
+    public function test_new_line_manager_preset_grants_only_report_read_with_existing_managed_scope(): void
+    {
+        $this->seedRootOrgUnit();
+        $this->artisan('iam:seed-role-presets')->assertExitCode(0);
+
+        $this->assertSame(['read'], RoleUiPermission::query()
+            ->where('role_code', 'LINE_MANAGER')->where('permission_key', 'reporting.report')
+            ->pluck('operation_key')->all());
+        $this->assertDatabaseHas('role_pages', ['role_code' => 'LINE_MANAGER', 'page_code' => 'reports']);
+        $this->assertSame([[
+            'capability_code' => 'reporting.report.read', 'anchor_type' => 'MANAGED',
+            'anchor_mode' => 'FIXED', 'anchor_key' => '0', 'anchor_id' => null,
+            'field_profile' => 'P2_SENSITIVE',
+        ]], RoleCapability::query()->where('role_code', 'LINE_MANAGER')
+            ->where('capability_code', 'like', 'reporting.report.%')
+            ->get(['capability_code', 'anchor_type', 'anchor_mode', 'anchor_key', 'anchor_id', 'field_profile'])->toArray());
+    }
+
+    public function test_existing_line_manager_report_read_repair_merges_fresh_snapshot_after_conflict(): void
+    {
+        [$headers] = $this->roleManager();
+        $this->seedRootOrgUnit();
+        $this->artisan('iam:seed-role-presets')->assertExitCode(0);
+        RoleUiPermission::query()->where('role_code', 'LINE_MANAGER')->where('permission_key', 'reporting.report')->delete();
+        IamUiPermission::query()->create([
+            'permission_key' => 'synthetic.manager.custom', 'operation_key' => 'export',
+            'page_code' => 'reports', 'origin' => 'CUSTOM', 'kind' => 'RESOURCE',
+            'label_zh' => '合成主管权限', 'operation_label_zh' => '合成导出', 'responsibility_zh' => '合成职责',
+            'sort_order' => 90, 'state' => 'ACTIVE', 'configured' => true, 'source_present' => true,
+            'catalog_version' => $this->catalogVersion(), 'source_hash' => null,
+        ]);
+        RoleUiPermission::query()->create([
+            'role_code' => 'LINE_MANAGER', 'permission_key' => 'synthetic.manager.custom',
+            'operation_key' => 'export', 'created_at' => now(),
+        ]);
+        $member = User::factory()->create(['auth_version' => 1]);
+        $history = UserRole::query()->create([
+            'user_id' => (int) $member->id, 'role_code' => 'LINE_MANAGER',
+            'valid_from' => '2025-01-01 00:00:00', 'valid_to' => '2025-12-31 00:00:00',
+            'reason' => 'Synthetic historical membership.', 'auth_version' => 1, 'created_at' => now(),
+        ]);
+        $binding = UserRole::query()->create([
+            'user_id' => (int) $member->id, 'role_code' => 'LINE_MANAGER',
+            'valid_from' => '2026-01-01 00:00:00', 'valid_to' => '2027-01-01 00:00:00',
+            'reason' => 'Synthetic active membership.', 'auth_version' => 1, 'created_at' => now(),
+        ]);
+        $historyBefore = $history->fresh()->getAttributes();
+        $bindingBefore = $binding->fresh()->getAttributes();
+        $url = '/v1/roles/LINE_MANAGER/authorization';
+        $snapshot = $this->getJson($url, $headers)->assertOk()->json('data');
+        $this->assertNotContains('reporting.report', array_column($snapshot['ui_permissions'], 'permission_key'));
+        $this->artisan('iam:seed-role-presets')->assertExitCode(0);
+        $this->assertSame($snapshot, $this->getJson($url, $headers)->assertOk()->json('data'));
+
+        $concurrentUi = [...$snapshot['ui_permissions'], ['permission_key' => 'platform.notice', 'operations' => ['read']]];
+        $this->putJson($url, [
+            'expected_version' => $snapshot['version'], 'catalog_version' => $snapshot['catalog_version'],
+            'pages' => $snapshot['page_codes'], 'ui_permissions' => $concurrentUi,
+            'reason' => 'Synthetic concurrent unrelated UI choice.',
+        ], [...$headers, 'Idempotency-Key' => 'manager-report-concurrent'])->assertOk();
+        $concurrent = $this->getJson($url, $headers)->assertOk()->json('data');
+        $auditCount = DB::table('audit_events')->where('action', 'iam.role.authorization.changed')->where('aggregate_id', 'LINE_MANAGER')->count();
+
+        $this->putJson($url, [
+            'expected_version' => $snapshot['version'], 'catalog_version' => $snapshot['catalog_version'],
+            'pages' => $snapshot['page_codes'],
+            'ui_permissions' => [...$snapshot['ui_permissions'], ['permission_key' => 'reporting.report', 'operations' => ['read']]],
+            'reason' => 'Synthetic stale report read repair.',
+        ], [...$headers, 'Idempotency-Key' => 'manager-report-stale'])
+            ->assertStatus(409)->assertJsonPath('data.reason', 'ROLE_AUTHORIZATION_VERSION_CONFLICT');
+        $this->assertSame($concurrent, $this->getJson($url, $headers)->assertOk()->json('data'));
+        $this->assertSame($auditCount, DB::table('audit_events')->where('action', 'iam.role.authorization.changed')->where('aggregate_id', 'LINE_MANAGER')->count());
+
+        $fresh = $this->getJson($url, $headers)->assertOk()->json('data');
+        $mergedUi = [...$fresh['ui_permissions'], ['permission_key' => 'reporting.report', 'operations' => ['read']]];
+        usort($mergedUi, static fn (array $left, array $right): int => $left['permission_key'] <=> $right['permission_key']);
+        $this->putJson($url, [
+            'expected_version' => $fresh['version'], 'catalog_version' => $fresh['catalog_version'],
+            'pages' => $fresh['page_codes'], 'ui_permissions' => $mergedUi,
+            'reason' => 'Synthetic fresh snapshot report read union.',
+        ], [...$headers, 'Idempotency-Key' => 'manager-report-fresh'])->assertOk();
+        $after = $this->getJson($url, $headers)->assertOk()->json('data');
+        $this->assertSame($mergedUi, $after['ui_permissions']);
+        $this->assertSame($fresh['version'] + 1, $after['version']);
+        $this->assertSame($snapshot['page_codes'], $after['page_codes']);
+        $this->assertSame($snapshot['grants'], $after['grants']);
+        $this->assertSame($historyBefore, $history->fresh()->getAttributes());
+        $this->assertSame($bindingBefore, $binding->fresh()->getAttributes());
+        $current = UserRole::query()->where('user_id', $member->id)->where('auth_version', $member->fresh()->auth_version)
+            ->where('valid_from', '2026-01-01 00:00:00')->sole();
+        $this->assertSame($binding->binding_key, $current->binding_key);
+        $this->assertSame($auditCount + 1, DB::table('audit_events')->where('action', 'iam.role.authorization.changed')->where('aggregate_id', 'LINE_MANAGER')->count());
     }
 
     public function test_one_ui_operation_is_persisted_without_granting_siblings_or_capabilities(): void

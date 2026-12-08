@@ -119,8 +119,21 @@ test.describe('@real payroll workspace', () => {
     await page.goto(`/payroll/runs/${runId}?tab=export`, { waitUntil: 'load' })
 
     await expect(page.getByTestId('payroll-readonly')).toContainText('只读')
-    for (const action of ['lock-inputs', 'calculate', 'review', 'approve', 'publish']) {
-      await expect(page.getByTestId(`payroll-action-${action}`)).toBeDisabled()
+    const detailResponse = await page.request.get(`/v1/payroll/runs/${runId}`, {
+      headers: { Accept: 'application/json' },
+    })
+    expect(detailResponse.status()).toBe(200)
+    const detailPayload = (await detailResponse.json()) as { data?: { allowed_actions?: string[] } }
+    const allowedActions = new Set(detailPayload.data?.allowed_actions ?? [])
+    for (const action of ['lock-inputs', 'calculate', 'review', 'approve', 'publish', 'mark-paid', 'close']) {
+      const button = page.getByTestId(`payroll-action-${action}`)
+      const allowed = allowedActions.has(`payroll.run.detail.${action}`)
+      if (allowed) {
+        await expect(button).toBeVisible()
+        await expect(button).toBeEnabled()
+      } else {
+        await expect(button).toHaveCount(0)
+      }
     }
 
     const exportResponse = page.waitForResponse(

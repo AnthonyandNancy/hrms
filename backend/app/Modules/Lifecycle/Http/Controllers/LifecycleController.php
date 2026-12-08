@@ -56,6 +56,7 @@ final class LifecycleController
             'employee_no' => ['required', 'string', 'max:64'],
             'org_unit_id' => ['required', 'integer', 'min:1'],
             'position_id' => ['nullable', 'integer', 'min:1'],
+            'manager_employment_id' => ['nullable', 'integer', 'min:1'],
             'manager_assignment_id' => ['nullable', 'integer', 'min:1'],
             'hire_date' => ['required', new BusinessDateRule],
             'employment_type' => ['required', 'string', 'in:FULL_TIME,PART_TIME,FIXED_TERM,INTERN,CONTRACTOR'],

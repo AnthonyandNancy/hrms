@@ -2763,7 +2763,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create an onboarding Case */
+        /**
+         * Create an onboarding Case
+         * @description 主管以 manager_employment_id 选择，在申请时按入职日冻结有效主任职；生效时仅复验被冻结任职，失效时明确阻断。无主管不会默认管理账号。
+         */
         post: operations["lifecycleOnboardingStore"];
         delete?: never;
         options?: never;
@@ -5475,7 +5478,7 @@ export interface paths {
         put?: never;
         /**
          * Request an attendance correction Case
-         * @description Requires capability `time.attendance.correct.request`. Raw punches are never edited.
+         * @description Requires capability `time.attendance.correct.request`. Raw punches are never edited. Replays return the original Case and correction id.
          */
         post: operations["timeAttendanceCorrectionsStore"];
         delete?: never;
@@ -5516,8 +5519,45 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Queue recalculation while the attendance period remains open */
+        /**
+         * Queue recalculation while the attendance period remains open
+         * @description Historical months can be processed. Current or future months remain BLOCKED with explicit unprocessed ranges until the required business boundary exists.
+         */
         post: operations["recalculateAttendancePeriod"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/time/attendance/recalculations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Observe a Time-owned attendance recalculation job */
+        get: operations["getAttendanceRecalculation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/time/attendance/recalculations/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry a failed or blocked attendance recalculation */
+        post: operations["retryAttendanceRecalculation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6871,6 +6911,13 @@ export interface components {
                 position_id?: number | null;
                 /** Format: date */
                 valid_from?: string | null;
+                /** @description 所选主管员工；按 assignment.valid_from 或 employment.hire_date 解析有效主任职并冻结 manager_assignment_id。留空不默认当前管理账号。 */
+                manager_employment_id?: number | null;
+                /**
+                 * @deprecated
+                 * @description 兼容旧调用的主管任职；与 manager_employment_id 同时提供时必须指向同一生效日有效任职，否则返回 422。
+                 */
+                manager_assignment_id?: number | null;
             };
             /** @description Compensation is optional. Omit both salary_minor and currency to create an explicit compensation-pending employee; payroll will report COMPENSATION_PENDING until a real amount is configured. A supplied salary must be positive integer minor units and is always paired with currency. */
             terms: {
@@ -6883,6 +6930,51 @@ export interface components {
                 /** Format: date */
                 effective_from?: string | null;
             };
+        };
+        LifecycleOnboardingRequest: {
+            person_id?: number | null;
+            person?: {
+                legal_name?: string;
+                /** Format: email */
+                email?: string | null;
+                mobile?: string | null;
+                id_type?: string | null;
+                id_number?: string | null;
+            } | null;
+            employee_no: string;
+            org_unit_id: number;
+            position_id?: number | null;
+            /** @description 所选主管员工；按 hire_date 解析有效主任职并冻结到 Case 和意图。生效时复验该任职，不重新选择主管。 */
+            manager_employment_id?: number | null;
+            /**
+             * @deprecated
+             * @description 旧调用兼容字段；与 manager_employment_id 同时提供但不一致时返回 422。未指定主管时保持 null。
+             */
+            manager_assignment_id?: number | null;
+            /** Format: date */
+            hire_date: string;
+            /** @enum {string} */
+            employment_type: "FULL_TIME" | "PART_TIME" | "FIXED_TERM" | "INTERN" | "CONTRACTOR";
+            terms: {
+                work_location: string;
+                work_schedule: string;
+                /** Format: date */
+                probation_end_date?: string | null;
+                salary_scheme_code?: string | null;
+                base_salary_minor?: number | null;
+                salary_currency?: string | null;
+                notice_period_days?: number | null;
+                confidentiality?: boolean | null;
+                non_compete?: boolean | null;
+                /** Format: date-time */
+                signed_at?: string | null;
+            };
+            candidate_id?: number | null;
+            submit?: boolean;
+        } | {
+            person_id: number;
+        } | {
+            person: Record<string, never>;
         };
         /** @description Pending Lifecycle onboarding Case. No Person, Employment, Assignment or Terms row exists until the canonical Onboarding Effect is applied. */
         PendingOnboardingCase: {
@@ -9175,10 +9267,25 @@ export interface components {
                 label?: string;
             }[];
         };
+        /** @description Server-computed assignable validity ceiling. This is a projection, never an authority bypass. */
+        RoleValidityLimit: {
+            role_code: string;
+            /** Format: date */
+            valid_from: string;
+            /**
+             * Format: date
+             * @description UTC exclusive end exactly as persisted; null means unbounded only when unbounded_allowed is true.
+             */
+            max_valid_to: string | null;
+            unbounded_allowed: boolean;
+            assignable: boolean;
+            reason: string | null;
+        };
         RoleMembersData: {
             role_code: string;
             expected_role_version: number;
             catalog_version: number;
+            validity_limits: components["schemas"]["RoleValidityLimit"][];
             current: components["schemas"]["RoleMemberBindingRow"][];
             history: components["schemas"]["RoleMemberBindingRow"][];
         };
@@ -9215,6 +9322,7 @@ export interface components {
             };
             expected_version: number;
             catalog_version: number;
+            validity_limits: components["schemas"]["RoleValidityLimit"][];
             current: components["schemas"]["UserRoleBindingRow"][];
             history: components["schemas"]["UserRoleBindingRow"][];
         };
@@ -9374,7 +9482,7 @@ export interface components {
                 is_awaiting_me: boolean;
                 can_admin_override: boolean;
                 requires_reason: boolean;
-                /** @description Current workflow.case.decide authority for this case. The decision command also checks the active assignment or override. */
+                /** @description 当前案例的批准许可，结合当前 CASE 授权、运行中的节点、有效任务或代理/override、acting 资格及 actual/represented 自审批约束；读取无副作用。 */
                 can_decide: boolean;
             };
         };
@@ -9745,8 +9853,16 @@ export interface components {
             audienceLabel: string;
             orgUnitIds: number[];
             roleCodes: string[];
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description Actual publication instant. Null for drafts and for a future planned publication.
+             */
             publishedAt: string | null;
+            /**
+             * Format: date-time
+             * @description Planned/requested publication instant stored on the revision; never presented as actual publication.
+             */
+            scheduledAt?: string | null;
             /** Format: date-time */
             retractedAt: string | null;
             /**
@@ -10198,10 +10314,26 @@ export interface components {
             last_seen_at?: string | null;
             active: boolean;
         };
-        AttendanceRecalculationAccepted: {
-            accepted: boolean;
+        AttendanceRecalculationJob: {
+            id: number;
             month: string;
-            employment_id: number | null;
+            /** @enum {string} */
+            status: "QUEUED" | "RUNNING" | "COMPLETED" | "FAILED" | "BLOCKED";
+            /** Format: date */
+            requestedFrom: string;
+            /** Format: date */
+            requestedTo: string;
+            /** Format: date */
+            processableFrom: string | null;
+            /** Format: date */
+            processableTo: string | null;
+            employmentId: number | null;
+            processedUnits: number;
+            /** @description 失败处理尝试的累计次数；显式重试后不清零，不代表不同员工或日期的去重计数。 */
+            failedUnits: number;
+            totalUnits: number;
+            failureReason: string | null;
+            notProcessed: string[];
         };
         OvertimeSettlement: {
             settlement_id: number;
@@ -10951,6 +11083,7 @@ export interface components {
         /** @description Business date. Defaults to today in the legal entity timezone. */
         AsOf: string;
         IdempotencyKey: string;
+        /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
         IdempotencyKeyRequired: string;
         IfMatchOptional: string;
         CsrfToken: string;
@@ -10995,6 +11128,8 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
             cookie?: never;
@@ -11046,6 +11181,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -11079,6 +11215,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -11104,6 +11241,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -11147,6 +11285,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -11171,6 +11310,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -11180,6 +11320,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -11212,6 +11353,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -11221,6 +11363,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -11253,6 +11396,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -11262,6 +11406,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -11294,6 +11439,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -11303,6 +11449,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -11335,6 +11482,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -11344,6 +11492,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -11382,6 +11531,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -11391,6 +11541,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -11423,6 +11574,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -11432,6 +11584,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -11464,6 +11617,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -11501,6 +11655,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -11539,6 +11694,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -11548,6 +11704,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -11580,6 +11737,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -11589,6 +11747,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -11621,6 +11780,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -11630,6 +11790,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -11662,6 +11823,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -11671,6 +11833,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -11703,6 +11866,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -11712,6 +11876,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -11744,6 +11909,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -11753,6 +11919,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -11763,6 +11930,17 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /**
+                     * Format: date-time
+                     * @description RFC3339 instant; the value must include an explicit UTC offset or Z.
+                     */
+                    starts_at?: string;
+                    /**
+                     * Format: date-time
+                     * @description RFC3339 instant; the value must include an explicit UTC offset or Z.
+                     */
+                    ends_at?: string;
+                } & {
                     [key: string]: unknown;
                 };
             };
@@ -11785,6 +11963,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -11794,6 +11973,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -11826,6 +12006,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -11835,6 +12016,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -11867,6 +12049,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -11876,6 +12059,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -11905,6 +12089,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -12173,6 +12358,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
@@ -12289,6 +12475,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
@@ -12646,6 +12833,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
@@ -12688,6 +12876,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -12778,6 +12967,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
@@ -12821,6 +13011,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -12860,6 +13051,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
@@ -12898,6 +13090,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -12906,6 +13099,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
@@ -12944,6 +13138,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -12972,6 +13167,7 @@ export interface operations {
                     "application/json": components["schemas"]["IamLegacyWriteRetiredEnvelope"];
                 };
             };
+            419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -13073,6 +13269,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -13081,6 +13278,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -13115,6 +13313,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -13173,6 +13372,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -13230,6 +13430,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -13268,6 +13469,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -13295,6 +13497,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -13303,6 +13506,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -13325,6 +13529,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -13332,19 +13537,21 @@ export interface operations {
     workflowDelegationsStore: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
             path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
                 "application/json": {
-                    delegate_user_id: number;
-                    capability: string;
-                    /** Format: date-time */
-                    from: string;
-                    /** Format: date-time */
-                    to: string;
+                    proxy_user_id: number;
+                    /** Format: date */
+                    valid_from: string;
+                    /** Format: date */
+                    valid_to: string;
                     max_amount_minor?: number | null;
                     scope?: Record<string, never>;
                 };
@@ -13364,6 +13571,8 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -13393,6 +13602,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -13431,6 +13641,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -13460,6 +13671,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -13469,6 +13681,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -13498,6 +13711,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -13507,6 +13721,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -13537,6 +13752,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -13644,6 +13860,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -13678,6 +13895,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -13801,6 +14019,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -13815,6 +14034,8 @@ export interface operations {
                 status?: "PROBATION" | "ACTIVE" | "LEAVE" | "SUSPENDED" | "TERMINATED";
                 page?: number;
                 page_size?: number;
+                /** @description Use 0 to exclude archived employments or 1 to include them. */
+                include_archived?: 0 | 1;
             };
             header?: never;
             path?: never;
@@ -13904,6 +14125,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -13929,6 +14151,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -14003,6 +14226,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -14045,6 +14269,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -14090,6 +14315,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -14160,6 +14386,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -14201,6 +14428,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -14232,6 +14460,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -14304,6 +14533,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -14346,6 +14576,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -14390,6 +14621,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -14464,6 +14696,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -14506,6 +14739,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -14551,6 +14785,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -14625,6 +14860,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -14667,6 +14903,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -14712,6 +14949,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -14753,6 +14991,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -14784,6 +15023,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -14793,6 +15033,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -14818,6 +15059,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -14844,6 +15086,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -14875,6 +15118,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -14884,6 +15128,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -14910,6 +15155,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -14949,6 +15195,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -14989,6 +15236,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -14997,6 +15245,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -15027,6 +15276,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -15035,6 +15285,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -15067,6 +15318,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -15104,8 +15356,9 @@ export interface operations {
     createEmployment: {
         parameters: {
             query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "If-Match"?: components["parameters"]["IfMatchOptional"];
             };
             path?: never;
@@ -15129,6 +15382,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -15294,6 +15548,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -15360,6 +15615,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -15435,6 +15691,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -15469,6 +15726,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -15506,6 +15764,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -15579,6 +15838,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -15614,6 +15874,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
@@ -15643,6 +15904,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -15711,6 +15973,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -15776,6 +16039,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
@@ -15807,6 +16071,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -15815,6 +16080,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
@@ -15853,6 +16119,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -15887,6 +16154,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
@@ -15910,6 +16178,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -15938,6 +16207,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -15945,6 +16215,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
@@ -15976,6 +16247,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -16014,6 +16286,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
@@ -16047,6 +16320,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -16055,6 +16329,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
@@ -16078,6 +16353,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -16153,6 +16429,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
@@ -16176,6 +16453,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -16184,6 +16462,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
@@ -16207,6 +16486,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -16234,6 +16514,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -16241,6 +16522,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
@@ -16264,6 +16546,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -16314,6 +16597,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -16450,6 +16734,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
@@ -16512,6 +16797,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
@@ -16552,6 +16838,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
@@ -16649,6 +16936,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
@@ -16875,6 +17163,7 @@ export interface operations {
                     "application/json": components["schemas"]["IamLegacyWriteRetiredEnvelope"];
                 };
             };
+            419: components["responses"]["CsrfFailed"];
         };
     };
     leaveRequestsCancelAlias: {
@@ -16899,6 +17188,7 @@ export interface operations {
                     "application/json": components["schemas"]["IamLegacyWriteRetiredEnvelope"];
                 };
             };
+            419: components["responses"]["CsrfFailed"];
         };
     };
     listLifecycleCases: {
@@ -16981,6 +17271,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -16998,6 +17289,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -17005,16 +17297,25 @@ export interface operations {
     lifecycleOnboardingStore: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LifecycleOnboardingRequest"];
+            };
+        };
         responses: {
             201: components["responses"]["Envelope"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -17032,6 +17333,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -17049,6 +17351,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -17066,6 +17369,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -17106,6 +17410,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -17141,6 +17446,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -17158,6 +17464,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -17319,6 +17626,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -17344,6 +17652,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -17385,6 +17694,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -17409,6 +17719,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -17417,6 +17728,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -17453,6 +17765,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -17473,6 +17786,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -17480,8 +17794,9 @@ export interface operations {
     createOrgUnit: {
         parameters: {
             query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "If-Match"?: components["parameters"]["IfMatchOptional"];
             };
             path?: never;
@@ -17507,6 +17822,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -17632,6 +17948,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -17670,6 +17987,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -17733,6 +18051,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -17796,6 +18115,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -17848,6 +18168,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -18009,6 +18330,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
@@ -18037,6 +18359,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -18045,6 +18368,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
@@ -18060,6 +18384,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -18068,6 +18393,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
@@ -18089,6 +18415,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -18141,6 +18468,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -18198,6 +18526,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -18227,6 +18556,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -18256,6 +18586,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -18285,6 +18616,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -18314,6 +18646,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -18342,6 +18675,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -18378,6 +18712,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
@@ -18399,6 +18734,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -18512,6 +18848,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -18541,6 +18878,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -18570,6 +18908,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -18627,6 +18966,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -18656,6 +18996,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -18708,6 +19049,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -18760,6 +19102,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -18823,6 +19166,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -18855,6 +19199,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -18885,6 +19230,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
@@ -18908,6 +19254,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -18916,6 +19263,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
@@ -18931,6 +19279,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -19004,6 +19353,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -19078,6 +19428,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -19148,6 +19499,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -19253,6 +19605,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -19273,6 +19626,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -19311,6 +19665,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -19331,6 +19686,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -19397,6 +19753,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -19404,8 +19761,9 @@ export interface operations {
     createPerson: {
         parameters: {
             query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "If-Match"?: components["parameters"]["IfMatchOptional"];
             };
             path?: never;
@@ -19431,6 +19789,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -19488,6 +19847,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -19531,6 +19891,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -19566,6 +19927,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -19632,6 +19994,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -19673,6 +20036,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -19712,6 +20076,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -19746,6 +20111,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -19788,6 +20154,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -19822,6 +20189,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -19976,6 +20344,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -20042,6 +20411,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -20108,6 +20478,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -20174,6 +20545,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -20219,6 +20591,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -20274,6 +20647,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -20286,6 +20660,7 @@ export interface operations {
             };
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -20319,6 +20694,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -20352,19 +20728,46 @@ export interface operations {
     recruitmentInterviewsStore: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
             path: {
                 id: number;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    requisition_id: number;
+                    /**
+                     * Format: date-time
+                     * @description RFC3339 instant; the value must include an explicit UTC offset or Z.
+                     */
+                    scheduled_at: string;
+                    /** @default 60 */
+                    duration_minutes?: number;
+                    interviewer: string;
+                    /**
+                     * @default VIDEO
+                     * @enum {string}
+                     */
+                    mode?: "VIDEO" | "ONSITE" | "PHONE";
+                    feedback?: string | null;
+                    /** @enum {string|null} */
+                    recommendation?: "STRONG_YES" | "YES" | "NO" | "STRONG_NO" | null;
+                };
+            };
+        };
         responses: {
             201: components["responses"]["Envelope"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -20426,6 +20829,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -20446,6 +20850,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -20518,6 +20923,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -20527,6 +20933,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -20561,6 +20968,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -20570,6 +20978,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -20598,6 +21007,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -20667,6 +21077,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -20752,6 +21163,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -20784,6 +21196,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -20825,7 +21238,13 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    definition_code: string;
+                    /** @description Canonical report definition code. Exactly one of definition_code or the legacy reportCode alias is required. */
+                    definition_code?: string;
+                    /**
+                     * @deprecated
+                     * @description Legacy alias. If both are present they must resolve to the same code; otherwise 422 EXPORT_DEFINITION_CONFLICT.
+                     */
+                    reportCode?: string;
                     purpose: string;
                     filters?: Record<string, never>;
                     fields?: string[];
@@ -20844,6 +21263,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
@@ -20913,6 +21333,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -20947,6 +21368,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -20977,6 +21399,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -20985,6 +21408,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -21006,6 +21430,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -21014,6 +21439,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -21048,13 +21474,16 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
     };
     listRoleMembers: {
         parameters: {
-            query?: never;
+            query?: {
+                valid_from?: string;
+            };
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
@@ -21121,6 +21550,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -21157,6 +21587,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -21182,6 +21613,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -21283,6 +21715,7 @@ export interface operations {
                     "application/json": components["schemas"]["RoleLegacyWriteRetiredEnvelope"];
                 };
             };
+            419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -21310,6 +21743,7 @@ export interface operations {
                     "application/json": components["schemas"]["RoleLegacyWriteRetiredEnvelope"];
                 };
             };
+            419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -21346,6 +21780,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -21377,6 +21812,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -21416,6 +21852,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -21443,6 +21880,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -21452,6 +21890,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -21487,6 +21926,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -21496,6 +21936,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -21516,6 +21957,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -21525,6 +21967,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -21539,6 +21982,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -21547,6 +21991,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -21575,6 +22020,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -21584,6 +22030,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -21609,6 +22056,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -21649,6 +22097,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -21677,6 +22126,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -21718,6 +22168,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -21743,6 +22194,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -21752,6 +22204,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -21779,6 +22232,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -21819,6 +22273,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -21847,6 +22302,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -21899,6 +22355,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -21922,6 +22379,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -21963,6 +22421,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -21989,6 +22448,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -21998,6 +22458,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -22024,6 +22485,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -22033,6 +22495,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -22059,6 +22522,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -22068,6 +22532,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -22094,6 +22559,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -22131,6 +22597,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -22157,6 +22624,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -22195,6 +22663,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -22221,6 +22690,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -22252,6 +22722,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -22299,6 +22770,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -22322,6 +22794,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -22331,6 +22804,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -22354,6 +22828,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -22391,6 +22866,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -22417,6 +22893,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -22426,6 +22903,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -22452,6 +22930,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -22461,6 +22940,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -22487,6 +22967,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -22496,6 +22977,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -22522,6 +23004,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -22605,6 +23088,7 @@ export interface operations {
                     "application/json": components["schemas"]["LegacyWriteRetiredEnvelope"];
                 };
             };
+            419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -22632,6 +23116,7 @@ export interface operations {
                     "application/json": components["schemas"]["LegacyWriteRetiredEnvelope"];
                 };
             };
+            419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -22659,6 +23144,7 @@ export interface operations {
                     "application/json": components["schemas"]["LegacyWriteRetiredEnvelope"];
                 };
             };
+            419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -22700,6 +23186,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -22724,6 +23211,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -22871,6 +23359,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -22898,6 +23387,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -22906,6 +23396,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -22935,6 +23426,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -22942,8 +23434,9 @@ export interface operations {
     timeAttendanceCorrectionsStore: {
         parameters: {
             query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
             cookie?: never;
@@ -22988,6 +23481,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -23035,7 +23529,10 @@ export interface operations {
     recalculateAttendancePeriod: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -23055,13 +23552,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope"] & {
-                        data?: components["schemas"]["AttendanceRecalculationAccepted"];
+                        data?: components["schemas"]["AttendanceRecalculationJob"];
                     };
                 };
             };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getAttendanceRecalculation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recalculation job state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["AttendanceRecalculationJob"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    retryAttendanceRecalculation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Retry accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["AttendanceRecalculationJob"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -23107,6 +23667,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -23139,6 +23700,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -23408,6 +23970,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -23437,6 +24000,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -23499,6 +24063,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -23598,6 +24163,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -23643,6 +24209,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -23679,6 +24246,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -23708,6 +24276,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -23742,6 +24311,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -23771,6 +24341,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -23885,6 +24456,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -23925,6 +24497,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -23965,6 +24538,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -24050,6 +24624,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -24099,6 +24674,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -24130,6 +24706,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -24184,6 +24761,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -24213,6 +24791,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -24276,6 +24855,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -24313,6 +24893,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -24349,6 +24930,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -24384,6 +24966,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -24392,6 +24975,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -24423,6 +25007,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -24457,6 +25042,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -24487,6 +25073,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -24495,6 +25082,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -24517,6 +25105,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -24525,6 +25114,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -24550,6 +25140,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -24585,6 +25176,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -24615,6 +25207,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -24649,6 +25242,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -24681,6 +25275,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -24715,6 +25310,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -24742,6 +25338,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -24890,6 +25487,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
@@ -24905,9 +25503,15 @@ export interface operations {
                     starts_on: string;
                     /** Format: date */
                     ends_on: string;
-                    /** Format: date-time */
+                    /**
+                     * Format: date-time
+                     * @description RFC3339 instant; the value must include an explicit UTC offset or Z.
+                     */
                     starts_at: string;
-                    /** Format: date-time */
+                    /**
+                     * Format: date-time
+                     * @description RFC3339 instant; the value must include an explicit UTC offset or Z.
+                     */
                     ends_at: string;
                     capacity: number;
                     location?: string | null;
@@ -24927,6 +25531,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -24965,6 +25570,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
@@ -24976,9 +25582,15 @@ export interface operations {
             content: {
                 "application/json": {
                     employment_id: number;
-                    /** Format: date-time */
+                    /**
+                     * Format: date-time
+                     * @description RFC3339 instant with an explicit UTC offset or Z; null delegates to the server clock.
+                     */
                     checked_in_at?: string | null;
-                    /** Format: date-time */
+                    /**
+                     * Format: date-time
+                     * @description RFC3339 instant with an explicit UTC offset or Z.
+                     */
                     checked_out_at?: string | null;
                 };
             };
@@ -25006,6 +25618,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -25080,6 +25693,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -25154,6 +25768,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -25220,6 +25835,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -25260,6 +25876,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["WorkflowSubmissionConflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -25296,6 +25913,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -25425,6 +26043,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -25453,6 +26072,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -25482,6 +26102,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -25509,13 +26130,16 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
     };
     listUserRoleBindings: {
         parameters: {
-            query?: never;
+            query?: {
+                valid_from?: string;
+            };
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
@@ -25648,6 +26272,7 @@ export interface operations {
                     "application/json": components["schemas"]["IamLegacyWriteRetiredEnvelope"];
                 };
             };
+            419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -25675,6 +26300,7 @@ export interface operations {
                     "application/json": components["schemas"]["IamLegacyWriteRetiredEnvelope"];
                 };
             };
+            419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -25731,6 +26357,7 @@ export interface operations {
                     "application/json": components["schemas"]["IamLegacyWriteRetiredEnvelope"];
                 };
             };
+            419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -25791,6 +26418,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+            419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };

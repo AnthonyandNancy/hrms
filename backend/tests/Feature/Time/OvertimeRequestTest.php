@@ -46,9 +46,10 @@ final class OvertimeRequestTest extends TimeTestCase
 
     public function test_confirmation_is_separate_from_application_and_settlement_is_unique(): void
     {
-        $this->actingAsTimeEmployee();
+        $this->actingAsOvertimeManager();
 
         $created = $this->postJson('/v1/time/overtime/requests', [
+            'employment_id' => 1,
             'business_date' => '2026-11-20',
             'declared_minutes' => 120,
             'reason' => 'Synthetic release support',
@@ -77,9 +78,10 @@ final class OvertimeRequestTest extends TimeTestCase
 
     public function test_declared_and_confirmed_minutes_are_stored_in_separate_columns_and_create_one_record(): void
     {
-        $this->actingAsTimeEmployee();
+        $this->actingAsOvertimeManager();
 
         $created = $this->postJson('/v1/time/overtime/requests', [
+            'employment_id' => 1,
             'business_date' => '2026-11-21',
             'declared_minutes' => 120,
             'reason' => 'Synthetic month-end support',
@@ -110,7 +112,7 @@ final class OvertimeRequestTest extends TimeTestCase
 
     public function test_confirmation_requires_an_approved_request_and_a_new_key_never_replays_a_state_conflict(): void
     {
-        $this->actingAsTimeEmployee();
+        $this->actingAsOvertimeManager();
         $request = OvertimeRequest::query()->create([
             'employment_id' => 1,
             'business_date' => '2026-11-22',
@@ -130,15 +132,17 @@ final class OvertimeRequestTest extends TimeTestCase
 
     public function test_same_day_application_is_unique_in_the_database_and_service(): void
     {
-        $this->actingAsTimeEmployee();
+        $this->actingAsOvertimeManager();
 
         $this->postJson('/v1/time/overtime/requests', [
+            'employment_id' => 1,
             'business_date' => '2026-11-23',
             'declared_minutes' => 60,
             'reason' => 'Synthetic duplicate guard',
         ], ['Idempotency-Key' => 'ot-unique-1'])->assertCreated();
 
         $this->postJson('/v1/time/overtime/requests', [
+            'employment_id' => 1,
             'business_date' => '2026-11-23',
             'declared_minutes' => 30,
             'reason' => 'Synthetic duplicate guard second',
@@ -160,9 +164,10 @@ final class OvertimeRequestTest extends TimeTestCase
 
     public function test_one_overtime_record_settles_exactly_once_and_timeoff_balance_is_derived(): void
     {
-        $this->actingAsTimeEmployee();
+        $this->actingAsOvertimeManager();
 
         $first = $this->postJson('/v1/time/overtime/requests', [
+            'employment_id' => 1,
             'business_date' => '2026-11-24',
             'declared_minutes' => 120,
             'reason' => 'Synthetic time-off settlement',
@@ -189,7 +194,7 @@ final class OvertimeRequestTest extends TimeTestCase
 
         $this->assertDatabaseCount('overtime_settlements', 1);
 
-        $this->getJson('/v1/time/overtime/timeoff-balances?as_of=2026-11-30')
+        $this->getJson('/v1/time/overtime/timeoff-balances?employment_id=1&as_of=2026-11-30')
             ->assertOk()
             ->assertJsonPath('data.employment_id', 1)
             ->assertJsonPath('data.available_minutes', 90)
@@ -210,16 +215,18 @@ final class OvertimeRequestTest extends TimeTestCase
 
     public function test_overtime_write_requires_idempotency_key_capability_and_employment_scope(): void
     {
-        $this->actingAsTimeEmployee(['time.overtime.read']);
+        $this->actingAsOvertimeManager(capabilities: ['time.overtime.read']);
 
         $this->postJson('/v1/time/overtime/requests', [
+            'employment_id' => 1,
             'business_date' => '2026-11-25',
             'declared_minutes' => 60,
             'reason' => 'Synthetic forbidden request',
         ], ['Idempotency-Key' => 'ot-forbidden'])->assertForbidden();
 
-        $this->actingAsTimeEmployee();
+        $this->actingAsOvertimeManager();
         $this->postJson('/v1/time/overtime/requests', [
+            'employment_id' => 1,
             'business_date' => '2026-11-25',
             'declared_minutes' => 60,
             'reason' => 'Synthetic missing key',
@@ -244,6 +251,7 @@ final class OvertimeRequestTest extends TimeTestCase
     public function test_unauthenticated_overtime_request_is_rejected(): void
     {
         $this->postJson('/v1/time/overtime/requests', [
+            'employment_id' => 1,
             'business_date' => '2026-11-25',
             'declared_minutes' => 60,
             'reason' => 'Synthetic unauthenticated request',
@@ -254,8 +262,9 @@ final class OvertimeRequestTest extends TimeTestCase
 
     public function test_idempotent_application_replay_returns_the_original_body_with_header(): void
     {
-        $this->actingAsTimeEmployee();
+        $this->actingAsOvertimeManager();
         $payload = [
+            'employment_id' => 1,
             'business_date' => '2026-11-26',
             'declared_minutes' => 45,
             'reason' => 'Synthetic replay request',
@@ -276,8 +285,6 @@ final class OvertimeRequestTest extends TimeTestCase
         $this->actingAsOvertimeManager();
 
         $created = $this->postJson('/v1/time/overtime/requests', [
-            // A MANAGED management actor must name the subject explicitly;
-            // it must never inherit the actor's own employment implicitly.
             'employment_id' => 1,
             'business_date' => '2026-11-28',
             'declared_minutes' => 60,
@@ -285,6 +292,7 @@ final class OvertimeRequestTest extends TimeTestCase
         ], ['Idempotency-Key' => 'ot-manager-actions-create'])->assertCreated()
             ->assertJsonPath('data.status', OvertimeRequest::STATUS_SUBMITTED);
         $this->assertContains('overtime.request.approve', (array) $created->json('data.allowed_actions'));
+        $this->actingAsOvertimeManager(userId: 30);
 
         $id = (int) $created->json('data.id');
         $approved = $this->postJson("/v1/time/overtime/requests/{$id}/approve", [
@@ -297,8 +305,9 @@ final class OvertimeRequestTest extends TimeTestCase
 
     public function test_overtime_application_waits_for_workflow_and_rejection_blocks_confirmation(): void
     {
-        $this->actingAsTimeEmployee();
+        $this->actingAsOvertimeManager();
         $created = $this->postJson('/v1/time/overtime/requests', [
+            'employment_id' => 1,
             'business_date' => '2026-11-27',
             'declared_minutes' => 60,
             'reason' => 'Synthetic workflow approval path.',
@@ -313,6 +322,7 @@ final class OvertimeRequestTest extends TimeTestCase
             ->assertConflict()
             ->assertJsonPath('data.reason', 'OVERTIME_REQUEST_NOT_APPROVED');
 
+        $this->actingAsOvertimeManager(userId: 30);
         $this->postJson("/v1/time/overtime/requests/{$id}/approve", [
             'decision' => 'REJECT',
             'comment' => 'Synthetic rejection.',
@@ -328,6 +338,8 @@ final class OvertimeRequestTest extends TimeTestCase
 
     private function approveOvertime(int $id): void
     {
+        $this->actingAsOvertimeManager(userId: 30);
+
         $this->postJson("/v1/time/overtime/requests/{$id}/approve", [
             'decision' => 'APPROVE',
             'comment' => 'Synthetic manager approval.',

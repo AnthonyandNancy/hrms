@@ -222,15 +222,22 @@ final class AttendanceController
             requestedBy: $actor->userId,
             reason: (string) $data['reason'],
             correctedPunches: $punches,
+            idempotencyKey: (string) $request->header('Idempotency-Key', ''),
         );
 
-        return ApiResponse::ok([
+        $response = ApiResponse::ok([
             'accepted' => true,
             'requestNo' => 'COR-'.str_pad((string) $correction->case_id, 6, '0', STR_PAD_LEFT),
             'caseId' => (int) $correction->case_id,
             'correctionId' => (int) $correction->id,
             'businessDate' => $correction->business_date->format('Y-m-d'),
         ]);
+
+        if ((bool) $correction->getAttribute('_idempotency_replayed')) {
+            $response->headers->set('Idempotency-Replayed', 'true');
+        }
+
+        return $response;
     }
 
     private function monthStart(string $month): CarbonImmutable

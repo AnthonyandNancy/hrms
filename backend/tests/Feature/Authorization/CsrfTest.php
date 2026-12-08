@@ -22,6 +22,22 @@ final class CsrfTest extends AuthorizationTestSupport
             ->assertJsonStructure(['code', 'message', 'data', 'request_id']);
     }
 
+    public function test_missing_csrf_on_a_business_write_is_419_and_writes_nothing(): void
+    {
+        [$user] = $this->userWithSessionAnchor();
+        $beforeNotifications = \App\Modules\Engagement\Models\Notification::query()->count();
+        $beforeRead = \App\Modules\Engagement\Models\Notification::query()->whereNotNull('read_at')->count();
+
+        $this->withHeader('X-CSRF-Token', '')
+            ->postJson('/v1/engagement/notifications/1/read')
+            ->assertStatus(419)
+            ->assertJsonPath('code', 'CSRF_FAILED')
+            ->assertJsonPath('data.reason', 'CSRF_FAILED');
+
+        $this->assertSame($beforeNotifications, \App\Modules\Engagement\Models\Notification::query()->count());
+        $this->assertSame($beforeRead, \App\Modules\Engagement\Models\Notification::query()->whereNotNull('read_at')->count());
+    }
+
     public function test_invalid_csrf_header_on_mutation_returns_419(): void
     {
         [$user] = $this->userWithSessionAnchor();

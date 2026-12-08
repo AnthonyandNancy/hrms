@@ -55,7 +55,7 @@ final class ExportService
             throw new ValidationException(['purpose' => ['Purpose is not an allowed export purpose.']], 'The given data was invalid.', ['reason' => 'INVALID_EXPORT_PURPOSE']);
         }
 
-        $code = strtoupper((string) ($input['reportCode'] ?? $input['report_code'] ?? ''));
+        $code = strtoupper(trim((string) ($input['definition_code'] ?? $input['reportCode'] ?? $input['report_code'] ?? '')));
         $asOf = $this->businessDates->resolve(
             isset($input['asOf']) ? (string) $input['asOf'] : (isset($input['as_of']) ? (string) $input['as_of'] : null),
         )->value();
@@ -85,7 +85,7 @@ final class ExportService
         $now = $this->clock->now();
         $watermark = sprintf('%s · %s · %s', $principal->userId(), $now->toIso8601ZuluString(), $purpose);
         $fieldWhitelist = array_values(array_map('strval', $fields));
-        $scopeFingerprint = $this->scopeFingerprint($principal, $asOf);
+        $scopeFingerprint = $this->reports->assertExportAuthorized($principal, $code, $asOf, $fieldWhitelist);
 
         $job = DB::transaction(function () use ($principal, $purpose, $code, $asOf, $filters, $token, $now, $watermark, $fieldWhitelist, $preview, $scopeFingerprint): ExportJob {
             return ExportJob::query()->create([
@@ -102,6 +102,7 @@ final class ExportService
                         'action' => 'reporting.export.requested',
                         'actor_user_id' => $principal->userId(),
                         'at' => $now->toIso8601ZuluString(),
+                        'auth_version' => $principal->authVersion(),
                         'scope_fingerprint' => $scopeFingerprint,
                     ],
                 ],
@@ -209,13 +210,13 @@ final class ExportService
         $asOf = (string) ($filters['_as_of'] ?? $this->businessDates->today()->value());
         unset($filters['_as_of']);
 
-        $this->assertExportAllowed($principal, [], $asOf);
+        $definition = $this->reports->definition((string) $job->report_code);
+        $this->assertExportAllowed($principal, $definition, $asOf);
 
         if (! $this->authorizer->permits($principal, 'reporting.report.read', $asOf)) {
             throw new AuthorizationException('Forbidden.');
         }
 
-        $definition = $this->reports->definition((string) $job->report_code);
         $fields = array_values(array_map('strval', (array) ($job->field_whitelist_json ?? $job->fields_json)));
         $this->assertFieldsExportable($principal, $definition, $fields, $asOf, creation: false);
 
@@ -232,9 +233,7 @@ final class ExportService
             throw new NotFoundOrForbiddenException;
         }
 
-        if (! hash_equals($expectedScope, $this->scopeFingerprint($principal, $asOf))) {
-            throw new AuthorizationException('Forbidden.');
-        }
+        $this->reports->assertExportAuthorized($principal, (string) $job->report_code, $asOf, $fields, $expectedScope);
 
         $fileId = (int) ($job->file_object_id ?? 0);
 
@@ -326,39 +325,6 @@ final class ExportService
         return false;
     }
 
-    /**
-     * Stable fingerprint of the authorization state that defines the export
-     * data scope. It deliberately contains no row values.
-     */
-    private function scopeFingerprint(Principal $principal, string $asOf): string
-    {
-        $bindings = app(AuthorityBindingRepository::class);
-        $rows = [];
-
-        foreach (['reporting.report.read', 'reporting.export'] as $capability) {
-            foreach ($bindings->effectiveBindings($principal->userId(), $capability, $principal->authVersion(), $asOf) as $grant) {
-                $rows[] = [
-                    'capability' => $grant->capabilityCode,
-                    'anchor_type' => $grant->anchorType->value,
-                    'anchor_id' => $grant->anchorId,
-                    // The export field profile has its own per-column check;
-                    // the scope fingerprint must not change just because a
-                    // different (still sufficient) export grant is selected.
-                    'field_profile' => $capability === 'reporting.report.read' ? $grant->fieldProfile->value : null,
-                ];
-            }
-        }
-
-        usort($rows, static fn (array $a, array $b): int => strcmp(json_encode($a, JSON_THROW_ON_ERROR), json_encode($b, JSON_THROW_ON_ERROR)));
-
-        return hash('sha256', json_encode([
-            'user_id' => $principal->userId(),
-            'auth_version' => $principal->authVersion(),
-            'as_of' => $asOf,
-            'bindings' => $rows,
-        ], JSON_THROW_ON_ERROR));
-    }
-
     private function storedScopeFingerprint(ExportJob $job): ?string
     {
         foreach ((array) ($job->audit_trail_json ?? []) as $entry) {
@@ -381,7 +347,8 @@ final class ExportService
      */
     private function assertExportAllowed(Principal $principal, array $definition, string $asOf): void
     {
-        $allowed = $this->authorizer->permits($principal, 'reporting.export', $asOf);
+        $allowed = $this->authorizer->permits($principal, 'reporting.export', $asOf)
+            && $this->authorizer->permits($principal, 'reporting.report.read', $asOf);
 
         if (! $allowed) {
             throw new AuthorizationException('Forbidden.');

@@ -36,6 +36,7 @@ const payload = {
     org_unit_id: 10,
     position_id: null,
     valid_from: null,
+    manager_employment_id: null,
   },
   terms: {
     salary_minor: 100000,

@@ -74,7 +74,17 @@ async function changeBindingDate(wrapper: ReturnType<typeof mountDrawer>, id: st
 beforeEach(() => {
   setActivePinia(createPinia())
   useSessionStore().$patch({ principal: { userId: 1, tenantTimezone: 'Asia/Shanghai' } as never })
-  resourceGet.mockReset().mockResolvedValue({ user: { id: 12, username: 'synth', display_name: '合成员工' }, expected_version: 3, catalog_version: 12, current, history })
+  resourceGet.mockReset().mockResolvedValue({
+    user: { id: 12, username: 'synth', display_name: '合成员工' },
+    expected_version: 3,
+    catalog_version: 12,
+    current,
+    history,
+    validity_limits: [
+      { role_code: 'HR', valid_from: '2026-11-23', max_valid_to: '2029-12-31', unbounded_allowed: false, assignable: true, reason: null },
+      { role_code: 'RECRUITER', valid_from: '2026-11-23', max_valid_to: null, unbounded_allowed: true, assignable: true, reason: null },
+    ],
+  })
   resourcePut.mockReset().mockResolvedValue({})
 })
 
@@ -82,7 +92,7 @@ describe('V2.7 role assignment drawer', () => {
   it('loads current and history bindings without displaying business scope', async () => {
     const wrapper = mountDrawer()
     await flushPromises()
-    expect(resourceGet).toHaveBeenCalledExactlyOnceWith('/v1/users/12/role-bindings')
+    expect(resourceGet).toHaveBeenCalledExactlyOnceWith('/v1/users/12/role-bindings', { valid_from: expect.any(String) })
     expect(wrapper.text()).toContain('合成员工')
     expect(wrapper.findAll('[data-testid="role-binding-table"] tbody tr')).toHaveLength(2)
     expect(wrapper.findAll('[data-testid="role-binding-history-row"]')).toHaveLength(1)
@@ -91,6 +101,23 @@ describe('V2.7 role assignment drawer', () => {
     expect(wrapper.find('[data-testid^="binding-scope-summary-"]').exists()).toBe(false)
   })
 
+
+  it('labels a history row whose role is now missing and keeps it out of the writable draft', async () => {
+    resourceGet.mockResolvedValueOnce({
+      user: { id: 12, username: 'synth', display_name: '合成员工' },
+      expected_version: 3,
+      catalog_version: 12,
+      current,
+      history: [{ ...current[0]!, role_code: 'MISSING_ROLE', role_name: 'MISSING_ROLE', auth_version: 2, state: 'REVOKED' }],
+      validity_limits: [],
+    })
+    const wrapper = mountDrawer()
+    await flushPromises()
+    expect(wrapper.get('[data-testid="role-binding-history-row"]').text()).toContain('角色缺失或已停用')
+    expect(wrapper.get('[data-testid="role-binding-history-row"]').text()).toContain('历史授权版本 2')
+    expect(wrapper.findAll('[data-testid="role-binding-table"] tbody tr')).toHaveLength(2)
+    wrapper.unmount()
+  })
   it('offers a multi-select of roles and never asks for business scope', async () => {
     resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '无绑定合成用户' }, expected_version: 7, catalog_version: 14, current: [], history: [] })
     const wrapper = mountDrawer()
@@ -121,6 +148,46 @@ describe('V2.7 role assignment drawer', () => {
     expect(wrapper.findAll('[data-testid="role-binding-table"] tbody tr')).toHaveLength(2)
   })
 
+
+  it('uses the server validity ceiling as the default and rejects an over-ceiling draft locally', async () => {
+    resourceGet.mockResolvedValueOnce({
+      user: { id: 12, username: 'synth', display_name: '无绑定合成用户' },
+      expected_version: 7,
+      catalog_version: 14,
+      current: [],
+      history: [],
+      validity_limits: [
+        { role_code: 'HR', valid_from: '2026-11-23', max_valid_to: '2029-12-31', unbounded_allowed: false, assignable: true, reason: null },
+      ],
+    })
+    const wrapper = mountDrawer()
+    await flushPromises()
+    await selectRole(wrapper, 'HR')
+    const row = wrapper.findAll('[data-testid="role-binding-table"] tbody tr')[0]!
+    const pickers = row.findAllComponents({ name: 'BusinessDatePicker' })
+    expect(pickers).toHaveLength(2)
+    expect(pickers[1]!.props('modelValue')).toBe('2029-12-31')
+    wrapper.unmount()
+  })
+
+  it('keeps limits read-only and surfaces an unassignable limit reason', async () => {
+    resourceGet.mockResolvedValueOnce({
+      user: { id: 12, username: 'synth', display_name: '无绑定合成用户' },
+      expected_version: 7,
+      catalog_version: 14,
+      current: [],
+      history: [],
+      validity_limits: [
+        { role_code: 'HR', valid_from: '2026-11-23', max_valid_to: null, unbounded_allowed: false, assignable: false, reason: 'FIELD_PROFILE_NOT_COVERED' },
+      ],
+    })
+    const wrapper = mountDrawer()
+    await flushPromises()
+    await selectRole(wrapper, 'HR')
+    expect(wrapper.get('[data-testid="role-action-error"]').text()).toContain('FIELD_PROFILE_NOT_COVERED')
+    expect(wrapper.findAll('[data-testid="role-binding-table"] tbody tr')).toHaveLength(0)
+    wrapper.unmount()
+  })
   it('submits only role codes and validity, with no parameters field', async () => {
     resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '无绑定合成用户' }, expected_version: 7, catalog_version: 14, current: [], history: [] })
     const wrapper = mountDrawer()

@@ -11,6 +11,7 @@ use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
+use App\Modules\Organization\Models\CompanyProfile;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Time\Clock;
@@ -206,6 +207,17 @@ final class MePermissionsTest extends TestCase
         $this->assertSame($capCodes, $perms);
         $this->assertContains('people.employee.manage', $capCodes);
         $this->assertContains('benefit.manage', $capCodes);
+    }
+
+    public function test_me_bootstraps_the_company_profile_timezone_for_the_current_actor(): void
+    {
+        $user = User::factory()->create(['auth_version' => 1]);
+        CompanyProfile::query()->firstOrFail()->update(['timezone' => 'America/New_York']);
+
+        $response = $this->actAs($user)->getJson('/v1/me')->assertOk();
+
+        $response->assertJsonPath('data.tenant_timezone', 'America/New_York');
+        $this->assertArrayNotHasKey('timezone', (array) $response->json('data'));
     }
 
     public function test_me_lists_only_active_non_revoked_roles_for_the_current_generation(): void

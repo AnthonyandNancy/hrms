@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { errorCopy } from '@/api/errors'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import { todayBusinessDate } from '@/utils/format'
 import {
@@ -21,6 +23,7 @@ const props = withDefaults(
   defineProps<{
     types: LeaveTypeOption[]
     balances: LeaveBalance[]
+    employmentId?: number | null
     asOf?: string
     canReadLedger?: boolean
     initialMode?: 'balance' | 'ledger' | 'summary'
@@ -29,7 +32,13 @@ const props = withDefaults(
 )
 
 const mode = ref<'balance' | 'ledger' | 'summary'>(props.initialMode)
-const selectedEmploymentId = ref<number | null>(null)
+// When employmentId is supplied (including null), the parent owns application.
+// Standalone callers use a local draft and must explicitly query/reset it.
+const controlled = computed(() => props.employmentId !== undefined)
+const subjectDefaults = { employmentId: null }
+const subjectDraft = reactive<{ employmentId: number | null }>({ ...subjectDefaults })
+const localEmploymentId = ref<number | null>(null)
+const selectedEmploymentId = computed(() => controlled.value ? props.employmentId ?? null : localEmploymentId.value)
 const pickerDate = todayBusinessDate()
 const selectedCode = ref('')
 const ledger = ref<LeaveLedger | null>(null)
@@ -44,70 +53,117 @@ const scopedBalances = ref<LeaveBalance[]>([])
 const scopedLoading = ref(false)
 const scopedError = ref('')
 
-const currentBalance = computed(
-  () => scopedBalances.value.find((balance) => balance.leaveTypeCode === selectedCode.value)
-    ?? props.balances.find((balance) => balance.leaveTypeCode === selectedCode.value)
-    ?? null,
+const localApplied = ref(false)
+const visibleBalances = computed(() => {
+  if (controlled.value) return selectedEmploymentId.value === null ? [] : props.balances
+  // Existing standalone balances may be displayed before any subject query;
+  // they are never used to interpret an explicitly selected employee's data.
+  return localApplied.value ? scopedBalances.value : props.balances
+})
+const currentBalance = computed(() =>
+  visibleBalances.value.find((balance) => balance.leaveTypeCode === selectedCode.value) ?? null,
 )
-const visibleBalances = computed(() => (scopedBalances.value.length > 0 ? scopedBalances.value : props.balances))
+const context = computed(() => JSON.stringify([
+  selectedEmploymentId.value, props.asOf,
+  visibleBalances.value.map((balance) => [balance.leaveTypeCode, balance.asOf, balance.standardDayMinutes]),
+]))
+let scopedSequence = 0
+let ledgerSequence = 0
+let summarySequence = 0
 
-// Selecting a different employee invalidates the previous employee's scoped
-// balances, ledger and summary before any new server read is attempted.
-watch(selectedEmploymentId, () => {
-  scopedBalances.value = []
+function clearDetails(): void {
+  ledgerSequence += 1
+  summarySequence += 1
   ledger.value = null
   summary.value = null
+  ledgerLoading.value = false
+  summaryLoading.value = false
   ledgerError.value = ''
   summaryError.value = ''
+}
+
+watch(context, () => {
+  clearDetails()
+  if (!visibleBalances.value.some((balance) => balance.leaveTypeCode === selectedCode.value)) {
+    selectedCode.value = visibleBalances.value[0]?.leaveTypeCode ?? ''
+  }
+}, { immediate: true })
+watch(selectedCode, () => {
+  ledgerSequence += 1
+  ledger.value = null
+  ledgerLoading.value = false
+  ledgerError.value = ''
+}, { flush: 'sync' })
+watch([summaryFrom, summaryTo], () => {
+  summarySequence += 1
+  summary.value = null
+  summaryLoading.value = false
+  summaryError.value = ''
+}, { flush: 'sync' })
+watch(() => props.employmentId, () => {
+  scopedSequence += 1
+  scopedBalances.value = []
+  scopedLoading.value = false
   scopedError.value = ''
 })
+onBeforeUnmount(() => {
+  scopedSequence += 1
+  clearDetails()
+})
 
-watch(
-  () => props.balances,
-  (value) => {
-    if (selectedCode.value === '' && value.length > 0) selectedCode.value = value[0]?.leaveTypeCode ?? ''
-  },
-  { immediate: true, deep: true },
-)
+function applySubject(value: Record<string, unknown>): void {
+  const next = typeof value.employmentId === 'number' && Number.isInteger(value.employmentId) && value.employmentId > 0
+    ? value.employmentId : null
+  subjectDraft.employmentId = next
+  localEmploymentId.value = next
+  localApplied.value = true
+  scopedBalances.value = []
+  scopedError.value = ''
+  clearDetails()
+  scopedSequence += 1
+  scopedLoading.value = false
+  if (next !== null) void loadScoped()
+}
 
 async function loadScoped(): Promise<void> {
-  if (selectedEmploymentId.value === null) {
-    scopedError.value = '请先选择员工。'
-    scopedBalances.value = []
-    return
-  }
-
+  const employmentId = selectedEmploymentId.value
+  if (employmentId === null || controlled.value) return
+  const requestSequence = ++scopedSequence
   scopedLoading.value = true
   scopedError.value = ''
+  scopedBalances.value = []
   try {
-    const result = await getLeaveBalances(selectedEmploymentId.value)
+    const result = await getLeaveBalances(employmentId)
+    if (requestSequence !== scopedSequence || employmentId !== selectedEmploymentId.value) return
     scopedBalances.value = result
-    if (!result.some((balance) => balance.leaveTypeCode === selectedCode.value)) {
-      selectedCode.value = result[0]?.leaveTypeCode ?? selectedCode.value
-    }
   } catch (reason) {
+    if (requestSequence !== scopedSequence || employmentId !== selectedEmploymentId.value) return
     scopedError.value = errorCopy(reason)
     scopedBalances.value = []
   } finally {
-    scopedLoading.value = false
+    if (requestSequence === scopedSequence) scopedLoading.value = false
   }
 }
 
 async function loadLedger(): Promise<void> {
-  if (selectedCode.value === '') return
+  const employmentId = selectedEmploymentId.value
+  const balance = currentBalance.value
+  if (!props.canReadLedger || employmentId === null || employmentId <= 0 || balance === null) return
+  const requestSequence = ++ledgerSequence
+  const requestedContext = context.value
+  const code = selectedCode.value
+  const isCurrent = (): boolean => requestSequence === ledgerSequence && requestedContext === context.value && code === selectedCode.value
   ledgerLoading.value = true
   ledgerError.value = ''
+  ledger.value = null
   try {
-    ledger.value = await getLeaveLedger(
-      selectedCode.value,
-      currentBalance.value?.standardDayMinutes ?? null,
-      selectedEmploymentId.value,
-    )
+    const result = await getLeaveLedger(code, balance.standardDayMinutes ?? null, employmentId)
+    if (isCurrent()) ledger.value = result
   } catch (reason) {
-    ledger.value = null
+    if (!isCurrent()) return
     ledgerError.value = errorCopy(reason)
   } finally {
-    ledgerLoading.value = false
+    if (isCurrent()) ledgerLoading.value = false
   }
 }
 
@@ -116,19 +172,26 @@ async function loadSummary(): Promise<void> {
     summaryError.value = '请填写汇总开始日期与结束日期。'
     return
   }
-
+  const requestSequence = ++summarySequence
+  const requestedContext = context.value
+  const from = summaryFrom.value
+  const to = summaryTo.value
+  const employmentId = selectedEmploymentId.value
+  const isCurrent = (): boolean => requestSequence === summarySequence && requestedContext === context.value
+    && from === summaryFrom.value && to === summaryTo.value
   summaryLoading.value = true
   summaryError.value = ''
+  summary.value = null
   try {
-    const params: Record<string, unknown> = { from: summaryFrom.value, to: summaryTo.value }
+    const params: Record<string, unknown> = { from, to }
     if (props.asOf) params.as_of = props.asOf
-    if (selectedEmploymentId.value !== null) params.employment_id = selectedEmploymentId.value
-    summary.value = await getLeaveSummary(params)
+    if (employmentId !== null) params.employment_id = employmentId
+    const result = await getLeaveSummary(params)
+    if (isCurrent()) summary.value = result
   } catch (reason) {
-    summary.value = null
-    summaryError.value = errorCopy(reason)
+    if (isCurrent()) summaryError.value = errorCopy(reason)
   } finally {
-    summaryLoading.value = false
+    if (isCurrent()) summaryLoading.value = false
   }
 }
 
@@ -165,17 +228,25 @@ function balanceText(entry: LeaveLedger['entries'][number]): string {
         </p>
       </div>
       <div class="leave-account__toolbar">
-        <EmployeePicker
-          v-model="selectedEmploymentId"
-          :as-of="pickerDate"
-          data-testid="leave-balance-employee"
-          label="选择员工"
-        />
-        <el-button :loading="scopedLoading" :disabled="selectedEmploymentId === null" @click="loadScoped">查看员工</el-button>
-        <el-button :disabled="selectedCode === ''" @click="openLedger">查看流水</el-button>
+        <el-button :disabled="!canReadLedger || selectedEmploymentId === null || currentBalance === null" @click="openLedger">查看流水</el-button>
         <el-button @click="openSummary">假期汇总</el-button>
       </div>
     </header>
+
+    <SearchPanel
+      v-if="!controlled"
+      :model-value="subjectDraft"
+      :defaults="subjectDefaults"
+      data-testid="leave-balance-subject-search"
+      submit-test-id="leave-balance-subject-submit"
+      reset-test-id="leave-balance-subject-reset"
+      @query="applySubject"
+      @reset="applySubject"
+    >
+      <SearchField label="查看员工" prop="employmentId">
+        <EmployeePicker v-model="subjectDraft.employmentId" :as-of="pickerDate" purpose="filter" data-testid="leave-balance-employee" label="选择员工" />
+      </SearchField>
+    </SearchPanel>
 
     <el-alert v-if="scopedError" type="error" :closable="false" show-icon :title="scopedError" />
 
@@ -241,7 +312,7 @@ function balanceText(entry: LeaveLedger['entries'][number]): string {
       <header class="leave-account__panel-header">
         <div>
           <h3>假期汇总</h3>
-          <p>按假别、部门与月份汇总真实申请与流水；个人只返回本人数据。</p>
+          <p>按假别、部门与月份汇总授权范围内的真实申请与流水；选择员工后按该员工筛选。</p>
         </div>
         <div class="leave-account__toolbar">
           <el-date-picker v-model="summaryFrom" type="date" value-format="YYYY-MM-DD" placeholder="开始日期" style="width: 145px" />

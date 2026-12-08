@@ -17,6 +17,12 @@ final class PositionOccupancyService implements PositionOccupancyDirectory
 
         return DB::table('assignments')
             ->whereIn('position_id', $positionIds)
+            ->whereExists(fn ($query) => $query->select(DB::raw(1))
+                ->from('employments')
+                ->whereColumn('employments.id', 'assignments.employment_id')
+                ->whereNull('employments.archived_at')
+                ->where('employments.valid_from', '<=', $on)
+                ->where('employments.valid_to', '>', $on))
             ->where('valid_from', '<=', $on)
             ->where('valid_to', '>', $on)
             ->groupBy('position_id')

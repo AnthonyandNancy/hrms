@@ -177,6 +177,7 @@ final class TravelChangeTest extends TimeHttpTestCase
     {
         $this->actingAsTravelManager();
         $trip = $this->createApprovedTrip();
+        $this->autoIdempotencyTestKeys = false;
 
         $this->postJson("/v1/travel/requests/{$trip->id}/change", [
             'from_date' => '2026-12-06',

@@ -19,6 +19,7 @@ import {
   normalisePayrollRun,
   normaliseReconciliation,
 } from '@/api/normalise'
+import { isValidIanaTimezone } from '@/utils/timezone'
 
 /**
  * Session-cookie HTTP adapter for the real Laravel backend.
@@ -65,6 +66,7 @@ type BackendMe = {
   has_mfa: boolean
   mfa_verified: boolean
   auth_version: number
+  tenant_timezone: string
   roles: string[]
 }
 
@@ -268,6 +270,9 @@ export function createHttpAdapter(): ApiAdapter {
   async function loadIdentity(): Promise<SessionBootstrap> {
     const me = await loadMe()
     if (me === null) return anonymous()
+    if (!isValidIanaTimezone(me.tenant_timezone)) {
+      throw new ApiError('INTERNAL', '公司时区缺失或无效，无法安全显示与提交本地时间。', { status: 502 })
+    }
 
     if (csrfToken === null) {
       const csrf = await unwrap<{ csrf_token: string }>(
@@ -290,7 +295,7 @@ export function createHttpAdapter(): ApiAdapter {
         isPrivileged: me.is_privileged,
         hasMfa: me.mfa_verified,
         authVersion: me.auth_version,
-        tenantTimezone: 'Asia/Shanghai',
+        tenantTimezone: me.tenant_timezone,
         companyName: me.company_name,
       },
       capabilities: [],
@@ -310,10 +315,15 @@ export function createHttpAdapter(): ApiAdapter {
     },
 
     async login(payload: LoginRequest) {
-      const response = await client.post<ApiEnvelope<BackendLogin | BackendMfaChallenge>>('/auth/login', {
-        username: payload.username.trim().toLowerCase(),
-        password: payload.password,
-      })
+      let response: { data: ApiEnvelope<BackendLogin | BackendMfaChallenge> }
+      try {
+        response = await client.post<ApiEnvelope<BackendLogin | BackendMfaChallenge>>('/auth/login', {
+          username: payload.username.trim().toLowerCase(),
+          password: payload.password,
+        })
+      } catch (error) {
+        translateHttpError(error)
+      }
       const body = response.data
 
       if (body.data && 'status' in body.data && body.data.status === 'MFA_REQUIRED') {
@@ -334,11 +344,16 @@ export function createHttpAdapter(): ApiAdapter {
     },
 
     async verifyTotp(payload) {
-      const response = await client.post<ApiEnvelope<BackendLogin>>('/auth/mfa/challenge', {
-        challenge_id: payload.challengeId,
-        factor_type: 'TOTP',
-        code: payload.code,
-      })
+      let response: { data: ApiEnvelope<BackendLogin> }
+      try {
+        response = await client.post<ApiEnvelope<BackendLogin>>('/auth/mfa/challenge', {
+          challenge_id: payload.challengeId,
+          factor_type: 'TOTP',
+          code: payload.code,
+        })
+      } catch (error) {
+        translateHttpError(error)
+      }
       const result = response.data.data as BackendLogin
       csrfToken = result.csrf_token
       sessionExpiresAt = result.session.absolute_expires_at

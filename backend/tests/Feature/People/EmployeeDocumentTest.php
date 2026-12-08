@@ -4,7 +4,23 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
+use App\Modules\IAM\Auth\CapabilityAuthorizer;
+use App\Modules\IAM\Http\Middleware\RequireCapability;
+use App\Modules\IAM\Models\AuthorityBinding;
+use App\Modules\IAM\Models\User;
+use App\Modules\People\Authorization\EloquentPersonEmploymentDirectory;
+use App\Modules\People\Models\Assignment;
+use App\Modules\People\Models\Document;
 use App\Modules\People\Models\Employment;
+use App\Modules\People\Services\DocumentService;
+use App\Modules\Platform\Contracts\FileObjectReader;
+use App\Shared\Authorization\AnchorType;
+use App\Shared\Authorization\Authorizer;
+use App\Shared\Authorization\Contracts\PersonEmploymentDirectory;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\PeopleTestCase;
 
 /**
@@ -92,13 +108,13 @@ final class EmployeeDocumentTest extends PeopleTestCase
             'file' => $this->fakeUpload('note.pdf', 'synthetic note'),
         ], ['Idempotency-Key' => 'doc-upload-free'])->assertCreated()->json('data.id');
 
-        $fileObjectId = (int) \App\Modules\People\Models\Document::query()->whereKey($documentId)->value('file_object_id');
+        $fileObjectId = (int) Document::query()->whereKey($documentId)->value('file_object_id');
 
         $this->deleteJson("/v1/documents/{$documentId}", [], ['Idempotency-Key' => 'doc-delete-free'])
             ->assertOk();
 
         $this->assertDatabaseMissing('documents', ['id' => $documentId]);
-        $this->assertFalse(app(\App\Modules\Platform\Contracts\FileObjectReader::class)->exists($fileObjectId));
+        $this->assertFalse(app(FileObjectReader::class)->exists($fileObjectId));
     }
 
     public function test_documents_are_employment_scoped(): void
@@ -115,6 +131,143 @@ final class EmployeeDocumentTest extends PeopleTestCase
         $this->assertSame(0, $this->getJson("/v1/employments/{$other->id}/document-files")->assertOk()->json('data.total'));
 
         $this->getJson("/v1/documents/{$documentId}/signed-download")->assertOk();
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function objectScopeOperations(): iterable
+    {
+        foreach (['MANAGED', 'ORG_UNIT'] as $scope) {
+            foreach (['list', 'upload', 'sign', 'content', 'delete'] as $operation) {
+                yield $scope.' '.$operation => [$scope, $operation];
+            }
+        }
+    }
+
+    #[DataProvider('objectScopeOperations')]
+    public function test_current_object_scope_denies_every_cross_scope_document_operation(string $scope, string $operation): void
+    {
+        [$allowed, $outside] = $this->scopedDocuments($scope);
+        $this->getJson("/v1/employments/{$allowed->id}/document-files")->assertOk();
+        $document = app(DocumentService::class)->openBytes(
+            (int) $outside->id,
+            ['category' => 'OTHER', 'retention_class' => 'GENERAL_2Y'],
+            'synthetic outside bytes', 'outside.pdf', 'application/pdf', 10,
+        );
+        $signedUrl = URL::temporarySignedRoute('documents.content', now()->addMinutes(5), ['document_id' => $document->id]);
+
+        $response = match ($operation) {
+            'list' => $this->getJson("/v1/employments/{$outside->id}/document-files"),
+            'upload' => $this->postMultipart("/v1/employments/{$outside->id}/document-files", [
+                'category' => 'OTHER',
+                'retention_class' => 'GENERAL_2Y',
+                'file' => $this->fakeUpload('denied.pdf', 'synthetic denied upload'),
+            ], ['Idempotency-Key' => 'denied-upload-'.$scope]),
+            'sign' => $this->getJson("/v1/documents/{$document->id}/signed-download"),
+            'content' => $this->getJson($signedUrl),
+            'delete' => $this->deleteJson("/v1/documents/{$document->id}", [], ['Idempotency-Key' => 'denied-delete-'.$scope]),
+            default => throw new \LogicException('Unknown document operation.'),
+        };
+
+        $response->assertNotFound();
+        $this->assertStringNotContainsString('synthetic outside bytes', $response->getContent());
+        $this->assertDatabaseHas('documents', ['id' => $document->id]);
+        $this->assertDatabaseCount('documents', 1);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function objectScopes(): iterable
+    {
+        yield 'manager' => ['MANAGED'];
+        yield 'department' => ['ORG_UNIT'];
+    }
+
+    #[DataProvider('objectScopes')]
+    public function test_in_scope_document_round_trip_uses_the_real_authorizer(string $scope): void
+    {
+        [$employment] = $this->scopedDocuments($scope);
+        $id = (int) $this->postMultipart("/v1/employments/{$employment->id}/document-files", [
+            'category' => 'OTHER',
+            'retention_class' => 'GENERAL_2Y',
+            'file' => $this->fakeUpload('allowed.pdf', 'synthetic allowed bytes'),
+        ], ['Idempotency-Key' => 'allowed-upload'])->assertCreated()->json('data.id');
+
+        $this->getJson("/v1/employments/{$employment->id}/document-files")->assertOk()->assertJsonPath('data.total', 1);
+        $url = $this->getJson("/v1/documents/{$id}/signed-download")->assertOk()->json('data.url');
+        $this->assertSame('synthetic allowed bytes', $this->get($url)->assertOk()->getContent());
+        $this->deleteJson("/v1/documents/{$id}", [], ['Idempotency-Key' => 'allowed-delete'])->assertOk();
+    }
+
+    #[DataProvider('objectScopes')]
+    public function test_old_signed_url_is_denied_after_current_employee_scope_is_removed(string $scope): void
+    {
+        [$employment, $outside] = $this->scopedDocuments($scope);
+        $document = app(DocumentService::class)->openBytes(
+            (int) $employment->id,
+            ['category' => 'OTHER', 'retention_class' => 'GENERAL_2Y'],
+            'synthetic revocable bytes', 'revocable.pdf', 'application/pdf', 10,
+        );
+        $url = $this->getJson("/v1/documents/{$document->id}/signed-download")->assertOk()->json('data.url');
+        $this->get($url)->assertOk();
+        $outsideOrg = Assignment::query()->where('employment_id', $outside->id)->value('org_unit_id');
+        Assignment::query()->where('employment_id', $employment->id)->update([
+            'manager_assignment_id' => null,
+            'org_unit_id' => $outsideOrg,
+        ]);
+
+        $denied = $this->getJson($url)->assertNotFound();
+        $this->assertStringNotContainsString('synthetic revocable bytes', $denied->getContent());
+    }
+
+    public function test_upload_cleans_staged_bytes_when_the_owner_command_ledger_fails(): void
+    {
+        Storage::fake('local');
+        $employment = $this->employment('DOC-LEDGER-FAILURE');
+        DB::unprepared("CREATE TRIGGER fail_document_ledger BEFORE UPDATE ON idempotency_keys BEGIN SELECT RAISE(ABORT, 'synthetic ledger failure'); END");
+
+        $this->postMultipart("/v1/employments/{$employment->id}/document-files", [
+            'category' => 'OTHER',
+            'retention_class' => 'GENERAL_2Y',
+            'file' => $this->fakeUpload('failed.pdf', 'synthetic rollback bytes'),
+        ], ['Idempotency-Key' => 'document-ledger-failure'])->assertStatus(500);
+
+        $this->assertDatabaseCount('documents', 0);
+        $this->assertDatabaseCount('file_objects', 0);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_document_authority_uses_utc_date_at_company_midnight_boundary(): void
+    {
+        $this->clock->set('2026-11-23T23:30:00Z');
+        [$employment] = $this->scopedDocuments('MANAGED');
+        AuthorityBinding::query()->update(['valid_to' => '2026-11-24 00:00:00']);
+
+        $this->getJson("/v1/employments/{$employment->id}/document-files")->assertOk();
+    }
+
+    /** @return array{Employment, Employment} */
+    private function scopedDocuments(string $scope): array
+    {
+        $scenario = $this->scenario();
+        $mine = $scenario->orgUnit('DOC-SCOPE-MINE');
+        $other = $scenario->orgUnit('DOC-SCOPE-OTHER');
+        $manager = $scenario->employment($scenario->person(), 'DOC-SCOPE-MANAGER');
+        $managerAssignment = $scenario->assignment($manager, $mine);
+        $allowed = $scenario->employment($scenario->person(), 'DOC-SCOPE-ALLOWED');
+        $scenario->assignment($allowed, $mine, ['manager_assignment_id' => $managerAssignment->id]);
+        $outside = $scenario->employment($scenario->person(), 'DOC-SCOPE-OUTSIDE');
+        $scenario->assignment($outside, $other);
+        $user = User::factory()->create(['auth_version' => 1]);
+        $scenario->userLink((int) $user->id, $manager);
+        $this->actAs((int) $user->id, (int) $manager->id);
+        foreach (['people.employee.read', 'people.document.read', 'people.document.download', 'people.employee.manage'] as $capability) {
+            AuthorityBinding::factory()->forPrincipal((int) $user->id)->anchor(AnchorType::from($scope), $scope === 'ORG_UNIT' ? (int) $mine->id : null)
+                ->create(['capability_code' => $capability]);
+        }
+        $this->app->instance(PersonEmploymentDirectory::class, new EloquentPersonEmploymentDirectory);
+        $this->app->instance(Authorizer::class, $this->app->make(CapabilityAuthorizer::class));
+        $this->app['router']->aliasMiddleware('capability', RequireCapability::class);
+
+        return [$allowed, $outside];
     }
 
     public function test_download_requires_the_download_capability_not_just_read(): void

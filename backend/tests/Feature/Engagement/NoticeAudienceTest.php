@@ -14,7 +14,7 @@ final class NoticeAudienceTest extends PeopleTestCase
     public function test_org_audience_is_resolved_through_organization_contracts_and_is_visible_only_to_targets(): void
     {
         $fixture = $this->workforceFixture();
-        $this->app->instance(\App\Shared\Authorization\Authorizer::class, new \Tests\Support\EngagementAuthorizer($fixture['manager_id']));
+        $this->app->instance(\App\Shared\Authorization\Authorizer::class, new \Tests\Support\EngagementAuthorizer($fixture['manager_id'], $fixture['user_a_id']));
 
         $this->actAs($fixture['manager_id'], $fixture['employment_a_id']);
         $created = $this->postJson('/v1/engagement/notices', [
@@ -30,7 +30,7 @@ final class NoticeAudienceTest extends PeopleTestCase
             ->assertJsonPath('data.status', 'DRAFT');
 
         $noticeId = (int) $created->json('data.id');
-        $this->publishNotice($noticeId);
+        $this->publishNotice($noticeId, $fixture['user_a_id']);
 
         $this->actAs($fixture['user_a_id'], $fixture['employment_a_id']);
         $this->getJson('/v1/engagement/notices')
@@ -58,7 +58,7 @@ final class NoticeAudienceTest extends PeopleTestCase
             'publishAt' => '2026-11-23T00:00:00Z',
             'requiresAck' => true,
         ])->assertCreated()->json('data.id');
-        $this->publishNotice($noticeId);
+        $this->publishNotice($noticeId, $fixture['user_a_id']);
 
         $this->actAs($fixture['user_b_id'], $fixture['employment_b_id']);
         $this->postJson("/v1/engagement/notices/{$noticeId}/acknowledge")->assertOk();
@@ -86,7 +86,7 @@ final class NoticeAudienceTest extends PeopleTestCase
             'publishAt' => '2026-11-23T00:00:00Z',
             'requiresAck' => false,
         ])->assertCreated()->json('data.id');
-        $this->publishNotice($noticeId);
+        $this->publishNotice($noticeId, $fixture['user_a_id']);
 
         $this->assertDatabaseHas('notifications', [
             'user_id' => $fixture['user_a_id'],
@@ -125,7 +125,7 @@ final class NoticeAudienceTest extends PeopleTestCase
             'publishAt' => '2026-11-23T00:00:00Z',
             'requiresAck' => true,
         ])->json('data.id');
-        $this->publishNotice($noticeId);
+        $this->publishNotice($noticeId, $fixture['user_a_id']);
 
         $this->actAs($fixture['user_a_id'], $fixture['employment_a_id']);
         $this->postJson("/v1/engagement/notices/{$noticeId}/acknowledge")->assertOk();
@@ -146,7 +146,7 @@ final class NoticeAudienceTest extends PeopleTestCase
 
         $this->app->instance(
             \App\Shared\Authorization\Authorizer::class,
-            new \Tests\Support\EngagementAuthorizer($fixture['manager_id']),
+            new \Tests\Support\EngagementAuthorizer($fixture['manager_id'], $fixture['user_a_id']),
         );
 
         $this->actAs($fixture['manager_id'], $fixture['employment_a_id']);
@@ -159,7 +159,7 @@ final class NoticeAudienceTest extends PeopleTestCase
             'publishAt' => '2026-11-23T00:00:00Z',
             'requiresAck' => false,
         ])->assertCreated()->json('data.id');
-        $this->publishNotice($departmentNotice);
+        $this->publishNotice($departmentNotice, $fixture['user_a_id']);
 
         $this->actAs($fixture['user_b_id'], $fixture['employment_b_id']);
         $this->getJson('/v1/engagement/notices/'.$departmentNotice)->assertNotFound();
@@ -188,12 +188,14 @@ final class NoticeAudienceTest extends PeopleTestCase
         $this->getJson('/v1/engagement/notices')->assertUnauthorized()->assertJsonPath('code', 'UNAUTHENTICATED');
     }
 
-    private function publishNotice(int $noticeId): void
+    private function publishNotice(int $noticeId, int $approverId): void
     {
         $managerId = (int) \App\Modules\Engagement\Models\Notice::query()->whereKey($noticeId)->value('created_by');
-        $this->assignCaseApprover($managerId);
+        $this->assignCaseApprover($approverId);
         $this->postJson("/v1/engagement/notices/{$noticeId}/submit", [], ['Idempotency-Key' => 'publish-submit-'.bin2hex(random_bytes(4))])->assertCreated();
+        $this->actAs($approverId);
         $this->postJson("/v1/engagement/notices/{$noticeId}/decision", ['action' => 'APPROVE', 'comment' => 'Synthetic fixture approval.'], ['Idempotency-Key' => 'publish-approve-'.bin2hex(random_bytes(4))])->assertOk();
+        $this->actAs($managerId);
         $this->postJson("/v1/engagement/notices/{$noticeId}/publish", [], ['Idempotency-Key' => 'publish-final-'.bin2hex(random_bytes(4))])->assertOk();
     }
 }

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Payroll\Services;
 
+use App\Modules\Payroll\Enums\PayrollReceiptType;
 use App\Modules\Payroll\Enums\PayrollRunStatus;
+use App\Modules\Payroll\Models\PayrollExportArtifact;
 use App\Modules\Payroll\Models\PayrollRun;
+use App\Modules\Payroll\Models\PayrollScheme;
 use App\Modules\Payroll\Models\Payslip;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Observability\AuditRecorder;
@@ -18,6 +21,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class ExportService
 {
+    private const CSV_FORMAT_VERSION = 'CSV_V1';
+
     public function __construct(
         private readonly Clock $clock,
         private readonly AuditRecorder $audit,
@@ -29,8 +34,9 @@ final class ExportService
     public function bankCsv(int $runId, int $actorUserId): array
     {
         return DB::transaction(function () use ($runId, $actorUserId): array {
-            $run = $this->run($runId);
+            $run = PayrollStateMachine::lockRun($runId);
             $this->assertExportable($run);
+            $currency = $this->currency($run);
             $payslips = Payslip::query()
                 ->where('run_id', $runId)
                 ->orderBy('employment_id')
@@ -46,7 +52,7 @@ final class ExportService
                 $rows[] = [
                     (string) $payslip->employment_id,
                     (string) $run->period,
-                    (string) $this->currency($run),
+                    $currency,
                     (string) $payslip->net_cents,
                     substr((string) $run->pay_date, 0, 10),
                     'PAYROLL-'.$run->id.'-'.$payslip->employment_id,
@@ -55,11 +61,7 @@ final class ExportService
 
             $content = $this->csv($rows, '# BANK PAYMENT INSTRUCTION - CSV ADAPTER ONLY; NOT A BANK FILE OR CLEARING INSTRUCTION');
             $hash = hash('sha256', $content);
-
-            $run->forceFill([
-                'bank_export_hash' => $hash,
-                'export_generated_at' => $this->clock->now(),
-            ])->save();
+            $this->recordExport($run, PayrollReceiptType::BANK, $hash, $currency, $actorUserId);
 
             $this->audit->record(
                 actorUserId: $actorUserId,
@@ -83,8 +85,9 @@ final class ExportService
     public function taxCsv(int $runId, int $actorUserId): array
     {
         return DB::transaction(function () use ($runId, $actorUserId): array {
-            $run = $this->run($runId);
+            $run = PayrollStateMachine::lockRun($runId);
             $this->assertExportable($run);
+            $currency = $this->currency($run);
             $employees = $run->employees()->get();
 
             if ($employees->isEmpty()) {
@@ -100,18 +103,14 @@ final class ExportService
                     (string) $employee->taxable_cents,
                     (string) $employee->tax_cents,
                     (string) $employee->gross_cents,
-                    (string) $this->currency($run),
+                    $currency,
                     'NOT_FOR_FILING',
                 ];
             }
 
             $content = $this->csv($rows, '# TAX RETURN PREPARATION - CSV ADAPTER ONLY; NOT A TAX FILING AND NOT LEGALLY CERTIFIED');
             $hash = hash('sha256', $content);
-
-            $run->forceFill([
-                'tax_export_hash' => $hash,
-                'export_generated_at' => $this->clock->now(),
-            ])->save();
+            $this->recordExport($run, PayrollReceiptType::TAX, $hash, $currency, $actorUserId);
 
             $this->audit->record(
                 actorUserId: $actorUserId,
@@ -129,17 +128,35 @@ final class ExportService
         });
     }
 
-    private function run(int $runId): PayrollRun
+    private function recordExport(PayrollRun $run, PayrollReceiptType $type, string $hash, string $currency, int $actorUserId): void
     {
-        $run = PayrollRun::query()
-            ->whereKey($runId)
-            ->first();
+        $status = $run->status instanceof PayrollRunStatus
+            ? $run->status
+            : PayrollRunStatus::from((string) $run->status);
 
-        if ($run === null) {
-            throw new \App\Shared\Exceptions\NotFoundOrForbiddenException;
+        if ($status === PayrollRunStatus::CLOSED) {
+            PayrollExportArtifact::query()->firstOrCreate(
+                [
+                    'run_id' => (int) $run->id,
+                    'type' => $type->value,
+                    'csv_sha256' => $hash,
+                ],
+                [
+                    'generated_by' => $actorUserId,
+                    'generated_at' => $this->clock->now()->utc(),
+                    'format_version' => self::CSV_FORMAT_VERSION,
+                    'currency' => $currency,
+                    'legal_hold' => false,
+                ],
+            );
+
+            return;
         }
 
-        return $run;
+        $run->forceFill([
+            $type === PayrollReceiptType::BANK ? 'bank_export_hash' : 'tax_export_hash' => $hash,
+            'export_generated_at' => $this->clock->now(),
+        ])->save();
     }
 
     private function assertExportable(PayrollRun $run): void
@@ -158,7 +175,7 @@ final class ExportService
 
     private function currency(PayrollRun $run): string
     {
-        $scheme = \App\Modules\Payroll\Models\PayrollScheme::query()
+        $scheme = PayrollScheme::query()
             ->whereKey($run->scheme_id)
             ->first();
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, watch } from 'vue'
-import { filterLabel, reportDomainLabel, type OrgUnitOption, type ReportDefinition } from '../api'
+import { filterLabel, reportDomainLabel, type ReportDefinition } from '../api'
 import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
 import SearchField from '@/shared/ui/SearchField.vue'
@@ -16,10 +16,9 @@ const props = withDefaults(
     definition: ReportDefinition
     asOf: string
     filters: Record<string, string>
-    orgUnits?: OrgUnitOption[]
     running?: boolean
   }>(),
-  { orgUnits: () => [], running: false },
+  { running: false },
 )
 
 const emit = defineEmits<{

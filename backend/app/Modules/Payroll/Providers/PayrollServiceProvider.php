@@ -15,11 +15,13 @@ use App\Modules\Payroll\Contracts\OnboardingCompensationDraftWriter;
 use App\Modules\Payroll\Contracts\PayrollApprovalEffectPort;
 use App\Modules\Payroll\Contracts\PayrollCostDirectory;
 use App\Modules\Payroll\Contracts\PayrollRunDirectory;
+use App\Modules\Payroll\Contracts\PayrollRunSodPolicy;
 use App\Modules\Payroll\Contracts\PayslipNotificationDirectory;
 use App\Modules\Payroll\Contracts\PayslipPublicationNotifier;
 use App\Modules\Payroll\Contracts\PayslipWorkspaceDirectory;
 use App\Modules\Payroll\Contracts\PerformanceBonusDirectory;
 use App\Modules\Payroll\Domain\PayrollCalculator;
+use App\Modules\Payroll\Domain\PayrollRunSodRules;
 use App\Modules\Payroll\Imports\BenefitImportHandler;
 use App\Modules\Payroll\Imports\CompensationImportHandler;
 use App\Modules\Payroll\Models\PayrollRun;
@@ -60,6 +62,7 @@ final class PayrollServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->bind(PayrollRunSodPolicy::class, PayrollRunSodRules::class);
         $this->app->bind(PayrollApprovalEffectPort::class, PayrollApprovalEffectService::class);
         $this->app->bind(OnboardingCompensationDraftWriter::class, OnboardingCompensationDraftService::class);
         $this->app->bind(CompensationVersionDirectory::class, EloquentCompensationVersionDirectory::class);

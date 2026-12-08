@@ -843,7 +843,7 @@ final class V27PagePermissionApiTest extends TestCase
             ->assertJsonPath('data.affected_user_count', 1)
             ->json('data');
 
-        $this->assertCount(9, $pagePreview['diff']['actions_removed']);
+        $this->assertCount(10, $pagePreview['diff']['actions_removed']);
         $orphanBlocker = null;
         foreach ((array) $pagePreview['blockers'] as $candidateBlocker) {
             if (is_array($candidateBlocker)

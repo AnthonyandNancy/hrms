@@ -59,10 +59,7 @@ final class CaseProjectionNamesTest extends TestCase
         $this->bootWorkflow(userId: 10);
         $this->app->instance(UserAudienceDirectory::class, $this->names);
         $template = $this->createTemplate([], $this->singleApprovalDefinition([], 'USER', ['user_id' => 10]));
-        $case = $this->submittedCase($template);
-
-        // Fixture identity: user 10 is the assignee, user 12 is the requester.
-        $case->forceFill(['requester_user_id' => 12])->save();
+        $case = $this->submittedCaseForIndependentApprover($template, 12);
 
         $this->getJson('/v1/cases?view=my_approvals')
             ->assertOk()
@@ -89,7 +86,7 @@ final class CaseProjectionNamesTest extends TestCase
         $this->bootWorkflow(userId: 15);
         $this->app->instance(UserAudienceDirectory::class, $this->names);
         $template = $this->createTemplate([], $this->singleApprovalDefinition([], 'USER', ['user_id' => 10]));
-        $case = $this->submittedCase($template);
+        $case = $this->submittedCaseForIndependentApprover($template, 12);
 
         $this->decideThroughApi($case->id, 'projection-override-key', 'APPROVE', [
             'reason' => '直属主管长期休假，由管理员按制度代批。',
@@ -146,7 +143,7 @@ final class CaseProjectionNamesTest extends TestCase
         $this->bootWorkflow(userId: 10);
         $this->app->instance(UserAudienceDirectory::class, $this->names);
         $template = $this->createTemplate();
-        $case = $this->submittedCase($template);
+        $case = $this->submittedCaseForIndependentApprover($template, 12);
         $decision = Decision::query()->create([
             'case_id' => $case->id,
             'node_key' => 'manager_approval',

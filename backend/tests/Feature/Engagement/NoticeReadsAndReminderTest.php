@@ -149,14 +149,16 @@ final class NoticeReadsAndReminderTest extends PeopleTestCase
             'requiresAck' => true,
         ], ['Idempotency-Key' => 'reads-reminder-create-'.bin2hex(random_bytes(4))])->json('data.id');
 
-        $this->assignCaseApprover($fixture['manager_id']);
+        $this->assignCaseApprover($fixture['user_a_id']);
         $this->postJson("/v1/engagement/notices/{$noticeId}/submit", [], [
             'Idempotency-Key' => 'reads-reminder-submit-'.bin2hex(random_bytes(4)),
         ])->assertCreated();
+        $this->actAs($fixture['user_a_id']);
         $this->postJson("/v1/engagement/notices/{$noticeId}/decision", [
             'action' => 'APPROVE',
             'comment' => 'Synthetic fixture approval.',
         ], ['Idempotency-Key' => 'reads-reminder-approve-'.bin2hex(random_bytes(4))])->assertOk();
+        $this->actAs($fixture['manager_id'], $fixture['employment_a_id']);
         $this->postJson("/v1/engagement/notices/{$noticeId}/publish", [], [
             'Idempotency-Key' => 'reads-reminder-publish-'.bin2hex(random_bytes(4)),
         ])->assertOk();

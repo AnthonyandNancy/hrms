@@ -158,6 +158,120 @@ final class V27RoleAssigneeTest extends PeopleTestCase
         $this->assertDatabaseCount('decisions', 0);
     }
 
+    public function test_manager_candidates_exclude_requester_disabled_ungranted_and_stale_accounts_and_reject_ambiguity(): void
+    {
+        [$case, $node, $manager] = $this->managerCase();
+        $requester = User::query()->findOrFail((int) $case->requester_user_id);
+        $disabled = User::factory()->create(['status' => User::STATUS_DISABLED, 'auth_version' => 3]);
+        $ungranted = User::factory()->create(['auth_version' => 3]);
+        $stale = User::factory()->create(['auth_version' => 3]);
+        $approver = User::factory()->create(['auth_version' => 3]);
+        foreach ([$requester, $disabled, $ungranted, $stale, $approver] as $user) {
+            $this->scenario()->userLink((int) $user->id, $manager);
+        }
+        foreach ([$requester, $disabled, $stale, $approver] as $user) {
+            AuthorityBinding::factory()->forPrincipal((int) $user->id)->anchor(AnchorType::CASE, (int) $case->id)->create([
+                'capability_code' => 'workflow.case.decide', 'auth_version' => $user->id === $stale->id ? 1 : 3,
+            ]);
+        }
+        foreach ([$requester, $disabled, $ungranted, $stale, $approver] as $user) {
+            $case->tasks()->create(['node_key' => 'previous', 'assignee_user_id' => $user->id, 'status' => 'CANCELLED']);
+        }
+        $directory = app(IamAssigneeDirectory::class);
+        $this->assertSame([(int) $approver->id], $directory->managerUserIdsForSubject('employment', (int) $case->subject_id, '2026-11-23', (int) $case->id, (int) $requester->id));
+        $this->assertSame([(int) $approver->id], app(\App\Modules\Workflow\Services\CaseService::class)->resolveAssignees($case, $node));
+        AuthorityBinding::factory()->forPrincipal((int) $ungranted->id)->anchor(AnchorType::CASE, (int) $case->id)->create([
+            'capability_code' => 'workflow.case.decide', 'auth_version' => 3,
+        ]);
+        Cache::flush();
+        try {
+            app(\App\Modules\Workflow\Services\CaseService::class)->resolveAssignees($case, $node);
+            $this->fail('Multiple valid manager accounts must not be selected by id.');
+        } catch (\App\Shared\Exceptions\ConflictException $exception) {
+            $this->assertSame('WORKFLOW_ASSIGNEE_AMBIGUOUS', $exception->details()['reason']);
+        }
+        AuthorityBinding::query()->whereIn('principal_id', [$approver->id, $ungranted->id])->delete();
+        Cache::flush();
+        $this->assertSame([], $directory->managerUserIdsForSubject('employment', (int) $case->subject_id, '2026-11-23', (int) $case->id, (int) $requester->id));
+        $this->assertSame(5, $case->tasks()->count());
+        $this->assertSame(0, $case->tasks()->where('status', 'PENDING')->count());
+    }
+
+    public function test_registered_manager_dynamic_candidates_gain_case_authority_only_after_task_and_lose_it_on_revocation(): void
+    {
+        [$case, $node, $manager] = $this->managerCase();
+        $approver = User::factory()->create(['auth_version' => 3]);
+        $this->scenario()->userLink((int) $approver->id, $manager);
+        Role::query()->create(['code' => 'SYN_MANAGER_DECLARATION', 'name' => 'Synthetic manager authority', 'purpose' => 'Test']);
+        RoleCapability::query()->create([
+            'role_code' => 'SYN_MANAGER_DECLARATION', 'capability_code' => 'workflow.case.decide',
+            'anchor_type' => 'CASE', 'anchor_mode' => 'DYNAMIC', 'anchor_key' => 'assigned_case', 'anchor_id' => null,
+            'field_profile' => 'P1_INTERNAL',
+        ]);
+        $binding = UserRole::query()->create([
+            'user_id' => $approver->id, 'role_code' => 'SYN_MANAGER_DECLARATION', 'auth_version' => 3,
+            'valid_from' => '2026-11-20 00:00:00', 'valid_to' => '2026-11-24 00:00:00', 'reason' => 'Synthetic explicit declaration',
+        ]);
+        $principal = new TestPrincipal((int) $approver->id, authVersion: 3);
+        $authorizer = app(CapabilityAuthorizer::class);
+        $scope = new AnchorRef(AnchorType::CASE, (int) $case->id);
+        $this->assertFalse($authorizer->allows($principal, 'workflow.case.decide', $scope, '2026-11-23'));
+        $directory = app(IamAssigneeDirectory::class);
+        $this->assertSame([], $directory->managerUserIdsForSubject('employment', (int) $case->subject_id, '2026-11-23', (int) $case->id, (int) $case->requester_user_id));
+        $this->assertSame([(int) $approver->id], app(\App\Modules\Workflow\Services\CaseService::class)->resolveAssignees($case, $node));
+        $case->tasks()->create(['node_key' => 'approval', 'assignee_user_id' => $approver->id, 'status' => 'PENDING']);
+        $this->assertTrue($authorizer->allows($principal, 'workflow.case.decide', $scope, '2026-11-23'));
+        $this->assertFalse($authorizer->allows($principal, 'workflow.case.decide', new AnchorRef(AnchorType::CASE, (int) $case->id + 1), '2026-11-23'));
+        $binding->update(['state' => 'REVOKED', 'revoked_at' => '2026-11-23 01:00:00']);
+        Cache::flush();
+        $this->assertFalse($authorizer->allows($principal, 'workflow.case.decide', $scope, '2026-11-23'));
+    }
+
+    public function test_dynamic_read_and_unrelated_fixed_decide_do_not_create_a_manager_decide_candidate(): void
+    {
+        [$case, , $manager] = $this->managerCase();
+        $approver = User::factory()->create(['auth_version' => 3]);
+        $this->scenario()->userLink((int) $approver->id, $manager);
+        Role::query()->create(['code' => 'SYN_MIXED_CASE', 'name' => 'Synthetic mixed declaration', 'purpose' => 'Test']);
+        RoleCapability::query()->create([
+            'role_code' => 'SYN_MIXED_CASE', 'capability_code' => 'workflow.case.read',
+            'anchor_type' => 'CASE', 'anchor_mode' => 'DYNAMIC', 'anchor_key' => 'assigned_case', 'anchor_id' => null, 'field_profile' => 'P1_INTERNAL',
+        ]);
+        RoleCapability::query()->create([
+            'role_code' => 'SYN_MIXED_CASE', 'capability_code' => 'workflow.case.decide',
+            'anchor_type' => 'CASE', 'anchor_mode' => 'FIXED', 'anchor_key' => (string) ($case->id + 1), 'anchor_id' => $case->id + 1, 'field_profile' => 'P1_INTERNAL',
+        ]);
+        UserRole::query()->create([
+            'user_id' => $approver->id, 'role_code' => 'SYN_MIXED_CASE', 'auth_version' => 3,
+            'valid_from' => '2026-11-20 00:00:00', 'valid_to' => '2026-11-24 00:00:00', 'reason' => 'Synthetic mixed explicit declaration',
+        ]);
+
+        $this->assertSame([], app(IamAssigneeDirectory::class)->managerUserIdsForSubject('employment', (int) $case->subject_id, '2026-11-23', (int) $case->id, (int) $case->requester_user_id, true));
+    }
+
+    /** @return array{CaseModel, array<string, mixed>, \App\Modules\People\Models\Employment} */
+    private function managerCase(): array
+    {
+        $this->app->bind(CaseMembershipDirectory::class, EloquentCaseMembershipDirectory::class);
+        $this->app->bind(Authorizer::class, CapabilityAuthorizer::class);
+        $scenario = $this->scenario();
+        $org = $scenario->orgUnit('SYN-MANAGER-CASE');
+        $manager = $scenario->employment($scenario->person(), 'SYN-MANAGER-CASE');
+        $managerAssignment = $scenario->assignment($manager, $org);
+        $subject = $scenario->employment($scenario->person(), 'SYN-MANAGER-SUBJECT');
+        $scenario->assignment($subject, $org, ['manager_assignment_id' => $managerAssignment->id]);
+        $requester = User::factory()->create(['auth_version' => 3]);
+        $node = ['key' => 'approval', 'type' => 'APPROVAL', 'assignee_rule' => ['type' => 'MANAGER_OF_SUBJECT'], 'required_count' => 1];
+        $case = CaseModel::query()->create([
+            'case_no' => 'SYNTH-MANAGER-CASE', 'type' => 'LEAVE_REQUEST', 'subject_type' => 'employment', 'subject_id' => $subject->id,
+            'title' => 'Synthetic manager case', 'payload_json' => [], 'status' => 'SUBMITTED', 'requester_user_id' => $requester->id,
+            'template_version' => 1, 'template_snapshot_json' => ['code' => 'leave.request', 'nodes' => [$node]], 'business_date' => '2026-11-23',
+        ]);
+        $case->instance()->create(['current_node_key' => 'approval', 'status' => 'RUNNING', 'started_at' => '2026-11-23 01:00:00']);
+
+        return [$case, $node, $manager];
+    }
+
     /** @return iterable<string, list<mixed>> */
     public static function membershipCases(): iterable
     {

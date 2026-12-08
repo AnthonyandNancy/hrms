@@ -81,7 +81,7 @@ class TemplateVersionTest extends TestCase
 
     public function test_template_http_create_is_validated_and_capability_guarded(): void
     {
-        $this->bootWorkflow();
+        $this->bootWorkflow(capabilities: ['workflow.template.manage']);
         $definition = $this->singleApprovalDefinition();
 
         $this->postJson('/v1/workflow/templates', [
@@ -174,8 +174,6 @@ class TemplateVersionTest extends TestCase
 
     protected function submittedCase(WorkflowTemplate $template): CaseModel
     {
-        $this->createCaseThroughApi($template, ['submit' => true])->assertCreated();
-
-        return CaseModel::query()->latest('id')->firstOrFail();
+        return $this->submittedCaseForIndependentApprover($template);
     }
 }

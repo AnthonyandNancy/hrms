@@ -16,6 +16,7 @@ use App\Shared\Exceptions\NotFoundException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\BusinessDate;
+use App\Shared\Time\CanonicalInstant;
 use App\Shared\Time\Clock;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -781,7 +782,7 @@ final class TrainingService
 
     private function instant(mixed $value): CarbonImmutable
     {
-        return CarbonImmutable::parse((string) $value)->utc();
+        return CanonicalInstant::parse($value, 'instant');
     }
 
     /**

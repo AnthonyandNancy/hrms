@@ -632,6 +632,11 @@ function adoptQueryFilters(): void {
   employeeFilter.value = /^\d+$/.test(employee) && Number(employee) > 0 ? Number(employee) : null
   const orgUnit = String(route.query.org_unit ?? '')
   orgUnitFilter.value = /^\d+$/.test(orgUnit) && Number(orgUnit) > 0 ? Number(orgUnit) : null
+  filterForm.employee = employeeFilter.value
+  filterForm.orgUnit = orgUnitFilter.value
+  appliedFilters.month = selectedMonth.value
+  appliedFilters.employee = employeeFilter.value
+  appliedFilters.orgUnit = orgUnitFilter.value
 }
 
 watch(
@@ -904,6 +909,7 @@ onMounted(async () => {
               :closures="closures"
               :loading="closuresLoading"
               :error="closuresError"
+              :employment-id="appliedFilters.employee"
               @changed="onPanelChanged"
             />
           </template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import BusinessField from '@/shared/ui/BusinessField.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import {
   formatLedgerMinutes,
@@ -16,6 +16,7 @@ import {
 
 const props = defineProps<{
   balances: LeaveBalance[]
+  employmentId?: number | null
 }>()
 
 interface LedgerState {
@@ -31,40 +32,50 @@ const selectedBalance = computed(
   () => props.balances.find((balance) => balance.leaveTypeCode === selectedCode.value) ?? null,
 )
 
-const current = computed<LedgerState>(() => {
-  const state = states.value[selectedCode.value]
-  return state ?? { loading: false, error: null, data: null }
-})
-
-watch(
-  () => props.balances,
-  (balances) => {
-    if (balances.length === 0) {
-      selectedCode.value = ''
-      return
-    }
-    if (selectedCode.value === '' || !balances.some((item) => item.leaveTypeCode === selectedCode.value)) {
-      selectedCode.value = balances[0]?.leaveTypeCode ?? ''
-      void load(selectedCode.value)
-    }
-  },
-  { immediate: true, deep: true },
+const context = computed(() => JSON.stringify([
+  props.employmentId ?? null,
+  props.balances.map((balance) => [balance.leaveTypeCode, balance.asOf, balance.standardDayMinutes]),
+]))
+const cacheKey = (code: string): string => `${context.value}|${code}`
+const current = computed<LedgerState>(() =>
+  states.value[cacheKey(selectedCode.value)] ?? { loading: false, error: null, data: null },
 )
+let sequence = 0
 
-function setState(code: string, next: Partial<LedgerState>): void {
-  const previous = states.value[code] ?? { loading: false, error: null, data: null }
-  states.value = { ...states.value, [code]: { ...previous, ...next } }
+watch(context, () => {
+  sequence += 1
+  states.value = {}
+  if (props.employmentId == null || props.employmentId <= 0 || props.balances.length === 0) {
+    selectedCode.value = ''
+    return
+  }
+  if (!props.balances.some((balance) => balance.leaveTypeCode === selectedCode.value)) {
+    selectedCode.value = props.balances[0]?.leaveTypeCode ?? ''
+  }
+  void load(selectedCode.value)
+}, { immediate: true })
+onBeforeUnmount(() => { sequence += 1 })
+
+function setState(key: string, next: Partial<LedgerState>): void {
+  const previous = states.value[key] ?? { loading: false, error: null, data: null }
+  states.value = { ...states.value, [key]: { ...previous, ...next } }
 }
 
 async function load(code: string): Promise<void> {
-  if (code === '') return
+  const employmentId = props.employmentId
+  if (code === '' || employmentId == null || employmentId <= 0) return
+  const key = cacheKey(code)
+  const requestSequence = ++sequence
+  const requestedContext = context.value
+  const isCurrent = (): boolean => requestSequence === sequence && requestedContext === context.value
   const balance = props.balances.find((item) => item.leaveTypeCode === code) ?? null
-  setState(code, { loading: true, error: null })
+  setState(key, { loading: true, error: null, data: null })
   try {
-    const ledger = await getLeaveLedger(code, balance?.standardDayMinutes ?? null)
-    setState(code, { loading: false, data: ledger })
+    const ledger = await getLeaveLedger(code, balance?.standardDayMinutes ?? null, employmentId)
+    if (isCurrent()) setState(key, { loading: false, data: ledger })
   } catch (reason) {
-    setState(code, {
+    if (!isCurrent()) return
+    setState(key, {
       loading: false,
       data: null,
       error: {
@@ -77,9 +88,10 @@ async function load(code: string): Promise<void> {
 
 function selectType(code: string): void {
   selectedCode.value = code
-  if (states.value[code]?.data === undefined || states.value[code]?.error !== null) {
-    void load(code)
-  }
+  // Changing type also invalidates a pending read of the previous type.
+  sequence += 1
+  const state = states.value[cacheKey(code)]
+  if (state?.data == null || state.error !== null) void load(code)
 }
 
 const LEDGER_ENTRY_DIRECTION_POSITIVE = new Set(['GRANT', 'RELEASE'])

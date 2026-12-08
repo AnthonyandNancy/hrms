@@ -1,0 +1,12 @@
+PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: D:\code\ai\factoryHR\.worktrees\admin-audit-24-defects\backend\phpunit.xml
+
+......                                                              6 / 6 (100%)
+
+Time: 00:07.666, Memory: 72.00 MB
+
+OK (6 tests, 69 assertions)
+
+EXIT_CODE=0

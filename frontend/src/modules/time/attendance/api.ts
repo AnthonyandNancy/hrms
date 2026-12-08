@@ -716,14 +716,72 @@ export async function reopenAttendancePeriod(
   return closureCommandResult(raw, 'REOPENED')
 }
 
+export type AttendanceRecalculationJob = {
+  id: number
+  month: string
+  status: 'QUEUED' | 'RUNNING' | 'COMPLETED' | 'FAILED' | 'BLOCKED'
+  requestedFrom: string
+  requestedTo: string
+  processableFrom: string | null
+  processableTo: string | null
+  employmentId: number | null
+  processedUnits: number
+  failedUnits: number
+  totalUnits: number
+  failureReason: string | null
+  notProcessed: string[]
+}
+
+function recalculationJob(raw: unknown): AttendanceRecalculationJob | null {
+  if (!isRecord(raw)) return null
+  if (typeof raw.id !== 'number' || typeof raw.month !== 'string' || typeof raw.status !== 'string') return null
+  if (!['QUEUED', 'RUNNING', 'COMPLETED', 'FAILED', 'BLOCKED'].includes(raw.status)) return null
+
+  return {
+    id: raw.id,
+    month: raw.month,
+    status: raw.status as AttendanceRecalculationJob['status'],
+    requestedFrom: String(raw.requestedFrom ?? ''),
+    requestedTo: String(raw.requestedTo ?? ''),
+    processableFrom: typeof raw.processableFrom === 'string' ? raw.processableFrom : null,
+    processableTo: typeof raw.processableTo === 'string' ? raw.processableTo : null,
+    employmentId: typeof raw.employmentId === 'number' ? raw.employmentId : null,
+    processedUnits: typeof raw.processedUnits === 'number' ? raw.processedUnits : 0,
+    failedUnits: typeof raw.failedUnits === 'number' ? raw.failedUnits : 0,
+    totalUnits: typeof raw.totalUnits === 'number' ? raw.totalUnits : 0,
+    failureReason: typeof raw.failureReason === 'string' ? raw.failureReason : null,
+    notProcessed: Array.isArray(raw.notProcessed) ? raw.notProcessed.map(String) : [],
+  }
+}
+
 export async function recalculateAttendancePeriod(
   month: string,
   employmentId: number | null,
   idempotencyKey: string,
-): Promise<void> {
+): Promise<AttendanceRecalculationJob> {
   const body: Record<string, unknown> = { month }
   if (employmentId !== null) body.employment_id = employmentId
-  await resourcePost<unknown>('/v1/time/attendance/recalculate', body, { idempotencyKey })
+  const raw = await resourcePost<unknown>('/v1/time/attendance/recalculate', body, { idempotencyKey })
+  const job = recalculationJob(raw)
+  if (job === null) throw new Error('考勤重算任务响应格式无效。')
+
+  return job
+}
+
+export async function getAttendanceRecalculation(jobId: number): Promise<AttendanceRecalculationJob> {
+  const raw = await resourceGet<unknown>(`/v1/time/attendance/recalculations/${jobId}`)
+  const job = recalculationJob(raw)
+  if (job === null) throw new Error('考勤重算任务响应格式无效。')
+
+  return job
+}
+
+export async function retryAttendanceRecalculation(jobId: number, idempotencyKey: string): Promise<AttendanceRecalculationJob> {
+  const raw = await resourcePost<unknown>(`/v1/time/attendance/recalculations/${jobId}/retry`, {}, { idempotencyKey })
+  const job = recalculationJob(raw)
+  if (job === null) throw new Error('考勤重算任务响应格式无效。')
+
+  return job
 }
 
 export async function getAttendanceDevices(): Promise<AttendanceDevice[]> {

@@ -54,7 +54,7 @@ users, authority history, audit evidence and employment links remain intact.
 
 ### 按当前待办授权
 
-使用现有角色绑定入口为指定审批账号配置 HR_ADMIN 的「按当前待办授权」。当前启用账号、有效角色和适用默认节点的待办共同决定具体 CASE 权限。有效期按服务器 UTC 日历日计算。固定 CASE 绑定继续指定案例 ID。详见 [ADR-0046](adr/0046-first-install-assigned-case-approval.md)。
+使用现有角色绑定入口为指定审批账号配置 HR_ADMIN 的「按当前待办授权」。当前启用账号、有效角色和适用默认节点的待办共同决定具体 CASE 权限。有效期按服务器 UTC 日历日计算。固定 CASE 绑定继续指定案例 ID。详见 [ADR-0046](adr/0046-first-install-assigned-case-approval.md)。 已登记的经理审批模板也可复用显式配置的动态 CASE 声明：People 提供有效经理链接，IAM 排除请求人与无效账号并要求唯一候选；真实待办建立后才产生该 CASE 的对象权限。未知模板不适用，经理身份本身不授予决定权限，代理与管理员仍受自审批约束。
 
 ## V2.5 management actor and employee subject
 

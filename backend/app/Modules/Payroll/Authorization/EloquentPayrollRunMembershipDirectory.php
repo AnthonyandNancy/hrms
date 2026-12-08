@@ -30,6 +30,20 @@ final class EloquentPayrollRunMembershipDirectory implements PayrollRunMembershi
             return false;
         }
 
+        $requiredRole = match ($capabilityCode) {
+            'payroll.run.approve' => [PayrollRunMember::ROLE_APPROVER, 'approved_by'],
+            'payroll.run.publish' => [PayrollRunMember::ROLE_PUBLISHER, 'published_by'],
+            default => null,
+        };
+        if ($requiredRole !== null) {
+            return PayrollRunMember::query()
+                ->where('run_id', $payrollRunId)
+                ->where('user_id', $userId)
+                ->where('member_role', $requiredRole[0])
+                ->exists()
+                || (int) ($run->{$requiredRole[1]} ?? 0) === $userId;
+        }
+
         $memberIds = PayrollRunMember::query()
             ->where('run_id', $payrollRunId)
             ->where('user_id', $userId)

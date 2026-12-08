@@ -28,6 +28,9 @@ abstract class PeopleTestCase extends TestCase
 
     protected AllowAllAuthorizer $authorizer;
 
+    /** Legacy People/Organization business tests focus on owner behavior, not key presence. */
+    protected bool $autoIdempotencyTestKeys = true;
+
     protected function setUp(): void
     {
         parent::setUp();

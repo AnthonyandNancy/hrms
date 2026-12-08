@@ -241,7 +241,22 @@ final class ImportJobService
         $rows = $this->validRows($job);
         $rows = $handler->orderForCommit($rows);
 
-        $job->forceFill(['status' => ImportJob::STATUS_RUNNING, 'committed_by' => $principal->userId()])->save();
+        $claimed = ImportJob::query()
+            ->whereKey((int) $job->id)
+            ->where('status', ImportJob::STATUS_READY)
+            ->update([
+                'status' => ImportJob::STATUS_RUNNING,
+                'committed_by' => $principal->userId(),
+            ]);
+
+        if ($claimed !== 1) {
+            throw new ConflictException('The import job is already being committed.', [
+                'reason' => 'IMPORT_JOB_STATE_CONFLICT',
+                'current_status' => (string) ImportJob::query()->whereKey((int) $job->id)->value('status'),
+            ]);
+        }
+
+        $job->refresh();
         [$succeeded, $failed] = $this->executeRows($job, $handler, $context, $rows);
 
         $status = $failed === 0
@@ -295,7 +310,19 @@ final class ImportJobService
             ->all();
         $rows = $handler->orderForCommit($rows);
 
-        $job->forceFill(['status' => ImportJob::STATUS_RUNNING])->save();
+        $claimed = ImportJob::query()
+            ->whereKey((int) $job->id)
+            ->whereIn('status', [ImportJob::STATUS_PARTIAL, ImportJob::STATUS_FAILED])
+            ->update(['status' => ImportJob::STATUS_RUNNING]);
+
+        if ($claimed !== 1) {
+            throw new ConflictException('The import job is already being retried.', [
+                'reason' => 'IMPORT_JOB_STATE_CONFLICT',
+                'current_status' => (string) ImportJob::query()->whereKey((int) $job->id)->value('status'),
+            ]);
+        }
+
+        $job->refresh();
         [$retried, $failed] = $this->executeRows($job, $handler, $context, $rows);
         $succeeded = (int) $job->committed_rows + $retried;
 
@@ -363,16 +390,18 @@ final class ImportJobService
             }
 
             try {
-                $result = DB::transaction(fn (): array => $handler->commit($entry['normalized'], $context));
-                $row->forceFill([
-                    'result_status' => ImportRow::RESULT_SUCCEEDED,
-                    'entity_type' => (string) $result['entity_type'],
-                    'entity_id' => $result['entity_id'] !== null ? (int) $result['entity_id'] : null,
-                    'error_code' => null,
-                    'error_field' => null,
-                    'error_message' => null,
-                    'retryable' => false,
-                ])->save();
+                DB::transaction(function () use ($handler, $entry, $context, $row): void {
+                    $result = $handler->commit($entry['normalized'], $context);
+                    $row->forceFill([
+                        'result_status' => ImportRow::RESULT_SUCCEEDED,
+                        'entity_type' => (string) $result['entity_type'],
+                        'entity_id' => $result['entity_id'] !== null ? (int) $result['entity_id'] : null,
+                        'error_code' => null,
+                        'error_field' => null,
+                        'error_message' => null,
+                        'retryable' => false,
+                    ])->save();
+                });
                 $succeeded++;
             } catch (\Throwable $exception) {
                 $row->forceFill([

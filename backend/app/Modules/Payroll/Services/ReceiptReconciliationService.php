@@ -6,16 +6,17 @@ namespace App\Modules\Payroll\Services;
 
 use App\Modules\Payroll\Enums\PayrollReceiptType;
 use App\Modules\Payroll\Enums\PayrollRunStatus;
+use App\Modules\Payroll\Models\PayrollExportArtifact;
 use App\Modules\Payroll\Models\PayrollReceipt;
-use App\Modules\Payroll\Models\PayrollRun;
 use App\Shared\Exceptions\ConflictException;
+use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Reconciles an external bank/tax acknowledgement file against the only
- * exported bytes for that run. The adapter never clears funds or files tax.
+ * Reconciles an external bank/tax acknowledgement file against export evidence
+ * for that run. The adapter never clears funds or files tax.
  */
 final class ReceiptReconciliationService
 {
@@ -29,42 +30,63 @@ final class ReceiptReconciliationService
      */
     public function record(int $runId, string $type, int $actorUserId, string $fileHash, ?string $externalReference = null): array
     {
-        $run = PayrollRun::query()->whereKey($runId)->first();
+        $receiptType = PayrollReceiptType::tryFrom($type);
 
-        if ($run === null) {
-            throw new \App\Shared\Exceptions\NotFoundOrForbiddenException;
+        if ($receiptType === null) {
+            throw new ValidationException(['type' => ['The receipt type must be BANK or TAX.']]);
         }
 
-        $status = $run->status instanceof PayrollRunStatus
-            ? $run->status
-            : PayrollRunStatus::from((string) $run->status);
+        return DB::transaction(function () use ($runId, $type, $receiptType, $actorUserId, $fileHash, $externalReference): array {
+            $run = PayrollStateMachine::lockRun($runId);
+            $status = $run->status instanceof PayrollRunStatus
+                ? $run->status
+                : PayrollRunStatus::from((string) $run->status);
 
-        if (! in_array($status, [PayrollRunStatus::PAID, PayrollRunStatus::CLOSED], true)) {
-            throw new ConflictException('Receipts can only be attached to a paid or closed run.', [
-                'reason' => 'RUN_NOT_RECEIPTABLE',
-                'status' => $status->value,
-            ]);
-        }
+            if (! in_array($status, [PayrollRunStatus::PAID, PayrollRunStatus::CLOSED], true)) {
+                throw new ConflictException('Receipts can only be attached to a paid or closed run.', [
+                    'reason' => 'RUN_NOT_RECEIPTABLE',
+                    'status' => $status->value,
+                ]);
+            }
 
-        return DB::transaction(function () use ($run, $runId, $type, $actorUserId, $fileHash, $externalReference): array {
-            $expected = $type === PayrollReceiptType::BANK->value ? $run->bank_export_hash : $run->tax_export_hash;
+            $artifactHashes = PayrollExportArtifact::query()
+                ->where('run_id', $runId)
+                ->where('type', $receiptType->value)
+                ->orderByDesc('id')
+                ->pluck('csv_sha256');
+            $legacyHash = $receiptType === PayrollReceiptType::BANK
+                ? $run->bank_export_hash
+                : $run->tax_export_hash;
+            $expectedHashes = $artifactHashes->all();
 
-            if ($expected === null) {
+            if ($legacyHash !== null) {
+                $expectedHashes[] = (string) $legacyHash;
+            }
+
+            if ($expectedHashes === []) {
                 throw new ConflictException('No matching export hash exists for this receipt.', [
                     'reason' => 'EXPORT_HASH_MISSING',
                     'type' => $type,
                 ]);
             }
 
-            $matches = hash_equals((string) $expected, $fileHash);
+            $matchedHash = null;
+            foreach ($expectedHashes as $expectedHash) {
+                if (hash_equals((string) $expectedHash, $fileHash)) {
+                    $matchedHash = (string) $expectedHash;
+                    break;
+                }
+            }
+            $matches = $matchedHash !== null;
+            $expected = $expectedHashes[0];
             $receipt = PayrollReceipt::query()->create([
                 'run_id' => $runId,
-                'type' => $type,
+                'type' => $receiptType,
                 'file_hash' => $fileHash,
                 'external_reference' => $externalReference,
                 'received_at' => $this->clock->now(),
                 'reconciled_at' => $matches ? $this->clock->now() : null,
-                'metadata_json' => ['expected_hash' => $expected, 'matched' => $matches],
+                'metadata_json' => ['expected_hash' => $matchedHash ?? $expected, 'matched' => $matches],
                 'created_at' => $this->clock->now(),
             ]);
 

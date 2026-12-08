@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -9,16 +9,20 @@ import AttendanceDateTimePicker from './AttendanceDateTimePicker.vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import {
   closeAttendancePeriod,
+  getAttendanceRecalculation,
   newAttendanceIdempotencyKey,
   recalculateAttendancePeriod,
   reopenAttendancePeriod,
+  retryAttendanceRecalculation,
   type AttendanceClosure,
+  type AttendanceRecalculationJob,
 } from '../api'
 
 const props = defineProps<{
   closures: AttendanceClosure[]
   loading: boolean
   error: string
+  employmentId?: number | null
 }>()
 
 const emit = defineEmits<{
@@ -32,6 +36,51 @@ const reopenReason = ref('')
 const closeForm = reactive({ month: '' })
 
 const latestClosure = computed(() => props.closures[0] ?? null)
+const recalculationJob = ref<AttendanceRecalculationJob | null>(null)
+let pollTimer: ReturnType<typeof setTimeout> | null = null
+let pollGeneration = 0
+let disposed = false
+const refreshing = ref(false)
+const pendingKeys = new Map<string, string>()
+const retryable = computed(() => {
+  const job = recalculationJob.value
+  return job !== null && ['FAILED', 'BLOCKED'].includes(job.status)
+    && !['AUTH_VERSION_CHANGED', 'REQUESTER_DISABLED', 'CURRENT_DAY_BOUNDARY_REQUIRED', 'FUTURE_DATES'].includes(job.failureReason ?? '')
+})
+
+watch([() => closeForm.month, () => props.employmentId], () => pendingKeys.clear())
+
+function intentKey(intent: string, prefix: string): string {
+  let key = pendingKeys.get(intent)
+  if (key === undefined) {
+    key = newAttendanceIdempotencyKey(prefix)
+    pendingKeys.set(intent, key)
+  }
+  return key
+}
+
+function jobStatus(status: AttendanceRecalculationJob['status']): string {
+  return { QUEUED: '排队中', RUNNING: '执行中', COMPLETED: '已完成', FAILED: '失败', BLOCKED: '受阻' }[status]
+}
+
+function jobReason(reason: string | null): string {
+  const labels: Record<string, string> = {
+    AUTH_VERSION_CHANGED: '提交人的授权版本已变化，请重新提交任务。',
+    REQUESTER_DISABLED: '提交人账号已停用，请由有权限的管理人员重新提交。',
+    CAPABILITY_REVOKED: '重算权限已撤销，请核对授权后再试。',
+    SCOPE_REVOKED: '员工已超出当前授权范围，请核对授权后再试。',
+    PERIOD_CLOSED: '考勤月已关账，请按流程重开后重试。',
+    LEAVE_PERIOD_FROZEN: '相关期间已冻结，请核对期间状态后重试。',
+    CURRENT_DAY_BOUNDARY_REQUIRED: '尚未确定当日结算边界，当前月暂不处理；月份结束后可重新提交。',
+    FUTURE_DATES: '所选月份尚未发生，请在月份结束后重新提交。',
+    DISPATCH_FAILED: '任务投递失败，可重试重算。',
+    DISPATCH_UNCONFIRMED: '未确认任务投递，可从已处理进度重试。',
+    WORKER_INTERRUPTED: '任务执行中断，可从已处理进度重试。',
+    RECALCULATION_FAILED: '任务执行失败，可从已处理进度重试。',
+    RECALCULATION_BLOCKED: '任务暂时受阻，请核对授权和期间状态后重试。',
+  }
+  return reason === null ? '' : labels[reason] ?? '任务暂时无法继续，请核对任务状态后重试。'
+}
 
 const columns: DataTableColumn[] = [
   { key: 'month', label: '月份', width: '110px' },
@@ -100,11 +149,16 @@ async function recalculate(): Promise<void> {
     return
   }
 
+  const month = closeForm.month
+  const employmentId = props.employmentId ?? null
+  const intent = `recalculate:${month}:${employmentId ?? 'company'}`
   saving.value = true
+  stopPoll()
   try {
-    await recalculateAttendancePeriod(closeForm.month, null, newAttendanceIdempotencyKey('attendance-recalculate'))
-    actionMessage.value = `${closeForm.month} 重算已受理`
-    emit('changed', actionMessage.value)
+    const job = await recalculateAttendancePeriod(month, employmentId, intentKey(intent, 'attendance-recalculate'))
+    pendingKeys.delete(intent)
+    if (disposed) return
+    applyJob(job)
   } catch (reason) {
     if (reason instanceof ApiError && reason.serverReason === 'PERIOD_CLOSED') {
       actionError.value = '该考勤月已关账；普通重算被拒绝。请先按流程填写原因并重开。'
@@ -115,6 +169,78 @@ async function recalculate(): Promise<void> {
     saving.value = false
   }
 }
+
+function applyJob(job: AttendanceRecalculationJob): void {
+  const previous = recalculationJob.value
+  recalculationJob.value = job
+  actionMessage.value = job.status === 'COMPLETED'
+    ? `${job.month} 可处理范围重算完成：处理 ${job.processedUnits} 个单元`
+    : `${job.month} 重算${jobStatus(job.status)}`
+  if (job.status === 'COMPLETED' && (previous?.id !== job.id || previous.status !== job.status)) {
+    emit('changed', actionMessage.value)
+  }
+  schedulePoll()
+}
+
+function schedulePoll(): void {
+  stopPoll()
+  const job = recalculationJob.value
+  if (disposed || job === null || !['QUEUED', 'RUNNING'].includes(job.status)) return
+  const generation = pollGeneration
+  pollTimer = setTimeout(() => { void loadJob(job.id, generation) }, 1500)
+}
+
+async function loadJob(jobId: number, generation: number): Promise<void> {
+  refreshing.value = true
+  try {
+    const next = await getAttendanceRecalculation(jobId)
+    if (disposed || generation !== pollGeneration) return
+    actionError.value = ''
+    applyJob(next)
+  } catch (reason) {
+    if (!disposed && generation === pollGeneration) actionError.value = formatActionError(reason)
+  } finally {
+    if (!disposed) refreshing.value = false
+  }
+}
+
+async function refreshRecalculation(): Promise<void> {
+  if (recalculationJob.value === null || refreshing.value) return
+  stopPoll()
+  await loadJob(recalculationJob.value.id, pollGeneration)
+}
+
+function stopPoll(): void {
+  pollGeneration++
+  if (pollTimer !== null) {
+    clearTimeout(pollTimer)
+    pollTimer = null
+  }
+}
+
+async function retryRecalculation(): Promise<void> {
+  const job = recalculationJob.value
+  if (job === null || saving.value || refreshing.value) return
+  const intent = `retry:${job.id}`
+  actionError.value = ''
+  saving.value = true
+  stopPoll()
+  try {
+    const next = await retryAttendanceRecalculation(job.id, intentKey(intent, 'attendance-recalculation-retry'))
+    pendingKeys.delete(intent)
+    if (disposed) return
+    applyJob(next)
+  } catch (reason) {
+    if (!disposed) actionError.value = formatActionError(reason)
+  } finally {
+    saving.value = false
+  }
+}
+
+onBeforeUnmount(() => {
+  disposed = true
+  stopPoll()
+})
 
 function formatActionError(reason: unknown): string {
   if (reason instanceof ApiError) {
@@ -129,7 +255,7 @@ function formatActionError(reason: unknown): string {
     <header class="attendance-closing__header">
       <div>
         <h2 id="attendance-closing-title">考勤月结</h2>
-        <p class="muted">关账后普通重算返回 409 PERIOD_CLOSED；重开必须填写原因并留下审计记录。</p>
+        <p class="muted">已关账月份需先按流程重开；重算任务会记录处理进度和未处理范围。</p>
       </div>
       <span class="attendance-closing__count">{{ closures.length }} 条记录</span>
     </header>
@@ -137,7 +263,36 @@ function formatActionError(reason: unknown): string {
     <p v-if="error" class="attendance-closing__error" role="alert">{{ error }}</p>
     <p v-if="actionMessage" class="attendance-closing__success" role="status">{{ actionMessage }}</p>
     <p v-if="actionError" class="attendance-closing__error" role="alert">{{ actionError }}</p>
+    <div v-if="recalculationJob" class="attendance-closing__job" data-testid="attendance-recalculation-job">
+      <span>重算任务 #{{ recalculationJob.id }} · {{ jobStatus(recalculationJob.status) }}</span>
+      <span class="muted">{{ recalculationJob.processedUnits }} / {{ recalculationJob.totalUnits }} 单元</span>
+      <span v-if="recalculationJob.failureReason" class="attendance-closing__error">{{ jobReason(recalculationJob.failureReason) }}</span>
+      <span v-if="recalculationJob.notProcessed.length" class="muted">未处理：{{ recalculationJob.notProcessed.join('、') }}</span>
+      <el-button
+        :loading="refreshing"
+        :disabled="saving"
+        data-testid="attendance-recalculation-refresh"
+        @click="refreshRecalculation"
+      >
+        刷新状态
+      </el-button>
+      <ActionGate v-if="retryable" page-code="attendance" action-key="attendance.recalculation.retry">
+        <el-button
+          type="danger"
+          plain
+          :loading="saving"
+          :disabled="refreshing"
+          data-testid="attendance-recalculation-retry"
+          @click="retryRecalculation"
+        >
+          重试重算
+        </el-button>
+      </ActionGate>
+    </div>
 
+    <p class="attendance-closing__hint" data-testid="attendance-recalculation-subject">
+      重算范围：{{ employmentId ? '筛选中已选员工' : '全公司（需要公司范围权限）' }}。关账与重开仍作用于整月。
+    </p>
     <ActionGate capability="time.attendance.manage">
       <BusinessForm
         :model="closeForm"

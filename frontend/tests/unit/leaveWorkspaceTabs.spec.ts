@@ -4,7 +4,6 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSessionStore } from '@/stores/session'
-import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import LeaveWorkspacePage from '@/modules/time/leave/pages/LeaveWorkspacePage.vue'
 
 const resource = vi.hoisted(() => ({
@@ -131,13 +130,14 @@ function defaultGet(path: string): Promise<unknown> {
   return Promise.reject(new Error(`Unexpected GET ${path}`))
 }
 
-async function mountPage(capabilities: string[], initialPath = '/leave'): Promise<ReturnType<typeof mount>> {
+async function mountPage(capabilities: string[], initialPath = '/leave', employmentId: number | null = 1, anchor: 'MANAGED' | 'ORG_UNIT' | 'ORG_SUBTREE' | 'COMPANY' | 'SELF' = 'MANAGED'): Promise<ReturnType<typeof mount>> {
   const pinia = createPinia()
   setActivePinia(pinia)
   useSessionStore().$patch({
     status: 'authenticated',
     capabilities,
-    principal: { employmentId: 1 } as never,
+    principal: { employmentId } as never,
+    grants: capabilities.map((capability) => ({ capability, anchor_type: anchor, anchor_id: null, field_profile: 'P1_INTERNAL', purpose_code: 'HR', valid_from: '2026-01-01', valid_to: null, source_role: null, source_binding_key: 'synthetic' })),
   })
   useSessionStore().uiBusinessPermissions = [{ permission_key: 'time.leave', page_code: 'leave', operations: ['read','create','update','delete','approve'] }]
   const router = createRouter({
@@ -153,7 +153,6 @@ async function mountPage(capabilities: string[], initialPath = '/leave'): Promis
 
   return mount(LeaveWorkspacePage, {
     global: {
-      components: { UiPermissionGate },
       plugins: [pinia, router, ElementPlus],
     },
   })
@@ -190,13 +189,13 @@ describe('Leave workspace seven-tab closure', () => {
     }
   })
 
-  it('hides management tabs without their capabilities', async () => {
-    const wrapper = await mountPage(['time.leave.read'])
+  it('hides configuration tabs while preserving the existing own-request tab', async () => {
+    const wrapper = await mountPage(['time.leave.read'], '/leave', 1, 'SELF')
     await flushPromises()
 
     expect(wrapper.find('[data-testid="leave-tab-types"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="leave-tab-policies"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="leave-tab-requests"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="leave-tab-requests"]').exists()).toBe(true)
   })
 
   it('renders real leave types and policy versions without raw JSON or technical codes', async () => {
@@ -309,5 +308,106 @@ describe('Leave workspace seven-tab closure', () => {
     ]) {
       expect(text).not.toContain(oldPath)
     }
+  })
+})
+
+
+describe('Leave managed read subject application', () => {
+  it('keeps existing nonmanagement requests visible on the default tab', async () => {
+    const wrapper = await mountPage(['time.leave.read', 'time.leave.request.cancel'], '/leave', 1, 'SELF')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="leave-request-33"]').isVisible()).toBe(true)
+    expect(wrapper.get('[data-testid="leave-tab-requests"]').attributes('aria-selected')).toBe('true')
+    wrapper.unmount()
+  })
+
+  it('preserves existing nonmanagement balances and linked-employment ledger on the balance tab', async () => {
+    resource.get.mockImplementation((path: string) => path === '/v1/time/leave/ledger'
+      ? Promise.resolve({ leave_type_code: 'ANNUAL', leave_type_name: '年假', unit: 'DAY', as_of: '2026-11-25', opening_minutes: 0, closing_minutes: 3360, entries: [] })
+      : defaultGet(path))
+    const wrapper = await mountPage(['time.leave.read', 'time.leave.ledger.read'], '/leave?tab=balances', 1, 'SELF')
+    await flushPromises()
+    const panel = wrapper.findAllComponents({ name: 'LeaveBalancePanel' })[0]!
+    expect(panel.find('[data-testid="leave-balance-ANNUAL"]').exists()).toBe(true)
+    expect(panel.text()).toContain('7 天 可用')
+    expect(wrapper.find('[data-testid="leave-on-behalf-subject"]').exists()).toBe(false)
+    await panel.findAll('button').find((button) => button.text() === '查看流水')!.trigger('click')
+    await flushPromises()
+    expect(resource.get).toHaveBeenCalledWith('/v1/time/leave/ledger', { leave_type: 'ANNUAL', employment_id: 1 })
+    wrapper.unmount()
+  })
+
+  it.each(['MANAGED', 'ORG_UNIT', 'ORG_SUBTREE', 'COMPANY'] as const)('allows %s read-only actors without employment to query an explicit subject', async (anchor) => {
+    const wrapper = await mountPage(['time.leave.read', 'time.leave.ledger.read'], '/leave', null, anchor)
+    await flushPromises()
+    expect(wrapper.find('[data-testid="leave-tab-requests"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="leave-tab-balances"]').exists()).toBe(true)
+    const picker = wrapper.findComponent({ name: 'EmployeePicker' })
+    expect(picker.exists()).toBe(true)
+    expect(picker.props('purpose')).toBe('filter')
+    expect(resource.get).toHaveBeenCalledWith('/v1/time/leave/requests', expect.objectContaining({ scope: 'all' }))
+    expect(resource.get.mock.calls.some(([path]) => path === '/v1/time/leave/balances')).toBe(false)
+    expect(wrapper.find('[data-testid="leave-on-behalf-open"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="open-leave-on-behalf"]').exists()).toBe(false)
+    picker.vm.$emit('update:modelValue', 2)
+    await flushPromises()
+    expect(resource.get.mock.calls.some(([path]) => path === '/v1/time/leave/balances')).toBe(false)
+    await wrapper.get('[data-testid="leave-subject-search"]').trigger('submit')
+    await flushPromises()
+    expect(resource.get).toHaveBeenCalledWith('/v1/time/leave/balances', expect.objectContaining({ employment_id: 2 }))
+    wrapper.unmount()
+  })
+
+  it('does not use the actor employment or permit registration without UI create', async () => {
+    const wrapper = await mountPage(['time.leave.read', 'time.leave.ledger.read', 'time.leave.request.on-behalf'], '/leave', 1)
+    useSessionStore().uiBusinessPermissions = [{ permission_key: 'time.leave', page_code: 'leave', operations: ['read'] }]
+    await flushPromises()
+    expect(resource.get.mock.calls.some(([path]) => path === '/v1/time/leave/balances')).toBe(false)
+    expect(resource.get.mock.calls.some(([path, params]) => path === '/v1/time/leave/requests' && (params as Record<string, unknown>)?.employment_id === 1)).toBe(false)
+    expect(wrapper.find('[data-testid="open-leave-request"]').exists()).toBe(false)
+    wrapper.findComponent({ name: 'EmployeePicker' }).vm.$emit('update:modelValue', 2)
+    await flushPromises()
+    await wrapper.get('[data-testid="leave-subject-search"]').trigger('submit')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="open-leave-on-behalf"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="leave-on-behalf-open"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('keeps the real picker and selected name mounted while querying and discards slow A after B or clear', async () => {
+    let resolveA: ((value: unknown) => void) | undefined
+    resource.get.mockImplementation((path: string, params?: Record<string, unknown>) => {
+      if (path === '/v1/time/leave/balances' && params?.employment_id === 2) return new Promise((resolve) => { resolveA = resolve })
+      if (path === '/v1/time/leave/balances' && params?.employment_id === 3) return Promise.resolve([])
+      return defaultGet(path)
+    })
+    const wrapper = await mountPage(['time.leave.read', 'time.leave.admin'], '/leave')
+    await flushPromises()
+    const picker = wrapper.findComponent({ name: 'EmployeePicker' })
+    picker.findComponent({ name: 'ElSelect' }).vm.$emit('visible-change', true)
+    await flushPromises()
+    picker.findComponent({ name: 'ElSelect' }).vm.$emit('update:modelValue', 2)
+    await flushPromises()
+    expect(picker.text()).toContain('代申请员工')
+    await wrapper.get('[data-testid="leave-subject-search"]').trigger('submit')
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'EmployeePicker' }).element === picker.element).toBe(true)
+    expect(picker.text()).toContain('代申请员工')
+    expect(wrapper.get('[data-testid="leave-subject-reset"]').attributes('disabled')).toBeUndefined()
+    expect(wrapper.get('[data-testid="leave-subject-submit"]').attributes('disabled')).toBeUndefined()
+    picker.vm.$emit('update:modelValue', 3)
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'LeaveBalancePanel' }).props('employmentId')).toBe(2)
+    await wrapper.get('[data-testid="leave-subject-search"]').trigger('submit')
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'LeaveBalancePanel' }).props('employmentId')).toBe(3)
+    resolveA?.(balances)
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'LeaveBalancePanel' }).props('balances')).toEqual([])
+    await wrapper.get('[data-testid="leave-subject-reset"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'LeaveBalancePanel' }).props('employmentId')).toBeNull()
+    expect(wrapper.find('[data-testid="leave-balance-ANNUAL"]').exists()).toBe(false)
+    wrapper.unmount()
   })
 })

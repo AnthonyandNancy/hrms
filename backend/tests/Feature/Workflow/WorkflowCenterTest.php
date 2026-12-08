@@ -22,6 +22,43 @@ final class WorkflowCenterTest extends TestCase
     use RefreshDatabase;
     use WorkflowTestHelpers;
 
+    public function test_requester_pending_task_remains_visible_but_cannot_decide_or_override(): void
+    {
+        $this->bootWorkflow(userId: 10);
+        $template = $this->createTemplate([], $this->singleApprovalDefinition([], 'USER', ['user_id' => 10]));
+        $case = $this->submittedCase($template);
+
+        $this->getJson("/v1/cases/{$case->id}")->assertOk()
+            ->assertJsonPath('data.is_awaiting_me', true)
+            ->assertJsonPath('data.decision_context.can_decide', false)
+            ->assertJsonPath('data.decision_context.can_admin_override', false);
+        $this->getJson('/v1/cases?view=my_approvals')->assertOk()
+            ->assertJsonPath('data.items.0.is_awaiting_me', true)
+            ->assertJsonPath('data.items.0.decision_context.can_decide', false)
+            ->assertJsonPath('data.items.0.decision_context.can_admin_override', false);
+        $this->assertDatabaseCount('decisions', 0);
+        $this->assertDatabaseCount('effects', 0);
+    }
+
+    public function test_ineligible_assignee_keeps_pending_fact_but_loses_approval_actions(): void
+    {
+        $this->bootWorkflow(userId: 10);
+        $template = $this->createTemplate([], $this->singleApprovalDefinition([], 'USER', ['user_id' => 10]));
+        $case = $this->submittedCaseForIndependentApprover($template);
+        $eligibility = new \Tests\Support\FakeAssigneeEligibility;
+        $eligibility->eligible = [10 => false];
+        $this->app->instance(\App\Modules\Workflow\Contracts\AssigneeEligibility::class, $eligibility);
+
+        $this->getJson("/v1/cases/{$case->id}")->assertOk()
+            ->assertJsonPath('data.is_awaiting_me', true)
+            ->assertJsonPath('data.decision_context.can_decide', false)
+            ->assertJsonPath('data.decision_context.can_admin_override', false);
+        $this->decideThroughApi($case->id, 'ineligible-pending-approval')->assertConflict()
+            ->assertJsonPath('data.reason', 'ASSIGNEE_INELIGIBLE');
+        $this->assertDatabaseCount('decisions', 0);
+        $this->assertDatabaseCount('effects', 0);
+    }
+
     public function test_assignee_sees_the_pending_task_and_case_in_my_approvals(): void
     {
         $this->bootWorkflow(userId: 10);
@@ -47,8 +84,8 @@ final class WorkflowCenterTest extends TestCase
     {
         $this->bootWorkflow(userId: 10, capabilities: ['workflow.case.read', 'workflow.case.create', 'workflow.case.decide']);
         $template = $this->createTemplate();
-        $pendingCase = $this->submittedCase($template);
-        $decidedCase = $this->submittedCase($template);
+        $pendingCase = $this->submittedCaseForIndependentApprover($template);
+        $decidedCase = $this->submittedCaseForIndependentApprover($template);
 
         $this->decideThroughApi($decidedCase->id, 'workflow-center-my-decided-key')->assertOk();
 
@@ -128,7 +165,7 @@ final class WorkflowCenterTest extends TestCase
     {
         $this->bootWorkflow(userId: 10);
         $template = $this->createTemplate();
-        $case = $this->submittedCase($template);
+        $case = $this->submittedCaseForIndependentApprover($template);
 
         $first = $this->decideThroughApi($case->id, 'workflow-center-replay-key');
         $first->assertOk()
@@ -152,7 +189,7 @@ final class WorkflowCenterTest extends TestCase
     {
         $this->bootWorkflow(userId: 10);
         $template = $this->createTemplate();
-        $case = $this->submittedCase($template);
+        $case = $this->submittedCaseForIndependentApprover($template);
 
         $this->decideThroughApi($case->id, 'workflow-center-timeline-key')
             ->assertOk()
@@ -181,7 +218,7 @@ final class WorkflowCenterTest extends TestCase
     {
         $this->bootWorkflow(userId: 10);
         $template = $this->createTemplate();
-        $case = $this->submittedCase($template);
+        $case = $this->submittedCaseForIndependentApprover($template);
 
         $this->decideThroughApi($case->id, 'workflow-center-readonly-key')
             ->assertOk();

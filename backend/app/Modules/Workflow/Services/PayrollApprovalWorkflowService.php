@@ -28,7 +28,7 @@ final class PayrollApprovalWorkflowService implements PayrollApprovalWorkflow
         private readonly TemplateService $templates,
     ) {}
 
-    public function open(int $requesterUserId, int $runId, int $assigneeUserId, string $businessDate): int
+    public function open(int $requesterUserId, int $runId, int $assigneeUserId, string $businessDate, string $displayPeriod): int
     {
         $template = $this->template();
         $principal = $this->principal($requesterUserId);
@@ -38,7 +38,7 @@ final class PayrollApprovalWorkflowService implements PayrollApprovalWorkflow
             type: 'payroll.approval',
             subjectType: 'payroll_run',
             subjectId: $runId,
-            title: '薪资审批 · '.$this->periodForRun($runId),
+            title: '薪资审批 · '.$displayPeriod,
             payload: ['payroll_run_id' => $runId],
             templateId: (int) $template->id,
             businessDate: $businessDate,
@@ -149,16 +149,6 @@ final class PayrollApprovalWorkflowService implements PayrollApprovalWorkflow
                 'execution' => 'LOCAL',
             ]],
         ];
-    }
-
-    /**
-     * Chinese display period for the payroll approval case title.
-     */
-    private function periodForRun(int $runId): string
-    {
-        $period = \App\Modules\Payroll\Models\PayrollRun::query()->whereKey($runId)->value('period');
-
-        return is_string($period) && $period !== '' ? $period : (string) $runId;
     }
 
     private function isDeterministicPayrollTemplate(WorkflowTemplate $template): bool

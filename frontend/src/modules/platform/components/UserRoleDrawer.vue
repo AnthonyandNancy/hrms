@@ -37,6 +37,14 @@ export type RoleChoice = {
   is_template?: boolean
   page_count?: number
 }
+export type RoleValidityLimit = {
+  role_code: string
+  valid_from: string
+  max_valid_to: string | null
+  unbounded_allowed: boolean
+  assignable: boolean
+  reason: string | null
+}
 type DraftBinding = {
   renderKey: string
   binding_id?: string
@@ -61,7 +69,10 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean]; saved: [] }>()
 const rows = ref<UserRoleRow[]>([])
 const history = ref<UserRoleRow[]>([])
 const draft = ref<DraftBinding[]>([])
+const todayUtc = new Date().toISOString().slice(0, 10)
 const selectedRoles = ref<string[]>([])
+const validityLimits = ref<RoleValidityLimit[]>([])
+const validityStart = ref(todayUtc)
 const expectedVersion = ref<number | null>(null)
 const catalogVersion = ref<number | null>(null)
 const displayName = ref('')
@@ -76,7 +87,6 @@ const loading = ref(false)
 const loadFailed = ref(false)
 let requestGeneration = 0
 let nextDraftKey = 0
-const todayUtc = new Date().toISOString().slice(0, 10)
 function formatStrictDate(value: string): string {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : ''
 }
@@ -125,20 +135,33 @@ function isBindingRow(value: unknown): value is UserRoleRow {
 function bindingSnapshotKey(row: UserRoleRow): string {
   return `${row.binding_id}:${row.auth_version}`
 }
-function parseBindingResponse(value: unknown, userId: number): { displayName: string; expectedVersion: number; catalogVersion: number; current: UserRoleRow[]; history: UserRoleRow[] } {
-  if (!isRecord(value) || !isRecord(value.user) || Object.keys(value).some((key) => !['user', 'expected_version', 'catalog_version', 'current', 'history'].includes(key))) throw new BindingDtoError()
+function parseValidityLimit(value: unknown): RoleValidityLimit | null {
+  if (!isRecord(value)) return null
+  const keys = ['role_code', 'valid_from', 'max_valid_to', 'unbounded_allowed', 'assignable', 'reason']
+  if (Object.keys(value).some((key) => !keys.includes(key))) return null
+  if (typeof value.role_code !== 'string' || value.role_code.trim() === '') return null
+  if (!isStrictDate(value.valid_from)) return null
+  if (!(value.max_valid_to === null || isStrictDate(value.max_valid_to))) return null
+  if (typeof value.unbounded_allowed !== 'boolean' || typeof value.assignable !== 'boolean') return null
+  if (!(value.reason === null || (typeof value.reason === 'string' && value.reason.trim() !== ''))) return null
+  return value as RoleValidityLimit
+}
+function parseBindingResponse(value: unknown, userId: number): { displayName: string; expectedVersion: number; catalogVersion: number; current: UserRoleRow[]; history: UserRoleRow[]; validityLimits: RoleValidityLimit[] } {
+  if (!isRecord(value) || !isRecord(value.user) || Object.keys(value).some((key) => !['user', 'expected_version', 'catalog_version', 'current', 'history', 'validity_limits'].includes(key))) throw new BindingDtoError()
   const user = value.user
   if (Object.keys(user).some((key) => !['id', 'username', 'display_name'].includes(key))) throw new BindingDtoError()
   if (typeof user.id !== 'number' || !Number.isSafeInteger(user.id) || user.id !== userId || typeof user.username !== 'string' || user.username.trim() === '' || typeof user.display_name !== 'string' || user.display_name.trim() === '') throw new BindingDtoError()
   if (typeof value.expected_version !== 'number' || !Number.isSafeInteger(value.expected_version) || value.expected_version < 1 || typeof value.catalog_version !== 'number' || !Number.isSafeInteger(value.catalog_version) || value.catalog_version < 0) throw new BindingDtoError()
   if (!Array.isArray(value.current) || !Array.isArray(value.history) || !value.current.every(isBindingRow) || !value.history.every(isBindingRow)) throw new BindingDtoError()
+  const limits = Array.isArray(value.validity_limits) ? value.validity_limits.map(parseValidityLimit) : []
+  if (limits.some((limit) => limit === null)) throw new BindingDtoError()
   const current = value.current as UserRoleRow[]
   const history = value.history as UserRoleRow[]
   const allRows = [...current, ...history]
   if (new Set(current.map((row) => row.binding_id)).size !== current.length
     || new Set(allRows.map(bindingSnapshotKey)).size !== allRows.length) throw new BindingDtoError()
 
-  return { displayName: user.display_name, expectedVersion: Number(value.expected_version), catalogVersion: Number(value.catalog_version), current, history }
+  return { displayName: user.display_name, expectedVersion: Number(value.expected_version), catalogVersion: Number(value.catalog_version), current, history, validityLimits: limits as RoleValidityLimit[] }
 }
 function utcMillis(value: string): number | null {
   if (!isStrictDate(value)) return null
@@ -195,19 +218,21 @@ async function loadBindings(): Promise<void> {
   loadFailed.value = false
   loadError.value = ''
   try {
-    const response = await resourceGet<unknown>(`/v1/users/${userId}/role-bindings`)
+    const response = await resourceGet<unknown>(`/v1/users/${userId}/role-bindings`, { valid_from: validityStart.value })
     const parsed = parseBindingResponse(response, userId)
     if (generation !== requestGeneration || !props.modelValue || props.userId !== userId) return
     displayName.value = parsed.displayName
     expectedVersion.value = parsed.expectedVersion
     catalogVersion.value = parsed.catalogVersion
     history.value = parsed.history
+    validityLimits.value = parsed.validityLimits
     setRows(parsed.current)
   } catch (cause) {
     if (generation !== requestGeneration || !props.modelValue || props.userId !== userId) return
     rows.value = []
     history.value = []
     draft.value = []
+    validityLimits.value = []
     expectedVersion.value = null
     catalogVersion.value = null
     loadFailed.value = true
@@ -218,6 +243,7 @@ async function loadBindings(): Promise<void> {
   }
 }
 function reset(): void {
+  validityStart.value = todayUtc
   requestGeneration += 1
   loading.value = false
   loadFailed.value = false
@@ -225,6 +251,7 @@ function reset(): void {
   catalogVersion.value = null
   rows.value = []
   history.value = []
+  validityLimits.value = []
   draft.value = []
   selectedRoles.value = []
   reason.value = ''
@@ -233,6 +260,9 @@ function reset(): void {
   displayName.value = props.username
   void loadBindings()
 }
+watch(validityStart, () => {
+  if (props.modelValue && props.userId !== null) void loadBindings()
+})
 watch(() => [props.modelValue, props.userId] as const, ([open]) => {
   if (open) {
     reset()
@@ -249,6 +279,15 @@ function roleLabel(code: string, publishedName?: string | null): string {
   const name = publishedName?.trim() || props.roleChoices.find((item) => item.code === code)?.name
 
   return name && name !== code ? `${name}（${code}）` : code
+}
+function historyStatus(item: UserRoleRow): string {
+  const role = props.roleChoices.find((candidate) => candidate.code === item.role_code)
+  const roleMissing = role === undefined || role.status !== 'ACTIVE'
+  const oldGeneration = typeof item.auth_version === 'number' && expectedVersion.value !== null
+  const parts: string[] = []
+  if (roleMissing) parts.push('角色缺失或已停用')
+  if (oldGeneration) parts.push(`历史授权版本 ${item.auth_version}`)
+  return parts.join(' · ')
 }
 function queueSelectedRoles(): void {
   if (submitting.value || loading.value || loadFailed.value) return
@@ -267,8 +306,17 @@ function queueSelectedRoles(): void {
       fail(`角色“${role.name}”已生效，请直接修改其有效期。`)
       continue
     }
-    draft.value.push({ renderKey: 'draft-' + ++nextDraftKey, role_code: code, role_name: role.name, valid_from: todayUtc, valid_to: null })
+    const limit = validityLimits.value.find((item) => item.role_code === code)
+    if (limit?.assignable === false) {
+      fail(limit.reason ?? `角色“${role.name}”超出当前可授予期限。`)
+      continue
+    }
+    draft.value.push({ renderKey: 'draft-' + ++nextDraftKey, role_code: code, role_name: role.name, valid_from: validityStart.value, valid_to: limit?.max_valid_to ?? null })
   }
+}
+function setBindingStart(row: DraftBinding, value: string | null): void {
+  row.valid_from = value ?? ''
+  validityStart.value = row.valid_from || todayUtc
 }
 function removeBinding(index: number): void {
   draft.value.splice(index, 1)
@@ -475,7 +523,12 @@ async function confirmSodRisk(): Promise<void> {
           </el-table-column>
           <el-table-column label="有效期起（UTC）" width="170">
             <template #default="{ row }">
-              <BusinessDatePicker v-model="row.valid_from" :data-testid="`binding-from-${row.renderKey}`" :disabled="submitting" />
+              <BusinessDatePicker
+                :model-value="row.valid_from"
+                :data-testid="`binding-from-${row.renderKey}`"
+                :disabled="submitting"
+                @update:model-value="setBindingStart(row, $event)"
+              />
             </template>
           </el-table-column>
           <el-table-column label="有效期止（UTC，不含）" width="170">
@@ -504,6 +557,7 @@ async function confirmSodRisk(): Promise<void> {
             <ul class="history-list">
               <li v-for="item in history" :key="bindingSnapshotKey(item)" data-testid="role-binding-history-row">
                 <span>{{ roleLabel(item.role_code, item.role_name) }}</span>
+                <span v-if="historyStatus(item)" class="inline-warning" data-testid="role-history-state">{{ historyStatus(item) }}</span>
                 <span class="muted small">{{ item.valid_from ? historyDate(item.valid_from) : '未设起始时间' }} 至 {{ item.valid_to ? historyDate(item.valid_to) : '长期有效' }} · {{ item.reason ?? '' }}</span>
               </li>
             </ul>

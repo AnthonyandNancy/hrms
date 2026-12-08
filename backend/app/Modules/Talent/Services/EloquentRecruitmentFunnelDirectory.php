@@ -38,6 +38,7 @@ final class EloquentRecruitmentFunnelDirectory implements RecruitmentFunnelDirec
             ->groupBy('candidate_applications.stage', 'recruitment_requisitions.org_unit_id')
             ->orderBy('candidate_applications.stage')
             ->orderBy('recruitment_requisitions.org_unit_id')
+            ->toBase()
             ->get()
             ->map(static fn (object $row): RecruitmentFunnelRow => new RecruitmentFunnelRow(
                 (string) $row->stage,

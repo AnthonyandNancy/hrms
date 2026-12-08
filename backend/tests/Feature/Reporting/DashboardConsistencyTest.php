@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Reporting;
 
+use App\Modules\Payroll\Contracts\PayrollCostDirectory;
+use App\Modules\Payroll\Services\UnavailablePayrollCostDirectory;
+
 /**
  * Dashboard and drill-down must be projections of one predicate. The same
  * principal and as-of therefore cannot produce a KPI whose value disagrees
@@ -144,7 +147,7 @@ final class DashboardConsistencyTest extends ReportingTestCase
         $this->assertCount(2, $allowed['items']);
     }
 
-    public function test_unconfigured_metric_keeps_status_and_reason_instead_of_becoming_zero_pass(): void
+    public function test_implemented_payroll_directory_reports_available_zero_without_published_runs(): void
     {
         $ids = $this->seedSyntheticWorkforce();
         $this->authenticate(
@@ -163,6 +166,41 @@ final class DashboardConsistencyTest extends ReportingTestCase
         $this->assertArrayHasKey('reason', $payroll);
         $this->assertArrayHasKey('sourceHash', $payroll);
         $this->assertArrayHasKey('computedAt', $payroll);
+        $this->assertSame('AVAILABLE', $payroll['status']);
+        $this->assertNull($payroll['reason']);
+        $this->assertSame(0, $payroll['value']);
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', (string) $payroll['sourceHash']);
+        $this->assertSame(
+            (string) \Carbon\CarbonImmutable::parse((string) $payroll['computedAt'])->utc()->toIso8601ZuluString(),
+            (string) $payroll['computedAt'],
+        );
+
+        $drilldown = $this->getJson(
+            '/v1/reporting/dashboard/metrics/payroll_cost_by_entity?as_of='.self::BUSINESS_DATE,
+        )->assertOk()->json('data');
+
+        $this->assertSame(self::BUSINESS_DATE, $drilldown['asOf']);
+        $this->assertSame('AVAILABLE', $drilldown['status']);
+        $this->assertNull($drilldown['reason']);
+        $this->assertSame(0, $drilldown['total']);
+        $this->assertSame([], $drilldown['items']);
+    }
+
+    public function test_unavailable_payroll_directory_keeps_status_and_reason_instead_of_becoming_zero_pass(): void
+    {
+        $ids = $this->seedSyntheticWorkforce();
+        $this->authenticate(
+            (int) $ids['broad_user']->id,
+            (int) $ids['employment_a1_id'],
+            (int) $ids['broad_user']->auth_version,
+        );
+        $this->app->instance(PayrollCostDirectory::class, new UnavailablePayrollCostDirectory);
+
+        $dashboard = $this->getJson('/v1/reporting/dashboard?as_of='.self::BUSINESS_DATE)
+            ->assertOk()
+            ->json('data');
+        $payroll = $this->metric($dashboard, 'payroll_cost_by_entity');
+
         $this->assertSame('UNCONFIGURED', $payroll['status']);
         $this->assertNotSame('AVAILABLE', $payroll['status']);
         $this->assertNotSame('PASS', $payroll['status']);

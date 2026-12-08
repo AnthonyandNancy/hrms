@@ -42,6 +42,7 @@ function redirectTarget(): string {
 }
 
 async function submitLogin(): Promise<void> {
+  if (submitting.value) return
   clearErrors()
   const result = validate(loginSchema, form)
   if (!result.success) {
@@ -61,13 +62,14 @@ async function submitLogin(): Promise<void> {
       })
     }
   } catch (error) {
-    errors.form = errorCopy(error)
+    errors.form = errorCopy(error, 'login')
   } finally {
     submitting.value = false
   }
 }
 
 async function submitTotp(): Promise<void> {
+  if (totpSubmitting.value) return
   totpError.value = ''
   const result = validate(totpSchema, { code: totpCode.value })
   if (!result.success) {

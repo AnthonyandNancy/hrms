@@ -29,6 +29,7 @@ export type Notice = {
   previousRevisionId: number | null
   isCurrent: boolean
   publishedAt: string | null
+  scheduledAt: string | null
   retractedAt?: string | null
   expiresAt?: string | null
   authorName: string | null
@@ -273,6 +274,7 @@ function normaliseNotice(raw: unknown): Notice | null {
     previousRevisionId: nullableInteger(raw.previousRevisionId ?? raw.previous_revision_id),
     isCurrent: raw.isCurrent === true || raw.is_current === true,
     publishedAt: nullableText(raw.publishedAt),
+    scheduledAt: nullableText(raw.scheduledAt),
     retractedAt: nullableText(raw.retractedAt),
     expiresAt: nullableText(raw.expiresAt),
     authorName: nullableText(raw.authorName),

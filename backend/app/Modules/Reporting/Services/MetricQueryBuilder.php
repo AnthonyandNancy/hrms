@@ -22,6 +22,8 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final class MetricQueryBuilder
 {
+    private ?string $preparedAsOf = null;
+
     public function __construct(
         private readonly Authorizer $authorizer,
         private readonly ProjectionBuilder $builder,
@@ -29,23 +31,52 @@ final class MetricQueryBuilder
     ) {}
 
     /**
+     * Reuse one prepared source snapshot across a dashboard's metrics and panels.
+     * The finally block prevents later calls on the same service from reusing it.
+     *
+     * @template TResult
+     *
+     * @param  callable(): TResult  $read
+     * @return TResult
+     */
+    public function withProjectionSnapshot(string $asOf, callable $read): mixed
+    {
+        $previous = $this->preparedAsOf;
+        $this->ensureProjection($asOf);
+        $this->preparedAsOf = $asOf;
+
+        try {
+            return $read();
+        } finally {
+            $this->preparedAsOf = $previous;
+        }
+    }
+
+    private function ensureProjection(string $asOf): void
+    {
+        if ($this->preparedAsOf !== $asOf) {
+            $this->builder->ensure($asOf);
+        }
+    }
+
+    /**
      * @param  array<string, mixed>  $filters
      * @return array{metric: string, label: string, predicate: string, asOf: string, total: int, unit: string, unitLabel: string, status: string, reason: string|null, scope: string, scopeLabel: string, period: string, columns: list<array{key: string, label: string}>, items: list<array<string, mixed>>, rows: list<array<string, mixed>>}
      */
-    public function query(Principal $principal, string $metric, string $asOf, array $filters = [], bool $requireMoney = true): array
+    public function query(Principal $principal, string $metric, string $asOf, array $filters = [], bool $requireMoney = true, string $capability = 'reporting.dashboard.read', ?string $fieldCapability = null): array
     {
         if (! MetricDefinition::exists($metric)) {
             throw new ValidationException(['metric' => ['Unknown dashboard metric.']], 'The given data was invalid.', ['reason' => 'UNKNOWN_METRIC']);
         }
 
-        $this->builder->ensure($asOf);
+        $this->ensureProjection($asOf);
         $unavailable = $this->unavailableIfNeeded($principal, $metric, $asOf);
 
         if ($unavailable !== null) {
             return $this->unavailable($metric, $asOf, $unavailable);
         }
 
-        $money = $this->moneyVisible($principal, $asOf);
+        $money = $this->moneyVisible($principal, $asOf, $fieldCapability ?? $capability);
 
         if ($metric === 'payroll_cost_by_entity') {
             $money = $money && $this->builder->payrollAvailable();
@@ -60,7 +91,7 @@ final class MetricQueryBuilder
             ]);
         }
 
-        $rows = $this->metricQuery($principal, $metric, $asOf, $filters)->orderBy('id')->get();
+        $rows = $this->metricQuery($principal, $metric, $asOf, $filters, $capability)->orderBy('id')->get();
         $items = $rows->map(fn (ProjectionRow $row): array => $this->drilldownRow($row, $money))->all();
         $total = in_array($metric, ['leave_liability', 'recruitment_funnel'], true)
             ? (int) $rows->sum(static fn (ProjectionRow $row): int => (int) $row->numeric_value)
@@ -100,7 +131,7 @@ final class MetricQueryBuilder
             throw new ValidationException(['metric' => ['Unknown dashboard metric.']], 'The given data was invalid.', ['reason' => 'UNKNOWN_METRIC']);
         }
 
-        $this->builder->ensure($asOf);
+        $this->ensureProjection($asOf);
         $unavailable = $this->unavailableIfNeeded($principal, $metric, $asOf);
 
         if ($unavailable !== null) {
@@ -138,9 +169,9 @@ final class MetricQueryBuilder
      * @param  array<string, mixed>  $filters
      * @return Builder<ProjectionRow>
      */
-    private function metricQuery(Principal $principal, string $metric, string $asOf, array $filters): Builder
+    private function metricQuery(Principal $principal, string $metric, string $asOf, array $filters, string $capability = 'reporting.dashboard.read'): Builder
     {
-        $query = $this->baseQuery($principal, MetricDefinition::source($metric), $asOf);
+        $query = $this->baseQuery($principal, MetricDefinition::source($metric), $asOf, $capability);
 
         if ($metric === 'contract_expiring') {
             $window = (int) ($filters['window'] ?? 30);
@@ -195,13 +226,13 @@ final class MetricQueryBuilder
     /**
      * @return Builder<ProjectionRow>
      */
-    public function baseQuery(Principal $principal, string $source, string $asOf): Builder
+    public function baseQuery(Principal $principal, string $source, string $asOf, string $capability = 'reporting.dashboard.read'): Builder
     {
         $query = ProjectionRow::query()
             ->where('source_projection', $source)
             ->where('business_date', $asOf);
 
-        return $this->authorizer->constrain($query, $principal, 'reporting.dashboard.read', $asOf);
+        return $this->authorizer->constrain($query, $principal, $capability, $asOf);
     }
 
     /**
@@ -286,9 +317,9 @@ final class MetricQueryBuilder
      * Payroll cost is a money metric. Without a P2 (sensitive) or P3
      * (restricted) dashboard field grant it must be FORBIDDEN, not a zero.
      */
-    private function moneyVisible(Principal $principal, string $asOf): bool
+    private function moneyVisible(Principal $principal, string $asOf, string $capability = 'reporting.dashboard.read'): bool
     {
-        $profile = $this->fieldTiers->maxProfile($principal, 'reporting.dashboard.read', $asOf);
+        $profile = $this->fieldTiers->maxProfile($principal, $capability, $asOf);
 
         return $profile->rank() >= FieldProfile::P2_SENSITIVE->rank();
     }

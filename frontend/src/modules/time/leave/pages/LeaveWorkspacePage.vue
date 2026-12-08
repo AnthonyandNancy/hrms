@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { DISPLAY_CODES } from '@/shared/display/dictionary'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -53,7 +54,11 @@ const canAdmin = computed(() => session.can('time.leave.admin'))
 // Management workspace is both the on-behalf registration surface and the
 // authorised leave ledger. Either management capability requires an explicit
 // employee subject; neither silently defaults to the actor's own employment.
-const hasManagedSubject = computed(() => canOnBehalf.value || canAdmin.value)
+const managementAnchors = new Set(['MANAGED', 'ORG_UNIT', 'ORG_SUBTREE', 'COMPANY'])
+const hasManagedSubject = computed(() => canOnBehalf.value || canAdmin.value || session.grants.some(
+  (grant) => (grant.capability === 'time.leave.read' || grant.capability === 'time.leave.ledger.read')
+    && managementAnchors.has(grant.anchor_type) && session.can(grant.capability),
+))
 
 const TABS: Array<{ key: TabKey; label: string; capability?: string }> = [
   { key: 'requests', label: '请假台账', capability: 'time.leave.admin' },
@@ -91,6 +96,7 @@ let loadSequence = 0
 
 const visibleTabs = computed(() =>
   TABS.filter((tab) => {
+    if (tab.key === 'requests') return canRead.value && (hasManagedSubject.value || hasEmployment.value)
     if (tab.key === 'policies') return session.uiCan('time.leave', 'update') && canReadPolicies.value
     if (tab.key === 'types') return session.uiCan('time.leave', 'update') && canManageTypes.value
     return tab.capability === undefined || session.can(tab.capability)
@@ -136,7 +142,7 @@ const pageState = computed<PageState>(() => {
 })
 
 function selectTab(tab: TabKey): void {
-  if (!validTabs.has(tab) || !visibleTabs.value.some((item) => item.key === tab)) tab = 'requests'
+  if (!validTabs.has(tab) || !visibleTabs.value.some((item) => item.key === tab)) tab = visibleTabs.value[0]?.key ?? 'requests'
   activeTab.value = tab
   void router.replace({ query: { ...route.query, tab } })
   if (!loaded.value) void load()
@@ -153,7 +159,7 @@ function openManagementDrawer(): void {
   // V2.5 management registration always submits through the explicit
   // on-behalf capability. The selected employee may legitimately be the actor.
   const employmentId = selectedEmploymentId.value
-  if (employmentId === null) return
+  if (employmentId === null || !canOnBehalf.value || !session.uiCan('time.leave', 'create')) return
   drawerMode.value = 'on-behalf'
   drawerOpen.value = true
 }
@@ -173,6 +179,9 @@ async function load(): Promise<void> {
   }
 
   const requestSequence = ++loadSequence
+  const employmentId = selectedEmploymentId.value
+  balances.value = []
+  requests.value = []
   pageError.value = ''
   pageErrorDetails.value = { code: '', requestId: null }
   pageErrorState.clear()
@@ -182,19 +191,19 @@ async function load(): Promise<void> {
   partialSections.value = []
 
   const calls: Array<Promise<{ key: string; ok: boolean; value?: unknown; reason?: unknown }>> = [
-    (selectedEmploymentId.value !== null
-      ? getLeaveBalances(selectedEmploymentId.value)
+    (employmentId !== null
+      ? getLeaveBalances(employmentId)
       : !hasManagedSubject.value && hasEmployment.value
         ? getLeaveBalances()
         : Promise.resolve([])).then((value) => ({ key: 'balances', ok: true as const, value })).catch((reason: unknown) => ({ key: 'balances', ok: false as const, reason })),
     getLeaveTypes().then((value) => ({ key: 'types', ok: true as const, value })).catch((reason: unknown) => ({ key: 'types', ok: false as const, reason })),
-    (hasManagedSubject.value
+    (canRead.value && hasManagedSubject.value
       ? getLeaveRequests({
           scope: 'all',
-          ...(selectedEmploymentId.value !== null ? { employment_id: selectedEmploymentId.value } : {}),
+          ...(employmentId !== null ? { employment_id: employmentId } : {}),
           page_size: 100,
         })
-      : hasEmployment.value
+      : canRead.value && !hasManagedSubject.value && hasEmployment.value
         ? getLeaveRequests()
         : Promise.resolve([])).then((value) => ({ key: 'requests', ok: true as const, value })).catch((reason: unknown) => ({ key: 'requests', ok: false as const, reason })),
   ]
@@ -235,16 +244,7 @@ async function load(): Promise<void> {
     }
   }
 
-  // A legacy SELF drawer must show SELF balances even while the management
-  // view is displaying another employee's data.
-  let nextSelfBalances: LeaveBalance[] = balances.value
-  if (hasManagedSubject.value) {
-    nextSelfBalances = hasEmployment.value && canRequest.value
-      ? await getLeaveBalances().catch(() => [])
-      : []
-  }
-  if (requestSequence !== loadSequence) return
-  selfBalances.value = nextSelfBalances
+  selfBalances.value = hasManagedSubject.value ? [] : balances.value
 
   loading.value = false
   loaded.value = true
@@ -257,7 +257,8 @@ async function load(): Promise<void> {
  * applied subject, never the draft value.
  */
 function applySubjectSearch(value: Record<string, unknown>): void {
-  const next = typeof value.employmentId === 'number' ? value.employmentId : null
+  const next = typeof value.employmentId === 'number' && Number.isInteger(value.employmentId) && value.employmentId > 0
+    ? value.employmentId : null
   subjectSearchDraft.employmentId = next
   balances.value = []
   requests.value = []
@@ -279,7 +280,7 @@ onMounted(() => {
   const requested = typeof route.query.tab === 'string' ? route.query.tab : ''
   const allowed = validTabs.has(requested as TabKey)
     && visibleTabs.value.some((item) => item.key === requested)
-  activeTab.value = allowed ? requested as TabKey : 'requests'
+  activeTab.value = allowed ? requested as TabKey : visibleTabs.value[0]?.key ?? 'requests'
   if (canRead.value) void load()
   else loaded.value = true
 })
@@ -312,7 +313,7 @@ function sectionLabel(key: string): string {
         </div>
         <div class="leave-workspace__header-actions">
           <el-button
-            v-if="session.uiCan('time.leave', 'create') && canRequest && activeTypes.length > 0 && hasEmployment"
+            v-if="session.uiCan('time.leave', 'create') && !hasManagedSubject && canRequest && activeTypes.length > 0 && hasEmployment"
             type="primary"
             data-testid="open-leave-request"
             @click="openSelfDrawer"
@@ -354,6 +355,36 @@ function sectionLabel(key: string): string {
         {{ actionMessage }}
       </p>
 
+      <SearchPanel
+        v-if="hasManagedSubject"
+        :model-value="subjectSearchDraft"
+        :defaults="defaultSubjectSearch"
+        submit-test-id="leave-subject-submit"
+        reset-test-id="leave-subject-reset"
+        data-testid="leave-subject-search"
+        @query="applySubjectSearch"
+        @reset="applySubjectSearch"
+      >
+        <SearchField label="申请员工" prop="employmentId">
+          <EmployeePicker
+            v-model="subjectSearchDraft.employmentId"
+            :as-of="subjectPickerDate"
+            purpose="filter"
+            data-testid="leave-on-behalf-subject"
+            label="选择员工"
+          />
+        </SearchField>
+        <el-button
+          v-if="session.uiCan('time.leave', 'create') && canOnBehalf"
+          type="primary"
+          :disabled="onBehalfSubjectValue() === null || activeTypes.length === 0"
+          data-testid="leave-on-behalf-open"
+          @click="openOnBehalfDrawer"
+        >
+          为员工登记请假
+        </el-button>
+      </SearchPanel>
+
       <section v-if="pageState === 'forbidden'" class="state-panel empty-state" role="status">
         <div class="state-panel__mark" aria-hidden="true">—</div>
         <div class="state-panel__content">
@@ -379,40 +410,12 @@ function sectionLabel(key: string): string {
         <el-button v-if="canManageTypes" type="primary" @click="selectTab('types')">前往假期类型</el-button>
       </section>
 
-      <template v-else>
+      <template v-if="pageState === 'success' || pageState === 'loading' || pageState === 'empty'">
         <div v-if="partialSections.length > 0" class="leave-workspace__partial" role="status" data-testid="leave-partial">
           部分数据暂时无法加载：{{ partialSections.map(sectionLabel).join('、') }}。其余模块仍按服务端返回结果展示。
         </div>
 
         <section v-show="activeTab === 'requests'" role="tabpanel" aria-label="请假台账" class="leave-workspace__panel">
-          <SearchPanel
-            v-if="hasManagedSubject"
-            :model-value="subjectSearchDraft"
-            :defaults="defaultSubjectSearch"
-            :loading="loading"
-            submit-test-id="leave-subject-submit"
-            reset-test-id="leave-subject-reset"
-            data-testid="leave-subject-search"
-            @query="applySubjectSearch"
-            @reset="applySubjectSearch"
-          >
-            <SearchField label="申请员工" prop="employmentId">
-              <EmployeePicker
-                v-model="subjectSearchDraft.employmentId"
-                :as-of="subjectPickerDate"
-                data-testid="leave-on-behalf-subject"
-                label="选择员工"
-              />
-            </SearchField>
-            <el-button
-              type="primary"
-              :disabled="onBehalfSubjectValue() === null || activeTypes.length === 0"
-              data-testid="leave-on-behalf-open"
-              @click="openOnBehalfDrawer"
-            >
-              为员工登记请假
-            </el-button>
-          </SearchPanel>
           <p class="leave-workspace__hint">
             台账按服务端授权范围读取；选择员工可进一步缩小范围。操作者与申请员工分别记录，审批仍由独立工作流完成。
           </p>
@@ -442,7 +445,7 @@ function sectionLabel(key: string): string {
                 @cancel="onCancelled($event, false)"
                 @revoke="onCancelled($event, true)"
               />
-              <LeaveLedgerPanel v-if="canReadLedger && selectedEmploymentId !== null" :balances="balances" />
+              <LeaveLedgerPanel v-if="canReadLedger && selectedEmploymentId !== null" :balances="balances" :employment-id="selectedEmploymentId" />
             </div>
           </template>
         </section>
@@ -471,7 +474,7 @@ function sectionLabel(key: string): string {
         </section>
 
         <section v-show="activeTab === 'balances'" role="tabpanel" aria-label="假期余额" class="leave-workspace__panel">
-          <LeaveBalancePanel :types="types" :balances="balances" :can-read-ledger="canReadLedger" />
+          <LeaveBalancePanel :types="types" :balances="balances" :employment-id="hasManagedSubject ? selectedEmploymentId : session.principal?.employmentId ?? null" :can-read-ledger="canReadLedger" />
         </section>
 
         <section v-show="activeTab === 'calendar'" role="tabpanel" aria-label="假期日历" class="leave-workspace__panel">
@@ -483,6 +486,7 @@ function sectionLabel(key: string): string {
             :types="types"
             :balances="balances"
             :can-read-ledger="canReadLedger"
+            :employment-id="hasManagedSubject ? selectedEmploymentId : session.principal?.employmentId ?? null"
             initial-mode="summary"
           />
         </section>

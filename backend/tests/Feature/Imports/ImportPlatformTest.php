@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Imports;
 
+use App\Modules\IAM\Models\Role;
 use App\Modules\People\Imports\EmployeeImportHandler;
 use App\Modules\People\Models\Person;
 use App\Modules\Platform\Imports\Contracts\ImportHandlerRegistry;
@@ -300,8 +301,42 @@ final class ImportPlatformTest extends PeopleTestCase
         $this->getJson("/v1/imports/jobs/{$jobId}")->assertForbidden();
     }
 
+    public function test_running_job_cannot_be_claimed_by_a_second_commit(): void
+    {
+        $this->authorizer->deniedCapabilities = [];
+        $this->bindWorkflowFixture();
+        $org = $this->scenario()->orgUnit('IMPORT-CAS-ORG');
+        $jobId = $this->uploadAndValidate(ImportFileFixtures::employeeCsv([
+            ['CAS-0001', '合成并发导入', (string) $org->code, '2026-12-01', 'FULL_TIME', '15000'],
+        ]));
+        $job = ImportJob::query()->findOrFail($jobId);
+        $previewHash = (string) $job->preview_hash;
+
+        ImportJob::query()->whereKey($jobId)->update(['status' => ImportJob::STATUS_RUNNING]);
+
+        $this->postJson("/v1/imports/jobs/{$jobId}/commit", [
+            'preview_hash' => $previewHash,
+        ], ['Idempotency-Key' => 'import-cas-claim'])->assertStatus(409)
+            ->assertJsonPath('code', 'CONFLICT');
+
+        $this->assertSame(ImportJob::STATUS_RUNNING, (string) ImportJob::query()->findOrFail($jobId)->status);
+        $this->assertSame(0, ImportRow::query()->where('job_id', $jobId)->where('result_status', ImportRow::RESULT_SUCCEEDED)->count());
+    }
+
     private function bindWorkflowFixture(): void
     {
+        Role::query()->firstOrCreate(
+            ['code' => 'HR_ADMIN'],
+            [
+                'name' => 'Synthetic HR administrator',
+                'kind' => 'NORMAL',
+                'purpose' => 'Import workflow fixture role',
+                'status' => 'ACTIVE',
+            ],
+        );
+        $this->artisan('iam:sync-catalog', ['--reason' => 'Import workflow authorization fixture baseline'])
+            ->assertExitCode(0);
+
         $actor = app(\App\Shared\Authorization\PrincipalResolver::class)->resolve();
         $resolver = new \Tests\Support\FakeWorkflowPrincipalResolver;
         $resolver->setPrincipal(new \App\Modules\Workflow\Contracts\WorkflowPrincipal(
@@ -315,6 +350,14 @@ final class ImportPlatformTest extends PeopleTestCase
         $this->app->instance(ActorDirectory::class, new \Tests\Support\FakeActorDirectory);
         $this->app->instance(AssigneeDirectory::class, new class implements AssigneeDirectory
         {
+            /** @return list<int> */
+            public function managerUserIdsForSubject(string $subjectType, int $subjectId, string $businessDate, int $caseId, int $requesterUserId, bool $assignedApproval = false): array
+            {
+                $id = $this->managerUserIdForSubject($subjectType, $subjectId, $businessDate);
+
+                return $id !== null && $id !== $requesterUserId ? [$id] : [];
+            }
+
             public function managerUserIdForSubject(string $subjectType, int $subjectId, string $businessDate): ?int
             {
                 return null;

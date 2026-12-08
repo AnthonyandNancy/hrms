@@ -26,12 +26,14 @@ final class NotificationDeliveryAndRevocationTest extends PeopleTestCase
 {
     use EngagementFixture;
 
-    private function publishNoticeForNotification(int $noticeId): void
+    private function publishNoticeForNotification(int $noticeId, int $approverId): void
     {
         $managerId = (int) \App\Modules\Engagement\Models\Notice::query()->whereKey($noticeId)->value('created_by');
-        $this->assignCaseApprover($managerId);
+        $this->assignCaseApprover($approverId);
         $this->postJson('/v1/engagement/notices/'.$noticeId.'/submit', [], ['Idempotency-Key' => 'notif-submit-'.bin2hex(random_bytes(4))])->assertCreated();
+        $this->actAs($approverId);
         $this->postJson('/v1/engagement/notices/'.$noticeId.'/decision', ['action' => 'APPROVE', 'comment' => 'Synthetic notification approval.'], ['Idempotency-Key' => 'notif-approve-'.bin2hex(random_bytes(4))])->assertOk();
+        $this->actAs($managerId);
         $this->postJson('/v1/engagement/notices/'.$noticeId.'/publish', [], ['Idempotency-Key' => 'notif-publish-'.bin2hex(random_bytes(4))])->assertOk();
     }
 
@@ -263,7 +265,7 @@ final class NotificationDeliveryAndRevocationTest extends PeopleTestCase
         $fixture = $this->workforceFixture();
         $this->app->instance(
             \App\Shared\Authorization\Authorizer::class,
-            new \Tests\Support\EngagementAuthorizer($fixture['manager_id']),
+            new \Tests\Support\EngagementAuthorizer($fixture['manager_id'], $fixture['user_a_id']),
         );
         $this->app->instance(ExternalNotificationChannel::class, new ReceiptNotificationChannel);
 
@@ -275,7 +277,7 @@ final class NotificationDeliveryAndRevocationTest extends PeopleTestCase
             'audienceLabel' => '全体人员',
             'requiresAck' => false,
         ])->assertCreated()->json('data.id');
-        $this->publishNoticeForNotification($noticeId);
+        $this->publishNoticeForNotification($noticeId, $fixture['user_a_id']);
 
         $this->actAs($fixture['user_a_id'], $fixture['employment_a_id']);
         $before = $this->getJson('/v1/engagement/notifications')
@@ -306,7 +308,7 @@ final class NotificationDeliveryAndRevocationTest extends PeopleTestCase
         $fixture = $this->workforceFixture();
         $this->app->instance(
             \App\Shared\Authorization\Authorizer::class,
-            new \Tests\Support\EngagementAuthorizer($fixture['manager_id']),
+            new \Tests\Support\EngagementAuthorizer($fixture['manager_id'], $fixture['user_a_id']),
         );
         $this->app->instance(ExternalNotificationChannel::class, new ReceiptNotificationChannel);
 
@@ -320,7 +322,7 @@ final class NotificationDeliveryAndRevocationTest extends PeopleTestCase
             'publishAt' => '2026-11-23T00:00:00Z',
             'requiresAck' => false,
         ])->assertCreated()->json('data.id');
-        $this->publishNoticeForNotification($noticeId);
+        $this->publishNoticeForNotification($noticeId, $fixture['user_a_id']);
 
         $this->actAs($fixture['user_a_id'], $fixture['employment_a_id']);
         $visible = $this->getJson('/v1/engagement/notifications')
@@ -351,7 +353,7 @@ final class NotificationDeliveryAndRevocationTest extends PeopleTestCase
         $fixture = $this->workforceFixture();
         $this->app->instance(
             \App\Shared\Authorization\Authorizer::class,
-            new \Tests\Support\EngagementAuthorizer($fixture['manager_id']),
+            new \Tests\Support\EngagementAuthorizer($fixture['manager_id'], $fixture['user_a_id']),
         );
         $this->app->instance(ExternalNotificationChannel::class, new ReceiptNotificationChannel);
 
@@ -365,7 +367,7 @@ final class NotificationDeliveryAndRevocationTest extends PeopleTestCase
             'expiresAt' => '2026-11-23T02:00:00Z',
             'requiresAck' => false,
         ])->assertCreated()->json('data.id');
-        $this->publishNoticeForNotification($noticeId);
+        $this->publishNoticeForNotification($noticeId, $fixture['user_a_id']);
 
         $this->clock->setNow(\Carbon\CarbonImmutable::parse('2026-11-23T03:00:00Z', 'UTC'));
 

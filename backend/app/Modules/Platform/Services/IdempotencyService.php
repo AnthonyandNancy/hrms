@@ -11,6 +11,7 @@ use App\Shared\Exceptions\ConflictException;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
@@ -77,7 +78,15 @@ final class IdempotencyService implements IdempotencyRunner
             );
         }
 
-        return $this->execute($record, $operation);
+        try {
+            return DB::transaction(fn (): IdempotentResult => $this->execute($record, $operation));
+        } catch (Throwable $exception) {
+            // The business transaction has rolled back. Release the reservation
+            // outside that transaction so a retry can execute the operation.
+            IdempotencyKey::query()->whereKey($record->getKey())->delete();
+
+            throw $exception;
+        }
     }
 
     /**
@@ -121,6 +130,17 @@ final class IdempotencyService implements IdempotencyRunner
         try {
             $result = $operation();
 
+            if (($result['replayable'] ?? true) === false) {
+                $record->delete();
+
+                return new IdempotentResult(
+                    (int) $result['http_status'],
+                    (array) $result['body'],
+                    false,
+                    false,
+                );
+            }
+
             $record->forceFill([
                 'status' => IdempotencyKey::STATUS_COMPLETED,
                 'response_status' => (int) $result['http_status'],
@@ -129,7 +149,7 @@ final class IdempotencyService implements IdempotencyRunner
                 'resource_id' => $result['resource_id'] ?? null,
             ])->save();
 
-            return new IdempotentResult((int) $result['http_status'], (array) $result['body'], false);
+            return new IdempotentResult((int) $result['http_status'], (array) $result['body'], false, true);
         } catch (Throwable $exception) {
             // Release the reservation so a retry can execute cleanly.
             $record->delete();

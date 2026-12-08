@@ -41,7 +41,20 @@ final class BreakGlassController
             (int) $validated['approver_user_id'],
             (string) $validated['reason'],
             $scope,
+            (string) $request->header('Idempotency-Key', ''),
         );
+
+        if (isset($result['result'])) {
+            $replayed = (bool) $result['replayed'];
+            $response = $replayed
+                ? ApiResponse::ok($result['body'])
+                : ApiResponse::created($result['body']);
+            if ($replayed) {
+                $response->headers->set('Idempotency-Replayed', 'true');
+            }
+
+            return $response;
+        }
 
         return ApiResponse::created([
             'grant_id' => (int) $result['grant']->id,

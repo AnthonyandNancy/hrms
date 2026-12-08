@@ -459,7 +459,7 @@ final class LeaveController
         $standardDayMinutes = max(1, (int) $balance['standard_day_minutes']);
         $divisor = $unit === 'HOUR' ? 60 : $standardDayMinutes;
         $display = static function (int $minutes) use ($divisor): int|float {
-            $value = abs($minutes) / $divisor;
+            $value = $minutes / $divisor;
             $rounded = round($value, 2);
 
             return floor($rounded) === $rounded ? (int) $rounded : $rounded;

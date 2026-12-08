@@ -32,6 +32,9 @@ abstract class TimeTestCase extends TestCase
     {
         parent::setUp();
 
+        $this->artisan('iam:sync-catalog', ['--reason' => 'Time authorization fixture baseline'])
+            ->assertExitCode(0);
+
         $this->clock = new FrozenClock('2026-11-23T09:00:00Z');
         $this->people = new FakeEmploymentDirectory;
         $this->workflow = new FakeWorkflowCasePort;
@@ -220,22 +223,25 @@ abstract class TimeTestCase extends TestCase
      * Bind the authenticated principal and the Time actor together for HTTP
      * tests. The capability engine is the same Time-scoped test authorizer so
      * the route guard and the row scope cannot silently diverge.
+     *
+     * @param  list<string>  $capabilities
      */
-    protected function actingAsOvertimeManager(): static
+    protected function actingAsOvertimeManager(int $userId = 20, array $capabilities = [
+        'time.overtime.read',
+        'time.overtime.request',
+        'time.overtime.manage',
+        'time.overtime.confirm',
+        'time.overtime.settle',
+        'time.timeoff.read',
+    ]): static
     {
         $this->app->instance(\App\Shared\Authorization\Authorizer::class, new TimeTestAuthorizer($this->actors));
 
         $actor = TimeTestFixtures::actor(
-            employmentId: 1,
+            userId: $userId,
+            employmentId: null,
             scope: 'MANAGED',
-            capabilities: [
-                'time.overtime.read',
-                'time.overtime.request',
-                'time.overtime.manage',
-                'time.overtime.confirm',
-                'time.overtime.settle',
-                'time.timeoff.read',
-            ],
+            capabilities: $capabilities,
             managedEmploymentIds: [1],
         );
         $this->actAsTimeActor($actor);

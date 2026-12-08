@@ -145,6 +145,22 @@ return [
         ],
         [
             'pageCode' => 'attendance',
+            'key' => 'attendance.recalculation.retry',
+            'label' => '重试考勤重算',
+            'capability' => 'time.attendance.manage',
+            'api' => 'POST /v1/time/attendance/recalculations/{id}/retry',
+            'ui' => 'danger',
+            'confirm' => 'danger',
+            'disposition' => 'PAGE_ACTION',
+            'anchorTypes' => [
+                'ORG_UNIT',
+                'ORG_SUBTREE',
+                'COMPANY',
+            ],
+            'fieldProfileMax' => 'P1_INTERNAL',
+        ],
+        [
+            'pageCode' => 'attendance',
             'key' => 'attendance.reopen',
             'label' => '重开考勤月结',
             'capability' => 'time.attendance.reopen',

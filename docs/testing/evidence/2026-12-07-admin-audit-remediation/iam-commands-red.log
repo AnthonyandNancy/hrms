@@ -1,0 +1,67 @@
+PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: D:\code\ai\factoryHR\.worktrees\admin-audit-24-defects\backend\phpunit.xml
+
+.FFF..                                                              6 / 6 (100%)
+
+Time: 00:07.903, Memory: 72.00 MB
+
+There were 3 failures:
+
+1) Tests\Unit\IAM\IamCommandsTest::test_seed_demo_requires_password_env_and_is_idempotent
+Failed asserting that a row in the table [roles] does not match the attributes {
+    "code": "EMPLOYEE"
+}.
+
+Found similar results: [
+    {
+        "code": "EMPLOYEE"
+    }
+].
+
+D:\code\ai\factoryHR\.worktrees\admin-audit-24-defects\backend\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithDatabase.php:95
+D:\code\ai\factoryHR\.worktrees\admin-audit-24-defects\backend\tests\Unit\IAM\IamCommandsTest.php:103
+
+2) Tests\Unit\IAM\IamCommandsTest::test_seed_demo_preserves_existing_employee_role_configuration
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+         'anchor_mode' => 'FIXED',
+         'anchor_key' => '0',
+     ],
++    1 => Array &2 [
++        'id' => 432,
++        'role_code' => 'EMPLOYEE',
++        'capability_code' => 'iam.session.manage',
++        'anchor_type' => 'SELF',
++        'field_profile' => 'P0_PUBLIC',
++        'created_at' => '2026-12-08 01:18:11',
++        'updated_at' => '2026-12-08 01:18:11',
++        'anchor_id' => null,
++        'anchor_mode' => 'FIXED',
++        'anchor_key' => '0',
++    ],
+ ]
+
+D:\code\ai\factoryHR\.worktrees\admin-audit-24-defects\backend\tests\Unit\IAM\IamCommandsTest.php:155
+
+3) Tests\Unit\IAM\IamCommandsTest::test_seed_demo_ignores_orphan_capabilities_for_unpublished_roles
+Failed asserting that a row in the table [authority_bindings] does not match the attributes {
+    "principal_id": 2
+}.
+
+Found similar results: [
+    {
+        "principal_id": 2
+    }
+].
+
+D:\code\ai\factoryHR\.worktrees\admin-audit-24-defects\backend\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithDatabase.php:95
+D:\code\ai\factoryHR\.worktrees\admin-audit-24-defects\backend\tests\Unit\IAM\IamCommandsTest.php:188
+
+FAILURES!
+Tests: 6, Assertions: 54, Failures: 3.
+
+EXIT_CODE=1

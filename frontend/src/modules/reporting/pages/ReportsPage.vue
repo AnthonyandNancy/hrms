@@ -5,12 +5,10 @@ import { useRoute, useRouter } from 'vue-router'
 import {
   fieldLabel,
   listReportDefinitions,
-  listOrgUnits,
   reportCellText,
   reportDomainLabel,
   runReport,
   statusText,
-  type OrgUnitOption,
   type ReportDefinition,
   type ReportResult,
 } from '../api'
@@ -53,7 +51,6 @@ const definitions = ref<ReportDefinition[]>([])
 const selectedCode = ref(typeof route?.query?.report === 'string' ? route.query.report : '')
 const asOf = ref(todayBusinessDate())
 const filters = reactive<Record<string, string>>({})
-const orgUnits = ref<OrgUnitOption[]>([])
 const running = ref(false)
 const runError = ref('')
 const result = ref<ReportResult | null>(null)
@@ -62,6 +59,7 @@ const selectedDefinition = computed(
   () => definitions.value.find((definition) => definition.code === selectedCode.value) ?? null,
 )
 const canRead = computed(() => session.can('reporting.report.read'))
+const canUiRead = computed(() => session.uiCan('reporting.report', 'read'))
 const canExport = computed(() => session.can('reporting.export'))
 const loadErrorMessage = computed(() => (loadError.value === null ? '' : errorCopy(loadError.value)))
 const loadRequestId = computed(() => (loadError.value === null ? null : requestIdFromError(loadError.value)))
@@ -98,7 +96,7 @@ watch(
 )
 
 async function load(): Promise<void> {
-  if (!canRead.value) {
+  if (!canRead.value || !canUiRead.value) {
     loading.value = false
     return
   }
@@ -106,18 +104,9 @@ async function load(): Promise<void> {
   loadError.value = null
   definitionsPartial.value = ''
   try {
-    const [page, units] = await Promise.allSettled([
-      listReportDefinitions(),
-      listOrgUnits(asOf.value),
-    ])
+    const [page] = await Promise.allSettled([listReportDefinitions()])
     if (page.status === 'rejected') throw page.reason
     definitions.value = page.value.items
-    if (units.status === 'fulfilled') {
-      orgUnits.value = units.value
-    } else {
-      orgUnits.value = []
-      definitionsPartial.value = '组织树暂不可用，按组织的筛选选项为空；报表目录仍可使用。'
-    }
     if (page.value.partial) definitionsPartial.value = page.value.partialReason ?? '报表目录只返回了部分结果。'
     const requestedCode = typeof route?.query?.report === 'string' ? route.query.report : ''
     const requestedExists = definitions.value.some((definition) => definition.code === requestedCode)
@@ -143,6 +132,7 @@ async function load(): Promise<void> {
  * and the visible applied state identical, including for retry.
  */
 async function execute(payload?: ReportRunPayload): Promise<void> {
+  if (!canRead.value || !canUiRead.value) return
   const definition = selectedDefinition.value
   if (definition === null) return
   if (payload !== undefined) {
@@ -179,20 +169,20 @@ void load()
 </script>
 
 <template>
-  <UiPermissionGate permission-key="reporting.report" operation="read">
-    <div class="page reports-page" data-testid="reports-page">
-      <header class="page-header">
-        <div class="page-header__copy">
-          <h1 class="page-header__title visually-hidden">报表与导出</h1>
-          <p class="page-header__description">
-            选择报表定义、设置业务日期与筛选条件后运行。结果、截至日期、数据版本与总数均由服务端投影返回。
-          </p>
-        </div>
-        <div class="page-header__actions">
-          <el-button :disabled="loading" @click="load">刷新目录</el-button>
-        </div>
-      </header>
+  <div class="page reports-page" data-testid="reports-page">
+    <header class="page-header">
+      <div class="page-header__copy">
+        <h1 class="page-header__title visually-hidden">报表与导出</h1>
+        <p class="page-header__description">
+          选择报表定义、设置业务日期与筛选条件后运行。结果、截至日期、数据版本与总数均由服务端投影返回。
+        </p>
+      </div>
+      <div class="page-header__actions">
+        <el-button :disabled="loading" @click="load">刷新目录</el-button>
+      </div>
+    </header>
 
+    <UiPermissionGate permission-key="reporting.report" operation="read">
       <section v-if="!canRead" class="panel reports-forbidden" data-testid="reports-forbidden">
         <h2 class="panel__title">无权查看报表</h2>
         <p class="panel__subtitle">当前账号缺少报表读取能力。如确需访问，请提交授权申请。</p>
@@ -228,12 +218,11 @@ void load()
           />
 
           <div class="stack report-main">
-            <template v-if="selectedDefinition && session.uiCan('reporting.report', 'read')">
+            <template v-if="selectedDefinition && canUiRead">
               <ReportRunner
                 :definition="selectedDefinition"
                 :as-of="asOf"
                 :filters="filters"
-                :org-units="orgUnits"
                 :running="running"
                 @update:as-of="asOf = $event"
                 @update:filters="Object.assign(filters, $event)"
@@ -310,8 +299,14 @@ void load()
           </div>
         </div>
       </template>
-    </div>
-  </UiPermissionGate>
+      <template #fallback>
+        <section class="panel reports-forbidden" data-testid="reports-forbidden">
+          <h2 class="panel__title">无权查看报表</h2>
+          <p class="panel__subtitle">当前账号缺少报表页面读取权限。如确需访问，请提交授权申请。</p>
+        </section>
+      </template>
+    </UiPermissionGate>
+  </div>
 </template>
 
 <style scoped>

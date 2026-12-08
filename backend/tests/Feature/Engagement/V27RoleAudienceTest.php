@@ -73,7 +73,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
     public function test_empty_role_snapshot_does_not_grant_later_members_notice_access_or_delivery(): void
     {
         $fixture = $this->workforceFixture();
-        $this->app->instance(Authorizer::class, new EngagementAuthorizer($fixture['manager_id']));
+        $this->app->instance(Authorizer::class, new EngagementAuthorizer($fixture['manager_id'], $fixture['user_a_id']));
         $this->actAs($fixture['manager_id'], $fixture['employment_a_id']);
         $role = Role::query()->create(['code' => 'V27_EMPTY_SNAPSHOT', 'name' => 'Synthetic empty snapshot role', 'purpose' => 'Test']);
         $member = User::factory()->create(['auth_version' => 4]);
@@ -87,7 +87,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
         ])->assertCreated()
             ->assertJsonPath('data.audienceCount', 0);
         $noticeId = (int) $created->json('data.id');
-        $this->publishNoticeFixture($noticeId);
+        $this->publishNoticeFixture($noticeId, $fixture['user_a_id']);
 
         $this->assertSame(0, NoticeAudienceSnapshot::query()->where('notice_id', $noticeId)->count());
         $this->assertSame(0, Notification::query()->where('type', 'NOTICE_PUBLISHED')->count());
@@ -131,7 +131,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
     public function test_archived_published_notice_keeps_empty_snapshot_read_and_export_counts(): void
     {
         $fixture = $this->workforceFixture();
-        $this->app->instance(Authorizer::class, new EngagementAuthorizer($fixture['manager_id']));
+        $this->app->instance(Authorizer::class, new EngagementAuthorizer($fixture['manager_id'], $fixture['user_a_id']));
         $role = Role::query()->create(['code' => 'V27_ARCHIVED_SNAPSHOT', 'name' => 'Synthetic archive role', 'purpose' => 'Test']);
         $recipient = User::query()->findOrFail($fixture['user_a_id']);
 
@@ -143,7 +143,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
             'roleCodes' => [$role->code],
             'publishAt' => '2026-11-23T00:00:00Z',
         ])->assertCreated()->assertJsonPath('data.audienceCount', 0)->json('data.id');
-        $this->publishNoticeFixture($noticeId);
+        $this->publishNoticeFixture($noticeId, $fixture['user_a_id']);
 
         $this->postJson('/v1/engagement/notices/'.$noticeId.'/archive', ['reason' => 'Synthetic empty-snapshot archive.'], [
             'Idempotency-Key' => 'v27-empty-snapshot-archive',
@@ -165,7 +165,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
     public function test_archived_notices_without_publication_provenance_do_not_fall_back_to_live_membership(): void
     {
         $fixture = $this->workforceFixture();
-        $this->app->instance(Authorizer::class, new EngagementAuthorizer($fixture['manager_id']));
+        $this->app->instance(Authorizer::class, new EngagementAuthorizer($fixture['manager_id'], $fixture['user_a_id']));
         $role = Role::query()->create(['code' => 'V27_UNKNOWN_ARCHIVE', 'name' => 'Synthetic unknown archive role', 'purpose' => 'Test']);
         $member = User::query()->findOrFail($fixture['user_a_id']);
         $this->bindRole($member->id, $role->code, ['auth_version' => $member->auth_version]);
@@ -207,7 +207,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
     public function test_archived_published_notice_uses_frozen_recipient_ids_after_live_role_change(): void
     {
         $fixture = $this->workforceFixture();
-        $this->app->instance(Authorizer::class, new EngagementAuthorizer($fixture['manager_id']));
+        $this->app->instance(Authorizer::class, new EngagementAuthorizer($fixture['manager_id'], $fixture['user_a_id']));
         $role = Role::query()->create(['code' => 'V27_ARCHIVED_RECIPIENT', 'name' => 'Synthetic archived recipient role', 'purpose' => 'Test']);
         $recipient = User::query()->findOrFail($fixture['user_a_id']);
         $this->bindRole($recipient->id, $role->code, ['auth_version' => $recipient->auth_version]);
@@ -220,7 +220,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
             'roleCodes' => [$role->code],
             'publishAt' => '2026-11-23T00:00:00Z',
         ])->assertCreated()->assertJsonPath('data.audienceCount', 1)->json('data.id');
-        $this->publishNoticeFixture($noticeId);
+        $this->publishNoticeFixture($noticeId, $fixture['user_a_id']);
         $snapshotBefore = NoticeAudienceSnapshot::query()
             ->where('notice_id', $noticeId)
             ->get()
@@ -247,7 +247,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
     public function test_archive_restore_and_fresh_key_republish_keep_published_snapshot_immutable(): void
     {
         $fixture = $this->workforceFixture();
-        $this->app->instance(Authorizer::class, new EngagementAuthorizer($fixture['manager_id']));
+        $this->app->instance(Authorizer::class, new EngagementAuthorizer($fixture['manager_id'], $fixture['user_a_id']));
         $role = Role::query()->create(['code' => 'V27_ARCHIVE_RESTORE', 'name' => 'Synthetic archive restore role', 'purpose' => 'Test']);
         $firstRecipient = User::query()->findOrFail($fixture['user_a_id']);
         $laterRecipient = User::query()->findOrFail($fixture['user_b_id']);
@@ -261,7 +261,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
             'roleCodes' => [$role->code],
             'publishAt' => '2026-11-23T00:00:00Z',
         ])->assertCreated()->assertJsonPath('data.audienceCount', 1)->json('data.id');
-        $this->publishNoticeFixture($noticeId);
+        $this->publishNoticeFixture($noticeId, $fixture['user_a_id']);
         $snapshotBefore = NoticeAudienceSnapshot::query()
             ->where('notice_id', $noticeId)
             ->orderBy('user_id')
@@ -316,7 +316,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
     public function test_archived_retracted_publication_keeps_frozen_recipients_after_live_role_change(): void
     {
         $fixture = $this->workforceFixture();
-        $this->app->instance(Authorizer::class, new EngagementAuthorizer($fixture['manager_id']));
+        $this->app->instance(Authorizer::class, new EngagementAuthorizer($fixture['manager_id'], $fixture['user_a_id']));
         $role = Role::query()->create(['code' => 'V27_ARCHIVED_RETRACTED', 'name' => 'Synthetic archived retracted role', 'purpose' => 'Test']);
         $recipient = User::query()->findOrFail($fixture['user_a_id']);
         $this->bindRole($recipient->id, $role->code, ['auth_version' => $recipient->auth_version]);
@@ -329,7 +329,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
             'roleCodes' => [$role->code],
             'publishAt' => '2026-11-23T00:00:00Z',
         ])->assertCreated()->assertJsonPath('data.audienceCount', 1)->json('data.id');
-        $this->publishNoticeFixture($noticeId);
+        $this->publishNoticeFixture($noticeId, $fixture['user_a_id']);
         $snapshotBefore = NoticeAudienceSnapshot::query()
             ->where('notice_id', $noticeId)
             ->get()
@@ -365,7 +365,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
     public function test_retracted_published_notice_keeps_empty_snapshot_read_and_export_counts(): void
     {
         $fixture = $this->workforceFixture();
-        $this->app->instance(Authorizer::class, new EngagementAuthorizer($fixture['manager_id']));
+        $this->app->instance(Authorizer::class, new EngagementAuthorizer($fixture['manager_id'], $fixture['user_a_id']));
         $role = Role::query()->create(['code' => 'V27_RETRACTED_SNAPSHOT', 'name' => 'Synthetic retraction role', 'purpose' => 'Test']);
         $recipient = User::query()->findOrFail($fixture['user_a_id']);
 
@@ -377,7 +377,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
             'roleCodes' => [$role->code],
             'publishAt' => '2026-11-23T00:00:00Z',
         ])->assertCreated()->assertJsonPath('data.audienceCount', 0)->json('data.id');
-        $this->publishNoticeFixture($noticeId);
+        $this->publishNoticeFixture($noticeId, $fixture['user_a_id']);
         $this->postJson('/v1/engagement/notices/'.$noticeId.'/retract', [], [
             'Idempotency-Key' => 'v27-empty-snapshot-retract',
         ])->assertOk()->assertJsonPath('data.status', 'RETRACTED');
@@ -450,7 +450,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
     public function test_publish_resolves_recipients_inside_the_publication_transaction(): void
     {
         $fixture = $this->workforceFixture();
-        $this->app->instance(Authorizer::class, new EngagementAuthorizer($fixture['manager_id']));
+        $this->app->instance(Authorizer::class, new EngagementAuthorizer($fixture['manager_id'], $fixture['user_a_id']));
         $role = Role::query()->create(['code' => 'V27_PUBLISH_TX', 'name' => 'Synthetic transaction role', 'purpose' => 'Test']);
         $recipient = User::query()->findOrFail($fixture['user_a_id']);
         $this->bindRole($recipient->id, $role->code, ['auth_version' => $recipient->auth_version]);
@@ -495,7 +495,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
     public function test_republishing_with_a_new_idempotency_key_does_not_expand_frozen_recipients(): void
     {
         $fixture = $this->workforceFixture();
-        $this->app->instance(Authorizer::class, new EngagementAuthorizer($fixture['manager_id']));
+        $this->app->instance(Authorizer::class, new EngagementAuthorizer($fixture['manager_id'], $fixture['user_a_id']));
         $role = Role::query()->create(['code' => 'V27_REPUBLISH_TEST', 'name' => 'Synthetic republish role', 'purpose' => 'Test']);
         $firstRecipient = User::query()->findOrFail($fixture['user_a_id']);
         $laterRecipient = User::query()->findOrFail($fixture['user_b_id']);
@@ -509,7 +509,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
             'roleCodes' => [$role->code],
             'publishAt' => '2026-11-23T00:00:00Z',
         ])->assertCreated()->json('data.id');
-        $this->publishNoticeFixture($noticeId);
+        $this->publishNoticeFixture($noticeId, $fixture['user_a_id']);
 
         $snapshotBefore = NoticeAudienceSnapshot::query()
             ->where('notice_id', $noticeId)
@@ -553,7 +553,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
     public function test_disabling_a_role_hides_published_notice_without_rewriting_recipient_snapshot(): void
     {
         $fixture = $this->workforceFixture();
-        $this->app->instance(Authorizer::class, new EngagementAuthorizer($fixture['manager_id']));
+        $this->app->instance(Authorizer::class, new EngagementAuthorizer($fixture['manager_id'], $fixture['user_a_id']));
         $role = Role::query()->create(['code' => 'V27_SNAPSHOT_TEST', 'name' => 'Synthetic snapshot role', 'purpose' => 'Test']);
         $recipient = User::query()->findOrFail($fixture['user_a_id']);
         $this->bindRole($recipient->id, $role->code, ['auth_version' => $recipient->auth_version]);
@@ -566,7 +566,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
             'roleCodes' => [$role->code],
             'publishAt' => '2026-11-23T00:00:00Z',
         ])->assertCreated()->json('data.id');
-        $this->publishNoticeFixture($noticeId);
+        $this->publishNoticeFixture($noticeId, $fixture['user_a_id']);
 
         $this->actAs($recipient->id, $fixture['employment_a_id']);
         $this->getJson('/v1/engagement/notices/'.$noticeId)->assertOk();
@@ -683,12 +683,14 @@ final class V27RoleAudienceTest extends PeopleTestCase
         ]);
     }
 
-    private function publishNoticeFixture(int $noticeId): void
+    private function publishNoticeFixture(int $noticeId, int $approverId): void
     {
         $managerId = (int) Notice::query()->whereKey($noticeId)->value('created_by');
-        $this->assignCaseApprover($managerId);
+        $this->assignCaseApprover($approverId);
         $this->postJson('/v1/engagement/notices/'.$noticeId.'/submit', [], ['Idempotency-Key' => 'v27-submit-'.bin2hex(random_bytes(4))])->assertCreated();
+        $this->actAs($approverId);
         $this->postJson('/v1/engagement/notices/'.$noticeId.'/decision', ['action' => 'APPROVE', 'comment' => 'Synthetic V27 approval.'], ['Idempotency-Key' => 'v27-approve-'.bin2hex(random_bytes(4))])->assertOk();
+        $this->actAs($managerId);
         $this->postJson('/v1/engagement/notices/'.$noticeId.'/publish', [], ['Idempotency-Key' => 'v27-publish-'.bin2hex(random_bytes(4))])->assertOk();
     }
 }

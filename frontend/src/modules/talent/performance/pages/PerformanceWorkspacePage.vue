@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, onMounted, ref } from 'vue'

@@ -4,10 +4,10 @@
 > **不是**手工清单。`kernel` 由“控制器是否引用 CommandRunner/ProjectionResponder”判定，
 > 不依赖人工声明，因此新端点一旦使用内核就会自动升级。
 
-- v1 操作总数：**423**
-- 有能力的操作：**417**
+- v1 操作总数：**447**
+- 有能力的操作：**441**
 - 公共白名单操作：**6**
-- kernel 操作：**169**
+- kernel 操作：**286**
 
 ## 1. 台账
 
@@ -458,6 +458,8 @@
 | 425 | `DELETE` | `/v1/system/permissions/{code}` | `iam.permission.retire` | `COMPANY` | kernel | — |
 | 426 | `GET` | `/v1/system/pages/{pageCode}/permissions` | `iam.permission.read` | `COMPANY` | kernel | — |
 | 427 | `PUT` | `/v1/system/pages/{pageCode}/permissions` | `iam.page.bind-permission` | `COMPANY` | kernel | — |
+| 451 | `GET` | `/v1/system/pages/{pageCode}/ui-permissions` | `iam.permission.read` | `COMPANY` | kernel | — |
+| 452 | `PUT` | `/v1/system/pages/{pageCode}/ui-permissions` | `iam.page.bind-permission` | `COMPANY` | kernel | — |
 | 428 | `POST` | `/v1/system/authorization/preview-change` | `iam.permission.read` | `COMPANY` | kernel | — |
 | 429 | `POST` | `/v1/users/{id}/disable` | `iam.user.disable` | `COMPANY` | kernel | — |
 | 430 | `POST` | `/v1/users/{id}/enable` | `iam.user.update` | `COMPANY` | kernel | — |
@@ -481,3 +483,5 @@
 | 448 | `GET` | `/v1/engagement/notices/{notice}/revisions` | `engagement.notice.read` | `—` | kernel | — |
 | 449 | `DELETE` | `/v1/engagement/notices/{notice}` | `engagement.notice.manage` | `COMPANY` | kernel | — |
 | 450 | `POST` | `/v1/engagement/notices/{notice}/restore-trash` | `engagement.notice.manage` | `COMPANY` | kernel | — |
+| 453 | `GET` | `/v1/time/attendance/recalculations/{id}` | `time.attendance.manage` | `—` | kernel | — |
+| 454 | `POST` | `/v1/time/attendance/recalculations/{id}/retry` | `time.attendance.manage` | `—` | kernel | — |

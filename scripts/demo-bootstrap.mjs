@@ -25,8 +25,9 @@ if (password.length < 12) {
 
 const steps = [
   ['migrate:fresh', ['--force']],
-  ['demo:seed', ['--live']],
   ['iam:sync-capabilities', []],
+  ['iam:seed-role-presets', []],
+  ['demo:seed', ['--live']],
   ['workflow:seed-templates', []],
   ['lifecycle:seed-templates', []],
   ['time:seed-calendar', []],

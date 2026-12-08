@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\IAM\Services;
 
+use App\Modules\IAM\Auth\AuthenticatedPrincipal;
 use App\Modules\IAM\Authorization\AssignedCaseAuthority;
 use App\Modules\IAM\Contracts\UserAudienceDirectory;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\Workflow\Contracts\AssigneeDirectory;
+use App\Shared\Authorization\AnchorRef;
+use App\Shared\Authorization\AnchorType;
+use App\Shared\Authorization\Authorizer;
+use App\Shared\Authorization\Contracts\AccessSubjectStateDirectory;
 use App\Shared\Authorization\Contracts\EmploymentManagerDirectory;
 use App\Shared\Time\Clock;
 
@@ -22,6 +27,8 @@ final class IamAssigneeDirectory implements AssigneeDirectory
         private readonly UserAudienceDirectory $users,
         private readonly Clock $clock,
         private readonly AssignedCaseAuthority $assignedCases,
+        private readonly AccessSubjectStateDirectory $subjects,
+        private readonly Authorizer $authorizer,
     ) {}
 
     public function managerUserIdForSubject(string $subjectType, int $subjectId, string $businessDate): ?int
@@ -33,6 +40,35 @@ final class IamAssigneeDirectory implements AssigneeDirectory
         }
 
         return $this->managers->managerUserIdForEmployment($subjectId, $businessDate);
+    }
+
+    /** @return list<int> */
+    public function managerUserIdsForSubject(string $subjectType, int $subjectId, string $businessDate, int $caseId, int $requesterUserId, bool $assignedApproval = false): array
+    {
+        if ($subjectType !== 'employment') {
+            return [];
+        }
+
+        $date = $this->clock->now()->utc()->toDateString();
+        $dynamicIds = $assignedApproval ? $this->assignedCases->candidateIds($caseId, $date) : [];
+        $eligible = [];
+
+        foreach ($this->managers->managerUserIdsForEmployment($subjectId, $businessDate) as $userId) {
+            if ($userId === $requesterUserId || ! $this->subjects->isEnabled($userId)) {
+                continue;
+            }
+            $version = $this->subjects->currentAuthVersion($userId);
+            if ($version <= 0) {
+                continue;
+            }
+            $principal = new AuthenticatedPrincipal($userId, null, $version, false, false);
+            if (in_array($userId, $dynamicIds, true)
+                || $this->authorizer->allows($principal, 'workflow.case.decide', new AnchorRef(AnchorType::CASE, $caseId), $date)) {
+                $eligible[] = $userId;
+            }
+        }
+
+        return array_values(array_unique($eligible));
     }
 
     /**

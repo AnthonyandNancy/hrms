@@ -447,6 +447,25 @@ describe('ImportWizard', () => {
     expect(wrapper.text()).toContain('请求编号')
   })
 
+
+  it('reuses the same commit key after an uncertain network failure and rotates on a new intent', async () => {
+    api.upload.mockResolvedValue(job({ status: 'UPLOADED', previewHash: null, preview: null }))
+    api.validate.mockResolvedValue(job())
+    api.refresh.mockResolvedValue(job())
+    api.commit
+      .mockRejectedValueOnce(new ApiError('NETWORK_ERROR', 'network uncertain', { status: 503 }))
+      .mockResolvedValue(job({ status: 'SUCCEEDED', committedRows: 2 }))
+    const wrapper = mountWizard({ defaultType: 'employees' })
+    await openReadyPreview(wrapper)
+
+    await wrapper.get('[data-testid="import-commit"]').trigger('click')
+    await flushPromises()
+    wrapper.findComponent({ name: 'FormDrawer' }).vm.$emit('confirm')
+    await flushPromises()
+
+    expect(api.commit).toHaveBeenCalledTimes(2)
+    expect(api.commit.mock.calls[0]?.[2]).toBe(api.commit.mock.calls[1]?.[2])
+  })
   it('offers retry only for retryable failed rows and reuses the preview hash', async () => {
     api.upload.mockResolvedValue(job({ status: 'UPLOADED', previewHash: null, preview: null }))
     api.validate.mockResolvedValue(job({

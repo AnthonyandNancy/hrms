@@ -51,6 +51,7 @@ final class NoticeGovernanceService
         private readonly SensitiveAccessAuditor $sensitiveAuditor,
         private readonly CompanyBusinessDate $businessDates,
         private readonly Clock $clock,
+        private readonly NoticeMetadataPresenter $metadata,
         private readonly ?NoticeRecipientDirectory $recipientDirectory = null,
     ) {}
 
@@ -1162,7 +1163,7 @@ final class NoticeGovernanceService
             'id' => (int) $notice->id,
             'title' => (string) $notice->title,
             'summary' => mb_substr(trim(preg_replace('/\s+/', ' ', (string) $notice->body) ?? ''), 0, 120),
-            'body' => array_values(array_filter(array_map('trim', preg_split('/\R/', (string) $notice->body) ?: []))),
+            'body' => array_values(array_filter(array_map('trim', preg_split('/\R/u', (string) $notice->body) ?: []))),
             'status' => $this->effectiveStatus($notice),
             'storedStatus' => (string) $notice->status,
             'trashed' => $notice->aggregate?->isTrashed() ?? false,
@@ -1170,9 +1171,10 @@ final class NoticeGovernanceService
             'audienceLabel' => (string) ($notice->audience_json['label'] ?? ''),
             'orgUnitIds' => array_values(array_map('intval', (array) ($notice->audience_json['org_unit_ids'] ?? []))),
             'roleCodes' => array_values(array_map('strval', (array) ($notice->audience_json['role_codes'] ?? []))),
-            'publishedAt' => $notice->publish_at?->toIso8601ZuluString(),
+            'publishedAt' => $this->metadata->publishedAt($notice),
+            'scheduledAt' => $this->metadata->scheduledAt($notice),
             'retractedAt' => $notice->retract_at?->toIso8601ZuluString(),
-            'authorName' => null,
+            'authorName' => $this->metadata->authorName($notice),
             'requiresAck' => (bool) $notice->requires_ack,
             'acknowledged' => NoticeAcknowledgement::query()
                 ->where('notice_id', (int) $notice->id)

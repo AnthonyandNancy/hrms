@@ -45,6 +45,59 @@ final class EmployeeCrudTest extends PeopleTestCase
         $this->getJson('/v1/employees')->assertOk()->assertJsonPath('data.total', 1);
     }
 
+    public function test_archive_restore_aligns_current_statistics_without_mutating_payroll_history(): void
+    {
+        $scenario = $this->scenario();
+        $org = $scenario->orgUnit('ARCH-STATS');
+        $position = $scenario->position($org, 'ARCH-STATS-POS');
+        $employment = $scenario->employment($scenario->person(), 'ARCH-STATS-001', ['status' => 'LEAVE']);
+        $assignment = $scenario->assignment($employment, $org, ['position_id' => $position->id]);
+        $snapshot = \App\Modules\Payroll\Models\PayrollInputSnapshot::query()->create([
+            'run_id' => 999001,
+            'employment_id' => (int) $employment->id,
+            'snapshot_type' => 'INPUT',
+            'snapshot_version' => 1,
+            'payload_json' => ['employee_no' => 'ARCH-STATS-001', 'gross_cents' => 123400],
+            'source_hash' => hash('sha256', 'synthetic-immutable-payroll-history'),
+            'created_at' => $this->clock->now(),
+        ]);
+        $history = $snapshot->fresh()->getRawOriginal();
+        $assertStatistics = function (int $expected) use ($org, $position): void {
+            $date = '2026-11-23';
+            $this->assertSame($expected, app(\App\Modules\People\Contracts\DepartmentStaffingDirectory::class)->activeHeadcount([(int) $org->id], $date)[$org->id] ?? 0);
+            $this->assertCount($expected, app(\App\Modules\People\Contracts\DepartmentStaffingDirectory::class)->members((int) $org->id, $date));
+            $this->assertSame($expected, app(\App\Modules\People\Contracts\PositionOccupancyDirectory::class)->occupancy([(int) $position->id], $date)[$position->id] ?? 0);
+            $this->assertCount($expected, app(\App\Modules\People\Contracts\AssignmentDirectory::class)->positionIncumbents((int) $position->id, $date));
+            $this->assertCount($expected, app(\App\Modules\People\Contracts\WorkforceReportingDirectory::class)->rows($date));
+        };
+
+        $assertStatistics(1);
+        $this->deleteJson('/v1/employees/'.$employment->id, ['reason' => 'Synthetic archive statistics'])->assertOk();
+        $assertStatistics(0);
+        $this->assertSame($history, $snapshot->fresh()->getRawOriginal());
+        $this->postJson('/v1/employees/'.$employment->id.'/restore')->assertOk();
+        $assertStatistics(1);
+        $this->assertSame($history, $snapshot->fresh()->getRawOriginal());
+        $this->assertSame('9999-12-31', (string) $assignment->fresh()->valid_to);
+    }
+
+    public function test_archive_excludes_current_incumbents_but_preserves_secondment_history(): void
+    {
+        $scenario = $this->scenario();
+        $org = $scenario->orgUnit('ARCH-HISTORY');
+        $position = $scenario->position($org, 'ARCH-HISTORY-POS');
+        $employment = $scenario->employment($scenario->person(), 'ARCH-HISTORY-001');
+        $assignment = $scenario->assignment($employment, $org, [
+            'position_id' => $position->id, 'assignment_type' => 'SECONDMENT', 'is_primary' => false,
+        ]);
+        $this->deleteJson('/v1/employees/'.$employment->id, ['reason' => 'Synthetic archive with history'])->assertOk();
+        $directory = app(\App\Modules\People\Contracts\AssignmentDirectory::class);
+
+        $this->assertCount(0, $directory->positionIncumbents((int) $position->id, '2026-11-23'));
+        $this->assertCount(1, $directory->secondments((int) $employment->id));
+        $this->assertSame((int) $assignment->id, $directory->occupant((int) $assignment->id)?->assignmentId);
+    }
+
     public function test_include_archived_is_an_explicit_opt_in(): void
     {
         $scenario = $this->scenario();

@@ -5,8 +5,8 @@ import ElementPlus from 'element-plus'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
-import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import LeaveWorkspacePage from '@/modules/time/leave/pages/LeaveWorkspacePage.vue'
+import LeaveBalancePanel from '@/modules/time/leave/components/LeaveBalancePanel.vue'
 import LeaveLedgerPanel from '@/modules/time/leave/components/LeaveLedgerPanel.vue'
 import type { LeaveBalance } from '@/modules/time/leave/api'
 
@@ -188,7 +188,7 @@ async function mountPage(capabilities: string[], employmentId: number | null = 1
   await router.isReady()
 
   const wrapper = mount(LeaveWorkspacePage, {
-    global: { plugins: [pinia, router, ElementPlus], components: { UiPermissionGate } },
+    global: { plugins: [pinia, router, ElementPlus] },
   })
   return { wrapper, router }
 }
@@ -202,6 +202,15 @@ beforeEach(() => {
   resource.post.mockReset()
   resource.get.mockImplementation((path: string) => defaultGet(path))
 })
+
+  it('renders no leave action button when the business read operation is denied', async () => {
+    const { wrapper } = await mountPage(['time.leave.read', 'time.leave.request', 'time.leave.request.on-behalf'])
+    useSessionStore().uiBusinessPermissions = []
+    await flushPromises()
+    expect(wrapper.find('button').exists()).toBe(false)
+    expect(wrapper.find('ui-permission-gate').exists()).toBe(false)
+    wrapper.unmount()
+  })
 
   it('hides leave business operations when only the entry is granted', async () => {
     const { wrapper } = await mountPage(['time.leave.read', 'time.leave.request', 'time.leave.request.on-behalf', 'time.leave.type.manage', 'time.leave.policy.manage'])
@@ -218,9 +227,25 @@ beforeEach(() => {
     const { wrapper } = await mountPage(['time.leave.read', 'time.leave.request', 'time.leave.request.on-behalf', 'time.leave.type.manage', 'time.leave.policy.manage'])
     useSessionStore().uiBusinessPermissions = [{ permission_key: 'time.leave', page_code: 'leave', operations: ['read', 'create'] }]
     await flushPromises()
-    expect(wrapper.find('[data-testid="open-leave-request"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="open-leave-request"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="open-leave-on-behalf"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="leave-tab-types"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+
+  it('shows a negative available balance from the server without dropping its sign', async () => {
+    resource.get.mockImplementation(async (path: string) => {
+      if (path === '/v1/time/leave/balances') {
+        return [rawBalance({ available: -2, availableMinutes: -960, grantedMinutes: 4800, consumedMinutes: 1920, reservedMinutes: 3840 })]
+      }
+      return defaultGet(path)
+    })
+    const { wrapper } = await mountPage(['time.leave.read'])
+    await flushPromises()
+    const card = wrapper.get('[data-testid="leave-balance-ANNUAL"]')
+    expect(card.text()).toContain('-2 天')
+    expect(card.text()).not.toContain('可用2 天')
     wrapper.unmount()
   })
 
@@ -522,14 +547,14 @@ describe('LeaveWorkspace request cancellation and ledger', () => {
     ]
 
     const wrapper = mount(LeaveLedgerPanel, {
-      props: { balances },
+      props: { balances, employmentId: 2 },
       global: { plugins: [ElementPlus] },
       attachTo: document.body,
     })
     try {
       await flushPromises()
 
-      expect(resource.get).toHaveBeenCalledWith('/v1/time/leave/ledger', { leave_type: 'ANNUAL' })
+      expect(resource.get).toHaveBeenCalledWith('/v1/time/leave/ledger', { leave_type: 'ANNUAL', employment_id: 2 })
       expect(wrapper.get('[data-testid="leave-ledger-as-of"]').text()).toContain('2026-11-25')
       expect(wrapper.text()).toContain('只读')
       expect(wrapper.get('[data-testid="leave-ledger-entry-1"]').text()).toContain('发放')
@@ -546,6 +571,17 @@ describe('LeaveWorkspace request cancellation and ledger', () => {
 })
 
 describe('LeaveWorkspace states and capability guards', () => {
+  it('rejects ledger-only actors without reading endpoints that require leave read', async () => {
+    const { wrapper } = await mountPage(['time.leave.ledger.read'], null)
+    useSessionStore().grants = [{ capability: 'time.leave.ledger.read', anchor_type: 'MANAGED', anchor_id: null, field_profile: 'P1_INTERNAL', purpose_code: 'HR', valid_from: '2026-01-01', valid_to: null, source_role: null, source_binding_key: 'synthetic-ledger-only' }]
+    await flushPromises()
+
+    expect(resource.get).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('无权查看请假')
+    expect(wrapper.find('[data-testid="leave-unconfigured"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('renders the forbidden state without requesting leave data when read is absent', async () => {
     const { wrapper } = await mountPage(['time.leave.request.cancel'])
     await flushPromises()
@@ -650,5 +686,172 @@ describe('LeaveWorkspace no-employment gating', () => {
     await flushPromises()
 
     expect(resource.get.mock.calls.some(([path]) => path === '/v1/time/leave/balances')).toBe(false)
+  })
+})
+
+
+describe('Leave panel applied subject isolation', () => {
+  const panelBalances: LeaveBalance[] = [{ leaveTypeId: 11, leaveTypeCode: 'ANNUAL', leaveTypeName: 'A 的年假', unit: 'DAY', entitled: 10, used: 2, pending: 1, available: 7, asOf: '2026-11-25', standardDayMinutes: 480, expiresOn: null }]
+
+  it('sends ledger employment and ignores older subject responses after B and clear', async () => {
+    let resolveA: ((value: unknown) => void) | undefined
+    resource.get.mockImplementation((_path: string, params: Record<string, unknown>) => params.employment_id === 2
+      ? new Promise((resolve) => { resolveA = resolve })
+      : Promise.resolve({ ...rawLedger(), as_of: '2026-12-03' }))
+    const wrapper = mount(LeaveLedgerPanel, { props: { balances: panelBalances, employmentId: 2 }, global: { plugins: [ElementPlus] } })
+    await flushPromises()
+    expect(resource.get).toHaveBeenCalledWith('/v1/time/leave/ledger', { leave_type: 'ANNUAL', employment_id: 2 })
+    await wrapper.setProps({ employmentId: 3 })
+    await flushPromises()
+    expect(resource.get).toHaveBeenCalledWith('/v1/time/leave/ledger', { leave_type: 'ANNUAL', employment_id: 3 })
+    expect(wrapper.get('[data-testid="leave-ledger-as-of"]').text()).toContain('2026-12-03')
+    resolveA?.(rawLedger())
+    await flushPromises()
+    expect(wrapper.get('[data-testid="leave-ledger-as-of"]').text()).toContain('2026-12-03')
+    await wrapper.setProps({ employmentId: null })
+    await flushPromises()
+    expect(wrapper.find('[data-testid="leave-ledger-entry-1"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it.each(['empty', 'error'])('never shows parent A balances for standalone B %s and waits for explicit query', async (outcome) => {
+    resource.get.mockImplementation((path: string) => path === '/v1/time/leave/balances'
+      ? outcome === 'error' ? Promise.reject(new Error('B unavailable')) : Promise.resolve([])
+      : Promise.resolve(rawLedger()))
+    const wrapper = mount(LeaveBalancePanel, { props: { types: [], balances: panelBalances, canReadLedger: true }, global: { plugins: [ElementPlus] } })
+    const picker = wrapper.findComponent({ name: 'EmployeePicker' })
+    picker.vm.$emit('update:modelValue', 3)
+    await flushPromises()
+    expect(resource.get).not.toHaveBeenCalled()
+    await wrapper.get('[data-testid="leave-balance-subject-search"]').trigger('submit')
+    await flushPromises()
+    expect(resource.get).toHaveBeenCalledWith('/v1/time/leave/balances', { employment_id: 3 })
+    expect(wrapper.find('[data-testid="leave-balance-ANNUAL"]').exists()).toBe(false)
+    const ledgerButton = wrapper.findAll('button').find((button) => button.text() === '查看流水')!
+    expect(ledgerButton.attributes('disabled')).toBeDefined()
+    wrapper.unmount()
+  })
+
+  it.each(['empty', 'error'])('discards a slow standalone A balance after B %s', async (outcome) => {
+    let resolveA: ((value: unknown) => void) | undefined
+    resource.get.mockImplementation((_path: string, params: Record<string, unknown>) => params.employment_id === 2
+      ? new Promise((resolve) => { resolveA = resolve })
+      : outcome === 'error' ? Promise.reject(new Error('B unavailable')) : Promise.resolve([]))
+    const wrapper = mount(LeaveBalancePanel, { props: { types: [], balances: panelBalances, canReadLedger: true }, global: { plugins: [ElementPlus] } })
+    const picker = wrapper.findComponent({ name: 'EmployeePicker' })
+    picker.vm.$emit('update:modelValue', 2)
+    await flushPromises()
+    await wrapper.get('[data-testid="leave-balance-subject-search"]').trigger('submit')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="leave-balance-ANNUAL"]').exists()).toBe(false)
+    picker.vm.$emit('update:modelValue', 3)
+    await flushPromises()
+    await wrapper.get('[data-testid="leave-balance-subject-search"]').trigger('submit')
+    await flushPromises()
+    resolveA?.([rawBalance()])
+    await flushPromises()
+    expect(wrapper.find('[data-testid="leave-balance-ANNUAL"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('正在加载流水')
+    wrapper.unmount()
+  })
+
+  it.each(['success', 'error'])('ignores stale balance-panel ledger A %s after B response', async (outcome) => {
+    let resolveA: ((value: unknown) => void) | undefined
+    let rejectA: ((reason: unknown) => void) | undefined
+    resource.get.mockImplementation((_path: string, params: Record<string, unknown>) => params.employment_id === 2
+      ? new Promise((resolve, reject) => { resolveA = resolve; rejectA = reject })
+      : Promise.resolve({ ...rawLedger(), as_of: '2026-12-03' }))
+    const wrapper = mount(LeaveBalancePanel, { props: { types: [], balances: panelBalances, employmentId: 2, canReadLedger: true }, global: { plugins: [ElementPlus] } })
+    const openLedger = () => wrapper.findAll('button').find((button) => button.text() === '查看流水')!.trigger('click')
+    await openLedger()
+    await flushPromises()
+    await wrapper.setProps({ employmentId: 3, balances: [{ ...panelBalances[0]!, leaveTypeName: 'B 的年假' }] })
+    await openLedger()
+    await flushPromises()
+    if (outcome === 'error') rejectA?.(new Error('A stale failure'))
+    else resolveA?.(rawLedger())
+    await flushPromises()
+    expect(wrapper.get('[aria-label="假期流水"]').text()).toContain('B 的年假 · 截至 2026-12-03')
+    expect(wrapper.text()).not.toContain('A stale failure')
+    expect(wrapper.text()).not.toContain('正在加载流水')
+    wrapper.unmount()
+  })
+
+  it.each(['success', 'error'])('ignores stale summary A %s after B response and includes applied subject', async (outcome) => {
+    let resolveA: ((value: unknown) => void) | undefined
+    let rejectA: ((reason: unknown) => void) | undefined
+    resource.get.mockImplementation((_path: string, params: Record<string, unknown>) => params.employment_id === 2
+      ? new Promise((resolve, reject) => { resolveA = resolve; rejectA = reject })
+      : Promise.resolve({ rows: [] }))
+    const wrapper = mount(LeaveBalancePanel, { props: { types: [], balances: panelBalances, employmentId: 2, initialMode: 'summary' }, global: { plugins: [ElementPlus] } })
+    const dates = wrapper.findAllComponents({ name: 'ElDatePicker' })
+    dates[0]!.vm.$emit('update:modelValue', '2026-12-01')
+    dates[1]!.vm.$emit('update:modelValue', '2026-12-31')
+    await flushPromises()
+    const query = () => wrapper.findAll('button').find((button) => button.text() === '汇总')!.trigger('click')
+    await query()
+    await flushPromises()
+    expect(resource.get).toHaveBeenCalledWith('/v1/time/leave/reports/summary', { from: '2026-12-01', to: '2026-12-31', employment_id: 2 })
+    await wrapper.setProps({ employmentId: 3, balances: [] })
+    await query()
+    await flushPromises()
+    if (outcome === 'error') rejectA?.(new Error('A stale failure'))
+    else resolveA?.({ rows: [{ month: 'OLD-A', leave_type_name: 'A only' }] })
+    await flushPromises()
+    expect(wrapper.text()).toContain('所选范围内没有请假记录或流水')
+    expect(wrapper.text()).not.toContain('OLD-A')
+    expect(wrapper.text()).not.toContain('A stale failure')
+    expect(wrapper.text()).not.toContain('正在汇总')
+    wrapper.unmount()
+  })
+
+  it('clears a pending ledger when a different balance card is selected', async () => {
+    let resolveLedger: ((value: unknown) => void) | undefined
+    resource.get.mockImplementation(() => new Promise((resolve) => { resolveLedger = resolve }))
+    const wrapper = mount(LeaveBalancePanel, { props: { types: [], balances: [...panelBalances, { ...panelBalances[0]!, leaveTypeCode: 'SICK', leaveTypeName: '病假' }], employmentId: 2, canReadLedger: true }, global: { plugins: [ElementPlus] } })
+    await wrapper.findAll('button').find((button) => button.text() === '查看流水')!.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('正在加载流水')
+    await wrapper.get('[data-testid="leave-balance-SICK"]').trigger('click')
+    await flushPromises()
+    resolveLedger?.(rawLedger())
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('正在加载流水')
+    expect(wrapper.find('[data-testid="leave-ledger-table"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('invalidates a pending summary when the draft date range changes', async () => {
+    let resolveSummary: ((value: unknown) => void) | undefined
+    resource.get.mockImplementation(() => new Promise((resolve) => { resolveSummary = resolve }))
+    const wrapper = mount(LeaveBalancePanel, { props: { types: [], balances: panelBalances, employmentId: 2, initialMode: 'summary' }, global: { plugins: [ElementPlus] } })
+    const dates = wrapper.findAllComponents({ name: 'ElDatePicker' })
+    dates[0]!.vm.$emit('update:modelValue', '2026-12-01')
+    dates[1]!.vm.$emit('update:modelValue', '2026-12-31')
+    await flushPromises()
+    await wrapper.findAll('button').find((button) => button.text() === '汇总')!.trigger('click')
+    await flushPromises()
+    dates[1]!.vm.$emit('update:modelValue', '2026-12-15')
+    await flushPromises()
+    resolveSummary?.({ rows: [] })
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('正在汇总')
+    expect(wrapper.text()).not.toContain('所选范围内没有请假记录或流水')
+    wrapper.unmount()
+  })
+
+  it('controlled panel uses parent applied subject for ledger without a second picker', async () => {
+    resource.get.mockResolvedValue(rawLedger())
+    const wrapper = mount(LeaveBalancePanel, { props: { types: [], balances: panelBalances, employmentId: 2, canReadLedger: true }, global: { plugins: [ElementPlus] } })
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'EmployeePicker' }).exists()).toBe(false)
+    await wrapper.findAll('button').find((button) => button.text() === '查看流水')!.trigger('click')
+    await flushPromises()
+    expect(resource.get).toHaveBeenCalledWith('/v1/time/leave/ledger', { leave_type: 'ANNUAL', employment_id: 2 })
+    await wrapper.setProps({ employmentId: 3, balances: [] })
+    await flushPromises()
+    expect(wrapper.find('[data-testid="leave-balance-ANNUAL"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="leave-ledger-table"]').exists()).toBe(false)
+    wrapper.unmount()
   })
 })

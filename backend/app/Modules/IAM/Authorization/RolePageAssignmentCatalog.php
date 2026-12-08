@@ -157,6 +157,7 @@ final class RolePageAssignmentCatalog
                 'reporting.report' => ['read'],
             ],
             'LINE_MANAGER' => [
+                'reporting.report' => ['read'],
                 'people.employee' => ['read'],
                 'people.employee.detail' => ['read'],
                 'time.attendance' => ['read'],

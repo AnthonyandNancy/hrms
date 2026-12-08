@@ -79,6 +79,49 @@ final class TrainingWorkspaceTest extends TalentTestCase
         $this->assertSame(45600, $row['training_cost_cents']);
     }
 
+    public function test_session_instants_require_an_explicit_offset(): void
+    {
+        $program = $this->createProgram('WS-LOCAL-TIME-1', 2);
+
+        $this->trainingPost('/v1/training/sessions', [
+            'program_id' => (int) $program->json('data.program_id'),
+            'starts_on' => '2026-12-10',
+            'ends_on' => '2026-12-10',
+            'starts_at' => '2026-12-10T09:00:00',
+            'ends_at' => '2026-12-10T17:00:00',
+            'capacity' => 2,
+        ], ['Idempotency-Key' => 'ws-session-local-time'])
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'VALIDATION_FAILED')
+            ->assertJsonStructure(['data' => ['fields' => ['starts_at', 'ends_at']]]);
+    }
+
+    public function test_offset_session_instants_persist_as_utc_without_shifting_business_dates(): void
+    {
+        $program = $this->createProgram('WS-OFFSET-TIME-1', 2);
+
+        $created = $this->trainingPost('/v1/training/sessions', [
+            'program_id' => (int) $program->json('data.program_id'),
+            'starts_on' => '2026-12-10',
+            'ends_on' => '2026-12-10',
+            'starts_at' => '2026-12-10T09:00:00+08:00',
+            'ends_at' => '2026-12-10T17:00:00+08:00',
+            'capacity' => 2,
+        ], ['Idempotency-Key' => 'ws-session-offset-time'])->assertCreated();
+
+        $session = \App\Modules\Talent\Models\TrainingSession::query()->findOrFail((int) $created->json('data.session_id'));
+        $this->assertSame(
+            '2026-12-10 01:00:00',
+            CarbonImmutable::parse((string) $session->getAttribute('starts_at'))->utc()->format('Y-m-d H:i:s'),
+        );
+        $this->assertSame(
+            '2026-12-10 09:00:00',
+            CarbonImmutable::parse((string) $session->getAttribute('ends_at'))->utc()->format('Y-m-d H:i:s'),
+        );
+        $this->assertSame('2026-12-10', (string) $session->starts_on);
+        $this->assertSame('2026-12-10', (string) $session->ends_on);
+    }
+
     public function test_enrollment_beyond_capacity_is_rejected_with_a_stable_reason(): void
     {
         $program = $this->createProgram('WS-CAPACITY-1', 1);

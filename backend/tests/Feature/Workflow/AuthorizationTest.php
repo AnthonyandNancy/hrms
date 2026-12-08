@@ -82,7 +82,7 @@ class AuthorizationTest extends TestCase
     {
         $this->bootWorkflow(userId: 10);
         $template = $this->createTemplate([], $this->singleApprovalDefinition([], 'USER', ['user_id' => 55]));
-        $case = $this->submittedCase($template);
+        $case = $this->submittedCaseForIndependentApprover($template);
 
         $this->decideThroughApi($case->id, 'override-no-reason')->assertUnprocessable();
 
@@ -111,7 +111,7 @@ class AuthorizationTest extends TestCase
             'nodes' => $this->singleApprovalDefinition()['nodes'],
             'effects' => [['type' => 'probe.local', 'execution' => 'LOCAL', 'aggregate_type' => 'case', 'aggregate_id_field' => 'case_id']],
         ]);
-        $case = $this->submittedCase($template);
+        $case = $this->submittedCaseForIndependentApprover($template);
         $this->decideThroughApi($case->id, 'auth-effect-key')->assertOk();
         $effect = Effect::query()->where('case_id', $case->id)->firstOrFail();
 

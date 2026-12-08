@@ -111,7 +111,15 @@ final class PayrollRunController
                 $principal,
                 'payroll_run',
                 (int) $run->id,
-                ['status' => $status, 'payslip_status' => (string) $run->payslip_status, 'disbursement_status' => (string) $run->disbursement_status],
+                [
+                    'status' => $status,
+                    'payslip_status' => (string) $run->payslip_status,
+                    'disbursement_status' => (string) $run->disbursement_status,
+                    'prepared_by' => (int) $run->prepared_by,
+                    'reviewed_by' => $run->reviewed_by !== null ? (int) $run->reviewed_by : null,
+                    'approved_by' => $run->approved_by !== null ? (int) $run->approved_by : null,
+                    'published_by' => $run->published_by !== null ? (int) $run->published_by : null,
+                ],
                 $businessDate,
             ),
         ]);

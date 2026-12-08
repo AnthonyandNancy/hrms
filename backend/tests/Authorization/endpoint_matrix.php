@@ -1695,6 +1695,18 @@ return [
         'risk' => 'high',
         'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'csrf_missing', 'mfa_required'],
     ],
+    'GET /v1/time/attendance/recalculations/{id}' => [
+        'capability' => 'time.attendance.manage',
+        'anchor' => 'COMPANY',
+        'risk' => 'high',
+        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'mfa_required'],
+    ],
+    'POST /v1/time/attendance/recalculations/{id}/retry' => [
+        'capability' => 'time.attendance.manage',
+        'anchor' => 'COMPANY',
+        'risk' => 'high',
+        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'csrf_missing', 'mfa_required'],
+    ],
     'GET /v1/time/leave/policies' => [
         'capability' => 'time.leave.read',
         'anchor' => 'COMPANY',

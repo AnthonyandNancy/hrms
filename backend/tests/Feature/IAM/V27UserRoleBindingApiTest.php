@@ -227,6 +227,42 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
         $this->assertDatabaseHas('auth_events', ['event_type' => 'security.sod_risk_accepted']);
     }
 
+    public function test_validity_limits_are_not_authority_and_put_rechecks_after_holder_is_narrowed(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        [$actor] = $this->roleManager();
+        $this->enableMfa($actor);
+        $auth = $this->loginAs($actor);
+        $this->stepUp();
+        $headers = ['X-CSRF-Token' => $auth['csrf']];
+        $target = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
+        $this->seedFixedBindingRole('USER_LIMIT_RECHECK', 'people.employee.read');
+        $catalogVersion = $this->publishedCatalogVersion();
+
+        $this->getJson('/v1/users/'.$target->id.'/role-bindings?valid_from=2026-11-23', $headers)
+            ->assertOk()
+            ->assertJsonPath('data.validity_limits.0.role_code', 'USER_LIMIT_RECHECK');
+
+        AuthorityBinding::query()
+            ->where('principal_id', (int) $actor->id)
+            ->update(['valid_to' => '2026-12-01 00:00:00']);
+
+        $this->putJson('/v1/users/'.$target->id.'/role-bindings', [
+            'expected_version' => 1,
+            'catalog_version' => $catalogVersion,
+            'bindings' => [[
+                'role_code' => 'USER_LIMIT_RECHECK',
+                'valid_from' => '2026-11-23',
+                'valid_to' => '2027-01-01',
+            ]],
+            'reason' => 'Synthetic stale validity projection recheck',
+        ], $headers)
+            ->assertStatus(403)
+            ->assertJsonPath('data.reason', 'PRIVILEGE_ESCALATION_FORBIDDEN');
+
+        $this->assertDatabaseMissing('user_roles', ['user_id' => (int) $target->id]);
+    }
+
     public function test_role_binding_http_routes_return_current_axis_with_strict_date_and_null_end(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
@@ -290,6 +326,133 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
         $this->assertIsArray($projectedRole);
         $this->assertSame('2026-11-23', $projectedRole['valid_from']);
         $this->assertSame('2027-01-01', $projectedRole['valid_to']);
+    }
+
+    public function test_role_binding_get_projects_finite_and_open_validity_ceilings_without_inventing_an_end(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        [$actor] = $this->roleManager();
+        $this->enableMfa($actor);
+        $auth = $this->loginAs($actor);
+        $this->stepUp();
+        $headers = ['X-CSRF-Token' => $auth['csrf']];
+        $target = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
+        $this->seedFixedBindingRole('USER_LIMIT_FINITE', 'people.employee.read');
+        $this->seedFixedBindingRole('USER_LIMIT_UNHELD', 'people.employee.export');
+        RoleCapability::query()->where('role_code', 'USER_LIMIT_UNHELD')->update([
+            'anchor_type' => 'ORG_UNIT',
+            'anchor_id' => 21,
+            'anchor_key' => '21',
+        ]);
+
+        $response = $this->getJson('/v1/users/'.$target->id.'/role-bindings?valid_from=2026-11-23', $headers)
+            ->assertOk();
+        /** @var list<array{role_code: string, valid_from: string, max_valid_to: string|null, unbounded_allowed: bool, assignable: bool, reason: string|null}> $validityLimits */
+        $validityLimits = $response->json('data.validity_limits');
+        $limits = collect($validityLimits);
+        $finite = $limits->firstWhere('role_code', 'USER_LIMIT_FINITE');
+        $this->assertIsArray($finite);
+        $this->assertSame('2026-11-23', $finite['valid_from']);
+        $this->assertSame('2030-01-01', $finite['max_valid_to']);
+        $this->assertFalse($finite['unbounded_allowed']);
+        $this->assertTrue($finite['assignable']);
+        $this->assertNull($finite['reason']);
+
+        $unheld = $limits->firstWhere('role_code', 'USER_LIMIT_UNHELD');
+        $this->assertIsArray($unheld);
+        $this->assertFalse($unheld['assignable']);
+        $this->assertSame('ANCHOR_NOT_COVERED', $unheld['reason']);
+        $this->assertSame(0, UserRole::query()->where('user_id', (int) $target->id)->count());
+
+        AuthorityBinding::query()->where('principal_id', (int) $actor->id)->update(['valid_to' => null]);
+        /** @var list<array{role_code: string, valid_from: string, max_valid_to: string|null, unbounded_allowed: bool, assignable: bool, reason: string|null}> $openValidityLimits */
+        $openValidityLimits = $this->getJson('/v1/users/'.$target->id.'/role-bindings?valid_from=2026-11-23', $headers)
+            ->assertOk()
+            ->json('data.validity_limits');
+        $open = collect($openValidityLimits)->firstWhere('role_code', 'USER_LIMIT_FINITE');
+        $this->assertIsArray($open);
+        $this->assertNull($open['max_valid_to']);
+        $this->assertTrue($open['unbounded_allowed']);
+        $this->assertTrue($open['assignable']);
+    }
+
+    public function test_role_member_get_exposes_the_role_expiry_and_the_next_day_exclusive_end(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        [$actor] = $this->roleManager();
+        $this->enableMfa($actor);
+        $auth = $this->loginAs($actor);
+        $this->stepUp();
+        $headers = ['X-CSRF-Token' => $auth['csrf']];
+        $this->seedFixedBindingRole('USER_MEMBER_LIMIT', 'people.employee.read');
+        Role::query()->whereKey('USER_MEMBER_LIMIT')->update(['expires_at' => '2026-12-10']);
+
+        $this->getJson('/v1/roles/USER_MEMBER_LIMIT/members?valid_from=2026-11-23', $headers)
+            ->assertOk()
+            ->assertJsonPath('data.validity_limits.0.role_code', 'USER_MEMBER_LIMIT')
+            ->assertJsonPath('data.validity_limits.0.max_valid_to', '2026-12-10')
+            ->assertJsonPath('data.validity_limits.0.unbounded_allowed', false);
+    }
+
+    public function test_dangling_role_binding_is_removed_through_the_canonical_put_and_old_session_is_revoked(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        [$actor] = $this->roleManager();
+        $this->enableMfa($actor);
+        $auth = $this->loginAs($actor);
+        $this->stepUp();
+        $headers = ['X-CSRF-Token' => $auth['csrf']];
+        $target = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
+        $dangling = $this->createDatedRoleBinding($target, 'SYNTHETIC_MISSING_ROLE', '2026-01-01 00:00:00', '2027-01-01 00:00:00', 21);
+        $oldGeneration = (int) $target->auth_version;
+        $targetSession = Session::query()->create([
+            'id' => 'synthetic-dangling-session',
+            'user_id' => (int) $target->id,
+            'token_hash' => hash('sha256', 'synthetic-token'),
+            'csrf_hash' => hash('sha256', 'synthetic-csrf'),
+            'ip' => '127.0.0.1',
+            'user_agent' => 'synthetic-test',
+            'mfa_verified' => false,
+            'auth_version' => $oldGeneration,
+            'idle_expires_at' => $this->clock->now()->addHour(),
+            'absolute_expires_at' => $this->clock->now()->addHours(2),
+            'last_seen_at' => $this->clock->now(),
+            'created_at' => $this->clock->now(),
+        ]);
+        $listedBefore = app(UserRoleBindingService::class)->list($target);
+        $this->assertCount(1, $listedBefore['history']);
+        $this->assertSame('SYNTHETIC_MISSING_ROLE', $listedBefore['history'][0]['role_code']);
+
+        $this->putJson('/v1/users/'.$target->id.'/role-bindings', [
+            'expected_version' => 1,
+            'catalog_version' => $this->publishedCatalogVersion(),
+            'bindings' => [],
+            'reason' => 'Synthetic remove dangling role through canonical PUT',
+        ], $headers)->assertOk();
+
+        $target->refresh();
+        $this->assertSame($oldGeneration + 1, (int) $target->auth_version);
+        $this->assertSame((string) $dangling->binding_key, (string) $dangling->fresh()->binding_key);
+        $this->assertSame('SYNTHETIC_MISSING_ROLE', (string) $dangling->fresh()->role_code);
+        $this->assertDatabaseMissing('authority_bindings', ['principal_id' => (int) $target->id, 'auth_version' => (int) $target->auth_version, 'purpose_code' => 'USER_ROLE']);
+        $this->assertNotNull($targetSession->fresh()->revoked_at);
+    }
+
+    public function test_install_presets_run_before_demo_identity_binding_and_employee_is_not_seeded_as_a_business_role(): void
+    {
+        $script = (string) file_get_contents(base_path('../scripts/demo-bootstrap.mjs'));
+        $this->assertStringContainsString("['iam:sync-capabilities', []]", $script);
+        $this->assertStringContainsString("['iam:seed-role-presets', []]", $script);
+        $this->assertLessThan(
+            strpos($script, "['iam:seed-demo', []]"),
+            strpos($script, "['iam:sync-capabilities', []]"),
+            'Capability catalog must be synchronized before demo identities are assigned.',
+        );
+        $this->assertLessThan(
+            strpos($script, "['iam:seed-demo', []]"),
+            strpos($script, "['iam:seed-role-presets', []]"),
+            'Role presets must exist before demo identities are assigned.',
+        );
     }
 
     public function test_role_binding_http_replace_rejects_datetime_whitespace_and_empty_windows(): void

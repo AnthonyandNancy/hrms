@@ -20,7 +20,10 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final class EngagementAuthorizer implements Authorizer
 {
-    public function __construct(private readonly int $managerUserId) {}
+    public function __construct(
+        private readonly int $managerUserId,
+        private readonly ?int $caseApproverUserId = null,
+    ) {}
 
     public function constrain(Builder $query, Principal $principal, string $capability, string $businessDate): Builder
     {
@@ -34,12 +37,16 @@ final class EngagementAuthorizer implements Authorizer
 
     public function allows(Principal $principal, string $capability, AnchorRef $anchor, string $businessDate): bool
     {
-        if (in_array($capability, ['engagement.notice.manage', 'engagement.notice.publish'], true)) {
+        if ($capability === 'engagement.notice.manage') {
             return $principal->userId() === $this->managerUserId;
         }
 
+        if ($capability === 'engagement.notice.publish') {
+            return in_array($principal->userId(), array_filter([$this->managerUserId, $this->caseApproverUserId]), true);
+        }
+
         if ($capability === 'workflow.case.decide') {
-            return $principal->userId() === $this->managerUserId
+            return in_array($principal->userId(), array_filter([$this->managerUserId, $this->caseApproverUserId]), true)
                 && $anchor->type === AnchorType::CASE
                 && $anchor->id !== null;
         }

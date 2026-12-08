@@ -10,6 +10,7 @@ use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Services\AdminProtectionGuard;
 use App\Modules\IAM\Services\CatalogPublicationLock;
 use App\Modules\IAM\Services\RoleAdminService;
+use App\Modules\IAM\Services\RoleValidityLimitService;
 use App\Modules\IAM\Services\UserRoleBindingService;
 use App\Shared\ApiResponse;
 use App\Shared\Authorization\AnchorType;
@@ -18,6 +19,7 @@ use App\Shared\Commands\CommandResult;
 use App\Shared\Commands\CommandRunner;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
+use App\Shared\Time\Clock;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +34,8 @@ final class RoleAdminController
         private readonly CommandRunner $commands,
         private readonly CatalogPublicationLock $catalogLock,
         private readonly UserRoleBindingService $roleBindings,
+        private readonly RoleValidityLimitService $validityLimits,
+        private readonly Clock $clock,
     ) {}
 
     public function show(string $id): JsonResponse
@@ -282,9 +286,24 @@ final class RoleAdminController
         return $this->respond($result, created: false);
     }
 
-    public function members(string $id): JsonResponse
+    public function members(Request $request, string $id): JsonResponse
     {
-        return ApiResponse::ok($this->roleBindings->membersForRole($id));
+        $data = $request->validate([
+            'valid_from' => ['sometimes', 'nullable', 'string', 'regex:/^\d{4}-\d{2}-\d{2}$/', 'date_format:Y-m-d'],
+        ]);
+        $start = isset($data['valid_from'])
+            ? (string) $data['valid_from']
+            : $this->clock->now()->utc()->toDateString();
+        $payload = $this->roleBindings->membersForRole($id);
+        $payload['validity_limits'] = [
+            $this->validityLimits->forRole(
+                (int) $this->context->requirePrincipal()->userId(),
+                (string) $payload['role_code'],
+                $start,
+            ),
+        ];
+
+        return ApiResponse::ok($payload);
     }
 
     public function memberChanges(Request $request, string $id): JsonResponse

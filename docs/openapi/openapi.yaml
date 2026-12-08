@@ -77,6 +77,7 @@ components:
       name: Idempotency-Key
       in: header
       required: true
+      description: Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409.
       schema:
         type: string
         minLength: 1
@@ -565,6 +566,15 @@ components:
             org_unit_id: { type: integer, minimum: 1 }
             position_id: { type: [integer, "null"], minimum: 1 }
             valid_from: { type: [string, "null"], format: date }
+            manager_employment_id:
+              type: [integer, "null"]
+              minimum: 1
+              description: 所选主管员工；按 assignment.valid_from 或 employment.hire_date 解析有效主任职并冻结 manager_assignment_id。留空不默认当前管理账号。
+            manager_assignment_id:
+              type: [integer, "null"]
+              minimum: 1
+              deprecated: true
+              description: 兼容旧调用的主管任职；与 manager_employment_id 同时提供时必须指向同一生效日有效任职，否则返回 422。
         terms:
           type: object
           description: >
@@ -586,6 +596,58 @@ components:
             work_location: { type: [string, "null"], maxLength: 120 }
             work_schedule: { type: [string, "null"], maxLength: 64 }
             effective_from: { type: [string, "null"], format: date }
+    LifecycleOnboardingRequest:
+      type: object
+      required: [employee_no, org_unit_id, hire_date, employment_type, terms]
+      anyOf:
+        - required: [person_id]
+          properties:
+            person_id: { type: integer, minimum: 1 }
+        - required: [person]
+          properties:
+            person:
+              type: object
+              required: [legal_name]
+      properties:
+        person_id: { type: [integer, "null"], minimum: 1 }
+        person:
+          type: [object, "null"]
+          properties:
+            legal_name: { type: string, maxLength: 120 }
+            email: { type: [string, "null"], format: email, maxLength: 254 }
+            mobile: { type: [string, "null"], maxLength: 40 }
+            id_type: { type: [string, "null"], maxLength: 32 }
+            id_number: { type: [string, "null"], maxLength: 80 }
+        employee_no: { type: string, maxLength: 64 }
+        org_unit_id: { type: integer, minimum: 1 }
+        position_id: { type: [integer, "null"], minimum: 1 }
+        manager_employment_id:
+          type: [integer, "null"]
+          minimum: 1
+          description: 所选主管员工；按 hire_date 解析有效主任职并冻结到 Case 和意图。生效时复验该任职，不重新选择主管。
+        manager_assignment_id:
+          type: [integer, "null"]
+          minimum: 1
+          deprecated: true
+          description: 旧调用兼容字段；与 manager_employment_id 同时提供但不一致时返回 422。未指定主管时保持 null。
+        hire_date: { type: string, format: date }
+        employment_type: { type: string, enum: [FULL_TIME, PART_TIME, FIXED_TERM, INTERN, CONTRACTOR] }
+        terms:
+          type: object
+          required: [work_location, work_schedule]
+          properties:
+            work_location: { type: string, maxLength: 160 }
+            work_schedule: { type: string, maxLength: 80 }
+            probation_end_date: { type: [string, "null"], format: date }
+            salary_scheme_code: { type: [string, "null"], maxLength: 64 }
+            base_salary_minor: { type: [integer, "null"], minimum: 0 }
+            salary_currency: { type: [string, "null"], minLength: 3, maxLength: 3 }
+            notice_period_days: { type: [integer, "null"], minimum: 0, maximum: 3650 }
+            confidentiality: { type: [boolean, "null"] }
+            non_compete: { type: [boolean, "null"] }
+            signed_at: { type: [string, "null"], format: date-time }
+        candidate_id: { type: [integer, "null"], minimum: 1 }
+        submit: { type: boolean }
     PendingOnboardingCase:
       type: object
       description: >
@@ -5156,13 +5218,28 @@ components:
               anchor_type: { type: string, enum: [SELF, MANAGED, ORG_UNIT, ORG_SUBTREE, CASE, PAYROLL_RUN, COMPANY] }
               anchor_id: { type: [integer, 'null'], minimum: 1 }
               label: { type: string }
+    RoleValidityLimit:
+      type: object
+      required: [role_code, valid_from, max_valid_to, unbounded_allowed, assignable, reason]
+      description: Server-computed assignable validity ceiling. This is a projection, never an authority bypass.
+      properties:
+        role_code: { type: string, maxLength: 64 }
+        valid_from: { type: string, format: date }
+        max_valid_to: { type: [string, 'null'], format: date, description: UTC exclusive end exactly as persisted; null means unbounded only when unbounded_allowed is true. }
+        unbounded_allowed: { type: boolean }
+        assignable: { type: boolean }
+        reason: { type: [string, 'null'], maxLength: 128 }
     RoleMembersData:
       type: object
-      required: [role_code, expected_role_version, catalog_version, current, history]
+      required: [role_code, expected_role_version, catalog_version, validity_limits, current, history]
       properties:
         role_code: { type: string }
         expected_role_version: { type: integer, minimum: 1 }
         catalog_version: { type: integer, minimum: 0 }
+        validity_limits:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleValidityLimit'
         current:
           type: array
           items:
@@ -5200,7 +5277,7 @@ components:
         row_version: { type: integer, minimum: 1 }
     UserRoleBindingListData:
       type: object
-      required: [user, expected_version, catalog_version, current, history]
+      required: [user, expected_version, catalog_version, validity_limits, current, history]
       properties:
         user:
           type: object
@@ -5211,6 +5288,10 @@ components:
             display_name: { type: string }
         expected_version: { type: integer, minimum: 1 }
         catalog_version: { type: integer, minimum: 0 }
+        validity_limits:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleValidityLimit'
         current:
           type: array
           items:
@@ -5607,7 +5688,7 @@ components:
                   type: boolean
                 can_decide:
                   type: boolean
-                  description: Current workflow.case.decide authority for this case. The decision command also checks the active assignment or override.
+                  description: 当前案例的批准许可，结合当前 CASE 授权、运行中的节点、有效任务或代理/override、acting 资格及 actual/represented 自审批约束；读取无副作用。
     CaseTimelineItem:
       type: object
       required:
@@ -6627,6 +6708,13 @@ components:
             - string
             - "null"
           format: date-time
+          description: Actual publication instant. Null for drafts and for a future planned publication.
+        scheduledAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Planned/requested publication instant stored on the revision; never presented as actual publication.
         retractedAt:
           type:
             - string
@@ -7737,21 +7825,49 @@ components:
           format: date-time
         active:
           type: boolean
-    AttendanceRecalculationAccepted:
+    AttendanceRecalculationJob:
       type: object
       required:
-        - accepted
+        - id
         - month
-        - employment_id
+        - status
+        - requestedFrom
+        - requestedTo
+        - processableFrom
+        - processableTo
+        - employmentId
+        - processedUnits
+        - failedUnits
+        - totalUnits
+        - failureReason
+        - notProcessed
       properties:
-        accepted:
-          type: boolean
-        month:
+        id: { type: integer, minimum: 1 }
+        month: { type: string }
+        status:
           type: string
-        employment_id:
+          enum: [QUEUED, RUNNING, COMPLETED, FAILED, BLOCKED]
+        requestedFrom: { type: string, format: date }
+        requestedTo: { type: string, format: date }
+        processableFrom: { type: [string, 'null'], format: date }
+        processableTo: { type: [string, 'null'], format: date }
+        employmentId:
           type:
             - integer
             - "null"
+        processedUnits: { type: integer, minimum: 0 }
+        failedUnits:
+          type: integer
+          minimum: 0
+          description: 失败处理尝试的累计次数；显式重试后不清零，不代表不同员工或日期的去重计数。
+        totalUnits: { type: integer, minimum: 0 }
+        failureReason:
+          type:
+            - string
+            - "null"
+        notProcessed:
+          type: array
+          items: { type: string }
     OvertimeSettlement:
       type: object
       required:
@@ -9101,6 +9217,7 @@ paths:
       summary: Two-person, 30-minute emergency elevation
       parameters:
         - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
       requestBody:
         required: true
         content:
@@ -9176,6 +9293,7 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
       x-capability: iam.session.manage
       x-action-label: 撤销紧急授权
   /v1/system/company-profile:
@@ -9235,6 +9353,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -9321,6 +9440,7 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -9371,6 +9491,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -9421,6 +9542,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -9471,6 +9593,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -9521,6 +9644,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -9575,6 +9699,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/WorkflowSubmissionConflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -9625,6 +9750,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -9675,6 +9801,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -9768,6 +9895,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/WorkflowSubmissionConflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -9818,6 +9946,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -9868,6 +9997,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -9918,6 +10048,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -9968,6 +10099,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -10018,6 +10150,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -10047,6 +10180,17 @@ paths:
             schema:
               type: object
               additionalProperties: true
+              properties:
+                starts_at:
+                  type: string
+                  format: date-time
+                  description: RFC3339 instant; the value must include an explicit UTC offset or Z.
+                  pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-](?:0\\d|1[0-3]):[0-5]\\d|[+-]14:00)$'
+                ends_at:
+                  type: string
+                  format: date-time
+                  description: RFC3339 instant; the value must include an explicit UTC offset or Z.
+                  pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-](?:0\\d|1[0-3]):[0-5]\\d|[+-]14:00)$'
       responses:
         "200":
           description: 修改培训场次
@@ -10068,6 +10212,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -10118,6 +10263,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -10168,6 +10314,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -10209,6 +10356,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -10495,6 +10643,7 @@ paths:
                 $ref: "#/components/schemas/MfaChallengeEnvelope"
         "401":
           $ref: "#/components/responses/Unauthenticated"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "429":
@@ -10635,6 +10784,7 @@ paths:
                 $ref: "#/components/schemas/SessionEnvelope"
         "401":
           $ref: "#/components/responses/Unauthenticated"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "429":
@@ -11141,6 +11291,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -11299,6 +11450,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -11409,6 +11561,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -11463,6 +11616,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -11491,6 +11645,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/IamLegacyWriteRetiredEnvelope' }
         '500': { $ref: '#/components/responses/InternalError' }
+        '419': { $ref: '#/components/responses/CsrfFailed' }
       x-capability: iam.binding.manage
       x-action-label: 旧手动授权绑定删除已退役
   /v1/capabilities:
@@ -11649,6 +11804,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/WorkflowSubmissionConflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -11707,6 +11863,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/WorkflowSubmissionConflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -11793,6 +11950,7 @@ paths:
           $ref: "#/components/responses/InternalError"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
       x-capability: workflow.case.create
       x-action-label: 提交审批事项
   /v1/cases/{id}/timeline:
@@ -11862,6 +12020,7 @@ paths:
           $ref: "#/components/responses/InternalError"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
       x-capability: workflow.case.create
       x-action-label: 撤回审批事项
   /v1/contract-templates:
@@ -11955,6 +12114,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -11990,6 +12150,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -12002,6 +12163,8 @@ paths:
       tags:
         - Workflow
       summary: Create a scoped, time-bounded delegation
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
       requestBody:
         required: true
         content:
@@ -12009,21 +12172,19 @@ paths:
             schema:
               type: object
               required:
-                - delegate_user_id
-                - capability
-                - from
-                - to
+                - proxy_user_id
+                - valid_from
+                - valid_to
               properties:
-                delegate_user_id:
+                proxy_user_id:
                   type: integer
-                capability:
+                  minimum: 1
+                valid_from:
                   type: string
-                from:
+                  format: date
+                valid_to:
                   type: string
-                  format: date-time
-                to:
-                  type: string
-                  format: date-time
+                  format: date
                 max_amount_minor:
                   type:
                     - integer
@@ -12046,6 +12207,9 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -12084,6 +12248,7 @@ paths:
                     properties:
                       data:
                         $ref: "#/components/schemas/DelegationRevocationData"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
       x-capability: workflow.case.decide
       x-action-label: 撤销审批委托
   /v1/departments:
@@ -12123,6 +12288,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -12207,6 +12373,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -12256,6 +12423,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -12389,6 +12557,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -12467,6 +12636,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -12637,6 +12807,7 @@ paths:
           $ref: "#/components/responses/InternalError"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
       x-capability: workflow.case.admin
@@ -12677,6 +12848,13 @@ paths:
             minimum: 1
             maximum: 100
             default: 20
+        - name: include_archived
+          in: query
+          description: Use 0 to exclude archived employments or 1 to include them.
+          schema:
+            type: integer
+            enum: [0, 1]
+            default: 0
       responses:
         "200":
           description: Employee page
@@ -12827,6 +13005,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/WorkflowSubmissionConflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -12897,6 +13076,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -12999,6 +13179,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -13028,6 +13209,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -13145,6 +13327,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -13199,6 +13382,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -13263,6 +13447,7 @@ paths:
           $ref: "#/components/responses/WorkflowSubmissionConflict"
         "500":
           $ref: "#/components/responses/InternalError"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
       x-capability: people.employee.manage
       x-action-label: 提交员工变更申请
       parameters:
@@ -13342,6 +13527,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -13438,6 +13624,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -13467,6 +13654,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -13578,6 +13766,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -13678,6 +13867,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -13707,6 +13897,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -13822,6 +14013,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -13922,6 +14114,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -13951,6 +14144,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -14081,6 +14275,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -14122,6 +14317,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalError"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
       x-capability: people.employee.restore
       x-action-label: 恢复员工
   /v1/employees/{employment_id}/onboarding-checklist:
@@ -14192,6 +14388,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -14236,6 +14433,7 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalError"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
       x-capability: people.contract.restore
       x-action-label: 恢复劳动合同
   /v1/employment-contracts/{id}/amendments:
@@ -14362,6 +14560,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -14414,6 +14613,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -14470,6 +14670,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -14516,7 +14717,7 @@ paths:
       summary: Create an employment (employee number unique per company)
       description: Requires capability `people.employee.manage`.
       parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
         - $ref: "#/components/parameters/IfMatchOptional"
       requestBody:
         required: true
@@ -14537,6 +14738,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -14722,6 +14924,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -14861,6 +15064,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -14976,6 +15180,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -15016,6 +15221,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -15063,6 +15269,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -15169,6 +15376,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -15252,6 +15460,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -15376,6 +15585,7 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -15525,6 +15735,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -15572,6 +15783,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -15635,6 +15847,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -15670,6 +15883,7 @@ paths:
           $ref: "#/components/responses/InternalError"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
       x-capability: engagement.notice.read
       x-action-label: 确认已读公告
   /v1/engagement/notices/{notice}/archive:
@@ -15714,6 +15928,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -15800,6 +16015,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/WorkflowSubmissionConflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -15835,6 +16051,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -15968,6 +16185,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -16003,6 +16221,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -16036,6 +16255,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalError"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
       x-capability: engagement.notice.publish
       x-action-label: 撤回公告
   /v1/engagement/notices/{notice}/submit:
@@ -16067,6 +16287,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/WorkflowSubmissionConflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -16120,6 +16341,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalError"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
       x-capability: notification.read
       x-action-label: 标记通知已读
   /v1/imports/types:
@@ -16309,6 +16531,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "429":
@@ -16388,6 +16611,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "429":
@@ -16443,6 +16667,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "429":
@@ -16571,6 +16796,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "429":
@@ -16861,6 +17087,7 @@ paths:
               schema: { $ref: '#/components/schemas/IamLegacyWriteRetiredEnvelope' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '419': { $ref: '#/components/responses/CsrfFailed' }
       x-capability: time.leave.request
       x-action-label: 旧请假申请入口已退役
   /v1/leave/requests/{caseId}/cancel:
@@ -16883,6 +17110,7 @@ paths:
               schema: { $ref: '#/components/schemas/IamLegacyWriteRetiredEnvelope' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '419': { $ref: '#/components/responses/CsrfFailed' }
       x-capability: time.leave.request.cancel
       x-action-label: 旧请假撤销入口已退役
   /v1/lifecycle/cases:
@@ -16987,6 +17215,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/WorkflowSubmissionConflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -17008,6 +17237,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/WorkflowSubmissionConflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -17020,6 +17250,16 @@ paths:
       tags:
         - Lifecycle
       summary: Create an onboarding Case
+      description: 主管以 manager_employment_id 选择，在申请时按入职日冻结有效主任职；生效时仅复验被冻结任职，失效时明确阻断。无主管不会默认管理账号。
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LifecycleOnboardingRequest"
       responses:
         "201":
           $ref: "#/components/responses/Envelope"
@@ -17029,6 +17269,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/WorkflowSubmissionConflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -17050,6 +17291,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/WorkflowSubmissionConflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -17071,6 +17313,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/WorkflowSubmissionConflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -17092,6 +17335,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/WorkflowSubmissionConflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -17215,6 +17459,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -17236,6 +17481,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/WorkflowSubmissionConflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -17430,6 +17676,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -17509,6 +17756,7 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalError"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
       x-capability: notification.delivery.manage
       x-action-label: 重试通知发送
   /v1/notifications/dispatch:
@@ -17556,6 +17804,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -17585,6 +17834,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -17599,7 +17849,7 @@ paths:
       summary: Create an organization unit and its closure paths
       description: Requires capability `org.unit.manage`.
       parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
         - $ref: "#/components/parameters/IfMatchOptional"
       requestBody:
         required: true
@@ -17625,6 +17875,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -17766,6 +18017,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -17824,6 +18076,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -17902,6 +18155,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -17980,6 +18234,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -18034,6 +18289,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -18251,6 +18507,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -18280,6 +18537,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -18318,6 +18576,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -18373,6 +18632,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -18454,6 +18714,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -18484,6 +18745,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/WorkflowSubmissionConflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -18520,6 +18782,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -18556,6 +18819,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -18592,6 +18856,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -18632,6 +18897,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -18703,6 +18969,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -18831,6 +19098,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -18867,6 +19135,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -18903,6 +19172,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -18972,6 +19242,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -19008,6 +19279,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -19068,6 +19340,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -19122,6 +19395,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -19191,6 +19465,7 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -19230,6 +19505,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -19300,6 +19576,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -19329,6 +19606,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -19408,6 +19686,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -19487,6 +19766,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -19564,6 +19844,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -19680,6 +19961,7 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -19713,6 +19995,7 @@ paths:
           $ref: "#/components/responses/WorkflowSubmissionConflict"
         "500":
           $ref: "#/components/responses/InternalError"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
       x-capability: performance.appeal.manage
       x-action-label: 发起绩效申诉
   /v1/performance/reviews/{id}/calibration:
@@ -19756,6 +20039,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -19787,6 +20071,7 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalError"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
       x-capability: performance.review.submit
       x-action-label: 提交绩效评估
   /v1/performance/templates:
@@ -19844,6 +20129,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -19893,7 +20179,7 @@ paths:
       summary: Create a natural person (identity hashed + encrypted)
       description: Requires capability `people.employee.manage`. Identity plaintext is never returned or audited.
       parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
         - $ref: "#/components/parameters/IfMatchOptional"
       requestBody:
         required: true
@@ -19919,6 +20205,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -19986,6 +20273,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -20088,6 +20376,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -20266,6 +20555,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -20332,6 +20622,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -20474,6 +20765,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -20668,6 +20960,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -20747,6 +21040,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -20826,6 +21120,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -20905,6 +21200,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -20957,6 +21253,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -21042,6 +21339,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -21094,6 +21392,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -21138,6 +21437,27 @@ paths:
           required: true
           schema:
             type: integer
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [requisition_id, scheduled_at, interviewer]
+              properties:
+                requisition_id: { type: integer, minimum: 1 }
+                scheduled_at:
+                  type: string
+                  format: date-time
+                  description: RFC3339 instant; the value must include an explicit UTC offset or Z.
+                  pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-](?:0\\d|1[0-3]):[0-5]\\d|[+-]14:00)$'
+                duration_minutes: { type: integer, minimum: 15, maximum: 480, default: 60 }
+                interviewer: { type: string, maxLength: 120 }
+                mode: { type: string, enum: [VIDEO, ONSITE, PHONE], default: VIDEO }
+                feedback: { type: [string, "null"], maxLength: 4000 }
+                recommendation: { type: [string, "null"], enum: [STRONG_YES, YES, NO, STRONG_NO, null] }
       responses:
         "201":
           $ref: "#/components/responses/Envelope"
@@ -21147,6 +21467,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -21228,6 +21549,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/WorkflowSubmissionConflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -21257,6 +21579,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -21335,6 +21658,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/WorkflowSubmissionConflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -21384,6 +21708,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -21426,6 +21751,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -21505,6 +21831,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -21652,6 +21979,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -21671,11 +21999,15 @@ paths:
             schema:
               type: object
               required:
-                - definition_code
                 - purpose
               properties:
                 definition_code:
                   type: string
+                  description: Canonical report definition code. Exactly one of definition_code or the legacy reportCode alias is required.
+                reportCode:
+                  type: string
+                  deprecated: true
+                  description: Legacy alias. If both are present they must resolve to the same code; otherwise 422 EXPORT_DEFINITION_CONFLICT.
                 purpose:
                   type: string
                 filters:
@@ -21695,6 +22027,7 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -21800,6 +22133,7 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -21867,6 +22201,7 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -21915,6 +22250,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -21945,6 +22281,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -21961,6 +22298,10 @@ paths:
           in: path
           required: true
           schema: { type: string, maxLength: 64 }
+        - name: valid_from
+          in: query
+          required: false
+          schema: { type: string, format: date }
         - { $ref: '#/components/parameters/CsrfToken' }
       responses:
         '200':
@@ -22023,6 +22364,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.user.assign-roles
@@ -22091,6 +22433,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -22209,6 +22552,7 @@ paths:
                 $ref: "#/components/schemas/RoleLegacyWriteRetiredEnvelope"
         "500":
           $ref: "#/components/responses/InternalError"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
       x-capability: iam.role.manage
       x-action-label: 旧角色页面写入已退役
   /v1/roles/{id}/capabilities:
@@ -22242,6 +22586,7 @@ paths:
                 $ref: "#/components/schemas/RoleLegacyWriteRetiredEnvelope"
         "500":
           $ref: "#/components/responses/InternalError"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
       x-capability: iam.role.manage
       x-action-label: 旧角色动作写入已退役
   /v1/roles/{id}/authorization:
@@ -22328,6 +22673,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -22409,6 +22755,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -22451,6 +22798,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -22483,6 +22831,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422": { $ref: "#/components/responses/ValidationFailed" }
         '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.role.update
@@ -22506,6 +22855,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         '500': { $ref: '#/components/responses/InternalError' }
+        '419': { $ref: '#/components/responses/CsrfFailed' }
       x-capability: iam.role.update
       x-action-label: 激活角色
   /v1/roles/{id}/copy:
@@ -22548,6 +22898,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -22588,6 +22939,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -22670,6 +23022,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -22746,6 +23099,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -22789,6 +23143,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -22871,6 +23226,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -22987,6 +23343,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -23065,6 +23422,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -23107,6 +23465,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -23152,6 +23511,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -23195,6 +23555,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -23296,6 +23657,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -23377,6 +23739,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -23424,6 +23787,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -23523,6 +23887,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -23559,6 +23924,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -23630,6 +23996,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -23674,6 +24041,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -23714,6 +24082,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -23758,6 +24127,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -23859,6 +24229,7 @@ paths:
                 $ref: "#/components/schemas/LegacyWriteRetiredEnvelope"
         "500":
           $ref: "#/components/responses/InternalError"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
       x-capability: iam.menu.manage
       x-action-label: 旧菜单新增写入已退役
   /v1/system/menus/{page_code}:
@@ -23889,6 +24260,7 @@ paths:
                 $ref: "#/components/schemas/LegacyWriteRetiredEnvelope"
         "500":
           $ref: "#/components/responses/InternalError"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
       x-capability: iam.menu.manage
       x-action-label: 旧菜单编辑写入已退役
     delete:
@@ -23918,6 +24290,7 @@ paths:
                 $ref: "#/components/schemas/LegacyWriteRetiredEnvelope"
         "500":
           $ref: "#/components/responses/InternalError"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
       x-capability: iam.menu.manage
       x-action-label: 旧菜单删除写入已退役
   /v1/system/parameters:
@@ -23992,6 +24365,7 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -24251,7 +24625,7 @@ paths:
               properties:
                 month:
                   type: string
-                  pattern: ^d{4}-d{2}$
+                  pattern: '^\d{4}-\d{2}$'
       responses:
         "201":
           description: Attendance period closed or already closed
@@ -24270,6 +24644,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -24321,6 +24696,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -24333,9 +24709,9 @@ paths:
       tags:
         - Time
       summary: Request an attendance correction Case
-      description: Requires capability `time.attendance.correct.request`. Raw punches are never edited.
+      description: Requires capability `time.attendance.correct.request`. Raw punches are never edited. Replays return the original Case and correction id.
       parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
       requestBody:
         required: true
         content:
@@ -24403,6 +24779,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/WorkflowSubmissionConflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -24493,6 +24870,9 @@ paths:
       tags:
         - Time
       summary: Queue recalculation while the attendance period remains open
+      description: Historical months can be processed. Current or future months remain BLOCKED with explicit unprocessed ranges until the required business boundary exists.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
       requestBody:
         required: true
         content:
@@ -24504,7 +24884,7 @@ paths:
               properties:
                 month:
                   type: string
-                  pattern: ^d{4}-d{2}$
+                  pattern: '^\d{4}-\d{2}$'
                 employment_id:
                   type:
                     - integer
@@ -24521,19 +24901,80 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: "#/components/schemas/AttendanceRecalculationAccepted"
+                        $ref: "#/components/schemas/AttendanceRecalculationJob"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
           $ref: "#/components/responses/InternalError"
       x-capability: time.attendance.manage
       x-action-label: 重算考勤期间
+  /v1/time/attendance/recalculations/{id}:
+    get:
+      operationId: getAttendanceRecalculation
+      tags: [Time]
+      summary: Observe a Time-owned attendance recalculation job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Recalculation job state
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/AttendanceRecalculationJob"
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
+      x-capability: time.attendance.manage
+      x-action-label: 查看考勤重算进度
+  /v1/time/attendance/recalculations/{id}/retry:
+    post:
+      operationId: retryAttendanceRecalculation
+      tags: [Time]
+      summary: Retry a failed or blocked attendance recalculation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+      responses:
+        "202":
+          description: Retry accepted
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/AttendanceRecalculationJob"
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        '419': { $ref: '#/components/responses/CsrfFailed' }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "500": { $ref: "#/components/responses/InternalError" }
+      x-capability: time.attendance.manage
+      x-action-label: 重试考勤重算
   /v1/time/attendance/rules:
     get:
       operationId: timeAttendanceRulesIndex
@@ -24652,6 +25093,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -25084,6 +25526,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -25213,6 +25656,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -25369,6 +25813,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/WorkflowSubmissionConflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -25432,6 +25877,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -25473,6 +25919,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -25545,6 +25992,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -25714,6 +26162,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/WorkflowSubmissionConflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -25769,6 +26218,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -25817,6 +26267,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/WorkflowSubmissionConflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -25945,6 +26396,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -26093,6 +26545,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -26134,6 +26587,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -26291,6 +26745,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -26364,6 +26819,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -26407,6 +26863,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -26467,6 +26924,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -26499,6 +26957,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -26540,6 +26999,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -26602,6 +27062,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -26663,6 +27124,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -26720,6 +27182,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -26892,8 +27355,16 @@ paths:
                 course_id: { type: [integer, "null"], minimum: 1 }
                 starts_on: { type: string, format: date }
                 ends_on: { type: string, format: date }
-                starts_at: { type: string, format: date-time }
-                ends_at: { type: string, format: date-time }
+                starts_at:
+                  type: string
+                  format: date-time
+                  description: RFC3339 instant; the value must include an explicit UTC offset or Z.
+                  pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-](?:0\\d|1[0-3]):[0-5]\\d|[+-]14:00)$'
+                ends_at:
+                  type: string
+                  format: date-time
+                  description: RFC3339 instant; the value must include an explicit UTC offset or Z.
+                  pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-](?:0\\d|1[0-3]):[0-5]\\d|[+-]14:00)$'
                 capacity: { type: integer, minimum: 1, maximum: 10000 }
                 location: { type: [string, "null"], maxLength: 160 }
       responses:
@@ -26909,6 +27380,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -26964,8 +27436,16 @@ paths:
               required: [employment_id]
               properties:
                 employment_id: { type: integer, minimum: 1 }
-                checked_in_at: { type: [string, "null"], format: date-time }
-                checked_out_at: { type: [string, "null"], format: date-time }
+                checked_in_at:
+                  type: [string, "null"]
+                  format: date-time
+                  description: RFC3339 instant with an explicit UTC offset or Z; null delegates to the server clock.
+                  pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-](?:0\\d|1[0-3]):[0-5]\\d|[+-]14:00)$'
+                checked_out_at:
+                  type: [string, "null"]
+                  format: date-time
+                  description: RFC3339 instant with an explicit UTC offset or Z.
+                  pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-](?:0\\d|1[0-3]):[0-5]\\d|[+-]14:00)$'
       responses:
         "200":
           description: Existing check-in replayed without changing times
@@ -26987,6 +27467,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -27115,6 +27596,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -27237,6 +27719,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -27327,6 +27810,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/WorkflowSubmissionConflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -27390,6 +27874,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/WorkflowSubmissionConflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -27442,6 +27927,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -27606,6 +28092,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.user.disable
@@ -27636,6 +28123,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.user.update
@@ -27666,6 +28154,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.user.reset-password
@@ -27695,6 +28184,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.user.revoke-session
@@ -27710,6 +28200,10 @@ paths:
           in: path
           required: true
           schema: { type: integer, minimum: 1 }
+        - name: valid_from
+          in: query
+          required: false
+          schema: { type: string, format: date }
       responses:
         '200':
           description: Current and historical role bindings with stable binding ids
@@ -27845,6 +28339,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/IamLegacyWriteRetiredEnvelope' }
         '500': { $ref: '#/components/responses/InternalError' }
+        '419': { $ref: '#/components/responses/CsrfFailed' }
       x-capability: iam.binding.manage
       x-action-label: 旧手动授权绑定写入已退役
   /v1/users/{id}/roles:
@@ -27869,6 +28364,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/IamLegacyWriteRetiredEnvelope' }
         '500': { $ref: '#/components/responses/InternalError' }
+        '419': { $ref: '#/components/responses/CsrfFailed' }
       x-capability: iam.role.manage
       x-action-label: 旧用户角色分配写入已退役
   /v1/users/{id}/permissions-preview:
@@ -27928,6 +28424,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/IamLegacyWriteRetiredEnvelope' }
         '500': { $ref: '#/components/responses/InternalError' }
+        '419': { $ref: '#/components/responses/CsrfFailed' }
       x-capability: iam.role.manage
       x-action-label: 旧用户角色撤销写入已退役
   /v1/workflow/templates:
@@ -27997,6 +28494,7 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+        '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":

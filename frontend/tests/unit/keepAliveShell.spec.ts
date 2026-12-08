@@ -7,12 +7,11 @@ import AppShell from '@/layouts/AppShell.vue'
 import { useSessionStore } from '@/stores/session'
 import type { Principal } from '@/api/contracts'
 
+const counterApi = vi.hoisted(() => ({ get: vi.fn(), dashboard: vi.fn() }))
 vi.mock('@/api', () => ({
-  getApi: () => ({
-    dashboard: { getDashboard: vi.fn().mockResolvedValue({ metrics: [] }) },
-    notices: { listNotices: vi.fn().mockResolvedValue([]) },
-  }),
+  getApi: () => ({ dashboard: { getDashboard: counterApi.dashboard } }),
 }))
+vi.mock('@/api/resourceClient', () => ({ resourceGet: counterApi.get }))
 
 const PRINCIPAL: Principal = {
   userId: 101,
@@ -77,13 +76,13 @@ const elementStubs = {
   'el-dropdown-item': { template: '<div><slot /></div>' },
 }
 
-async function mountShell(path: string): Promise<{ wrapper: ReturnType<typeof mount>; router: Router }> {
+async function mountShell(path: string, capabilities = ['people.employee.read']): Promise<{ wrapper: ReturnType<typeof mount>; router: Router }> {
   const pinia = createPinia()
   setActivePinia(pinia)
   useSessionStore().$patch({
     status: 'authenticated',
     principal: PRINCIPAL,
-    capabilities: ['people.employee.read'],
+    capabilities,
     pages: [{ pageCode: 'workspace', path: '/workspace' }, { pageCode: 'employee-detail', path: '/hr/employees/:id' }],
     csrfToken: 'test-csrf',
     sessionExpiresAt: null,
@@ -119,12 +118,33 @@ async function mountShell(path: string): Promise<{ wrapper: ReturnType<typeof mo
 }
 
 beforeEach(() => {
+  counterApi.get.mockReset().mockImplementation(async (path: string) => {
+    if (path === '/v1/tasks/my') return { items: [], total: 0, page: 1, page_size: 0 }
+    if (path === '/v1/engagement/notices') return { items: [], total: 17, page: 1, page_size: 1 }
+    throw new Error(`Unexpected shell request: ${path}`)
+  })
+  counterApi.dashboard.mockReset().mockResolvedValue({ metrics: [] })
   loads.workspace = 0
   loads.detail = 0
   loads.mountedIds = []
 })
 
 describe('shell keepalive route cache', () => {
+  it('loads counters once without reloading on query changes or tab navigation', async () => {
+    const { wrapper, router } = await mountShell('/workspace', ['workflow.case.read', 'engagement.notice.read'])
+    expect(counterApi.get.mock.calls.map(([path]) => path)).toEqual(['/v1/tasks/my', '/v1/engagement/notices'])
+    expect(counterApi.dashboard).not.toHaveBeenCalled()
+    await router.push('/workspace?tab=summary')
+    await flushPromises()
+    await router.push('/hr/employees/1')
+    await flushPromises()
+    await router.push('/workspace')
+    await flushPromises()
+    expect(counterApi.get).toHaveBeenCalledTimes(2)
+    expect(counterApi.dashboard).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
   it('keeps the previous page instance when switching between tabs', async () => {
     const { wrapper, router } = await mountShell('/workspace')
     expect(loads.workspace).toBe(1)

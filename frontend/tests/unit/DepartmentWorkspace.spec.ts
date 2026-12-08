@@ -6,7 +6,6 @@ import { createPinia, setActivePinia } from 'pinia'
 import ElementPlus from 'element-plus'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
-import UiPermissionGate from '@/components/UiPermissionGate.vue'
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -213,7 +212,7 @@ async function mountWorkspace(
 
   const wrapper = mount(DepartmentWorkspacePage, {
     global: {
-      components: { UiPermissionGate }, plugins: [pinia, router, ElementPlus],
+      plugins: [pinia, router, ElementPlus],
       stubs: { ElDrawer: OverlayStub, ElDialog: OverlayStub },
     },
   })
@@ -542,7 +541,7 @@ describe('department workspace', () => {
     withUiPermission()
     const loading = mount(DepartmentWorkspacePage, {
       global: {
-        components: { UiPermissionGate }, plugins: [loadingPinia, loadingRouter, ElementPlus],
+        plugins: [loadingPinia, loadingRouter, ElementPlus],
         stubs: { ElDrawer: OverlayStub, ElDialog: OverlayStub },
       },
     })

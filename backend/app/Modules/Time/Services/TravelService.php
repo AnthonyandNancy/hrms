@@ -624,11 +624,6 @@ final class TravelService
     }
 
     /**
-     * @param  array{view?: string|null, status?: string|null, from?: string|null, to?: string|null, employment_id?: int|null, department_id?: int|null, employment_ids?: list<int>|null}  $filters
-     * @param  list<int>  $managedEmploymentIds
-     * @param  list<int>|null  $employmentScope
-     */
-    /**
      * Single authorized travel request projection. The caller has already
      * resolved the employment scope; this method only composes the same
      * payload used by the ledger and includes the pending change/link facts.
@@ -650,6 +645,11 @@ final class TravelService
         );
     }
 
+    /**
+     * @param  array{view?: string|null, status?: string|null, from?: string|null, to?: string|null, employment_id?: int|null, department_id?: int|null, employment_ids?: list<int>|null}  $filters
+     * @param  list<int>  $managedEmploymentIds
+     * @param  list<int>|null  $employmentScope
+     */
     public function requestProjection(
         int $selfEmploymentId,
         array $managedEmploymentIds,

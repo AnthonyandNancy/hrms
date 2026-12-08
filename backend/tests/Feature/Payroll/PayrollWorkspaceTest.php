@@ -117,11 +117,11 @@ final class PayrollWorkspaceTest extends PayrollTestCase
         ]);
 
         $this->actAs(10);
-        $this->postJson('/v1/payroll/runs/'.(int) $run->id.'/lock-inputs')
+        $this->postJson('/v1/payroll/runs/'.(int) $run->id.'/lock-inputs', [], ['Idempotency-Key' => 'workspace-lock-inputs-2026-01'])
             ->assertOk()
             ->assertJsonPath('data.status', 'INPUT_LOCKED');
 
-        $calculated = $this->postJson('/v1/payroll/runs/'.(int) $run->id.'/calculate')
+        $calculated = $this->postJson('/v1/payroll/runs/'.(int) $run->id.'/calculate', [], ['Idempotency-Key' => 'workspace-calculate-2026-01'])
             ->assertOk()
             ->assertJsonPath('data.run.status', 'CALCULATED');
         // V3 NEW-P2: the calculator response must not leak amounts to a caller
@@ -130,17 +130,17 @@ final class PayrollWorkspaceTest extends PayrollTestCase
         $this->assertArrayNotHasKey('net_cents', $calculated->json('data.run'));
 
         $this->actAs(11);
-        $this->postJson('/v1/payroll/runs/'.(int) $run->id.'/review')
+        $this->postJson('/v1/payroll/runs/'.(int) $run->id.'/review', [], ['Idempotency-Key' => 'workspace-review-2026-01'])
             ->assertOk()
             ->assertJsonPath('data.status', 'REVIEWED');
 
         $this->actAs(12);
-        $this->postJson('/v1/payroll/runs/'.(int) $run->id.'/approve')
+        $this->postJson('/v1/payroll/runs/'.(int) $run->id.'/approve', [], ['Idempotency-Key' => 'workspace-approve-2026-01'])
             ->assertOk()
             ->assertJsonPath('data.status', 'APPROVED');
 
         $this->actAs(13);
-        $this->postJson('/v1/payroll/runs/'.(int) $run->id.'/publish')
+        $this->postJson('/v1/payroll/runs/'.(int) $run->id.'/publish', [], ['Idempotency-Key' => 'workspace-publish-2026-01'])
             ->assertOk()
             ->assertJsonPath('data.status', 'PUBLISHED');
 
@@ -183,13 +183,13 @@ final class PayrollWorkspaceTest extends PayrollTestCase
         ]);
 
         $this->actAs(12);
-        $this->postJson('/v1/payroll/runs/'.(int) $run->id.'/approve')
+        $this->postJson('/v1/payroll/runs/'.(int) $run->id.'/approve', [], ['Idempotency-Key' => 'workspace-illegal-approve-2026-02'])
             ->assertStatus(409)
             ->assertJsonPath('code', 'CONFLICT')
             ->assertJsonPath('data.reason', 'RUN_NOT_APPROVABLE');
 
         $this->actAs(13);
-        $this->postJson('/v1/payroll/runs/'.(int) $run->id.'/publish')
+        $this->postJson('/v1/payroll/runs/'.(int) $run->id.'/publish', [], ['Idempotency-Key' => 'workspace-illegal-publish-2026-02'])
             ->assertStatus(409)
             ->assertJsonPath('data.reason', 'RUN_NOT_PUBLISHABLE');
     }
@@ -199,17 +199,19 @@ final class PayrollWorkspaceTest extends PayrollTestCase
         $run = $this->publishedRun('2026-03');
 
         $this->actAs(14);
-        $this->postJson('/v1/payroll/runs/'.(int) $run->id.'/calculate')
+        $this->postJson('/v1/payroll/runs/'.(int) $run->id.'/calculate', [], ['Idempotency-Key' => 'workspace-published-calculate-2026-03'])
             ->assertStatus(409)
             ->assertJsonPath('data.reason', 'RUN_NOT_CALCULABLE');
 
-        $this->postJson('/v1/payroll/runs/'.(int) $run->id.'/lock-inputs')
+        $this->postJson('/v1/payroll/runs/'.(int) $run->id.'/lock-inputs', [], ['Idempotency-Key' => 'workspace-published-lock-2026-03'])
             ->assertStatus(409)
             ->assertJsonPath('data.reason', 'RUN_NOT_LOCKABLE');
 
         $this->postJson('/v1/payroll/runs/'.(int) $run->id.'/cancel', [
             'reason' => 'Attempt to cancel a published run is illegal.',
-        ])->assertStatus(409)->assertJsonPath('data.reason', 'RUN_SEALED');
+        ], ['Idempotency-Key' => 'workspace-published-cancel-2026-03'])
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'RUN_SEALED');
 
         $this->getJson('/v1/payroll/runs/'.(int) $run->id)
             ->assertOk()

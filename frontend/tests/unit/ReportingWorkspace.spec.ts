@@ -5,8 +5,9 @@ import ElementPlus from 'element-plus'
 import { defineComponent } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { ApiError } from '@/api/errors'
+import AppShell from '@/layouts/AppShell.vue'
+import { useAppStore } from '@/stores/app'
 import { useSessionStore } from '@/stores/session'
-import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import type {
   DashboardSnapshot,
   ExportJob,
@@ -17,6 +18,7 @@ import type {
 } from '@/modules/reporting/api'
 import MetricCard from '@/modules/reporting/components/MetricCard.vue'
 import ExportPanel from '@/modules/reporting/components/ExportPanel.vue'
+import ReportRunner from '@/modules/reporting/components/ReportRunner.vue'
 import NoticeComposer from '@/modules/reporting/components/NoticeComposer.vue'
 import type { Notice, NoticeListResult } from '@/modules/reporting/components/noticeApi'
 import DashboardPage from '@/modules/reporting/pages/DashboardPage.vue'
@@ -24,6 +26,13 @@ import ReportsPage from '@/modules/reporting/pages/ReportsPage.vue'
 import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
 import NoticesPage from '@/modules/reporting/pages/NoticesPage.vue'
+
+const legacyDashboard = vi.hoisted(() => vi.fn())
+
+vi.mock('@/api', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/api')>(),
+  getApi: () => ({ dashboard: { getDashboard: legacyDashboard } }),
+}))
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -69,12 +78,15 @@ const NativeOptionStub = defineComponent({
   template: `<option :value="value">{{ label }}</option>`,
 })
 
-function useCapabilities(capabilities: string[]): void {
+type UiGrants = ReturnType<typeof useSessionStore>['uiBusinessPermissions']
+
+function useCapabilities(capabilities: string[], uiGrants?: UiGrants): void {
   const pinia = createPinia()
   setActivePinia(pinia)
   useSessionStore().$patch({
     status: 'authenticated',
     capabilities,
+    accessiblePages: [{ page_code: 'reports', path: '/reports', state: 'ACTIVE' }],
     pageActions: {
       notices: [
         'engagementNoticesAcknowledge',
@@ -92,11 +104,11 @@ function useCapabilities(capabilities: string[]): void {
       reports: ['reportingExportsStore', 'reportingRun'],
     },
   })
-  useSessionStore().uiBusinessPermissions = [{ permission_key: 'platform.notice', page_code: 'notices', operations: ['read', 'create', 'update', 'publish', 'archive'] }, { permission_key: 'reporting.report', page_code: 'reports', operations: ['read', 'export'] }]
+  useSessionStore().uiBusinessPermissions = uiGrants ?? [{ permission_key: 'platform.notice', page_code: 'notices', operations: ['read', 'create', 'update', 'publish', 'archive'] }, { permission_key: 'reporting.report', page_code: 'reports', operations: ['read', 'export'] }]
 }
 
-async function mountWithSession(component: object, capabilities: string[], options: Record<string, unknown> = {}) {
-  useCapabilities(capabilities)
+async function mountWithSession(component: object, capabilities: string[], options: Record<string, unknown> = {}, uiGrants?: UiGrants) {
+  useCapabilities(capabilities, uiGrants)
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -115,7 +127,7 @@ async function mountWithSession(component: object, capabilities: string[], optio
   await router.push('/dashboard')
   await router.isReady()
   const wrapper = mount(component, {
-    global: { components: { UiPermissionGate }, plugins: [ElementPlus, router] },
+    global: { plugins: [ElementPlus, router] },
     ...options,
   })
   await flushPromises()
@@ -275,6 +287,7 @@ function notice(overrides: Partial<Notice> = {}): Notice {
     previousRevisionId: null,
     isCurrent: true,
     publishedAt: '2026-11-24T02:00:00Z',
+    scheduledAt: '2026-11-24T02:00:00Z',
     authorName: null,
     requiresAck: true,
     acknowledged: false,
@@ -292,6 +305,7 @@ const ORG_UNITS: OrgUnitOption[] = [
 enableAutoUnmount(afterEach)
 
 beforeEach(() => {
+  legacyDashboard.mockReset().mockResolvedValue({ metrics: [{ code: 'pending_approvals', value: 999 }] })
   resource.get.mockReset()
   resource.post.mockReset()
   resource.patch.mockReset()
@@ -300,20 +314,88 @@ beforeEach(() => {
 })
 
 
+describe('reporting workspace', () => {
+  it('keeps the page shell and denies requests when page and capability exist without UI read', async () => {
+    resource.get.mockResolvedValue(definitionProjection([definition()]))
+    const wrapper = await mountWithSession(ReportsPage, ['reporting.report.read', 'reporting.export'], {}, [])
+
+    expect(useSessionStore().uiCanPage('reports')).toBe(true)
+    expect(wrapper.find('[data-testid="reports-forbidden"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="reports-forbidden"]').text()).toContain('无权查看报表')
+    expect(wrapper.get('h1').text()).toBe('报表与导出')
+    expect(wrapper.get('h1').classes()).toContain('visually-hidden')
+    expect(wrapper.find('[data-testid="report-runner"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="export-panel"]').exists()).toBe(false)
+    expect(resource.get).not.toHaveBeenCalled()
+    expect(resource.post).not.toHaveBeenCalled()
+
+    await wrapper.get('.page-header__actions button').trigger('click')
+    await flushPromises()
+    expect(resource.get).not.toHaveBeenCalled()
+    expect(resource.post).not.toHaveBeenCalled()
+  })
+
   it('keeps report execution read-only available while hiding export without its operation', async () => {
     resource.get.mockImplementation((path: string) => {
       if (path === '/v1/reporting/definitions') return Promise.resolve(definitionProjection([definition()]))
-      if (path === '/v1/org-units/tree') return Promise.resolve({ items: ORG_UNITS })
       return Promise.reject(new Error(`Unexpected path ${path}`))
     })
-    const wrapper = await mountWithSession(ReportsPage, ['reporting.report.read', 'reporting.export'])
-    useSessionStore().uiBusinessPermissions = [{ permission_key: 'reporting.report', page_code: 'reports', operations: ['read'] }]
-    await flushPromises()
+    resource.post.mockResolvedValue(reportResult())
+    const wrapper = await mountWithSession(ReportsPage, ['reporting.report.read', 'reporting.export'], {}, [
+      { permission_key: 'reporting.report', page_code: 'reports', operations: ['read'] },
+    ])
+
     expect(wrapper.find('[data-testid="export-panel"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="report-runner"]').exists()).toBe(true)
-    wrapper.unmount()
+    expect(resource.get.mock.calls.map(([path]) => path)).toEqual(['/v1/reporting/definitions'])
+    expect(wrapper.find('[data-testid="reports-partial"]').exists()).toBe(false)
+    await wrapper.get('.report-parameters').trigger('submit')
+    await flushPromises()
+    expect(resource.post).toHaveBeenCalledTimes(1)
+    expect(resource.post).toHaveBeenCalledWith('/v1/reporting/run', expect.objectContaining({ definition_code: 'WORKFORCE_HEADCOUNT' }))
+    expect(wrapper.find('[data-testid="report-result"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="export-panel"]').exists()).toBe(false)
   })
-describe('reporting workspace', () => {
+
+  it.each(['capability', 'UI read'])('refuses report execution after losing %s', async (authority) => {
+    resource.get.mockResolvedValue(definitionProjection([definition()]))
+    const wrapper = await mountWithSession(ReportsPage, ['reporting.report.read'])
+    const runner = wrapper.getComponent(ReportRunner)
+    if (authority === 'capability') useSessionStore().capabilities = []
+    else useSessionStore().uiBusinessPermissions = []
+
+    runner.vm.$emit('run', { asOf: '2026-10-31', filters: {} })
+    await flushPromises()
+    expect(resource.post).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-testid="report-result"]').exists()).toBe(false)
+  })
+
+  it('keeps a lazy DepartmentPicker 403 local while reports remain usable', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/reporting/definitions') return Promise.resolve(definitionProjection([definition()]))
+      if (path === '/v1/departments') return Promise.reject(new ApiError('FORBIDDEN', 'Forbidden', { status: 403 }))
+      return Promise.reject(new Error(`Unexpected path ${path}`))
+    })
+    resource.post.mockResolvedValue(reportResult())
+    const wrapper = await mountWithSession(ReportsPage, ['reporting.report.read'])
+
+    expect(resource.get.mock.calls.map(([path]) => path)).toEqual(['/v1/reporting/definitions'])
+    const picker = wrapper.getComponent(DepartmentPicker)
+    picker.getComponent({ name: 'ElTreeSelect' }).vm.$emit('visible-change', true)
+    await flushPromises()
+    expect(resource.get).toHaveBeenCalledTimes(2)
+    expect(resource.get.mock.calls.map(([path]) => path)).toEqual(['/v1/reporting/definitions', '/v1/departments'])
+    expect(picker.get('[role="alert"]').text()).toContain('没有读取组织结构的权限')
+    expect(wrapper.find('[data-testid="reports-error"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="reports-partial"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="report-empty"]').exists()).toBe(false)
+    await wrapper.get('.report-parameters').trigger('submit')
+    await flushPromises()
+    expect(resource.post).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('[data-testid="report-result"]').exists()).toBe(true)
+    expect(picker.get('[role="alert"]').text()).toContain('没有读取组织结构的权限')
+  })
+
   it('uses the Jinghe Packaging legal company name in mock-facing data', async () => {
     const { createMockAdapter } = await import('@/mocks/adapter')
     const adapter = createMockAdapter({ delay: 0 })
@@ -379,6 +461,73 @@ describe('reporting workspace', () => {
     expect(resource.get).toHaveBeenCalledTimes(1)
   })
 
+  it('Step7 keeps shell counters independent of the dated dashboard projection', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    useSessionStore().$patch({
+      status: 'authenticated',
+      principal: {
+        userId: 101, employmentId: null, displayName: '合成经理', email: 'manager@example.invalid',
+        employmentNo: '', jobTitle: '经理', orgName: '合成组织', initials: '合',
+        isPrivileged: false, hasMfa: false, authVersion: 1, tenantTimezone: 'Asia/Shanghai',
+      },
+      capabilities: ['workflow.case.read', 'engagement.notice.read', 'reporting.dashboard.read'],
+      pages: [{ pageCode: 'dashboard', path: '/dashboard' }],
+      accessiblePages: [{ page_code: 'dashboard', path: '/dashboard', state: 'ACTIVE' }],
+    })
+    resource.get.mockImplementation(async (path: string) => {
+      if (path === '/v1/reporting/dashboard') return dashboard()
+      if (path === '/v1/tasks/my') return { items: [{ task_id: 1, case_id: 1 }] }
+      if (path === '/v1/engagement/notices') return { items: [notice()], total: 17, page: 1, page_size: 1 }
+      throw new Error(`Unexpected request ${path}`)
+    })
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{
+        path: '/', component: AppShell,
+        children: [
+          { path: 'dashboard', name: 'dashboard', component: DashboardPage, meta: { title: '管理仪表盘', pageCode: 'dashboard' } },
+          { path: 'notices', name: 'notices', component: { template: '<div />' } },
+          { path: 'workflow', name: 'workflow', component: { template: '<div />' } },
+        ],
+      }],
+    })
+    await router.push('/dashboard')
+    await router.isReady()
+    const wrapper = mount(AppShell, { global: { plugins: [pinia, ElementPlus, router] } })
+    await flushPromises()
+
+    expect(wrapper.findComponent(DashboardPage).exists()).toBe(true)
+    expect(wrapper.get('[data-testid="dashboard-page"]').text()).toContain('1,234')
+    expect(legacyDashboard).not.toHaveBeenCalled()
+    const dashboardRequests = () => resource.get.mock.calls.filter(([path]) => path === '/v1/reporting/dashboard')
+    expect(dashboardRequests()).toHaveLength(1)
+    const defaultDate = dashboardRequests()[0]![1].as_of
+    expect(defaultDate).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(resource.get.mock.calls.filter(([path]) => path === '/v1/tasks/my')).toEqual([['/v1/tasks/my']])
+    expect(resource.get.mock.calls.filter(([path]) => path === '/v1/engagement/notices')).toEqual([
+      ['/v1/engagement/notices', { filter: 'unread', status: undefined, q: undefined, page: 1, page_size: 1 }],
+    ])
+    expect(useAppStore().pendingApprovalCount).toBe(1)
+    expect(useAppStore().unreadNoticeCount).toBe(17)
+
+    wrapper.getComponent(BusinessDatePicker).vm.$emit('update:modelValue', '2026-12-06')
+    await flushPromises()
+    expect(dashboardRequests()).toHaveLength(1)
+    await wrapper.get('.dashboard-search').trigger('submit')
+    await flushPromises()
+    expect(dashboardRequests()).toHaveLength(2)
+    expect(dashboardRequests()[1]![1]).toEqual({ as_of: '2026-12-06' })
+    await wrapper.get('[data-testid="dashboard-search-reset"]').trigger('click')
+    await flushPromises()
+    expect(dashboardRequests()).toHaveLength(3)
+    expect(dashboardRequests()[2]![1]).toEqual({ as_of: defaultDate })
+    expect(dashboardRequests().every(([, query]) => /^\d{4}-\d{2}-\d{2}$/.test(query.as_of))).toBe(true)
+    expect(resource.get.mock.calls.filter(([path]) => path === '/v1/tasks/my')).toHaveLength(1)
+    expect(resource.get.mock.calls.filter(([path]) => path === '/v1/engagement/notices')).toHaveLength(1)
+    expect(legacyDashboard).not.toHaveBeenCalled()
+  })
+
   it('only reloads the dashboard when the business-date filter is queried', async () => {
     resource.get.mockResolvedValue(dashboard())
 
@@ -419,7 +568,6 @@ describe('reporting workspace', () => {
   it('runs a report with as-of and filters and renders projection metadata', async () => {
     resource.get.mockImplementation((path: string) => {
       if (path === '/v1/reporting/definitions') return Promise.resolve(definitionProjection([definition()]))
-      if (path === '/v1/org-units/tree') return Promise.resolve({ items: ORG_UNITS })
       return Promise.reject(new Error(`Unexpected path ${path}`))
     })
     resource.post.mockResolvedValue(reportResult())
@@ -451,7 +599,6 @@ describe('reporting workspace', () => {
   it('runs the report once per query and restores definition defaults on reset', async () => {
     resource.get.mockImplementation((path: string) => {
       if (path === '/v1/reporting/definitions') return Promise.resolve(definitionProjection([definition()]))
-      if (path === '/v1/org-units/tree') return Promise.resolve({ items: ORG_UNITS })
       return Promise.reject(new Error(`Unexpected path ${path}`))
     })
     resource.post.mockResolvedValue(reportResult())
@@ -489,7 +636,6 @@ describe('reporting workspace', () => {
           partial_reason: '部分报表定义暂未同步。',
         }))
       }
-      if (path === '/v1/org-units/tree') return Promise.reject(new Error('org tree unavailable'))
       return Promise.reject(new Error(`Unexpected path ${path}`))
     })
     resource.post.mockResolvedValue(reportResult({
@@ -573,7 +719,7 @@ describe('reporting workspace', () => {
     expect(resource.post).toHaveBeenCalledWith(
       '/v1/reporting/exports',
       {
-        reportCode: 'WORKFORCE_HEADCOUNT',
+        definition_code: 'WORKFORCE_HEADCOUNT',
         purpose: 'AUDIT',
         fields: ['employee', 'employee_no', 'org_path'],
         asOf: '2026-10-31',
@@ -652,7 +798,7 @@ describe('reporting workspace', () => {
     const wrapper = await mountWithSession(NoticeComposer, ['engagement.notice.manage'], {
       props: { open: true, orgUnits: ORG_UNITS },
       global: {
-        components: { UiPermissionGate }, plugins: [ElementPlus],
+        plugins: [ElementPlus],
         stubs: {
           teleport: true,
           ElSelect: NativeSelectStub,

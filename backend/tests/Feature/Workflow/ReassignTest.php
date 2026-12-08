@@ -31,7 +31,7 @@ class ReassignTest extends TestCase
         $this->app->instance(\App\Modules\Workflow\Contracts\AssigneeEligibility::class, $eligibility);
 
         $template = $this->createTemplate([], $this->singleApprovalDefinition([], 'MANAGER_OF_SUBJECT'));
-        $case = $this->submittedCase($template);
+        $case = $this->submittedCaseForIndependentApprover($template);
 
         $current = WorkflowTask::query()->where('case_id', $case->id)->firstOrFail();
         $this->assertSame(10, $current->assignee_user_id);
@@ -70,7 +70,7 @@ class ReassignTest extends TestCase
         $this->app->instance(\App\Modules\Workflow\Contracts\AssigneeEligibility::class, $eligibility);
 
         $template = $this->createTemplate([], $this->singleApprovalDefinition([], 'MANAGER_OF_SUBJECT'));
-        $case = $this->submittedCase($template);
+        $case = $this->submittedCaseForIndependentApprover($template);
 
         $this->artisan('workflow:reassign', ['--case' => $case->id])->assertSuccessful();
         $this->artisan('workflow:reassign', ['--case' => $case->id])->assertSuccessful();
@@ -93,7 +93,7 @@ class ReassignTest extends TestCase
         $this->app->instance(\App\Modules\Workflow\Contracts\AssigneeEligibility::class, $eligibility);
 
         $template = $this->createTemplate([], $this->singleApprovalDefinition([], 'MANAGER_OF_SUBJECT'));
-        $case = $this->submittedCase($template);
+        $case = $this->submittedCaseForIndependentApprover($template);
 
         $this->artisan('workflow:reassign', ['--case' => $case->id])->assertSuccessful();
 

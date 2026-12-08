@@ -199,6 +199,142 @@ describe('EmployeePicker', () => {
     expect(bodyText()).not.toContain('旧结果')
   })
 
+  it.each([false, true])('retains authorized selected labels after searching and closing (multiple=%s)', async (multiple) => {
+    vi.useFakeTimers()
+    const wrapper = mountPicker(EmployeePicker, {
+      modelValue: multiple ? [] : null,
+      multiple,
+      purpose: 'filter',
+      asOf: '2026-11-28',
+      'onUpdate:modelValue': (value: number | number[] | null) => wrapper.setProps({ modelValue: value }),
+    })
+    try {
+      await wrapper.get('.el-select__wrapper').trigger('click')
+      await flushPromises()
+      await vi.advanceTimersByTimeAsync(700)
+      await flushPromises()
+      ;(document.querySelector('[data-testid="employee-option-7"]') as HTMLElement).click()
+      await flushPromises()
+      if (multiple) {
+        ;(document.querySelector('[data-testid="employee-option-8"]') as HTMLElement).click()
+        await flushPromises()
+      }
+      expect(wrapper.get('.object-picker__selection').text()).toContain('张样例（0007）')
+      lookup.employees.mockResolvedValue({ items: [], page: 1, pageSize: 50, total: 0 })
+      await wrapper.get('input').setValue('no matching employee')
+      await vi.advanceTimersByTimeAsync(700)
+      await flushPromises()
+      await wrapper.get('input').trigger('keydown', { key: 'Escape', code: 'Escape' })
+      await flushPromises()
+
+      expect(lookup.employees).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'no matching employee', purpose: 'filter', pageSize: 50 }))
+      expect(wrapper.get('.object-picker__selection').text()).toContain('张样例（0007）')
+      if (multiple) expect(wrapper.get('.object-picker__selection').text()).toContain('张样例（0008）')
+      expect(wrapper.get('.object-picker__selection').text()).not.toContain('未知选项')
+    } finally {
+      wrapper.unmount()
+      vi.useRealTimers()
+    }
+  })
+
+  const contexts = [
+    { asOf: '2026-12-01' },
+    { orgUnitId: 20 },
+    { status: 'ARCHIVED' },
+    { purpose: 'filter' },
+  ]
+
+  it.each(contexts)('invalidates a pending response and its loading state on context change %j', async (context) => {
+    let resolveOld: (value: unknown) => void = () => undefined
+    let resolveCurrent: (value: unknown) => void = () => undefined
+    lookup.employees
+      .mockReturnValueOnce(new Promise((resolve) => { resolveOld = resolve }))
+      .mockReturnValueOnce(new Promise((resolve) => { resolveCurrent = resolve }))
+    const wrapper = mountPicker(EmployeePicker, { modelValue: 7, asOf: '2026-11-28' })
+    try {
+      await wrapper.get('.el-select__wrapper').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('[role="status"]').exists()).toBe(true)
+      await wrapper.get('input').trigger('keydown', { key: 'Escape', code: 'Escape' })
+      await wrapper.setProps(context)
+      expect(wrapper.find('[role="status"]').exists()).toBe(false)
+      resolveOld({ items: [{ employmentId: 7, employeeNo: '0007', displayName: '旧授权姓名', departmentName: null, positionName: null, status: 'ACTIVE', hireDate: null }], page: 1, pageSize: 50, total: 1 })
+      await flushPromises()
+      expect(wrapper.text()).not.toContain('旧授权姓名')
+      expect(wrapper.get('.object-picker__selection').text()).toContain('未知选项 #7')
+      expect(wrapper.find('[role="status"]').exists()).toBe(false)
+      await wrapper.get('.el-select__wrapper').trigger('click')
+      await flushPromises()
+      expect(lookup.employees).toHaveBeenCalledTimes(2)
+      expect(wrapper.find('[role="status"]').exists()).toBe(true)
+      resolveCurrent({ items: [], page: 1, pageSize: 50, total: 0 })
+      await flushPromises()
+      expect(wrapper.find('[role="status"]').exists()).toBe(false)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it.each(contexts)('cancels queued search and forgets authorized labels on context change %j', async (context) => {
+    vi.useFakeTimers()
+    const wrapper = mountPicker(EmployeePicker, { modelValue: 7, asOf: '2026-11-28' })
+    try {
+      await wrapper.get('.el-select__wrapper').trigger('click')
+      await flushPromises()
+      expect(wrapper.get('.object-picker__selection').text()).toContain('张样例（0007）')
+      await vi.advanceTimersByTimeAsync(700)
+      await flushPromises()
+      lookup.employees.mockClear()
+      await wrapper.get('input').setValue('queued search')
+      // Let ElSelect deliver the remote query, leaving the picker's own debounce queued.
+      await vi.advanceTimersByTimeAsync(350)
+      await wrapper.setProps(context)
+      expect(wrapper.get('.object-picker__selection').text()).toContain('未知选项 #7')
+      await vi.advanceTimersByTimeAsync(700)
+      await flushPromises()
+      expect(lookup.employees).not.toHaveBeenCalled()
+      expect(wrapper.text()).not.toContain('张样例')
+    } finally {
+      wrapper.unmount()
+      vi.useRealTimers()
+    }
+  })
+
+  it('keeps an unauthorized preselection unknown after a previously authorized context', async () => {
+    const wrapper = mountPicker(EmployeePicker, { modelValue: 7, asOf: '2026-11-28' })
+    try {
+      await wrapper.get('.el-select__wrapper').trigger('click')
+      await flushPromises()
+      expect(wrapper.get('.object-picker__selection').text()).toContain('张样例（0007）')
+      await wrapper.get('input').trigger('keydown', { key: 'Escape', code: 'Escape' })
+      await wrapper.setProps({ orgUnitId: 20 })
+      lookup.employees.mockRejectedValueOnce(new ApiError('FORBIDDEN', 'Forbidden', { status: 403 }))
+      await wrapper.get('.el-select__wrapper').trigger('click')
+      await flushPromises()
+      expect(wrapper.text()).toContain('没有读取员工目录的权限')
+      expect(wrapper.get('.object-picker__selection').text()).toContain('未知选项 #7')
+      expect(wrapper.text()).not.toContain('张样例')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('cancels a queued remote search when unmounted', async () => {
+    vi.useFakeTimers()
+    const wrapper = mountPicker(EmployeePicker, { modelValue: null, asOf: '2026-11-28' })
+    try {
+      await wrapper.get('.el-select__wrapper').trigger('click')
+      await flushPromises()
+      await wrapper.get('input').setValue('queued search')
+      await vi.advanceTimersByTimeAsync(350)
+      wrapper.unmount()
+      await vi.advanceTimersByTimeAsync(700)
+      expect(lookup.employees).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('shows retry on network failure and no raw API text', async () => {
     lookup.employees.mockRejectedValueOnce(new ApiError('NETWORK_ERROR', '网络连接失败', { status: 0 }))
     const wrapper = mountPicker(EmployeePicker, { modelValue: null, asOf: '2026-11-28' })

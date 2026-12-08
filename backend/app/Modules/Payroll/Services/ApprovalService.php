@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Payroll\Services;
 
+use App\Modules\Payroll\Contracts\PayrollRunSodPolicy;
 use App\Modules\Payroll\Enums\PayrollRunStatus;
 use App\Modules\Payroll\Models\PayrollRun;
 use App\Modules\Payroll\Models\Payslip;
@@ -27,6 +28,7 @@ final class ApprovalService
         private readonly Clock $clock,
         private readonly AuditRecorder $audit,
         private readonly PayrollApprovalWorkflow $approvalWorkflow,
+        private readonly PayrollRunSodPolicy $sod,
     ) {}
 
     public function review(int $runId, int $actorUserId, string $comment = ''): PayrollRun
@@ -66,8 +68,15 @@ final class ApprovalService
                 ]);
             }
 
+            $requesterUserId = (int) ($run->prepared_by ?? 0);
+            if ($requesterUserId < 1) {
+                throw new ConflictException('The payroll run has no preparer for workflow approval.', [
+                    'reason' => 'WORKFLOW_REQUESTER_MISSING',
+                ]);
+            }
+
             $businessDate = $this->clock->now()->toDateString();
-            $caseId = $this->approvalWorkflow->open($actorUserId, $runId, $actorUserId, $businessDate);
+            $caseId = $this->approvalWorkflow->open($requesterUserId, $runId, $actorUserId, $businessDate, (string) $run->period);
 
             $run->forceFill([
                 'approval_case_id' => $caseId,
@@ -305,13 +314,12 @@ final class ApprovalService
 
     private function assertSod(PayrollRun $run, int $actorUserId, string $step): void
     {
-        $conflicts = [];
-
-        foreach (['prepared_by' => 'preparer', 'reviewed_by' => 'reviewer', 'approved_by' => 'approver', 'published_by' => 'publisher'] as $field => $label) {
-            if ((int) ($run->{$field} ?? 0) === $actorUserId) {
-                $conflicts[] = $label;
-            }
-        }
+        $conflicts = $this->sod->conflicts($actorUserId, [
+            'prepared_by' => (int) $run->prepared_by,
+            'reviewed_by' => $run->reviewed_by !== null ? (int) $run->reviewed_by : null,
+            'approved_by' => $run->approved_by !== null ? (int) $run->approved_by : null,
+            'published_by' => $run->published_by !== null ? (int) $run->published_by : null,
+        ]);
 
         if ($conflicts !== []) {
             throw new ConflictException('Preparer, reviewer, approver and publisher must be different people.', [

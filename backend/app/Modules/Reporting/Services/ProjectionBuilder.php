@@ -8,6 +8,7 @@ use App\Modules\Lifecycle\Contracts\TurnoverDirectory;
 use App\Modules\Payroll\Contracts\PayrollCostDirectory;
 use App\Modules\People\Contracts\PeopleDirectory;
 use App\Modules\People\Contracts\WorkforceReportingDirectory;
+use App\Modules\People\Contracts\WorkforceReportingRow;
 use App\Modules\Reporting\Models\ProjectionRow;
 use App\Modules\Talent\Contracts\RecruitmentFunnelDirectory;
 use App\Modules\Time\Contracts\LeaveLiabilityDirectory;
@@ -48,6 +49,17 @@ final class ProjectionBuilder
         $exists = ProjectionRow::query()
             ->where('business_date', $asOf)
             ->exists();
+        $workforce = $this->workforce->rows($asOf);
+        $workforceHash = $this->workforceFingerprint($workforce);
+        $marker = ProjectionRow::query()
+            ->where('business_date', $asOf)
+            ->where('source_projection', 'workforce')
+            ->where('entity_type', 'SOURCE_SYNC')
+            ->where('entity_id', 'workforce')
+            ->first();
+        $storedWorkforceHash = $marker?->attributes_json['fingerprint'] ?? null;
+        $workforceStale = ! is_string($storedWorkforceHash)
+            || ! hash_equals($storedWorkforceHash, $workforceHash);
         $payrollMissing = $this->payroll->available() && ! ProjectionRow::query()
             ->where('business_date', $asOf)
             ->where('source_projection', 'payroll_cost')
@@ -61,19 +73,25 @@ final class ProjectionBuilder
             ->where('status', 'AVAILABLE')
             ->exists();
 
-        if (! $exists || $payrollMissing || $recruitmentMissing) {
-            $this->rebuild($asOf);
+        if (! $exists || $workforceStale || $payrollMissing || $recruitmentMissing) {
+            $this->rebuildFromWorkforce($asOf, $workforce, $workforceHash);
         }
     }
 
     public function rebuild(string $asOf): void
     {
         $workforce = $this->workforce->rows($asOf);
+        $this->rebuildFromWorkforce($asOf, $workforce, $this->workforceFingerprint($workforce));
+    }
+
+    /** @param list<WorkforceReportingRow> $workforce */
+    private function rebuildFromWorkforce(string $asOf, array $workforce, string $workforceHash): void
+    {
         $approvals = $this->approvals->pendingApprovals();
         $leave = $this->leave->balances($asOf);
         $now = $this->clock->now();
 
-        DB::transaction(function () use ($asOf, $workforce, $approvals, $leave, $now): void {
+        DB::transaction(function () use ($asOf, $workforce, $workforceHash, $approvals, $leave, $now): void {
             ProjectionRow::query()
                 ->where('business_date', $asOf)
                 ->delete();
@@ -210,6 +228,16 @@ final class ProjectionBuilder
                 }
             }
 
+            $this->store($asOf, 'workforce', 'source_sync', 'SOURCE_SYNC', 'workforce', [
+                'employment_id' => null,
+                'org_unit_id' => null,
+                'label' => '员工主数据投影同步标记',
+                'secondary_label' => null,
+                'status' => 'AVAILABLE',
+                'numeric_value' => 0,
+                'attributes_json' => ['source' => 'workforce', 'fingerprint' => $workforceHash],
+            ], $now);
+
             $this->store($asOf, 'payroll_cost', 'source_sync', 'SOURCE_SYNC', 'payroll_cost', [
                 'employment_id' => null,
                 'org_unit_id' => null,
@@ -283,6 +311,28 @@ final class ProjectionBuilder
         return $this->turnover->unavailableReason();
     }
 
+    /** @param list<WorkforceReportingRow> $rows */
+    private function workforceFingerprint(array $rows): string
+    {
+        $payload = [];
+
+        foreach ($rows as $row) {
+            $payload[] = [
+                'employment_id' => $row->employmentId,
+                'person_id' => $row->personId,
+                'org_unit_id' => $row->orgUnitId,
+                'employee_no' => $row->employeeNo,
+                'display_name' => $row->displayName,
+                'status' => $row->status,
+                'probation_end_date' => $row->probationEndDate,
+                'contract_end_date' => $row->contractEndDate,
+                'org_name' => $row->orgName,
+            ];
+        }
+
+        return hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+    }
+
     /**
      * @param  array<string, mixed>  $attributes
      */
@@ -307,11 +357,11 @@ final class ProjectionBuilder
             [
                 'source_projection' => $source,
                 'business_date' => $asOf,
+                'metric_code' => $metric,
                 'entity_type' => $entityType,
                 'entity_id' => (string) $entityId,
             ],
             [
-                'metric_code' => $metric,
                 'employment_id' => $attributes['employment_id'] ?? null,
                 'org_unit_id' => $attributes['org_unit_id'] ?? null,
                 'label' => $payload['label'],

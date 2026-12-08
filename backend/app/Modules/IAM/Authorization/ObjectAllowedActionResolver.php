@@ -6,6 +6,7 @@ namespace App\Modules\IAM\Authorization;
 
 use App\Modules\IAM\Contracts\AllowedActionResolver;
 use App\Modules\IAM\Contracts\Principal;
+use App\Modules\Payroll\Contracts\PayrollRunSodPolicy;
 use App\Modules\People\Contracts\PeopleDirectory;
 use App\Shared\Authorization\AnchorRef;
 use App\Shared\Authorization\AnchorType;
@@ -52,6 +53,7 @@ final class ObjectAllowedActionResolver implements AllowedActionResolver
         private readonly Authorizer $authorizer,
         private readonly PageActionCatalog $catalog,
         private readonly PeopleDirectory $people,
+        private readonly PayrollRunSodPolicy $sod,
     ) {}
 
     public function for(
@@ -71,9 +73,18 @@ final class ObjectAllowedActionResolver implements AllowedActionResolver
                 continue;
             }
 
-            if ($this->anchorAllows($principal, $capability, $action, $objectType, $objectId, $state, $businessDate)) {
-                $allowed[] = $key;
+            if (! $this->anchorAllows($principal, $capability, $action, $objectType, $objectId, $state, $businessDate)) {
+                continue;
             }
+
+            if ($objectType === 'payroll_run' && in_array($key, ['payroll.run.detail.review', 'payroll.run.detail.approve', 'payroll.run.detail.publish'], true)) {
+                $actors = $this->payrollActors($state);
+                if ($actors === null || $this->sod->conflicts($principal->userId(), $actors) !== []) {
+                    continue;
+                }
+            }
+
+            $allowed[] = $key;
         }
 
         $allowed = array_values(array_unique($allowed));
@@ -128,6 +139,26 @@ final class ObjectAllowedActionResolver implements AllowedActionResolver
         }
 
         return false;
+    }
+
+    /**
+     * @param  array<string, mixed>  $state
+     * @return array{prepared_by: int|null, reviewed_by: int|null, approved_by: int|null, published_by: int|null}|null
+     */
+    private function payrollActors(array $state): ?array
+    {
+        foreach (['prepared_by', 'reviewed_by', 'approved_by', 'published_by'] as $field) {
+            if (! array_key_exists($field, $state) || ($state[$field] !== null && (! is_int($state[$field]) || $state[$field] <= 0))) {
+                return null;
+            }
+        }
+
+        return [
+            'prepared_by' => $state['prepared_by'],
+            'reviewed_by' => $state['reviewed_by'],
+            'approved_by' => $state['approved_by'],
+            'published_by' => $state['published_by'],
+        ];
     }
 
     private function selfAnchor(Principal $principal, ?int $subjectEmploymentId): ?AnchorRef

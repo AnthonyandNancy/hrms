@@ -13,12 +13,14 @@ import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import { businessDate, checkIn, listCheckins, listEnrollments, trainingActionErrorCopy, type TrainingCheckin } from '../api'
 import { formatDateTimeInTimezone } from '@/utils/format'
+import { localDateTimeToUtc } from '@/utils/timezone'
 
 const props = defineProps<{ sessionId: number }>()
 
 defineOptions({ name: 'TrainingCheckinPanel' })
 
 const session = useSessionStore()
+const tenantTimezone = computed(() => session.principal?.tenantTimezone ?? 'UTC')
 const canManage = computed(() => session.can('training.checkin.manage'))
 const loading = ref(false)
 const loaded = ref(false)
@@ -111,13 +113,27 @@ async function submit(): Promise<void> {
     return
   }
 
+  let checkedInInstant: string | null = null
+  let checkedOutInstant: string | null = null
+  try {
+    const toInstant = (value: string): string => {
+      const [date, time = ''] = value.split('T')
+      return localDateTimeToUtc(date ?? '', time, tenantTimezone.value)
+    }
+    checkedInInstant = checkedInAt.value === '' ? null : toInstant(checkedInAt.value)
+    checkedOutInstant = checkedOutAt.value === '' ? null : toInstant(checkedOutAt.value)
+  } catch (reason) {
+    formError.value = reason instanceof Error ? reason.message : '请填写有效的公司本地时间。'
+    return
+  }
+
   submitting.value = true
   try {
     const created = await checkIn(
       props.sessionId,
       employmentId.value,
-      checkedInAt.value === '' ? null : checkedInAt.value,
-      checkedOutAt.value === '' ? null : checkedOutAt.value,
+      checkedInInstant,
+      checkedOutInstant,
     )
     rows.value = [created, ...rows.value.filter((row) => row.id !== created.id)]
     lastInsertedId.value = created.id
@@ -185,10 +201,10 @@ watch(() => props.sessionId, () => void load(), { immediate: true })
           <template #cell-checkinId="{ row }"><span class="mono">#{{ row.id }}</span></template>
           <template #cell-employmentId="{ row }">#{{ row.employmentId }}</template>
           <template #cell-checkedInAt="{ row }">
-            {{ row.checkedInAt === null ? '—' : formatDateTimeInTimezone(String(row.checkedInAt)) }}
+            {{ row.checkedInAt === null ? '—' : formatDateTimeInTimezone(String(row.checkedInAt), tenantTimezone) }}
           </template>
           <template #cell-checkedOutAt="{ row }">
-            {{ row.checkedOutAt === null ? '未签退' : formatDateTimeInTimezone(String(row.checkedOutAt)) }}
+            {{ row.checkedOutAt === null ? '未签退' : formatDateTimeInTimezone(String(row.checkedOutAt), tenantTimezone) }}
           </template>
           <template #cell-studyMinutes="{ row }">
             <span :data-testid="row.id === lastInsertedId ? 'training-checkin-study-minutes' : undefined">{{ row.studyMinutes }} 分钟</span>

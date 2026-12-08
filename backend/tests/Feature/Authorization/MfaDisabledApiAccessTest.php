@@ -65,7 +65,7 @@ final class MfaDisabledApiAccessTest extends AuthorizationTestSupport
         $auth = $this->loginAs($user);
 
         // POST /v1/users is guarded by ['mfa.enrolled', 'mfa.step-up',
-        // 'capability:iam.user.manage']. Both MFA gates must pass through and
+        // 'capability:iam.user.create']. Both MFA gates must pass through and
         // the capability gate must still be the thing that returns 403.
         $this->withHeader('X-CSRF-Token', $auth['csrf'])
             ->postJson('/v1/users', [
@@ -75,7 +75,7 @@ final class MfaDisabledApiAccessTest extends AuthorizationTestSupport
             ->assertForbidden()
             ->assertJsonPath('code', 'FORBIDDEN')
             ->assertJsonPath('data.reason', 'CAPABILITY_DENIED')
-            ->assertJsonPath('data.capability', 'iam.user.manage');
+            ->assertJsonPath('data.capability', 'iam.user.create');
 
         $this->assertDatabaseMissing('users', ['username' => 'mfa.disabled.no.capability']);
     }

@@ -105,6 +105,45 @@ final class ExportReauthorizationTest extends ReportingTestCase
             ->assertForbidden();
     }
 
+    public function test_historical_download_is_denied_when_current_report_authority_expires(): void
+    {
+        $ids = $this->seedSyntheticWorkforce();
+        $userId = (int) $ids['broad_user']->id;
+        $this->authenticate($userId, (int) $ids['employment_a1_id'], (int) $ids['broad_user']->auth_version);
+        AuthorityBinding::query()->where('principal_id', $userId)->where('capability_code', 'reporting.report.read')
+            ->update(['valid_to' => $this->clock->now()->utc()->addDay()->startOfDay()]);
+        Cache::flush();
+        $created = $this->postExport('WORKFORCE_HEADCOUNT', ['fields' => ['employee_no']])->assertAccepted()->json('data');
+        $this->clock->setNow($this->clock->now()->addDay());
+        Cache::flush();
+
+        $this->getJson('/v1/reporting/exports/'.$created['id'].'/download?token='.$created['downloadToken'])->assertForbidden();
+        $this->assertSame(0, (int) ExportJob::query()->findOrFail((int) $created['id'])->download_count);
+    }
+
+    public function test_historical_download_is_denied_when_current_sensitive_field_authority_expires(): void
+    {
+        $ids = $this->seedSyntheticWorkforce();
+        $userId = (int) $ids['broad_user']->id;
+        $this->authenticate($userId, (int) $ids['employment_a1_id'], (int) $ids['broad_user']->auth_version);
+        $this->app->instance(PayrollCostDirectory::class, new ReauthorizationPayrollDirectory([
+            new PayrollCostRow(200000, 150000, 123456, 'CNY'),
+        ]));
+        AuthorityBinding::query()->where('principal_id', $userId)->where('capability_code', 'reporting.export')
+            ->update(['field_profile' => FieldProfile::P2_SENSITIVE->value, 'valid_to' => $this->clock->now()->utc()->addDay()->startOfDay()]);
+        Cache::flush();
+        $created = $this->postExport('PAYROLL_COST', ['fields' => ['gross_cents']])->assertAccepted()->json('data');
+        $this->clock->setNow($this->clock->now()->addDay());
+        AuthorityBinding::factory()->forPrincipal($userId)->anchor(AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL)->create([
+            'capability_code' => 'reporting.export', 'auth_version' => (int) $ids['broad_user']->auth_version,
+            'valid_from' => $this->clock->now()->utc()->startOfDay(),
+        ]);
+        Cache::flush();
+
+        $this->getJson('/v1/reporting/exports/'.$created['id'].'/download?token='.$created['downloadToken'])->assertForbidden();
+        $this->assertSame(0, (int) ExportJob::query()->findOrFail((int) $created['id'])->download_count);
+    }
+
     public function test_download_is_denied_after_scope_changes(): void
     {
         $ids = $this->seedSyntheticWorkforce();
@@ -133,6 +172,29 @@ final class ExportReauthorizationTest extends ReportingTestCase
 
         $this->getJson('/v1/reporting/exports/'.$created['id'].'/download?token='.$created['downloadToken'])
             ->assertForbidden();
+    }
+
+    public function test_download_rejects_export_field_grant_drift_even_when_requested_public_field_remains_allowed(): void
+    {
+        $ids = $this->seedSyntheticWorkforce();
+        $this->authenticate((int) $ids['broad_user']->id, (int) $ids['employment_a1_id'], (int) $ids['broad_user']->auth_version);
+        AuthorityBinding::query()
+            ->where('principal_id', (int) $ids['broad_user']->id)
+            ->where('capability_code', 'reporting.export')
+            ->update(['field_profile' => FieldProfile::P2_SENSITIVE->value]);
+        Cache::flush();
+        $created = $this->postExport('WORKFORCE_HEADCOUNT', ['fields' => ['employee_no']])
+            ->assertAccepted()->json('data');
+
+        AuthorityBinding::query()
+            ->where('principal_id', (int) $ids['broad_user']->id)
+            ->where('capability_code', 'reporting.export')
+            ->update(['field_profile' => FieldProfile::P1_INTERNAL->value]);
+        Cache::flush();
+
+        $this->getJson('/v1/reporting/exports/'.$created['id'].'/download?token='.$created['downloadToken'])
+            ->assertForbidden();
+        $this->assertSame(0, (int) ExportJob::query()->whereKey((int) $created['id'])->value('download_count'));
     }
 
     public function test_download_is_denied_after_auth_version_bump(): void

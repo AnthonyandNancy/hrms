@@ -21,6 +21,12 @@ use Tests\Support\PeopleTestCase;
  */
 final class DashboardPanelsTest extends PeopleTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seedReportingSourceSyncMarkers();
+    }
+
     public function test_dashboard_panels_are_bounded_previews_of_the_metric_rows_with_a_thirty_day_contract_window(): void
     {
         foreach (range(1, 7) as $index) {
@@ -133,6 +139,107 @@ final class DashboardPanelsTest extends PeopleTestCase
 
         $denied = $this->getJson('/v1/reporting/dashboard?as_of=2026-11-23');
         $denied->assertOk()->assertJsonCount(0, 'data.recentNotices');
+    }
+
+    public function test_recent_notice_teaser_uses_the_same_author_and_publication_facts_as_notice_detail(): void
+    {
+        $manager = \App\Modules\IAM\Models\User::factory()->create(['username' => 'synthetic.notice.author']);
+        $notice = Notice::query()->create([
+            'tenant_id' => 1,
+            'title' => 'Synthetic teaser consistency notice',
+            'body' => 'Synthetic teaser consistency body.',
+            'audience_json' => ['type' => 'ALL', 'label' => 'All employees'],
+            'publish_at' => '2026-11-22T03:00:00Z',
+            'retract_at' => null,
+            'created_by' => (int) $manager->id,
+            'status' => Notice::STATUS_PUBLISHED,
+            'requires_ack' => false,
+            'audience_count' => 1,
+        ]);
+        $this->snapshotForDashboardCaller($notice);
+
+        /** @var list<array<string, mixed>> $recentNotices */
+        $recentNotices = $this->getJson('/v1/reporting/dashboard?as_of=2026-11-23')
+            ->assertOk()
+            ->json('data.recentNotices');
+        $teaser = collect($recentNotices)->firstWhere('id', (int) $notice->id);
+        $detail = $this->getJson('/v1/engagement/notices/'.(int) $notice->id)
+            ->assertOk()
+            ->json('data');
+
+        $this->assertSame('synthetic.notice.author', $teaser['authorName']);
+        $this->assertSame($detail['authorName'], $teaser['authorName']);
+        $this->assertSame($detail['publishedAt'], $teaser['publishedAt']);
+        $this->assertSame($detail['scheduledAt'], $teaser['scheduledAt']);
+        $this->assertSame('2026-11-22T03:00:00Z', $teaser['publishedAt']);
+    }
+
+    private function seedReportingSourceSyncMarkers(): void
+    {
+        $this->seedWorkforceSyncMarker();
+
+        foreach (['payroll_cost', 'recruitment_funnel'] as $source) {
+            $attributes = [
+                'source' => $source,
+                'available' => true,
+            ];
+            $payload = [
+                'label' => $source === 'payroll_cost' ? '薪酬成本投影同步标记' : '招聘漏斗投影同步标记',
+                'secondary_label' => null,
+                'status' => 'AVAILABLE',
+                'numeric_value' => 0,
+                'attributes_json' => $attributes,
+            ];
+
+            ProjectionRow::query()->create([
+                'source_projection' => $source,
+                'business_date' => '2026-11-23',
+                'metric_code' => 'source_sync',
+                'entity_type' => 'SOURCE_SYNC',
+                'entity_id' => $source,
+                'label' => $payload['label'],
+                'secondary_label' => null,
+                'status' => 'AVAILABLE',
+                'numeric_value' => 0,
+                'attributes_json' => $attributes,
+                'source_hash' => hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)),
+                'computed_at' => $this->clock->now(),
+            ]);
+        }
+    }
+
+    private function seedWorkforceSyncMarker(): void
+    {
+        $rows = app(\App\Modules\People\Contracts\WorkforceReportingDirectory::class)->rows('2026-11-23');
+        $payload = [];
+        foreach ($rows as $row) {
+            $payload[] = [
+                'employment_id' => $row->employmentId,
+                'person_id' => $row->personId,
+                'org_unit_id' => $row->orgUnitId,
+                'employee_no' => $row->employeeNo,
+                'display_name' => $row->displayName,
+                'status' => $row->status,
+                'probation_end_date' => $row->probationEndDate,
+                'contract_end_date' => $row->contractEndDate,
+                'org_name' => $row->orgName,
+            ];
+        }
+        $fingerprint = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+        ProjectionRow::query()->create([
+            'source_projection' => 'workforce',
+            'business_date' => '2026-11-23',
+            'metric_code' => 'source_sync',
+            'entity_type' => 'SOURCE_SYNC',
+            'entity_id' => 'workforce',
+            'label' => '员工主数据投影同步标记',
+            'secondary_label' => null,
+            'status' => 'AVAILABLE',
+            'numeric_value' => 0,
+            'attributes_json' => ['source' => 'workforce', 'fingerprint' => $fingerprint],
+            'source_hash' => hash('sha256', $fingerprint),
+            'computed_at' => $this->clock->now(),
+        ]);
     }
 
     private function snapshotForDashboardCaller(Notice $notice): void

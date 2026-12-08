@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Authorization;
 
+use App\Modules\IAM\Models\Role;
+use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\User;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\CapabilityWildcard;
@@ -41,26 +43,63 @@ final class ConcurrencyTest extends AuthorizationTestSupport
         $this->stepUp($auth['session']);
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
 
+        $catalogVersion = (int) DB::table('iam_catalog_revisions')->where('status', 'PUBLISHED')->max('version');
         $versions = [];
+        $roleCodes = [];
+        $currentBindings = [];
         for ($i = 1; $i <= 3; $i++) {
-            $response = $this->postJson('/v1/users/'.$target->id.'/bindings', [
+            $roleCode = 'SYNTHETIC_CONCURRENCY_ROLE_'.$i;
+            $roleCodes[] = $roleCode;
+            Role::query()->create([
+                'code' => $roleCode,
+                'name' => 'Synthetic concurrency role '.$i,
+                'kind' => 'NORMAL',
+                'status' => 'ACTIVE',
+                'version' => 1,
+                'owner' => (int) $admin->id,
+                'purpose' => 'Synthetic role replacement concurrency fixture',
+                'expires_at' => null,
+            ]);
+            RoleCapability::query()->create([
+                'role_code' => $roleCode,
                 'capability_code' => 'people.employee.read',
                 'anchor_type' => 'ORG_UNIT',
+                'anchor_mode' => 'FIXED',
+                'anchor_key' => (string) $i,
                 'anchor_id' => $i,
                 'field_profile' => FieldProfile::P1_INTERNAL->value,
-                'purpose_code' => 'CONCURRENCY_TEST',
-            ], ['X-CSRF-Token' => $auth['csrf']]);
+            ]);
 
-            $response->assertCreated();
+            $currentBindings[] = [
+                'role_code' => $roleCode,
+                'valid_from' => '2026-11-23',
+                'valid_to' => '2030-01-01',
+            ];
+            $response = $this->putJson('/v1/users/'.$target->id.'/role-bindings', [
+                'expected_version' => (int) DB::table('users')->where('id', $target->id)->value('row_version'),
+                'catalog_version' => $catalogVersion,
+                'bindings' => $currentBindings,
+                'reason' => 'CONCURRENCY_TEST',
+            ], ['X-CSRF-Token' => $auth['csrf'], 'Idempotency-Key' => 'concurrency-role-bindings-'.$i]);
+
+            $response->assertOk();
             $versions[] = (int) DB::table('users')->where('id', $target->id)->value('auth_version');
-
-            // Re-login is required after each binding grant because the admin
-            // auth_version changed; this mirrors a real operator refreshing.
-            $auth = $this->loginAs($admin);
-            $this->stepUp($auth['session']);
+            $currentBindings = array_map(
+                static fn (array $binding): array => [
+                    'binding_id' => $binding['binding_id'],
+                    'role_code' => $binding['role_code'],
+                    'valid_from' => $binding['valid_from'],
+                    'valid_to' => $binding['valid_to'],
+                ],
+                $response->json('data.bindings'),
+            );
         }
 
         $this->assertSame([2, 3, 4], $versions);
+        $this->assertSame(3, DB::table('user_roles')->where('user_id', $target->id)->where('auth_version', 4)->where('state', 'ACTIVE')->count());
+        $this->assertEqualsCanonicalizing($roleCodes, DB::table('user_roles')->where('user_id', $target->id)->where('auth_version', 4)->where('state', 'ACTIVE')->pluck('role_code')->all());
+        $this->assertEqualsCanonicalizing([1, 2, 3], DB::table('authority_bindings')->where('principal_id', $target->id)->where('auth_version', 4)->where('source_type', 'ROLE')->where('capability_code', 'people.employee.read')->pluck('anchor_id')->map(static fn (mixed $id): int => (int) $id)->all());
+        $this->assertGreaterThan(0, DB::table('user_roles')->where('user_id', $target->id)->where('auth_version', '<', 4)->count(), 'Previous authorization generations remain historical.');
     }
 
     private function grant(User $user, string $code, AnchorType $anchor, ?int $anchorId): void

@@ -44,6 +44,18 @@ final class AttendanceClosingTest extends TimeHttpTestCase
 
     public function test_month_close_locks_attendance_and_blocks_recalculation(): void
     {
+        $this->app->instance(\App\Shared\Authorization\Contracts\AccessSubjectStateDirectory::class, new class implements \App\Shared\Authorization\Contracts\AccessSubjectStateDirectory
+        {
+            public function currentAuthVersion(int $userId): int
+            {
+                return $userId === 10 ? 1 : 0;
+            }
+
+            public function isEnabled(int $userId): bool
+            {
+                return $userId === 10;
+            }
+        });
         $this->actAsHttp(TimeTestFixtures::actor(employmentId: 1, capabilities: [
             'time.attendance.read',
             'time.attendance.manage',

@@ -609,7 +609,7 @@ export async function listEmployees(): Promise<EmployeeOption[]> {
     as_of: businessDate(),
     page: 1,
     page_size: 100,
-    include_archived: false,
+    include_archived: 0,
   })
   return items(raw, 'employees')
     .map(normaliseEmployee)
@@ -838,11 +838,11 @@ export async function updateSession(sessionId: number, patch: SessionPatch): Pro
   return normaliseSession(raw)
 }
 
-export async function enroll(sessionId: number, employmentId: number): Promise<TrainingEnrollment> {
+export async function enroll(sessionId: number, employmentId: number, idempotencyKey: string): Promise<TrainingEnrollment> {
   const raw = await resourcePost<unknown>(
     '/v1/training/enrollments',
     { session_id: sessionId, employment_id: employmentId },
-    { idempotencyKey: newTrainingIdempotencyKey('enroll') },
+    { idempotencyKey },
   )
   return normaliseEnrollment(raw)
 }

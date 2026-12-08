@@ -17,5 +17,6 @@ final readonly class IdempotentResult
         public int $status,
         public array $body,
         public bool $replayed,
+        public bool $replayable = true,
     ) {}
 }

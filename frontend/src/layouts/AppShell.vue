@@ -216,7 +216,7 @@ const NavTreeNode = defineComponent({
               h('span', { class: 'nav-link__label' }, node.label),
               ...(badge === ''
                 ? []
-                : [h('span', { class: 'nav-link__badge', 'aria-label': `${badge} 条待处理` }, badge)]),
+                : [h('span', { class: 'nav-link__badge', 'aria-label': node.badge === 'notices' ? `未读公告 ${badge} 条` : `${badge} 条` }, badge)]),
               iconNode(open ? 'ArrowDown' : 'ArrowRight', 'nav-link__chevron'),
             ],
           },
@@ -289,7 +289,7 @@ const breadcrumbs = computed(() => breadcrumbsForRoute(route))
 
 function badgeFor(item: NavigationNode): string {
   if (item.kind === 'page') return ''
-  if (item.badge === 'approvals') return app.approvalBadge
+  if (item.badge === 'approvals') return app.approvalBadge === '' ? '' : `待我处理 ${app.approvalBadge}`
   if (item.badge === 'notices') return app.noticeBadge
   return ''
 }
@@ -360,7 +360,6 @@ onMounted(() => {
   removeRouterErrorListener = router.onError((error) => {
     if (isChunkLoadError(error)) routeChunkLoadFailed.value = true
   })
-  void app.loadShellCounters()
 })
 onBeforeUnmount(() => {
   window.removeEventListener('resize', handleResize)

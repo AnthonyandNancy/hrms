@@ -51,6 +51,41 @@ final class TrainingLifecycleTest extends TalentTestCase
             ->assertJsonPath('data.items.0.study_minutes', 150);
     }
 
+    public function test_checkin_requires_an_explicit_offset_and_keeps_null_time_on_the_server_clock(): void
+    {
+        $session = $this->seedTrainingSession();
+
+        $this->postJson("/v1/training/sessions/{$session->id}/checkins", [
+            'employment_id' => 1,
+            'checked_in_at' => '2026-12-01T09:00:00',
+        ], ['Idempotency-Key' => 'ci-local-time'])
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'VALIDATION_FAILED')
+            ->assertJsonStructure(['data' => ['fields' => ['checked_in_at']]]);
+
+        $created = $this->postJson("/v1/training/sessions/{$session->id}/checkins", [
+            'employment_id' => 1,
+            'checked_in_at' => null,
+        ], ['Idempotency-Key' => 'ci-server-clock'])->assertCreated();
+
+        $this->assertSame('2026-11-23T01:00:00Z', $created->json('data.checked_in_at'));
+    }
+
+    public function test_explicit_offset_checkin_is_normalized_to_utc(): void
+    {
+        $session = $this->seedTrainingSession();
+
+        $created = $this->postJson("/v1/training/sessions/{$session->id}/checkins", [
+            'employment_id' => 1,
+            'checked_in_at' => '2026-12-01T09:00:00+08:00',
+            'checked_out_at' => '2026-12-01T11:30:00+08:00',
+        ], ['Idempotency-Key' => 'ci-offset-time'])->assertCreated();
+
+        $this->assertSame('2026-12-01T01:00:00Z', $created->json('data.checked_in_at'));
+        $this->assertSame('2026-12-01T03:30:00Z', $created->json('data.checked_out_at'));
+        $this->assertSame(150, $created->json('data.study_minutes'));
+    }
+
     public function test_session_capacity_rejects_a_full_session_and_reenrolment_is_idempotent(): void
     {
         $program = $this->postJson('/v1/training/programs', [

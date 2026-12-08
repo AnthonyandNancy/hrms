@@ -94,6 +94,7 @@ final class SharedSingleCompanyContractTest extends TestCase
         $this->assertMethod(PayrollRunMembershipDirectory::class, 'isMember', ['userId', 'payrollRunId', 'capabilityCode'], 'bool');
         $this->assertMethod(PayrollRunMembershipDirectory::class, 'runIdsForUser', ['userId', 'businessDate'], 'array');
         $this->assertMethod(EmploymentManagerDirectory::class, 'managerUserIdForEmployment', ['employmentId', 'businessDate'], '?int');
+        $this->assertMethod(EmploymentManagerDirectory::class, 'managerUserIdsForEmployment', ['employmentId', 'businessDate'], 'array');
 
         $this->assertFalse((new ReflectionClass(CaseMembershipDirectory::class))->hasMethod('legalEntityForCase'));
         $this->assertFalse((new ReflectionClass(PayrollRunMembershipDirectory::class))->hasMethod('legalEntityForRun'));

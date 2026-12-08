@@ -95,7 +95,7 @@ const awaitingMe = computed(() =>
 const canShowDecision = computed(() =>
   canDecide.value
   && !decided.value
-  && (awaitingMe.value || decisionContext.value.canAdminOverride),
+  && (detail.value?.decisionContext.canDecide === true || awaitingMe.value || decisionContext.value.canAdminOverride),
 )
 const isAdminOverride = computed(() =>
   canShowDecision.value

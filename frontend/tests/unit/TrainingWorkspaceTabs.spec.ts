@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import ElementPlus from 'element-plus'
+import axios from 'axios'
 import { defineComponent } from 'vue'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
@@ -23,6 +24,9 @@ vi.mock('@/api/resourceClient', () => ({
 import TrainingWorkspacePage from '@/modules/talent/training/pages/TrainingWorkspacePage.vue'
 import SessionOperationDrawer from '@/modules/talent/training/components/SessionOperationDrawer.vue'
 import TrainingExamPanel from '@/modules/talent/training/components/TrainingExamPanel.vue'
+import TrainingEnrollmentPanel from '@/modules/talent/training/components/TrainingEnrollmentPanel.vue'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import { listEmployees as listTrainingEmployees } from '@/modules/talent/training/api'
 
 function withUiPermission(operations = ['read','create','update','delete','publish'] as string[]): void {
   useSessionStore().uiBusinessPermissions = [{ permission_key: 'talent.training', page_code: 'training', operations }]
@@ -246,6 +250,111 @@ describe('training nine-tab workspace', () => {
 
     expect(wrapper.find('[data-testid="training-forbidden"]').text()).toContain('training.program.read')
     expect(resource.get).not.toHaveBeenCalled()
+  })
+})
+
+describe('training employee directory boundary', () => {
+  async function mountEnrollmentPanel(): Promise<VueWrapper> {
+    const pinia = piniaWith(ALL_CAPABILITIES)
+    withUiPermission()
+    const wrapper = mount(TrainingEnrollmentPanel, {
+      props: { sessionId: 91, selectedProgramId: 3 },
+      global: { components: { UiPermissionGate }, plugins: [pinia, ElementPlus], stubs: { ElDialog: OverlayStub } },
+    })
+    await flushPromises()
+    return wrapper
+  }
+
+  it('serializes the training name directory query with numeric include_archived=0', async () => {
+    resource.get.mockResolvedValue(page([]))
+
+    await listTrainingEmployees()
+
+    const [path, params] = resource.get.mock.calls[0] as [string, Record<string, unknown>]
+    const query = new URL(axios.getUri({ url: path, params }), 'http://synthetic.test').searchParams
+    expect(query.get('include_archived')).toBe('0')
+    expect(query.get('page_size')).toBe('100')
+    expect(resource.get).toHaveBeenCalledWith('/v1/employees', {
+      as_of: expect.any(String), page: 1, page_size: 100, include_archived: 0,
+    })
+  })
+
+  it('opens enrollment with no employee selected and requires an explicit picker subject', async () => {
+    mockReads()
+    const wrapper = await mountEnrollmentPanel()
+    try {
+      await wrapper.get('[data-testid="training-enroll-open"]').trigger('click')
+      const picker = wrapper.getComponent(EmployeePicker)
+      expect(picker.props('modelValue')).toBeNull()
+      expect(picker.props('purpose')).toBe('write')
+
+      await wrapper.get('[data-testid="training-enroll-submit"]').trigger('click')
+      await flushPromises()
+      expect(resource.post).not.toHaveBeenCalled()
+      expect(wrapper.get('[data-testid="training-enroll-error"]').text()).toBe('请选择员工。')
+
+      resource.post
+        .mockRejectedValueOnce(new ApiError('NETWORK_ERROR', '连接失败'))
+        .mockResolvedValue({
+          enrollment_id: 22, session_id: 91, employment_id: 202, status: 'ENROLLED',
+          attended: false, completion_result: null, score: null, completed_at: null,
+        })
+      picker.vm.$emit('update:modelValue', 202)
+      await flushPromises()
+      await wrapper.get('[data-testid="training-enroll-submit"]').trigger('click')
+      await flushPromises()
+      expect(wrapper.getComponent(EmployeePicker).props('modelValue')).toBe(202)
+      expect(wrapper.get('[data-testid="training-enroll-error"]').text()).toContain('连接失败')
+      const firstAttempt = resource.post.mock.calls[0] as [string, Record<string, unknown>, { idempotencyKey: string }]
+      await wrapper.get('[data-testid="training-enroll-submit"]').trigger('click')
+      await flushPromises()
+      expect(resource.post).toHaveBeenCalledTimes(2)
+      const secondAttempt = resource.post.mock.calls[1] as [string, Record<string, unknown>, { idempotencyKey: string }]
+      expect(firstAttempt[0]).toBe('/v1/training/enrollments')
+      expect(firstAttempt[1]).toEqual({ session_id: 91, employment_id: 202 })
+      expect(secondAttempt[1]).toEqual(firstAttempt[1])
+      expect(secondAttempt[2].idempotencyKey).toBe(firstAttempt[2].idempotencyKey)
+      expect(firstAttempt[2].idempotencyKey).toMatch(/^training-enroll-/)
+      expect(wrapper.get('[data-testid="training-enrollment-feedback"]').text()).toContain('报名成功')
+
+      await wrapper.get('[data-testid="training-enroll-open"]').trigger('click')
+      expect(wrapper.getComponent(EmployeePicker).props('modelValue')).toBeNull()
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('keeps directory 422 local to the enrollment panel and retries name enrichment', async () => {
+    mockReads()
+    const reads = resource.get.getMockImplementation()!
+    let directoryFailed = false
+    resource.get.mockImplementation((path: string, params: Record<string, unknown> = {}) => {
+      if (path === '/v1/employees' && !directoryFailed) {
+        directoryFailed = true
+        return Promise.reject(new ApiError('VALIDATION_FAILED', 'The include archived field must be true or false.', {
+          status: 422, fieldErrors: { include_archived: ['The include archived field must be true or false.'] },
+        }))
+      }
+      return reads(path, params)
+    })
+    const wrapper = await mountEnrollmentPanel()
+    try {
+      expect(wrapper.get('[data-testid="training-enrollment-table"]').text()).toContain('员工 #101')
+      const warning = wrapper.get('.training-panel__warning')
+      expect(warning.text()).toContain('员工目录暂不可读')
+      expect(warning.text()).not.toContain('include_archived')
+      expect(warning.text()).not.toContain('true or false')
+      expect(wrapper.findComponent({ name: 'ErrorState' }).exists()).toBe(false)
+      const retry = wrapper.find('[data-testid="training-employee-directory-retry"]')
+      expect(retry.exists()).toBe(true)
+      await retry.trigger('click')
+      await flushPromises()
+      expect(wrapper.find('.training-panel__warning').exists()).toBe(false)
+      expect(wrapper.get('[data-testid="training-enrollment-table"]').text()).toContain('合成员工')
+      expect(resource.get.mock.calls.filter(([path]) => path === '/v1/employees')).toHaveLength(2)
+    } finally {
+      wrapper.unmount()
+    }
   })
 })
 

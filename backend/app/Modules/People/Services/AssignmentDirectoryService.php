@@ -18,11 +18,15 @@ final class AssignmentDirectoryService implements AssignmentDirectory
             ->where('position_id', $positionId)
             ->where('valid_from', '<=', $on)
             ->where('valid_to', '>', $on)
+            ->whereIn('employment_id', Employment::query()->select('id')
+                ->whereNull('archived_at')
+                ->where('valid_from', '<=', $on)
+                ->where('valid_to', '>', $on))
             ->orderByDesc('is_primary')
             ->orderBy('id')
             ->get();
 
-        return $this->occupants($assignments->all());
+        return $this->occupants($assignments->unique('employment_id')->values()->all());
     }
 
     public function secondments(?int $employmentId = null): array

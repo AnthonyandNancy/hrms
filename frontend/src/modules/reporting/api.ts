@@ -83,6 +83,7 @@ export type DashboardNotice = {
   id: number
   title: string
   publishedAt: string | null
+  scheduledAt: string | null
   requiresAck: boolean
   acknowledged: boolean
   authorName: string | null
@@ -245,6 +246,7 @@ export type Notice = {
   audienceLabel: string
   orgUnitIds: number[]
   publishedAt: string | null
+  scheduledAt: string | null
   authorName: string | null
   requiresAck: boolean
   acknowledged: boolean
@@ -751,6 +753,7 @@ function normaliseNotices(raw: unknown): DashboardNotice[] {
         id,
         title: text(row.title),
         publishedAt: nullableText(row.publishedAt),
+        scheduledAt: nullableText(row.scheduledAt),
         requiresAck: row.requiresAck === true,
         acknowledged: row.acknowledged === true,
         authorName: nullableText(row.authorName),
@@ -1041,7 +1044,7 @@ export async function createExport(input: ExportInput): Promise<ExportJob> {
   const raw = await resourcePost<unknown>(
     '/v1/reporting/exports',
     {
-      reportCode: input.reportCode,
+      definition_code: input.reportCode,
       purpose: input.purpose,
       fields: [...input.fields],
       asOf: input.asOf,
@@ -1072,6 +1075,7 @@ function normaliseNotice(raw: unknown): Notice | null {
     audienceLabel: text(raw.audienceLabel),
     orgUnitIds: numberList(raw.orgUnitIds),
     publishedAt: nullableText(raw.publishedAt),
+    scheduledAt: nullableText(raw.scheduledAt),
     authorName: nullableText(raw.authorName),
     requiresAck: raw.requiresAck === true,
     acknowledged: raw.acknowledged === true,

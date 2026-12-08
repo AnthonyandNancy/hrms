@@ -82,15 +82,16 @@ class CapabilityCatalogTest extends TestCase
         }
     }
 
-    public function test_exactly_fourteen_role_templates_exist_and_are_code_owned(): void
+    public function test_exactly_fifteen_role_templates_exist_and_are_code_owned(): void
     {
         $templates = RoleTemplateCatalog::templates();
 
-        $this->assertCount(14, $templates);
+        $this->assertCount(15, $templates);
         $this->assertSame([
             'SUPER_ADMIN',
             'SYSTEM_ADMIN',
             'HR_ADMIN',
+            'ONBOARDING_CLERK',
             'HR_SPECIALIST',
             'RECRUITER',
             'PAYROLL_SPECIALIST',

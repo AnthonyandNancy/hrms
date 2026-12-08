@@ -15,4 +15,7 @@ interface EmploymentManagerDirectory
      * User id of the manager of the given employment on the business date.
      */
     public function managerUserIdForEmployment(int $employmentId, string $businessDate): ?int;
+
+    /** @return list<int> Valid manager links; IAM determines account eligibility. */
+    public function managerUserIdsForEmployment(int $employmentId, string $businessDate): array;
 }

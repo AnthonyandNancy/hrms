@@ -43,6 +43,8 @@ final class CreateEmployeeRequest extends FormRequest
             'assignment' => ['required', 'array'],
             'assignment.org_unit_id' => ['required', 'integer', 'min:1'],
             'assignment.position_id' => ['nullable', 'integer', 'min:1'],
+            'assignment.manager_employment_id' => ['nullable', 'integer', 'min:1'],
+            'assignment.manager_assignment_id' => ['nullable', 'integer', 'min:1'],
             'assignment.valid_from' => ['nullable', new BusinessDateRule],
 
             'terms' => ['required', 'array'],

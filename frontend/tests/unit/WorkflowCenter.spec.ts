@@ -288,6 +288,21 @@ describe('workflow case detail', () => {
     expect(wrapper.find('[data-testid="workflow-decision-context"]').exists()).toBe(canDecide)
   })
 
+  it('offers a valid delegated decision from explicit server authority without pretending to own the task', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/cases/71') return Promise.resolve(workflowCase({
+        is_awaiting_me: false,
+        decision_context: { is_awaiting_me: false, can_admin_override: false, requires_reason: false, can_decide: true },
+      }))
+      if (path === '/v1/cases/71/timeline') return Promise.resolve(timeline())
+      return Promise.resolve(null)
+    })
+    const wrapper = await mountPage(WorkflowCaseDetailPage, ['workflow.case.read'], '/workflow/cases/71', { props: { caseId: '71' } })
+    await flushPromises()
+    expect(wrapper.find('[data-testid="workflow-decision-context"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="workflow-readonly"]').exists()).toBe(false)
+  })
+
   it('shows server display names, decision context and the Chinese current node', async () => {
     resource.get.mockImplementation((path: string) => {
       if (path === '/v1/cases/71') return Promise.resolve(workflowCase())

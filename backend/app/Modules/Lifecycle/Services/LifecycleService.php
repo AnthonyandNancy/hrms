@@ -90,6 +90,10 @@ final class LifecycleService implements OnboardingCaseCommand
         string $businessDate,
         bool $submit,
     ): array {
+        if ($type === LifecycleCaseType::ONBOARDING || $type === LifecycleCaseType::REHIRE) {
+            $payload = $this->validator->freezeOnboardingManager($payload);
+        }
+
         $this->validate($type, $payload);
         $template = $this->templateMetadata($type);
         $plannedEffectiveOn = LifecycleEffectiveDate::forPayload($type->value, $payload);

@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
-import { payrollActionLabel, type PayrollAction, type PayrollRunStatus } from '../api'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import { newPayrollIdempotencyKey, payrollActionLabel, type PayrollAction, type PayrollRunStatus } from '../api'
 
 type ActionRule = {
   action: PayrollAction
@@ -77,6 +79,10 @@ const props = defineProps<{
   allowedActions?: string[]
   submitting?: PayrollAction | null
   readOnly?: boolean
+  submitError?: string
+  requestId?: string | null
+  fieldErrors?: Record<string, string>
+  actionCompletion?: { action: PayrollAction; success: boolean; sequence: number } | null
 }>()
 
 const OBJECT_ACTION_KEYS: Record<PayrollAction, string> = {
@@ -92,7 +98,8 @@ const OBJECT_ACTION_KEYS: Record<PayrollAction, string> = {
 }
 
 const emit = defineEmits<{
-  action: [action: PayrollAction]
+  action: [action: PayrollAction, payload: Record<string, unknown>, idempotencyKey: string | null]
+  'update:fieldErrors': [errors: Record<string, string>]
 }>()
 
 type ActionView = {
@@ -106,16 +113,14 @@ type ActionView = {
 }
 
 const actionViews = computed<ActionView[]>(() => {
-  const isReadOnly = props.readOnly === true
   const serverActions = props.allowedActions
-  return RULES.map((rule) => {
+  const visibleRules = serverActions === undefined
+    ? RULES
+    : RULES.filter((rule) => serverActions.includes(OBJECT_ACTION_KEYS[rule.action]))
+  return visibleRules.map((rule) => {
     const permitted = serverActions?.includes(OBJECT_ACTION_KEYS[rule.action]) ?? false
-    const transitionAllowed = rule.allowed(props.status)
-    const disabled = isReadOnly || !permitted || !transitionAllowed || props.submitting != null
-    let reason = ''
-    if (isReadOnly) reason = '已发布批次为只读；导出仍可用，如需更正请新建更正批次。'
-    else if (!permitted) reason = '当前状态或授权不允许此操作。'
-    else if (!transitionAllowed) reason = rule.reason(props.status)
+    const disabled = !permitted || props.submitting != null
+    const reason = permitted ? '' : '当前状态或授权不允许此操作。'
     return {
       action: rule.action,
       label: payrollActionLabel(rule.action),
@@ -130,24 +135,89 @@ const actionViews = computed<ActionView[]>(() => {
 
 const confirmOpen = ref(false)
 const pending = ref<ActionView | null>(null)
+const evidence = ref({ reference: '', manual_confirmation_reason: '' })
+let submissionKey: string | null = null
+let submissionPayload: string | null = null
+const localFieldErrors = ref<Record<string, string>>({})
+const displayedFieldErrors = computed(() => ({ ...props.fieldErrors, ...localFieldErrors.value }))
+
+function paymentPayload(): Record<string, string> {
+  const reference = evidence.value.reference.trim()
+  const manual = evidence.value.manual_confirmation_reason.trim()
+  if (reference !== '') return { reference }
+  if (manual !== '') return { manual_confirmation_reason: manual }
+  return {}
+}
+
+function validateEvidence(): boolean {
+  localFieldErrors.value = {}
+  if (pending.value?.action !== 'mark-paid') return true
+  const reference = evidence.value.reference.trim()
+  const manual = evidence.value.manual_confirmation_reason.trim()
+  if (reference !== '' && reference.length <= 160) return true
+  if (manual.length >= 10 && manual.length <= 1000) return true
+  localFieldErrors.value = reference !== ''
+    ? { reference: '凭证编号最多 160 个字符。' }
+    : { manual_confirmation_reason: '请输入至少 10 个、最多 1000 个字符的手工确认原因。' }
+  return false
+}
+
+function resetDraft(action: PayrollAction): void {
+  evidence.value = { reference: '', manual_confirmation_reason: '' }
+  localFieldErrors.value = {}
+  emit('update:fieldErrors', {})
+  submissionKey = newPayrollIdempotencyKey(action)
+  submissionPayload = null
+}
+
+function requestIdempotencyKey(payload: Record<string, unknown>): string {
+  const fingerprint = JSON.stringify({ action: pending.value?.action, payload })
+  if (submissionKey === null || (submissionPayload !== null && submissionPayload !== fingerprint)) {
+    submissionKey = newPayrollIdempotencyKey(pending.value?.action ?? 'action')
+  }
+  submissionPayload = fingerprint
+  return submissionKey
+}
+
+function onActionResult(result: { action: PayrollAction; success: boolean; sequence: number } | null): void {
+  if (result?.success === true && pending.value?.action === result.action) {
+    confirmOpen.value = false
+    pending.value = null
+    submissionKey = null
+    submissionPayload = null
+  }
+}
+
+watch(() => props.actionCompletion, (result) => {
+  onActionResult(result ?? null)
+})
+
+watch(() => [evidence.value.reference, evidence.value.manual_confirmation_reason], () => {
+  localFieldErrors.value = {}
+  emit('update:fieldErrors', {})
+})
 
 function requestAction(view: ActionView): void {
   if (view.disabled) return
   pending.value = view
+  resetDraft(view.action)
   confirmOpen.value = true
 }
 
 function confirm(): void {
   const target = pending.value
-  confirmOpen.value = false
-  pending.value = null
-  if (target !== null) emit('action', target.action)
+  if (target === null || props.submitting != null || !validateEvidence()) return
+  const payload = target.action === 'mark-paid' ? paymentPayload() : {}
+  emit('action', target.action, payload, requestIdempotencyKey(payload))
 }
+
 
 function cancelConfirm(): void {
   if (props.submitting != null) return
   confirmOpen.value = false
   pending.value = null
+  submissionKey = null
+  submissionPayload = null
 }
 
 function onConfirmOpenChange(open: boolean): void {
@@ -196,11 +266,35 @@ function onConfirmOpenChange(open: boolean): void {
       :title="pending?.confirmTitle ?? '确认操作'"
       size="sm"
       :confirm-loading="submitting != null"
+      :field-errors="displayedFieldErrors"
+      :submit-error="props.submitError ? `${props.submitError}${props.requestId ? `（请求编号：${props.requestId}）` : ''}` : ''"
       data-testid="payroll-action-confirm"
       @update:model-value="onConfirmOpenChange"
     >
       <p class="payroll-actions__confirm-body">{{ pending?.confirmBody }}</p>
       <p class="payroll-actions__confirm-period">批次期间：<strong>{{ period }}</strong></p>
+      <BusinessForm
+        v-if="pending?.action === 'mark-paid'"
+        :model="evidence"
+        :disabled="submitting != null"
+        :field-errors="displayedFieldErrors"
+        :submit-error="props.submitError ? `${props.submitError}${props.requestId ? `（请求编号：${props.requestId}）` : ''}` : ''"
+        data-testid="payroll-payment-evidence"
+      >
+        <BusinessField label="付款凭证编号" prop="reference" :error="displayedFieldErrors.reference">
+          <el-input v-model="evidence.reference" maxlength="160" aria-label="付款凭证编号" :disabled="submitting != null" />
+        </BusinessField>
+        <p class="payroll-actions__evidence-or">或者提供手工确认原因</p>
+        <BusinessField label="手工确认原因" prop="manual_confirmation_reason" :error="displayedFieldErrors.manual_confirmation_reason">
+          <el-input
+            v-model="evidence.manual_confirmation_reason"
+            type="textarea"
+            maxlength="1000"
+            aria-label="手工确认原因"
+            :disabled="submitting != null"
+          />
+        </BusinessField>
+      </BusinessForm>
       <template #footer>
         <el-button :disabled="submitting != null" data-testid="payroll-action-cancel" @click="cancelConfirm">
           取消
@@ -209,6 +303,7 @@ function onConfirmOpenChange(open: boolean): void {
           :type="pending?.tone === 'danger' ? 'danger' : 'primary'"
           :loading="submitting != null"
           data-testid="payroll-action-confirm-submit"
+          :disabled="submitting != null"
           @click="confirm"
         >
           确认执行
@@ -267,6 +362,8 @@ function onConfirmOpenChange(open: boolean): void {
   font-size: 11px;
   line-height: 1.45;
 }
+
+.payroll-actions__evidence-or { margin: 0; color: var(--v25-text-muted); font-size: var(--v25-font-size-small); }
 
 .payroll-actions__confirm-body {
   margin: 0 0 8px;

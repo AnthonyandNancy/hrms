@@ -7,7 +7,6 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { useSessionStore } from '@/stores/session'
-import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { grantUi } from './helpers/uiPermissionFixture'
 import NoticeComposer from '@/modules/reporting/components/NoticeComposer.vue'
 import NoticesPage from '@/modules/reporting/pages/NoticesPage.vue'
@@ -89,6 +88,7 @@ function notice(overrides: Partial<Notice> = {}): Notice {
     orgUnitIds: [],
     roleCodes: [],
     publishedAt: '2026-11-27T01:00:00Z',
+    scheduledAt: '2026-11-27T01:00:00Z',
     retractedAt: null,
     expiresAt: null,
     authorName: '合成管理员',
@@ -150,7 +150,7 @@ async function mountPage(
   grantUi('platform.notice', ['read', 'create', 'update', 'publish', 'archive', 'delete'])
   const wrapper = mount(NoticesPage, {
     global: {
-      components: { UiPermissionGate }, plugins: [ElementPlus, pinia, router],
+      plugins: [ElementPlus, pinia, router],
       stubs: {
         teleport: true,
         ElSelect: NativeSelectStub,
@@ -199,6 +199,23 @@ beforeEach(() => {
     wrapper.unmount()
   })
 
+  it('labels a draft schedule as planned and only shows an actual publication time after publish', async () => {
+    mockListAndCatalogs([notice({
+      status: 'DRAFT',
+      storedStatus: 'DRAFT',
+      publishedAt: null,
+      scheduledAt: '2026-11-30T09:30:00Z',
+      authorName: '合成管理员',
+    })])
+    const { wrapper } = await mountPage()
+    expect(wrapper.find('[data-testid="notice-detail-7"]').exists()).toBe(true)
+    const row = wrapper.findAll('tr').find((candidate) => candidate.text().includes('合成公告标题'))
+    expect(row).toBeDefined()
+    expect(row!.text()).toContain('合成管理员')
+    expect(row!.text()).toContain('计划 2026-11-30')
+    wrapper.unmount()
+  })
+
 describe('notice lifecycle transport', () => {
   it('normalizes array and paged object list responses without inventing rows', async () => {
     resource.get
@@ -241,7 +258,7 @@ describe('notice composer draft semantics', () => {
     const wrapper = mount(NoticeComposer, {
       props: { open: true, orgUnits: [], roles: [] },
       global: {
-        components: { UiPermissionGate }, plugins: [ElementPlus, pinia, router],
+        plugins: [ElementPlus, pinia, router],
         stubs: { teleport: true, ElSelect: NativeSelectStub, ElOption: NativeOptionStub },
       },
     })
@@ -275,7 +292,7 @@ describe('notice composer draft semantics', () => {
     const wrapper = mount(NoticeComposer, {
       props: { open: true, orgUnits: [], roles: [] },
       global: {
-        components: { UiPermissionGate }, plugins: [ElementPlus, pinia, router],
+        plugins: [ElementPlus, pinia, router],
         stubs: { teleport: true, ElSelect: NativeSelectStub, ElOption: NativeOptionStub },
       },
     })
@@ -310,7 +327,7 @@ describe('notice composer draft semantics', () => {
     const wrapper = mount(NoticeComposer, {
       props: { open: true, notice: notice({ id: 7, status: 'DRAFT' }) },
       global: {
-        components: { UiPermissionGate }, plugins: [ElementPlus, pinia, router],
+        plugins: [ElementPlus, pinia, router],
         stubs: { teleport: true, ElSelect: NativeSelectStub, ElOption: NativeOptionStub },
       },
     })
@@ -349,7 +366,7 @@ describe('notice composer draft semantics', () => {
     const wrapper = mount(NoticeComposer, {
       props: { open: true, notice: notice({ status: 'APPROVED', storedStatus: 'APPROVED' }) },
       global: {
-        components: { UiPermissionGate }, plugins: [ElementPlus, pinia, router],
+        plugins: [ElementPlus, pinia, router],
         stubs: {
           teleport: true,
           ElSelect: NativeSelectStub,
@@ -373,7 +390,7 @@ describe('notice composer draft semantics', () => {
     const wrapper = mount(NoticeComposer, {
       props: { open: true, notice: notice({ status: 'RETRACTED', storedStatus: 'RETRACTED' }) },
       global: {
-        components: { UiPermissionGate }, plugins: [ElementPlus, pinia, router],
+        plugins: [ElementPlus, pinia, router],
         stubs: { teleport: true, ElSelect: NativeSelectStub, ElOption: NativeOptionStub },
       },
     })

@@ -403,6 +403,12 @@ final class EmployeeController
                 'employee_no' => $employeeNo,
                 'org_unit_id' => (int) $assignment['org_unit_id'],
                 'position_id' => $assignment['position_id'] ?? null,
+                ...(array_key_exists('manager_employment_id', $assignment)
+                    ? ['manager_employment_id' => $assignment['manager_employment_id']]
+                    : []),
+                ...(array_key_exists('manager_assignment_id', $assignment)
+                    ? ['manager_assignment_id' => $assignment['manager_assignment_id']]
+                    : []),
                 'hire_date' => (string) $employment['hire_date'],
                 'employment_type' => (string) ($employment['employment_type'] ?? 'FULL_TIME'),
                 'initial_status' => 'ACTIVE',

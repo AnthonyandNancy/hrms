@@ -196,16 +196,4 @@ final class DemoSeeder
 
         return $path;
     }
-
-    /**
-     * @param  list<string>  $cells
-     */
-    private function csvLine(array $cells): string
-    {
-        return implode(',', array_map(static function (string $cell): string {
-            return str_contains($cell, ',') || str_contains($cell, '"')
-                ? '"'.str_replace('"', '""', $cell).'"'
-                : $cell;
-        }, $cells));
-    }
 }

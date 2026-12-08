@@ -3,6 +3,8 @@ import BusinessField from '@/shared/ui/BusinessField.vue'
 import ActionGate from '@/components/ActionGate.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
+import { useSessionStore } from '@/stores/session'
+import { localDateTimeToUtc } from '@/utils/timezone'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
 import { formatDateTimeInTimezone } from '@/utils/format'
@@ -23,6 +25,8 @@ const emit = defineEmits<{
   changed: []
 }>()
 
+const session = useSessionStore()
+const tenantTimezone = computed(() => session.principal?.tenantTimezone ?? 'UTC')
 const interviews = ref<Interview[]>([])
 const applications = ref<CandidateApplication[]>([])
 const loading = ref(false)
@@ -73,11 +77,20 @@ async function submit(): Promise<void> {
     return
   }
 
+  let scheduledAt: string
+  try {
+    const [date, time = ''] = form.scheduledAt.trim().split(/\s+/)
+    scheduledAt = localDateTimeToUtc(date ?? '', time, tenantTimezone.value)
+  } catch (reason) {
+    formError.value = reason instanceof Error ? reason.message : '请填写有效的公司本地时间。'
+    return
+  }
+
   saving.value = true
   try {
     await createInterview(props.candidateId, {
       requisitionId,
-      scheduledAt: form.scheduledAt,
+      scheduledAt,
       durationMinutes: Number(form.durationMinutes) || 60,
       interviewer: form.interviewer.trim(),
       mode: form.mode,
@@ -108,7 +121,7 @@ onMounted(load)
     <p v-else-if="interviews.length === 0" class="panel-muted">还没有面试记录；面试必须关联已批准的应聘需求。</p>
     <ul v-else class="panel-list">
       <li v-for="interview in interviews" :key="interview.id" :data-testid="`interview-row-${interview.id}`">
-        <strong>{{ formatDateTimeInTimezone(interview.scheduledAt) }}</strong>
+        <strong>{{ formatDateTimeInTimezone(interview.scheduledAt, tenantTimezone) }}</strong>
         <span>{{ interview.interviewer }} · {{ interview.mode }} · {{ interview.durationMinutes }} 分钟</span>
         <span v-if="interview.feedbackRestricted" class="panel-muted">评价反馈需 recruitment.evaluation.manage</span>
         <span v-else>建议：{{ recommendationLabel(interview.recommendation) }}<template v-if="interview.feedback !== null"> · {{ interview.feedback }}</template></span>

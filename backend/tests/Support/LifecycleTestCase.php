@@ -100,10 +100,30 @@ abstract class LifecycleTestCase extends TestCase
      */
     protected function approveCase(int $caseId, string $key = 'approve-key'): TestResponse
     {
-        return $this->postJson("/v1/cases/{$caseId}/decisions", [
-            'action' => 'APPROVE',
-            'comment' => 'Approved by HR.',
-        ], ['Idempotency-Key' => $key]);
+        $principal = $this->app->make(Principal::class);
+        $resolver = $this->app->make(\App\Modules\Workflow\Contracts\WorkflowPrincipalResolver::class);
+        $this->assertInstanceOf(FakeWorkflowPrincipalResolver::class, $resolver);
+        $workflowPrincipal = $resolver->resolve();
+        $this->actAs(20, privileged: false);
+        $resolver->setPrincipal(new \App\Modules\Workflow\Contracts\WorkflowPrincipal(
+            userId: 20,
+            employmentId: null,
+            authVersion: 1,
+            isPrivileged: false,
+            capabilities: ['workflow.case.read', 'workflow.case.decide'],
+        ));
+
+        try {
+            return $this->postJson("/v1/cases/{$caseId}/decisions", [
+                'action' => 'APPROVE',
+                'comment' => 'Approved by HR.',
+            ], ['Idempotency-Key' => $key]);
+        } finally {
+            $resolver->setPrincipal($workflowPrincipal);
+            $this->app->instance(Principal::class, $principal);
+            $this->app->instance(\App\Shared\Auth\AuthenticatedPrincipal::class, $principal);
+            $this->app->make(\App\Modules\IAM\Auth\AuthenticationContext::class)->set($principal);
+        }
     }
 
     protected function bindWorkflowPrincipal(int $userId, ?int $employmentId = null): void
@@ -125,6 +145,14 @@ abstract class LifecycleTestCase extends TestCase
         $this->app->instance(\App\Modules\Workflow\Contracts\ActorDirectory::class, new FakeActorDirectory);
         $this->app->instance(\App\Modules\Workflow\Contracts\AssigneeDirectory::class, new class implements \App\Modules\Workflow\Contracts\AssigneeDirectory
         {
+            /** @return list<int> */
+            public function managerUserIdsForSubject(string $subjectType, int $subjectId, string $businessDate, int $caseId, int $requesterUserId, bool $assignedApproval = false): array
+            {
+                $id = $this->managerUserIdForSubject($subjectType, $subjectId, $businessDate);
+
+                return $id !== null && $id !== $requesterUserId ? [$id] : [];
+            }
+
             public function managerUserIdForSubject(string $subjectType, int $subjectId, string $businessDate): ?int
             {
                 return null;
@@ -137,7 +165,7 @@ abstract class LifecycleTestCase extends TestCase
 
             public function userIdsWithRole(string $roleCode, string $businessDate, ?int $assignedApprovalCaseId = null): array
             {
-                return [10];
+                return [20];
             }
 
             public function reassignmentCandidates(int $caseId, int $currentAssigneeId, string $businessDate): array

@@ -487,8 +487,17 @@ if [[ "$prep_status" -ne 0 ]]; then
 else
   phase=complete
   phpunit_ran=true
-  # Publish only counts for the fixed test markers and the known denial.
+  # Publish only structural failure identities/classes, SQLSTATE and fixed markers.
   vendor/bin/phpunit -c phpunit.mysql.xml --testsuite V27IamIntegration --fail-on-empty-test-suite --fail-on-skipped --fail-on-incomplete --log-junit /tmp/v27-iam-junit.xml 2>&1 | awk '
+    /^[0-9]+\) Tests\\Integration\\IAM\\MySql84(AuthorizationCeiling|CatalogPublicationRace|DateShadow|FrontendBusinessPermission|IamMutationConcurrency|RoleReferenceDeleteConcurrency|RoleWriterServiceConcurrency)Test::test_[a-z0-9_]+( with data set "[A-Za-z ]+")?$/ {
+      identity=$0; sub(/^[0-9]+\) /, "", identity); print "PHPUNIT_FAILURE=" identity
+    }
+    /^(RuntimeException|PDOException|TypeError|Error|Illuminate\\Database\\QueryException|PHPUnit\\Framework\\AssertionFailedError):/ {
+      exception=$0; sub(/:.*/, "", exception); print "PHPUNIT_EXCEPTION=" exception
+    }
+    match($0, /SQLSTATE(\[|=)[A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9]/) {
+      state=substr($0, RSTART, RLENGTH); sub(/^SQLSTATE(\[|=)/, "", state); print "PHPUNIT_SQLSTATE=" state
+    }
     /^RuntimeException: BLOCKED: R07 app-account Role lock observer unavailable \(SQLSTATE=42000; native=1142\)\.[[:space:]]*$/ { denied=1 }
     /^V27_R07_ROLE_PRIMARY_WAIT_OBSERVED[[:space:]]*$/ { role_waits++ }
     /^V27_CATALOG_LOCK_OBSERVED=iam_catalog_publication_guard[[:space:]]*$/ { guard_waits++ }
@@ -595,7 +604,12 @@ else
   cp "$JUNIT_TEST_DIR/good.xml" "$JUNIT_TEST_DIR/current.xml"
 fi
 if [[ "$JUNIT_TEST_MODE" == phpunit ]]; then
-  printf '%s\n' 'RuntimeException: BLOCKED: R07 app-account Role lock observer unavailable (SQLSTATE=42000; native=1142).'
+  printf '%s\n' \
+    '1) Tests\Integration\IAM\MySql84RoleWriterServiceConcurrencyTest::test_real_writer_first_then_real_role_delete_sees_reference_without_orphan with data set "HTTP role binding replacement"' \
+    'RuntimeException: BLOCKED: R07 app-account Role lock observer unavailable (SQLSTATE=42000; native=1142).' \
+    'Illuminate\Database\QueryException: SQLSTATE[42S22]: PRIVATE_SQL_MUST_NOT_ESCAPE' \
+    '2) Tests\Integration\IAM\PRIVATE_TEST_MUST_NOT_ESCAPE::test_private' \
+    '3) Tests\Integration\IAM\MySql84RoleWriterServiceConcurrencyTest::test_private with data set "PRIVATE_DATASET_MUST_NOT_ESCAPE/path"'
   exit 23
 fi
 FAKE_PHPUNIT
@@ -618,6 +632,9 @@ FAKE_PHPUNIT
     ! grep -Fq PRIVATE_ "$transport_file" || fail_self_test "${case_name} leaked private runner output"
     if [[ "$case_name" == phpunit ]]; then
       grep -Fxq 'R07_OBSERVER_DIAGNOSTIC=SELECT_DENIED' "$transport_file" || fail_self_test 'runner did not classify the observer access denial on failed PHPUnit'
+      grep -Fxq 'PHPUNIT_FAILURE=Tests\Integration\IAM\MySql84RoleWriterServiceConcurrencyTest::test_real_writer_first_then_real_role_delete_sees_reference_without_orphan with data set "HTTP role binding replacement"' "$transport_file" || fail_self_test 'runner did not expose the sanitized failed test identity'
+      grep -Fxq 'PHPUNIT_EXCEPTION=Illuminate\Database\QueryException' "$transport_file" || fail_self_test 'runner did not expose the exception class without its private message'
+      grep -Fxq 'PHPUNIT_SQLSTATE=42S22' "$transport_file" || fail_self_test 'runner did not expose the SQLSTATE without SQL or credentials'
     fi
     transport_status=0
     "$PHP_BIN" "$SUPPORT_DIR/verify_junit.php" --transport "$transport_file" "$run_id" "$status" >"$result_file" || transport_status=$?

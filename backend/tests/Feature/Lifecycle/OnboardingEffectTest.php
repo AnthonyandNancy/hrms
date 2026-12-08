@@ -111,6 +111,60 @@ final class OnboardingEffectTest extends LifecycleTestCase
             ->assertJsonPath('data.total', 5);
     }
 
+    public function test_effect_blocks_an_invalid_frozen_manager_assignment_instead_of_selecting_its_replacement(): void
+    {
+        $org = $this->peopleScenario->orgUnit('ONB-FROZEN-MANAGER');
+        $manager = $this->peopleScenario->employment($this->peopleScenario->person(), 'ONB-FROZEN-MANAGER');
+        $frozenAssignment = $this->peopleScenario->assignment($manager, $org);
+        $caseId = (int) $this->createLifecycleCase('onboarding', [
+            'person' => ['legal_name' => 'Synthetic Frozen Manager Candidate'],
+            'employee_no' => 'ONB-FROZEN-CANDIDATE',
+            'org_unit_id' => $org->id,
+            'manager_employment_id' => $manager->id,
+            'manager_assignment_id' => $frozenAssignment->id,
+            'hire_date' => '2026-12-01',
+            'employment_type' => 'FULL_TIME',
+            'terms' => ['work_location' => 'Shanghai', 'work_schedule' => 'STANDARD'],
+        ], 'frozen-manager-create')->assertCreated()->json('data.case_id');
+
+        $frozenAssignment->forceFill(['valid_to' => '2026-12-01'])->save();
+        $replacement = $this->peopleScenario->assignment($manager, $org, ['valid_from' => '2026-12-01']);
+        $this->approveCase($caseId, 'frozen-manager-approve')
+            ->assertOk()->assertJsonPath('data.effect_status', 'FAILED');
+
+        $this->assertSame(0, Employment::query()->where('employee_no', 'ONB-FROZEN-CANDIDATE')->count());
+        $this->assertSame(0, Assignment::query()->where('manager_assignment_id', $replacement->id)->count());
+        $intent = LifecycleIntent::query()->where('case_id', $caseId)->firstOrFail();
+        $this->assertSame((int) $frozenAssignment->id, $intent->intent_json['manager_assignment_id'] ?? null);
+        $effect = \App\Modules\Workflow\Models\Effect::query()->where('case_id', $caseId)->firstOrFail();
+        $this->assertStringContainsString('manager assignment', (string) $effect->failure_reason);
+    }
+
+    public function test_effect_blocks_a_canonical_frozen_manager_assignment_that_is_no_longer_primary(): void
+    {
+        $org = $this->peopleScenario->orgUnit('ONB-DEMOTED-MANAGER');
+        $manager = $this->peopleScenario->employment($this->peopleScenario->person(), 'ONB-DEMOTED-MANAGER');
+        $frozenAssignment = $this->peopleScenario->assignment($manager, $org);
+        $caseId = (int) $this->createLifecycleCase('onboarding', [
+            'person' => ['legal_name' => 'Synthetic Demoted Manager Candidate'],
+            'employee_no' => 'ONB-DEMOTED-CANDIDATE',
+            'org_unit_id' => $org->id,
+            'manager_employment_id' => $manager->id,
+            'hire_date' => '2026-12-01',
+            'employment_type' => 'FULL_TIME',
+            'terms' => ['work_location' => 'Shanghai', 'work_schedule' => 'STANDARD'],
+        ], 'demoted-manager-create')->assertCreated()->json('data.case_id');
+
+        $frozenAssignment->forceFill(['is_primary' => false, 'assignment_type' => 'SECONDMENT'])->save();
+        $this->peopleScenario->assignment($manager, $org);
+        $this->approveCase($caseId, 'demoted-manager-approve')
+            ->assertOk()->assertJsonPath('data.effect_status', 'FAILED');
+
+        $this->assertSame(0, Employment::query()->where('employee_no', 'ONB-DEMOTED-CANDIDATE')->count());
+        $intent = LifecycleIntent::query()->where('case_id', $caseId)->firstOrFail();
+        $this->assertSame((int) $frozenAssignment->id, $intent->intent_json['manager_assignment_id'] ?? null);
+    }
+
     public function test_onboarding_without_compensation_creates_no_zero_salary_and_marks_compensation_pending(): void
     {
         $org = $this->peopleScenario->orgUnit('ONB-PENDING-COMP');
@@ -250,6 +304,8 @@ final class OnboardingEffectTest extends LifecycleTestCase
             'submit' => true,
         ], 'onboarding-reject-create')->assertCreated();
 
+        $this->actAs(20, privileged: false);
+        $this->bindWorkflowPrincipal(20);
         $caseId = (int) $created->json('data.case_id');
         $this->postJson("/v1/cases/{$caseId}/decisions", [
             'action' => 'REJECT',

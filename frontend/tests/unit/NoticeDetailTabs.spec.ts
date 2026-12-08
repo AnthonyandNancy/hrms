@@ -87,6 +87,7 @@ function notice(overrides: Partial<Notice> = {}): Notice {
     previousRevisionId: null,
     isCurrent: true,
     publishedAt: '2026-11-27T01:00:00Z',
+    scheduledAt: '2026-11-27T01:00:00Z',
     retractedAt: null,
     expiresAt: null,
     authorName: null,

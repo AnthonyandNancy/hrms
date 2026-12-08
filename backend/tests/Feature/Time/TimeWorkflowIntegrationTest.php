@@ -217,6 +217,33 @@ final class TimeWorkflowIntegrationTest extends TestCase
      */
     private function seedManagerChain(): array
     {
+        $this->artisan('iam:sync-catalog', ['--reason' => 'Time workflow manager fixture'])
+            ->assertSuccessful();
+        $manager = \App\Modules\IAM\Models\User::factory()->create(['id' => 20, 'auth_version' => 1]);
+        $role = \App\Modules\IAM\Models\Role::query()->create([
+            'code' => 'SYN_TIME_MANAGER',
+            'name' => 'Synthetic Time manager',
+            'purpose' => 'Time workflow approval fixture',
+            'status' => 'ACTIVE',
+        ]);
+        \App\Modules\IAM\Models\RoleCapability::query()->create([
+            'role_code' => $role->code,
+            'capability_code' => 'workflow.case.decide',
+            'anchor_type' => 'CASE',
+            'anchor_mode' => 'DYNAMIC',
+            'anchor_key' => 'assigned_case',
+            'anchor_id' => null,
+            'field_profile' => 'P1_INTERNAL',
+        ]);
+        \App\Modules\IAM\Models\UserRole::query()->create([
+            'user_id' => $manager->id,
+            'role_code' => $role->code,
+            'auth_version' => $manager->auth_version,
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '9999-12-31 00:00:00',
+            'reason' => 'Synthetic current manager approval declaration',
+        ]);
+
         // The cutover schema carries no company-entity columns, so this
         // Time-owned integration fixture seeds the company org directly.
         $unit = \App\Modules\Organization\Models\OrgUnit::query()->create([

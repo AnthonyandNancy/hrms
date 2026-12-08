@@ -11,7 +11,12 @@ use App\Modules\Workflow\Models\CaseModel;
 use App\Modules\Workflow\Models\Decision;
 use App\Modules\Workflow\Models\Effect;
 use App\Modules\Workflow\Models\WorkflowTask;
+use App\Shared\Authorization\AnchorRef;
+use App\Shared\Authorization\AnchorType;
+use App\Shared\Authorization\Authorizer;
+use App\Shared\Authorization\PrincipalResolver;
 use App\Shared\Exceptions\NotFoundException;
+use App\Shared\Time\Clock;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -28,7 +33,13 @@ final class CaseQueryService
     /** @var array<int, string|null> */
     private array $displayNameCache = [];
 
-    public function __construct(private readonly UserAudienceDirectory $users) {}
+    public function __construct(
+        private readonly UserAudienceDirectory $users,
+        private readonly DecisionService $decisions,
+        private readonly Authorizer $authorizer,
+        private readonly PrincipalResolver $requestPrincipal,
+        private readonly Clock $clock,
+    ) {}
 
     /**
      * @return array<string, mixed>
@@ -302,10 +313,14 @@ final class CaseQueryService
 
         $isMine = $principal !== null && (int) $case->requester_user_id === $principal->userId;
         $isAwaitingMe = $principal !== null && $this->isAwaitingPrincipal($case, $principal);
-        // ADMIN_OVERRIDE is deliberately narrower than read-all: the caller
-        // must still be able to read the case through the visible query before
-        // the entry point is returned.
-        $canAdminOverride = $principal?->can('workflow.case.admin') === true && $case->status->isOpen();
+        $decisionContext = ['can_decide' => false, 'can_admin_override' => false, 'requires_reason' => false];
+        if ($principal !== null && $case->status->isOpen()) {
+            $requestPrincipal = $this->requestPrincipal->resolve();
+            $authorized = $requestPrincipal->userId() === $principal->userId
+                && $requestPrincipal->authVersion() === $principal->authVersion
+                && $this->authorizer->allows($requestPrincipal, 'workflow.case.decide', new AnchorRef(AnchorType::CASE, (int) $case->id), $this->clock->now()->utc()->toDateString());
+            $decisionContext = $this->decisions->approvalContext($principal, $case, $authorized);
+        }
 
         return [
             'id' => $case->id,
@@ -341,10 +356,7 @@ final class CaseQueryService
             'is_awaiting_me' => $isAwaitingMe,
             'decision_context' => [
                 'is_awaiting_me' => $isAwaitingMe,
-                'can_admin_override' => $canAdminOverride,
-                // A direct assignee acts as themselves. The reason gate only
-                // applies when an administrator is overriding the assignment.
-                'requires_reason' => $canAdminOverride && ! $isAwaitingMe,
+                ...$decisionContext,
             ],
             'effects' => $case->effects->map(fn (Effect $effect): array => $this->effectData($effect))->all(),
         ];

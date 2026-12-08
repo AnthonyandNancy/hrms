@@ -123,6 +123,29 @@ function newIdempotencyKey(prefix: string): string {
   return `${prefix}-${crypto.randomUUID()}`
 }
 
+/**
+ * One user intent keeps one key across an uncertain network retry. A new
+ * upload file / mode / type is a new intent and therefore gets a new key.
+ * Job-scoped phases are reset when the job or preview identity changes.
+ */
+const pendingKeys = new Map<string, string>()
+
+function keyFor(intent: string, prefix: string): string {
+  const existing = pendingKeys.get(intent)
+  if (existing !== undefined) return existing
+  const key = newIdempotencyKey(prefix)
+  pendingKeys.set(intent, key)
+  return key
+}
+
+function finishKey(intent: string): void {
+  pendingKeys.delete(intent)
+}
+
+function resetIntentKeys(): void {
+  pendingKeys.clear()
+}
+
 function forbidden(reason: unknown): boolean {
   return reason instanceof ApiError && (reason.status === 403 || reason.code === 'FORBIDDEN')
 }
@@ -173,6 +196,7 @@ function onFileChange(file: UploadFile): void {
   selectedFile.value = file.raw ?? null
   fileError.value = null
   submitError.value = null
+  resetIntentKeys()
 }
 
 function onFileRemove(): void {
@@ -187,11 +211,15 @@ async function uploadAndValidate(): Promise<void> {
   fileError.value = null
 
   try {
-    const uploaded = await uploadImportFile(selectedType.value, selectedFile.value, mode.value, newIdempotencyKey('import-upload'))
+    const uploadIdentity = `${selectedType.value}|${mode.value}|${selectedFile.value.name}|${selectedFile.value.size}|${selectedFile.value.lastModified}`
+    const uploaded = await uploadImportFile(selectedType.value, selectedFile.value, mode.value, keyFor('upload:' + uploadIdentity, 'import-upload'))
+    finishKey('upload:' + uploadIdentity)
     clearConfirmed.value = false
     job.value = uploaded
     step.value = 'preview'
-    const validated = await validateImportJob(uploaded.id, newIdempotencyKey('import-validate'))
+    const validateIdentity = `${uploaded.id}`
+    const validated = await validateImportJob(uploaded.id, keyFor('validate:' + validateIdentity, 'import-validate'))
+    finishKey('validate:' + validateIdentity)
     job.value = validated
     step.value = ['SUCCEEDED', 'PARTIAL', 'FAILED'].includes(validated.status) ? 'result' : 'preview'
   } catch (reason) {
@@ -211,7 +239,9 @@ async function commit(): Promise<void> {
   submitting.value = true
   submitError.value = null
   try {
-    const committed = await commitImportJob(job.value.id, job.value.previewHash, newIdempotencyKey('import-commit'))
+    const commitIdentity = `${job.value.id}|${job.value.previewHash}`
+    const committed = await commitImportJob(job.value.id, job.value.previewHash, keyFor('commit:' + commitIdentity, 'import-commit'))
+    finishKey('commit:' + commitIdentity)
     job.value = committed
     step.value = 'result'
     emit('completed', committed)
@@ -228,7 +258,9 @@ async function retryFailed(): Promise<void> {
   submitting.value = true
   submitError.value = null
   try {
-    const retried = await retryFailedImportRows(job.value.id, job.value.previewHash, newIdempotencyKey('import-retry'))
+    const retryIdentity = `${job.value.id}|${job.value.previewHash}`
+    const retried = await retryFailedImportRows(job.value.id, job.value.previewHash, keyFor('retry:' + retryIdentity, 'import-retry'))
+    finishKey('retry:' + retryIdentity)
     job.value = retried
     step.value = 'result'
     emit('completed', retried)
@@ -260,6 +292,7 @@ function downloadErrors(): void {
 }
 
 function startOver(): void {
+  resetIntentKeys()
   job.value = null
   clearConfirmed.value = false
   selectedFile.value = null

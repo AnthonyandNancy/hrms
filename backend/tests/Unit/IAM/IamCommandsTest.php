@@ -8,6 +8,7 @@ use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Capability;
 use App\Modules\IAM\Models\MfaFactor;
 use App\Modules\IAM\Models\Role;
+use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\Session;
 use App\Modules\IAM\Models\User;
@@ -89,8 +90,7 @@ final class IamCommandsTest extends TestCase
         $this->assertDatabaseHas('users', ['username' => 'demo.payroll.publisher', 'display_name' => '薪资发布人']);
         $this->assertGreaterThan(0, AuthorityBinding::query()->count());
 
-        // ADR-0034 §10B: seeding must write user_roles as well as bindings.
-        foreach (['demo.admin', 'demo.hr', 'demo.manager', 'demo.employee', 'demo.payroll', 'demo.payroll.approver', 'demo.payroll.publisher'] as $username) {
+        foreach (['demo.admin', 'demo.hr', 'demo.manager', 'demo.payroll', 'demo.payroll.approver', 'demo.payroll.publisher'] as $username) {
             $user = User::query()->where('username', $username)->firstOrFail();
             $this->assertGreaterThan(
                 0,
@@ -99,7 +99,95 @@ final class IamCommandsTest extends TestCase
             );
         }
 
+        $employee = User::query()->where('username', 'demo.employee')->firstOrFail();
+        $this->assertDatabaseMissing('roles', ['code' => 'EMPLOYEE']);
+        $this->assertDatabaseMissing('role_capabilities', ['role_code' => 'EMPLOYEE']);
+        $this->assertDatabaseMissing('role_pages', ['role_code' => 'EMPLOYEE']);
+        $this->assertDatabaseMissing('user_roles', ['user_id' => (int) $employee->id]);
+        $this->assertDatabaseMissing('authority_bindings', ['principal_id' => (int) $employee->id]);
         $this->assertGreaterThan(0, RolePage::query()->count());
+    }
+
+    public function test_seed_demo_preserves_existing_employee_role_configuration(): void
+    {
+        $this->freeze();
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->seedRootOrgUnit();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
+        config(['iam.demo_seed_password' => 'Correct-Horse-9!', 'iam.mfa.enabled' => false]);
+
+        $role = Role::query()->create([
+            'code' => 'EMPLOYEE',
+            'name' => '合成历史角色',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'owner' => null,
+            'purpose' => '合成历史配置，不得由 demo seeder 恢复或改写。',
+            'expires_at' => null,
+            'version' => 7,
+        ]);
+        RoleCapability::query()->create([
+            'role_code' => 'EMPLOYEE',
+            'capability_code' => 'people.employee.read',
+            'anchor_type' => AnchorType::COMPANY->value,
+            'anchor_mode' => 'FIXED',
+            'anchor_id' => null,
+            'anchor_key' => '0',
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
+        RolePage::query()->create([
+            'role_code' => 'EMPLOYEE',
+            'page_code' => 'account',
+            'created_at' => $this->clock->now(),
+        ]);
+
+        foreach (['ACTIVE', 'DISABLED'] as $status) {
+            $role->forceFill(['status' => $status])->save();
+            $beforeRole = $role->fresh()?->getAttributes();
+            $beforeCapabilities = RoleCapability::query()->where('role_code', 'EMPLOYEE')->orderBy('id')->get()
+                ->map(fn (RoleCapability $grant): array => $grant->getAttributes())->all();
+            $beforePages = RolePage::query()->where('role_code', 'EMPLOYEE')->orderBy('id')->get()
+                ->map(fn (RolePage $page): array => $page->getAttributes())->all();
+
+            $this->artisan('iam:seed-demo')->assertSuccessful();
+
+            $this->assertSame($beforeRole, $role->fresh()?->getAttributes());
+            $this->assertSame($beforeCapabilities, RoleCapability::query()->where('role_code', 'EMPLOYEE')->orderBy('id')->get()
+                ->map(fn (RoleCapability $grant): array => $grant->getAttributes())->all());
+            $this->assertSame($beforePages, RolePage::query()->where('role_code', 'EMPLOYEE')->orderBy('id')->get()
+                ->map(fn (RolePage $page): array => $page->getAttributes())->all());
+            $employee = User::query()->where('username', 'demo.employee')->firstOrFail();
+            $this->assertDatabaseMissing('user_roles', ['user_id' => (int) $employee->id]);
+            $this->assertDatabaseMissing('authority_bindings', ['principal_id' => (int) $employee->id]);
+        }
+    }
+
+    public function test_seed_demo_ignores_orphan_capabilities_for_unpublished_roles(): void
+    {
+        $this->freeze();
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->seedRootOrgUnit();
+        config(['iam.demo_seed_password' => 'Correct-Horse-9!', 'iam.mfa.enabled' => false]);
+        RoleCapability::query()->create([
+            'role_code' => 'HR_ADMIN',
+            'capability_code' => 'people.employee.read',
+            'anchor_type' => AnchorType::COMPANY->value,
+            'anchor_mode' => 'FIXED',
+            'anchor_id' => null,
+            'anchor_key' => '0',
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
+        $beforeCapabilities = RoleCapability::query()->where('role_code', 'HR_ADMIN')->get()
+            ->map(fn (RoleCapability $grant): array => $grant->getAttributes())->all();
+
+        $this->artisan('iam:seed-demo')->assertSuccessful();
+
+        $hr = User::query()->where('username', 'demo.hr')->firstOrFail();
+        $this->assertDatabaseMissing('roles', ['code' => 'HR_ADMIN']);
+        $this->assertDatabaseMissing('user_roles', ['user_id' => (int) $hr->id]);
+        $this->assertDatabaseMissing('authority_bindings', ['principal_id' => (int) $hr->id]);
+        $this->assertSame($beforeCapabilities, RoleCapability::query()->where('role_code', 'HR_ADMIN')->get()
+            ->map(fn (RoleCapability $grant): array => $grant->getAttributes())->all());
     }
 
     public function test_reap_sessions_revokes_only_expired_sessions(): void

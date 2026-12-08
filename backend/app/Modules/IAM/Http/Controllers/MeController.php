@@ -42,6 +42,7 @@ final class MeController
             'mfa_verified' => $principal->hasMfa(),
             'auth_version' => $principal->authVersion(),
             'company_name' => $this->companyName(),
+            'tenant_timezone' => app(CompanyProfileReader::class)->current()->timezone,
             // Project only the authorization generation this session is
             // bound to. Earlier versions are retained as history and must not
             // make a single current role appear twice.

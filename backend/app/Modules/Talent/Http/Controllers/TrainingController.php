@@ -20,6 +20,7 @@ use App\Shared\Commands\CommandRunner;
 use App\Shared\Projections\ProjectionResponder;
 use App\Shared\Projections\ProjectionResult;
 use App\Shared\Time\CompanyBusinessDate;
+use App\Shared\Validation\CanonicalInstantRule;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -231,8 +232,8 @@ final class TrainingController
             'course_id' => ['nullable', 'integer', 'min:1'],
             'starts_on' => ['required', 'date_format:Y-m-d'],
             'ends_on' => ['required', 'date_format:Y-m-d'],
-            'starts_at' => ['required', 'date'],
-            'ends_at' => ['required', 'date'],
+            'starts_at' => ['required', new CanonicalInstantRule],
+            'ends_at' => ['required', new CanonicalInstantRule],
             'capacity' => ['required', 'integer', 'min:1', 'max:10000'],
             'location' => ['nullable', 'string', 'max:160'],
         ]);
@@ -250,8 +251,8 @@ final class TrainingController
             'course_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'starts_on' => ['sometimes', 'date_format:Y-m-d'],
             'ends_on' => ['sometimes', 'date_format:Y-m-d'],
-            'starts_at' => ['sometimes', 'date'],
-            'ends_at' => ['sometimes', 'date'],
+            'starts_at' => ['sometimes', new CanonicalInstantRule],
+            'ends_at' => ['sometimes', new CanonicalInstantRule],
             'capacity' => ['sometimes', 'integer', 'min:1', 'max:10000'],
             'location' => ['sometimes', 'nullable', 'string', 'max:160'],
             'status' => ['sometimes', 'string', 'in:SCHEDULED,COMPLETED,CANCELLED'],
@@ -351,8 +352,8 @@ final class TrainingController
     {
         $data = $request->validate([
             'employment_id' => ['required', 'integer', 'min:1'],
-            'checked_in_at' => ['nullable', 'date'],
-            'checked_out_at' => ['nullable', 'date'],
+            'checked_in_at' => ['nullable', new CanonicalInstantRule],
+            'checked_out_at' => ['nullable', new CanonicalInstantRule],
         ]);
         $payload = ['session_id' => $sessionId, ...$data];
 

@@ -8,6 +8,7 @@ use App\Modules\IAM\Contracts\Principal;
 use App\Modules\Time\Http\TimeIdempotentCommand;
 use App\Modules\Time\Http\TimeRequestScope;
 use App\Modules\Time\Services\AttendanceClosingService;
+use App\Modules\Time\Services\AttendanceRecalculationService;
 use App\Shared\ApiResponse;
 use App\Shared\Authorization\Authorizer;
 use App\Shared\Authorization\PrincipalResolver;
@@ -23,6 +24,7 @@ final class AttendanceClosingController
         private readonly TimeRequestScope $scope,
         private readonly AttendanceClosingService $closings,
         private readonly TimeIdempotentCommand $commands,
+        private readonly AttendanceRecalculationService $recalculations,
     ) {}
 
     public function close(Request $request): JsonResponse
@@ -88,13 +90,46 @@ final class AttendanceClosingController
             'employment_id' => ['nullable', 'integer', 'min:1'],
         ]);
 
-        $this->closings->assertOpen((string) $data['month']);
+        $this->recalculations->authorizeRequest($data, $principal);
+        $result = $this->commands->run(
+            'TIME:attendance.recalculate',
+            ['month' => (string) $data['month'], 'employment_id' => $data['employment_id'] ?? null],
+            (string) $request->header('Idempotency-Key', ''),
+            function () use ($principal, $data): array {
+                $body = $this->recalculations->request($data, $principal);
 
-        return ApiResponse::accepted([
-            'accepted' => true,
-            'month' => (string) $data['month'],
-            'employment_id' => isset($data['employment_id']) ? (int) $data['employment_id'] : null,
-        ]);
+                return ['status' => 202, 'body' => $body, 'resource_type' => 'attendance_recalculation_job', 'resource_id' => (string) $body['id']];
+            },
+        );
+
+        return $this->respond($result);
+    }
+
+    public function recalculation(Request $request, int $id): JsonResponse
+    {
+        $principal = $this->principals->resolve();
+        $this->allow($principal, 'time.attendance.manage');
+
+        return ApiResponse::ok($this->recalculations->show($id, $principal));
+    }
+
+    public function retryRecalculation(Request $request, int $id): JsonResponse
+    {
+        $principal = $this->principals->resolve();
+        $this->allow($principal, 'time.attendance.manage');
+        $this->recalculations->authorizeJob($id, $principal);
+        $result = $this->commands->run(
+            'TIME:attendance.recalculation.retry',
+            ['job_id' => $id],
+            (string) $request->header('Idempotency-Key', ''),
+            function () use ($principal, $id): array {
+                $body = $this->recalculations->retry($id, $principal);
+
+                return ['status' => 202, 'body' => $body, 'resource_type' => 'attendance_recalculation_job', 'resource_id' => (string) $id];
+            },
+        );
+
+        return $this->respond($result);
     }
 
     /**

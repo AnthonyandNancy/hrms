@@ -37,6 +37,12 @@ final class DashboardService
      */
     public function dashboard(Principal $principal, string $asOf): array
     {
+        return $this->metrics->withProjectionSnapshot($asOf, fn (): array => $this->preparedDashboard($principal, $asOf));
+    }
+
+    /** @return array<string, mixed> */
+    private function preparedDashboard(Principal $principal, string $asOf): array
+    {
         $metrics = [];
         $metricResults = [];
         $contractAlerts = [];

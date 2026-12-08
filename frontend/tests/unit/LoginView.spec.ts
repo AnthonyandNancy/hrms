@@ -5,6 +5,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import ElementPlus from 'element-plus'
 import LoginView from '@/views/LoginView.vue'
 import { useSessionStore } from '@/stores/session'
+import { ApiError } from '@/api/errors'
 
 const auth = vi.hoisted(() => ({
   bootstrap: vi.fn(),
@@ -164,5 +165,68 @@ describe('password-only login page', () => {
     expect(wrapper.text()).toContain('账号或密码不正确')
     expect(wrapper.find('#login-totp').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('动态验证码')
+  })
+})
+
+
+describe('login error feedback and submission state', () => {
+  it.each([
+    ['UNAUTHENTICATED', 401, '账号或密码错误'],
+    ['CSRF_FAILED', 419, '会话安全校验失败，请刷新会话后重试。'],
+    ['RATE_LIMITED', 429, '操作过于频繁，请稍后再试。'],
+    ['NETWORK_ERROR', 0, '网络连接失败，请检查网络后重试。'],
+  ] as const)('shows the correct Chinese feedback for %s and keeps the form', async (code, status, copy) => {
+    auth.login.mockRejectedValue(new ApiError(code, 'Request failed with status code ' + status, { status, requestId: 'login-request' }))
+    const { wrapper, router } = await mountLogin()
+    await wrapper.get('#login-username').setValue('synthetic.operator')
+    await wrapper.get('#login-password').setValue('Synthetic-Pass-2026!')
+    await wrapper.get('form.login-form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.get('.login-card__alert').text()).toContain(copy)
+    expect(wrapper.text()).not.toMatch(/Request failed|undefined/)
+    expect((wrapper.get('#login-username').element as HTMLInputElement).value).toBe('synthetic.operator')
+    expect((wrapper.get('#login-password').element as HTMLInputElement).value).toBe('Synthetic-Pass-2026!')
+    expect(router.currentRoute.value.path).toBe('/login')
+    expect(auth.login).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
+  it('does not submit empty fields', async () => {
+    const { wrapper } = await mountLogin()
+    await wrapper.get('form.login-form').trigger('submit')
+    await flushPromises()
+    expect(auth.login).not.toHaveBeenCalled()
+    expect(wrapper.findAll('.field-error')).toHaveLength(2)
+    wrapper.unmount()
+  })
+
+  it('allows only one pending login when Enter and form submission overlap', async () => {
+    let rejectLogin!: (error: Error) => void
+    auth.login.mockReturnValue(new Promise((_resolve, reject) => { rejectLogin = reject }))
+    const { wrapper } = await mountLogin()
+    await wrapper.get('#login-username').setValue('synthetic.operator')
+    await wrapper.get('#login-password').setValue('Synthetic-Pass-2026!')
+    await wrapper.get('form.login-form').trigger('submit')
+    await wrapper.get('#login-password').trigger('keyup', { key: 'Enter' })
+    await wrapper.get('form.login-form').trigger('submit')
+    expect(auth.login).toHaveBeenCalledTimes(1)
+    rejectLogin(new ApiError('RATE_LIMITED', 'Too many requests'))
+    await flushPromises()
+    expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('keeps the MFA challenge screen and redirect after password acceptance', async () => {
+    auth.login.mockResolvedValue({ status: 'MFA_REQUIRED', challengeId: 'challenge-1', maskedDestination: 'TOTP' })
+    const { wrapper, router } = await mountLogin('/login?redirect=/workspace')
+    await wrapper.get('#login-username').setValue('synthetic.operator')
+    await wrapper.get('#login-password').setValue('Synthetic-Pass-2026!')
+    await wrapper.get('form.login-form').trigger('submit')
+    await flushPromises()
+    expect(useSessionStore().status).toBe('mfa_required')
+    expect(wrapper.get('#login-totp').isVisible()).toBe(true)
+    expect(router.currentRoute.value.query).toEqual({ mfa: '1', redirect: '/workspace' })
+    expect(auth.verifyTotp).not.toHaveBeenCalled()
+    wrapper.unmount()
   })
 })

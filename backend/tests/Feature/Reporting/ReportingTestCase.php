@@ -197,7 +197,7 @@ abstract class ReportingTestCase extends PeopleTestCase
             authVersion: $authVersion,
             privileged: false,
             mfa: true,
-            sessionId: 'synthetic-session',
+            sessionId: 'test-session',
         );
 
         $this->app->instance(Principal::class, $principal);
@@ -227,6 +227,27 @@ abstract class ReportingTestCase extends PeopleTestCase
             ]);
 
         return $binding;
+    }
+
+    protected function workforceFingerprint(string $asOf): string
+    {
+        $rows = app(\App\Modules\People\Contracts\WorkforceReportingDirectory::class)->rows($asOf);
+        $payload = [];
+        foreach ($rows as $row) {
+            $payload[] = [
+                'employment_id' => $row->employmentId,
+                'person_id' => $row->personId,
+                'org_unit_id' => $row->orgUnitId,
+                'employee_no' => $row->employeeNo,
+                'display_name' => $row->displayName,
+                'status' => $row->status,
+                'probation_end_date' => $row->probationEndDate,
+                'contract_end_date' => $row->contractEndDate,
+                'org_name' => $row->orgName,
+            ];
+        }
+
+        return hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
     }
 
     /**

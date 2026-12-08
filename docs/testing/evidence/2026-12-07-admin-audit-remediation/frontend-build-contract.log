@@ -1,0 +1,7 @@
+=== frontend production build (HTTP) ===
+
+> @hrms/frontend@0.1.0 build D:\code\ai\factoryHR\.worktrees\admin-audit-24-defects\frontend
+> vue-tsc -b && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...

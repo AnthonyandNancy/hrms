@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Platform\Http\Middleware;
 
 use App\Modules\Platform\Services\IdempotencyService;
+use App\Shared\ApiResponse;
 use App\Shared\Auth\AuthenticatedPrincipal;
 use Closure;
 use Illuminate\Contracts\Container\Container;
@@ -13,11 +14,13 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Applies the platform idempotency ledger to command routes when the client
- * supplies Idempotency-Key. Replays return the original status/body.
+ * Applies the platform idempotency ledger to command routes.
  *
- * The middleware deliberately depends on the Shared principal contract rather
- * than IAM: Platform must not import a business module.
+ * The route declares this middleware after session, CSRF, capability and MFA
+ * gates, so a denied request can never read a previously cached body. A key is
+ * mandatory for these command routes. Only successful JSON responses are
+ * stored; errors and non-JSON responses release the reservation so the client
+ * can retry the actual operation.
  */
 final class IdempotentCommand
 {
@@ -31,16 +34,21 @@ final class IdempotentCommand
         $key = $request->headers->get('Idempotency-Key');
 
         if ($key === null || trim($key) === '') {
-            return $next($request);
+            return ApiResponse::error(
+                'VALIDATION_FAILED',
+                'A valid Idempotency-Key header is required.',
+                422,
+                ['reason' => 'IDEMPOTENCY_KEY_REQUIRED', 'fields' => ['Idempotency-Key' => ['A valid Idempotency-Key header is required (1-128 characters).']]],
+            );
         }
 
         if (mb_strlen($key) > 128) {
-            return new JsonResponse([
-                'code' => 'VALIDATION_FAILED',
-                'message' => 'The given data was invalid.',
-                'data' => ['fields' => ['Idempotency-Key' => ['The idempotency key may not exceed 128 characters.']]],
-                'request_id' => (string) $request->attributes->get('request_id', ''),
-            ], 422);
+            return ApiResponse::error(
+                'VALIDATION_FAILED',
+                'The given data was invalid.',
+                422,
+                ['reason' => 'IDEMPOTENCY_KEY_REQUIRED', 'fields' => ['Idempotency-Key' => ['The idempotency key may not exceed 128 characters.']]],
+            );
         }
 
         // The IAM session middleware aliases its request-scoped principal into
@@ -60,6 +68,16 @@ final class IdempotentCommand
         // metadata instead of putting an UploadedFile object into JSON so the
         // same file and fields replay deterministically.
         $payload = $request->all();
+        // Route targets are part of the command identity. Without them the
+        // same key could replay a body that was created for a different
+        // employment, item or run. Capture them before the controller runs.
+        $routeParameters = $request->route()?->parameters() ?? [];
+        $routeParameters = array_map(
+            static fn (mixed $value): mixed => is_object($value) && method_exists($value, 'getKey') ? $value->getKey() : $value,
+            $routeParameters,
+        );
+        ksort($routeParameters);
+        $payload['__route_parameters'] = $routeParameters;
         foreach ($request->allFiles() as $field => $uploaded) {
             $files = is_array($uploaded) ? $uploaded : [$uploaded];
             $payload[$field] = array_map(static function ($file): array {
@@ -77,26 +95,47 @@ final class IdempotentCommand
             }, $files);
         }
 
+        $passthrough = null;
         $result = $this->idempotency->run(
             principalId: $principal->userId(),
-            scope: $request->method().':'.$request->path(),
-            key: $key,
+            scope: $request->method().':'.((string) ($request->route()?->uri() ?? $request->path())),
+            key: trim($key),
             payload: $payload,
-            operation: function () use ($request, $next): array {
+            operation: function () use ($request, $next, &$passthrough): array {
                 $response = $next($request);
 
-                if (! $response instanceof JsonResponse) {
-                    return ['http_status' => $response->getStatusCode(), 'body' => []];
+                // The operation must expose a stable JSON body. A binary or
+                // streaming response cannot be replayed byte-for-byte from the
+                // ledger, so return it unchanged and let the service release
+                // the reservation below.
+                if (! $response instanceof JsonResponse || $response->getStatusCode() < 200 || $response->getStatusCode() >= 300) {
+                    $passthrough = $response;
+
+                    return [
+                        'http_status' => $response->getStatusCode(),
+                        'body' => [],
+                        'replayable' => false,
+                    ];
                 }
 
                 /** @var array<string, mixed> $body */
                 $body = (array) $response->getData(true);
 
-                return ['http_status' => $response->getStatusCode(), 'body' => $body];
+                return [
+                    'http_status' => $response->getStatusCode(),
+                    'body' => $body,
+                    'replayable' => true,
+                ];
             },
         );
 
-        $response = new JsonResponse($result->body, $result->replayed ? 200 : $result->status);
+        if ($passthrough !== null) {
+            return $passthrough;
+        }
+
+        $response = $result->replayed
+            ? new JsonResponse($result->body, 200)
+            : new JsonResponse($result->body, $result->status);
 
         if ($result->replayed) {
             $response->headers->set('Idempotency-Replayed', 'true');

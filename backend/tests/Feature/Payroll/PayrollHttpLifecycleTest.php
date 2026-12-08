@@ -8,6 +8,7 @@ use App\Modules\Payroll\Models\PayrollRun;
 use App\Modules\Payroll\Services\ApprovalService;
 use App\Modules\Payroll\Services\CalculationService;
 use App\Modules\Payroll\Services\PayrollRunService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\AllowAllAuthorizer;
 use Tests\Support\PayrollTestCase;
 
@@ -69,6 +70,39 @@ final class PayrollHttpLifecycleTest extends PayrollTestCase
         $this->assertContains('payroll.run.detail.assign-member', (array) $detail->json('data.allowed_actions'));
     }
 
+    #[DataProvider('sodProjectionActors')]
+    public function test_sod_detail_projection_uses_the_same_historical_actor_facts_as_commands(string $action, int $conflictingActor, int $independentActor): void
+    {
+        $run = $this->calculatedRun($this->seedPayrollBase(), '2026-10');
+        $this->registerRunMembership($run, 10, 11, 12, 13);
+        $approval = app(ApprovalService::class);
+        if ($action !== 'review') {
+            $approval->review((int) $run->id, 11);
+        }
+        if ($action === 'publish') {
+            $approval->approve((int) $run->id, 12);
+        }
+        $before = $run->refresh()->getRawOriginal();
+
+        $this->actAs($independentActor);
+        $independent = $this->getJson('/v1/payroll/runs/'.(int) $run->id)->assertOk();
+        $this->assertContains('payroll.run.detail.'.$action, (array) $independent->json('data.allowed_actions'));
+        $this->assertSame($before, $run->refresh()->getRawOriginal());
+
+        $this->actAs($conflictingActor);
+        $conflicting = $this->getJson('/v1/payroll/runs/'.(int) $run->id)->assertOk();
+        $this->assertSame($before, $run->refresh()->getRawOriginal(), 'Reading allowed actions must not mutate the run.');
+        $this->assertNotContains('payroll.run.detail.'.$action, (array) $conflicting->json('data.allowed_actions'));
+    }
+
+    /** @return iterable<string, array{string, int, int}> */
+    public static function sodProjectionActors(): iterable
+    {
+        yield 'preparer cannot review' => ['review', 10, 11];
+        yield 'reviewer cannot approve' => ['approve', 11, 12];
+        yield 'approver cannot publish' => ['publish', 12, 13];
+    }
+
     public function test_self_payslip_list_is_scoped_and_cross_employee_detail_is_404(): void
     {
         $base = $this->seedPayrollBase();
@@ -116,7 +150,7 @@ final class PayrollHttpLifecycleTest extends PayrollTestCase
      */
     private function headers(): array
     {
-        return [];
+        return ['Idempotency-Key' => 'payroll-http-'.str()->uuid()];
     }
 
     /**

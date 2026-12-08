@@ -42,6 +42,8 @@ final class CapabilityGuardTest extends TestCase
 
     public function test_capability_middleware_denies_unknown_principal_and_allows_bound_gate(): void
     {
+        $this->artisan('iam:sync-catalog', ['--reason' => 'Capability guard positive fixture baseline'])
+            ->assertExitCode(0);
         $user = User::factory()->create();
         $principal = new TestPrincipal((int) $user->id);
 
@@ -60,7 +62,7 @@ final class CapabilityGuardTest extends TestCase
 
         AuthorityBinding::factory()
             ->forPrincipal((int) $user->id)
-            ->anchor(AnchorType::SELF, null, FieldProfile::P0_PUBLIC)
+            ->anchor(AnchorType::COMPANY, null, FieldProfile::P0_PUBLIC)
             ->create(['capability_code' => 'platform.feature.manage']);
 
         // Production authority changes bump auth_version, which invalidates

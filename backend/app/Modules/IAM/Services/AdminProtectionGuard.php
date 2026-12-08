@@ -306,10 +306,59 @@ final class AdminProtectionGuard
         }
 
         [$targetFrom, $targetTo] = $this->targetValidity($validFrom, $validTo);
+        $coverage = $this->coverageFor(
+            actorUserId: $actorUserId,
+            capabilityCode: $capabilityCode,
+            anchor: $anchor,
+            profile: $profile,
+            anchorMode: $mode,
+            anchorId: $anchorId,
+            targetFrom: $targetFrom,
+            targetTo: $targetTo,
+        );
+
+        if ($coverage['covered']) {
+            return;
+        }
+
+        $reason = (string) $coverage['reason'];
+
+        if ($reason === 'CAPABILITY_NOT_HELD' || $reason === 'NO_EFFECTIVE_GRANTS') {
+            $this->deny(self::REASON_ESCALATION, '不能授予操作者自身不具备的能力。');
+        }
+
+        if ($reason === 'FIELD_PROFILE_NOT_COVERED') {
+            $this->deny(self::REASON_ESCALATION, '不能授予超过操作者自身字段权限的字段档位。');
+        }
+
+        if ($reason === 'VALIDITY_NOT_COVERED') {
+            $this->deny(self::REASON_ESCALATION, '授权有效期不能超过操作者自身的授权有效期。');
+        }
+
+        $this->deny(self::REASON_ESCALATION, '不能授予超过操作者自身范围的锚点。');
+    }
+
+    /**
+     * Read-only ceiling calculation used by both write validation and the
+     * assignable-validity projection.
+     *
+     * @return array{covered:bool,max_valid_to:CarbonImmutable|null,reason:string|null}
+     */
+    public function coverageFor(
+        int $actorUserId,
+        string $capabilityCode,
+        AnchorType $anchor,
+        FieldProfile $profile,
+        string $anchorMode,
+        ?int $anchorId,
+        ?CarbonImmutable $targetFrom,
+        ?CarbonImmutable $targetTo,
+        bool $ceilingOnly = false,
+    ): array {
         $grants = $this->effectiveGrants($actorUserId);
 
         if ($grants->isEmpty()) {
-            $this->deny(self::REASON_ESCALATION, '当前操作者没有任何有效授权，不能授予权限。');
+            return ['covered' => false, 'max_valid_to' => null, 'reason' => 'NO_EFFECTIVE_GRANTS'];
         }
 
         $matching = $grants->filter(
@@ -318,15 +367,16 @@ final class AdminProtectionGuard
         );
 
         if ($matching->isEmpty()) {
-            $this->deny(self::REASON_ESCALATION, '不能授予操作者自身不具备的能力。');
+            return ['covered' => false, 'max_valid_to' => null, 'reason' => 'CAPABILITY_NOT_HELD'];
         }
 
         $profileBlocked = false;
         $anchorBlocked = false;
         $validityBlocked = false;
+        $maxTo = null;
+        $unbounded = false;
 
         foreach ($matching as $holder) {
-            /** @var AuthorityBinding $holder */
             $holderProfile = FieldProfile::tryFrom((string) $holder->field_profile);
 
             if ($holderProfile === null || $profile->rank() > $holderProfile->rank()) {
@@ -335,13 +385,14 @@ final class AdminProtectionGuard
                 continue;
             }
 
-            if (! $this->holderCoversValidity($holder, $targetFrom, $targetTo)) {
+            if ($targetFrom !== null
+                && $targetFrom->lessThan(CarbonImmutable::instance($holder->valid_from)->utc()->startOfDay())) {
                 $validityBlocked = true;
 
                 continue;
             }
 
-            $covered = $mode === 'DYNAMIC'
+            $covered = $anchorMode === 'DYNAMIC'
                 ? $this->typeCovers($holder, $anchor)
                 : $this->anchorCoverage->covers($holder, $anchor, $anchorId);
 
@@ -351,22 +402,34 @@ final class AdminProtectionGuard
                 continue;
             }
 
-            return;
+            if (! $ceilingOnly && ! $this->holderCoversValidity($holder, $targetFrom, $targetTo)) {
+                $validityBlocked = true;
+
+                continue;
+            }
+
+            $holderTo = $holder->valid_to instanceof \DateTimeInterface
+                ? CarbonImmutable::instance($holder->valid_to)->utc()
+                : null;
+
+            if ($holderTo === null) {
+                $unbounded = true;
+            } elseif ($maxTo === null || $holderTo->lessThan($maxTo)) {
+                $maxTo = $holderTo;
+            }
         }
 
-        if ($profileBlocked) {
-            $this->deny(self::REASON_ESCALATION, '不能授予超过操作者自身字段权限的字段档位。');
+        if ($maxTo !== null || $unbounded) {
+            return ['covered' => true, 'max_valid_to' => $maxTo, 'reason' => null];
         }
 
-        if ($validityBlocked) {
-            $this->deny(self::REASON_ESCALATION, '授权有效期不能超过操作者自身的授权有效期。');
-        }
-
-        if ($anchorBlocked) {
-            $this->deny(self::REASON_ESCALATION, '不能授予超过操作者自身范围的锚点。');
-        }
-
-        $this->deny(self::REASON_ESCALATION, '不能授予超过操作者自身范围的锚点。');
+        return [
+            'covered' => false,
+            'max_valid_to' => null,
+            'reason' => $profileBlocked ? 'FIELD_PROFILE_NOT_COVERED'
+                : ($validityBlocked ? 'VALIDITY_NOT_COVERED'
+                : ($anchorBlocked ? 'ANCHOR_NOT_COVERED' : self::REASON_ESCALATION)),
+        ];
     }
 
     /**
@@ -739,10 +802,16 @@ final class AdminProtectionGuard
             return true;
         }
 
-        return $targetFrom !== null
-            && $targetFrom->greaterThanOrEqualTo($holder->valid_from)
-            && ($holder->valid_to === null
-                || ($targetTo !== null && $targetTo->lessThanOrEqualTo($holder->valid_to)));
+        if ($targetFrom === null || $targetFrom->lessThan($holder->valid_from)) {
+            return false;
+        }
+
+        if ($targetTo === null) {
+            return $holder->valid_to === null;
+        }
+
+        return $holder->valid_to === null
+            || $targetTo->lessThanOrEqualTo($holder->valid_to);
     }
 
     private function typeCovers(AuthorityBinding $holder, AnchorType $target): bool

@@ -5,6 +5,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { ApiError, errorCode, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
 import { formatBusinessDate, formatDateTimeInTimezone } from '@/utils/format'
+import { localDateTimeToUtc, utcInstantToLocalTime } from '@/utils/timezone'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
@@ -67,16 +68,32 @@ const draft = ref({
   endsOn: businessDate(),
   startsAt: '',
   endsAt: '',
+  startsOffset: null as string | null,
+  endsOffset: null as string | null,
   capacity: 10,
   location: '',
 })
 
-function utcInstant(date: string, time: string): string {
-  return `${date}T${time}:00Z`
+const tenantTimezone = computed(() => session.principal?.tenantTimezone ?? 'UTC')
+
+function localInstant(date: string, time: string, offset: string | null): string {
+  if (offset === null) {
+    return localDateTimeToUtc(date, time, tenantTimezone.value)
+  }
+
+  try {
+    return localDateTimeToUtc(date, time, tenantTimezone.value, offset)
+  } catch {
+    return localDateTimeToUtc(date, time, tenantTimezone.value)
+  }
 }
 
-function instantTime(value: string): string {
-  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value) ? value.slice(11, 16) : ''
+function localParts(value: string): { date: string; time: string; offset: string } {
+  return utcInstantToLocalTime(value, tenantTimezone.value)
+}
+
+function displayTime(value: string): string {
+  return formatDateTimeInTimezone(value, tenantTimezone.value).slice(11)
 }
 
 const isEmpty = computed(
@@ -127,6 +144,8 @@ function openCreate(): void {
     endsOn: businessDate(),
     startsAt: '',
     endsAt: '',
+    startsOffset: null,
+    endsOffset: null,
     capacity: 10,
     location: '',
   }
@@ -143,8 +162,10 @@ function openEdit(item: TrainingSession): void {
     courseId: item.courseId === null ? '' : String(item.courseId),
     startsOn: item.startsOn,
     endsOn: item.endsOn,
-    startsAt: item.startsAt === null ? '' : instantTime(item.startsAt),
-    endsAt: item.endsAt === null ? '' : instantTime(item.endsAt),
+    startsAt: item.startsAt === null ? '' : localParts(item.startsAt).time,
+    endsAt: item.endsAt === null ? '' : localParts(item.endsAt).time,
+    startsOffset: item.startsAt === null ? null : localParts(item.startsAt).offset,
+    endsOffset: item.endsAt === null ? null : localParts(item.endsAt).offset,
     capacity: item.capacity,
     location: item.location ?? '',
   }
@@ -165,8 +186,15 @@ async function submit(): Promise<void> {
     formError.value = '请填写场次开始与结束时间。'
     return
   }
-  const startsAt = utcInstant(draft.value.startsOn, draft.value.startsAt)
-  const endsAt = utcInstant(draft.value.endsOn, draft.value.endsAt)
+  let startsAt: string
+  let endsAt: string
+  try {
+    startsAt = localInstant(draft.value.startsOn, draft.value.startsAt, draft.value.startsOffset)
+    endsAt = localInstant(draft.value.endsOn, draft.value.endsAt, draft.value.endsOffset)
+  } catch (reason) {
+    formError.value = reason instanceof Error ? reason.message : '请填写有效的公司本地时间。'
+    return
+  }
   if (endsAt <= startsAt) {
     formError.value = '结束时间必须晚于开始时间。'
     return
@@ -284,8 +312,8 @@ onMounted(load)
       <template #cell-session="{ row }"><span class="mono">#{{ row.id }}</span></template>
       <template #cell-date="{ row }">{{ formatBusinessDate(String(row.startsOn)) }}</template>
       <template #cell-time="{ row }">
-        {{ row.startsAt === null ? '—' : formatDateTimeInTimezone(String(row.startsAt)).slice(11) }}
-        <template v-if="row.endsAt !== null">–{{ formatDateTimeInTimezone(String(row.endsAt)).slice(11) }}</template>
+        {{ row.startsAt === null ? '—' : displayTime(String(row.startsAt)) }}
+        <template v-if="row.endsAt !== null">–{{ displayTime(String(row.endsAt)) }}</template>
       </template>
       <template #cell-location="{ row }">{{ row.location ?? '未设置地点' }}</template>
       <template #cell-capacity="{ row }">{{ row.capacity }}</template>

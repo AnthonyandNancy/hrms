@@ -39,18 +39,20 @@ const NativeInputStub = defineComponent({
 // eslint-disable-next-line vue/one-component-per-file
 const NativeSelectStub = defineComponent({
   inheritAttrs: false,
-  props: { modelValue: { type: String, default: '' } },
-  emits: ['update:modelValue', 'change'],
-  setup(_props, { emit }) {
+  props: { modelValue: { type: [String, Number], default: '' }, remote: Boolean },
+  emits: ['update:modelValue', 'change', 'visible-change'],
+  setup(props, { emit }) {
     return {
       onChange: (event: Event) => {
-        const value = (event.target as HTMLSelectElement).value
+        const raw = (event.target as HTMLSelectElement).value
+        const value = props.remote ? (raw === '' ? null : Number(raw)) : raw
         emit('update:modelValue', value)
         emit('change', value)
       },
     }
   },
-  template: `<select v-bind="$attrs" :value="modelValue" @change="onChange"><slot /></select>`,
+  template: `<select v-bind="$attrs" :value="modelValue ?? ''" @focus="$emit('visible-change', true)" @change="onChange"><option v-if="remote" value="">请选择</option><slot /></select>`,
+
 })
 
 // eslint-disable-next-line vue/one-component-per-file
@@ -71,7 +73,7 @@ const NativeTreeSelectStub = defineComponent({
 
 // eslint-disable-next-line vue/one-component-per-file
 const NativeOptionStub = defineComponent({
-  props: { value: { type: String, default: '' }, label: { type: String, default: '' } },
+  props: { value: { type: [String, Number], default: '' }, label: { type: String, default: '' } },
   template: `<option :value="value">{{ label }}</option>`,
 })
 
@@ -665,6 +667,100 @@ describe('MovementWorkspacePage', () => {
 })
 
 describe('MovementFormDrawer', () => {
+  async function fillOnboarding(wrapper: ReturnType<typeof mount>): Promise<void> {
+    await flushPromises()
+    setDomValue('movement-person-name', 'Synthetic onboarding employee')
+    setDomValue('movement-employee-no', 'SYNTH-ONBOARDING-MANAGER-20')
+    setDomValue('movement-effective-date', '2027-01-02')
+    setDomValue('movement-work-location', 'Synthetic plant')
+    await wrapper.get('[data-testid="movement-target-org"] > div').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="department-option-4"]').trigger('click')
+    await flushPromises()
+  }
+
+  async function selectOnboardingManager(wrapper: ReturnType<typeof mount>): Promise<void> {
+    const picker = wrapper.get('[data-testid="movement-manager-employment"]')
+    const control = picker.get('select')
+    await control.trigger('focus')
+    await flushPromises()
+    await control.setValue('21')
+  }
+
+  it('lazily selects an onboarding manager by employment ID using the hire date and submits the canonical payload', async () => {
+    const { wrapper } = await mountDrawer({ allowedKinds: ['onboarding'], employees: [] })
+    await fillOnboarding(wrapper)
+    expect(resource.get.mock.calls.filter(([path]) => path === '/v1/employees')).toHaveLength(0)
+
+    await selectOnboardingManager(wrapper)
+    const picker = wrapper.getComponent({ name: 'EmployeePicker' })
+    expect(picker.props('purpose')).toBe('write')
+    expect(picker.props('modelValue')).toBe(21)
+    expect(resource.get).toHaveBeenCalledWith('/v1/employees', expect.objectContaining({
+      as_of: '2027-01-02', include_archived: 0, page_size: 50,
+    }))
+
+    resource.post.mockResolvedValueOnce({ case_id: 46, case_no: 'SYNTH-CASE-0046', case_type: 'ONBOARDING' })
+    await wrapper.get('[data-testid="movement-form"]').trigger('submit')
+    await flushPromises()
+    expect(resource.post).toHaveBeenCalledWith('/v1/lifecycle/onboarding', expect.objectContaining({
+      employee_no: 'SYNTH-ONBOARDING-MANAGER-20', hire_date: '2027-01-02', manager_employment_id: 21, submit: true,
+    }), expect.objectContaining({ idempotencyKey: expect.any(String) }))
+    expect(resource.post.mock.calls[0]?.[1]).not.toHaveProperty('manager_assignment_id')
+    wrapper.unmount()
+  })
+
+  it.each(['untouched', 'cleared'] as const)('submits the %s onboarding manager as null', async (state) => {
+    const { wrapper } = await mountDrawer({ allowedKinds: ['onboarding'] })
+    useSessionStore().$patch({ principal: { employmentId: 999 } as never })
+    await fillOnboarding(wrapper)
+    if (state === 'cleared') {
+      await selectOnboardingManager(wrapper)
+      await wrapper.get('[data-testid="movement-manager-employment"] select').setValue('')
+    }
+    resource.post.mockResolvedValueOnce({ case_id: 46, case_no: 'SYNTH-CASE-0046', case_type: 'ONBOARDING' })
+    await wrapper.get('[data-testid="movement-form"]').trigger('submit')
+    await flushPromises()
+    expect(resource.post.mock.calls[0]?.[1]).toEqual(expect.objectContaining({ manager_employment_id: null }))
+    expect(resource.post.mock.calls[0]?.[1]).not.toHaveProperty('manager_assignment_id')
+    wrapper.unmount()
+  })
+
+  it('reloads onboarding manager choices only after reopening for a changed hire date', async () => {
+    const { wrapper } = await mountDrawer({ allowedKinds: ['onboarding'] })
+    await fillOnboarding(wrapper)
+    await selectOnboardingManager(wrapper)
+    const employeeCalls = () => resource.get.mock.calls.filter(([path]) => path === '/v1/employees')
+    expect(employeeCalls()).toHaveLength(1)
+    setDomValue('movement-effective-date', '2027-02-03')
+    await flushPromises()
+    expect(employeeCalls()).toHaveLength(1)
+    await selectOnboardingManager(wrapper)
+    expect(employeeCalls()).toHaveLength(2)
+    expect(resource.get).toHaveBeenLastCalledWith('/v1/employees', expect.objectContaining({ as_of: '2027-02-03' }))
+    resource.post.mockResolvedValueOnce({ case_id: 46, case_no: 'SYNTH-CASE-0046', case_type: 'ONBOARDING' })
+    await wrapper.get('[data-testid="movement-form"]').trigger('submit')
+    await flushPromises()
+    expect(resource.post.mock.calls[0]?.[1]).toEqual(expect.objectContaining({ hire_date: '2027-02-03', manager_employment_id: 21 }))
+    wrapper.unmount()
+  })
+
+  it.each(['manager_employment_id', 'manager_assignment_id'])('keeps onboarding %s server errors beside the selected manager', async (field) => {
+    const { wrapper } = await mountDrawer({ allowedKinds: ['onboarding'] })
+    await fillOnboarding(wrapper)
+    await selectOnboardingManager(wrapper)
+    resource.post.mockRejectedValueOnce(new ApiError('VALIDATION_FAILED', 'Invalid manager', {
+      fieldErrors: { [field]: ['主管在入职日期没有有效主任职，请重新选择。'] },
+    }))
+    await wrapper.get('[data-testid="movement-form"]').trigger('submit')
+    await flushPromises()
+    const picker = wrapper.get('[data-testid="movement-manager-employment"]')
+    expect(picker.element.closest('.el-form-item')?.textContent).toContain('主管在入职日期没有有效主任职，请重新选择。')
+    expect(wrapper.getComponent({ name: 'EmployeePicker' }).props('modelValue')).toBe(21)
+    expect(wrapper.emitted('created')).toBeUndefined()
+    wrapper.unmount()
+  })
+
   it('submits a complete onboarding form and puts nested server errors beside the field', async () => {
     const { wrapper } = await mountDrawer({ allowedKinds: ['onboarding'] })
     await flushPromises()
@@ -708,6 +804,7 @@ describe('MovementFormDrawer', () => {
     await flushPromises()
     setDomValue('movement-effective-date', '2026-12-01')
     setDomValue('movement-reason', 'Synthetic department transfer')
+    await wrapper.get('select[aria-label="直属主管任职"]').setValue('501')
     document.querySelector<HTMLButtonElement>('[data-testid="movement-save-draft"]')?.click()
     await flushPromises()
 
@@ -717,7 +814,7 @@ describe('MovementFormDrawer', () => {
         employment_id: 21,
         org_unit_id: 4,
         position_id: null,
-        manager_assignment_id: null,
+        manager_assignment_id: 501,
         effective_date: '2026-12-01',
         reason: 'Synthetic department transfer',
         submit: false,

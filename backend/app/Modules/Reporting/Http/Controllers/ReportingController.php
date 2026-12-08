@@ -129,8 +129,9 @@ final class ReportingController
     {
         $this->principals->resolve();
         $data = $request->validate([
-            'reportCode' => ['required_without:report_code', 'string', 'max:80'],
-            'report_code' => ['required_without:reportCode', 'string', 'max:80'],
+            'definition_code' => ['nullable', 'string', 'max:80'],
+            'reportCode' => ['nullable', 'string', 'max:80'],
+            'report_code' => ['nullable', 'string', 'max:80'],
             'purpose' => ['required', 'string', 'max:40'],
             'fields' => ['required', 'array', 'min:1'],
             'fields.*' => ['string', 'max:80'],
@@ -138,6 +139,29 @@ final class ReportingController
             'asOf' => ['nullable', new BusinessDateRule],
             'as_of' => ['nullable', new BusinessDateRule],
         ]);
+        $codes = [];
+        foreach (['definition_code', 'reportCode', 'report_code'] as $alias) {
+            $value = strtoupper(trim((string) ($data[$alias] ?? '')));
+            if ($value !== '') {
+                $codes[$alias] = $value;
+            }
+        }
+        if ($codes === []) {
+            throw new \App\Shared\Exceptions\ValidationException(
+                ['definition_code' => ['A report definition code is required.']],
+                'The given data was invalid.',
+                ['reason' => 'EXPORT_DEFINITION_REQUIRED'],
+            );
+        }
+        if (count(array_unique(array_values($codes))) !== 1) {
+            throw new \App\Shared\Exceptions\ValidationException(
+                ['definition_code' => ['The report definition aliases conflict.']],
+                'The given data was invalid.',
+                ['reason' => 'EXPORT_DEFINITION_CONFLICT'],
+            );
+        }
+        $reportCode = $codes['definition_code'] ?? $codes['reportCode'] ?? $codes['report_code'];
+
         $definition = new \App\Shared\Commands\CommandDefinition(
             name: 'reporting.export.create',
             capability: 'reporting.export',
@@ -148,7 +172,7 @@ final class ReportingController
             auditAction: 'reporting.export.requested',
         );
         $commandPayload = [
-            'reportCode' => (string) ($data['reportCode'] ?? $data['report_code'] ?? ''),
+            'definition_code' => $reportCode,
             'purpose' => (string) $data['purpose'],
             'fields' => (array) $data['fields'],
             'filters' => (array) ($data['filters'] ?? []),
@@ -157,10 +181,13 @@ final class ReportingController
         $result = $this->commands->run(
             $definition,
             $commandPayload,
-            function () use ($data): array {
+            function () use ($data, $reportCode): array {
                 // Re-resolve at execution time so a replayed idempotent
                 // command always uses the current principal context.
-                $created = $this->exports->create($this->principals->resolve(), $data);
+                $created = $this->exports->create($this->principals->resolve(), [
+                    ...$data,
+                    'reportCode' => $reportCode,
+                ]);
 
                 return [
                     'http_status' => 202,

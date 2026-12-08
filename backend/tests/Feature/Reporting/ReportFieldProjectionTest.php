@@ -114,6 +114,28 @@ final class ReportFieldProjectionTest extends ReportingTestCase
         $this->assertSame(['gross_cents', 'currency_code'], $created['fields']);
     }
 
+    public function test_export_money_uses_export_field_grant_independently_of_dashboard_and_report_tiers(): void
+    {
+        $ids = $this->seedSyntheticWorkforce();
+        $this->revokeToProfile($ids['broad_user']->id, 'reporting.dashboard.read', FieldProfile::P1_INTERNAL);
+        $this->revokeToProfile($ids['broad_user']->id, 'reporting.report.read', FieldProfile::P1_INTERNAL);
+        $this->revokeToProfile($ids['broad_user']->id, 'reporting.export', FieldProfile::P2_SENSITIVE);
+        $this->authenticate((int) $ids['broad_user']->id, (int) $ids['employment_a1_id'], (int) $ids['broad_user']->auth_version);
+        $this->app->instance(PayrollCostDirectory::class, new FieldProjectionPayrollDirectory([
+            new PayrollCostRow(200000, 150000, 123456, 'CNY'),
+        ]));
+        \Illuminate\Support\Facades\Storage::fake('local');
+
+        $created = $this->postExport('PAYROLL_COST', ['fields' => ['gross_cents', 'currency_code']])
+            ->assertAccepted()->json('data');
+        $download = $this->getJson('/v1/reporting/exports/'.$created['id'].'/download?token='.$created['downloadToken'])
+            ->assertOk();
+
+        $this->assertStringContainsString('200000', $download->getContent());
+        $this->getJson('/v1/reporting/dashboard/metrics/payroll_cost_by_entity?as_of='.self::BUSINESS_DATE)
+            ->assertOk()->assertJsonPath('data.status', 'FORBIDDEN');
+    }
+
     public function test_report_and_detail_share_exactly_the_same_surviving_cells(): void
     {
         $ids = $this->seedSyntheticWorkforce();

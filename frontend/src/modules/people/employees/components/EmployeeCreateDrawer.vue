@@ -5,6 +5,7 @@ import BusinessField from '@/shared/ui/BusinessField.vue'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
 import PositionPicker from '@/shared/ui/pickers/PositionPicker.vue'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import { requestIdFromError } from '@/utils/renderErrors'
 import { nextIdempotencyKey } from '@/modules/people/peopleRead'
@@ -42,6 +43,7 @@ type FieldKey =
   | 'employment.employment_type'
   | 'assignment.org_unit_id'
   | 'assignment.position_id'
+  | 'assignment.manager_employment_id'
   | 'assignment.valid_from'
   | 'terms.salary_minor'
   | 'terms.currency'
@@ -73,6 +75,7 @@ function blankDraft() {
     employment_type: DISPLAY_CODES.employmentType.fullTime,
     org_unit_id: props.orgUnits[0] === undefined ? null : props.orgUnits[0].id,
     position_id: null as number | null,
+    manager_employment_id: null as number | null,
     valid_from: '',
     salaryMinorYuan: '',
     compensationPending: false,
@@ -129,6 +132,7 @@ function payload(): OnboardPayload {
     assignment: {
       org_unit_id: draft.org_unit_id as number,
       position_id: draft.position_id,
+      manager_employment_id: draft.manager_employment_id,
       valid_from: draft.valid_from === '' ? null : draft.valid_from,
     },
     terms: {
@@ -157,6 +161,9 @@ const FIELD_ALIASES: Readonly<Record<string, FieldKey>> = {
   employment_type: 'employment.employment_type',
   org_unit_id: 'assignment.org_unit_id',
   position_id: 'assignment.position_id',
+  manager_employment_id: 'assignment.manager_employment_id',
+  manager_assignment_id: 'assignment.manager_employment_id',
+  'assignment.manager_assignment_id': 'assignment.manager_employment_id',
   valid_from: 'assignment.valid_from',
   salary_minor: 'terms.salary_minor',
   currency: 'terms.currency',
@@ -181,6 +188,7 @@ function setFieldError(field: string, message: string): boolean {
     'employment.employment_type',
     'assignment.org_unit_id',
     'assignment.position_id',
+    'assignment.manager_employment_id',
     'assignment.valid_from',
     'terms.salary_minor',
     'terms.currency',
@@ -386,6 +394,16 @@ watch(
             :department-id="draft.org_unit_id"
             :as-of="draft.hire_date === '' ? new Date().toISOString().slice(0, 10) : draft.hire_date"
             label="选择任职岗位"
+          />
+        </BusinessField>
+        <BusinessField label="直属主管（可选）" prop="assignment.manager_employment_id" :error="fieldErrors['assignment.manager_employment_id']">
+          <EmployeePicker
+            v-model="draft.manager_employment_id"
+            :as-of="draft.valid_from || draft.hire_date"
+            purpose="write"
+            :disabled="submitting"
+            label="选择直属主管"
+            :aria-invalid="fieldErrors['assignment.manager_employment_id'] ? 'true' : undefined"
           />
         </BusinessField>
         <BusinessField label="任职生效日" prop="assignment.valid_from" :error="fieldErrors['assignment.valid_from']">

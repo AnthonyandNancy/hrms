@@ -21,6 +21,45 @@ final class LifecycleValidator
     ) {}
 
     /**
+     * Resolve the selected employment once, before Workflow and Lifecycle
+     * freeze the intent. Legacy assignment references remain compatible.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    public function freezeOnboardingManager(array $payload): array
+    {
+        $on = (string) ($payload['assignment_valid_from'] ?? $payload['hire_date']);
+        $legacyAssignmentId = isset($payload['manager_assignment_id']) ? (int) $payload['manager_assignment_id'] : null;
+
+        if (! array_key_exists('manager_employment_id', $payload)) {
+            $payload['manager_assignment_id'] = $legacyAssignmentId;
+
+            return $payload;
+        }
+
+        $managerEmploymentId = $payload['manager_employment_id'] !== null ? (int) $payload['manager_employment_id'] : null;
+        $assignmentId = $managerEmploymentId !== null
+            ? $this->employments->primaryAssignmentId($managerEmploymentId, $on)
+            : null;
+
+        if ($managerEmploymentId !== null && $assignmentId === null) {
+            throw (new ValidationException(['manager_employment_id' => ['The manager must have a primary assignment active on the assignment effective date.']]))
+                ->withReason('MANAGER_NOT_ACTIVE');
+        }
+
+        if (array_key_exists('manager_assignment_id', $payload) && $legacyAssignmentId !== $assignmentId) {
+            throw (new ValidationException(['manager_assignment_id' => ['The manager assignment conflicts with the selected manager employment.']]))
+                ->withReason('MANAGER_REFERENCE_CONFLICT');
+        }
+
+        $payload['manager_employment_id'] = $managerEmploymentId;
+        $payload['manager_assignment_id'] = $assignmentId;
+
+        return $payload;
+    }
+
+    /**
      * @param  array<string, mixed>  $payload
      */
     public function assertOnboarding(array $payload): void
@@ -47,13 +86,43 @@ final class LifecycleValidator
                 ->withReason('OVERLAPPING_ACTIVE_EMPLOYMENT');
         }
 
-        if (isset($payload['manager_assignment_id'])
-            && ! $this->employments->activeManagerAssignment((int) $payload['manager_assignment_id'], (string) $payload['hire_date'])) {
-            throw (new ValidationException(['manager_assignment_id' => ['The manager assignment must be active on the hire date.']]))
-                ->withReason('MANAGER_NOT_ACTIVE');
-        }
+        $this->assertOnboardingManagerAssignment($payload);
 
         $this->assertPosition($payload, (int) $payload['org_unit_id'], (string) $payload['hire_date']);
+    }
+
+    /**
+     * Revalidate the exact frozen assignment without choosing a replacement.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public function assertOnboardingManagerAssignment(array $payload): void
+    {
+        $assignmentId = isset($payload['manager_assignment_id']) ? (int) $payload['manager_assignment_id'] : null;
+        $on = (string) ($payload['assignment_valid_from'] ?? $payload['hire_date']);
+
+        $valid = $assignmentId === null || $this->employments->activeManagerAssignment($assignmentId, $on);
+
+        if (isset($payload['manager_employment_id'])) {
+            $valid = false;
+
+            foreach ($this->employments->assignments((int) $payload['manager_employment_id']) as $assignment) {
+                if ($assignment->id === $assignmentId
+                    && $assignment->isPrimary
+                    && $assignment->validFrom <= $on
+                    && $assignment->validTo > $on) {
+                    $valid = true;
+                    break;
+                }
+            }
+        }
+
+        if (! $valid) {
+            throw (new ValidationException(
+                ['manager_assignment_id' => ['The frozen manager assignment must remain a valid manager assignment on the assignment effective date.']],
+                'The frozen manager assignment must remain a valid manager assignment on the assignment effective date.',
+            ))->withReason('MANAGER_NOT_ACTIVE');
+        }
     }
 
     /**

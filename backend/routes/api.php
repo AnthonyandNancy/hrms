@@ -127,15 +127,15 @@ Route::middleware(['auth.session', 'csrf.header'])->group(function (): void {
             ->middleware(['mfa.enrolled', 'capability:platform.import.job.manage'])
             ->name('imports.templates.show');
         Route::post('/jobs', [ImportController::class, 'upload'])
-            ->middleware(['mfa.step-up', IdempotentCommand::class, 'capability:platform.import.job.manage'])
+            ->middleware(['mfa.step-up', 'capability:platform.import.job.manage', IdempotentCommand::class])
             ->name('imports.jobs.store');
         Route::post('/jobs/{id}/validate', [ImportController::class, 'validate'])
             ->whereNumber('id')
-            ->middleware(['mfa.step-up', IdempotentCommand::class, 'capability:platform.import.job.manage'])
+            ->middleware(['mfa.step-up', 'capability:platform.import.job.manage', IdempotentCommand::class])
             ->name('imports.jobs.validate');
         Route::post('/jobs/{id}/commit', [ImportController::class, 'commit'])
             ->whereNumber('id')
-            ->middleware(['mfa.step-up', IdempotentCommand::class, 'capability:platform.import.job.manage'])
+            ->middleware(['mfa.step-up', 'capability:platform.import.job.manage', IdempotentCommand::class])
             ->name('imports.jobs.commit');
         Route::get('/jobs/{id}', [ImportController::class, 'show'])
             ->whereNumber('id')
@@ -151,7 +151,7 @@ Route::middleware(['auth.session', 'csrf.header'])->group(function (): void {
             ->name('imports.jobs.errors.download');
         Route::post('/jobs/{id}/retry-failed', [ImportController::class, 'retryFailed'])
             ->whereNumber('id')
-            ->middleware(['mfa.step-up', IdempotentCommand::class, 'capability:platform.import.job.manage'])
+            ->middleware(['mfa.step-up', 'capability:platform.import.job.manage', IdempotentCommand::class])
             ->name('imports.jobs.retry-failed');
     });
 
@@ -304,7 +304,7 @@ Route::middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::get('/auth/events', [AuthorizationAdminController::class, 'authEvents'])->middleware(['mfa.enrolled', 'capability:iam.audit.read,COMPANY'])->name('auth.events');
 });
 
-Route::prefix('employees')->middleware('auth.session')->group(function (): void {
+Route::prefix('employees')->middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::post('/onboard', [EmployeeController::class, 'onboard'])
         ->middleware(['csrf.header', 'mfa.step-up', 'capability:people.employee.manage,COMPANY', 'capability:lifecycle.onboarding.manage,COMPANY'])
         ->name('employees.onboard');
@@ -329,10 +329,10 @@ Route::prefix('employees')->middleware('auth.session')->group(function (): void 
 });
 
 Route::get('/employee-imports', [EmployeeController::class, 'imports'])
-    ->middleware(['auth.session', 'capability:people.employee.manage,COMPANY'])
+    ->middleware(['auth.session', 'csrf.header', 'capability:people.employee.manage,COMPANY'])
     ->name('employee-imports.index');
 
-Route::prefix('employees/{employmentId}')->middleware('auth.session')->group(function (): void {
+Route::prefix('employees/{employmentId}')->middleware(['auth.session', 'csrf.header'])->group(function (): void {
     foreach (['education', 'experiences', 'contacts', 'certificates', 'change_requests'] as $profileResource) {
         Route::get('/'.$profileResource, [EmployeeProfileController::class, 'index'])
             ->whereNumber('employmentId')
@@ -360,7 +360,7 @@ Route::prefix('employees/{employmentId}')->middleware('auth.session')->group(fun
             ->whereNumber('employmentId')
             ->whereNumber('id')
             ->defaults('profileResource', $profileResource)
-            ->middleware([IdempotentCommand::class, 'capability:people.employee.manage'])
+            ->middleware(['capability:people.employee.manage', IdempotentCommand::class])
             ->name('employees.profile.'.$profileResource.'.retire');
     }
 
@@ -372,19 +372,19 @@ Route::prefix('employees/{employmentId}')->middleware('auth.session')->group(fun
 });
 
 Route::get('/employments/contracts/expiring', [EmploymentContractController::class, 'expiring'])
-    ->middleware('auth.session')
+    ->middleware(['auth.session', 'csrf.header'])
     ->middleware('capability:people.contract.read')
     ->name('employments.contracts.expiring');
 
 Route::get('/employments/contracts', [ContractLifecycleController::class, 'contracts'])
-    ->middleware(['auth.session', 'capability:people.contract.read'])
+    ->middleware(['auth.session', 'csrf.header', 'capability:people.contract.read'])
     ->name('employments.contracts.ledger');
 
 Route::get('/employments/contracts/export', [ContractLifecycleController::class, 'exportContracts'])
-    ->middleware(['auth.session', 'capability:people.contract.export,COMPANY'])
+    ->middleware(['auth.session', 'csrf.header', 'capability:people.contract.export,COMPANY'])
     ->name('employments.contracts.export');
 
-Route::prefix('employment-contracts/{id}')->middleware('auth.session')->group(function (): void {
+Route::prefix('employment-contracts/{id}')->middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::delete('/', [ContractLifecycleController::class, 'destroy'])
         ->whereNumber('id')
         ->middleware('capability:people.contract.delete')
@@ -413,10 +413,10 @@ Route::prefix('employment-contracts/{id}')->middleware('auth.session')->group(fu
 
 Route::get('/employments/{employmentId}/contract-versions', [EmploymentContractController::class, 'versions'])
     ->whereNumber('employmentId')
-    ->middleware(['auth.session', 'capability:people.contract.read'])
+    ->middleware(['auth.session', 'csrf.header', 'capability:people.contract.read'])
     ->name('employments.contract-versions.index');
 
-Route::prefix('contract-templates')->middleware('auth.session')->group(function (): void {
+Route::prefix('contract-templates')->middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::get('/', [ContractLifecycleController::class, 'templates'])
         ->middleware('capability:people.contract.read')
         ->name('contract-templates.index');
@@ -429,7 +429,7 @@ Route::prefix('contract-templates')->middleware('auth.session')->group(function 
         ->name('contract-templates.publish');
 });
 
-Route::prefix('employments/{employmentId}/contracts')->middleware('auth.session')->group(function (): void {
+Route::prefix('employments/{employmentId}/contracts')->middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::get('/', [EmploymentContractController::class, 'index'])
         ->whereNumber('employmentId')
         ->middleware('capability:people.contract.read')
@@ -445,25 +445,21 @@ Route::prefix('employments/{employmentId}/contracts')->middleware('auth.session'
         ->name('employments.contracts.show');
 });
 
-Route::prefix('employments')->middleware('auth.session')->group(function (): void {
+Route::prefix('employments')->middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::post('/', [EmploymentController::class, 'store'])
-        ->middleware(IdempotentCommand::class)
-        ->middleware('capability:people.employee.manage')
+        ->middleware(['capability:people.employee.manage', IdempotentCommand::class])
         ->name('employments.store');
     Route::post('/{employment_id}/assignments', [EmploymentController::class, 'storeAssignment'])
         ->whereNumber('employment_id')
-        ->middleware(IdempotentCommand::class)
-        ->middleware('capability:people.assignment.manage')
+        ->middleware(['capability:people.assignment.manage', IdempotentCommand::class])
         ->name('employments.assignments.store');
     Route::post('/{employment_id}/terms', [EmploymentController::class, 'storeTerms'])
         ->whereNumber('employment_id')
-        ->middleware(IdempotentCommand::class)
-        ->middleware('capability:people.contract.manage')
+        ->middleware(['capability:people.contract.manage', IdempotentCommand::class])
         ->name('employments.terms.store');
     Route::post('/{employment_id}/documents', [EmploymentController::class, 'storeDocument'])
         ->whereNumber('employment_id')
-        ->middleware(IdempotentCommand::class)
-        ->middleware('capability:people.contract.manage')
+        ->middleware(['capability:people.contract.manage', IdempotentCommand::class])
         ->name('employments.documents.store');
     Route::get('/{employment_id}/timeline', [EmployeeController::class, 'timeline'])
         ->whereNumber('employment_id')
@@ -471,22 +467,21 @@ Route::prefix('employments')->middleware('auth.session')->group(function (): voi
         ->name('employments.timeline');
     Route::post('/{employment_id}/transfer', [EmploymentController::class, 'transfer'])
         ->whereNumber('employment_id')
-        ->middleware(IdempotentCommand::class)
-        ->middleware('capability:people.employee.manage')
+        ->middleware(['capability:people.employee.manage', IdempotentCommand::class])
         ->name('employments.transfer');
 });
 
 Route::post('/persons', [PersonController::class, 'store'])
-    ->middleware('auth.session')
-    ->middleware(IdempotentCommand::class)
+    ->middleware(['auth.session', 'csrf.header'])
     ->middleware('capability:people.employee.manage')
+    ->middleware(IdempotentCommand::class)
     ->name('persons.store');
 
 // K3 binary document surface. It deliberately lives under a distinct prefix:
 // `POST /v1/employments/{id}/documents` already means "register an existing
 // file_object_id", and taking that path over would silently change an existing
 // contract that other pages depend on.
-Route::prefix('employments/{employment_id}/document-files')->middleware('auth.session')->group(function (): void {
+Route::prefix('employments/{employment_id}/document-files')->middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::get('/', [EmployeeDocumentController::class, 'index'])
         ->whereNumber('employment_id')
         ->middleware('capability:people.document.read')
@@ -499,7 +494,7 @@ Route::prefix('employments/{employment_id}/document-files')->middleware('auth.se
 
 Route::get('/documents/{document_id}/signed-download', [EmployeeDocumentController::class, 'signedDownload'])
     ->whereNumber('document_id')
-    ->middleware('auth.session')
+    ->middleware(['auth.session', 'csrf.header'])
     ->middleware('capability:people.document.download')
     ->name('documents.signed-download');
 
@@ -513,17 +508,17 @@ Route::get('/documents/{document_id}/content', [EmployeeDocumentController::clas
 
 Route::delete('/documents/{document_id}', [EmployeeDocumentController::class, 'destroy'])
     ->whereNumber('document_id')
-    ->middleware('auth.session')
+    ->middleware(['auth.session', 'csrf.header'])
     ->middleware('capability:people.employee.manage')
     ->name('documents.destroy');
 
 Route::get('/documents/{document_id}/download', [EmploymentController::class, 'downloadDocument'])
-    ->middleware('auth.session')
+    ->middleware(['auth.session', 'csrf.header'])
     ->whereNumber('document_id')
     ->middleware('capability:people.document.download')
     ->name('documents.download');
 
-Route::prefix('org-units')->middleware('auth.session')->group(function (): void {
+Route::prefix('org-units')->middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::get('/export', [OrgUnitController::class, 'exportTree'])
         ->middleware(['capability:org.unit.export,COMPANY', 'capability:org.tree.read', 'capability:org.unit.read'])
         ->name('org-units.export');
@@ -531,13 +526,13 @@ Route::prefix('org-units')->middleware('auth.session')->group(function (): void 
         ->middleware(['capability:org.tree.read', 'capability:org.unit.read'])
         ->name('org-units.tree');
     Route::post('/', [OrgUnitController::class, 'store'])
-        ->middleware(IdempotentCommand::class)
         ->middleware('capability:org.unit.manage')
+        ->middleware(IdempotentCommand::class)
         ->name('org-units.store');
     Route::post('/{id}/move', [OrgUnitController::class, 'move'])
         ->whereNumber('id')
-        ->middleware(IdempotentCommand::class)
         ->middleware('capability:org.unit.manage')
+        ->middleware(IdempotentCommand::class)
         ->name('org-units.move');
     Route::get('/{id}/impact', [OrgUnitController::class, 'impact'])
         ->whereNumber('id')
@@ -545,7 +540,7 @@ Route::prefix('org-units')->middleware('auth.session')->group(function (): void 
         ->name('org-units.impact');
 });
 
-Route::prefix('departments')->middleware('auth.session')->group(function (): void {
+Route::prefix('departments')->middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::post('/', [DepartmentController::class, 'store'])
         ->middleware(['csrf.header', 'capability:org.unit.manage,COMPANY'])
         ->name('departments.store');
@@ -574,7 +569,7 @@ Route::prefix('departments')->middleware('auth.session')->group(function (): voi
         ->name('departments.members.store');
 });
 
-Route::prefix('positions')->middleware('auth.session')->group(function (): void {
+Route::prefix('positions')->middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::get('/export', [PositionController::class, 'export'])
         ->middleware('capability:org.position.export,COMPANY')
         ->name('positions.export');
@@ -612,12 +607,12 @@ Route::prefix('positions')->middleware('auth.session')->group(function (): void 
         ->name('positions.update');
 });
 
-Route::middleware(['auth.session', 'capability:platform.feature.manage'])->group(function (): void {
+Route::middleware(['auth.session', 'csrf.header', 'capability:platform.feature.manage'])->group(function (): void {
     Route::get('/platform/features', [FeatureFlagController::class, 'index'])->name('platform.features.index');
     Route::put('/platform/features/{flag}', [FeatureFlagController::class, 'update'])->name('platform.features.update');
 });
 
-Route::middleware(['auth.session', WorkflowPrincipalContext::class])->prefix('cases')->group(function (): void {
+Route::middleware(['auth.session', 'csrf.header', WorkflowPrincipalContext::class])->prefix('cases')->group(function (): void {
     Route::get('/', [CaseController::class, 'index'])
         ->middleware('capability:workflow.case.read')
         ->name('workflow.cases.index');
@@ -646,7 +641,7 @@ Route::middleware(['auth.session', WorkflowPrincipalContext::class])->prefix('ca
         ->name('workflow.cases.decide');
 });
 
-Route::prefix('effects')->middleware(['auth.session', WorkflowPrincipalContext::class])->group(function (): void {
+Route::prefix('effects')->middleware(['auth.session', 'csrf.header', WorkflowPrincipalContext::class])->group(function (): void {
     Route::post('/{id}/retry', [EffectController::class, 'retry'])
         ->whereNumber('id')
         ->middleware('capability:workflow.case.admin')
@@ -654,10 +649,10 @@ Route::prefix('effects')->middleware(['auth.session', WorkflowPrincipalContext::
 });
 
 Route::get('/tasks/my', [TaskController::class, 'my'])
-    ->middleware(['auth.session', WorkflowPrincipalContext::class, 'capability:workflow.case.read'])
+    ->middleware(['auth.session', 'csrf.header', WorkflowPrincipalContext::class, 'capability:workflow.case.read'])
     ->name('workflow.tasks.my');
 
-Route::prefix('workflow/templates')->middleware(['auth.session', WorkflowPrincipalContext::class])->group(function (): void {
+Route::prefix('workflow/templates')->middleware(['auth.session', 'csrf.header', WorkflowPrincipalContext::class])->group(function (): void {
     Route::get('/', [TemplateController::class, 'index'])
         ->middleware('capability:workflow.case.read')
         ->name('workflow.templates.index');
@@ -666,7 +661,7 @@ Route::prefix('workflow/templates')->middleware(['auth.session', WorkflowPrincip
         ->name('workflow.templates.store');
 });
 
-Route::middleware(['auth.session', WorkflowPrincipalContext::class])->group(function (): void {
+Route::middleware(['auth.session', 'csrf.header', WorkflowPrincipalContext::class])->group(function (): void {
     Route::post('/delegations', [DelegationController::class, 'store'])
         ->middleware('capability:workflow.case.decide')
         ->name('workflow.delegations.store');
@@ -687,7 +682,7 @@ Route::middleware(['auth.session', WorkflowPrincipalContext::class])->group(func
 | same controllers so there is one implementation and one negative-test matrix.
 |
 */
-Route::prefix('time')->middleware('auth.session')->group(function (): void {
+Route::prefix('time')->middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::post('/punches/import', [AttendanceController::class, 'importPunches'])
         ->middleware('capability:time.punch.import')
         ->name('time.punches.import');
@@ -714,15 +709,15 @@ Route::prefix('time')->middleware('auth.session')->group(function (): void {
         ->name('time.punches.index');
 
     Route::post('/shifts', [ShiftAdminController::class, 'store'])
-        ->middleware(['csrf.header', IdempotentCommand::class, 'capability:time.shift.manage,COMPANY'])
+        ->middleware(['csrf.header', 'capability:time.shift.manage,COMPANY', IdempotentCommand::class])
         ->name('time.shifts.store');
     Route::patch('/shifts/{id}', [ShiftAdminController::class, 'update'])
         ->whereNumber('id')
-        ->middleware(['csrf.header', IdempotentCommand::class, 'capability:time.shift.manage,COMPANY'])
+        ->middleware(['csrf.header', 'capability:time.shift.manage,COMPANY', IdempotentCommand::class])
         ->name('time.shifts.update');
     Route::post('/shifts/{id}/disable', [ShiftAdminController::class, 'disable'])
         ->whereNumber('id')
-        ->middleware(['csrf.header', IdempotentCommand::class, 'capability:time.shift.manage,COMPANY'])
+        ->middleware(['csrf.header', 'capability:time.shift.manage,COMPANY', IdempotentCommand::class])
         ->name('time.shifts.disable');
 
     Route::post('/attendance/corrections', [AttendanceController::class, 'correct'])
@@ -739,6 +734,14 @@ Route::prefix('time')->middleware('auth.session')->group(function (): void {
     Route::post('/attendance/recalculate', [AttendanceClosingController::class, 'recalculate'])
         ->middleware('capability:time.attendance.manage')
         ->name('time.attendance.recalculate');
+    Route::get('/attendance/recalculations/{id}', [AttendanceClosingController::class, 'recalculation'])
+        ->whereNumber('id')
+        ->middleware('capability:time.attendance.manage')
+        ->name('time.attendance.recalculations.show');
+    Route::post('/attendance/recalculations/{id}/retry', [AttendanceClosingController::class, 'retryRecalculation'])
+        ->whereNumber('id')
+        ->middleware('capability:time.attendance.manage')
+        ->name('time.attendance.recalculations.retry');
 
     Route::get('/calendars', [TimeCatalogController::class, 'calendar'])
         ->middleware('capability:time.calendar.read')
@@ -762,7 +765,7 @@ Route::prefix('time')->middleware('auth.session')->group(function (): void {
         ->middleware('capability:time.shift.schedule.read')
         ->name('time.shift-schedules.index');
     Route::post('/shift-schedules', [AttendanceOpsController::class, 'storeSchedule'])
-        ->middleware(['csrf.header', IdempotentCommand::class, 'capability:time.shift.schedule.manage'])
+        ->middleware(['csrf.header', 'capability:time.shift.schedule.manage', IdempotentCommand::class])
         ->name('time.shift-schedules.store');
 
     Route::get('/attendance/closings', [AttendanceOpsController::class, 'closings'])
@@ -776,25 +779,25 @@ Route::prefix('time')->middleware('auth.session')->group(function (): void {
         ->middleware('capability:time.leave.read')
         ->name('time.leave.types.index');
     Route::post('/leave/types', [LeaveTypeController::class, 'store'])
-        ->middleware(['csrf.header', IdempotentCommand::class, 'capability:time.leave.type.manage,COMPANY'])
+        ->middleware(['csrf.header', 'capability:time.leave.type.manage,COMPANY', IdempotentCommand::class])
         ->name('time.leave.types.store');
     Route::patch('/leave/types/{id}', [LeaveTypeController::class, 'update'])
         ->whereNumber('id')
-        ->middleware(['csrf.header', IdempotentCommand::class, 'capability:time.leave.type.manage,COMPANY'])
+        ->middleware(['csrf.header', 'capability:time.leave.type.manage,COMPANY', IdempotentCommand::class])
         ->name('time.leave.types.update');
     Route::post('/leave/policies', [LeavePolicyController::class, 'store'])
-        ->middleware(['csrf.header', IdempotentCommand::class, 'capability:time.leave.policy.manage,COMPANY'])
+        ->middleware(['csrf.header', 'capability:time.leave.policy.manage,COMPANY', IdempotentCommand::class])
         ->name('time.leave.policies.store');
     Route::post('/leave/policies/{id}/retire', [LeavePolicyController::class, 'retire'])
         ->whereNumber('id')
-        ->middleware(['csrf.header', IdempotentCommand::class, 'capability:time.leave.policy.manage,COMPANY'])
+        ->middleware(['csrf.header', 'capability:time.leave.policy.manage,COMPANY', IdempotentCommand::class])
         ->name('time.leave.policies.retire');
     Route::post('/leave/requests/on-behalf', [LeaveOnBehalfController::class, 'store'])
-        ->middleware(['csrf.header', IdempotentCommand::class, 'capability:time.leave.request.on-behalf,COMPANY'])
+        ->middleware(['csrf.header', 'capability:time.leave.request.on-behalf,COMPANY', IdempotentCommand::class])
         ->name('time.leave.requests.on-behalf');
     Route::post('/leave/requests/{caseId}/revoke', [LeaveAdminController::class, 'revoke'])
         ->whereNumber('caseId')
-        ->middleware(['csrf.header', IdempotentCommand::class, 'capability:time.leave.admin'])
+        ->middleware(['csrf.header', 'capability:time.leave.admin', IdempotentCommand::class])
         ->name('time.leave.requests.revoke');
     Route::get('/leave/reports/summary', [LeaveReportController::class, 'summary'])
         ->middleware('capability:time.leave.read')
@@ -809,11 +812,11 @@ Route::prefix('time')->middleware('auth.session')->group(function (): void {
         ->middleware('capability:time.overtime.read')
         ->name('time.overtime.policies.show');
     Route::post('/overtime/policies', [TimeCatalogController::class, 'storeOvertimePolicy'])
-        ->middleware(['csrf.header', IdempotentCommand::class, 'capability:time.overtime.manage,COMPANY'])
+        ->middleware(['csrf.header', 'capability:time.overtime.manage,COMPANY', IdempotentCommand::class])
         ->name('time.overtime.policies.store');
     Route::post('/overtime/policies/{id}/retire', [TimeCatalogController::class, 'retireOvertimePolicy'])
         ->whereNumber('id')
-        ->middleware(['csrf.header', IdempotentCommand::class, 'capability:time.overtime.manage,COMPANY'])
+        ->middleware(['csrf.header', 'capability:time.overtime.manage,COMPANY', IdempotentCommand::class])
         ->name('time.overtime.policies.retire');
     Route::get('/overtime/settlements', [OvertimeController::class, 'settlements'])
         ->middleware('capability:time.overtime.read')
@@ -882,7 +885,7 @@ Route::prefix('travel')->middleware(['auth.session', 'csrf.header'])->group(func
         ->name('time.travel.requests.approve');
     Route::post('/requests/{id}/change', [TravelController::class, 'change'])
         ->whereNumber('id')
-        ->middleware(['csrf.header', IdempotentCommand::class, 'capability:time.travel.request'])
+        ->middleware(['csrf.header', 'capability:time.travel.request', IdempotentCommand::class])
         ->name('time.travel.requests.change');
     Route::get('/reports/summary', [TravelReportController::class, 'summary'])
         ->middleware('capability:time.travel.read')
@@ -903,14 +906,14 @@ Route::prefix('travel')->middleware(['auth.session', 'csrf.header'])->group(func
         ->name('time.travel.expenses.store');
 });
 
-Route::prefix('overtime')->middleware('auth.session')->group(function (): void {
+Route::prefix('overtime')->middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::post('/records/{recordId}/settlements', [OvertimeController::class, 'settle'])
         ->whereNumber('recordId')
         ->middleware('capability:time.overtime.settle')
         ->name('time.overtime.settlements.store');
 });
 
-Route::prefix('leave')->middleware('auth.session')->group(function (): void {
+Route::prefix('leave')->middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::post('/requests', [LeaveController::class, 'retiredAlias'])
         ->middleware('capability:time.leave.request')
         ->name('leave.requests.store');
@@ -936,7 +939,7 @@ Route::prefix('leave')->middleware('auth.session')->group(function (): void {
 | Engagement: notices and in-app notifications
 |--------------------------------------------------------------------------
 */
-Route::prefix('engagement')->middleware('auth.session')->group(function (): void {
+Route::prefix('engagement')->middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::post('/notices/audience-preview', [NoticeController::class, 'previewAudience'])
         ->middleware('capability:engagement.notice.manage,COMPANY')
         ->name('engagement.notices.audience-preview');
@@ -1038,7 +1041,7 @@ Route::prefix('engagement')->middleware('auth.session')->group(function (): void
         ->name('engagement.notifications.read');
 });
 
-Route::prefix('notification-templates')->middleware(['auth.session'])->group(function (): void {
+Route::prefix('notification-templates')->middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::get('/', [NotificationAdminController::class, 'templates'])
         ->middleware('capability:notification.template.manage,COMPANY')
         ->name('notification-templates.index');
@@ -1047,7 +1050,7 @@ Route::prefix('notification-templates')->middleware(['auth.session'])->group(fun
         ->name('notification-templates.store');
 });
 
-Route::prefix('notifications')->middleware(['auth.session'])->group(function (): void {
+Route::prefix('notifications')->middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::get('/deliveries', [NotificationAdminController::class, 'deliveries'])
         ->middleware('capability:notification.delivery.manage,COMPANY')
         ->name('notifications.deliveries.index');
@@ -1070,7 +1073,7 @@ Route::prefix('notifications')->middleware(['auth.session'])->group(function ():
 | capability guarded.
 |
 */
-Route::prefix('lifecycle')->middleware(['auth.session'])->group(function (): void {
+Route::prefix('lifecycle')->middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::post('/onboarding', [LifecycleController::class, 'onboarding'])
         ->middleware('capability:lifecycle.onboarding.manage,COMPANY')
         ->name('lifecycle.onboarding.store');
@@ -1110,12 +1113,12 @@ Route::prefix('lifecycle')->middleware(['auth.session'])->group(function (): voi
 
 Route::get('/employees/{employment_id}/onboarding-checklist', [LifecycleController::class, 'onboardingChecklist'])
     ->whereNumber('employment_id')
-    ->middleware(['auth.session', 'capability:lifecycle.case.read'])
+    ->middleware(['auth.session', 'csrf.header', 'capability:lifecycle.case.read'])
     ->name('lifecycle.onboarding-checklist.index');
 
 Route::patch('/onboarding-tasks/{id}', [LifecycleController::class, 'updateChecklistTask'])
     ->whereNumber('id')
-    ->middleware(['auth.session', 'capability:lifecycle.checklist.manage'])
+    ->middleware(['auth.session', 'csrf.header', 'capability:lifecycle.checklist.manage'])
     ->name('lifecycle.onboarding-tasks.update');
 
 /*
@@ -1127,7 +1130,7 @@ Route::patch('/onboarding-tasks/{id}', [LifecycleController::class, 'updateCheck
 | appeals create Workflow Cases; no approval status is trusted from clients.
 |
 */
-Route::prefix('recruitment')->middleware(['auth.session'])->group(function (): void {
+Route::prefix('recruitment')->middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::get('/board', [RecruitmentFunnelController::class, 'board'])
         ->middleware('capability:recruitment.board.read')
         ->name('recruitment.board');
@@ -1234,7 +1237,7 @@ Route::prefix('recruitment')->middleware(['auth.session'])->group(function (): v
         ->name('recruitment.applications.store');
 });
 
-Route::prefix('performance')->middleware(['auth.session'])->group(function (): void {
+Route::prefix('performance')->middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::get('/templates', [PerformanceTemplateController::class, 'index'])
         ->middleware('capability:performance.cycle.read')
         ->name('performance.templates.index');
@@ -1422,8 +1425,8 @@ Route::prefix('payroll')->middleware(['auth.session', 'csrf.header'])->group(fun
         ->middleware('capability:payroll.run.read,COMPANY')
         ->name('payroll.items.index');
     Route::post('/items', [PayrollCatalogController::class, 'storeItem'])
-        ->middleware(IdempotentCommand::class)
         ->middleware('capability:payroll.run.prepare,COMPANY')
+        ->middleware(IdempotentCommand::class)
         ->name('payroll.items.store');
     Route::get('/schemes', [PayrollCatalogController::class, 'schemes'])
         ->middleware('capability:payroll.run.read,COMPANY')
@@ -1433,35 +1436,35 @@ Route::prefix('payroll')->middleware(['auth.session', 'csrf.header'])->group(fun
         ->name('payroll.rules.index');
     Route::post('/scheme-items/{id}/rules', [PayrollCatalogController::class, 'storeRule'])
         ->whereNumber('id')
-        ->middleware(IdempotentCommand::class)
         ->middleware('capability:payroll.run.prepare,COMPANY')
+        ->middleware(IdempotentCommand::class)
         ->name('payroll.rules.store');
     Route::post('/rules/{id}/publish', [PayrollCatalogController::class, 'publishRule'])
         ->whereNumber('id')
-        ->middleware(IdempotentCommand::class)
         ->middleware('capability:payroll.run.prepare,COMPANY')
+        ->middleware(IdempotentCommand::class)
         ->name('payroll.rules.publish');
     Route::post('/rules/{id}/retire', [PayrollCatalogController::class, 'retireRule'])
         ->whereNumber('id')
-        ->middleware(IdempotentCommand::class)
         ->middleware('capability:payroll.run.prepare,COMPANY')
+        ->middleware(IdempotentCommand::class)
         ->name('payroll.rules.retire');
     Route::post('/items/{id}/versions', [PayrollCatalogController::class, 'storeVersion'])
         ->whereNumber('id')
-        ->middleware(IdempotentCommand::class)
         ->middleware('capability:payroll.run.prepare,COMPANY')
+        ->middleware(IdempotentCommand::class)
         ->name('payroll.items.versions.store');
     Route::post('/items/{id}/retire', [PayrollCatalogController::class, 'retire'])
         ->whereNumber('id')
-        ->middleware(IdempotentCommand::class)
         ->middleware('capability:payroll.run.prepare,COMPANY')
+        ->middleware(IdempotentCommand::class)
         ->name('payroll.items.retire');
     Route::get('/reports/summary', [PayrollReportController::class, 'summary'])
         ->middleware('capability:payroll.report.read,COMPANY')
         ->name('payroll.reports.summary');
     Route::post('/schemes', [PayrollCatalogController::class, 'storeScheme'])
-        ->middleware(IdempotentCommand::class)
         ->middleware('capability:payroll.run.prepare,COMPANY')
+        ->middleware(IdempotentCommand::class)
         ->name('payroll.schemes.store');
 
     // Payroll runs are PAYROLL_RUN-anchored. The guard only answers "may this
@@ -1472,8 +1475,8 @@ Route::prefix('payroll')->middleware(['auth.session', 'csrf.header'])->group(fun
         ->middleware('capability:payroll.run.read')
         ->name('payroll.runs.index');
     Route::post('/runs', [PayrollRunController::class, 'store'])
-        ->middleware(IdempotentCommand::class)
         ->middleware('capability:payroll.run.prepare,COMPANY')
+        ->middleware(IdempotentCommand::class)
         ->name('payroll.runs.store');
     Route::get('/runs/{id}', [PayrollRunController::class, 'show'])
         ->whereNumber('id')
@@ -1499,58 +1502,58 @@ Route::prefix('payroll')->middleware(['auth.session', 'csrf.header'])->group(fun
 
     Route::post('/runs/{id}/lock-inputs', [PayrollRunController::class, 'lockInputs'])
         ->whereNumber('id')
-        ->middleware(IdempotentCommand::class)
         ->middleware('capability:payroll.run.prepare,PAYROLL_RUN')
+        ->middleware(IdempotentCommand::class)
         ->name('payroll.runs.lock-inputs');
     Route::post('/runs/{id}/calculate', [PayrollRunController::class, 'calculate'])
         ->whereNumber('id')
-        ->middleware(IdempotentCommand::class)
         ->middleware('capability:payroll.run.prepare,PAYROLL_RUN')
+        ->middleware(IdempotentCommand::class)
         ->name('payroll.runs.calculate');
     Route::post('/runs/{id}/review', [PayrollRunController::class, 'review'])
         ->whereNumber('id')
-        ->middleware(IdempotentCommand::class)
         ->middleware(['mfa.step-up', 'capability:payroll.run.review,PAYROLL_RUN'])
+        ->middleware(IdempotentCommand::class)
         ->name('payroll.runs.review');
     Route::post('/runs/{id}/approve', [PayrollRunController::class, 'approve'])
         ->whereNumber('id')
-        ->middleware(IdempotentCommand::class)
         ->middleware(['mfa.step-up', 'capability:payroll.run.approve,PAYROLL_RUN'])
+        ->middleware(IdempotentCommand::class)
         ->name('payroll.runs.approve');
     Route::post('/runs/{id}/publish', [PayrollRunController::class, 'publish'])
         ->whereNumber('id')
-        ->middleware(IdempotentCommand::class)
         ->middleware(['mfa.step-up', 'capability:payroll.run.publish,PAYROLL_RUN'])
+        ->middleware(IdempotentCommand::class)
         ->name('payroll.runs.publish');
     Route::post('/runs/{id}/mark-paid', [PayrollRunController::class, 'markPaid'])
         ->whereNumber('id')
-        ->middleware(IdempotentCommand::class)
         ->middleware(['mfa.step-up', 'capability:payroll.run.close,PAYROLL_RUN'])
+        ->middleware(IdempotentCommand::class)
         ->name('payroll.runs.mark-paid');
     Route::post('/runs/{id}/close', [PayrollRunController::class, 'close'])
         ->whereNumber('id')
-        ->middleware(IdempotentCommand::class)
         ->middleware(['mfa.step-up', 'capability:payroll.run.close,PAYROLL_RUN'])
+        ->middleware(IdempotentCommand::class)
         ->name('payroll.runs.close');
     Route::post('/runs/{id}/cancel', [PayrollRunController::class, 'cancel'])
         ->whereNumber('id')
-        ->middleware(IdempotentCommand::class)
         ->middleware('capability:payroll.run.prepare,PAYROLL_RUN')
+        ->middleware(IdempotentCommand::class)
         ->name('payroll.runs.cancel');
     Route::post('/runs/{id}/reopen', [PayrollRunController::class, 'reopen'])
         ->whereNumber('id')
-        ->middleware(IdempotentCommand::class)
         ->middleware(['mfa.step-up', 'capability:payroll.run.reopen,PAYROLL_RUN'])
+        ->middleware(IdempotentCommand::class)
         ->name('payroll.runs.reopen');
     Route::post('/runs/{id}/corrections', [PayrollRunController::class, 'correction'])
         ->whereNumber('id')
-        ->middleware(IdempotentCommand::class)
         ->middleware(['mfa.step-up', 'capability:payroll.run.correct,PAYROLL_RUN'])
+        ->middleware(IdempotentCommand::class)
         ->name('payroll.runs.corrections.store');
     Route::post('/runs/{id}/corrections/void', [PayrollRunController::class, 'voidCorrection'])
         ->whereNumber('id')
-        ->middleware(IdempotentCommand::class)
         ->middleware(['mfa.step-up', 'capability:payroll.run.correct,PAYROLL_RUN'])
+        ->middleware(IdempotentCommand::class)
         ->name('payroll.runs.corrections.void');
 
     Route::get('/runs/{id}/exports/bank', [PayrollRunController::class, 'exportBank'])
@@ -1588,8 +1591,8 @@ Route::prefix('payroll')->middleware(['auth.session', 'csrf.header'])->group(fun
         ->middleware('capability:payroll.parameters.read,COMPANY')
         ->name('payroll.parameters.index');
     Route::post('/statutory-parameters', [PayrollStatutoryParameterController::class, 'store'])
-        ->middleware(IdempotentCommand::class)
         ->middleware(['mfa.step-up', 'capability:payroll.parameters.manage,COMPANY'])
+        ->middleware(IdempotentCommand::class)
         ->name('payroll.parameters.store');
 
     // Effective-dated compensation archive and case-approved salary
@@ -1659,7 +1662,7 @@ Route::prefix('benefits')->middleware(['auth.session', 'csrf.header'])->group(fu
 | Reporting: dashboard, definitions, runs and async exports
 |--------------------------------------------------------------------------
 */
-Route::prefix('reporting')->middleware('auth.session')->group(function (): void {
+Route::prefix('reporting')->middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::get('/dashboard', [DashboardController::class, 'show'])
         ->middleware('capability:reporting.dashboard.read')
         ->name('reporting.dashboard.show');

@@ -73,7 +73,11 @@ const canVoidCorrection = computed(() => detail.value?.runType === 'CORRECTION'
   && ['DRAFT', 'INPUT_LOCKED', 'CALCULATED', 'CALCULATED_WITH_BLOCKERS', 'REVIEWED', 'APPROVED'].includes(detail.value.status)
   && canCorrect.value)
 const actionError = ref('')
+const actionRequestId = ref<string | null>(null)
+const actionFieldErrors = ref<Record<string, string>>({})
 const actionSuccess = ref('')
+const actionCompletion = ref<{ action: PayrollAction; success: boolean; sequence: number } | null>(null)
+let actionCompletionSequence = 0
 type MoreAction = 'cancel' | 'reopen' | 'correction' | 'assign-member'
 const moreOpen = ref(false)
 const moreAction = ref<MoreAction | null>(null)
@@ -311,24 +315,31 @@ async function voidCorrection(): Promise<void> {
   }
 }
 
-async function performAction(action: PayrollAction): Promise<void> {
+async function performAction(action: PayrollAction, payload: Record<string, unknown> = {}, idempotencyKey: string | null = null): Promise<void> {
   const current = detail.value
   if (current === null) return
   actionSubmitting.value = action
   actionError.value = ''
+  actionRequestId.value = null
+  actionFieldErrors.value = {}
   actionSuccess.value = ''
+  actionCompletion.value = null
 
   try {
-    const body: Record<string, unknown> = {}
-    if (action === 'review' || action === 'approve') body.comment = ''
-    if (action === 'publish') body.reason = ''
-    if (action === 'mark-paid') body.reference = ''
+    const body = Object.keys(payload).length > 0 ? payload : action === 'review' || action === 'approve'
+      ? { comment: '' }
+      : action === 'publish' ? { reason: '' } : {}
 
-    await runPayrollAction(current.id, action, body)
+    await runPayrollAction(current.id, action, body, idempotencyKey ?? undefined)
     await load()
     actionSuccess.value = `操作已完成：${payrollActionLabelText(action)}。`
+    actionCompletion.value = { action, success: true, sequence: ++actionCompletionSequence }
   } catch (reason) {
     actionError.value = payrollActionErrorCopy(reason)
+    if (reason instanceof ApiError) {
+      actionRequestId.value = reason.requestId
+      actionFieldErrors.value = Object.fromEntries(Object.entries(reason.fieldErrors).map(([key, messages]) => [key, messages[0] ?? '该字段未通过校验。']))
+    }
   } finally {
     actionSubmitting.value = null
   }
@@ -488,78 +499,189 @@ onMounted(() => {
 
 <template>
   <div class="payroll-detail" data-page="payroll-run-detail">
-      <header class="payroll-detail__header">
-        <div>
-          <el-button link class="payroll-detail__back" @click="backToWorkspace">← 返回薪资工作台</el-button>
-          <h1 class="payroll-detail__title visually-hidden">
-            <template v-if="detail !== null">{{ periodLabel }} 工资批次</template>
-            <template v-else>工资批次详情</template>
-          </h1>
-          <p v-if="detail !== null" class="payroll-detail__description">
-            {{ payrollRunTypeLabel(detail.runType) }} · 批次 #{{ detail.id }} · 发放日
-            {{ formatBusinessDate(detail.payDate) }}
-          </p>
-        </div>
-        <div v-if="detail !== null" class="payroll-detail__header-actions">
-          <span
-            v-if="stage !== null"
-            class="payroll-detail__stage"
-            :data-tone="payrollStageTone(stage)"
-          >
-            {{ stage }}
-          </span>
-          <span class="payroll-detail__status">{{ PAYROLL_STATUS_LABELS[detail.status] }}</span>
-        </div>
-      </header>
+    <header class="payroll-detail__header">
+      <div>
+        <el-button link class="payroll-detail__back" @click="backToWorkspace">← 返回薪资工作台</el-button>
+        <h1 class="payroll-detail__title visually-hidden">
+          <template v-if="detail !== null">{{ periodLabel }} 工资批次</template>
+          <template v-else>工资批次详情</template>
+        </h1>
+        <p v-if="detail !== null" class="payroll-detail__description">
+          {{ payrollRunTypeLabel(detail.runType) }} · 批次 #{{ detail.id }} · 发放日
+          {{ formatBusinessDate(detail.payDate) }}
+        </p>
+      </div>
+      <div v-if="detail !== null" class="payroll-detail__header-actions">
+        <span
+          v-if="stage !== null"
+          class="payroll-detail__stage"
+          :data-tone="payrollStageTone(stage)"
+        >
+          {{ stage }}
+        </span>
+        <span class="payroll-detail__status">{{ PAYROLL_STATUS_LABELS[detail.status] }}</span>
+      </div>
+    </header>
 
-      <section v-if="!canRead" class="payroll-detail__state" role="alert" data-testid="payroll-detail-forbidden">
-        <h2>无权读取工资批次</h2>
-        <p>当前账号缺少 payroll.run.read 能力，页面不会请求任何批次详情。</p>
+    <section v-if="!canRead" class="payroll-detail__state" role="alert" data-testid="payroll-detail-forbidden">
+      <h2>无权读取工资批次</h2>
+      <p>当前账号缺少 payroll.run.read 能力，页面不会请求任何批次详情。</p>
+    </section>
+
+    <ErrorState
+      v-else-if="errorMessage !== ''"
+      title="工资批次详情暂时无法加载"
+      :description="errorMessage"
+      :code="errorCodeValue"
+      :request-id="errorRequestId"
+      @retry="load"
+    />
+
+    <LoadingState v-else-if="loading" :rows="7" label="正在加载工资批次详情" />
+
+    <template v-else-if="detail !== null">
+      <p
+        v-if="readOnly"
+        class="payroll-detail__readonly"
+        role="status"
+        data-testid="payroll-readonly"
+      >
+        该批次已发布，为只读状态：财务数据与计薪输入为只读；服务器授权的关闭或发放登记仍可执行，导出仍可用，如需修正请新建更正批次。
+      </p>
+
+      <p
+        v-if="partialNote !== ''"
+        class="payroll-detail__warning"
+        role="status"
+        data-testid="payroll-detail-partial"
+      >
+        部分数据：{{ partialNote }}
+      </p>
+
+      <section class="payroll-detail__facts" aria-label="批次基本信息">
+        <div>
+          <dt>期间</dt>
+          <dd>{{ detail.period }}（{{ periodLabel }}）</dd>
+        </div>
+        <div>
+          <dt>发放日</dt>
+          <dd>{{ formatBusinessDate(detail.payDate) }}</dd>
+        </div>
+        <div>
+          <dt>人数</dt>
+          <dd>{{ detail.employeeCount }} 人</dd>
+        </div>
+        <div>
+          <dt>应发合计</dt>
+          <dd>
+            <MoneyText v-if="detail.grossCents !== undefined" :cents="detail.grossCents" size="sm" />
+            <span v-else class="payroll-detail__masked">已按字段权限隐藏</span>
+          </dd>
+        </div>
+        <div>
+          <dt>扣款合计</dt>
+          <dd>
+            <MoneyText v-if="detail.deductionsCents !== undefined" :cents="detail.deductionsCents" size="sm" />
+            <span v-else class="payroll-detail__masked">已按字段权限隐藏</span>
+          </dd>
+        </div>
+        <div>
+          <dt>实发合计</dt>
+          <dd>
+            <MoneyText v-if="detail.netCents !== undefined" :cents="detail.netCents" size="sm" tone="strong" />
+            <span v-else class="payroll-detail__masked">已按字段权限隐藏</span>
+          </dd>
+        </div>
+        <div>
+          <dt>输入锁定时间</dt>
+          <dd>{{ formatDateTimeInTimezone(detail.cutoffAt) }}</dd>
+        </div>
+        <div>
+          <dt>快照版本</dt>
+          <dd>v{{ detail.snapshotVersion }}</dd>
+        </div>
       </section>
 
-      <ErrorState
-        v-else-if="errorMessage !== ''"
-        title="工资批次详情暂时无法加载"
-        :description="errorMessage"
-        :code="errorCodeValue"
-        :request-id="errorRequestId"
-        @retry="load"
+      <PayrollActionBar
+        :status="detail.status"
+        :period="detail.period"
+        :action-completion="actionCompletion"
+        :allowed-actions="detail.allowedActions"
+        :submitting="actionSubmitting"
+        :read-only="readOnly"
+        :submit-error="actionError"
+        :request-id="actionRequestId"
+        :field-errors="actionFieldErrors"
+        @update:field-errors="actionFieldErrors = $event"
+        @action="performAction"
       />
 
-      <LoadingState v-else-if="loading" :rows="7" label="正在加载工资批次详情" />
+      <section v-if="hasMoreActions" class="panel payroll-detail__more-actions" data-testid="payroll-more-actions">
+        <div class="panel__header"><div><h2 class="panel__title">其他批次操作</h2><p class="panel__subtitle">按钮由服务端返回的可用动作列表控制。</p></div></div>
+        <div class="payroll-detail__more-buttons">
+          <el-button v-if="allows('payroll.run.detail.cancel')" type="danger" plain data-testid="payroll-more-cancel" @click="openMore('cancel')">取消批次</el-button>
+          <el-button v-if="allows('payroll.run.detail.reopen')" type="danger" plain data-testid="payroll-more-reopen" @click="openMore('reopen')">重开批次</el-button>
+          <el-button v-if="allows('payroll.run.detail.correct')" type="danger" plain data-testid="payroll-more-correction" @click="openMore('correction')">创建更正</el-button>
+          <el-button v-if="allows('payroll.run.detail.assign-member')" data-testid="payroll-more-assign-member" @click="openMore('assign-member')">分配成员</el-button>
+        </div>
+      </section>
 
-      <template v-else-if="detail !== null">
-        <p
-          v-if="readOnly"
-          class="payroll-detail__readonly"
-          role="status"
-          data-testid="payroll-readonly"
+      <FormDialog
+        v-model="moreOpen"
+        :title="moreTitle"
+        size="sm"
+        :confirm-loading="moreSaving"
+        data-testid="payroll-more-dialog"
+      >
+        <BusinessForm :model="({ morePeriod, moreApprovers, moreUserId, moreRole, moreReason } as unknown as Record<string, unknown>)" :columns="1" class="payroll-detail__more-form" @submit="submitMore">
+          <BusinessField v-if="moreAction === 'correction'" label="更正期间" prop="morePeriod"><el-input v-model="morePeriod" maxlength="7" placeholder="YYYY-MM" data-testid="payroll-more-period" /></BusinessField>
+          <BusinessField v-if="moreAction === 'reopen'" label="审批人用户编号（逗号分隔，至少两人）" prop="moreApprovers"><el-input v-model="moreApprovers" data-testid="payroll-more-approvers" /></BusinessField>
+          <BusinessField v-if="moreAction === 'assign-member'" label="成员用户编号" prop="moreUserId"><el-input v-model="moreUserId" inputmode="numeric" data-testid="payroll-more-user" /></BusinessField>
+          <BusinessField v-if="moreAction === 'assign-member'" label="成员角色" prop="moreRole">
+            <el-select v-model="moreRole" data-testid="payroll-more-role">
+              <el-option label="复核人" value="REVIEWER" /><el-option label="批准人" value="APPROVER" />
+              <el-option label="发布人" value="PUBLISHER" /><el-option label="发放人" value="DISBURSER" />
+            </el-select>
+          </BusinessField>
+          <BusinessField label="原因" prop="moreReason"><el-input v-model="moreReason" type="textarea" maxlength="1000" data-testid="payroll-more-reason" /></BusinessField>
+          <p v-if="moreError" class="payroll-detail__error" role="alert" data-testid="payroll-more-error">{{ moreError }}</p>
+        </BusinessForm>
+        <template #footer><el-button @click="closeMore">取消</el-button><el-button type="primary" :loading="moreSaving" data-testid="payroll-more-submit" @click="submitMore">确认</el-button></template>
+      </FormDialog>
+
+
+      <p v-if="actionSuccess !== ''" class="payroll-detail__success" role="status">{{ actionSuccess }}</p>
+
+      <nav class="payroll-detail__tabs" aria-label="工资批次详情分区" role="tablist">
+        <el-button
+          v-for="tab in DETAIL_TABS"
+          :key="tab.key"
+          role="tab"
+          :aria-selected="activeDetailTab === tab.key"
+          class="payroll-detail__tab"
+          :data-testid="`payroll-detail-tab-${tab.key}`"
+          @click="selectDetailTab(tab.key)"
         >
-          该批次已发布，为只读状态：准备、试算、复核、批准与发布均已禁用；银行与税务导出仍然可用，如需修正请新建更正批次。
-        </p>
+          {{ tab.label }}
+        </el-button>
+      </nav>
 
-        <p
-          v-if="partialNote !== ''"
-          class="payroll-detail__warning"
-          role="status"
-          data-testid="payroll-detail-partial"
-        >
-          部分数据：{{ partialNote }}
-        </p>
-
-        <section class="payroll-detail__facts" aria-label="批次基本信息">
+      <section
+        v-if="activeDetailTab === 'payslips'"
+        class="panel payroll-detail__payslip-summary"
+        aria-label="工资条概览"
+        data-testid="payroll-payslip-panel"
+      >
+        <div class="panel__header">
           <div>
-            <dt>期间</dt>
-            <dd>{{ detail.period }}（{{ periodLabel }}）</dd>
+            <h2 class="panel__title">工资条</h2>
+            <p class="panel__subtitle">
+              只显示服务端返回且当前字段策略允许的金额；缺失金额不会补 0。点击员工行可查看逐项工资条。
+            </p>
           </div>
-          <div>
-            <dt>发放日</dt>
-            <dd>{{ formatBusinessDate(detail.payDate) }}</dd>
-          </div>
-          <div>
-            <dt>人数</dt>
-            <dd>{{ detail.employeeCount }} 人</dd>
-          </div>
+          <span class="plain-chip">{{ employees.length }} 名员工</span>
+        </div>
+        <dl class="payroll-detail__facts payroll-detail__facts--inline">
           <div>
             <dt>应发合计</dt>
             <dd>
@@ -581,265 +703,159 @@ onMounted(() => {
               <span v-else class="payroll-detail__masked">已按字段权限隐藏</span>
             </dd>
           </div>
+        </dl>
+      </section>
+
+      <section
+        v-if="activeDetailTab === 'disbursement'"
+        class="panel payroll-detail__disbursement"
+        aria-label="发放登记"
+        data-testid="payroll-disbursement-panel"
+      >
+        <div class="panel__header">
           <div>
-            <dt>输入锁定时间</dt>
-            <dd>{{ formatDateTimeInTimezone(detail.cutoffAt) }}</dd>
-          </div>
-          <div>
-            <dt>快照版本</dt>
-            <dd>v{{ detail.snapshotVersion }}</dd>
-          </div>
-        </section>
-
-        <PayrollActionBar
-          :status="detail.status"
-          :period="detail.period"
-          :allowed-actions="detail.allowedActions"
-          :submitting="actionSubmitting"
-          :read-only="readOnly"
-          @action="performAction"
-        />
-
-        <section v-if="hasMoreActions" class="panel payroll-detail__more-actions" data-testid="payroll-more-actions">
-          <div class="panel__header"><div><h2 class="panel__title">其他批次操作</h2><p class="panel__subtitle">按钮由服务端返回的可用动作列表控制。</p></div></div>
-          <div class="payroll-detail__more-buttons">
-            <el-button v-if="allows('payroll.run.detail.cancel')" type="danger" plain data-testid="payroll-more-cancel" @click="openMore('cancel')">取消批次</el-button>
-            <el-button v-if="allows('payroll.run.detail.reopen')" type="danger" plain data-testid="payroll-more-reopen" @click="openMore('reopen')">重开批次</el-button>
-            <el-button v-if="allows('payroll.run.detail.correct')" type="danger" plain data-testid="payroll-more-correction" @click="openMore('correction')">创建更正</el-button>
-            <el-button v-if="allows('payroll.run.detail.assign-member')" data-testid="payroll-more-assign-member" @click="openMore('assign-member')">分配成员</el-button>
-          </div>
-        </section>
-
-        <FormDialog
-          v-model="moreOpen"
-          :title="moreTitle"
-          size="sm"
-          :confirm-loading="moreSaving"
-          data-testid="payroll-more-dialog"
-        >
-          <BusinessForm :model="({ morePeriod, moreApprovers, moreUserId, moreRole, moreReason } as unknown as Record<string, unknown>)" :columns="1" class="payroll-detail__more-form" @submit="submitMore">
-            <BusinessField v-if="moreAction === 'correction'" label="更正期间" prop="morePeriod"><el-input v-model="morePeriod" maxlength="7" placeholder="YYYY-MM" data-testid="payroll-more-period" /></BusinessField>
-            <BusinessField v-if="moreAction === 'reopen'" label="审批人用户编号（逗号分隔，至少两人）" prop="moreApprovers"><el-input v-model="moreApprovers" data-testid="payroll-more-approvers" /></BusinessField>
-            <BusinessField v-if="moreAction === 'assign-member'" label="成员用户编号" prop="moreUserId"><el-input v-model="moreUserId" inputmode="numeric" data-testid="payroll-more-user" /></BusinessField>
-            <BusinessField v-if="moreAction === 'assign-member'" label="成员角色" prop="moreRole">
-              <el-select v-model="moreRole" data-testid="payroll-more-role">
-                <el-option label="复核人" value="REVIEWER" /><el-option label="批准人" value="APPROVER" />
-                <el-option label="发布人" value="PUBLISHER" /><el-option label="发放人" value="DISBURSER" />
-              </el-select>
-            </BusinessField>
-            <BusinessField label="原因" prop="moreReason"><el-input v-model="moreReason" type="textarea" maxlength="1000" data-testid="payroll-more-reason" /></BusinessField>
-            <p v-if="moreError" class="payroll-detail__error" role="alert" data-testid="payroll-more-error">{{ moreError }}</p>
-          </BusinessForm>
-          <template #footer><el-button @click="closeMore">取消</el-button><el-button type="primary" :loading="moreSaving" data-testid="payroll-more-submit" @click="submitMore">确认</el-button></template>
-        </FormDialog>
-
-        <p v-if="actionError !== ''" class="payroll-detail__error" role="alert">{{ actionError }}</p>
-        <p v-if="actionSuccess !== ''" class="payroll-detail__success" role="status">{{ actionSuccess }}</p>
-
-        <nav class="payroll-detail__tabs" aria-label="工资批次详情分区" role="tablist">
-          <el-button
-            v-for="tab in DETAIL_TABS"
-            :key="tab.key"
-            role="tab"
-            :aria-selected="activeDetailTab === tab.key"
-            class="payroll-detail__tab"
-            :data-testid="`payroll-detail-tab-${tab.key}`"
-            @click="selectDetailTab(tab.key)"
-          >
-            {{ tab.label }}
-          </el-button>
-        </nav>
-
-        <section
-          v-if="activeDetailTab === 'payslips'"
-          class="panel payroll-detail__payslip-summary"
-          aria-label="工资条概览"
-          data-testid="payroll-payslip-panel"
-        >
-          <div class="panel__header">
-            <div>
-              <h2 class="panel__title">工资条</h2>
-              <p class="panel__subtitle">
-                只显示服务端返回且当前字段策略允许的金额；缺失金额不会补 0。点击员工行可查看逐项工资条。
-              </p>
-            </div>
-            <span class="plain-chip">{{ employees.length }} 名员工</span>
-          </div>
-          <dl class="payroll-detail__facts payroll-detail__facts--inline">
-            <div>
-              <dt>应发合计</dt>
-              <dd>
-                <MoneyText v-if="detail.grossCents !== undefined" :cents="detail.grossCents" size="sm" />
-                <span v-else class="payroll-detail__masked">已按字段权限隐藏</span>
-              </dd>
-            </div>
-            <div>
-              <dt>扣款合计</dt>
-              <dd>
-                <MoneyText v-if="detail.deductionsCents !== undefined" :cents="detail.deductionsCents" size="sm" />
-                <span v-else class="payroll-detail__masked">已按字段权限隐藏</span>
-              </dd>
-            </div>
-            <div>
-              <dt>实发合计</dt>
-              <dd>
-                <MoneyText v-if="detail.netCents !== undefined" :cents="detail.netCents" size="sm" tone="strong" />
-                <span v-else class="payroll-detail__masked">已按字段权限隐藏</span>
-              </dd>
-            </div>
-          </dl>
-        </section>
-
-        <section
-          v-if="activeDetailTab === 'disbursement'"
-          class="panel payroll-detail__disbursement"
-          aria-label="发放登记"
-          data-testid="payroll-disbursement-panel"
-        >
-          <div class="panel__header">
-            <div>
-              <h2 class="panel__title">发放登记</h2>
-              <p class="panel__subtitle">
-                登记发放只记录已完成的外部付款结果，不代表系统发起银行支付；实际支付凭证由授权人员留存。
-              </p>
-            </div>
-          </div>
-          <dl class="payroll-detail__facts payroll-detail__facts--inline">
-            <div>
-              <dt>批次状态</dt>
-              <dd>{{ PAYROLL_STATUS_LABELS[detail.status] }}</dd>
-            </div>
-            <div>
-              <dt>计划发放日</dt>
-              <dd>{{ formatBusinessDate(detail.payDate) }}</dd>
-            </div>
-            <div>
-              <dt>登记结果</dt>
-              <dd>{{ detail.status === 'PAID' || detail.status === 'CLOSED' ? '已登记发放' : '尚未登记' }}</dd>
-            </div>
-            <div>
-              <dt>支付凭证</dt>
-              <dd>由服务端导入或留存，页面不伪造凭证号</dd>
-            </div>
-          </dl>
-        </section>
-
-        <section v-if="activeDetailTab === 'export'" class="panel payroll-detail__exports" aria-label="批次导出">
-          <div class="panel__header">
-            <div>
-              <h2 class="panel__title">导出</h2>
-              <p class="panel__subtitle">
-                导出由服务端生成并返回文件名、CSV 内容与 SHA-256 摘要；页面不会拼接下载地址。
-              </p>
-            </div>
-          </div>
-          <div class="payroll-detail__export-actions">
-            <el-button
-              class="payroll-detail__secondary"
-              :disabled="!canExportCapability || exportKind !== null || !['APPROVED', 'PUBLISHED', 'PAID', 'CLOSED'].includes(detail.status)"
-              :loading="exportKind === 'bank'"
-              data-testid="payroll-export-bank"
-              @click="download('bank')"
-            >
-              {{ exportKind === 'bank' ? '正在生成…' : '银行代发导出' }}
-            </el-button>
-            <el-button
-              class="payroll-detail__secondary"
-              :disabled="!canExportCapability || exportKind !== null || !['APPROVED', 'PUBLISHED', 'PAID', 'CLOSED'].includes(detail.status)"
-              :loading="exportKind === 'tax'"
-              data-testid="payroll-export-tax"
-              @click="download('tax')"
-            >
-              {{ exportKind === 'tax' ? '正在生成…' : '税务申报导出' }}
-            </el-button>
-          </div>
-          <p v-if="!canExportCapability" class="payroll-detail__masked">
-            缺少 payroll.export 能力，导出按钮已禁用。
-          </p>
-          <p
-            v-else-if="!['APPROVED', 'PUBLISHED', 'PAID', 'CLOSED'].includes(detail.status)"
-            class="payroll-detail__masked"
-          >
-            仅已批准或已发布的批次可以导出。
-          </p>
-          <p v-if="exportError !== ''" class="payroll-detail__error" role="alert">{{ exportError }}</p>
-          <p v-if="exportSuccess !== ''" class="payroll-detail__success" role="status">
-            {{ exportSuccess }}
-            <template v-if="exportHash !== ''">
-              摘要：<span class="mono">{{ exportHash }}</span>
-            </template>
-          </p>
-        </section>
-
-        <section
-          v-if="detail !== null && detail.runType === 'CORRECTION'"
-          class="panel payroll-detail__correction"
-          aria-label="更正链"
-          data-testid="payroll-correction-chain"
-        >
-          <div class="panel__header">
-            <div>
-              <h2 class="panel__title">更正累计基线</h2>
-              <p class="panel__subtitle">
-                目标结果减去原批次和全部已批准更正；本次差额不会重复支付此前更正。
-              </p>
-            </div>
-            <span class="plain-chip" :data-testid="`payroll-correction-status-${detail.correctionStatus ?? 'OPEN'}`">
-              {{ detail.correctionStatus === 'VOID' ? '已作废' : '进行中' }} · 第 {{ detail.correctionSequence ?? 1 }} 次更正
-            </span>
-          </div>
-          <p v-if="detail.correctionStatus === 'VOID'" class="payroll-detail__warning" role="status" data-testid="payroll-correction-void-evidence">
-            作废时间：{{ formatDateTimeInTimezone(detail.correctionVoidedAt) }}；原因：{{ detail.correctionVoidReason ?? '—' }}
-          </p>
-          <dl class="payroll-detail__facts payroll-detail__facts--inline">
-            <div>
-              <dt>原始批次</dt>
-              <dd>#{{ detail.correctionOfRunId ?? '—' }}</dd>
-            </div>
-            <div>
-              <dt>基线批次</dt>
-              <dd>#{{ detail.correctionBaselineRunId ?? '—' }}</dd>
-            </div>
-            <div>
-              <dt>目标实发</dt>
-              <dd>
-                <MoneyText v-if="detail.correctionTargetNetCents !== undefined && detail.correctionTargetNetCents !== null" :cents="detail.correctionTargetNetCents" size="sm" />
-                <span v-else>待计算</span>
-              </dd>
-            </div>
-            <div>
-              <dt>已批准基线</dt>
-              <dd>
-                <MoneyText v-if="detail.correctionBaselineNetCents !== undefined && detail.correctionBaselineNetCents !== null" :cents="detail.correctionBaselineNetCents" size="sm" />
-                <span v-else>待计算</span>
-              </dd>
-            </div>
-            <div>
-              <dt>本次差额</dt>
-              <dd>
-                <MoneyText v-if="detail.correctionDeltaNetCents !== undefined && detail.correctionDeltaNetCents !== null" :cents="detail.correctionDeltaNetCents" size="sm" tone="strong" />
-                <span v-else>待计算</span>
-              </dd>
-            </div>
-            <div>
-              <dt>累计实发</dt>
-              <dd>
-                <MoneyText v-if="detail.correctionCumulativeNetCents !== undefined && detail.correctionCumulativeNetCents !== null" :cents="detail.correctionCumulativeNetCents" size="sm" tone="strong" />
-                <span v-else>待计算</span>
-              </dd>
-            </div>
-          </dl>
-          <div v-if="canVoidCorrection" class="payroll-detail__void-correction">
-            <p class="payroll-detail__segments-note">
-              作废仅适用于未发布、未支付的更正；保留原记录以审计，同一期间可重新创建更正。
+            <h2 class="panel__title">发放登记</h2>
+            <p class="panel__subtitle">
+              登记发放只记录已完成的外部付款结果，不代表系统发起银行支付；实际支付凭证由授权人员留存。
             </p>
-            <el-input v-model="correctionVoidReason" maxlength="500" data-testid="payroll-correction-void-reason" placeholder="至少 10 个字符的作废原因" />
-            <el-button type="danger" :loading="correctionVoiding" data-testid="payroll-correction-void-submit" @click="voidCorrection">作废未支付更正</el-button>
-            <p v-if="correctionVoidError !== ''" class="payroll-detail__error" role="alert" data-testid="payroll-correction-void-error">{{ correctionVoidError }}</p>
           </div>
-        </section>
+        </div>
+        <dl class="payroll-detail__facts payroll-detail__facts--inline">
+          <div>
+            <dt>批次状态</dt>
+            <dd>{{ PAYROLL_STATUS_LABELS[detail.status] }}</dd>
+          </div>
+          <div>
+            <dt>计划发放日</dt>
+            <dd>{{ formatBusinessDate(detail.payDate) }}</dd>
+          </div>
+          <div>
+            <dt>登记结果</dt>
+            <dd>{{ detail.status === 'PAID' || detail.status === 'CLOSED' ? '已登记发放' : '尚未登记' }}</dd>
+          </div>
+          <div>
+            <dt>支付凭证</dt>
+            <dd>由服务端导入或留存，页面不伪造凭证号</dd>
+          </div>
+        </dl>
+      </section>
 
-        <UiPermissionGate permission-key="payroll.run.detail" operation="read">
+      <section v-if="activeDetailTab === 'export'" class="panel payroll-detail__exports" aria-label="批次导出">
+        <div class="panel__header">
+          <div>
+            <h2 class="panel__title">导出</h2>
+            <p class="panel__subtitle">
+              导出由服务端生成并返回文件名、CSV 内容与 SHA-256 摘要；页面不会拼接下载地址。
+            </p>
+          </div>
+        </div>
+        <div class="payroll-detail__export-actions">
+          <el-button
+            class="payroll-detail__secondary"
+            :disabled="!canExportCapability || exportKind !== null || !['APPROVED', 'PUBLISHED', 'PAID', 'CLOSED'].includes(detail.status)"
+            :loading="exportKind === 'bank'"
+            data-testid="payroll-export-bank"
+            @click="download('bank')"
+          >
+            {{ exportKind === 'bank' ? '正在生成…' : '银行代发导出' }}
+          </el-button>
+          <el-button
+            class="payroll-detail__secondary"
+            :disabled="!canExportCapability || exportKind !== null || !['APPROVED', 'PUBLISHED', 'PAID', 'CLOSED'].includes(detail.status)"
+            :loading="exportKind === 'tax'"
+            data-testid="payroll-export-tax"
+            @click="download('tax')"
+          >
+            {{ exportKind === 'tax' ? '正在生成…' : '税务申报导出' }}
+          </el-button>
+        </div>
+        <p v-if="!canExportCapability" class="payroll-detail__masked">
+          缺少 payroll.export 能力，导出按钮已禁用。
+        </p>
+        <p
+          v-else-if="!['APPROVED', 'PUBLISHED', 'PAID', 'CLOSED'].includes(detail.status)"
+          class="payroll-detail__masked"
+        >
+          仅已批准或已发布的批次可以导出。
+        </p>
+        <p v-if="exportError !== ''" class="payroll-detail__error" role="alert">{{ exportError }}</p>
+        <p v-if="exportSuccess !== ''" class="payroll-detail__success" role="status">
+          {{ exportSuccess }}
+          <template v-if="exportHash !== ''">
+            摘要：<span class="mono">{{ exportHash }}</span>
+          </template>
+        </p>
+      </section>
+
+      <section
+        v-if="detail !== null && detail.runType === 'CORRECTION'"
+        class="panel payroll-detail__correction"
+        aria-label="更正链"
+        data-testid="payroll-correction-chain"
+      >
+        <div class="panel__header">
+          <div>
+            <h2 class="panel__title">更正累计基线</h2>
+            <p class="panel__subtitle">
+              目标结果减去原批次和全部已批准更正；本次差额不会重复支付此前更正。
+            </p>
+          </div>
+          <span class="plain-chip" :data-testid="`payroll-correction-status-${detail.correctionStatus ?? 'OPEN'}`">
+            {{ detail.correctionStatus === 'VOID' ? '已作废' : '进行中' }} · 第 {{ detail.correctionSequence ?? 1 }} 次更正
+          </span>
+        </div>
+        <p v-if="detail.correctionStatus === 'VOID'" class="payroll-detail__warning" role="status" data-testid="payroll-correction-void-evidence">
+          作废时间：{{ formatDateTimeInTimezone(detail.correctionVoidedAt) }}；原因：{{ detail.correctionVoidReason ?? '—' }}
+        </p>
+        <dl class="payroll-detail__facts payroll-detail__facts--inline">
+          <div>
+            <dt>原始批次</dt>
+            <dd>#{{ detail.correctionOfRunId ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>基线批次</dt>
+            <dd>#{{ detail.correctionBaselineRunId ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>目标实发</dt>
+            <dd>
+              <MoneyText v-if="detail.correctionTargetNetCents !== undefined && detail.correctionTargetNetCents !== null" :cents="detail.correctionTargetNetCents" size="sm" />
+              <span v-else>待计算</span>
+            </dd>
+          </div>
+          <div>
+            <dt>已批准基线</dt>
+            <dd>
+              <MoneyText v-if="detail.correctionBaselineNetCents !== undefined && detail.correctionBaselineNetCents !== null" :cents="detail.correctionBaselineNetCents" size="sm" />
+              <span v-else>待计算</span>
+            </dd>
+          </div>
+          <div>
+            <dt>本次差额</dt>
+            <dd>
+              <MoneyText v-if="detail.correctionDeltaNetCents !== undefined && detail.correctionDeltaNetCents !== null" :cents="detail.correctionDeltaNetCents" size="sm" tone="strong" />
+              <span v-else>待计算</span>
+            </dd>
+          </div>
+          <div>
+            <dt>累计实发</dt>
+            <dd>
+              <MoneyText v-if="detail.correctionCumulativeNetCents !== undefined && detail.correctionCumulativeNetCents !== null" :cents="detail.correctionCumulativeNetCents" size="sm" tone="strong" />
+              <span v-else>待计算</span>
+            </dd>
+          </div>
+        </dl>
+        <div v-if="canVoidCorrection" class="payroll-detail__void-correction">
+          <p class="payroll-detail__segments-note">
+            作废仅适用于未发布、未支付的更正；保留原记录以审计，同一期间可重新创建更正。
+          </p>
+          <el-input v-model="correctionVoidReason" maxlength="500" data-testid="payroll-correction-void-reason" placeholder="至少 10 个字符的作废原因" />
+          <el-button type="danger" :loading="correctionVoiding" data-testid="payroll-correction-void-submit" @click="voidCorrection">作废未支付更正</el-button>
+          <p v-if="correctionVoidError !== ''" class="payroll-detail__error" role="alert" data-testid="payroll-correction-void-error">{{ correctionVoidError }}</p>
+        </div>
+      </section>
+
+      <UiPermissionGate permission-key="payroll.run.detail" operation="read">
         <section
           v-if="activeDetailTab === 'inputs'"
           class="panel payroll-detail__inputs"
@@ -906,173 +922,172 @@ onMounted(() => {
             </section>
           </div>
         </section>
+      </UiPermissionGate>
 
-        </UiPermissionGate>
-
-        <section
-          v-if="activeDetailTab === 'review'"
-          class="panel payroll-detail__review"
-          aria-label="复核差异"
-          data-testid="payroll-review-panel"
-        >
-          <div class="panel__header">
-            <div>
-              <h2 class="panel__title">复核差异</h2>
-              <p class="panel__subtitle">
-                复核人必须与制单人不同；差异直接来自服务端对账结果，页面不会把缺失金额补成 0。
-              </p>
-            </div>
-          </div>
-          <p v-if="reconciliation === null" class="payroll-detail__masked">
-            对账结果暂不可用；复核动作仍由服务端状态机与职责分离校验。
-          </p>
-          <p v-else-if="reconciliation.differences.length === 0" class="payroll-detail__success" role="status">
-            对账未发现差异，员工结果与工资条合计一致。
-          </p>
-          <p v-else class="payroll-detail__error" role="alert">
-            发现 {{ reconciliation.differences.length }} 项差异，请逐项核对后再提交复核。
-          </p>
-        </section>
-
-        <section
-          v-if="reconciliation !== null && (activeDetailTab === 'inputs' || activeDetailTab === 'review')"
-          class="panel payroll-detail__reconciliation"
-          aria-label="批次对账"
-        >
-          <div class="panel__header">
-            <div>
-              <h2 class="panel__title">批次对账</h2>
-              <p class="panel__subtitle">
-                工资条、员工结果与批次合计必须一致；差异会逐条列出，不会自动忽略。
-              </p>
-            </div>
-            <span
-              class="payroll-detail__stage"
-              :data-tone="reconciliation.passed ? 'published' : 'cancelled'"
-              data-testid="payroll-reconciliation-status"
-            >
-              {{ reconciliation.passed ? '对账通过' : `发现 ${reconciliation.differences.length} 项差异` }}
-            </span>
-          </div>
-
-          <dl class="payroll-detail__facts payroll-detail__facts--inline">
-            <div>
-              <dt>员工数</dt>
-              <dd>{{ reconciliation.employeeCount }}</dd>
-            </div>
-            <div>
-              <dt>工资条数</dt>
-              <dd>{{ reconciliation.payslipCount }}</dd>
-            </div>
-            <div>
-              <dt>应发合计</dt>
-              <dd><MoneyText :cents="reconciliation.grossCents" size="sm" /></dd>
-            </div>
-            <div>
-              <dt>实发合计</dt>
-              <dd><MoneyText :cents="reconciliation.netCents" size="sm" tone="strong" /></dd>
-            </div>
-            <div>
-              <dt>单位成本</dt>
-              <dd><MoneyText :cents="reconciliation.employerCostCents" size="sm" /></dd>
-            </div>
-          </dl>
-
-          <section
-            v-if="ytdLedger.length > 0"
-            class="payroll-detail__ytd-ledger"
-            aria-label="YTD 台账"
-            data-testid="payroll-ytd-ledger"
-          >
-            <h3 class="payroll-detail__segments-title">YTD 签字台账</h3>
-            <p class="payroll-detail__segments-note">
-              每条记录来自已发布批次或更正；负净额保留为负数并明确结转，不会截断为零。
+      <section
+        v-if="activeDetailTab === 'review'"
+        class="panel payroll-detail__review"
+        aria-label="复核差异"
+        data-testid="payroll-review-panel"
+      >
+        <div class="panel__header">
+          <div>
+            <h2 class="panel__title">复核差异</h2>
+            <p class="panel__subtitle">
+              复核人必须与制单人不同；差异直接来自服务端对账结果，页面不会把缺失金额补成 0。
             </p>
-            <ul class="payroll-detail__segments-list">
-              <li v-for="entry in ytdLedger" :key="entry.sourceRunId" class="payroll-detail__segment">
-                <span>
-                  批次 #{{ entry.sourceRunId }} · {{ entry.sourceType === 'CORRECTION' ? '更正' : '工资' }} ·
-                  摘要 {{ entry.sourceHash.slice(0, 12) }}
-                </span>
-                <MoneyText :cents="entry.netCents" size="sm" :tone="entry.netCents < 0 ? 'negative' : 'default'" />
-                <span v-if="entry.carryForwardCents < 0" class="payroll-detail__carry">
-                  结转 <MoneyText :cents="entry.carryForwardCents" size="sm" tone="negative" />
-                </span>
-              </li>
-            </ul>
-          </section>
+          </div>
+        </div>
+        <p v-if="reconciliation === null" class="payroll-detail__masked">
+          对账结果暂不可用；复核动作仍由服务端状态机与职责分离校验。
+        </p>
+        <p v-else-if="reconciliation.differences.length === 0" class="payroll-detail__success" role="status">
+          对账未发现差异，员工结果与工资条合计一致。
+        </p>
+        <p v-else class="payroll-detail__error" role="alert">
+          发现 {{ reconciliation.differences.length }} 项差异，请逐项核对后再提交复核。
+        </p>
+      </section>
 
-          <ul v-if="reconciliation.differences.length > 0" class="payroll-detail__differences" role="alert">
-            <li v-for="(difference, index) in reconciliation.differences" :key="index">
-              {{ difference.code ?? 'UNKNOWN_DIFFERENCE' }}
-              <span v-if="difference.employment_id !== undefined">· 员工 #{{ difference.employment_id }}</span>
-              <span v-if="difference.field !== undefined">· 字段 {{ difference.field }}</span>
+      <section
+        v-if="reconciliation !== null && (activeDetailTab === 'inputs' || activeDetailTab === 'review')"
+        class="panel payroll-detail__reconciliation"
+        aria-label="批次对账"
+      >
+        <div class="panel__header">
+          <div>
+            <h2 class="panel__title">批次对账</h2>
+            <p class="panel__subtitle">
+              工资条、员工结果与批次合计必须一致；差异会逐条列出，不会自动忽略。
+            </p>
+          </div>
+          <span
+            class="payroll-detail__stage"
+            :data-tone="reconciliation.passed ? 'published' : 'cancelled'"
+            data-testid="payroll-reconciliation-status"
+          >
+            {{ reconciliation.passed ? '对账通过' : `发现 ${reconciliation.differences.length} 项差异` }}
+          </span>
+        </div>
+
+        <dl class="payroll-detail__facts payroll-detail__facts--inline">
+          <div>
+            <dt>员工数</dt>
+            <dd>{{ reconciliation.employeeCount }}</dd>
+          </div>
+          <div>
+            <dt>工资条数</dt>
+            <dd>{{ reconciliation.payslipCount }}</dd>
+          </div>
+          <div>
+            <dt>应发合计</dt>
+            <dd><MoneyText :cents="reconciliation.grossCents" size="sm" /></dd>
+          </div>
+          <div>
+            <dt>实发合计</dt>
+            <dd><MoneyText :cents="reconciliation.netCents" size="sm" tone="strong" /></dd>
+          </div>
+          <div>
+            <dt>单位成本</dt>
+            <dd><MoneyText :cents="reconciliation.employerCostCents" size="sm" /></dd>
+          </div>
+        </dl>
+
+        <section
+          v-if="ytdLedger.length > 0"
+          class="payroll-detail__ytd-ledger"
+          aria-label="YTD 台账"
+          data-testid="payroll-ytd-ledger"
+        >
+          <h3 class="payroll-detail__segments-title">YTD 签字台账</h3>
+          <p class="payroll-detail__segments-note">
+            每条记录来自已发布批次或更正；负净额保留为负数并明确结转，不会截断为零。
+          </p>
+          <ul class="payroll-detail__segments-list">
+            <li v-for="entry in ytdLedger" :key="entry.sourceRunId" class="payroll-detail__segment">
+              <span>
+                批次 #{{ entry.sourceRunId }} · {{ entry.sourceType === 'CORRECTION' ? '更正' : '工资' }} ·
+                摘要 {{ entry.sourceHash.slice(0, 12) }}
+              </span>
+              <MoneyText :cents="entry.netCents" size="sm" :tone="entry.netCents < 0 ? 'negative' : 'default'" />
+              <span v-if="entry.carryForwardCents < 0" class="payroll-detail__carry">
+                结转 <MoneyText :cents="entry.carryForwardCents" size="sm" tone="negative" />
+              </span>
             </li>
           </ul>
         </section>
 
-        <section v-if="activeDetailTab === 'payslips'" class="panel payroll-detail__employees" aria-label="员工明细">
-          <div class="panel__header">
-            <div>
-              <h2 class="panel__title">员工明细</h2>
-              <p class="panel__subtitle">
-                每名员工的应发、扣款与实发来自 /v1/payroll/runs/{id}/employees；点击行可查看工资条抽屉。
-              </p>
-            </div>
+        <ul v-if="reconciliation.differences.length > 0" class="payroll-detail__differences" role="alert">
+          <li v-for="(difference, index) in reconciliation.differences" :key="index">
+            {{ difference.code ?? 'UNKNOWN_DIFFERENCE' }}
+            <span v-if="difference.employment_id !== undefined">· 员工 #{{ difference.employment_id }}</span>
+            <span v-if="difference.field !== undefined">· 字段 {{ difference.field }}</span>
+          </li>
+        </ul>
+      </section>
+
+      <section v-if="activeDetailTab === 'payslips'" class="panel payroll-detail__employees" aria-label="员工明细">
+        <div class="panel__header">
+          <div>
+            <h2 class="panel__title">员工明细</h2>
+            <p class="panel__subtitle">
+              每名员工的应发、扣款与实发来自 /v1/payroll/runs/{id}/employees；点击行可查看工资条抽屉。
+            </p>
           </div>
+        </div>
 
-          <EmptyState
-            v-if="showEmptyEmployees"
-            title="该批次没有员工行"
-            description="试算完成后员工结果会出现在这里；当前批次尚未产生任何员工记录。"
-          />
-
-          <div v-else class="payroll-detail__scroll">
-            <DataTable
-              :columns="employeeColumns"
-              :rows="employees as unknown as Array<Record<string, unknown>>"
-              :total="employees.length"
-              :page="1"
-              :page-size="Math.max(1, employees.length)"
-              row-key="employmentId"
-              :row-test-id="(row) => `payroll-employee-${String(row.employmentId)}`"
-              data-testid="payroll-employee-table"
-              empty-title="该批次没有员工行"
-            >
-              <template #cell-employee="{ row }">员工 #{{ row.employmentId }}</template>
-              <template #cell-statusLabel="{ row }">{{ payrollEmployeeStatusLabel(row.status as PayrollEmployeeStatus) }}</template>
-              <template #cell-gross="{ row }">
-                <MoneyText v-if="row.grossCents !== undefined" :cents="Number(row.grossCents)" size="sm" />
-                <span v-else class="payroll-detail__masked">已隐藏</span>
-              </template>
-              <template #cell-deductions="{ row }">
-                <MoneyText v-if="row.deductionsCents !== undefined" :cents="Number(row.deductionsCents)" size="sm" />
-                <span v-else class="payroll-detail__masked">已隐藏</span>
-              </template>
-              <template #cell-net="{ row }">
-                <MoneyText v-if="row.netCents !== undefined" :cents="Number(row.netCents)" size="sm" tone="strong" />
-                <span v-else class="payroll-detail__masked">已隐藏</span>
-              </template>
-              <template #cell-failureReason="{ row }">
-                <span class="payroll-detail__failure">{{ row.failureReason ?? '—' }}</span>
-              </template>
-              <template #cell-actions="{ row }">
-                <el-button link class="payroll-detail__link" @click="openPayslip(asPayrollEmployee(row))">
-                  查看工资条
-                </el-button>
-              </template>
-            </DataTable>
-          </div>
-        </section>
-
-        <PayslipDrawer
-          v-model="drawerOpen"
-          :run="detail"
-          :employee="selectedEmployee"
-          :loading="false"
-          :error="''"
+        <EmptyState
+          v-if="showEmptyEmployees"
+          title="该批次没有员工行"
+          description="试算完成后员工结果会出现在这里；当前批次尚未产生任何员工记录。"
         />
-      </template>
+
+        <div v-else class="payroll-detail__scroll">
+          <DataTable
+            :columns="employeeColumns"
+            :rows="employees as unknown as Array<Record<string, unknown>>"
+            :total="employees.length"
+            :page="1"
+            :page-size="Math.max(1, employees.length)"
+            row-key="employmentId"
+            :row-test-id="(row) => `payroll-employee-${String(row.employmentId)}`"
+            data-testid="payroll-employee-table"
+            empty-title="该批次没有员工行"
+          >
+            <template #cell-employee="{ row }">员工 #{{ row.employmentId }}</template>
+            <template #cell-statusLabel="{ row }">{{ payrollEmployeeStatusLabel(row.status as PayrollEmployeeStatus) }}</template>
+            <template #cell-gross="{ row }">
+              <MoneyText v-if="row.grossCents !== undefined" :cents="Number(row.grossCents)" size="sm" />
+              <span v-else class="payroll-detail__masked">已隐藏</span>
+            </template>
+            <template #cell-deductions="{ row }">
+              <MoneyText v-if="row.deductionsCents !== undefined" :cents="Number(row.deductionsCents)" size="sm" />
+              <span v-else class="payroll-detail__masked">已隐藏</span>
+            </template>
+            <template #cell-net="{ row }">
+              <MoneyText v-if="row.netCents !== undefined" :cents="Number(row.netCents)" size="sm" tone="strong" />
+              <span v-else class="payroll-detail__masked">已隐藏</span>
+            </template>
+            <template #cell-failureReason="{ row }">
+              <span class="payroll-detail__failure">{{ row.failureReason ?? '—' }}</span>
+            </template>
+            <template #cell-actions="{ row }">
+              <el-button link class="payroll-detail__link" @click="openPayslip(asPayrollEmployee(row))">
+                查看工资条
+              </el-button>
+            </template>
+          </DataTable>
+        </div>
+      </section>
+
+      <PayslipDrawer
+        v-model="drawerOpen"
+        :run="detail"
+        :employee="selectedEmployee"
+        :loading="false"
+        :error="''"
+      />
+    </template>
   </div>
 </template>
 

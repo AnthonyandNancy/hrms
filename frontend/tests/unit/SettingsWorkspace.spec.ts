@@ -1,14 +1,17 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { createMemoryHistory, createRouter } from 'vue-router'
+import { createMemoryHistory, createRouter, RouterLink } from 'vue-router'
 import ElementPlus from 'element-plus'
 import { defineComponent } from 'vue'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
 import SettingsCalendarTab from '@/modules/platform/components/SettingsCalendarTab.vue'
+import SettingsFileTab from '@/modules/platform/components/SettingsFileTab.vue'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import SystemSettingsPage from '@/modules/platform/pages/SystemSettingsPage.vue'
 import BenefitsPage from '@/modules/platform/pages/BenefitsPage.vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { percentToRate, ratePercent } from '@/modules/platform/api/settings'
 
 const resource = vi.hoisted(() => ({
@@ -27,6 +30,7 @@ vi.mock('@/api/resourceClient', () => ({
   resourceDelete: resource.delete,
 }))
 
+// eslint-disable-next-line vue/one-component-per-file
 const OverlayStub = defineComponent({
   props: { modelValue: Boolean, title: String },
   emits: ['update:modelValue', 'close'],
@@ -422,6 +426,9 @@ describe('settings workspace', () => {
     const files = await mountPage(SystemSettingsPage, ['system.settings.manage'], '/system/settings?tab=file')
     await flushPromises()
     expect(files.find('[data-testid="settings-files"]').text()).toContain('员工附件')
+    expect(files.findComponent(BusinessField).exists()).toBe(true)
+    expect(files.find('.business-field .object-picker').exists()).toBe(true)
+    expect(files.find('business-field').exists()).toBe(false)
   })
 
   it('shows the settings forbidden state without any management capability', async () => {
@@ -431,5 +438,112 @@ describe('settings workspace', () => {
 
     expect(wrapper.find('[data-testid="settings-forbidden"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="settings-feature-flags"]').exists()).toBe(false)
+  })
+})
+
+
+// Only the Element Plus control is stubbed; selection still runs the real picker.
+// eslint-disable-next-line vue/one-component-per-file
+const FileEmployeeSelect = defineComponent({
+  props: { modelValue: { type: Number, default: null } },
+  emits: ['update:modelValue', 'visible-change'],
+  setup(_props, { emit }) {
+    return {
+      choose(event: Event) {
+        const value = (event.target as HTMLSelectElement).value
+        emit('update:modelValue', value === '' ? null : Number(value))
+      },
+    }
+  },
+  template: `<select :value="modelValue ?? ''" @focus="$emit('visible-change', true)" @change="choose"><option value="">请选择员工</option><slot /></select>`,
+})
+
+async function mountFilesEntry() {
+  useCapabilities(['system.settings.manage', 'people.employee.read', 'people.document.read'])
+  useSessionStore().$patch({
+    accessiblePages: [{ page_code: 'employee-detail', path: '/hr/employees/:id', state: 'ACTIVE' }] as never,
+    uiBusinessPermissions: [{ permission_key: 'people.employee.detail', page_code: 'employee-detail', operations: ['read'] }],
+  })
+  const filesRouter = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/system/settings', name: 'system-settings', component: { template: '<div />' } },
+      { path: String.raw`/hr/employees/:id(\d+)`, name: 'employee-detail', component: { template: '<div />' } },
+      { path: '/:pathMatch(.*)*', name: 'not-found', component: { template: '<div />' } },
+    ],
+  })
+  await filesRouter.push('/system/settings?tab=file')
+  await filesRouter.isReady()
+  resource.get.mockResolvedValue(listResponse([{
+    employment_id: 77, employee_no: 'SYNTH-FILES-77', person_name: '合成附件员工', status: 'ACTIVE',
+  }]))
+  const wrapper = mount(SettingsFileTab, {
+    global: {
+      plugins: [ElementPlus, filesRouter],
+      stubs: {
+        ElSelect: FileEmployeeSelect,
+        ElOption: {
+          props: ['value', 'label'],
+          template: '<option :value="value">{{ label }}</option>',
+        },
+      },
+    },
+  })
+  return { wrapper, filesRouter }
+}
+
+async function chooseFileEmployee(wrapper: ReturnType<typeof mount>) {
+  const control = wrapper.getComponent(EmployeePicker).get('select')
+  await control.trigger('focus')
+  await flushPromises()
+  await control.setValue('77')
+}
+
+describe('Step22 employee files entry', () => {
+  it('starts without a subject even when the management actor has an employment', async () => {
+    const { wrapper } = await mountFilesEntry()
+    expect(useSessionStore().principal?.employmentId).toBe(1001)
+    expect(wrapper.getComponent(EmployeePicker).props('modelValue')).toBeNull()
+    expect(wrapper.find('[data-testid="settings-files-link"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('选择员工')
+    expect(resource.get).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('uses a lazy filter lookup that includes archived employee references', async () => {
+    const { wrapper } = await mountFilesEntry()
+    expect(resource.get).not.toHaveBeenCalled()
+    await chooseFileEmployee(wrapper)
+    expect(wrapper.getComponent(EmployeePicker).props('purpose')).toBe('filter')
+    expect(resource.get).toHaveBeenCalledExactlyOnceWith('/v1/employees', expect.objectContaining({ include_archived: 1 }))
+    wrapper.unmount()
+  })
+
+  it('navigates to the named employee detail files tab for the explicitly selected employee', async () => {
+    const { wrapper, filesRouter } = await mountFilesEntry()
+    await chooseFileEmployee(wrapper)
+    expect(wrapper.getComponent(RouterLink).props('to')).toEqual({ name: 'employee-detail', params: { id: 77 }, query: { tab: 'files' } })
+    await wrapper.get('[data-testid="settings-files-link"]').trigger('click')
+    await flushPromises()
+    expect(filesRouter.currentRoute.value.name).toBe('employee-detail')
+    expect(filesRouter.currentRoute.value.params.id).toBe('77')
+    expect(filesRouter.currentRoute.value.query.tab).toBe('files')
+    expect(filesRouter.currentRoute.value.path).toBe('/hr/employees/77')
+    expect(filesRouter.resolve('/hr/employees/77/files').name).toBe('not-found')
+    wrapper.unmount()
+  })
+
+  it.each(['page', 'UI read', 'employee read', 'document read'] as const)('removes the file navigation and explains missing %s permission', async (missing) => {
+    const { wrapper } = await mountFilesEntry()
+    await chooseFileEmployee(wrapper)
+    const session = useSessionStore()
+    if (missing === 'page') session.accessiblePages = []
+    if (missing === 'UI read') session.uiBusinessPermissions = []
+    if (missing === 'employee read') session.capabilities = session.capabilities.filter((value) => value !== 'people.employee.read')
+    if (missing === 'document read') session.capabilities = session.capabilities.filter((value) => value !== 'people.document.read')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="settings-files-link"]').exists()).toBe(false)
+    expect(wrapper.findAll('[role="status"], [role="alert"]').map((node) => node.text()).join(' ')).toMatch(/无权|没有.*权限|需要.*权限/)
+    wrapper.unmount()
   })
 })

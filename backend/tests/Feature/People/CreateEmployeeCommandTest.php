@@ -74,6 +74,74 @@ final class CreateEmployeeCommandTest extends LifecycleTestCase
         ]);
     }
 
+    public function test_the_people_entry_freezes_the_selected_manager_on_the_assignment_effective_date(): void
+    {
+        $org = $this->peopleScenario->orgUnit('PEOPLE-MANAGER-ORG');
+        $manager = $this->peopleScenario->employment($this->peopleScenario->person(), 'PEOPLE-MANAGER');
+        $this->peopleScenario->assignment($manager, $org, ['valid_to' => '2026-12-10']);
+        $selectedAssignment = $this->peopleScenario->assignment($manager, $org, ['valid_from' => '2026-12-10']);
+        $this->peopleScenario->userLink(91, $manager);
+        $actor = $this->peopleScenario->employment($this->peopleScenario->person(), 'PEOPLE-ACTOR');
+        $this->peopleScenario->assignment($actor, $org);
+        $this->actAs(10, (int) $actor->id);
+        $this->bindWorkflowPrincipal(10, (int) $actor->id);
+        $iamCounts = $this->iamCounts();
+        $payload = $this->payload();
+        $payload['assignment']['manager_employment_id'] = (int) $manager->id;
+        $payload['assignment']['valid_from'] = '2026-12-10';
+
+        $caseId = (int) $this->postJson('/v1/employees/onboard', $payload, $this->headers('selected-manager'))
+            ->assertStatus(202)->json('data.case_id');
+
+        $intent = LifecycleIntent::query()->where('case_id', $caseId)->firstOrFail();
+        $frozen = (array) $intent->intent_json;
+        $this->assertSame((int) $manager->id, $frozen['manager_employment_id'] ?? null);
+        $this->assertSame((int) $selectedAssignment->id, $frozen['manager_assignment_id'] ?? null);
+        $case = \App\Modules\Workflow\Models\CaseModel::query()->findOrFail($caseId);
+        $this->assertSame((int) $selectedAssignment->id, $case->payload_json['manager_assignment_id'] ?? null);
+        $this->assertSame(10, (int) $case->requester_user_id);
+        $this->assertNull($case->subject_id);
+
+        $this->approveCase($caseId, 'selected-manager-approve')->assertOk()->assertJsonPath('data.effect_status', 'APPLIED');
+
+        $employee = Employment::query()->where('source_id', $caseId)->firstOrFail();
+        $assignment = Assignment::query()->where('employment_id', $employee->id)->firstOrFail();
+        $this->assertSame((int) $selectedAssignment->id, (int) $assignment->manager_assignment_id);
+        $snapshot = app(\App\Modules\People\Contracts\PeopleDirectory::class)->employmentSnapshot((int) $employee->id, '2026-12-10');
+        $this->assertSame((int) $manager->id, $snapshot?->managerEmploymentId);
+        $this->assertSame(91, app(\App\Shared\Authorization\Contracts\EmploymentManagerDirectory::class)
+            ->managerUserIdForEmployment((int) $employee->id, '2026-12-10'));
+        $this->assertSame($iamCounts, $this->iamCounts());
+        $this->assertSame(0, \App\Modules\People\Models\EmploymentUserLink::query()->where('employment_id', $employee->id)->count());
+    }
+
+    public function test_the_people_entry_rejects_a_conflicting_legacy_manager_assignment(): void
+    {
+        $org = $this->peopleScenario->orgUnit('PEOPLE-MANAGER-CONFLICT');
+        $manager = $this->peopleScenario->employment($this->peopleScenario->person(), 'PEOPLE-MANAGER-CANONICAL');
+        $this->peopleScenario->assignment($manager, $org);
+        $other = $this->peopleScenario->employment($this->peopleScenario->person(), 'PEOPLE-MANAGER-LEGACY');
+        $legacy = $this->peopleScenario->assignment($other, $org);
+        $payload = $this->payload();
+        $payload['assignment']['manager_employment_id'] = (int) $manager->id;
+        $payload['assignment']['manager_assignment_id'] = (int) $legacy->id;
+
+        $this->postJson('/v1/employees/onboard', $payload, $this->headers('manager-conflict'))
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'MANAGER_REFERENCE_CONFLICT');
+        $this->assertSame(0, LifecycleIntent::query()->count());
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function iamCounts(): array
+    {
+        return collect(['users', 'roles', 'user_roles', 'sessions'])
+            ->mapWithKeys(static fn (string $table): array => [$table => \Illuminate\Support\Facades\DB::table($table)->count()])
+            ->all();
+    }
+
     public function test_the_same_idempotency_key_returns_the_same_pending_case(): void
     {
         $first = $this->postJson('/v1/employees/onboard', $this->payload(), $this->headers('replay-key'))

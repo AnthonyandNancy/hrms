@@ -158,6 +158,28 @@ final class BreakGlassTest extends AuthorizationTestSupport
         $this->assertStringNotContainsString('Sensitive emergency narrative', (string) $response->getContent());
     }
 
+    public function test_repeating_the_same_break_glass_intent_reuses_one_grant(): void
+    {
+        $this->freeze();
+        $requester = $this->breakGlassRequester();
+        $approver = User::factory()->create(['mfa_enrolled_at' => now()]);
+        $this->loginAs($requester);
+        $this->stepUp();
+        $payload = [
+            'approver_user_id' => (int) $approver->id,
+            'reason' => 'Emergency payroll correction for audit.',
+        ];
+        $headers = ['Idempotency-Key' => 'break-glass-same-intent'];
+
+        $first = $this->postJson('/v1/auth/break-glass', $payload, $headers)->assertCreated();
+        $second = $this->postJson('/v1/auth/break-glass', $payload, $headers)->assertOk();
+
+        $this->assertSame($first->json('data.grant_id'), $second->json('data.grant_id'));
+        $this->assertSame(1, BreakGlassGrant::query()->count());
+        $this->assertDatabaseCount('audit_events', 1);
+        $this->assertDatabaseCount('outbox_events', 1);
+    }
+
     private function breakGlassRequester(): User
     {
         $user = User::factory()->create([]);

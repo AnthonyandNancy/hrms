@@ -100,9 +100,7 @@ class EffectIdempotencyTest extends TestCase
 
     private function submittedCase(\App\Modules\Workflow\Models\WorkflowTemplate $template): CaseModel
     {
-        $this->createCaseThroughApi($template, ['submit' => true])->assertCreated();
-
-        return CaseModel::query()->latest('id')->firstOrFail();
+        return $this->submittedCaseForIndependentApprover($template);
     }
 
     /**

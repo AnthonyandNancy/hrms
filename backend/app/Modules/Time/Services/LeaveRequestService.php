@@ -234,7 +234,6 @@ final class LeaveRequestService
             );
         }
 
-        $this->accounts->ensureAccount($employmentId, (int) $type->id, $fromDate);
         $minutes = $this->requestedMinutes($employmentId, $type, $workingDays, $halfDay);
 
         return DB::transaction(function () use (
@@ -250,6 +249,9 @@ final class LeaveRequestService
             $onBehalf,
             $orgUnitId,
         ): array {
+            $postedOn = $this->businessDates->today()->value();
+            $openedOn = min($fromDate, $postedOn);
+
             foreach (PayrollFreezeGuard::periodsForRange($fromDate, $toDate) as $period) {
                 $this->freezeGuard->lockAndAssertOpen($period);
             }
@@ -257,7 +259,7 @@ final class LeaveRequestService
             // Serialize requests for one leave account before checking the
             // overlap window. The projection lock alone is insufficient when
             // the caller has not yet created a row.
-            $this->accounts->ensureAccount($employmentId, (int) $type->id, $fromDate);
+            $this->accounts->ensureAccount($employmentId, (int) $type->id, $openedOn);
             $this->ledger->assertAccountLockable($employmentId, (int) $type->id);
 
             $overlap = $this->overlap($employmentId, $fromDate, $toDate, true);
@@ -291,8 +293,6 @@ final class LeaveRequestService
                 ],
                 businessDate: $fromDate,
             );
-
-            $postedOn = $this->businessDates->today()->value();
 
             $this->ledger->reserve(
                 employmentId: $employmentId,

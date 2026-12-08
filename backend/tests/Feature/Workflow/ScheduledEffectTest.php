@@ -35,7 +35,7 @@ class ScheduledEffectTest extends TestCase
                 ],
             ],
         ]);
-        $case = $this->submittedCase($template);
+        $case = $this->submittedCaseForIndependentApprover($template);
 
         $this->decideThroughApi($case->id, 'scheduled-key-1')->assertSuccessful();
 
@@ -83,7 +83,7 @@ class ScheduledEffectTest extends TestCase
                     'aggregate_id_field' => 'case_id',
                 ]],
             ]);
-            $case = $this->submittedCase($template);
+            $case = $this->submittedCaseForIndependentApprover($template);
             $this->decideThroughApi($case->id, 'due-key-'.$date)->assertSuccessful();
             $effects[$date] = Effect::query()->where('case_id', $case->id)->firstOrFail();
         }
@@ -113,7 +113,7 @@ class ScheduledEffectTest extends TestCase
                     'aggregate_id_field' => 'case_id',
                 ]],
             ]);
-            $case = $this->submittedCase($template);
+            $case = $this->submittedCaseForIndependentApprover($template);
             $this->decideThroughApi($case->id, "limit-key-{$index}")->assertSuccessful();
         }
 

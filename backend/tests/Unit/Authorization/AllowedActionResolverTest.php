@@ -6,12 +6,14 @@ namespace Tests\Unit\Authorization;
 
 use App\Modules\IAM\Authorization\ObjectAllowedActionResolver;
 use App\Modules\IAM\Authorization\PageActionCatalog;
+use App\Modules\Payroll\Domain\PayrollRunSodRules;
 use App\Modules\People\Contracts\PeopleDirectory;
 use App\Shared\Authorization\AnchorRef;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\Authorizer;
 use Mockery;
 use Mockery\MockInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\TestPrincipal;
 use Tests\TestCase;
 
@@ -30,10 +32,10 @@ final class AllowedActionResolverTest extends TestCase
         /** @var PeopleDirectory&MockInterface $people */
         $people = Mockery::mock(PeopleDirectory::class);
 
-        $resolver = new ObjectAllowedActionResolver($authorizer, new PageActionCatalog, $people);
+        $resolver = new ObjectAllowedActionResolver($authorizer, new PageActionCatalog, $people, new PayrollRunSodRules);
         $principal = new TestPrincipal(userId: 10, employmentId: 20);
 
-        $calculated = $resolver->for($principal, 'payroll_run', 77, ['status' => 'CALCULATED'], '2026-11-28');
+        $calculated = $resolver->for($principal, 'payroll_run', 77, [...$this->payrollState('CALCULATED'), 'reviewed_by' => null, 'approved_by' => null, 'published_by' => null], '2026-11-28');
         $this->assertContains('payroll.run.detail.review', $calculated);
         $this->assertNotContains('payroll.run.detail.approve', $calculated);
         $this->assertNotContains('payroll.run.detail.calculate', $calculated);
@@ -41,6 +43,104 @@ final class AllowedActionResolverTest extends TestCase
 
         $draft = $resolver->for($principal, 'payroll_run', 77, ['status' => 'DRAFT'], '2026-11-28');
         $this->assertSame([], $draft, 'Review must not be available before calculation.');
+    }
+
+    #[DataProvider('sodActorConflicts')]
+    public function test_payroll_sod_excludes_every_conflicting_historical_actor(string $action, string $status, string $actorField): void
+    {
+        $state = $this->payrollState($status);
+        $state[$actorField] = 10;
+
+        $actions = $this->payrollActions($state);
+
+        $this->assertNotContains('payroll.run.detail.'.$action, $actions);
+    }
+
+    /** @return iterable<string, array{string, string, string}> */
+    public static function sodActorConflicts(): iterable
+    {
+        foreach (['review' => 'CALCULATED', 'approve' => 'REVIEWED', 'publish' => 'APPROVED'] as $action => $status) {
+            foreach (['prepared_by', 'reviewed_by', 'approved_by', 'published_by'] as $field) {
+                yield $action.' conflicts with '.$field => [$action, $status, $field];
+            }
+        }
+    }
+
+    #[DataProvider('missingSodActorFacts')]
+    public function test_payroll_sod_fails_closed_when_an_actor_fact_is_missing(string $action, string $status, string $missingField): void
+    {
+        $state = $this->payrollState($status);
+        unset($state[$missingField]);
+
+        $this->assertNotContains('payroll.run.detail.'.$action, $this->payrollActions($state));
+    }
+
+    /** @return iterable<string, array{string, string, string}> */
+    public static function missingSodActorFacts(): iterable
+    {
+        yield from self::sodActorConflicts();
+    }
+
+    public function test_payroll_sod_allows_an_independent_actor_and_explicit_null_future_actors(): void
+    {
+        foreach (['review' => 'CALCULATED', 'approve' => 'REVIEWED', 'publish' => 'APPROVED'] as $action => $status) {
+            $state = $this->payrollState($status);
+            $state['published_by'] = null;
+            if ($action === 'review') {
+                $state['reviewed_by'] = null;
+                $state['approved_by'] = null;
+            } elseif ($action === 'approve') {
+                $state['approved_by'] = null;
+            }
+
+            $this->assertContains('payroll.run.detail.'.$action, $this->payrollActions($state));
+        }
+    }
+
+    public function test_payroll_sod_does_not_change_orthogonal_publication_payment_and_close_actions(): void
+    {
+        foreach ([
+            ['APPROVED', 'UNPUBLISHED', 'NOT_REGISTERED', ['mark-paid', 'publish']],
+            ['PAID', 'UNPUBLISHED', 'REGISTERED', ['publish']],
+            ['PUBLISHED', 'PUBLISHED', 'NOT_REGISTERED', ['mark-paid']],
+            ['PAID', 'PUBLISHED', 'REGISTERED', ['close']],
+            ['CLOSED', 'PUBLISHED', 'REGISTERED', []],
+        ] as [$status, $payslips, $payment, $expected]) {
+            $state = [...$this->payrollState($status), 'payslip_status' => $payslips, 'disbursement_status' => $payment];
+            $actions = $this->payrollActions($state);
+            $actual = array_values(array_filter(['close', 'mark-paid', 'publish'], static fn (string $action): bool => in_array('payroll.run.detail.'.$action, $actions, true)));
+            $this->assertSame($expected, $actual, $status.' / '.$payslips.' / '.$payment);
+        }
+    }
+
+    /** @return array<string, int|string|null> */
+    private function payrollState(string $status): array
+    {
+        return [
+            'status' => $status,
+            'payslip_status' => 'UNPUBLISHED',
+            'disbursement_status' => 'NOT_REGISTERED',
+            'prepared_by' => 11,
+            'reviewed_by' => 12,
+            'approved_by' => 13,
+            'published_by' => 14,
+        ];
+    }
+
+    /**
+     * @param  array<string, int|string|null>  $state
+     * @return list<string>
+     */
+    private function payrollActions(array $state): array
+    {
+        /** @var Authorizer&MockInterface $authorizer */
+        $authorizer = Mockery::mock(Authorizer::class);
+        $authorizer->shouldReceive('allows')->andReturn(true);
+        /** @var PeopleDirectory&MockInterface $people */
+        $people = Mockery::mock(PeopleDirectory::class);
+        $resolver = new ObjectAllowedActionResolver($authorizer, new PageActionCatalog, $people, new PayrollRunSodRules);
+
+        return $resolver->for(new TestPrincipal(userId: 10, employmentId: 20), 'payroll_run', 77, $state, '2026-11-28');
     }
 
     public function test_contract_actions_use_the_object_org_anchor_and_state(): void
@@ -56,7 +156,7 @@ final class AllowedActionResolverTest extends TestCase
         /** @var PeopleDirectory&MockInterface $people */
         $people = Mockery::mock(PeopleDirectory::class);
 
-        $resolver = new ObjectAllowedActionResolver($authorizer, new PageActionCatalog, $people);
+        $resolver = new ObjectAllowedActionResolver($authorizer, new PageActionCatalog, $people, new PayrollRunSodRules);
         $principal = new TestPrincipal(userId: 10, employmentId: 20);
 
         $allowed = $resolver->for($principal, 'contract', 501, [

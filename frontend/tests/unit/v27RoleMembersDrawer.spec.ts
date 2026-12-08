@@ -36,6 +36,9 @@ beforeEach(() => {
         role_code: 'MEMBER_ROLE',
         expected_role_version: 2,
         catalog_version: 12,
+        validity_limits: [
+          { role_code: 'MEMBER_ROLE', valid_from: '2026-11-23', max_valid_to: '2027-01-05', unbounded_allowed: false, assignable: true, reason: null },
+        ],
         current: [existingBinding],
         history: [{ ...existingBinding, auth_version: 1, state: 'REVOKED' }],
       }
@@ -108,6 +111,48 @@ describe('role member drawer', () => {
     wrapper.unmount()
   })
 
+
+  it('uses the server validity limit for the add form default and reloads when the start date changes', async () => {
+    const wrapper = mount(RoleMembersDrawer, {
+      attachTo: document.body,
+      props: { roleCode: 'MEMBER_ROLE', roleName: '成员角色', roleVersion: 2, open: true },
+      global: { plugins: [ElementPlus] },
+    })
+    await flushPromises()
+    const select = wrapper.findAllComponents({ name: 'ElSelect' }).find((entry) => String(entry.props('placeholder') ?? '').includes('输入账号'))
+    await select?.props('remoteMethod')('成员三')
+    await flushPromises()
+    const user = wrapper.findAllComponents({ name: 'ElOption' }).find((entry) => String(entry.props('value')) === '3')
+    expect(user).toBeDefined()
+    const selectRoot = wrapper.findAllComponents({ name: 'ElSelect' })[0]!
+    selectRoot.vm.$emit('update:modelValue', 3)
+    await flushPromises()
+    await wrapper.get('[data-testid="member-add"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="member-pending-validity"]').text()).toContain('2027-01-05')
+    wrapper.unmount()
+  })
+
+  it('does not queue a member change when the role has no assignable validity limit', async () => {
+    resource.get.mockImplementation(async (path: string) => {
+      if (path === '/v1/roles/MEMBER_ROLE/members') {
+        return {
+          role_code: 'MEMBER_ROLE', expected_role_version: 2, catalog_version: 12,
+          validity_limits: [{ role_code: 'MEMBER_ROLE', valid_from: '2026-11-23', max_valid_to: null, unbounded_allowed: false, assignable: false, reason: 'ANCHOR_NOT_COVERED' }],
+          current: [], history: [],
+        }
+      }
+      return { scope: { mode: 'FIXED', anchors: [] }, capabilities: [] }
+    })
+    const wrapper = mount(RoleMembersDrawer, {
+      attachTo: document.body,
+      props: { roleCode: 'MEMBER_ROLE', roleName: '成员角色', roleVersion: 2, open: true },
+      global: { plugins: [ElementPlus] },
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('ANCHOR_NOT_COVERED')
+    wrapper.unmount()
+  })
   it('shows the role scope read-only and never asks the operator to configure it', async () => {
     resource.get.mockResolvedValueOnce({
       role_code: 'SCOPED_ROLE', expected_role_version: 2, catalog_version: 12,
@@ -153,7 +198,7 @@ describe('role member drawer', () => {
     })
     await flushPromises()
 
-    expect(resource.get).toHaveBeenCalledWith('/v1/roles/MEMBER_ROLE/members')
+    expect(resource.get).toHaveBeenCalledWith('/v1/roles/MEMBER_ROLE/members', { valid_from: expect.any(String) })
     expect(resource.get).toHaveBeenCalledWith('/v1/roles/MEMBER_ROLE')
     expect(wrapper.text()).toContain('成员二')
     expect(wrapper.text()).toContain('当前成员 1 人')
@@ -198,7 +243,7 @@ describe('role member drawer', () => {
         expected_user_version: 3,
         operation: 'UPSERT',
         valid_from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-        valid_to: null,
+        valid_to: '2027-01-05',
       }),
       {
         user_id: 2,

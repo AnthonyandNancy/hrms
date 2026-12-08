@@ -28,7 +28,7 @@ class ConcurrentApprovalTest extends TestCase
                 ['type' => 'concurrent.effect', 'execution' => 'LOCAL', 'aggregate_type' => 'case', 'aggregate_id_field' => 'case_id'],
             ],
         ]);
-        $case = $this->submittedCase($template);
+        $case = $this->submittedCaseForIndependentApprover($template);
 
         $first = $this->decideThroughApi($case->id, 'concurrent-key-1')->assertOk();
         $firstData = $first->json('data');
@@ -53,7 +53,7 @@ class ConcurrentApprovalTest extends TestCase
                 ['type' => 'concurrent.effect', 'execution' => 'LOCAL', 'aggregate_type' => 'case', 'aggregate_id_field' => 'case_id'],
             ],
         ]);
-        $case = $this->submittedCase($template);
+        $case = $this->submittedCaseForIndependentApprover($template);
 
         $this->decideThroughApi($case->id, 'concurrent-key-2')->assertOk();
         $this->decideThroughApi($case->id, 'concurrent-key-3', 'APPROVE', ['comment' => 'Double click.'])
@@ -85,7 +85,7 @@ class ConcurrentApprovalTest extends TestCase
         $directory->roleUsers['HR_ADMIN'] = [10, 11];
         $this->actorDirectory->add(new \App\Modules\Workflow\Contracts\ActorSnapshot(11, null, 3, false, ['HR_ADMIN'], ['workflow.case.decide']));
 
-        $case = $this->submittedCase($template);
+        $case = $this->submittedCaseForIndependentApprover($template);
         $this->assertSame(2, WorkflowTask::query()->where('case_id', $case->id)->count());
 
         $this->decideThroughApi($case->id, 'count-key-1')->assertOk();

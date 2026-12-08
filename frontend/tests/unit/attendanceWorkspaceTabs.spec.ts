@@ -230,6 +230,28 @@ beforeEach(() => {
 })
 
 describe('M09 attendance role-aware workspace tabs', () => {
+  it('keeps the deep-linked employee as the explicit recalculation subject', async () => {
+    resource.post.mockResolvedValue({
+      id: 81, month: '2026-11', status: 'COMPLETED',
+      requestedFrom: '2026-11-01', requestedTo: '2026-11-30',
+      processableFrom: '2026-11-01', processableTo: '2026-11-30',
+      employmentId: 22, processedUnits: 30, failedUnits: 0, totalUnits: 30,
+      failureReason: null, notProcessed: [],
+    })
+    const { wrapper } = await mountPage(['time.attendance.read', 'time.attendance.manage'], '?month=2026-11&tab=closing&employee=22')
+    await flushPromises()
+    await wrapper.get('[data-testid="attendance-close-month"]').setValue('2026-11')
+    await wrapper.get('[data-testid="attendance-recalculate"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledWith(
+      '/v1/time/attendance/recalculate',
+      { month: '2026-11', employment_id: 22 },
+      { idempotencyKey: expect.any(String) },
+    )
+    wrapper.unmount()
+  })
+
   it('declares the ten-tab type and visibleTabs gate and no TimePayrollPage dependency', () => {
     const page = readFileSync(resolve('src/modules/time/attendance/pages/AttendanceWorkspacePage.vue'), 'utf8')
 

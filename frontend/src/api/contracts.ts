@@ -40,6 +40,7 @@ export type ApiErrorCode =
   | 'CONFLICT'
   | 'NO_ACTIVE_EMPLOYMENT'
   | 'VALIDATION_FAILED'
+  | 'CSRF_FAILED'
   | 'RATE_LIMITED'
   | 'INTERNAL'
   | 'SERVICE_UNAVAILABLE'

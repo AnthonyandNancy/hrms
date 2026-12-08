@@ -18,6 +18,7 @@ use App\Shared\Exceptions\NotFoundException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
+use App\Shared\Time\CanonicalInstant;
 use App\Shared\Time\Clock;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -274,7 +275,7 @@ final class RecruitmentService
         $interview = Interview::query()->create([
             'candidate_id' => $candidateId,
             'requisition_id' => $requisitionId,
-            'scheduled_at' => (string) $input['scheduled_at'],
+            'scheduled_at' => CanonicalInstant::parse($input['scheduled_at'], 'scheduled_at'),
             'duration_minutes' => (int) ($input['duration_minutes'] ?? 60),
             'interviewer' => (string) $input['interviewer'],
             'mode' => (string) ($input['mode'] ?? 'VIDEO'),

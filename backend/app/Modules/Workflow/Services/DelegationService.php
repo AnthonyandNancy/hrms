@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Workflow\Services;
 
+use App\Modules\Platform\Contracts\IdempotencyRunner;
 use App\Modules\Workflow\Contracts\WorkflowPrincipal;
 use App\Modules\Workflow\Enums\DecisionAction;
 use App\Modules\Workflow\Models\CaseModel;
@@ -18,7 +19,10 @@ use Illuminate\Support\Facades\DB;
  */
 final class DelegationService
 {
-    public function __construct(private readonly Clock $clock) {}
+    public function __construct(
+        private readonly Clock $clock,
+        private readonly IdempotencyRunner $idempotency,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $scope
@@ -30,6 +34,7 @@ final class DelegationService
         string $validTo,
         ?int $maxAmountMinor,
         array $scope,
+        ?string $idempotencyKey = null,
     ): WorkflowDelegation {
         if ($proxyUserId === $principal->userId) {
             throw new ValidationException(['proxy_user_id' => ['A user cannot delegate to themselves.']], 'Invalid delegation.');
@@ -46,7 +51,7 @@ final class DelegationService
             throw new ValidationException(['max_amount_minor' => ['The amount limit cannot be negative.']], 'Invalid delegation.');
         }
 
-        return WorkflowDelegation::query()->create([
+        $create = fn (): WorkflowDelegation => WorkflowDelegation::query()->create([
             'proxy_user_id' => $proxyUserId,
             'principal_user_id' => $principal->userId,
             'valid_from' => $validFrom,
@@ -57,6 +62,47 @@ final class DelegationService
             'revoked_at' => null,
             'created_by' => $principal->userId,
         ]);
+
+        $idempotencyKey = trim((string) $idempotencyKey);
+        if ($idempotencyKey === '') {
+            return DB::transaction($create);
+        }
+
+        $result = $this->idempotency->run(
+            principalId: $principal->userId,
+            scope: 'WORKFLOW:DELEGATION:CREATE',
+            key: $idempotencyKey,
+            payload: [
+                'principal_user_id' => $principal->userId,
+                'proxy_user_id' => $proxyUserId,
+                'valid_from' => $validFrom,
+                'valid_to' => $validTo,
+                'max_amount_minor' => $maxAmountMinor,
+                'scope' => $scope,
+            ],
+            operation: function () use ($create): array {
+                $delegation = $create();
+
+                return [
+                    'http_status' => 201,
+                    'body' => [
+                        'id' => $delegation->id,
+                        'proxy_user_id' => $delegation->proxy_user_id,
+                        'principal_user_id' => $delegation->principal_user_id,
+                        'valid_from' => $delegation->valid_from->toDateString(),
+                        'valid_to' => $delegation->valid_to->toDateString(),
+                        'max_amount_minor' => $delegation->max_amount_minor,
+                    ],
+                    'resource_type' => 'workflow_delegation',
+                    'resource_id' => (string) $delegation->id,
+                ];
+            },
+        );
+
+        $delegation = WorkflowDelegation::query()->findOrFail((int) ($result->body['id'] ?? 0));
+        $delegation->setAttribute('_idempotency_replayed', $result->replayed);
+
+        return $delegation;
     }
 
     public function revoke(WorkflowPrincipal $principal, int $delegationId): WorkflowDelegation
