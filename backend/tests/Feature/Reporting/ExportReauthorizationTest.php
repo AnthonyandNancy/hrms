@@ -237,6 +237,42 @@ final class ExportReauthorizationTest extends ReportingTestCase
         $this->getJson('/v1/reporting/exports/'.$created['id'].'/download?token='.$created['downloadToken'])
             ->assertForbidden();
     }
+
+    public function test_download_cap_holds_after_repeated_sequential_downloads(): void
+    {
+        $ids = $this->seedSyntheticWorkforce();
+        $this->authenticate(
+            (int) $ids['broad_user']->id,
+            (int) $ids['employment_a1_id'],
+            (int) $ids['broad_user']->auth_version,
+        );
+
+        $created = $this->postExport('WORKFORCE_HEADCOUNT', [
+            'fields' => ['employee_no'],
+        ])->assertAccepted()->json('data');
+
+        $jobId = (int) $created['id'];
+        $max = (int) ExportJob::query()->whereKey($jobId)->value('max_downloads');
+        $url = (string) $created['downloadUrl'];
+
+        for ($i = 0; $i < $max; $i++) {
+            $this->getJson($url)->assertOk();
+        }
+
+        // The cap is the authority: further downloads must be refused and no
+        // extra counter increment or audit trail entry may be written.
+        $this->getJson($url)
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'EXPORT_DOWNLOAD_LIMIT_REACHED');
+
+        $job = ExportJob::query()->findOrFail($jobId);
+        $this->assertSame($max, (int) $job->download_count);
+        $downloaded = array_values(array_filter(
+            (array) $job->audit_trail_json,
+            static fn (mixed $entry): bool => is_array($entry) && ($entry['action'] ?? null) === 'reporting.export.downloaded',
+        ));
+        $this->assertCount($max, $downloaded);
+    }
 }
 
 final class ReauthorizationPayrollDirectory implements PayrollCostDirectory

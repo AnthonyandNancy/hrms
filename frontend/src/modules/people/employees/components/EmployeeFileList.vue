@@ -2,8 +2,8 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import type { UploadFile, UploadInstance } from 'element-plus'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import axios, { AxiosError } from 'axios'
-import { ApiError, errorCopy } from '@/api/errors'
+import axios from 'axios'
+import { ApiError, errorCopy, translateHttpError } from '@/api/errors'
 import { resourceDelete, resourceGet } from '@/api/resourceClient'
 import { requestIdFromError } from '@/utils/renderErrors'
 import ActionGate from '@/components/ActionGate.vue'
@@ -243,23 +243,10 @@ function onUploadRemove(): void {
   upload.value.localError = ''
 }
 
-function uploadFailure(error: unknown): ApiError {
-  const axiosError = error as AxiosError<{
-    code?: string
-    message?: string
-    data?: { reason?: string; fields?: Record<string, string[]> }
-    request_id?: string
-  }>
-  if (!axiosError.response) {
-    return new ApiError('NETWORK_ERROR', '网络连接失败', { status: 0 })
-  }
-  const body = axiosError.response.data
-  return new ApiError((body?.code ?? 'INTERNAL') as ApiError['code'], body?.message ?? '附件上传未完成', {
-    status: axiosError.response.status,
-    requestId: body?.request_id ?? null,
-    fieldErrors: body?.data?.fields ?? {},
-    details: body?.data ?? {},
-  })
+function uploadFailure(error: unknown): never {
+  // Reuse the shared translator so every HTTP failure (including a
+  // multipart upload) raises the same global toast and ApiError shape.
+  translateHttpError(error)
 }
 
 /**

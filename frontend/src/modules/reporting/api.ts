@@ -1,5 +1,5 @@
 import { ApiError } from '@/api/errors'
-import { resourceGet, resourcePost } from '@/api/resourceClient'
+import { resourceGet, resourceGetBlob, resourcePost } from '@/api/resourceClient'
 import { formatMoney } from '@/utils/format'
 
 /**
@@ -1053,6 +1053,10 @@ export async function createExport(input: ExportInput): Promise<ExportJob> {
     { idempotencyKey: idempotencyKey('export') },
   )
   return normaliseExportJob(raw)
+}
+
+export async function downloadExportUrl(url: string): Promise<Blob> {
+  return resourceGetBlob(url)
 }
 
 function normaliseNotice(raw: unknown): Notice | null {

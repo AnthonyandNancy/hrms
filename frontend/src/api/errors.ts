@@ -1,5 +1,6 @@
 import type { ApiErrorCode } from '@/api/contracts'
 import type { AxiosError } from 'axios'
+import { emitErrorToast } from '@/api/errorToast'
 
 export class ApiError extends Error {
   readonly code: ApiErrorCode
@@ -90,7 +91,10 @@ const STATUS_ERROR_CODE: Partial<Record<number, ApiErrorCode>> = {
 }
 
 export function translateHttpError(error: unknown): never {
-  if (error instanceof ApiError) throw error
+  if (error instanceof ApiError) {
+    emitErrorToast(errorCopy(error))
+    throw error
+  }
 
   const response = (error as AxiosError<{
     code?: ApiErrorCode
@@ -98,18 +102,32 @@ export function translateHttpError(error: unknown): never {
     data?: Record<string, unknown> & { fields?: Record<string, string[]> }
     request_id?: string
   }> | null)?.response
-  if (!response) throw new ApiError('NETWORK_ERROR', '网络连接失败')
+  if (!response) {
+    const network = new ApiError('NETWORK_ERROR', '网络连接失败')
+    emitErrorToast(errorCopy(network))
+    throw network
+  }
 
   const body = response.data
   const headerRequestId = Object.entries(response.headers ?? {}).find(
     ([name]) => name.toLowerCase() === 'x-request-id',
   )?.[1]
-  throw new ApiError(body?.code || STATUS_ERROR_CODE[response.status] || 'INTERNAL', body?.message || '请求未完成', {
-    status: response.status,
-    requestId: body?.request_id || (typeof headerRequestId === 'string' && headerRequestId !== '' ? headerRequestId : null),
-    fieldErrors: body?.data?.fields ?? {},
-    details: body?.data ?? {},
-  })
+  const translated = new ApiError(
+    body?.code || STATUS_ERROR_CODE[response.status] || 'INTERNAL',
+    body?.message || '请求未完成',
+    {
+      status: response.status,
+      requestId:
+        body?.request_id || (typeof headerRequestId === 'string' && headerRequestId !== '' ? headerRequestId : null),
+      fieldErrors: body?.data?.fields ?? {},
+      details: body?.data ?? {},
+    },
+  )
+  const loginAttempt = typeof window !== 'undefined' && /\/auth\/login$/.test(response.config?.url ?? '')
+  if (!loginAttempt) {
+    emitErrorToast(errorCopy(translated))
+  }
+  throw translated
 }
 
 export function apiReasonCopy(error: unknown): string | null {
@@ -127,7 +145,14 @@ export function errorCopy(error: unknown, context: 'login' | 'default' = 'defaul
       return '账号或密码错误'
     }
     if (error.code === 'VALIDATION_FAILED' && Object.keys(error.fieldErrors).length > 0) {
-      return error.message || ERROR_COPY.VALIDATION_FAILED
+      // The backend's top-level message is a generic English "The given data was
+      // invalid."; the actionable detail lives in data.fields. Surface the first
+      // field message so the operator learns what to fix.
+      const firstFieldMessage = Object.values(error.fieldErrors)
+        .flat()
+        .find((entry): entry is string => typeof entry === 'string' && entry.trim() !== '')
+
+      return firstFieldMessage ?? (error.message || ERROR_COPY.VALIDATION_FAILED)
     }
     return ERROR_COPY[error.code]
   }

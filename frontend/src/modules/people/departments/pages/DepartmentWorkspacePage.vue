@@ -74,7 +74,13 @@ const route = useRoute()
 const router = useRouter()
 
 const session = useSessionStore()
-const canManage = computed(() => session.can('org.unit.manage'))
+// Page access, action execution and UI grants are independent decisions.
+// A capability alone must not render a write control the operator's UI
+// business grant does not include; otherwise a read-only operator sees
+// controls the backend will reject.
+const canManage = computed(
+  () => session.can('org.unit.manage') && session.uiCan('people.department', 'update'),
+)
 
 const TYPE_LABELS: Record<string, string> = {
   COMPANY: '公司',

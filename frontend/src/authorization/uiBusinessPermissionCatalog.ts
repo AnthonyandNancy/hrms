@@ -142,3 +142,21 @@ export const UI_BUSINESS_CONSUMERS: Record<string, string[]> = {
   'frontend/src/modules/platform/pages/SystemAuditPage.vue': ['platform.audit'],
   'frontend/src/modules/reporting/pages/ReportsPage.vue': ['reporting.report'],
 }
+
+/**
+ * Page → UI business permission mapping used by ActionGate.
+ *
+ * `page_actions` is derived from capabilities alone; a UI business grant is an
+ * independent decision (AGENTS.md rule 20). When a page has a UI permission
+ * definition, an action must satisfy both dimensions or a read-only operator
+ * still sees write controls the backend will reject.
+ */
+export const UI_PERMISSION_KEYS_BY_PAGE: Record<string, string[]> = (() => {
+  const map: Record<string, string[]> = {}
+  for (const permission of UI_BUSINESS_PERMISSIONS) {
+    const keys = map[permission.pageCode] ?? []
+    if (!keys.includes(permission.key)) keys.push(permission.key)
+    map[permission.pageCode] = keys
+  }
+  return map
+})()

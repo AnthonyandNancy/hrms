@@ -381,7 +381,10 @@ final class CapabilityAuthorizer implements Authorizer
             case Anchor::COMPANY:
                 // COMPANY is the whole single-company instance. It removes the
                 // entity predicate but not the organization/ownership predicates
-                // carried by other grants. No predicate is needed here.
+                // carried by other grants. Emit an explicit tautology: an empty
+                // orWhere() group would be dropped by the query builder, and the
+                // grant would silently stop widening the scope.
+                $query->whereRaw('1 = 1');
                 break;
         }
     }
@@ -441,8 +444,28 @@ final class CapabilityAuthorizer implements Authorizer
     private function orgColumn(Builder $query): string
     {
         $model = $query->getModel();
+        $column = method_exists($model, 'authorizationOrgColumn') ? $model->authorizationOrgColumn() : 'org_unit_id';
 
-        return method_exists($model, 'authorizationOrgColumn') ? $model->authorizationOrgColumn() : 'org_unit_id';
+        // Qualify with the query's real table/alias. A derived table (fromSub)
+        // exposes the column only through that alias, and MySQL cannot resolve
+        // an unqualified name against the outer query.
+        // A derived table stores its FROM clause as an expression such as
+        // `(select ...) as employments`; take the trailing alias from it.
+        $from = $query->getQuery()->from;
+        if (is_string($from)) {
+            $table = $from;
+        } else {
+            $sql = (string) ($from->getValue($query->getQuery()->getGrammar()) ?? '');
+            $table = preg_match('/as\s+`?([A-Za-z_][A-Za-z0-9_]*)`?\s*$/i', $sql, $m) === 1
+                ? $m[1]
+                : $query->getModel()->getTable();
+        }
+
+        if (! is_string($table) || $table === '' || str_contains($column, '.')) {
+            return $column;
+        }
+
+        return $table.'.'.$column;
     }
 
     private function matchingAnchorType(BindingGrant $grant, AnchorRef $anchor, string $capability): bool

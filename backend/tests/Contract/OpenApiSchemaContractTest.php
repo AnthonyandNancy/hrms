@@ -232,6 +232,30 @@ final class OpenApiSchemaContractTest extends TestCase
         $this->spec = Yaml::parseFile($path);
     }
 
+    public function test_reporting_export_request_body_matches_runtime_validation_contract(): void
+    {
+        $schema = $this->spec['paths']['/v1/reporting/exports']['post']['requestBody']['content']['application/json']['schema'];
+
+        $this->assertSame('#/components/schemas/ReportingExportRequest', $schema['$ref']);
+        $request = $this->spec['components']['schemas']['ReportingExportRequest'];
+        $this->assertSame([
+            ['$ref' => '#/components/schemas/ReportingExportCommon'],
+            [
+                'anyOf' => [
+                    ['$ref' => '#/components/schemas/ReportingExportDefinitionCodeAlias'],
+                    ['$ref' => '#/components/schemas/ReportingExportReportCodeAlias'],
+                    ['$ref' => '#/components/schemas/ReportingExportSnakeCaseAlias'],
+                ],
+            ],
+        ], $request['allOf']);
+
+        $common = $this->spec['components']['schemas']['ReportingExportCommon'];
+        $this->assertSame(['purpose', 'fields'], $common['required']);
+        $this->assertSame(1, $common['properties']['fields']['minItems']);
+        $this->assertSame(true, $common['properties']['filters']['additionalProperties']);
+        $this->assertArrayHasKey('report_code', $common['properties']);
+    }
+
     public function test_every_operation_has_a_success_schema(): void
     {
         $violations = [];

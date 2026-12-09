@@ -247,6 +247,10 @@ beforeEach(() => {
     expect(wrapper.find('[data-testid="department-edit"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="department-move"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="staffing-maintain"]').exists()).toBe(false)
+    // Member-level writes live in DepartmentMembersPanel and were previously
+    // gated only by the org.unit.manage capability, so a read-only operator
+    // still saw them.
+    expect(wrapper.find('[data-testid="member-add-open"]').exists()).toBe(false)
     wrapper.unmount()
   })
 

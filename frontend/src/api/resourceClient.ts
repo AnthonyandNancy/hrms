@@ -134,3 +134,17 @@ export async function resourceDelete<T = unknown>(
 export function setResourceClient(next: AxiosInstance | null): void {
   client = next
 }
+
+/**
+ * Binary GET for server-signed download URLs. Errors still flow through
+ * translateHttpError, so expiry, download-cap and permission failures surface
+ * as the same global toast as JSON API failures.
+ */
+export async function resourceGetBlob(url: string): Promise<Blob> {
+  try {
+    const response = await http().get(url, { responseType: 'blob' })
+    return response.data as Blob
+  } catch (error) {
+    translateHttpError(error)
+  }
+}

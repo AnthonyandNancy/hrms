@@ -6,6 +6,7 @@ import ActionGate from '@/components/ActionGate.vue'
 import {
   EXPORT_PURPOSE_OPTIONS,
   createExport,
+  downloadExportUrl,
   exportDenialCopy,
   exportStatusText,
   fieldLabel,
@@ -44,6 +45,28 @@ const downloadHref = computed(() => {
   return `/v1/reporting/exports/${job.value.id}/download?token=${encodeURIComponent(job.value.downloadToken)}`
 })
 const jobStatus = computed(() => (job.value === null ? '' : exportStatusText(job.value.status)))
+const downloading = ref(false)
+
+async function downloadJob(): Promise<void> {
+  if (job.value === null || downloading.value) return
+  downloading.value = true
+  errorMessage.value = ''
+  try {
+    const blob = await downloadExportUrl(downloadHref.value)
+    const href = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = href
+    link.download = job.value.fileName || `export-${job.value.id}.csv`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(href)
+  } catch (reason) {
+    errorMessage.value = exportDenialCopy(reason)
+  } finally {
+    downloading.value = false
+  }
+}
 
 function resetFields(): void {
   selectedFields.value = exportableFields.value.map((field) => field.key)
@@ -167,7 +190,7 @@ onBeforeUnmount(stopPolling)
       <p v-if="successMessage" class="export-success" role="status" data-testid="export-success">{{ successMessage }}</p>
 
       <div class="export-actions">
-        <ActionGate page-code="reports" action-key="reportingExportsStore">
+        <ActionGate page-code="reports" action-key="reportingExportsStore" ui-operation="export">
           <el-button
             type="primary"
             :loading="submitting"
@@ -191,9 +214,16 @@ onBeforeUnmount(stopPolling)
         </p>
         <p v-if="job.watermark" class="small muted">水印：{{ job.watermark }}</p>
         <p v-if="job.status === 'FAILED'" class="export-denial">导出生成失败，请稍后重新创建任务。</p>
-        <a v-if="downloadHref" :href="downloadHref" class="export-download" data-testid="export-download">
+        <el-button
+          v-if="downloadHref"
+          type="primary"
+          class="export-download"
+          data-testid="export-download"
+          :loading="downloading"
+          @click="downloadJob"
+        >
           下载 CSV（短效签名）
-        </a>
+        </el-button>
         <span v-else-if="job.status === 'QUEUED' || job.status === 'RUNNING'" class="small muted">
           文件生成中，完成后显示下载链接。
         </span>

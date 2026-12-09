@@ -11,6 +11,7 @@ use App\Modules\People\Models\Employment;
 use App\Modules\People\Models\EmploymentTerms;
 use App\Modules\People\Models\Person;
 use App\Shared\Authorization\Authorizer;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -98,7 +99,26 @@ final class AsOfEmployeeQuery
         string $on,
         array $filters,
     ): Builder {
+        // The authorization predicate references a bare `org_unit_id`, which
+        // MySQL cannot resolve against a SELECT alias in WHERE. Materialize the
+        // effective assignment's organization in a derived table instead, so
+        // the column is real and the scope predicate stays correct.
+        $employment = Employment::query()
+            ->select('employments.*')
+            ->selectSub(
+                Assignment::query()
+                    ->select('org_unit_id')
+                    ->whereColumn('employment_id', 'employments.id')
+                    ->where('valid_from', '<=', $on)
+                    ->where('valid_to', '>', $on)
+                    ->orderByDesc('is_primary')
+                    ->orderBy('id')
+                    ->limit(1),
+                'org_unit_id',
+            );
+
         $query = Employment::query()
+            ->fromSub($employment, 'employments')
             ->whereExists(function ($sub) use ($on): void {
                 $sub->selectRaw('1')
                     ->from('assignments')
@@ -223,7 +243,7 @@ final class AsOfEmployeeQuery
             'hire_date' => (string) $employment->hire_date,
             'valid_from' => (string) $employment->valid_from,
             'valid_to' => (string) $employment->valid_to,
-            'archived_at' => $employment->archived_at instanceof \Carbon\CarbonInterface ? $employment->archived_at->toIso8601ZuluString() : null,
+            'archived_at' => $employment->archived_at instanceof CarbonInterface ? $employment->archived_at->toIso8601ZuluString() : null,
             'archived_by' => $employment->archived_by !== null ? (int) $employment->archived_by : null,
             'archive_reason' => $employment->archive_reason !== null ? (string) $employment->archive_reason : null,
             'org_unit_name' => $orgUnit?->name,

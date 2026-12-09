@@ -163,33 +163,52 @@ final class ExportService
             throw new ConflictException('The export has expired.', ['reason' => 'EXPORT_EXPIRED']);
         }
 
-        if ($job->download_count >= $job->max_downloads) {
-            throw new ConflictException('The export download limit has been reached.', ['reason' => 'EXPORT_DOWNLOAD_LIMIT_REACHED']);
-        }
-
         $contents = $this->runner->contents((int) $job->file_object_id);
-        $job->forceFill(['download_count' => $job->download_count + 1])->save();
 
-        $this->audit->record(
-            actorUserId: $principal->userId(),
-            action: 'reporting.export.downloaded',
-            aggregateType: 'export_job',
-            aggregateId: (int) $job->id,
-            metadata: [
-                'report_code' => (string) $job->report_code,
-                'purpose' => (string) $job->purpose,
-                'download_count' => (int) $job->download_count,
-                'row_count' => (int) $job->row_count,
-            ],
-        );
+        // Claim one download slot atomically. A read-then-write in PHP allows
+        // concurrent requests to observe the same download_count and all pass
+        // the cap; the conditional UPDATE makes the database the arbiter.
+        $claimed = DB::transaction(function () use ($job, $principal): int {
+            /** @var ExportJob $locked */
+            $locked = ExportJob::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
 
-        $trail = (array) ($job->audit_trail_json ?? []);
-        $trail[] = [
-            'action' => 'reporting.export.downloaded',
-            'actor_user_id' => $principal->userId(),
-            'at' => $this->clock->now()->toIso8601ZuluString(),
-        ];
-        $job->forceFill(['audit_trail_json' => $trail])->save();
+            if ((int) $locked->download_count >= (int) $locked->max_downloads) {
+                throw new ConflictException(
+                    'The export download limit has been reached.',
+                    ['reason' => 'EXPORT_DOWNLOAD_LIMIT_REACHED'],
+                );
+            }
+
+            $next = (int) $locked->download_count + 1;
+            $trail = (array) ($locked->audit_trail_json ?? []);
+            $trail[] = [
+                'action' => 'reporting.export.downloaded',
+                'actor_user_id' => $principal->userId(),
+                'at' => $this->clock->now()->toIso8601ZuluString(),
+            ];
+
+            $locked->forceFill([
+                'download_count' => $next,
+                'audit_trail_json' => $trail,
+            ])->save();
+
+            $this->audit->record(
+                actorUserId: $principal->userId(),
+                action: 'reporting.export.downloaded',
+                aggregateType: 'export_job',
+                aggregateId: (int) $locked->id,
+                metadata: [
+                    'report_code' => (string) $locked->report_code,
+                    'purpose' => (string) $locked->purpose,
+                    'download_count' => $next,
+                    'row_count' => (int) $locked->row_count,
+                ],
+            );
+
+            return $next;
+        });
+
+        $job->forceFill(['download_count' => $claimed]);
 
         return [
             'contents' => $contents,

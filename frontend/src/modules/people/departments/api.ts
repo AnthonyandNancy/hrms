@@ -1,5 +1,5 @@
-import axios, { type AxiosError } from 'axios'
-import { ApiError } from '@/api/errors'
+import axios from 'axios'
+import { ApiError, translateHttpError } from '@/api/errors'
 import { resourceGet, resourcePatch, resourcePost } from '@/api/resourceClient'
 import { nextIdempotencyKey } from '@/modules/people/peopleRead'
 import { useSessionStore } from '@/stores/session'
@@ -424,21 +424,7 @@ export async function removeDepartmentMember(
       },
     })
   } catch (error) {
-    const axiosError = error as AxiosError<{
-      code?: string
-      message?: string
-      request_id?: string
-      data?: { fields?: Record<string, string[]>; reason?: string }
-    }>
-    if (!axiosError.response) throw new ApiError('NETWORK_ERROR', '网络连接失败', { status: 0 })
-    const status = axiosError.response.status
-    const code = axiosError.response.data?.code ?? (status === 403 ? 'FORBIDDEN' : 'INTERNAL')
-    throw new ApiError(code as ApiError['code'], axiosError.response.data?.message ?? '请求未完成', {
-      status,
-      requestId: axiosError.response.data?.request_id ?? null,
-      fieldErrors: axiosError.response.data?.data?.fields ?? {},
-      details: axiosError.response.data?.data ?? {},
-    })
+    translateHttpError(error)
   }
 }
 

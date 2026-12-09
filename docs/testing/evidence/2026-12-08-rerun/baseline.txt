@@ -1,0 +1,7 @@
+Rerun date: 2026-12-08 +08:00 Asia/Singapore
+Repository HEAD: f49ec1bc5dc2199c9367de2ad57c311c9b677c01
+Deployed /v1/meta commit: 5cbc1969f182b3f35eaab57ee921b49977decab8
+Environment: local Docker test/development stack
+Target: http://localhost:5180/login
+Health: /v1/health db/cache/storage true (probed before browser run)
+No business source code changes authorized; only evidence/report assets may be written.

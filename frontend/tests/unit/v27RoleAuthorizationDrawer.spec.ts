@@ -34,7 +34,7 @@ function authorizedPinia() {
   const session = useSessionStore()
   session.$patch({ status: 'authenticated', capabilities: ['iam.role.read', 'iam.page.read', 'iam.permission.read'] })
   session.pageActions['system-roles'] = ['system.roles.save-authorization']
-  session.uiBusinessPermissions = [{ permission_key: 'platform.system-roles', page_code: 'system-roles', operations: ['read'] }]
+  session.uiBusinessPermissions = [{ permission_key: 'platform.system-roles', page_code: 'system-roles', operations: ['read', 'update'] }]
   return pinia
 }
 async function mountDrawer() {

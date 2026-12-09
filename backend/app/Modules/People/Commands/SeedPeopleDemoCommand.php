@@ -50,18 +50,32 @@ final class SeedPeopleDemoCommand extends Command
             $this->terms($secondment, $clock, baseSalaryMinor: 1_100_000);
 
             $transferPerson = $this->person('DEMO-TRANSFER', '赵敏');
+            // Dedicated operator employments. They report to the same manager
+            // so each approval line resolves to exactly one account.
+            $hrPerson = $this->person('DEMO-HR', '陈静');
+            $hr = $this->employment($hrPerson, 'DEMO-0005', $clock);
+            $this->assignment($hr, $platform->id, (int) $managerAssignment->id, 'PRIMARY', true, $clock);
+            $this->terms($hr, $clock, baseSalaryMinor: 1_300_000);
+
+            $adminPerson = $this->person('DEMO-ADMIN', '刘洋');
+            $admin = $this->employment($adminPerson, 'DEMO-0006', $clock);
+            $this->assignment($admin, $platform->id, (int) $managerAssignment->id, 'PRIMARY', true, $clock);
+            $this->terms($admin, $clock, baseSalaryMinor: 1_500_000);
+
             $transferEmployment = $this->employment($transferPerson, 'DEMO-0004', $clock);
             $this->assignment($transferEmployment, $platform->id, null, 'PRIMARY', true, $clock, '2026-01-01', '2026-12-01');
             $this->assignment($transferEmployment, $sales->id, null, 'PRIMARY', true, $clock, '2026-12-01', '9999-12-31');
             $this->terms($transferEmployment, $clock, baseSalaryMinor: 1_200_000);
 
-            // Link synthetic demo logins to synthetic employments so
-            // self-service, manager scope and payslip self-read have a real
-            // subject. Demo users are created by iam:seed-demo.
+            // Every management login gets its own employment. Binding several
+            // accounts to one employment makes the manager approval line
+            // ambiguous, and the workflow deliberately refuses to pick one by
+            // id (see V27RoleAssigneeTest), which blocked leave submission
+            // entirely. Demo users are created by iam:seed-demo.
             $this->linkDemoUser($manager, 'demo.manager', $clock);
             $this->linkDemoUser($employee, 'demo.employee', $clock);
-            $this->linkDemoUser($manager, 'demo.hr', $clock);
-            $this->linkDemoUser($manager, 'demo.admin', $clock);
+            $this->linkDemoUser($hr, 'demo.hr', $clock);
+            $this->linkDemoUser($admin, 'demo.admin', $clock);
 
             $this->info('Demo people seeded with concurrency, secondment and future transfer.');
         });
@@ -78,7 +92,18 @@ final class SeedPeopleDemoCommand extends Command
             return;
         }
 
-        EmploymentUserLink::query()->firstOrCreate(
+        // One login per employment keeps the manager approval line unique.
+        // Earlier demo runs bound several accounts to the manager employment,
+        // which made every leave submission fail closed as ambiguous; retire
+        // those rows instead of deleting them so history stays auditable.
+        EmploymentUserLink::query()
+            ->where('employment_id', (int) $employment->id)
+            ->where('user_id', '!=', $userId)
+            ->where('valid_to', '9999-12-31')
+            ->where('source_type', 'DEMO_SEED')
+            ->update(['valid_to' => '2026-01-02', 'updated_at' => $clock->now()]);
+
+        EmploymentUserLink::query()->updateOrCreate(
             ['user_id' => $userId, 'employment_id' => (int) $employment->id, 'valid_from' => '2026-01-01'],
             [
                 'valid_to' => '9999-12-31',

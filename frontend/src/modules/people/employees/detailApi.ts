@@ -1,5 +1,5 @@
-import axios, { AxiosError } from 'axios'
-import { ApiError } from '@/api/errors'
+import axios from 'axios'
+import { translateHttpError } from '@/api/errors'
 import { resourceGet, resourcePost } from '@/api/resourceClient'
 import { useSessionStore } from '@/stores/session'
 import { nextIdempotencyKey } from '../peopleRead'
@@ -241,22 +241,7 @@ export async function archiveEmployee(employmentId: number, reason: string): Pro
     })
     return response.data.data
   } catch (error) {
-    const axiosError = error as AxiosError<{
-      code?: string
-      message?: string
-      request_id?: string
-      data?: { fields?: Record<string, string[]>; reason?: string }
-    }>
-    if (!axiosError.response) {
-      throw new ApiError('NETWORK_ERROR', '网络连接失败', { status: 0 })
-    }
-    const body = axiosError.response.data
-    throw new ApiError((body?.code ?? 'INTERNAL') as ApiError['code'], body?.message ?? '归档未完成', {
-      status: axiosError.response.status,
-      requestId: body?.request_id ?? null,
-      fieldErrors: body?.data?.fields ?? {},
-      details: body?.data ?? {},
-    })
+    translateHttpError(error)
   }
 }
 

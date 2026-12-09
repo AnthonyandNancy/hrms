@@ -52,6 +52,10 @@ final class DemoLiveOrganizationReuseTest extends TestCase
         $this->assertSame($root->id, OrgUnit::query()->where('code', 'ORG-ENG')->value('parent_id'));
         $this->assertSame($root->id, OrgUnit::query()->where('code', 'ORG-SALES')->value('parent_id'));
 
-        $this->assertSame(16, Employment::query()->count());
+        // 12 migration-fixture employments (E001-E012) + 4 demo operator
+        // employments (DEMO-0001..0004) + 2 independent manager employments
+        // (DEMO-0005/0006) added so each operator account has its own
+        // employment and workflow assignee resolution stays unambiguous.
+        $this->assertSame(18, Employment::query()->count());
     }
 }

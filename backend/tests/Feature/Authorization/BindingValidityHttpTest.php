@@ -97,4 +97,30 @@ final class BindingValidityHttpTest extends AuthorizationTestSupport
                 ...$overrides,
             ]);
     }
+
+    /**
+     * The installer-issued wildcard at COMPANY is the system administrator's
+     * whole-company grant. An empty orWhere() group is dropped by the query
+     * builder, so without an explicit tautology the COMPANY branch disappears
+     * and the operator is silently narrowed to their ORG_UNIT / MANAGED rows.
+     */
+    /**
+     * The employee list builds its rows from a derived table, so the org scope
+     * column only exists as `employments.org_unit_id`. An unqualified predicate
+     * cannot resolve there: MySQL raises "Unknown column", and because the
+     * caller swallows the failure the operator silently sees a narrowed set.
+     * The alias must therefore be qualified by the authorizer.
+     */
+    public function test_derived_table_org_scope_predicate_is_qualified_with_its_alias(): void
+    {
+        $inner = User::query()->select('users.*')->addSelect(['id as org_unit_id']);
+        $query = User::query()->fromSub($inner, 'users')->whereColumn('users.id', 'users.id');
+
+        $orgColumn = new \ReflectionMethod(CapabilityAuthorizer::class, 'orgColumn');
+        $orgColumn->setAccessible(true);
+
+        $resolved = $orgColumn->invoke(app(CapabilityAuthorizer::class), $query);
+
+        $this->assertSame('users.org_unit_id', $resolved);
+    }
 }

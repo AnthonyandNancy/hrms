@@ -6597,6 +6597,35 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ReportingExportDefinitionCodeAlias: {
+            definition_code: string;
+        };
+        ReportingExportReportCodeAlias: {
+            reportCode: string;
+        };
+        ReportingExportSnakeCaseAlias: {
+            report_code: string;
+        };
+        ReportingExportCommon: {
+            /** @description Canonical report definition code. At least one of definition_code, reportCode, or report_code is required; if multiple are present they must resolve to the same code or the server returns 422 EXPORT_DEFINITION_CONFLICT. */
+            definition_code?: string;
+            /**
+             * @deprecated
+             * @description Legacy camelCase alias for definition_code.
+             */
+            reportCode?: string;
+            /**
+             * @deprecated
+             * @description Legacy snake_case alias for definition_code.
+             */
+            report_code?: string;
+            purpose: string;
+            filters?: {
+                [key: string]: unknown;
+            };
+            fields: string[];
+        };
+        ReportingExportRequest: components["schemas"]["ReportingExportCommon"] & (components["schemas"]["ReportingExportDefinitionCodeAlias"] | components["schemas"]["ReportingExportReportCodeAlias"] | components["schemas"]["ReportingExportSnakeCaseAlias"]);
         ExportJobHistoryItem: {
             id: string;
             reportCode: string;
@@ -21237,18 +21266,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    /** @description Canonical report definition code. Exactly one of definition_code or the legacy reportCode alias is required. */
-                    definition_code?: string;
-                    /**
-                     * @deprecated
-                     * @description Legacy alias. If both are present they must resolve to the same code; otherwise 422 EXPORT_DEFINITION_CONFLICT.
-                     */
-                    reportCode?: string;
-                    purpose: string;
-                    filters?: Record<string, never>;
-                    fields?: string[];
-                };
+                "application/json": components["schemas"]["ReportingExportRequest"];
             };
         };
         responses: {

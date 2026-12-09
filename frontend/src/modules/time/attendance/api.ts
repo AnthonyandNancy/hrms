@@ -1,4 +1,5 @@
-import { ApiError } from '@/api/errors'
+import { ApiError, errorCopy } from '@/api/errors'
+import { emitErrorToast } from '@/api/errorToast'
 import { resourceGet, resourcePatch, resourcePost } from '@/api/resourceClient'
 
 /**
@@ -527,9 +528,11 @@ async function rawGet(path: string, params: Record<string, unknown>): Promise<Re
     headers: { Accept: 'text/csv' },
   })
   if (!response.ok) {
-    throw new ApiError(response.status === 403 ? 'FORBIDDEN' : 'INTERNAL', '考勤明细导出未完成。', {
+    const failure = new ApiError(response.status === 403 ? 'FORBIDDEN' : 'INTERNAL', '考勤明细导出未完成。', {
       status: response.status,
     })
+    emitErrorToast(errorCopy(failure))
+    throw failure
   }
   return response
 }

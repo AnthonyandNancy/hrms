@@ -729,9 +729,8 @@ describe('reporting workspace', () => {
     )
     expect(wrapper.text()).toContain('导出任务已创建')
     expect(wrapper.text()).toContain('已完成')
-    expect(wrapper.get('[data-testid="export-download"]').attributes('href')).toBe(
-      '/v1/reporting/exports/17/download?token=tok123',
-    )
+    const download = wrapper.get('[data-testid="export-download"]')
+    expect(download.element.tagName).toBe('BUTTON')
   })
 
   it('loads notice detail and marks a notice acknowledged after the real command', async () => {

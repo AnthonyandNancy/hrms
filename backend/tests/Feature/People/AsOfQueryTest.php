@@ -85,6 +85,20 @@ final class AsOfQueryTest extends PeopleTestCase
         $this->getJson('/v1/employees?as_of=not-a-date')->assertUnprocessable();
     }
 
+    public function test_employee_list_supports_an_authorizer_organization_predicate(): void
+    {
+        $scenario = $this->scenario();
+        $org = $scenario->orgUnit('LIST-SCOPE');
+        $employment = $scenario->employment($scenario->person(), 'LIST-SCOPE-1');
+        $scenario->assignment($employment, $org);
+        $this->authorizer->constrainedOrgUnitId = $org->id;
+
+        $this->getJson('/v1/employees?as_of=2026-11-23')
+            ->assertOk()
+            ->assertJsonPath('data.total', 1)
+            ->assertJsonPath('data.items.0.employment_id', $employment->id);
+    }
+
     public function test_list_and_detail_agree_at_the_same_as_of(): void
     {
         $scenario = $this->scenario();
