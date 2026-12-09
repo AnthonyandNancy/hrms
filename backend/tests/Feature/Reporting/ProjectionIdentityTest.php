@@ -64,6 +64,8 @@ final class ProjectionIdentityTest extends ReportingTestCase
             ->count();
 
         $employment->forceFill(['archived_at' => $this->clock->now()])->save();
+        app(\App\Modules\People\Contracts\EmploymentArchiveDirectory::class)
+            ->open((int) $employment->id, self::BUSINESS_DATE, 10, 'Synthetic ensure archive');
         $builder->ensure(self::BUSINESS_DATE);
 
         $this->assertSame($before - 1, ProjectionRow::query()
@@ -96,6 +98,8 @@ final class ProjectionIdentityTest extends ReportingTestCase
             ->count();
 
         $employment->forceFill(['archived_at' => $this->clock->now()])->save();
+        app(\App\Modules\People\Contracts\EmploymentArchiveDirectory::class)
+            ->open((int) $employment->id, self::BUSINESS_DATE, 10, 'Synthetic projection archive');
         $builder->rebuild(self::BUSINESS_DATE);
         $afterArchive = ProjectionRow::query()
             ->where('business_date', self::BUSINESS_DATE)
@@ -106,6 +110,8 @@ final class ProjectionIdentityTest extends ReportingTestCase
         $this->assertSame($before - 1, $afterArchive);
 
         $employment->forceFill(['archived_at' => null])->save();
+        app(\App\Modules\People\Contracts\EmploymentArchiveDirectory::class)
+            ->close((int) $employment->id, self::BUSINESS_DATE, 10, 'Synthetic projection restore');
         $builder->rebuild(self::BUSINESS_DATE);
         $this->assertSame($before, ProjectionRow::query()
             ->where('business_date', self::BUSINESS_DATE)
@@ -146,5 +152,38 @@ final class ProjectionIdentityTest extends ReportingTestCase
 
         $this->assertSame($firstHashes, $again->pluck('source_hash', 'metric_code')->all());
         $this->assertSame(2, $again->count());
+    }
+
+    public function test_workforce_projection_respects_archive_intervals(): void
+    {
+        $ids = $this->seedSyntheticWorkforce();
+        $employment = Employment::query()->whereKey((int) $ids['employment_a1_id'])->firstOrFail();
+        $builder = app(ProjectionBuilder::class);
+
+        $builder->rebuild('2026-11-23');
+        $before = ProjectionRow::query()
+            ->where('business_date', '2026-11-23')
+            ->where('source_projection', 'workforce')
+            ->where('metric_code', 'headcount')
+            ->count();
+
+        $this->clock->set('2026-11-23T01:00:00Z');
+        $employment->forceFill(['archived_at' => $this->clock->now()])->save();
+        app(\App\Modules\People\Contracts\EmploymentArchiveDirectory::class)
+            ->open((int) $employment->id, '2026-11-23', 10, 'Synthetic projection archive');
+
+        $builder->rebuild('2026-11-23');
+        $this->assertSame($before - 1, ProjectionRow::query()
+            ->where('business_date', '2026-11-23')
+            ->where('source_projection', 'workforce')
+            ->where('metric_code', 'headcount')
+            ->count());
+
+        $builder->rebuild('2026-11-22');
+        $this->assertSame($before, ProjectionRow::query()
+            ->where('business_date', '2026-11-22')
+            ->where('source_projection', 'workforce')
+            ->where('metric_code', 'headcount')
+            ->count());
     }
 }

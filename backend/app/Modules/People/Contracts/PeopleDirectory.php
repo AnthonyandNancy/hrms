@@ -26,6 +26,9 @@ interface PeopleDirectory
 
     public function employmentSnapshot(int $employmentId, string $on): ?EmploymentSnapshot;
 
+    /** True when an archived interval covers that company business date. */
+    public function employmentArchivedOn(int $employmentId, string $businessDate): bool;
+
     public function employmentExistsInTenant(int $employmentId): bool;
 
     /**

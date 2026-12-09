@@ -24,7 +24,7 @@ final class EloquentWorkforceReportingDirectory implements WorkforceReportingDir
     {
         $employments = Employment::query()
             ->tap(fn ($query) => AsOfQuery::whereValidOn($query, $on))
-            ->whereNull('archived_at')
+            ->tap(fn ($query) => AsOfQuery::whereNotArchivedOn($query->getQuery(), $on))
             ->orderBy('id')
             ->get();
         $rows = [];

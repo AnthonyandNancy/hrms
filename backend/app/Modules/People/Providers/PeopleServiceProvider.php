@@ -9,6 +9,7 @@ use App\Modules\Organization\Contracts\OrganizationDirectory;
 use App\Modules\People\Authorization\EloquentEmploymentManagerDirectory;
 use App\Modules\People\Authorization\EloquentPersonEmploymentDirectory;
 use App\Modules\People\Commands\PeopleAsOfCheckCommand;
+use App\Modules\People\Commands\ResetArchivePeriodsCommand;
 use App\Modules\People\Commands\SeedPeopleDemoCommand;
 use App\Modules\People\Commands\SeedPeopleWorkflowTemplatesCommand;
 use App\Modules\People\Contracts\AssignmentDirectory;
@@ -16,6 +17,7 @@ use App\Modules\People\Contracts\DepartmentMembershipPort;
 use App\Modules\People\Contracts\DepartmentStaffingDirectory;
 use App\Modules\People\Contracts\EmployeeChangeApprovalPort;
 use App\Modules\People\Contracts\EmployeeProfileVersionWriter;
+use App\Modules\People\Contracts\EmploymentArchiveDirectory;
 use App\Modules\People\Contracts\EmploymentLifecycleDirectory;
 use App\Modules\People\Contracts\EmploymentTermsDirectory;
 use App\Modules\People\Contracts\NoticeAudienceDirectory;
@@ -34,6 +36,7 @@ use App\Modules\People\Services\AssignmentDirectoryService;
 use App\Modules\People\Services\ContractLifecycleService;
 use App\Modules\People\Services\DepartmentMembershipService;
 use App\Modules\People\Services\DepartmentStaffingService;
+use App\Modules\People\Services\EloquentEmploymentArchiveDirectory;
 use App\Modules\People\Services\EloquentNoticeAudienceDirectory;
 use App\Modules\People\Services\EloquentPeopleWorkspaceDirectory;
 use App\Modules\People\Services\EloquentWorkforceIntegrityDirectory;
@@ -69,6 +72,7 @@ final class PeopleServiceProvider extends ServiceProvider
     {
         $this->app->bind(Clock::class, SystemClock::class);
         $this->app->bind(PeopleDirectory::class, PeopleDirectoryService::class);
+        $this->app->bind(EmploymentArchiveDirectory::class, EloquentEmploymentArchiveDirectory::class);
         $this->app->bind(EmploymentLifecycleDirectory::class, EmploymentLifecycleDirectoryService::class);
         $this->app->bind(PeopleEmploymentWriter::class, PeopleEmploymentWriterService::class);
         $this->app->bind(OnboardingDraftStore::class, OnboardingDraftService::class);
@@ -113,6 +117,7 @@ final class PeopleServiceProvider extends ServiceProvider
                 SeedPeopleDemoCommand::class,
                 SeedPeopleWorkflowTemplatesCommand::class,
                 PeopleAsOfCheckCommand::class,
+                ResetArchivePeriodsCommand::class,
             ]);
         }
 

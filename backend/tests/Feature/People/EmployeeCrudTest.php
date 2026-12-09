@@ -145,4 +145,44 @@ final class EmployeeCrudTest extends PeopleTestCase
         ], ['Idempotency-Key' => 'employee-reuse-1'])->assertStatus(409)
             ->assertJsonPath('data.reason', 'EMPLOYEE_NO_DUPLICATE');
     }
+
+    public function test_archive_intervals_preserve_history_across_archive_restore_archive(): void
+    {
+        $scenario = $this->scenario();
+        $org = $scenario->orgUnit('ARCH-INTERVAL');
+        $employment = $scenario->employment($scenario->person(), 'ARCH-INTERVAL-001');
+        $scenario->assignment($employment, $org);
+
+        $this->clock->set('2026-11-23T01:00:00Z');
+        $this->deleteJson('/v1/employees/'.$employment->id, ['reason' => 'Synthetic first archive'])->assertOk();
+
+        $this->clock->set('2026-11-27T01:00:00Z');
+        $this->postJson('/v1/employees/'.$employment->id.'/restore')->assertOk();
+
+        $this->clock->set('2026-12-01T01:00:00Z');
+        $this->deleteJson('/v1/employees/'.$employment->id, ['reason' => 'Synthetic second archive'])->assertOk();
+
+        $visible = fn (string $date): int => (int) $this->getJson('/v1/employees?as_of='.$date)
+            ->assertOk()->json('data.total');
+
+        $this->assertSame(1, $visible('2026-11-22'));
+        $this->assertSame(0, $visible('2026-11-23'));
+        $this->assertSame(0, $visible('2026-11-26'));
+        $this->assertSame(1, $visible('2026-11-27'));
+        $this->assertSame(1, $visible('2026-11-30'));
+        $this->assertSame(0, $visible('2026-12-01'));
+        $this->assertSame(0, $visible('2026-12-31'));
+
+        $this->assertDatabaseCount('employment_archive_periods', 2);
+        $this->assertDatabaseHas('employment_archive_periods', [
+            'employment_id' => $employment->id,
+            'archived_from' => '2026-11-23',
+            'archived_to' => '2026-11-27',
+        ]);
+        $this->assertDatabaseHas('employment_archive_periods', [
+            'employment_id' => $employment->id,
+            'archived_from' => '2026-12-01',
+            'archived_to' => null,
+        ]);
+    }
 }

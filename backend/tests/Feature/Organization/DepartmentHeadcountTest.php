@@ -114,4 +114,29 @@ final class DepartmentHeadcountTest extends PeopleTestCase
 
         $this->assertDatabaseCount('org_unit_headcount_versions', 0);
     }
+
+    public function test_department_staffing_follows_archive_intervals(): void
+    {
+        $scenario = $this->scenario();
+        $unit = $scenario->orgUnit('ARCH-HC-INTERVAL');
+        $employment = $scenario->employment($scenario->person(), 'ARCH-HC-INTERVAL-001');
+        $scenario->assignment($employment, $unit);
+
+        $staffed = fn (string $date): int => (int) $this->getJson(
+            "/v1/departments/staffing?as_of={$date}&org_unit_id={$unit->id}"
+        )->assertOk()->json('data.items.0.staffed');
+
+        $this->assertSame(1, $staffed('2026-11-22'));
+
+        $this->clock->set('2026-11-23T01:00:00Z');
+        $this->deleteJson('/v1/employees/'.$employment->id, ['reason' => 'Synthetic staffing interval'])->assertOk();
+        $this->assertSame(0, $staffed('2026-11-23'));
+
+        $this->clock->set('2026-11-27T01:00:00Z');
+        $this->postJson('/v1/employees/'.$employment->id.'/restore')->assertOk();
+
+        $this->assertSame(0, $staffed('2026-11-25'));
+        $this->assertSame(1, $staffed('2026-11-27'));
+        $this->assertSame(1, $staffed('2026-12-02'));
+    }
 }

@@ -823,111 +823,92 @@ Expected: PASS；临时改回 `` `${date}T${time}:00Z` `` 必须 FAIL。
 #### Target
 
 - 新增：`backend/database/migrations/2026_12_09_000200_backfill_employment_archive_periods.php`
-- 修改：`backend/app/Modules/Platform/Demo/Services/DemoSeeder.php::reset()`（清理区间表）
-- 视需要修改：`backend/app/Modules/People/Commands/SeedPeopleDemoCommand.php`（若演示数据直接写 `archived_at`，改为同时写区间）
+- 新增：`backend/app/Modules/People/Commands/ResetArchivePeriodsCommand.php`
+- 修改：`backend/app/Modules/People/Providers/PeopleServiceProvider.php`（注册命令）
+- 修改：`backend/app/Modules/People/Contracts/EmploymentArchiveDirectory.php`（`resetDerivedFacts()`）
+- 修改：`backend/app/Modules/People/Services/EloquentEmploymentArchiveDirectory.php`（`resetDerivedFacts()`）
+
+> **Plan Adjustment（已批准）**：原计划要求 `DemoSeeder::reset()` 清理区间表，执行时 `arch:test` 判定其违规两次（Platform 不得直接写 People 表，也不得依赖 People 契约）。改为新增 People 自有 Artisan 命令，Platform 不参与。
 
 #### Current Behavior
 
-- 现有 `employments.archived_at` 非空的行没有对应区间记录；迁移后这些员工会被读模型判为“未归档”。
-- `DemoSeeder::reset()` 只清 `migration_*` / `demo_datasets` / `feature_flags`，**不会清理新表**，重建后区间会残留。
+- 现存 `employments.archived_at` 非空的行没有区间记录；升级后会被读模型判为“未归档”。
+- `DemoSeeder::reset()` 不删业务表，且按架构规则不能删 People 表。
 
 #### Change
 
-**1. 回填迁移**（一次性把现存 `archived_at` 转成区间，保证升级不丢语义）：
+**1. 回填迁移**（把现存 `archived_at` 转成区间，保证升级不丢语义）：
 
 ```php
-<?php
+DB::table('employments')
+    ->whereNotNull('archived_at')
+    ->orderBy('id')
+    ->chunkById(200, function ($rows) use ($timezone): void {
+        foreach ($rows as $row) {
+            $archivedAt = CarbonImmutable::parse((string) $row->archived_at, 'UTC');
 
-declare(strict_types=1);
+            DB::table('employment_archive_periods')->insertOrIgnore([
+                'employment_id' => (int) $row->id,
+                'archived_from' => $archivedAt->setTimezone($timezone)->format('Y-m-d'),
+                'archived_to' => null,
+                'archived_by' => (int) ($row->archived_by ?? 0),
+                'archive_reason' => (string) ($row->archive_reason ?? 'Backfilled from employments.archived_at'),
+                'recorded_at' => $archivedAt->format('Y-m-d H:i:s'),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+    });
+```
 
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Support\Facades\DB;
+**2. People 自有重置命令**（Platform 不参与）：
 
-return new class extends Migration
+```php
+protected $signature = 'people:reset-archive-periods';
+
+public function handle(EmploymentArchiveDirectory $archives): int
 {
-    public function up(): void
-    {
-        $timezone = (string) (DB::table('company_profile')->value('timezone') ?? 'Asia/Shanghai');
+    $deleted = $archives->resetDerivedFacts();
+    $this->info("PASS: people:reset-archive-periods deleted={$deleted}");
 
-        DB::table('employments')
-            ->whereNotNull('archived_at')
-            ->orderBy('id')
-            ->chunkById(200, function ($rows) use ($timezone): void {
-                foreach ($rows as $row) {
-                    $businessDate = \Carbon\CarbonImmutable::parse(
-                        (string) $row->archived_at,
-                        'UTC',
-                    )->setTimezone($timezone)->format('Y-m-d');
-
-                    DB::table('employment_archive_periods')->insertOrIgnore([
-                        'employment_id' => (int) $row->id,
-                        'archived_from' => $businessDate,
-                        'archived_to' => null,
-                        'archived_by' => (int) ($row->archived_by ?? 0),
-                        'archive_reason' => (string) ($row->archive_reason ?? 'Backfilled from employments.archived_at'),
-                        'recorded_at' => (string) $row->archived_at,
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-                }
-            });
-    }
-
-    public function down(): void
-    {
-        // Forward-only data migration: the table itself is dropped by Step 1's down().
-    }
-};
+    return self::SUCCESS;
+}
 ```
 
-**2. `DemoSeeder::reset()` 增加清理（修正事实）**：
+**3. 契约与实现**：在 `EmploymentArchiveDirectory` 增加 `resetDerivedFacts(): int`，People 实现里清区间表并清空 `archived_at/by/reason`（People 写自己的表）。
 
-`DemoSeeder::reset()` 只删除 `migration_shadow_rows` / `migration_runs` / `staging_rows` / `demo_datasets` / `feature_flags`，**不删除任何业务表**，因此不能靠它清理区间。
+**4. `PeopleServiceProvider::boot()` 注册命令**。
 
-正确做法：`reset()` 只负责它已有职责，**额外**清空区间表（区间是派生的、可重建的事实）：
+**5. 重建顺序**：
 
-```php
-// Archive intervals are derived facts rebuilt by the People seed; clearing
-// them keeps `demo:reset` honest without touching employment history.
-$deleted += DB::table('employment_archive_periods')->delete();
+```bash
+php artisan demo:reset --force
+php artisan people:reset-archive-periods
+php artisan demo:seed --live
+php artisan demo:verify
 ```
-
-同时必须清空 `employments.archived_at/by/reason`，否则 `demo:seed` 的幂等 upsert 会保留旧的归档标记：
-
-```php
-DB::table('employments')->update([
-    'archived_at' => null,
-    'archived_by' => null,
-    'archive_reason' => null,
-]);
-```
-
-> 这一步会改变“reset 不动业务表”的既有行为，属于**有意的范围调整**：归档派生事实与 `archived_at` 冗余标记必须成对重建，否则模型自相矛盾。若评审不同意，替代方案是新增独立命令 `people:rebuild-archive-periods`，本计划默认采用前者（更少概念、更少命令）。
-
-**3. `SeedPeopleDemoCommand`**：若它设置 `archived_at`，改为同时调用 `EmploymentArchiveDirectory::open()`，保证 seed 数据区间一致。
 
 #### Reason
 
-- 回填保证升级后现有归档员工语义不变（否则会突然“复活”）。
-- `demo:reset` 必须清新表，否则重建后残留区间会把新员工误判为已归档。
+- 回填保证升级后归档员工语义不变（否则会突然“复活”）。
+- 重置命令归 People，符合“一表一写者”与“Platform 不依赖业务模块”的边界规则。
 
 #### Risk
 
-- 回填用 `insertOrIgnore` 需表上有唯一约束才能幂等；若无，重复执行会插入重复区间。因此**同时**在 Step 1 迁移中加唯一索引 `(employment_id, archived_from)`。
-- `archived_at` 是 UTC timestamp，必须转公司时区再取日期，不能用 `substr()`。
-- 预发布可直接 `demo:reset` 重建；回填只影响“升级不重建”的场景。
+- 回填用 `insertOrIgnore` 依赖 Step 1 的唯一索引 `(employment_id, archived_from)`，重复执行安全。
+- `archived_at` 是 UTC timestamp，必须转公司时区再取日期。
+- `people:reset-archive-periods` 会清空 `archived_at`，只在预发布/演示重建时使用。
 
 #### Verification
 
 ```bash
 cd backend
 ../.tools/php/php.exe artisan migrate --env=testing 2>&1 | tail -5
-../.tools/php/php.exe artisan demo:reset --force
-../.tools/php/php.exe artisan demo:seed --live
-../.tools/php/php.exe artisan demo:verify
+../.tools/php/php.exe artisan people:reset-archive-periods
+../.tools/php/php.exe artisan arch:test
 ```
 
-Expected: 迁移应用；`demo:verify` 输出 `PASS`；`employment_archive_periods` 行数与 `employments where archived_at is not null` 一致（重建前检查）。
+Expected: 迁移应用；命令输出 PASS；`Module boundaries OK`。
 
 ---
 
@@ -1004,29 +985,33 @@ Expected: 全 PASS；真实 MySQL/worker/浏览器矩阵 `NOT RUN`。
 
 ## 4. Changed Files Tracking
 
-| File | Action | Reason |
+> 按实际修改记录（执行完成后回填）。
+
+| File | Action | Change |
 | ---- | ------ | ------ |
-| `backend/database/migrations/2026_12_09_000100_create_employment_archive_periods.php` | Add | 归档区间事实表 |
-| `backend/database/migrations/2026_12_09_000200_backfill_employment_archive_periods.php` | Add | 回填现存 archived_at 为区间 |
-| `backend/app/Modules/People/Models/EmploymentArchivePeriod.php` | Add | 区间模型 |
-| `backend/app/Modules/People/Contracts/EmploymentArchiveDirectory.php` | Add | 区间读写契约 |
-| `backend/app/Modules/People/Services/EloquentEmploymentArchiveDirectory.php` | Add | 区间读写实现 |
-| `backend/app/Modules/People/Providers/PeopleServiceProvider.php` | Modify | 绑定区间契约 |
-| `backend/app/Modules/Platform/Demo/Services/DemoSeeder.php` | Modify | `reset()` 清理区间表 |
-| `backend/app/Modules/People/Services/EmploymentService.php` | Modify | 归档/恢复写区间 |
-| `backend/app/Shared/Time/AsOfQuery.php` | Modify | 新增区间谓词 |
-| `backend/app/Modules/People/Queries/AsOfEmployeeQuery.php` | Modify | 列表/导出按区间 |
-| `backend/app/Modules/People/Services/DepartmentStaffingService.php` | Modify | 部门在编按区间 |
-| `backend/app/Modules/People/Services/PositionOccupancyService.php` | Modify | 岗位占用按区间 |
-| `backend/app/Modules/People/Services/AssignmentDirectoryService.php` | Modify | 任职目录按区间 |
-| `backend/app/Modules/People/Services/EloquentWorkforceReportingDirectory.php` | Modify | workforce 投影按区间 |
+| `backend/database/migrations/2026_12_09_000100_create_employment_archive_periods.php` | Add | 新建 append-only 归档区间表，含 `(employment_id, archived_from)` 唯一索引 |
+| `backend/database/migrations/2026_12_09_000200_backfill_employment_archive_periods.php` | Add | 将现存 `employments.archived_at` 按公司时区回填为区间 |
+| `backend/app/Modules/People/Models/EmploymentArchivePeriod.php` | Add | 区间模型与类型转换 |
+| `backend/app/Modules/People/Contracts/EmploymentArchiveDirectory.php` | Add | 区间 open/close/isArchivedOn/resetDerivedFacts 契约 |
+| `backend/app/Modules/People/Services/EloquentEmploymentArchiveDirectory.php` | Add | 区间读写与派生事实重置实现 |
+| `backend/app/Modules/People/Commands/ResetArchivePeriodsCommand.php` | Add | `people:reset-archive-periods`，People 自有重置命令 |
+| `backend/app/Modules/People/Providers/PeopleServiceProvider.php` | Modify | 绑定区间契约；注册重置命令 |
+| `backend/app/Modules/People/Services/EmploymentService.php` | Modify | 归档/恢复在同一事务内写区间 |
+| `backend/app/Shared/Time/AsOfQuery.php` | Modify | 新增 `whereNotArchivedOn()` 区间谓词 |
+| `backend/app/Modules/People/Queries/AsOfEmployeeQuery.php` | Modify | 列表/导出改用区间谓词 |
+| `backend/app/Modules/People/Services/DepartmentStaffingService.php` | Modify | 部门在编改用区间判定 |
+| `backend/app/Modules/People/Services/PositionOccupancyService.php` | Modify | 岗位占用改用区间判定 |
+| `backend/app/Modules/People/Services/AssignmentDirectoryService.php` | Modify | 岗位任职目录改用区间判定 |
+| `backend/app/Modules/People/Services/EloquentWorkforceReportingDirectory.php` | Modify | workforce 投影改用区间判定 |
 | `backend/app/Modules/People/Contracts/PeopleDirectory.php` | Modify | 新增 `employmentArchivedOn()` 契约方法 |
-| `backend/app/Modules/People/Services/PeopleDirectoryService.php` | Modify | 新增 `employmentArchivedOn()`，保持 `snapshot.archived` 当前语义 |
-| `backend/tests/Feature/People/EmployeeCrudTest.php` | Modify | 区间历史回归 |
-| `backend/tests/Feature/Organization/DepartmentHeadcountTest.php` | Modify | staffing 区间回归 |
-| `backend/tests/Feature/Reporting/ProjectionIdentityTest.php` | Modify | 投影区间回归 |
-| `frontend/tests/unit/TrainingWorkspaceTabs.spec.ts` | Modify | BUG-0024 回归 |
-| `docs/testing/后台管理系统全量测试与缺陷审计报告.md` | Modify | 追加 §25 |
+| `backend/app/Modules/People/Services/PeopleDirectoryService.php` | Modify | 实现 `employmentArchivedOn()`；保持 `snapshot.archived` 当前语义 |
+| `backend/tests/Feature/People/EmployeeCrudTest.php` | Modify | 新增归档→恢复→再归档区间回归 |
+| `backend/tests/Feature/Organization/DepartmentHeadcountTest.php` | Modify | 新增 staffing 区间回归 |
+| `backend/tests/Feature/Organization/PositionStaffProjectionTest.php` | Modify | 既有用例改为通过区间目录构造归档 |
+| `backend/tests/Feature/Reporting/ProjectionIdentityTest.php` | Modify | 现有归档用例改为区间构造；新增投影区间回归 |
+| `frontend/tests/unit/TrainingWorkspaceTabs.spec.ts` | Modify | 新增 BUG-0024 公司时区 RFC3339 回归 |
+
+未修改：`Platform/Demo/Services/DemoSeeder.php`（原计划拟改，arch 门禁判定违规后回滚，改为 People 自有命令）。
 
 ---
 

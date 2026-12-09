@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\People\Services;
 
 use App\Modules\Organization\Contracts\OrganizationFacts;
+use App\Modules\People\Contracts\EmploymentArchiveDirectory;
 use App\Modules\People\Contracts\EmploymentSnapshot;
 use App\Modules\People\Contracts\PeopleDirectory;
 use App\Modules\People\Models\Assignment;
@@ -21,6 +22,7 @@ final class PeopleDirectoryService implements PeopleDirectory
     public function __construct(
         private readonly Clock $clock,
         private readonly OrganizationFacts $organization,
+        private readonly EmploymentArchiveDirectory $archivePeriods,
     ) {}
 
     public function employmentIdByEmployeeNo(string $employeeNo): ?int
@@ -134,6 +136,11 @@ final class PeopleDirectoryService implements PeopleDirectory
             employmentType: (string) $employment->employment_type,
             archived: $employment->archived_at !== null,
         );
+    }
+
+    public function employmentArchivedOn(int $employmentId, string $businessDate): bool
+    {
+        return $this->archivePeriods->isArchivedOn($employmentId, BusinessDate::from($businessDate)->value());
     }
 
     public function employmentExistsInTenant(int $employmentId): bool

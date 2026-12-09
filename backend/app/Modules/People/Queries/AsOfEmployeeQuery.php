@@ -11,6 +11,7 @@ use App\Modules\People\Models\Employment;
 use App\Modules\People\Models\EmploymentTerms;
 use App\Modules\People\Models\Person;
 use App\Shared\Authorization\Authorizer;
+use App\Shared\Time\AsOfQuery;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -130,7 +131,7 @@ final class AsOfEmployeeQuery
             ->where('valid_to', '>', $on);
 
         if (! (bool) ($filters['include_archived'] ?? false)) {
-            $query->whereNull('archived_at');
+            AsOfQuery::whereNotArchivedOn($query->getQuery(), $on, 'employments.id');
         }
 
         if (($filters['status'] ?? null) !== null && $filters['status'] !== '') {

@@ -538,3 +538,49 @@ describe('SessionOperationDrawer contract seam', () => {
     expect(resource.get).not.toHaveBeenCalled()
   })
 })
+
+describe('training session local-time contract', () => {
+  it('submits a company-zone RFC3339 instant instead of the raw HH:mm wall clock', async () => {
+    mockReads()
+    const wrapper = await mountAt('/training?tab=sessions')
+    useSessionStore().$patch({ principal: { userId: 1, tenantTimezone: 'Asia/Shanghai' } as never })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="training-session-create"]').trigger('click')
+    await flushPromises()
+
+    // Scope to the open dialog: the workspace shell also renders date pickers.
+    const panel = wrapper.getComponent({ name: 'TrainingSessionsPanel' })
+    const datePickers = panel.findAllComponents({ name: 'BusinessDatePicker' })
+    expect(datePickers).toHaveLength(2)
+    datePickers[0]!.vm.$emit('update:modelValue', '2026-12-10')
+    datePickers[1]!.vm.$emit('update:modelValue', '2026-12-10')
+
+    // Element Plus time pickers emit a bare "HH:mm" wall clock. The panel must
+    // convert it through the company timezone before calling the API.
+    const timePickers = panel.findAllComponents({ name: 'ElTimePicker' })
+    expect(timePickers).toHaveLength(2)
+    timePickers[0]!.vm.$emit('update:modelValue', '09:00')
+    timePickers[1]!.vm.$emit('update:modelValue', '11:00')
+    await flushPromises()
+
+    resource.post.mockResolvedValueOnce(sessionRaw({ starts_at: '2026-12-10T01:00:00Z', ends_at: '2026-12-10T03:00:00Z' }))
+    await wrapper.get('[data-testid="training-session-submit"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledWith(
+      '/v1/training/sessions',
+      expect.objectContaining({
+        starts_on: '2026-12-10',
+        ends_on: '2026-12-10',
+        starts_at: '2026-12-10T01:00:00.000Z',
+        ends_at: '2026-12-10T03:00:00.000Z',
+      }),
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    )
+    const payload = resource.post.mock.calls[0]?.[1] as Record<string, unknown>
+    expect(payload.starts_at).not.toBe('09:00')
+    expect(payload.ends_at).not.toBe('11:00')
+    wrapper.unmount()
+  })
+})

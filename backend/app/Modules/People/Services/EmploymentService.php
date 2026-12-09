@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\People\Services;
 
 use App\Modules\Organization\Contracts\OrganizationFacts;
+use App\Modules\People\Contracts\EmploymentArchiveDirectory;
 use App\Modules\People\Exceptions\CrossLegalEntityAssignmentException;
 use App\Modules\People\Models\Employment;
 use App\Modules\People\Models\Person;
@@ -15,6 +16,7 @@ use App\Shared\Observability\AuditRecorder;
 use App\Shared\Observability\OutboxRecorder;
 use App\Shared\Time\BusinessDate;
 use App\Shared\Time\Clock;
+use App\Shared\Time\CompanyBusinessDate;
 use App\Shared\Time\DateRange;
 use Illuminate\Support\Facades\DB;
 
@@ -25,6 +27,8 @@ final class EmploymentService
         private readonly AuditRecorder $audit,
         private readonly OutboxRecorder $outbox,
         private readonly OrganizationFacts $organization,
+        private readonly EmploymentArchiveDirectory $archivePeriods,
+        private readonly CompanyBusinessDate $businessDates,
     ) {}
 
     /**
@@ -132,6 +136,13 @@ final class EmploymentService
                 'archive_reason' => $reason,
             ])->save();
 
+            $this->archivePeriods->open(
+                (int) $employment->id,
+                $this->businessDates->today()->value(),
+                $actorUserId,
+                $reason,
+            );
+
             $this->audit->record(
                 actorUserId: $actorUserId,
                 action: 'people.employee.archived',
@@ -174,6 +185,13 @@ final class EmploymentService
                 'archived_by' => null,
                 'archive_reason' => null,
             ])->save();
+
+            $this->archivePeriods->close(
+                (int) $employment->id,
+                $this->businessDates->today()->value(),
+                $actorUserId,
+                'Restored by management action',
+            );
 
             $this->audit->record(
                 actorUserId: $actorUserId,

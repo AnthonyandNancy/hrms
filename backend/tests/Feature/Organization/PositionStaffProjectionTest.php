@@ -57,14 +57,20 @@ final class PositionStaffProjectionTest extends PeopleTestCase
         $employment = $scenario->employment($scenario->person(['legal_name' => '合成归档员工']), 'STAFF-ARCHIVE-001');
         $scenario->assignment($employment, $org, ['position_id' => $position->id]);
 
+        $archives = app(\App\Modules\People\Contracts\EmploymentArchiveDirectory::class);
         $employment->forceFill(['archived_at' => $this->clock->now()])->save();
+        $archives->open((int) $employment->id, '2026-11-27', 10, 'Synthetic position archive');
 
         $this->getJson("/v1/positions/{$position->id}/staff?as_of=2026-11-27")
             ->assertOk()
             ->assertJsonPath('data.total', 0);
 
         $employment->forceFill(['archived_at' => null])->save();
+        $archives->close((int) $employment->id, '2026-11-28', 10, 'Synthetic position restore');
         $this->getJson("/v1/positions/{$position->id}/staff?as_of=2026-11-27")
+            ->assertOk()
+            ->assertJsonPath('data.total', 0);
+        $this->getJson("/v1/positions/{$position->id}/staff?as_of=2026-11-28")
             ->assertOk()
             ->assertJsonPath('data.total', 1);
     }

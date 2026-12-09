@@ -9,6 +9,7 @@ use App\Modules\People\Contracts\AssignmentOccupant;
 use App\Modules\People\Models\Assignment;
 use App\Modules\People\Models\Employment;
 use App\Modules\People\Models\Person;
+use App\Shared\Time\AsOfQuery;
 
 final class AssignmentDirectoryService implements AssignmentDirectory
 {
@@ -19,9 +20,9 @@ final class AssignmentDirectoryService implements AssignmentDirectory
             ->where('valid_from', '<=', $on)
             ->where('valid_to', '>', $on)
             ->whereIn('employment_id', Employment::query()->select('id')
-                ->whereNull('archived_at')
                 ->where('valid_from', '<=', $on)
-                ->where('valid_to', '>', $on))
+                ->where('valid_to', '>', $on)
+                ->tap(fn ($query) => AsOfQuery::whereNotArchivedOn($query->getQuery(), $on)))
             ->orderByDesc('is_primary')
             ->orderBy('id')
             ->get();
