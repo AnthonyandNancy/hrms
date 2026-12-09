@@ -20,6 +20,7 @@ final class PeopleDirectoryFrozenSignatureTest extends TestCase
             'managedEmploymentIds' => [['int', 'string'], 'array'],
             'employmentIdsAsOf' => [['string'], 'array'],
             'employmentSnapshot' => [['int', 'string'], '?'.EmploymentSnapshot::class],
+            'employmentArchivedOn' => [['int', 'string'], 'bool'],
             'employmentExistsInTenant' => [['int'], 'bool'],
             'personForEmployment' => [['int'], '?array'],
         ];
