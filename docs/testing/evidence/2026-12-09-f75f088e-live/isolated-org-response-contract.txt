@@ -1,0 +1,18 @@
+locked_source=f75f088e43251a6ac4fbe4cf64c8c599081c5391
+Existing targeted tests; SQLite memory, mocked test principal/authorization; no deployed requests.
+Command: php -d memory_limit=1G vendor/bin/phpunit --do-not-cache-result --colors=never tests/Feature/Organization/DepartmentSingleWriterContractTest.php tests/Feature/Organization/DepartmentSingleWriterTest.php tests/Feature/Organization/PositionQualificationVersionTest.php --filter <the four listed test methods>
+test_org_unit_create_route_cannot_open_even_with_a_valid_payload
+test_department_create_is_the_only_org_unit_create_writer
+test_department_create_replays_the_same_command_key
+test_replay_returns_the_original_version_without_duplicate_audit
+PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: phpunit.xml (repository)
+
+....                                                                4 / 4 (100%)
+
+Time: 00:06.273, Memory: 70.00 MB
+
+OK (4 tests, 26 assertions)
+exit=0

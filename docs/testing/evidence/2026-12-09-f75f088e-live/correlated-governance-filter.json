@@ -1,0 +1,96 @@
+{
+  "source": "deployed Laravel http.request records; exact browser request ids, projection only",
+  "expected": 11,
+  "matched": 11,
+  "matchRows": [
+    {
+      "request_id": "01M9CF04CPR0KX3ANYA2A4GV0M",
+      "route": "auth.login",
+      "method": "POST",
+      "status": 200,
+      "duration_ms": 305.81,
+      "group": "filter-login"
+    },
+    {
+      "request_id": "01M9CF16NNJ342RBM1YK2YGGMA",
+      "route": "users.index",
+      "method": "GET",
+      "status": 200,
+      "duration_ms": 309.4,
+      "group": "LIVE-ADM-012"
+    },
+    {
+      "request_id": "01M9CF17P8R1B3BZNH9ZJBBDWM",
+      "route": "users.index",
+      "method": "GET",
+      "status": 200,
+      "duration_ms": 112.53,
+      "group": "LIVE-ADM-012"
+    },
+    {
+      "request_id": "01M9CF17Y1FGZXA2NWV7TBDXBE",
+      "route": "users.index",
+      "method": "GET",
+      "status": 200,
+      "duration_ms": 106.09,
+      "group": "LIVE-ADM-013"
+    },
+    {
+      "request_id": "01M9CF18HHNDS9RXRHG2JKATF1",
+      "route": "users.index",
+      "method": "GET",
+      "status": 200,
+      "duration_ms": 248.34,
+      "group": "LIVE-ADM-013"
+    },
+    {
+      "request_id": "01M9CF1CFXT3KY6FYDMJRBSC23",
+      "route": "users.index",
+      "method": "GET",
+      "status": 200,
+      "duration_ms": 234.45,
+      "group": "LIVE-ADM-014"
+    },
+    {
+      "request_id": "01M9CF1DY71WWMZDD3H673WHNT",
+      "route": "users.index",
+      "method": "GET",
+      "status": 200,
+      "duration_ms": 152.78,
+      "group": "LIVE-ADM-014"
+    },
+    {
+      "request_id": "01M9CF1E730WN28PN4P4EKCF6D",
+      "route": "users.index",
+      "method": "GET",
+      "status": 200,
+      "duration_ms": 93.03,
+      "group": "LIVE-ADM-014"
+    },
+    {
+      "request_id": "01M9CF1FDCQXCF0RQ71VMV179G",
+      "route": "users.index",
+      "method": "GET",
+      "status": 200,
+      "duration_ms": 146.89,
+      "group": "LIVE-ADM-014"
+    },
+    {
+      "request_id": "01M9CF1JX8K5QWQ7CNE36ZTGNY",
+      "route": "auth.logout",
+      "method": "POST",
+      "status": 200,
+      "duration_ms": 80.59,
+      "group": "filter-logout"
+    },
+    {
+      "request_id": "01M9CF1K5T3X9H1X32ER1F2SMF",
+      "route": "me.show",
+      "method": "GET",
+      "status": 401,
+      "duration_ms": 2.28,
+      "group": "filter-anonymous-revisit"
+    }
+  ],
+  "missing": []
+}

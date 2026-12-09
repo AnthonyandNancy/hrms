@@ -1,0 +1,126 @@
+{
+  "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+  "status": "VERIFIED_STATIC_CATALOG_INTEGRITY",
+  "functional_runtime_passes": 0,
+  "verified_catalog_files": {
+    "backend-runtime-route-reconciliation.jsonl": {
+      "sha256": "c260af668326dae0d7b14b83e87d53f44c3646d2240368212b7e6b20e264d544",
+      "kind": "jsonl",
+      "rows": 449,
+      "bytes": 671415
+    },
+    "backend-runtime-route-denominators.json": {
+      "sha256": "2c3e5104c2a398179e27f5f622b51bbe3ba4b8ed30782bdfe5ddb8a9273ca347",
+      "kind": "json",
+      "bytes": 13023
+    },
+    "backend-runtime-api-page-action-capability-map.jsonl": {
+      "sha256": "a3fac043b0049ecc439eae33334a025c212bc453eb32373d75d988bf61b5fbdf",
+      "kind": "jsonl",
+      "rows": 1334,
+      "bytes": 939331
+    },
+    "backend-runtime-operation-input-catalog.jsonl": {
+      "sha256": "d3b8c4ebeee8ca96da011a45f5eb29584f538bf8feff0bdffffe2dd25a2d5556",
+      "kind": "jsonl",
+      "rows": 449,
+      "bytes": 2879843
+    },
+    "backend-runtime-handler-resolution.json": {
+      "sha256": "2f390d2fd9a3b60dea47ed3a9b26d0dea82c772cc620f54d0ec46cab5f6a3f37",
+      "kind": "json",
+      "bytes": 1640
+    },
+    "backend-runtime-entrypoints.jsonl": {
+      "sha256": "a422667044fb8cad2d5e0927963c6f8a8028d29ddf3c7b160f4e27bc970979a2",
+      "kind": "jsonl",
+      "rows": 1162,
+      "bytes": 2941405
+    },
+    "backend-runtime-service-call-graph.jsonl": {
+      "sha256": "25d78ba09265efdfafbf8c89e96588e6e6e60b3e342d5bdf80e4218a076908a9",
+      "kind": "jsonl",
+      "rows": 12930,
+      "bytes": 7245451
+    },
+    "backend-runtime-non-http-entrypoint-summary.json": {
+      "sha256": "00f955a72b68743034d896588c8110ced26b15ef4d25b729502821e6105a3f9b",
+      "kind": "json",
+      "bytes": 11480
+    },
+    "backend-runtime-feature-control-map.json": {
+      "sha256": "7802c71ace92b0bf2d5291e9927486e73b668d2c49a6ef11fdaf3c07fc29c72c",
+      "kind": "json",
+      "bytes": 21788
+    },
+    "backend-runtime-dto-field-input-catalog.jsonl": {
+      "sha256": "115597e9b7f553dd01cc6fcb832aea30778e15c7d3a947fa906787b27f0d442e",
+      "kind": "jsonl",
+      "rows": 34933,
+      "bytes": 19250042
+    },
+    "backend-runtime-response-schema-denominators.json": {
+      "sha256": "49f4e67fd34be97a7761477c9bb4115f3dbb6cb2df62f3da32af3756681d9ea6",
+      "kind": "json",
+      "bytes": 836875
+    },
+    "backend-runtime-capability-extra-guard-review.json": {
+      "sha256": "de532bc76c3b0bfdcb98b626d5b7e2aeea438115a6efccc1becc48b8127f0daf",
+      "kind": "json",
+      "bytes": 8670
+    },
+    "backend-runtime-audit-summary.json": {
+      "sha256": "a0eaa68fde9d1183939be50a5eee6285163f67642f1c63bf119fb8714ded06f5",
+      "bytes": 7338,
+      "kind": "json"
+    },
+    "backend-runtime-source-provenance.json": {
+      "sha256": "97e3983d8c88f0192b58431fc9cc58e83e256dccdf350d3ee78ec62a6b88c7b0",
+      "bytes": 191939,
+      "kind": "json"
+    }
+  },
+  "primary_openapi_exact_method_path_count": 449,
+  "field_catalog_counts": {
+    "openapi_component": 411,
+    "component_property": 7101,
+    "operation_parameter": 837,
+    "parameter_schema_property": 838,
+    "request_body_property": 1092,
+    "php_request_input": 2105,
+    "php_forwarded_request_input": 23,
+    "php_dto_or_form_request": 16,
+    "response_property": 22502,
+    "response_header": 8
+  },
+  "entrypoint_counts": {
+    "artisan_command": 59,
+    "artisan_closure_command": 1,
+    "provider_binding": 164,
+    "queue_job": 2,
+    "service_surface": 487,
+    "http_handler": 449
+  },
+  "missing_controller_methods": [
+    "POST /v1/employments/{employment_id}/transfer"
+  ],
+  "source_duplicate_middleware_dedup_rows": 29,
+  "operation_rows_with_dynamic_or_whole_payload_observation": 37,
+  "operation_rows_with_request_forward_boundaries": 69,
+  "iam_fragment_comparison": {
+    "file": "docs/openapi/iam.yaml",
+    "paths": 53,
+    "operations": 68,
+    "comparison_prefix": "/v1",
+    "servers": [
+      "/v1"
+    ],
+    "unmatched_fragment_keys": [],
+    "different_operation_ids": [
+      "GET /v1/roles/{id}/pages",
+      "PUT /v1/roles/{id}/capabilities",
+      "PUT /v1/roles/{id}/pages"
+    ],
+    "boundary": "IAM fragment is a separate subset reference; not added to canonical denominator."
+  }
+}

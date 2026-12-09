@@ -1,0 +1,53 @@
+-- Aggregate-only corroboration on the synthetic deployment. Do not substitute
+-- unscoped table counts for API range, date or field authorization proofs.
+START TRANSACTION READ ONLY;
+SELECT JSON_OBJECT(
+  'database_timestamp_utc', CONCAT(DATE_FORMAT(UTC_TIMESTAMP(3),'%Y-%m-%dT%H:%i:%s.%f'),'Z'),
+  'mysql_version', VERSION(),
+  'probe_scope','aggregate-only table counts; explicit subsets named as such',
+  'counts', JSON_OBJECT(
+    'active_devices', (SELECT COUNT(*) FROM attendance_devices WHERE active = 1),
+    'attendance_days_dec_2026', (SELECT COUNT(*) FROM attendance_days WHERE business_date >= '2026-12-01' AND business_date < '2027-01-01'),
+    'punch_records_all', (SELECT COUNT(*) FROM punch_records),
+    'leave_request_projections', (SELECT COUNT(*) FROM leave_request_projections),
+    'active_leave_types', (SELECT COUNT(*) FROM leave_types WHERE status = 'ACTIVE'),
+    'leave_policy_versions', (SELECT COUNT(*) FROM leave_policy_versions),
+    'overtime_requests', (SELECT COUNT(*) FROM overtime_requests),
+    'overtime_policy_versions', (SELECT COUNT(*) FROM overtime_policy_versions),
+    'business_trip_records', (SELECT COUNT(*) FROM business_trip_records),
+    'travel_policies', (SELECT COUNT(*) FROM travel_policies),
+    'travel_expenses', (SELECT COUNT(*) FROM travel_expenses),
+    'recruitment_requisitions', (SELECT COUNT(*) FROM recruitment_requisitions),
+    'candidates', (SELECT COUNT(*) FROM candidates),
+    'training_plans', (SELECT COUNT(*) FROM training_plans),
+    'training_courses', (SELECT COUNT(*) FROM training_courses),
+    'training_programs', (SELECT COUNT(*) FROM training_programs),
+    'training_sessions', (SELECT COUNT(*) FROM training_sessions),
+    'performance_cycles', (SELECT COUNT(*) FROM performance_cycles),
+    'benefit_plans', (SELECT COUNT(*) FROM benefit_plans),
+    'benefit_transactions', (SELECT COUNT(*) FROM benefit_transactions),
+    'payroll_runs', (SELECT COUNT(*) FROM payroll_runs),
+    'employment_contracts', (SELECT COUNT(*) FROM employment_contracts),
+    'contract_templates', (SELECT COUNT(*) FROM contract_templates),
+    'lifecycle_intents', (SELECT COUNT(*) FROM lifecycle_intents),
+    'cases_all', (SELECT COUNT(*) FROM cases),
+    'secondment_assignments_current', (SELECT COUNT(*) FROM assignments WHERE assignment_type = 'SECONDMENT' AND valid_from <= '2026-12-09' AND valid_to > '2026-12-09' AND superseded_at IS NULL),
+    'notice_aggregates', (SELECT COUNT(*) FROM notice_aggregates),
+    'notice_aggregates_trashed', (SELECT COUNT(*) FROM notice_aggregates WHERE trashed_at IS NOT NULL),
+    'notifications_all', (SELECT COUNT(*) FROM notifications),
+    'notification_outbox_all', (SELECT COUNT(*) FROM notification_outbox),
+    'report_runs', (SELECT COUNT(*) FROM report_runs),
+    'export_jobs', (SELECT COUNT(*) FROM export_jobs),
+    'import_jobs', (SELECT COUNT(*) FROM import_jobs),
+    'employments', (SELECT COUNT(*) FROM employments),
+    'employment_archive_periods', (SELECT COUNT(*) FROM employment_archive_periods),
+    'assignments', (SELECT COUNT(*) FROM assignments),
+    'users', (SELECT COUNT(*) FROM users),
+    'active_users', (SELECT COUNT(*) FROM users WHERE status = 'ACTIVE'),
+    'positions', (SELECT COUNT(*) FROM positions),
+    'synthetic_position_disabled', (SELECT COUNT(*) FROM positions WHERE code = 'AI_TEST_20261209_POS_AUDIT01' AND status = 'DISABLED'),
+    'synthetic_position_assignments', (SELECT COUNT(*) FROM assignments AS a JOIN positions AS p ON a.position_id = p.id WHERE p.code = 'AI_TEST_20261209_POS_AUDIT01'),
+    'synthetic_position_audit_events', (SELECT COUNT(*) FROM audit_events AS e JOIN positions AS p ON e.aggregate_id = CAST(p.id AS CHAR) WHERE p.code = 'AI_TEST_20261209_POS_AUDIT01' AND e.action IN ('org.position.created','org.position.updated','org.position.disabled'))
+  )
+);
+ROLLBACK;

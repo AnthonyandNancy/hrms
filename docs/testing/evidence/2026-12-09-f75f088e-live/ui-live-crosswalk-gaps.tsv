@@ -1,0 +1,71 @@
+case_id	route_name	disposition	source_or_scope	reason
+LIVE-ACC-001	account	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/platform/components/SessionList.vue:103	当前会话标记仅 1，本次未核对设备、地址或活动时间。
+LIVE-ADM-003	system-roles	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/platform/pages/SystemRolesPage.vue:284	系统保护行状态已核对，不能把同一行未点击的角色名称按钮算执行。
+LIVE-ADM-005	system-page-ui-permissions	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/platform/pages/SystemPageUiPermissionsView.vue:331	空候选权限项状态。
+LIVE-ADM-009	system-pages	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/platform/pages/SystemPagesPage.vue:687	使用 Element Plus 展开运行树中保留的上级；不新增模板按钮分母。
+LIVE-ADM-010	system-audit	NOT_APPLICABLE	业务 audit_events ≠ 安全 auth_events	先前岗位创建事件对照不适用，不计额外失败。
+LIVE-ADM-011	system-users	CONTRACT_DIFFERENCE_ONLY	listUsers q / status / role_code	三项查询键均已有正常请求样本（角色见 LIVE-ADM-012–014）。OpenAPI 缺项不额外计实机 FAIL。
+LIVE-ADM-012	system-users	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/platform/pages/SystemUsersPage.vue:556	比对行内角色列 title 中的角色码，未核对其他用户字段。
+LIVE-ADM-014	system-users	PAGINATION_NOT_TESTED	/system/users	样本均第 1 页，未证明从第 2 页复位。
+LIVE-ARCHIVE-001	hr-employees	BLOCKED_NOT_LIVE	ISO-PEOPLE-001	SQLite 7/80 仅证明隔离断言；不能消除线上历史数据缺口。
+LIVE-AUTH-001	login	ROUTE_ONLY	/login	重定向不是登录表单提交。
+LIVE-AUTH-002	login	ASSERTION_OUTSIDE_INVENTORY	frontend/src/views/LoginView.vue:171	账号校验提示。
+LIVE-AUTH-002	login	ASSERTION_OUTSIDE_INVENTORY	frontend/src/views/LoginView.vue:190	密码校验提示。
+LIVE-AUTH-002	login	TRIGGER_NOT_IDENTIFIED	LoginView.vue:158; LoginView.vue:192	已证表单校验，但留存 MCP 观察未区分表单按钮和输入框回车。
+LIVE-AUTH-003	login	ASSERTION_OUTSIDE_INVENTORY	frontend/src/views/LoginView.vue:149	中文账号或密码错误；非 Axios 原始提示。
+LIVE-AUTH-004	dashboard	ROUTE_AND_COUNT_ONLY	/dashboard	7 张卡片为聚合，不对未逐项验证的指标增加字段覆盖。
+LIVE-AUTH-004	login	TRIGGER_NOT_IDENTIFIED	frontend/src/views/LoginView.vue:44	两次 MCP 登录提交已证；按钮或输入框回车未区分，且登录没有同意图编译动作键。
+LIVE-BASE-001	workspace	API_VALUE_ONLY	GET /v1/me/workspace businessDate	工作台脚本只将响应业务日与当日比较；不补记日期模板字段。
+LIVE-BASE-001	workspace	ASSERTION_OUTSIDE_INVENTORY	frontend/src/views/WorkspaceView.vue:202	只核对当前登录主体 UI 与工作台响应一致。
+LIVE-CON-DETAIL-001	hr-contracts-by-id	BLOCKED_NOT_LIVE	/hr/contracts/:id	本轮无可见正样本打开该详情；样本聚合仅为辅助。
+LIVE-DASH-001	dashboard	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/reporting/components/MetricCard.vue:58	仅当前抽样指标数值；不扩成全卡片字段。
+LIVE-DASH-002	dashboard	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/reporting/components/MetricCard.vue:48	历史卡的标题日期及范围内的数值。
+LIVE-DASH-004	hr-employees	NO_TARGET_FILTER_CONTROL	status	缺少该下钻的条件映射；不假设有独立试用期筛选模板。
+LIVE-DEPT-003	hr-departments	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/people/departments/components/DepartmentTree.vue:121	本地无匹配时无树节点。
+LIVE-EMP-006A	hr-employees	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/people/employees/pages/EmployeeListPage.vue:370	页面内 403 拒绝，不是路由拒绝或无数据。
+LIVE-ENV-001		ENVIRONMENT_ONLY	/v1/meta; /v1/health/ready	没有资格覆盖页面动作。
+LIVE-IAM-001	hr-employees	ASSERTION_OUTSIDE_INVENTORY	frontend/src/layouts/AppShell.vue:167	实用菜单链接由 h() 生成；不属于 Vue 模板节点分母。
+LIVE-IAM-002	forbidden	ASSERTION_OUTSIDE_INVENTORY	frontend/src/views/ForbiddenView.vue:27	只核对 /forbidden 目标及 from 路径，不断言未保存的具体文案。
+LIVE-IAM-003	employee-detail	FAILED_NETWORK_NOT_DOM	GET /v1/employees/{id}	详情请求失败，但未留存具体详情错误模板检查，不标错特定输入、字段或 UI 读取门控。
+LIVE-IAM-004	hr-employees	ASSERTION_OUTSIDE_INVENTORY	frontend/src/layouts/AppShell.vue:167	实用菜单链接由 h() 生成；不属于 Vue 模板节点分母。
+LIVE-IAM-006	account	NO_COMPILED_LOGOUT_KEY	POST /v1/auth/logout	普通退出与生成目录的 logout-all、撤销会话是不同端点。
+LIVE-IAM-007	hr-employees	PAGE_PROJECTION_ONLY	/forbidden	无业务角色门禁，不证明其它身份或请求的拒绝。
+LIVE-IAM-008	account	NOT_TESTED	/account	退场补偿也不构成独立会话功能全检查。
+LIVE-IAM-009	employee-detail	NOT_TESTED	P0–P3	不把字段存在性误作遮罩验证。
+LIVE-INBOX-001	notifications	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/platform/pages/NotificationsPage.vue:389	空通知收件箱，不是通知送达或已读命令。
+LIVE-MOVE-004	hr-movements-by-id	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/people/lifecycle/pages/MovementDetailPage.vue:536	比对单一任职的生效日期。
+LIVE-MOVE-004	hr-movements-by-id	TIME_SEMANTICS_UNVERIFIED	GET /v1/lifecycle/secondments	历史借调总量 1、当日有效子集 0，不判时点过滤 PASS。
+LIVE-NOTICE-001	notices	NO_EXPLICIT_UI_GATE_JOIN	platform.notice:read	源码此处使用业务能力读；不凭同名生成声明推定业务 UI read 已执行。
+LIVE-PAY-DETAIL-001	payroll-run-detail	BLOCKED_NOT_LIVE	/payroll/runs/:id	本轮无可见正样本打开该详情；样本聚合仅为辅助。
+LIVE-PERF-DETAIL-001	performance-cycle-detail	BLOCKED_NOT_LIVE	/performance/cycles/:id	本轮无可见正样本打开该详情；样本聚合仅为辅助。
+LIVE-POS-001	hr-positions	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/people/positions/pages/PositionWorkspacePage.vue:628	未建立专用记录前的空台账。
+LIVE-POS-006	hr-positions	TRIGGER_NOT_IDENTIFIED	PositionWorkspacePage.vue:499; PositionWorkspacePage.vue:631	两个同名新增入口指向同一抽屉；已证保存，不凭普通创建响应归入某个打开按钮。
+LIVE-POS-007	hr-positions	TRIGGER_NOT_IDENTIFIED	PositionWorkspacePage.vue:672; PositionWorkspacePage.vue:790	两个入口都可打开同一编辑抽屉；保存与只读字段已证，不推定点开了其中哪一个。
+LIVE-POS-008	hr-positions	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/people/positions/pages/PositionWorkspacePage.vue:404	组件库确认/取消由脚本创建，不计入模板按钮分母。
+LIVE-POS-009	hr-positions	COMMAND_WITHOUT_DISTINCT_COMPILED_KEY	frontend/src/modules/people/positions/api.ts:406	状态专用调用共用 PATCH，没有独立的编译状态动作键；不挪用 edit 的表单语义。
+LIVE-POS-009	hr-positions	DISPLAY_NOT_IDENTIFIED	PositionTable.vue:148; PositionWorkspacePage.vue:725	§26.11 样例状态为 DISABLED；该附件未区分列表状态列与详情状态字段，未给显示锚点增加覆盖。
+LIVE-POS-010	hr-positions	COMMAND_WITHOUT_DISTINCT_COMPILED_KEY	frontend/src/modules/people/positions/api.ts:406	状态专用调用共用 PATCH，没有独立的编译状态动作键；不挪用 edit 的表单语义。
+LIVE-POS-010	hr-positions	DISPLAY_NOT_IDENTIFIED	PositionTable.vue:148; PositionWorkspacePage.vue:725	§26.11 样例状态为 ACTIVE；该附件未区分列表状态列与详情状态字段，未给显示锚点增加覆盖。
+LIVE-POS-011	hr-positions	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/people/positions/pages/PositionWorkspacePage.vue:628	停用过滤结果为 0 时呈空。
+LIVE-POS-012	hr-positions	COMMAND_WITHOUT_DISTINCT_COMPILED_KEY	frontend/src/modules/people/positions/api.ts:406	状态专用调用共用 PATCH，没有独立的编译状态动作键；不挪用 edit 的表单语义。
+LIVE-POS-012	hr-positions	DISPLAY_NOT_IDENTIFIED	PositionTable.vue:148; PositionWorkspacePage.vue:725	§26.11 样例状态为 DISABLED；该附件未区分列表状态列与详情状态字段，未给显示锚点增加覆盖。
+LIVE-POS-013	hr-positions	NOT_TESTED	当前样本任命=0	样本不能验证有任职停用冲突。
+LIVE-REC-DETAIL-001	recruitment-candidates-by-id	BLOCKED_NOT_LIVE	/recruitment/candidates/:id	本轮无可见正样本打开该详情；样本聚合仅为辅助。
+LIVE-RPT-RUN-001	reports	BLOCKED_NOT_LIVE	/reports	报表运行未获当前专用写操作证据；不能以查看目录替代。
+LIVE-TRAIN-001	training	FAILED_REQUEST_COUNT_NOT_NODE	frontend/src/modules/talent/training/pages/TrainingWorkspacePage.vue:416	计划面板条件挂载属源码线索；没有证明第三次请求的具体模板因果，不给刷新按钮或空态标 FAIL。
+LIVE-WF-001	workflow	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/platform/pages/WorkflowCenterPage.vue:408	指定队列的空态；不覆盖案例列表行、审批详情与决策。
+LIVE-WF-002	workflow	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/platform/pages/WorkflowCenterPage.vue:408	指定队列的空态；不覆盖案例列表行、审批详情与决策。
+LIVE-WF-003	workflow-case-detail	BLOCKED_NOT_LIVE	/workflow/cases/:id	没有申请流、时间线与处理节点覆盖。
+LIVE-WF-004	workflow	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/platform/pages/WorkflowCenterPage.vue:408	指定队列的空态；不覆盖案例列表行、审批详情与决策。
+LIVE-WF-005	workflow	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/platform/pages/WorkflowCenterPage.vue:408	指定队列的空态；不覆盖案例列表行、审批详情与决策。
+LIVE-WS-02	attendance	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/time/attendance/components/AttendanceRecordTable.vue:123	考勤明细和打卡计数分别 0。
+LIVE-WS-02	attendance	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/time/attendance/components/AttendanceRecordTable.vue:179	考勤明细和打卡计数分别 0。
+LIVE-WS-02	attendance	URL_NOT_TAB_INTERACTION	/attendance?tab=punches&month=2026-12	按照月度 URL 直达；没有点击页签、切换月份或选择员工。
+LIVE-WS-05	overtime	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue:398	规则未配置；非自助或审批行为。
+LIVE-WS-05	overtime	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue:418	当前范围台账计数 0。
+LIVE-WS-05	overtime	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue:466	当前授权范围台账无加班申请。
+LIVE-WS-06	overtime	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/time/overtime/components/OvertimePolicyPanel.vue:204	规则页签专用空态，沿用之前读取的空投影。
+LIVE-WS-06	overtime	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue:398	规则未配置；非自助或审批行为。
+LIVE-WS-17	benefits	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/platform/pages/BenefitsPage.vue:867	采样分支的只读 API/UI 空态一致；没有业务写入。
+LIVE-WS-18	benefits	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/platform/pages/BenefitsPage.vue:1020	采样分支的只读 API/UI 空态一致；没有业务写入。
+LIVE-WS-20	payroll	ASSERTION_OUTSIDE_INVENTORY	frontend/src/modules/payroll/components/PayrollBatchesPanel.vue:336	期间筛选显示 0 批；不据此断言所在页码或带数据时的过滤。

@@ -1,0 +1,45 @@
+{
+  "source": "Playwright MCP; local synthetic deployment, normal controls",
+  "baseline": {
+    "http": 200,
+    "code": "OK",
+    "requestId": "01M9C974CQCVX93X5M6RF3X70C",
+    "total": 0,
+    "emptyUi": true,
+    "date": "2026-12-09",
+    "id": "LIVE-POS-001",
+    "status": "PASS"
+  },
+  "results": [
+    {
+      "id": "LIVE-POS-002",
+      "status": "PASS",
+      "required": true,
+      "noWrite": true
+    },
+    {
+      "id": "LIVE-POS-003",
+      "status": "PASS",
+      "negative": true,
+      "noWrite": true
+    },
+    {
+      "id": "LIVE-POS-004",
+      "status": "PASS",
+      "message": true,
+      "start": "2026-12-09",
+      "end": "2026-12-09",
+      "noWrite": true
+    },
+    {
+      "id": "LIVE-POS-005",
+      "status": "PASS",
+      "drawerClosed": true,
+      "empty": true,
+      "noWrite": true
+    }
+  ],
+  "errors": [],
+  "writes": [],
+  "note": "First optional-input selector treated data-testid as a wrapper though bound to the input; final execution corrected locator."
+}

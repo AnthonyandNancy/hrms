@@ -1,0 +1,3159 @@
+{
+    "mysql_version": "8.4.13",
+    "observed_utc": "2026-12-09T02:11:31Z",
+    "baseline": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+    "application_container": "factoryhr-php-app-1",
+    "pinned_role_utc_date": "2026-12-09",
+    "pinned_employee_business_date": "2026-12-09",
+    "snapshot_mode": "MySQL START TRANSACTION READ ONLY, WITH CONSISTENT SNAPSHOT; ROLLBACK",
+    "qualification": "Grouped catalog metadata, exact synthetic demo aliases, and explicitly known six DEMO_SEED employment fixtures only. Role and object facts are snapshot inputs, not exercised API decisions.",
+    "known_actor_counts": [
+        {
+            "actor": "demo.employee",
+            "account_rows": 1,
+            "active_account_rows": "1",
+            "effective_role_rows": 0,
+            "stored_binding_candidates": 0
+        },
+        {
+            "actor": "demo.hr",
+            "account_rows": 1,
+            "active_account_rows": "1",
+            "effective_role_rows": 3,
+            "stored_binding_candidates": 319
+        },
+        {
+            "actor": "demo.manager",
+            "account_rows": 1,
+            "active_account_rows": "1",
+            "effective_role_rows": 1,
+            "stored_binding_candidates": 34
+        }
+    ],
+    "known_actor_role_counts": [
+        {
+            "actor": "demo.hr",
+            "role_code": "ATTENDANCE_SPECIALIST",
+            "effective_role_rows": 1
+        },
+        {
+            "actor": "demo.hr",
+            "role_code": "AUDITOR",
+            "effective_role_rows": 1
+        },
+        {
+            "actor": "demo.hr",
+            "role_code": "HR_ADMIN",
+            "effective_role_rows": 1
+        },
+        {
+            "actor": "demo.manager",
+            "role_code": "LINE_MANAGER",
+            "effective_role_rows": 1
+        }
+    ],
+    "known_actor_dynamic_declarations": [
+        {
+            "actor": "demo.hr",
+            "role_code": "HR_ADMIN",
+            "capability_code": "workflow.case.decide",
+            "anchor_type": "CASE",
+            "field_profile": "P1_INTERNAL",
+            "dynamic_role_declaration_rows": 1
+        }
+    ],
+    "known_actor_stored_bindings": [
+        {
+            "actor": "demo.hr",
+            "capability_code": "benefit.import",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "benefit.import",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "benefit.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "benefit.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "benefit.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "benefit.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "engagement.notice.export",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "engagement.notice.export",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "engagement.notice.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "engagement.notice.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "engagement.notice.publish",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "engagement.notice.publish",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "engagement.notice.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "engagement.notice.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.audit.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.field.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.field.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.menu.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.menu.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.permission.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.permission.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 2
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.scope.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.scope.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.session.manage",
+            "anchor_type": "SELF",
+            "has_anchor_id": 0,
+            "field_profile": "P0_PUBLIC",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.session.manage",
+            "anchor_type": "SELF",
+            "has_anchor_id": 0,
+            "field_profile": "P0_PUBLIC",
+            "role_source_present": 1,
+            "rows_n": 3
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.user.assign-roles",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.user.assign-roles",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.user.create",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.user.create",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.user.disable",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.user.disable",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.user.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.user.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.user.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.user.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 2
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.user.reset-password",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.user.reset-password",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.user.revoke-session",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.user.revoke-session",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.user.update",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "iam.user.update",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "lifecycle.case.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "lifecycle.case.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "lifecycle.checklist.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "lifecycle.checklist.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "lifecycle.contract.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "lifecycle.contract.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "lifecycle.offboard.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "lifecycle.offboard.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "lifecycle.onboarding.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "lifecycle.onboarding.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "lifecycle.probation.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "lifecycle.probation.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "lifecycle.rehire.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "lifecycle.rehire.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "lifecycle.secondment.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "lifecycle.secondment.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "lifecycle.terms.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P3_RESTRICTED",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "lifecycle.terms.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P3_RESTRICTED",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "lifecycle.transfer.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "lifecycle.transfer.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "notification.delivery.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "notification.delivery.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "notification.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "notification.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 2
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "notification.read",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "notification.template.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "notification.template.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "org.position.export",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "org.position.export",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "org.position.grade.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "org.position.grade.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "org.position.import",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "org.position.import",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "org.position.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "org.position.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "org.position.qualification.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "org.position.qualification.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "org.position.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "org.position.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "org.position.staff.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "org.position.staff.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "org.tree.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P0_PUBLIC",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "org.tree.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P0_PUBLIC",
+            "role_source_present": 1,
+            "rows_n": 2
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "org.tree.read",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P0_PUBLIC",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "org.unit.export",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "org.unit.export",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "org.unit.import",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "org.unit.import",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "org.unit.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "org.unit.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "org.unit.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "org.unit.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.assignment.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.assignment.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.contract.amend",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.contract.amend",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.contract.delete",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.contract.delete",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.contract.export",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.contract.export",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.contract.import",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.contract.import",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.contract.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.contract.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.contract.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.contract.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.contract.restore",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.contract.restore",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.contract.template.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.contract.template.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.contract.terminate",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.contract.terminate",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.document.download",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.document.download",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.document.download",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.document.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.document.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.employee.archive",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.employee.archive",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.employee.export",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.employee.export",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.employee.import",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.employee.import",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.employee.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.employee.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.employee.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.employee.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.employee.read",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.employee.restore",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "people.employee.restore",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "performance.appeal.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "performance.appeal.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "performance.calibration.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "performance.calibration.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "performance.cycle.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "performance.cycle.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "performance.cycle.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "performance.cycle.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "performance.feedback.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "performance.feedback.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "performance.goal.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "performance.goal.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "performance.indicator.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "performance.indicator.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "performance.report.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "performance.report.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "performance.result.publish",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "performance.result.publish",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "performance.review.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "performance.review.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "performance.review.submit",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "performance.review.submit",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "platform.import.job.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "platform.import.job.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "platform.import.job.manage",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "platform.settings.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "platform.settings.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 2
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.board.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.board.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.budget.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.budget.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.candidate.convert",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.candidate.convert",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.candidate.import",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.candidate.import",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.candidate.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.candidate.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.candidate.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.candidate.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.interview.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.interview.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.offer.accept",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P3_RESTRICTED",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.offer.accept",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P3_RESTRICTED",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.offer.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P3_RESTRICTED",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.offer.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P3_RESTRICTED",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.requisition.export",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.requisition.export",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.requisition.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.requisition.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.requisition.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.requisition.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.talent-pool.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "recruitment.talent-pool.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "reporting.dashboard.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "reporting.dashboard.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 2
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "reporting.dashboard.read",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "reporting.definition.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "reporting.definition.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "reporting.export",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "reporting.export",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "reporting.export.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "reporting.export.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "reporting.report.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "reporting.report.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 2
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "reporting.report.read",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "reporting.subscription.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "reporting.subscription.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "system.settings.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "system.settings.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.attendance.correct.request",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.attendance.correct.request",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.attendance.correct.request",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.attendance.device.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.attendance.import",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.attendance.import",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.attendance.import",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.attendance.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.attendance.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.attendance.manage",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.attendance.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.attendance.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.attendance.read",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.attendance.reopen",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.attendance.rule.manage",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.attendance.rule.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.attendance.rule.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.attendance.rule.read",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.calendar.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.calendar.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.calendar.manage",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.calendar.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.calendar.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.calendar.read",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.leave.admin",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.leave.admin",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.leave.admin",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.leave.import",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.leave.import",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.leave.import",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.leave.ledger.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.leave.ledger.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.leave.ledger.read",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.leave.policy.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.leave.policy.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 2
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.leave.policy.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.leave.policy.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 2
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.leave.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.leave.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.leave.read",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.leave.request.on-behalf",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.leave.request.on-behalf",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.leave.type.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.leave.type.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 2
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.overtime.confirm",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.overtime.confirm",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.overtime.confirm",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.overtime.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.overtime.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.overtime.manage",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.overtime.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.overtime.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.overtime.read",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.overtime.request",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P0_PUBLIC",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.overtime.request",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P0_PUBLIC",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.overtime.request",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P0_PUBLIC",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.punch.import",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.punch.import",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.punch.import",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.shift.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.shift.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.shift.read",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.shift.schedule.manage",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.shift.schedule.read",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.timeoff.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.timeoff.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.travel.approve",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.travel.approve",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.travel.approve",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.travel.expense",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.travel.expense",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.travel.expense",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.travel.expense.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.travel.expense.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.travel.policy.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.travel.policy.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.travel.policy.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.travel.policy.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.travel.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.travel.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.travel.read",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.travel.request",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P0_PUBLIC",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.travel.request",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P0_PUBLIC",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "time.travel.request",
+            "anchor_type": "ORG_UNIT",
+            "has_anchor_id": 1,
+            "field_profile": "P0_PUBLIC",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "training.completion.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "training.completion.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "training.enrollment.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "training.enrollment.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "training.plan.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "training.plan.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "training.program.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "training.program.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "training.program.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "training.program.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "training.record.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "training.record.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "training.report.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "training.report.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "training.session.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "training.session.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "workflow.case.create",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "workflow.case.create",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "workflow.case.decide",
+            "anchor_type": "CASE",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "workflow.case.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "workflow.case.read",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "workflow.template.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.hr",
+            "capability_code": "workflow.template.manage",
+            "anchor_type": "COMPANY",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 1,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "engagement.notice.read",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "iam.session.manage",
+            "anchor_type": "SELF",
+            "has_anchor_id": 0,
+            "field_profile": "P0_PUBLIC",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "lifecycle.case.read",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "lifecycle.probation.manage",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "lifecycle.transfer.manage",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "notification.read",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "org.position.staff.read",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "org.tree.read",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P0_PUBLIC",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "people.employee.read",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "performance.cycle.read",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "performance.feedback.manage",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "performance.goal.manage",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "performance.review.manage",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "performance.review.submit",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "recruitment.evaluation.manage",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "reporting.dashboard.read",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "reporting.report.read",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "time.attendance.correct.request",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "time.attendance.read",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "time.leave.ledger.read",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "time.leave.read",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "time.overtime.confirm",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "time.overtime.read",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "time.overtime.request",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P0_PUBLIC",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "time.shift.schedule.read",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "time.timeoff.read",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "time.travel.approve",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "time.travel.expense",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P2_SENSITIVE",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "time.travel.read",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "time.travel.request",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P0_PUBLIC",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "training.feedback.manage",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "training.report.read",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "workflow.case.decide",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        },
+        {
+            "actor": "demo.manager",
+            "capability_code": "workflow.case.read",
+            "anchor_type": "MANAGED",
+            "has_anchor_id": 0,
+            "field_profile": "P1_INTERNAL",
+            "role_source_present": 0,
+            "rows_n": 1
+        }
+    ],
+    "known_fixture_employee_scope": [
+        {
+            "actor": "demo.employee",
+            "company_candidate_employments_in_subset": 6,
+            "effective_linked_fixture_employments": 1,
+            "direct_report_employments_in_subset": 0,
+            "subset_employments_matching_stored_company_or_managed_read": 0
+        },
+        {
+            "actor": "demo.hr",
+            "company_candidate_employments_in_subset": 6,
+            "effective_linked_fixture_employments": 1,
+            "direct_report_employments_in_subset": 0,
+            "subset_employments_matching_stored_company_or_managed_read": 6
+        },
+        {
+            "actor": "demo.manager",
+            "company_candidate_employments_in_subset": 6,
+            "effective_linked_fixture_employments": 1,
+            "direct_report_employments_in_subset": 4,
+            "subset_employments_matching_stored_company_or_managed_read": 4
+        }
+    ]
+}

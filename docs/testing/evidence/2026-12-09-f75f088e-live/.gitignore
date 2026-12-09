@@ -1,0 +1,10 @@
+# Reviewed, sanitized evidence; all other repository ignore rules still apply.
+!/frontend-static-inventory-verification.log
+!/gate-all.log
+!/isolated-domain-regressions-resume.log
+!/isolated-domain-regressions.log
+!/isolated-notice-audience-focused.log
+!/isolated-people-archive.log
+!/isolated-static-gates.log
+!/isolated-ui-permission-manifest-retest.log
+!/ui-live-crosswalk-verification.log

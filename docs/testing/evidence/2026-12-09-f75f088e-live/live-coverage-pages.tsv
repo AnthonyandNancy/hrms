@@ -1,0 +1,40 @@
+route	page_code	entry_sfc	sample_disposition	pass_cases	fail_or_cross_page_fail_cases	blocked_cases	not_tested_cases	unverified_cases	full_control_scope_accepted
+/login	login	frontend/src/views/LoginView.vue	PASS	LIVE-AUTH-001|LIVE-AUTH-002|LIVE-AUTH-003|LIVE-AUTH-004|LIVE-IAM-006					no
+/workspace	workspace	frontend/src/views/WorkspaceView.vue	PASS	LIVE-BASE-001					no
+/forbidden	forbidden	frontend/src/views/ForbiddenView.vue	PASS	LIVE-IAM-002|LIVE-IAM-005|LIVE-IAM-007					no
+/not-found	not-found	frontend/src/views/NotFoundView.vue	PASS	LIVE-BASE-002					no
+/dashboard	dashboard	frontend/src/modules/reporting/pages/DashboardPage.vue	FAIL	LIVE-AUTH-004|LIVE-DASH-001|LIVE-DASH-002	LIVE-DASH-003|LIVE-DASH-004				no
+/reports	reports	frontend/src/modules/reporting/pages/ReportsPage.vue	PASS	LIVE-RPT-001|LIVE-RPT-002		LIVE-RPT-RUN-001			no
+/hr/employees	hr-employees	frontend/src/modules/people/pages/EmployeeListPage.vue	FAIL	LIVE-EMP-001|LIVE-EMP-002|LIVE-EMP-003|LIVE-EMP-004|LIVE-EMP-005|LIVE-EMP-006A|LIVE-EMP-006B|LIVE-EMP-007|LIVE-EMP-008|LIVE-EMP-009|LIVE-EMP-010|LIVE-EMP-011|LIVE-IAM-001|LIVE-IAM-002|LIVE-IAM-004	LIVE-DASH-003|LIVE-DASH-004	LIVE-ARCHIVE-001			no
+/hr/employees/:id	employee-detail	frontend/src/modules/people/pages/EmployeeDetailPage.vue	FAIL	LIVE-EMP-009|LIVE-IAM-005	LIVE-IAM-003	LIVE-ARCHIVE-001			no
+/hr/departments	hr-departments	frontend/src/modules/people/pages/DepartmentTreePage.vue	PASS	LIVE-DEPT-001|LIVE-DEPT-002|LIVE-DEPT-003|LIVE-DEPT-004					no
+/hr/positions	hr-positions	frontend/src/modules/people/pages/PositionCatalogPage.vue	FAIL	LIVE-POS-001|LIVE-POS-002|LIVE-POS-003|LIVE-POS-004|LIVE-POS-005|LIVE-POS-007|LIVE-POS-008|LIVE-POS-009|LIVE-POS-010|LIVE-POS-011|LIVE-POS-012	LIVE-POS-006		LIVE-POS-013		no
+/hr/movements	hr-movements	frontend/src/modules/people/pages/MovementListPage.vue	PASS	LIVE-MOVE-001|LIVE-MOVE-002|LIVE-MOVE-003					no
+/hr/movements/:id	hr-movements-by-id	frontend/src/modules/people/pages/MovementDetailPage.vue	PASS	LIVE-MOVE-004					no
+/hr/contracts	hr-contracts	frontend/src/modules/people/pages/ContractLedgerPage.vue	PASS	LIVE-CON-001|LIVE-CON-002|LIVE-CON-003|LIVE-CON-004|LIVE-CON-005					no
+/hr/contracts/:id	hr-contracts-by-id	frontend/src/modules/people/pages/ContractDetailPage.vue	BLOCKED			LIVE-CON-DETAIL-001			no
+/attendance	attendance	frontend/src/modules/time/attendance/pages/AttendanceWorkspacePage.vue	PASS	LIVE-WS-01|LIVE-WS-02					no
+/leave	leave	frontend/src/modules/time/leave/pages/LeaveWorkspacePage.vue	PASS	LIVE-WS-03|LIVE-WS-04					no
+/overtime	overtime	frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue	PASS	LIVE-WS-05|LIVE-WS-06					no
+/travel	travel	frontend/src/modules/time/travel/pages/TravelWorkspacePage.vue	PASS	LIVE-WS-07|LIVE-WS-08					no
+/payroll	payroll	frontend/src/modules/payroll/pages/PayrollWorkspacePage.vue	PASS	LIVE-WS-19|LIVE-WS-20					no
+/payroll/runs/:id	payroll-run-detail	frontend/src/modules/payroll/pages/PayrollRunDetailPage.vue	BLOCKED			LIVE-PAY-DETAIL-001			no
+/performance	performance	frontend/src/modules/talent/performance/pages/PerformanceWorkspacePage.vue	PASS	LIVE-WS-15|LIVE-WS-16					no
+/performance/cycles/:id	performance-cycle-detail	frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue	BLOCKED			LIVE-PERF-DETAIL-001			no
+/recruitment/requests	recruitment-requests	frontend/src/modules/talent/pages/RequisitionListPage.vue	PASS	LIVE-WS-09|LIVE-WS-10					no
+/recruitment/candidates	recruitment-candidates	frontend/src/modules/talent/pages/CandidateListPage.vue	PASS	LIVE-WS-11|LIVE-WS-12					no
+/recruitment/candidates/:id	recruitment-candidates-by-id	frontend/src/modules/talent/pages/CandidateDetailPage.vue	BLOCKED			LIVE-REC-DETAIL-001			no
+/training	training	frontend/src/modules/talent/training/pages/TrainingWorkspacePage.vue	FAIL	LIVE-WS-13|LIVE-WS-14	LIVE-TRAIN-001				no
+/notices	notices	frontend/src/modules/reporting/pages/NoticesPage.vue	PASS	LIVE-NOTICE-001|LIVE-NOTICE-002					no
+/account	account	frontend/src/modules/platform/pages/AccountSecurityPage.vue	PASS	LIVE-ACC-001|LIVE-IAM-006			LIVE-IAM-008		no
+/system/users	system-users	frontend/src/modules/platform/pages/SystemUsersPage.vue	FAIL	LIVE-ADM-001|LIVE-ADM-008|LIVE-ADM-012	LIVE-ADM-002|LIVE-ADM-011|LIVE-ADM-013|LIVE-ADM-014				no
+/system/roles	system-roles	frontend/src/modules/platform/pages/SystemRolesPage.vue	PASS	LIVE-ADM-003					no
+/system/pages	system-pages	frontend/src/modules/platform/pages/SystemPagePermissionWorkspace.vue	PASS	LIVE-ADM-004|LIVE-ADM-009					no
+/system/permissions	system-permissions	frontend/src/modules/platform/pages/SystemPermissionWorkspaceEntry.vue	PASS	LIVE-ADM-006					no
+/workflow	workflow	frontend/src/modules/platform/pages/WorkflowCenterPage.vue	PASS	LIVE-WF-001|LIVE-WF-002|LIVE-WF-004|LIVE-WF-005					no
+/workflow/cases/:id	workflow-case-detail	frontend/src/modules/platform/workflow/pages/WorkflowCaseDetailPage.vue	BLOCKED			LIVE-WF-003			no
+/benefits	benefits	frontend/src/modules/platform/pages/BenefitsPage.vue	PASS	LIVE-WS-17|LIVE-WS-18					no
+/system/settings	system-settings	frontend/src/modules/platform/pages/SystemSettingsPage.vue	PASS	LIVE-SET-001|LIVE-SET-002					no
+/notifications	notifications	frontend/src/modules/platform/pages/NotificationsPage.vue	PASS	LIVE-INBOX-001					no
+/system/audit	system-audit	frontend/src/modules/platform/pages/SystemAuditPage.vue	PASS	LIVE-ADM-007|LIVE-ADM-010					no
+/system/pages/:pageCode/permissions	system-pages	frontend/src/modules/platform/pages/SystemPageUiPermissionsView.vue	PASS	LIVE-ADM-005|LIVE-ADM-009					no

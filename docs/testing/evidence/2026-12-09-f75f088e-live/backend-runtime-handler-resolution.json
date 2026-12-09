@@ -1,0 +1,37 @@
+{
+  "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+  "method_path_bindings": 449,
+  "controller_methods_resolved_in_locked_source": 448,
+  "handler_gaps": [
+    {
+      "api": "POST /v1/employments/{employment_id}/transfer",
+      "controller_action": "App\\Modules\\People\\Http\\Controllers\\EmploymentController@transfer",
+      "operation_id": "transferEmploymentLegalEntity",
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 15378
+      },
+      "static_controller_source": {
+        "file": "backend/app/Modules/People/Http/Controllers/EmploymentController.php",
+        "line": 25,
+        "end_line": 214
+      },
+      "static_route_sources": [
+        {
+          "file": "backend/routes/api.php",
+          "line": 468,
+          "end_line": 468
+        }
+      ],
+      "runtime_binding_source": {
+        "file": "docs/testing/evidence/2026-12-09-f75f088e-live/runtime-route-bindings.jsonl",
+        "line": 105
+      },
+      "status": "LOCKED_SOURCE_HANDLER_METHOD_NOT_FOUND",
+      "functional_runtime_status": "NOT_TESTED",
+      "next_step": "Owner to resolve the contract and registration together. If legacy is intentionally retired, record a deliberate response/retirement and document the supported management workflow, rather than pointing to an absent method."
+    }
+  ],
+  "runtime_requests_made": 0,
+  "static_conclusion_boundary": "Route-list registration names a handler; it does not check that a controller can dispatch it. Missing method is confirmed only against locked source. No mutation or runtime invocation performed."
+}

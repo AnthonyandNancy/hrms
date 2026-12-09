@@ -1,0 +1,110 @@
+{
+  "source": "Playwright MCP aggregate allowlist",
+  "results": [
+    {
+      "id": "LIVE-EMP-010",
+      "status": "PASS",
+      "independentDepartmentCount": 7
+    },
+    {
+      "id": "LIVE-EMP-011",
+      "status": "PASS"
+    }
+  ],
+  "observations": {
+    "page2": {
+      "http": 200,
+      "code": "OK",
+      "requestId": "01M9C8S0Z5ACN0H36YJTA2F791",
+      "durationMs": 75,
+      "query": {
+        "as_of": "2026-12-09",
+        "page_size": "10",
+        "include_archived": "0",
+        "page": "2"
+      },
+      "total": 18,
+      "shown": 8
+    },
+    "department": {
+      "http": 200,
+      "code": "OK",
+      "requestId": "01M9C8S1KGGKQBE625B5Y19K2M",
+      "durationMs": 82,
+      "query": {
+        "as_of": "2026-12-09",
+        "page_size": "10",
+        "include_archived": "0",
+        "page": "1",
+        "org_unit_id": "3"
+      },
+      "total": 7,
+      "shown": 7,
+      "assignmentOrgs": [
+        3
+      ]
+    },
+    "combined": {
+      "http": 200,
+      "code": "OK",
+      "requestId": "01M9C8S1RQXN2HM159ZKVETXNN",
+      "durationMs": 58,
+      "query": {
+        "as_of": "2026-12-09",
+        "page_size": "10",
+        "include_archived": "0",
+        "page": "1",
+        "org_unit_id": "3",
+        "q": "AI_TEST_20261209_NO_SUCH_EMP"
+      },
+      "total": 0,
+      "shown": 0,
+      "empty": true
+    },
+    "reset": {
+      "http": 200,
+      "code": "OK",
+      "requestId": "01M9C8S1X9QKBMNK2R4KQWN4FV",
+      "durationMs": 82,
+      "query": {
+        "as_of": "2026-12-09",
+        "page_size": "10",
+        "include_archived": "0",
+        "page": "1"
+      },
+      "total": 18,
+      "shown": 10
+    },
+    "page2BeforeKeyword": {
+      "http": 200,
+      "code": "OK",
+      "requestId": "01M9C8S2218Y2PGX3WCX92EXC9",
+      "durationMs": 69,
+      "query": {
+        "as_of": "2026-12-09",
+        "page_size": "10",
+        "include_archived": "0",
+        "page": "2"
+      },
+      "total": 18,
+      "shown": 8
+    },
+    "keywordAfterPage2": {
+      "http": 200,
+      "code": "OK",
+      "requestId": "01M9C8S26QHMC5M6CNRTDS32RP",
+      "durationMs": 54,
+      "query": {
+        "as_of": "2026-12-09",
+        "page_size": "10",
+        "include_archived": "0",
+        "page": "1",
+        "q": "E001"
+      },
+      "total": 1,
+      "shown": 1,
+      "syntheticMatch": true
+    }
+  },
+  "errors": []
+}

@@ -1,0 +1,7 @@
+revision=f75f088e43251a6ac4fbe4cf64c8c599081c5391
+context=SQLite memory; two existing focused synthetic cases; no live HTTP
+PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+Runtime:       PHP 8.4.28
+Time: 00:06.792, Memory: 72.00 MB
+OK (2 tests, 10 assertions)
+exit=0

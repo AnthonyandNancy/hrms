@@ -1,0 +1,663 @@
+{
+  "source": "independent local Playwright Chromium (not MCP); normal UI on the same audited deployment",
+  "businessDate": "2026-12-09",
+  "started": "2026-12-09T02:55:38.549Z",
+  "observations": [
+    {
+      "id": "LIVE-BASE-001",
+      "pageTemplate": "/workspace",
+      "network": [
+        {
+          "path": "/v1/me/workspace",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CBNR7ASHA2CKVKBNZ63RMY",
+          "ms": 539,
+          "bodyList": false,
+          "total": null,
+          "count": null,
+          "partial": false,
+          "query": {}
+        }
+      ],
+      "identity": true,
+      "shortcutsApi": 20,
+      "shortcutsUi": 20,
+      "businessDate": "2026-12-09",
+      "status": "PASS"
+    },
+    {
+      "id": "LIVE-RPT-001",
+      "pageTemplate": "/reports",
+      "network": [
+        {
+          "path": "/v1/reporting/definitions",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CBNSYYEWG01HPJTEE59NT0",
+          "ms": 155,
+          "bodyList": true,
+          "total": 7,
+          "count": 7,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "100"
+          }
+        }
+      ],
+      "shown": 7,
+      "selected": 1,
+      "idle": true,
+      "status": "PASS"
+    },
+    {
+      "id": "LIVE-RPT-002",
+      "pageTemplate": "/reports",
+      "network": [
+        {
+          "path": "/v1/reporting/definitions",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CBNVR90H6G6T59WRCR0H5X",
+          "ms": 207,
+          "bodyList": true,
+          "total": 7,
+          "count": 7,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "100"
+          }
+        }
+      ],
+      "reselected": true,
+      "listed": true,
+      "noReportRun": true,
+      "status": "PASS"
+    },
+    {
+      "id": "LIVE-WF-001",
+      "pageTemplate": "/workflow",
+      "network": [
+        {
+          "path": "/v1/cases",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CBNXB4CFASE02MJVAEQH4B",
+          "ms": 93,
+          "bodyList": true,
+          "total": 0,
+          "count": 0,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20",
+            "view": "my_approvals"
+          }
+        },
+        {
+          "path": "/v1/tasks/my",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CBNXB49FC321WFPY4DDTKN",
+          "ms": 73,
+          "bodyList": true,
+          "total": 0,
+          "count": 0,
+          "partial": false,
+          "query": {}
+        }
+      ],
+      "ui": {
+        "shown": 0,
+        "empty": true
+      },
+      "active": true,
+      "status": "PASS"
+    },
+    {
+      "id": "LIVE-WF-002",
+      "pageTemplate": "/workflow",
+      "network": [
+        {
+          "path": "/v1/cases",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CBNXJPNP2TZN9V3QT618XD",
+          "ms": 56,
+          "bodyList": true,
+          "total": 0,
+          "count": 0,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20",
+            "view": "my_requests"
+          }
+        }
+      ],
+      "ui": {
+        "shown": 0,
+        "empty": true
+      },
+      "active": true,
+      "status": "PASS"
+    },
+    {
+      "id": "LIVE-WF-003",
+      "pageTemplate": "/workflow/cases/:id",
+      "network": [],
+      "status": "BLOCKED",
+      "reason": "no visible case in the sampled own queue"
+    },
+    {
+      "id": "LIVE-WF-004",
+      "pageTemplate": "/workflow",
+      "network": [
+        {
+          "path": "/v1/cases",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CBNXPB5HHYPG0M262ZWJCS",
+          "ms": 51,
+          "bodyList": true,
+          "total": 0,
+          "count": 0,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20",
+            "view": "my_decided"
+          }
+        }
+      ],
+      "ui": {
+        "shown": 0,
+        "empty": true
+      },
+      "active": true,
+      "status": "PASS"
+    },
+    {
+      "id": "LIVE-WF-005",
+      "pageTemplate": "/workflow",
+      "network": [
+        {
+          "path": "/v1/cases",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CBNXSZ86QX31YGJ3P45JW7",
+          "ms": 56,
+          "bodyList": true,
+          "total": 0,
+          "count": 0,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20",
+            "view": "my_cc"
+          }
+        }
+      ],
+      "ui": {
+        "shown": 0,
+        "empty": true
+      },
+      "active": true,
+      "status": "PASS"
+    },
+    {
+      "id": "LIVE-NOTICE-001",
+      "pageTemplate": "/notices",
+      "network": [
+        {
+          "path": "/v1/engagement/notices",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CBNZ2NSH15YT08RPT17NYD",
+          "ms": 81,
+          "bodyList": true,
+          "total": 0,
+          "count": 0,
+          "partial": false,
+          "query": {
+            "filter": "all",
+            "page": "1",
+            "page_size": "20"
+          }
+        }
+      ],
+      "ui": {
+        "shown": 0,
+        "empty": true
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "LIVE-NOTICE-002",
+      "pageTemplate": "/notices",
+      "network": [
+        {
+          "path": "/v1/engagement/notices",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CBNZQY19X30D52TXMNQPQG",
+          "ms": 56,
+          "bodyList": true,
+          "total": 0,
+          "count": 0,
+          "partial": false,
+          "query": {
+            "filter": "trash",
+            "page": "1",
+            "page_size": "20"
+          }
+        },
+        {
+          "path": "/v1/engagement/notices",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CBNZWKKEX4G6996WFBX9CT",
+          "ms": 51,
+          "bodyList": true,
+          "total": 0,
+          "count": 0,
+          "partial": false,
+          "query": {
+            "filter": "all",
+            "page": "1",
+            "page_size": "20"
+          }
+        }
+      ],
+      "ui": {
+        "shown": 0,
+        "empty": true
+      },
+      "resetUi": {
+        "shown": 0,
+        "empty": true
+      },
+      "noNoticeMutation": true,
+      "status": "PASS"
+    },
+    {
+      "id": "LIVE-INBOX-001",
+      "pageTemplate": "/notifications",
+      "network": [
+        {
+          "path": "/v1/engagement/notifications",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CBP1C42HXWTCC3HM79VKGN",
+          "ms": 70,
+          "bodyList": true,
+          "total": null,
+          "count": 0,
+          "partial": false,
+          "query": {}
+        }
+      ],
+      "ui": {
+        "shown": 0,
+        "empty": true
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "LIVE-SET-001",
+      "pageTemplate": "/system/settings",
+      "network": [
+        {
+          "path": "/v1/system/company-profile",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CBP2NBEZCH7MJQGCK2MS14",
+          "ms": 68,
+          "bodyList": false,
+          "total": null,
+          "count": null,
+          "partial": false,
+          "query": {}
+        }
+      ],
+      "zoneMatches": true,
+      "countryMatches": true,
+      "currencyMatches": true,
+      "status": "PASS"
+    },
+    {
+      "id": "LIVE-SET-002",
+      "pageTemplate": "/system/settings",
+      "network": [
+        {
+          "path": "/v1/platform/features",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CBP2TVQ2S666J0NG0EK3QS",
+          "ms": 62,
+          "bodyList": true,
+          "total": null,
+          "count": 5,
+          "partial": false,
+          "query": {}
+        }
+      ],
+      "uiCount": 5,
+      "values": {
+        "payroll_enabled": {
+          "api": false,
+          "ui": false,
+          "hasState": true
+        },
+        "time_enabled": {
+          "api": false,
+          "ui": false,
+          "hasState": true
+        },
+        "self_service_enabled": {
+          "api": false,
+          "ui": false,
+          "hasState": true
+        },
+        "recruitment_enabled": {
+          "api": false,
+          "ui": false,
+          "hasState": true
+        },
+        "export_enabled": {
+          "api": false,
+          "ui": false,
+          "hasState": true
+        }
+      },
+      "flagsChanged": false,
+      "status": "PASS"
+    },
+    {
+      "id": "LIVE-ADM-001",
+      "pageTemplate": "/system/users",
+      "network": [
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CBP4CFG8H86GVM8DWV890R",
+          "ms": 200,
+          "bodyList": true,
+          "total": 7,
+          "count": 7,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          }
+        }
+      ],
+      "ui": {
+        "shown": 7,
+        "empty": false
+      },
+      "newUserControl": true,
+      "status": "PASS"
+    },
+    {
+      "id": "LIVE-ADM-002",
+      "pageTemplate": "/system/users",
+      "network": [
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CBP4M6RA9MPS2KTW10AMFS",
+          "ms": 42,
+          "bodyList": true,
+          "total": 0,
+          "count": 0,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20",
+            "q": "AI_AUDIT_NO_MATCH_20261209"
+          }
+        },
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CBP4QAG84NW985SHTE30F7",
+          "ms": 42,
+          "bodyList": true,
+          "total": 0,
+          "count": 0,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20",
+            "q": "AI_AUDIT_NO_MATCH_20261209"
+          }
+        }
+      ],
+      "ui": {
+        "shown": 0,
+        "empty": true
+      },
+      "resetUi": {
+        "shown": 0,
+        "empty": true
+      },
+      "status": "FAIL"
+    },
+    {
+      "id": "LIVE-ADM-003",
+      "pageTemplate": "/system/roles",
+      "network": [
+        {
+          "path": "/v1/roles",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CBP61HXEQTF50Z1PJV82R8",
+          "ms": 97,
+          "bodyList": true,
+          "total": null,
+          "count": 14,
+          "partial": false,
+          "query": {}
+        }
+      ],
+      "displayed": 14,
+      "apiProtected": true,
+      "uiProtected": true,
+      "filteredProtectedOnly": true,
+      "status": "PASS"
+    },
+    {
+      "id": "LIVE-ADM-004",
+      "pageTemplate": "/system/pages",
+      "network": [
+        {
+          "path": "/v1/system/pages",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CBP808YZ7EH0NTJQYY56P1",
+          "ms": 190,
+          "bodyList": true,
+          "total": 55,
+          "count": 20,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20",
+            "sort": "sort_order",
+            "direction": "asc"
+          }
+        }
+      ],
+      "shown": 31,
+      "version": 1,
+      "hasPagination": true,
+      "configControl": 8,
+      "status": "PASS"
+    },
+    {
+      "id": "LIVE-ADM-005",
+      "pageTemplate": "/system/pages/:pageCode/permissions",
+      "network": [
+        {
+          "path": "/v1/system/pages/menu-group-0853bf3c01440ea8/ui-permissions",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CBP8FMQ0GN2MW9DFQV8DHS",
+          "ms": 104,
+          "bodyList": true,
+          "total": null,
+          "count": 1,
+          "partial": false,
+          "query": {}
+        }
+      ],
+      "status": "UNVERIFIED",
+      "toolError": "TimeoutError",
+      "finalPath": "/system/pages/menu-group-0853bf3c01440ea8/permissions"
+    },
+    {
+      "id": "LIVE-ADM-006",
+      "pageTemplate": "/system/permissions",
+      "network": [
+        {
+          "path": "/v1/system/permissions",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CBPJJ7D3QM8QCQKQ2J7G7R",
+          "ms": 415,
+          "bodyList": true,
+          "total": 204,
+          "count": 20,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20",
+            "sort": "code",
+            "direction": "asc"
+          }
+        }
+      ],
+      "shown": 20,
+      "catalogVersion": 1,
+      "status": "PASS"
+    },
+    {
+      "id": "LIVE-ADM-007",
+      "pageTemplate": "/system/audit",
+      "network": [
+        {
+          "path": "/v1/audit/events",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CBPP960AJJVSFKWR5EJG8F",
+          "ms": 271,
+          "bodyList": true,
+          "total": 19,
+          "count": 19,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          }
+        }
+      ],
+      "ui": {
+        "shown": 19,
+        "empty": false
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "LIVE-ACC-001",
+      "pageTemplate": "/account",
+      "network": [
+        {
+          "path": "/v1/me",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CBPPTN7T5T9BYZM1Y60A1H",
+          "ms": 184,
+          "bodyList": true,
+          "total": null,
+          "count": 2,
+          "partial": false,
+          "query": {}
+        },
+        {
+          "path": "/v1/auth/sessions",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CBPSQKGHVJKC4S5W7JT0D4",
+          "ms": 73,
+          "bodyList": true,
+          "total": null,
+          "count": 5,
+          "partial": false,
+          "query": {}
+        },
+        {
+          "path": "/v1/auth/mfa/status",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CBPSTK5X2RGD34KWZXG9XZ",
+          "ms": 152,
+          "bodyList": false,
+          "total": null,
+          "count": null,
+          "partial": false,
+          "query": {}
+        }
+      ],
+      "status": "UNVERIFIED",
+      "toolError": "TimeoutError",
+      "finalPath": "/account"
+    }
+  ],
+  "unexpectedWrites": [],
+  "errors": [],
+  "cleanup": {
+    "logout": {
+      "path": "/v1/auth/logout",
+      "http": 200,
+      "code": null,
+      "requestId": "01M9CBQ2GF5XQ3W6H99K09AA5C",
+      "ms": 232,
+      "bodyRead": false,
+      "redirect": "/login"
+    },
+    "after": {
+      "path": "/v1/me",
+      "http": 401,
+      "code": null,
+      "requestId": "01M9CBQ2W34CQC76Y5R5VB86NE",
+      "ms": 21,
+      "bodyRead": false,
+      "redirect": "/login",
+      "returnPath": "/account"
+    },
+    "contextClosed": true,
+    "browserClosed": true
+  },
+  "provenance": {
+    "http": 200,
+    "matchesBackend": true,
+    "local": true,
+    "spaMatches": null,
+    "browserZone": "Asia/Singapore"
+  },
+  "login": {
+    "path": "/v1/auth/login",
+    "http": 200,
+    "code": null,
+    "requestId": "01M9CBMRFRF10FFCA4DGEXHG91",
+    "ms": -1,
+    "bodyRead": false
+  },
+  "finished": "2026-12-09T02:56:55.822Z"
+}

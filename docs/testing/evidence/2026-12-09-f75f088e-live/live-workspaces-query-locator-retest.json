@@ -1,0 +1,158 @@
+{
+  "startedAtUTC": "2026-12-09T02:48:54.939Z",
+  "endedAtUTC": "2026-12-09T02:49:59.580Z",
+  "note": "Superseded capture; four queries timed out inside the audit locator without dispatching a page API. Same deployment, context separately logged out.",
+  "deployment": {
+    "path": "/v1/meta",
+    "http": 200,
+    "code": "OK",
+    "status": null,
+    "request_id": "01M9CB8DJ7NNH3WTC66VPFFSF3",
+    "local": true,
+    "backendMatches": true,
+    "spaMatches": true
+  },
+  "cleanup": {
+    "phase": "finished",
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "http": 200,
+      "request_id": "01M9CBABXZ6F84J59TVJ2PT607",
+      "bodyRead": false,
+      "redirect": "/login"
+    },
+    "afterLogout": {
+      "method": "GET",
+      "path": "/v1/me",
+      "http": 401,
+      "request_id": "01M9CBAC5W32D76GN2FQ958RQJ",
+      "bodyRead": false,
+      "redirect": "/login"
+    },
+    "contextClosed": true,
+    "browserClosed": true
+  },
+  "guardBlocked": [],
+  "console": [
+    {
+      "type": "error",
+      "source": "/v1/me",
+      "path": "/login"
+    },
+    {
+      "type": "error",
+      "source": "/v1/me",
+      "path": "/account"
+    }
+  ],
+  "trainingPlans": [
+    {
+      "method": "GET",
+      "path": "/v1/training/plans",
+      "http": 200,
+      "code": "OK",
+      "status": null,
+      "request_id": "01M9CB9Q9D4S0XVB4JT692G4SJ",
+      "items": 0,
+      "total": 0,
+      "partial": false,
+      "freshness": "LIVE",
+      "as_of": "2026-12-09",
+      "params": {
+        "as_of": "2026-12-09"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/training/plans",
+      "http": 200,
+      "code": "OK",
+      "status": null,
+      "request_id": "01M9CB9Q9JQDEW4C1W0ET4N6P1",
+      "items": 0,
+      "total": 0,
+      "partial": false,
+      "freshness": "LIVE",
+      "as_of": "2026-12-09",
+      "params": {
+        "as_of": "2026-12-09"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/training/programs",
+      "http": 200,
+      "code": "OK",
+      "status": null,
+      "request_id": "01M9CB9QCVTE8FEDK93TXX0NM7",
+      "items": 1,
+      "total": 1,
+      "partial": false,
+      "freshness": "LIVE",
+      "as_of": "2026-12-09",
+      "params": {
+        "as_of": "2026-12-09"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/training/sessions",
+      "http": 200,
+      "code": "OK",
+      "status": null,
+      "request_id": "01M9CB9QH77GM72V8FK38PGWHW",
+      "items": 0,
+      "total": 0,
+      "partial": false,
+      "freshness": "LIVE",
+      "as_of": "2026-12-09",
+      "params": {
+        "as_of": "2026-12-09",
+        "program_id": "{id redacted}"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/training/plans",
+      "http": 200,
+      "code": "OK",
+      "status": null,
+      "request_id": "01M9CB9QNAPYXEKDC6G82R6AXE",
+      "items": 0,
+      "total": 0,
+      "partial": false,
+      "freshness": "LIVE",
+      "as_of": "2026-12-09",
+      "params": {
+        "as_of": "2026-12-09"
+      }
+    }
+  ],
+  "queryAttempts": [
+    {
+      "name": "requisition-filter",
+      "toolError": "TimeoutError",
+      "api": [],
+      "rootVisible": true
+    },
+    {
+      "name": "candidate-filter",
+      "toolError": "TimeoutError",
+      "api": [],
+      "rootVisible": true
+    },
+    {
+      "name": "performance-filter",
+      "toolError": "TimeoutError",
+      "api": [],
+      "rootVisible": true
+    },
+    {
+      "name": "payroll-filter",
+      "toolError": "TimeoutError",
+      "api": [],
+      "rootVisible": true
+    }
+  ]
+}

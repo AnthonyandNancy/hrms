@@ -1,0 +1,267 @@
+{
+  "revision": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+  "reviewed_report_sections": "26.1–26.17",
+  "verification_mode": "Offline evidence reconciliation. No browser, HTTP, database, auth changes or writes to application data.",
+  "denominators": {
+    "published_roles": 14,
+    "roles_full_live_matrix_accepted": 0,
+    "named_actual_actors": 4,
+    "published_role_capability_declarations": 430,
+    "published_legacy_role_page_rows": 181,
+    "compiled_pages": 38,
+    "attached_frontend_only_subroutes": 1,
+    "frontend_templates": 39,
+    "compiled_detail_pages": 7,
+    "db_page_and_directory_nodes": 55,
+    "compiled_menu_directories": 17,
+    "catalog_capabilities": 204,
+    "compiled_business_ui_definitions": 124,
+    "active_published_role_ui_grant_rows": 199,
+    "compiled_actions": 208,
+    "action_pages": 31,
+    "distinct_literal_action_method_paths": 203,
+    "distinct_api_paths": 350,
+    "api_method_paths": 449,
+    "role_page_cells": 546,
+    "actor_page_cells": 156,
+    "total_page_cells": 702,
+    "role_action_cells": 2912,
+    "actor_action_cells": 832,
+    "total_action_cells": 3744
+  },
+  "source_case_ledger": {
+    "unique_case_ids": 112,
+    "adjudicated_case_ids": 102,
+    "disposition": {
+      "PASS": 93,
+      "FAIL": 9,
+      "NOT_TESTED": 3,
+      "BLOCKED": 7
+    },
+    "case_actor_rows_for_live": 113,
+    "case_actor_rows_with_isolated": 124,
+    "duplicate_by_actor": "LIVE-IAM-006 splits into two actors but remains one live ID.",
+    "page_templates_with_any_parent_adjudication": 34,
+    "api_method_paths_with_parent_request_sample": 58
+  },
+  "overlay_coverage": {
+    "direct_projection_sample_cells": 31,
+    "sampled_menu_payload_cells": 21,
+    "full_field_masking_differentials": 0,
+    "compiled_action_execution_keys": 2,
+    "compiled_action_execution_keys_with_limited_pass": 1,
+    "compiled_action_execution_keys_with_failure": 1,
+    "executed_same_intent_mutating_requests": 2,
+    "position_state_only_request_cases": [
+      "LIVE-POS-009",
+      "LIVE-POS-010",
+      "LIVE-POS-012"
+    ],
+    "owned_position_mutating_requests": 5,
+    "action_actor_pending_cells": 3,
+    "actor_execution_disposition": {
+      "NOT_TESTED": 827,
+      "PENDING": 3,
+      "FAIL": 1,
+      "LIMITED_PASS": 1
+    },
+    "control_case_rows": 62,
+    "control_case_rows_linked_to_action_key": 48,
+    "full_role_matrix_status": "NOT_TESTED"
+  },
+  "isolated_preexisting": {
+    "domain_groups": 7,
+    "domain_tests": 81,
+    "domain_assertions": 784,
+    "separate_people_archive_tests": 7,
+    "separate_people_archive_assertions": 80,
+    "not_live_coverage": true
+  },
+  "actors": [
+    {
+      "actor": "demo.admin",
+      "identity": "SUPER_ADMIN（报告归属；仅对照）",
+      "runtime_accessible_page_count_reported": null,
+      "projection_cells": {
+        "NOT_TESTED": 29,
+        "ACTIVE_IN_PROJECTION_SAMPLE": 10
+      },
+      "menu_tree_cells": {
+        "NOT_TESTED": 39
+      },
+      "dom_sidebar_link_samples": 0,
+      "public_form_or_terminal_observed_routes": [
+        "/login"
+      ],
+      "nonterminal_routed_or_rendered_nonfailure": [
+        "/account",
+        "/attendance",
+        "/benefits",
+        "/dashboard",
+        "/hr/employees/:id",
+        "/hr/contracts",
+        "/hr/departments",
+        "/hr/employees",
+        "/hr/movements",
+        "/hr/movements/:id",
+        "/hr/positions",
+        "/leave",
+        "/notices",
+        "/notifications",
+        "/overtime",
+        "/payroll",
+        "/performance",
+        "/recruitment/candidates",
+        "/recruitment/requests",
+        "/reports",
+        "/system/audit",
+        "/system/pages",
+        "/system/permissions",
+        "/system/roles",
+        "/system/settings",
+        "/system/users",
+        "/training",
+        "/travel",
+        "/workflow",
+        "/workspace",
+        "/system/pages/:pageCode/permissions"
+      ],
+      "nonterminal_routed_read_failure": [],
+      "frontend_denial_routes": [],
+      "business_read_pages_with_sample": 31,
+      "scope_pages_with_sample_or_failed_attempt": 4,
+      "field_masking_pages_tested": 0,
+      "compiled_action_keys_with_ui_observation": 22,
+      "compiled_action_execution": {
+        "NOT_TESTED": 203,
+        "PENDING": 3,
+        "FAIL": 1,
+        "LIMITED_PASS": 1
+      }
+    },
+    {
+      "actor": "demo.hr",
+      "identity": "ATTENDANCE_SPECIALIST|AUDITOR|HR_ADMIN",
+      "runtime_accessible_page_count_reported": 32,
+      "projection_cells": {
+        "ACTIVE_IN_PROJECTION_SAMPLE": 5,
+        "NOT_TESTED": 32,
+        "ABSENT_IN_PROJECTION_SAMPLE": 2
+      },
+      "menu_tree_cells": {
+        "PRESENT_IN_MENU_SAMPLE": 5,
+        "NOT_TESTED": 32,
+        "ABSENT_IN_MENU_SAMPLE": 2
+      },
+      "dom_sidebar_link_samples": 1,
+      "public_form_or_terminal_observed_routes": [
+        "/forbidden",
+        "/login"
+      ],
+      "nonterminal_routed_or_rendered_nonfailure": [
+        "/account",
+        "/hr/employees"
+      ],
+      "nonterminal_routed_read_failure": [
+        "/hr/employees/:id"
+      ],
+      "frontend_denial_routes": [
+        "/system/roles"
+      ],
+      "business_read_pages_with_sample": 3,
+      "scope_pages_with_sample_or_failed_attempt": 3,
+      "field_masking_pages_tested": 0,
+      "compiled_action_keys_with_ui_observation": 3,
+      "compiled_action_execution": {
+        "NOT_TESTED": 208
+      }
+    },
+    {
+      "actor": "demo.manager",
+      "identity": "LINE_MANAGER",
+      "runtime_accessible_page_count_reported": 16,
+      "projection_cells": {
+        "ACTIVE_IN_PROJECTION_SAMPLE": 3,
+        "NOT_TESTED": 32,
+        "ABSENT_IN_PROJECTION_SAMPLE": 4
+      },
+      "menu_tree_cells": {
+        "PRESENT_IN_MENU_SAMPLE": 3,
+        "NOT_TESTED": 32,
+        "ABSENT_IN_MENU_SAMPLE": 4
+      },
+      "dom_sidebar_link_samples": 1,
+      "public_form_or_terminal_observed_routes": [
+        "/forbidden",
+        "/login"
+      ],
+      "nonterminal_routed_or_rendered_nonfailure": [
+        "/account",
+        "/hr/employees/:id",
+        "/hr/employees"
+      ],
+      "nonterminal_routed_read_failure": [],
+      "frontend_denial_routes": [
+        "/system/roles"
+      ],
+      "business_read_pages_with_sample": 3,
+      "scope_pages_with_sample_or_failed_attempt": 3,
+      "field_masking_pages_tested": 0,
+      "compiled_action_keys_with_ui_observation": 3,
+      "compiled_action_execution": {
+        "NOT_TESTED": 208
+      }
+    },
+    {
+      "actor": "demo.employee",
+      "identity": "(无角色)",
+      "runtime_accessible_page_count_reported": 0,
+      "projection_cells": {
+        "ABSENT_IN_PROJECTION_SAMPLE": 7,
+        "NOT_TESTED": 32
+      },
+      "menu_tree_cells": {
+        "ABSENT_IN_MENU_SAMPLE": 7,
+        "NOT_TESTED": 32
+      },
+      "dom_sidebar_link_samples": 0,
+      "public_form_or_terminal_observed_routes": [
+        "/forbidden",
+        "/login"
+      ],
+      "nonterminal_routed_or_rendered_nonfailure": [],
+      "nonterminal_routed_read_failure": [],
+      "frontend_denial_routes": [
+        "/hr/employees"
+      ],
+      "business_read_pages_with_sample": 0,
+      "scope_pages_with_sample_or_failed_attempt": 0,
+      "field_masking_pages_tested": 0,
+      "compiled_action_keys_with_ui_observation": 0,
+      "compiled_action_execution": {
+        "NOT_TESTED": 208
+      }
+    }
+  ],
+  "source_sha256": {
+    "iam-matrix-pages.csv": "992be0099396fe7689fdc53a2a24b1225cda6bc70746464851a7df1b0f7ab2f8",
+    "iam-matrix-actions.csv": "5a6e036e9018700318318bd01068688a967abdab4d0dead9eb42e9c9dd634b5b",
+    "role-publication-inventory.jsonl": "52dcfcbfe6a96d5a398de33dbd21371ad211c9de5ff615cb2c62aefa7dec6690",
+    "iam-matrix-db-catalog.json": "21300fef8425d09547ac63c8d78e23ae009c08fae95fc046490f5fe3611363d3",
+    "iam-matrix-db-demo.json": "b695697b5f4e73f137f6a8da4b833af7d5ed013ebc960b3e650112497458fa47",
+    "role-browser-live.json": "18b5a3851297342775c93f8dc3064b7977c53609c70b228059c38ce938de2357",
+    "governance-readonly-first.json": "53ac84b01ed42e1ba3856d903979a710d332455aa99e2a470c7b0657dcf9082a",
+    "governance-readonly-retest.json": "706c70a73db460362b78c0c27e8e87506103f3a5455992a17063cb7055254ba0",
+    "governance-readonly-final.json": "6a9848f8ba5cbe1fe878afd2a217bd99a9f4d4d02f59c2c045ae207001e847c8",
+    "governance-readonly-targeted.json": "e538d5dd1334ee320bd8e5b5154a84a77e2a609174e7fbe92483a611898b7aa8",
+    "governance-aggregate-read-only.json": "f43976c4bb4764cc1b9b2aa46a52e250ed0e4368a0374181c37c5e672190f98e",
+    "governance-readonly-filter-retest.json": "b43c2c98cb2eb1b42fade5d5eb2cdf458117af79c3cd027ca6dc22cd0e3e3a19",
+    "governance-filter-aggregate-read-only.json": "965e60451ac89f5f169341a0379401020e65b88d0927d7fd8c03794e2bfb7e0a",
+    "correlated-governance-filter.json": "15b4b6e29caad252ed83b7d0e3da124f9c0269ab91a5f4499b30b5e439a3eaf2",
+    "live-workspaces-observed.json": "eb885f2a91544fb4afadffb1d2b8860114ddfdf3cae0af7e25468e90f39be062",
+    "mcp-people-workspaces.json": "b9b58e0f284fc6b42edfc63314cc3a94379b865f892a7b33183049df81037d62",
+    "live-case-index.tsv": "12606e93f2790ca1a85456fc423c7d824421b6558be839a319654d075d9ab887",
+    "live-coverage-pages.tsv": "87d4d8447d8bbd314c61416238f1e12dc0f62d91a30bb1244739d457e84a60bc",
+    "live-coverage-summary.json": "d50b48d240f8bcb96070f29caca1857fef0eea88c920b052588bdf5303a3b89c"
+  }
+}

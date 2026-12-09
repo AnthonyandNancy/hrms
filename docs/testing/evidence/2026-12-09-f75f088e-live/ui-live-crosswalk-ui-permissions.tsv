@@ -1,0 +1,125 @@
+page_code	permission_key	operation_key	source	label	operation_label	kind	read_gate_path_status	command_path_status	assertion_status	visibility_status	assertion_cases	visibility_cases	link_count
+attendance	time.attendance	create	frontend/src/generated/uiBusinessPermissions.ts:6:3	考勤管理	登记考勤	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	PASS		LIVE-WS-01	1
+attendance	time.attendance	delete	frontend/src/generated/uiBusinessPermissions.ts:7:3	考勤管理	删除记录	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+attendance	time.attendance	export	frontend/src/generated/uiBusinessPermissions.ts:8:3	考勤管理	导出考勤	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	PASS		LIVE-WS-02	1
+attendance	time.attendance	import	frontend/src/generated/uiBusinessPermissions.ts:9:3	考勤管理	导入考勤	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+attendance	time.attendance	read	frontend/src/generated/uiBusinessPermissions.ts:10:3	考勤管理	查看考勤	TAB	PASS	NOT_TESTED	PASS	NOT_TESTED	LIVE-WS-01		1
+attendance	time.attendance	update	frontend/src/generated/uiBusinessPermissions.ts:11:3	考勤管理	修正考勤	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+benefits	benefits.plan	create	frontend/src/generated/uiBusinessPermissions.ts:12:3	社保福利	新增方案	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	PASS		LIVE-WS-17	1
+benefits	benefits.plan	delete	frontend/src/generated/uiBusinessPermissions.ts:13:3	社保福利	冲销记录	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+benefits	benefits.plan	read	frontend/src/generated/uiBusinessPermissions.ts:14:3	社保福利	查看福利	RESOURCE	PASS	NOT_TESTED	PASS	NOT_TESTED	LIVE-WS-17		1
+benefits	benefits.plan	update	frontend/src/generated/uiBusinessPermissions.ts:15:3	社保福利	编辑福利	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+employee-detail	people.employee.detail	create	frontend/src/generated/uiBusinessPermissions.ts:16:3	员工档案详情	新增明细	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+employee-detail	people.employee.detail	delete	frontend/src/generated/uiBusinessPermissions.ts:17:3	员工档案详情	删除明细	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+employee-detail	people.employee.detail	read	frontend/src/generated/uiBusinessPermissions.ts:18:3	员工档案详情	查看详情	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+employee-detail	people.employee.detail	update	frontend/src/generated/uiBusinessPermissions.ts:19:3	员工档案详情	编辑明细	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+hr-contracts	people.contract	archive	frontend/src/generated/uiBusinessPermissions.ts:20:3	合同台账	归档合同	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+hr-contracts	people.contract	create	frontend/src/generated/uiBusinessPermissions.ts:21:3	合同台账	新增合同	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+hr-contracts	people.contract	create_template	frontend/src/generated/uiBusinessPermissions.ts:22:3	合同台账	新建合同模板	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+hr-contracts	people.contract	publish_template	frontend/src/generated/uiBusinessPermissions.ts:23:3	合同台账	发布合同模板	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+hr-contracts	people.contract	read	frontend/src/generated/uiBusinessPermissions.ts:24:3	合同台账	查看合同	RESOURCE	PASS	NOT_TESTED	PASS	NOT_TESTED	LIVE-CON-001		1
+hr-contracts	people.contract	update	frontend/src/generated/uiBusinessPermissions.ts:25:3	合同台账	编辑合同	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+hr-contracts-by-id	people.contract.detail	read	frontend/src/generated/uiBusinessPermissions.ts:26:3	合同详情	查看合同详情	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+hr-contracts-by-id	people.contract.detail	update	frontend/src/generated/uiBusinessPermissions.ts:27:3	合同详情	续签合同	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+hr-departments	people.department	create	frontend/src/generated/uiBusinessPermissions.ts:28:3	部门与组织	新增部门	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+hr-departments	people.department	delete	frontend/src/generated/uiBusinessPermissions.ts:29:3	部门与组织	移除成员	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+hr-departments	people.department	export	frontend/src/generated/uiBusinessPermissions.ts:30:3	部门与组织	导出组织	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+hr-departments	people.department	read	frontend/src/generated/uiBusinessPermissions.ts:31:3	部门与组织	查看组织	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+hr-departments	people.department	update	frontend/src/generated/uiBusinessPermissions.ts:32:3	部门与组织	编辑部门	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+hr-employees	people.employee	create	frontend/src/generated/uiBusinessPermissions.ts:33:3	员工档案	新增员工	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	PASS		LIVE-IAM-002;LIVE-IAM-004	2
+hr-employees	people.employee	delete	frontend/src/generated/uiBusinessPermissions.ts:34:3	员工档案	归档员工	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	PASS		LIVE-IAM-002;LIVE-IAM-004	2
+hr-employees	people.employee	export	frontend/src/generated/uiBusinessPermissions.ts:35:3	员工档案	导出员工	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	PASS		LIVE-IAM-002;LIVE-IAM-004	2
+hr-employees	people.employee	import	frontend/src/generated/uiBusinessPermissions.ts:36:3	员工档案	导入员工	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	PASS		LIVE-IAM-002;LIVE-IAM-004	2
+hr-employees	people.employee	read	frontend/src/generated/uiBusinessPermissions.ts:37:3	员工档案	查看档案	RESOURCE	PASS	NOT_TESTED	PASS	NOT_TESTED	LIVE-EMP-001;LIVE-IAM-001;LIVE-IAM-004		3
+hr-employees	people.employee	restore	frontend/src/generated/uiBusinessPermissions.ts:38:3	员工档案	恢复员工	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+hr-employees	people.employee	update	frontend/src/generated/uiBusinessPermissions.ts:39:3	员工档案	编辑员工	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+hr-movements	people.movement	approve	frontend/src/generated/uiBusinessPermissions.ts:40:3	员工异动	审批异动	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+hr-movements	people.movement	create	frontend/src/generated/uiBusinessPermissions.ts:41:3	员工异动	发起异动	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+hr-movements	people.movement	read	frontend/src/generated/uiBusinessPermissions.ts:42:3	员工异动	查看异动	RESOURCE	PASS	NOT_TESTED	PASS	NOT_TESTED	LIVE-MOVE-001		1
+hr-movements	people.movement	update	frontend/src/generated/uiBusinessPermissions.ts:43:3	员工异动	编辑异动	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+hr-positions	people.position	create	frontend/src/generated/uiBusinessPermissions.ts:44:3	岗位目录	新增岗位	RESOURCE	NOT_TESTED	FAIL	FAIL	NOT_TESTED	LIVE-POS-006		1
+hr-positions	people.position	export	frontend/src/generated/uiBusinessPermissions.ts:45:3	岗位目录	导出岗位	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+hr-positions	people.position	import	frontend/src/generated/uiBusinessPermissions.ts:46:3	岗位目录	导入岗位	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+hr-positions	people.position	read	frontend/src/generated/uiBusinessPermissions.ts:47:3	岗位目录	查看岗位	RESOURCE	PASS	NOT_TESTED	PASS	NOT_TESTED	LIVE-POS-001		1
+hr-positions	people.position	update	frontend/src/generated/uiBusinessPermissions.ts:48:3	岗位目录	编辑岗位	RESOURCE	NOT_TESTED	PASS	PASS	NOT_TESTED	LIVE-POS-007;LIVE-POS-009;LIVE-POS-010;LIVE-POS-012		4
+leave	time.leave	approve	frontend/src/generated/uiBusinessPermissions.ts:49:3	请假管理	审批请假	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+leave	time.leave	create	frontend/src/generated/uiBusinessPermissions.ts:50:3	请假管理	代申请请假	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	PASS		LIVE-WS-03	1
+leave	time.leave	delete	frontend/src/generated/uiBusinessPermissions.ts:51:3	请假管理	撤回或销假	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+leave	time.leave	read	frontend/src/generated/uiBusinessPermissions.ts:52:3	请假管理	查看请假	TAB	PASS	NOT_TESTED	PASS	NOT_TESTED	LIVE-WS-03		1
+leave	time.leave	update	frontend/src/generated/uiBusinessPermissions.ts:53:3	请假管理	调整请假	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	PASS		LIVE-WS-04	1
+notices	platform.notice	archive	frontend/src/generated/uiBusinessPermissions.ts:54:3	公告管理	归档公告	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+notices	platform.notice	create	frontend/src/generated/uiBusinessPermissions.ts:55:3	公告管理	新建公告	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+notices	platform.notice	delete	frontend/src/generated/uiBusinessPermissions.ts:56:3	公告管理	移入回收站	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+notices	platform.notice	publish	frontend/src/generated/uiBusinessPermissions.ts:57:3	公告管理	发布公告	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+notices	platform.notice	read	frontend/src/generated/uiBusinessPermissions.ts:58:3	公告管理	查看公告	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+notices	platform.notice	update	frontend/src/generated/uiBusinessPermissions.ts:59:3	公告管理	编辑公告	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+overtime	time.overtime	approve	frontend/src/generated/uiBusinessPermissions.ts:60:3	加班管理	审批加班	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+overtime	time.overtime	create	frontend/src/generated/uiBusinessPermissions.ts:61:3	加班管理	登记加班	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	PASS		LIVE-WS-05	1
+overtime	time.overtime	read	frontend/src/generated/uiBusinessPermissions.ts:62:3	加班管理	查看加班	TAB	PASS	NOT_TESTED	PASS	NOT_TESTED	LIVE-WS-05		1
+overtime	time.overtime	update	frontend/src/generated/uiBusinessPermissions.ts:63:3	加班管理	编辑加班	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	PASS		LIVE-WS-06	1
+payroll	payroll.run	approve	frontend/src/generated/uiBusinessPermissions.ts:64:3	薪资批次	审批薪资	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+payroll	payroll.run	create	frontend/src/generated/uiBusinessPermissions.ts:65:3	薪资批次	创建批次	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	PASS		LIVE-WS-19	1
+payroll	payroll.run	publish	frontend/src/generated/uiBusinessPermissions.ts:66:3	薪资批次	发布薪资	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+payroll	payroll.run	read	frontend/src/generated/uiBusinessPermissions.ts:67:3	薪资批次	查看薪资	RESOURCE	PASS	NOT_TESTED	PASS	NOT_TESTED	LIVE-WS-19		1
+payroll	payroll.run	update	frontend/src/generated/uiBusinessPermissions.ts:68:3	薪资批次	编辑批次	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+payroll-run-detail	payroll.run.detail	publish	frontend/src/generated/uiBusinessPermissions.ts:69:3	薪资批次详情	发布批次	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+payroll-run-detail	payroll.run.detail	read	frontend/src/generated/uiBusinessPermissions.ts:70:3	薪资批次详情	查看详情	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+payroll-run-detail	payroll.run.detail	update	frontend/src/generated/uiBusinessPermissions.ts:71:3	薪资批次详情	修正批次	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+performance	talent.performance	approve	frontend/src/generated/uiBusinessPermissions.ts:72:3	绩效管理	审核绩效	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+performance	talent.performance	create	frontend/src/generated/uiBusinessPermissions.ts:73:3	绩效管理	创建绩效	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	PASS		LIVE-WS-15	1
+performance	talent.performance	publish	frontend/src/generated/uiBusinessPermissions.ts:74:3	绩效管理	发布绩效	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	PASS		LIVE-WS-15	1
+performance	talent.performance	read	frontend/src/generated/uiBusinessPermissions.ts:75:3	绩效管理	查看绩效	RESOURCE	PASS	NOT_TESTED	PASS	NOT_TESTED	LIVE-WS-15		1
+performance	talent.performance	update	frontend/src/generated/uiBusinessPermissions.ts:76:3	绩效管理	编辑绩效	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+recruitment-candidates	talent.recruitment	approve	frontend/src/generated/uiBusinessPermissions.ts:77:3	招聘管理	审批录用	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+recruitment-candidates	talent.recruitment	create	frontend/src/generated/uiBusinessPermissions.ts:78:3	招聘管理	新增候选人	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	PASS		LIVE-WS-11	1
+recruitment-candidates	talent.recruitment	read	frontend/src/generated/uiBusinessPermissions.ts:79:3	招聘管理	查看招聘	RESOURCE	PASS	NOT_TESTED	PASS	NOT_TESTED	LIVE-WS-11		1
+recruitment-candidates	talent.recruitment	update	frontend/src/generated/uiBusinessPermissions.ts:80:3	招聘管理	推进候选人	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+reports	reporting.report	export	frontend/src/generated/uiBusinessPermissions.ts:81:3	报表中心	导出报表	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+reports	reporting.report	read	frontend/src/generated/uiBusinessPermissions.ts:82:3	报表中心	查看报表	RESOURCE	PASS	NOT_TESTED	PASS	NOT_TESTED	LIVE-RPT-001		1
+system-audit	platform.audit	export	frontend/src/generated/uiBusinessPermissions.ts:83:3	审计日志	导出审计	SECTION	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+system-audit	platform.audit	read	frontend/src/generated/uiBusinessPermissions.ts:84:3	审计日志	查看审计	SECTION	PASS	NOT_TESTED	PASS	NOT_TESTED	LIVE-ADM-007		1
+system-pages	platform.page-ui-permissions	create	frontend/src/generated/uiBusinessPermissions.ts:90:3	页面业务权限	新增业务权限	SECTION	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+system-pages	platform.page-ui-permissions	delete	frontend/src/generated/uiBusinessPermissions.ts:91:3	页面业务权限	删除业务权限	SECTION	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+system-pages	platform.page-ui-permissions	read	frontend/src/generated/uiBusinessPermissions.ts:92:3	页面业务权限	查看业务权限	SECTION	PASS	NOT_TESTED	PASS	NOT_TESTED	LIVE-ADM-005;LIVE-ADM-009		2
+system-pages	platform.page-ui-permissions	update	frontend/src/generated/uiBusinessPermissions.ts:93:3	页面业务权限	编辑业务权限	SECTION	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+system-pages	platform.system-pages	create	frontend/src/generated/uiBusinessPermissions.ts:85:3	页面管理	新增页面	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+system-pages	platform.system-pages	deactivate	frontend/src/generated/uiBusinessPermissions.ts:86:3	页面管理	停用页面	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+system-pages	platform.system-pages	publish	frontend/src/generated/uiBusinessPermissions.ts:87:3	页面管理	发布页面	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+system-pages	platform.system-pages	read	frontend/src/generated/uiBusinessPermissions.ts:88:3	页面管理	查看页面	TAB	PASS	NOT_TESTED	PASS	NOT_TESTED	LIVE-ADM-004		1
+system-pages	platform.system-pages	update	frontend/src/generated/uiBusinessPermissions.ts:89:3	页面管理	编辑页面	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+system-permissions	platform.system-permissions	activate	frontend/src/generated/uiBusinessPermissions.ts:94:3	权限管理	恢复权限	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+system-permissions	platform.system-permissions	create	frontend/src/generated/uiBusinessPermissions.ts:95:3	权限管理	新增权限	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+system-permissions	platform.system-permissions	deactivate	frontend/src/generated/uiBusinessPermissions.ts:96:3	权限管理	停用权限	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+system-permissions	platform.system-permissions	delete	frontend/src/generated/uiBusinessPermissions.ts:97:3	权限管理	删除权限草稿	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+system-permissions	platform.system-permissions	read	frontend/src/generated/uiBusinessPermissions.ts:98:3	权限管理	查看权限	TAB	PASS	NOT_TESTED	PASS	NOT_TESTED	LIVE-ADM-006		1
+system-permissions	platform.system-permissions	update	frontend/src/generated/uiBusinessPermissions.ts:99:3	权限管理	编辑权限	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+system-roles	platform.system-roles	activate	frontend/src/generated/uiBusinessPermissions.ts:100:3	角色管理	启用角色	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+system-roles	platform.system-roles	assign	frontend/src/generated/uiBusinessPermissions.ts:101:3	角色管理	分配成员	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+system-roles	platform.system-roles	create	frontend/src/generated/uiBusinessPermissions.ts:102:3	角色管理	新增角色	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+system-roles	platform.system-roles	deactivate	frontend/src/generated/uiBusinessPermissions.ts:103:3	角色管理	停用角色	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+system-roles	platform.system-roles	delete	frontend/src/generated/uiBusinessPermissions.ts:104:3	角色管理	删除角色	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+system-roles	platform.system-roles	read	frontend/src/generated/uiBusinessPermissions.ts:105:3	角色管理	查看角色	TAB	PASS	NOT_TESTED	PASS	NOT_TESTED	LIVE-ADM-003		1
+system-roles	platform.system-roles	update	frontend/src/generated/uiBusinessPermissions.ts:106:3	角色管理	编辑角色	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+system-users	platform.system-users	activate	frontend/src/generated/uiBusinessPermissions.ts:107:3	用户管理	启用用户	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+system-users	platform.system-users	assign	frontend/src/generated/uiBusinessPermissions.ts:108:3	用户管理	分配角色	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+system-users	platform.system-users	create	frontend/src/generated/uiBusinessPermissions.ts:109:3	用户管理	新增用户	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	PASS		LIVE-ADM-001	1
+system-users	platform.system-users	deactivate	frontend/src/generated/uiBusinessPermissions.ts:110:3	用户管理	停用用户	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+system-users	platform.system-users	read	frontend/src/generated/uiBusinessPermissions.ts:111:3	用户管理	查看用户	TAB	PASS	NOT_TESTED	PASS	NOT_TESTED	LIVE-ADM-001		1
+system-users	platform.system-users	reset_password	frontend/src/generated/uiBusinessPermissions.ts:112:3	用户管理	重置密码	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+system-users	platform.system-users	revoke_sessions	frontend/src/generated/uiBusinessPermissions.ts:113:3	用户管理	撤销会话	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+system-users	platform.system-users	update	frontend/src/generated/uiBusinessPermissions.ts:114:3	用户管理	编辑用户	TAB	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+training	talent.training	create	frontend/src/generated/uiBusinessPermissions.ts:115:3	培训管理	创建培训	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	PASS		LIVE-WS-13	1
+training	talent.training	delete	frontend/src/generated/uiBusinessPermissions.ts:116:3	培训管理	取消报名	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+training	talent.training	publish	frontend/src/generated/uiBusinessPermissions.ts:117:3	培训管理	发布考试	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+training	talent.training	read	frontend/src/generated/uiBusinessPermissions.ts:118:3	培训管理	查看培训	RESOURCE	PASS	NOT_TESTED	PASS	NOT_TESTED	LIVE-WS-13		1
+training	talent.training	update	frontend/src/generated/uiBusinessPermissions.ts:119:3	培训管理	编辑培训	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+travel	time.travel	approve	frontend/src/generated/uiBusinessPermissions.ts:120:3	出差管理	审批出差	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+travel	time.travel	create	frontend/src/generated/uiBusinessPermissions.ts:121:3	出差管理	申请出差	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	PASS		LIVE-WS-07	1
+travel	time.travel	publish	frontend/src/generated/uiBusinessPermissions.ts:122:3	出差管理	发布差旅政策	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	PASS		LIVE-WS-08	1
+travel	time.travel	read	frontend/src/generated/uiBusinessPermissions.ts:123:3	出差管理	查看出差	RESOURCE	PASS	NOT_TESTED	PASS	NOT_TESTED	LIVE-WS-07		1
+travel	time.travel	update	frontend/src/generated/uiBusinessPermissions.ts:124:3	出差管理	变更出差	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+workflow	platform.workflow	approve	frontend/src/generated/uiBusinessPermissions.ts:125:3	审批流程	处理审批	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+workflow	platform.workflow	create	frontend/src/generated/uiBusinessPermissions.ts:126:3	审批流程	创建模板	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+workflow	platform.workflow	read	frontend/src/generated/uiBusinessPermissions.ts:127:3	审批流程	查看审批	RESOURCE	PASS	NOT_TESTED	PASS	NOT_TESTED	LIVE-WF-001		1
+workflow	platform.workflow	review	frontend/src/generated/uiBusinessPermissions.ts:128:3	审批流程	重试效果	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0
+workflow	platform.workflow	update	frontend/src/generated/uiBusinessPermissions.ts:129:3	审批流程	撤回事项	RESOURCE	NOT_TESTED	NOT_TESTED	NOT_TESTED	NOT_TESTED			0

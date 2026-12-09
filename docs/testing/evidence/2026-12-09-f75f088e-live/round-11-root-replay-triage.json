@@ -1,0 +1,350 @@
+{
+  "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+  "selector": "http-status-crosswalk.jsonl (audit worktree evidence, not pinned product file)",
+  "reviewer": "lead",
+  "rows": [
+    {
+      "api": "POST /v1/employments",
+      "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_CONTRACT_KEY",
+      "controller_source": {
+        "file": "backend/app/Modules/People/Http/Controllers/EmploymentController.php",
+        "line": 33,
+        "end_line": 54
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 14765
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "source_chain": [
+        "backend/app/Modules/Platform/Http/Middleware/IdempotentCommand.php:98-144",
+        "backend/routes/api.php:448-451"
+      ],
+      "runtime_status": "NOT_TESTED",
+      "test_limit": "Existing tests read statically only; no test execution this round."
+    },
+    {
+      "api": "POST /v1/persons",
+      "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_CONTRACT_KEY",
+      "controller_source": {
+        "file": "backend/app/Modules/People/Http/Controllers/PersonController.php",
+        "line": 27,
+        "end_line": 51
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 20227
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "source_chain": [
+        "backend/app/Modules/Platform/Http/Middleware/IdempotentCommand.php:98-144",
+        "backend/routes/api.php:474-478",
+        "backend/tests/Feature/People/IdempotencyHttpTest.php:22-33"
+      ],
+      "runtime_status": "NOT_TESTED",
+      "test_limit": "Existing tests read statically only; no test execution this round."
+    },
+    {
+      "api": "POST /v1/time/attendance/closings",
+      "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_CONTRACT_KEY",
+      "controller_source": {
+        "file": "backend/app/Modules/Time/Http/Controllers/AttendanceClosingController.php",
+        "line": 30,
+        "end_line": 55
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 24644
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "source_chain": [
+        "backend/app/Modules/Time/Http/TimeIdempotentCommand.php:44-73",
+        "backend/app/Modules/Time/Http/Controllers/AttendanceClosingController.php:30-54,138-148"
+      ],
+      "runtime_status": "NOT_TESTED",
+      "test_limit": "Existing tests read statically only; no test execution this round."
+    },
+    {
+      "api": "POST /v1/time/attendance/recalculate",
+      "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_CONTRACT_KEY",
+      "controller_source": {
+        "file": "backend/app/Modules/Time/Http/Controllers/AttendanceClosingController.php",
+        "line": 84,
+        "end_line": 106
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 24902
+      },
+      "response_keys": [
+        "202",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "source_chain": [
+        "backend/app/Modules/Time/Http/TimeIdempotentCommand.php:44-73",
+        "backend/app/Modules/Time/Http/Controllers/AttendanceClosingController.php:84-105,138-148"
+      ],
+      "runtime_status": "NOT_TESTED",
+      "test_limit": "Existing tests read statically only; no test execution this round."
+    },
+    {
+      "api": "POST /v1/time/attendance/recalculations/{id}/retry",
+      "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_CONTRACT_KEY",
+      "controller_source": {
+        "file": "backend/app/Modules/Time/Http/Controllers/AttendanceClosingController.php",
+        "line": 116,
+        "end_line": 133
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 24981
+      },
+      "response_keys": [
+        "202",
+        "401",
+        "403",
+        "404",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "source_chain": [
+        "backend/app/Modules/Time/Http/TimeIdempotentCommand.php:44-73",
+        "backend/app/Modules/Time/Http/Controllers/AttendanceClosingController.php:116-148"
+      ],
+      "runtime_status": "NOT_TESTED",
+      "test_limit": "Existing tests read statically only; no test execution this round."
+    },
+    {
+      "api": "POST /v1/time/attendance/rules",
+      "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_CONTRACT_KEY",
+      "controller_source": {
+        "file": "backend/app/Modules/Time/Http/Controllers/AttendanceOpsController.php",
+        "line": 63,
+        "end_line": 108
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 25072
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "source_chain": [
+        "backend/app/Shared/Commands/CommandRunner.php:80-84",
+        "backend/app/Modules/Time/Http/Controllers/AttendanceOpsController.php:63-107,325-333"
+      ],
+      "runtime_status": "NOT_TESTED",
+      "test_limit": "Existing tests read statically only; no test execution this round."
+    },
+    {
+      "api": "POST /v1/time/leave/policies",
+      "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_CONTRACT_KEY",
+      "controller_source": {
+        "file": "backend/app/Modules/Time/Http/Controllers/LeavePolicyController.php",
+        "line": 62,
+        "end_line": 115
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 25529
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "source_chain": [
+        "backend/app/Shared/Commands/CommandRunner.php:80-84",
+        "backend/app/Modules/Time/Http/Controllers/LeavePolicyController.php:90-114,151-159",
+        "backend/app/Modules/Platform/Http/Middleware/IdempotentCommand.php:136-142"
+      ],
+      "runtime_status": "NOT_TESTED",
+      "test_limit": "Existing tests read statically only; no test execution this round."
+    },
+    {
+      "api": "POST /v1/time/leave/types",
+      "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_CONTRACT_KEY",
+      "controller_source": {
+        "file": "backend/app/Modules/Time/Http/Controllers/LeaveTypeController.php",
+        "line": 69,
+        "end_line": 107
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 25922
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "source_chain": [
+        "backend/app/Shared/Commands/CommandRunner.php:80-84",
+        "backend/app/Modules/Time/Http/Controllers/LeaveTypeController.php:82-106,149-157",
+        "backend/app/Modules/Platform/Http/Middleware/IdempotentCommand.php:136-142"
+      ],
+      "runtime_status": "NOT_TESTED",
+      "test_limit": "Existing tests read statically only; no test execution this round."
+    },
+    {
+      "api": "POST /v1/time/overtime/policies",
+      "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_CONTRACT_KEY",
+      "controller_source": {
+        "file": "backend/app/Modules/Time/Http/Controllers/TimeCatalogController.php",
+        "line": 207,
+        "end_line": 265
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 25995
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "source_chain": [
+        "backend/app/Shared/Commands/CommandRunner.php:80-84",
+        "backend/app/Modules/Time/Http/Controllers/TimeCatalogController.php:240-264,314-324",
+        "backend/app/Modules/Platform/Http/Middleware/IdempotentCommand.php:136-142"
+      ],
+      "runtime_status": "NOT_TESTED",
+      "test_limit": "Existing tests read statically only; no test execution this round."
+    },
+    {
+      "api": "POST /v1/time/shift-schedules",
+      "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_CONTRACT_KEY",
+      "controller_source": {
+        "file": "backend/app/Modules/Time/Http/Controllers/AttendanceOpsController.php",
+        "line": 161,
+        "end_line": 219
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 26528
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "404",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "source_chain": [
+        "backend/app/Shared/Commands/CommandRunner.php:80-84",
+        "backend/app/Modules/Time/Http/Controllers/AttendanceOpsController.php:161-218,325-333",
+        "backend/app/Modules/Platform/Http/Middleware/IdempotentCommand.php:136-142"
+      ],
+      "runtime_status": "NOT_TESTED",
+      "test_limit": "Existing tests read statically only; no test execution this round."
+    },
+    {
+      "api": "POST /v1/time/shifts",
+      "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_CONTRACT_KEY",
+      "controller_source": {
+        "file": "backend/app/Modules/Time/Http/Controllers/ShiftAdminController.php",
+        "line": 108,
+        "end_line": 155
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 26590
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "source_chain": [
+        "backend/app/Shared/Commands/CommandRunner.php:80-84",
+        "backend/app/Modules/Time/Http/Controllers/ShiftAdminController.php:139-154,246-254",
+        "backend/app/Modules/Platform/Http/Middleware/IdempotentCommand.php:136-142"
+      ],
+      "runtime_status": "NOT_TESTED",
+      "test_limit": "Existing tests read statically only; no test execution this round."
+    }
+  ],
+  "sha256_locked_blobs": {
+    "backend/app/Modules/People/Http/Controllers/EmploymentController.php": "c972695acb23a41644b8f3d2804d96e7a6eace78ba1bc033a86facb8522988f7",
+    "backend/app/Modules/People/Http/Controllers/PersonController.php": "679115c4285e31c93c58972fbe32a0a134777eeecc1989022291789bc58d8973",
+    "backend/app/Modules/Platform/Http/Middleware/IdempotentCommand.php": "78e297239a1c6dd109ca513c164c59ae465f056282368d383146a196e2e659d5",
+    "backend/app/Modules/Time/Http/Controllers/AttendanceClosingController.php": "de51c84a770361fd46dd0d68017d66518f939a626e0e5ba10de0c779247bf98d",
+    "backend/app/Modules/Time/Http/Controllers/AttendanceOpsController.php": "1dd2353f0ce30cf0ffb8d792b04ea3ab111352b8fc3ea4b348f5cb4008a5cf87",
+    "backend/app/Modules/Time/Http/Controllers/LeavePolicyController.php": "46d0d1110d1674d1008fcf78c6e992ba46fa34ca4ee084f5b635c1234ab9beef",
+    "backend/app/Modules/Time/Http/Controllers/LeaveTypeController.php": "77d31697e125f749ec74aacd1faa48eb245777ca337e865e81db0775ece0e854",
+    "backend/app/Modules/Time/Http/Controllers/ShiftAdminController.php": "d6247f453323949c724fcca033f7ccbcca2473c7966d6f4d48186c4cb85387ef",
+    "backend/app/Modules/Time/Http/Controllers/TimeCatalogController.php": "63edf0418b90a29ee6babc43fae37fec3648a90e99f8197c65fd3173993f911a",
+    "backend/app/Modules/Time/Http/TimeIdempotentCommand.php": "859c62b7c7aaa3c547cc69856aa9ba3f3c0f79088642d5f5e73f93b38038ecd1",
+    "backend/app/Shared/Commands/CommandRunner.php": "a5511fecc713d4ad2a24ca7e03da07dd01f399c3574552362a93ad5c26dba9b2",
+    "backend/routes/api.php": "6aa1458610d7ae9a438b562fd57fe1fff09e4a3308c5d0591e215b7f905fe23a",
+    "backend/tests/Feature/People/IdempotencyHttpTest.php": "745282ccd43f8d91678231fc0946364405222a4857c00b4913720ef6dc5510bf"
+  },
+  "limits": "Static successful replay branch trace only. No HTTP, DB, app/test run. Does not prove deployment or branch reachability with actual actor/object. Existing BUG-0035 not multiplied into eleven defects."
+}

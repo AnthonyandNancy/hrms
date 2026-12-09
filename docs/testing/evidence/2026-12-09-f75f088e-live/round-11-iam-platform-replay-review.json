@@ -1,0 +1,27 @@
+{
+  "commit":"f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+  "reviewer":"replay-iam-r11",
+  "selector":"audit worktree http-status-crosswalk.jsonl, not pinned product file",
+  "classification":"STATIC_REPLAY_200_WITH_HEADER_CONTRACT_200_KEY_MISSING",
+  "runtime_status":"NOT_TESTED",
+  "shared_chain":["backend/app/Shared/Commands/CommandRunner.php:41-84","backend/app/Modules/Platform/Providers/PlatformServiceProvider.php:55","backend/app/Modules/Platform/Services/IdempotencyService.php:37-45,96-110,128-152","backend/app/Shared/ApiResponse.php:20-30,68-75"],
+  "condition":"Same principal/scope/nonempty key/payload; prior successful completion; current prerequisite authorization and validation still pass. Service preserves original status; runner/controller chooses 200.",
+  "rows":[
+    {"api":"POST /v1/auth/break-glass","chain":["IAM/Http/Controllers/BreakGlassController.php:21-56","IAM/Services/BreakGlassService.php:118-147"],"contract_lines":"9272,9295-9311","test":"Feature/Authorization/BreakGlassTest.php:162-180","limit":"Direct IdempotencyRunner; test lacks marker assertion."},
+    {"api":"POST /v1/delegations","chain":["Workflow/Http/Controllers/DelegationController.php:17-54","Workflow/Services/DelegationService.php:71-105"],"contract_lines":"12219,12246-12268","test":"Feature/Workflow/DelegationTest.php:84-100","limit":"Direct runner; reconstructs current model rather than whole original body; test lacks marker assertion."},
+    {"api":"POST /v1/notification-templates","chain":["Platform/Http/Controllers/NotificationAdminController.php:73-115,472-485"],"contract_lines":"17706,17713-17735","test":"Feature/Platform/NotificationDeliveryTest.php:16-21,187-194","limit":"Dispatch replay test is not template replay coverage."},
+    {"api":"POST /v1/reporting/definitions","chain":["Reporting/Http/Controllers/ReportingController.php:65-108"],"contract_lines":"22001,22021-22038","test":"Feature/Reporting/ReportDefinitionTest.php:143-175"},
+    {"api":"POST /v1/reporting/subscriptions","chain":["Reporting/Http/Controllers/ReportSubscriptionController.php:46-71,125-158"],"contract_lines":"22210,22227-22242","test":"Feature/Reporting/ReportSubscriptionTest.php:144-149"},
+    {"api":"POST /v1/roles","chain":["IAM/Http/Controllers/RoleAdminController.php:46-102,396-406","IAM/Services/CatalogPublicationLock.php:26-65"],"contract_lines":"22445,22452-22474","test":"Feature/IAM/RoleAdminTest.php:63-86"},
+    {"api":"POST /v1/roles/{id}/copy","chain":["IAM/Http/Controllers/RoleAdminController.php:121-180,396-406"],"contract_lines":"22908,22915-22939","test":"Feature/IAM/RoleAdminTest.php:134-200","limit":"No same-key copy replay assertion located."},
+    {"api":"POST /v1/system/dictionaries","chain":["Platform/Http/Controllers/DictionaryAdminController.php:79-125,384-394"],"contract_lines":"23111,23118-23140","test":"Feature/Platform/DictionaryAdminTest.php:15-24,55-56","limit":"Different-key business duplicate conflict is not replay."},
+    {"api":"POST /v1/system/pages","chain":["IAM/Http/Controllers/PageAdminController.php:94-140,383-393"],"contract_lines":"23904,23911-23928","test":"Feature/IAM/V27PageAdminApiTest.php:62-75","limit":"No replay marker assertion located."},
+    {"api":"POST /v1/system/permissions","chain":["IAM/Http/Controllers/PermissionAdminController.php:103-139,418-428"],"contract_lines":"23360,23367-23384","test":"Feature/IAM/V27PermissionAdminApiTest.php:251-280","limit":"No replay marker assertion located."}
+  ],
+  "path_prefixes":{"chain":"backend/app/Modules/ unless explicitly backend/","test":"backend/tests/","contract":"docs/openapi/openapi.yaml"},
+  "separate_static_risks":[
+    {"api":"POST /v1/auth/break-glass","source":"BreakGlassService.php:111-115; BreakGlassController.php:44; backend/routes/api.php:299","risk":"Empty key bypasses ledger by direct transaction, despite required parameter 422 prose; sensitive operation not requested."},
+    {"api":"POST /v1/delegations","source":"DelegationService.php:66-69; DelegationController.php:36; backend/routes/api.php:664-667","risk":"Empty key bypasses ledger; repeated creation is possible in source branch, no runtime validation."}
+  ],
+  "limits":"Subagent used git show/git grep pinned product source, routes, tests, OpenAPI. No file edits, app/test/HTTP/DB, secrets/env access. Tests read only; no new defect IDs or deployed PASS. Root stores summary as peer report, not raw execution log."
+}

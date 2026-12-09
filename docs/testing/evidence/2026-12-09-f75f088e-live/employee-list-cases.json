@@ -1,0 +1,180 @@
+{
+  "source": "Playwright MCP; sanitized observations from actual browser",
+  "role": "admin synthetic",
+  "results": [
+    {
+      "id": "LIVE-EMP-001",
+      "status": "PASS",
+      "actual": {
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9C861B163M2RKJ4F8G66TG4",
+        "durationMs": 94,
+        "query": {
+          "as_of": "2026-12-09",
+          "page": "1",
+          "page_size": "20",
+          "include_archived": "0"
+        },
+        "count": 18,
+        "total": 18,
+        "ui": 18,
+        "requests": 1
+      }
+    },
+    {
+      "id": "LIVE-EMP-002",
+      "status": "PASS",
+      "actual": {
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9C861JS43HVR21NCBM5NF90",
+        "durationMs": 71,
+        "query": {
+          "as_of": "2026-12-09",
+          "q": "E001",
+          "page": "1",
+          "page_size": "20",
+          "include_archived": "0"
+        },
+        "count": 1,
+        "total": 1,
+        "ui": 1,
+        "requests": 1
+      },
+      "exactCodeMatch": true
+    },
+    {
+      "id": "LIVE-EMP-003",
+      "status": "PASS",
+      "actual": {
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9C861QE4EGCX98E0AWMM75T",
+        "durationMs": 68,
+        "query": {
+          "as_of": "2026-12-09",
+          "q": "DEMO-000",
+          "page": "1",
+          "page_size": "20",
+          "include_archived": "0"
+        },
+        "count": 6,
+        "total": 6,
+        "ui": 6,
+        "requests": 1
+      },
+      "expectedMatches": 6,
+      "sameSet": true
+    },
+    {
+      "id": "LIVE-EMP-004",
+      "status": "PASS",
+      "actual": {
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9C861W5HMC0Z8B5A7YP8MH0",
+        "durationMs": 52,
+        "query": {
+          "as_of": "2026-12-09",
+          "q": "AI_TEST_20261209_NO_SUCH_EMP",
+          "page": "1",
+          "page_size": "20",
+          "include_archived": "0"
+        },
+        "count": 0,
+        "total": 0,
+        "ui": 0,
+        "requests": 1
+      },
+      "emptyState": true
+    },
+    {
+      "id": "LIVE-EMP-005",
+      "status": "PASS",
+      "actual": {
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9C8620SSSSRTT663VQHXX8R",
+        "durationMs": 106,
+        "query": {
+          "as_of": "2026-12-09",
+          "page": "1",
+          "page_size": "20",
+          "include_archived": "0"
+        },
+        "count": 18,
+        "total": 18,
+        "ui": 18,
+        "requests": 1
+      }
+    },
+    {
+      "id": "LIVE-EMP-006",
+      "status": "FAIL",
+      "detail": "页面主动筛选历史日后业务日期或历史列表不符",
+      "actual": {
+        "http": 403,
+        "code": "FORBIDDEN",
+        "requestId": "01M9C8628MDXM7DQ5029G0VB1G",
+        "durationMs": 76,
+        "query": {
+          "as_of": "2026-11-24",
+          "page": "1",
+          "page_size": "20",
+          "include_archived": "0"
+        },
+        "count": 0,
+        "ui": 0,
+        "requests": 1
+      }
+    },
+    {
+      "id": "LIVE-EMP-007",
+      "status": "UNVERIFIED",
+      "detail": "locator.check: Element is outside of the viewport"
+    },
+    {
+      "id": "LIVE-EMP-008",
+      "status": "UNVERIFIED",
+      "detail": "locator.click: Timeout 5000ms exceeded."
+    },
+    {
+      "id": "LIVE-EMP-009",
+      "status": "PASS",
+      "list": {
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9C867C9S1SNCJJ9HXK6WDVF",
+        "durationMs": 65,
+        "query": {
+          "as_of": "2026-12-09",
+          "q": "E001",
+          "page": "1",
+          "page_size": "20",
+          "include_archived": "0"
+        },
+        "count": 1,
+        "total": 1,
+        "ui": 1,
+        "requests": 1
+      },
+      "detail": {
+        "path": "/v1/employees/{synthetic_id}",
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9C868JY942Z4D1RM1VN3P4G",
+        "durationMs": 75,
+        "sameIdentity": true
+      },
+      "routeMatch": true
+    }
+  ],
+  "consoleMessages": [
+    {
+      "kind": "error",
+      "path": "/v1/employees",
+      "networkError": true
+    }
+  ]
+}

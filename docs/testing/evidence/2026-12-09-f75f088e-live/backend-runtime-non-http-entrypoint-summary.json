@@ -1,0 +1,328 @@
+{
+  "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+  "parsed_php_files": 1026,
+  "parsed_named_classes": 1019,
+  "parse_errors": [],
+  "catalog_counts": {
+    "artisan_command": 59,
+    "artisan_closure_command": 1,
+    "provider_binding": 164,
+    "queue_job": 2,
+    "service_surface": 487,
+    "http_handler": 449
+  },
+  "command_names": [
+    "arch:test",
+    "capability:audit",
+    "company:preflight",
+    "crud:audit",
+    "demo:reset",
+    "demo:seed",
+    "demo:verify",
+    "effects:run-due",
+    "engagement:seed-workflow-templates",
+    "feature:set",
+    "hrms:install",
+    "iam:access-review",
+    "iam:bind-role",
+    "iam:migrate-v27",
+    "iam:preflight-v27-dates",
+    "iam:reap-sessions",
+    "iam:seed-demo",
+    "iam:seed-role-presets",
+    "iam:sync-capabilities",
+    "iam:sync-catalog",
+    "iam:verify-mfa-enrollment",
+    "iam:verify-superadmin",
+    "inspire",
+    "ledger:reconcile",
+    "lifecycle:demo",
+    "lifecycle:integrity-check",
+    "lifecycle:seed-templates",
+    "migrate:domain",
+    "migrate:reconcile",
+    "migrate:rehearsal",
+    "migrate:rollback-plan",
+    "ops:demo-state",
+    "org:rebuild-closure",
+    "payroll:parallel-check",
+    "payroll:reconciliation",
+    "payroll:seed-demo-run",
+    "payroll:seed-parameters",
+    "people:as-of-check",
+    "people:reset-archive-periods",
+    "people:seed-demo",
+    "people:seed-workflow-templates",
+    "retention:preview",
+    "retention:purge",
+    "talent:seed-demo",
+    "talent:seed-workflow-templates",
+    "time:seed-calendar",
+    "time:seed-leave-types",
+    "workflow:check",
+    "workflow:reassign",
+    "workflow:seed-templates"
+  ],
+  "command_class_count": 59,
+  "unique_command_names_including_inspire": 50,
+  "command_classes_without_explicit_or_standard_registration": [
+    "App\\Modules\\Platform\\Demo\\Commands\\DemoResetCommand",
+    "App\\Modules\\Platform\\Demo\\Commands\\DemoSeedCommand",
+    "App\\Modules\\Platform\\Demo\\Commands\\DemoVerifyCommand",
+    "App\\Modules\\Platform\\Features\\Commands\\SetFeatureFlagCommand",
+    "App\\Modules\\Platform\\Migration\\Commands\\MigrateDomainCommand",
+    "App\\Modules\\Platform\\Migration\\Commands\\MigrateReconcileCommand",
+    "App\\Modules\\Platform\\Migration\\Commands\\MigrateRehearsalCommand",
+    "App\\Modules\\Platform\\Migration\\Commands\\MigrateRollbackPlanCommand",
+    "App\\Modules\\Platform\\Retention\\Commands\\RetentionPreviewCommand",
+    "App\\Modules\\Platform\\Retention\\Commands\\RetentionPurgeCommand"
+  ],
+  "scheduler_declarations_in_app_bootstrap_routes": [],
+  "special_registry_entries": [
+    {
+      "kind": "workflow_effect_catalog_merge",
+      "source": {
+        "file": "backend/app/Modules/Lifecycle/Providers/LifecycleServiceProvider.php",
+        "line": 62
+      },
+      "config_key": "workflow.domain_effect_handlers"
+    },
+    {
+      "kind": "workflow_effect_catalog_merge",
+      "source": {
+        "file": "backend/app/Modules/Lifecycle/Providers/LifecycleServiceProvider.php",
+        "line": 66
+      },
+      "config_key": "workflow.effect_types"
+    },
+    {
+      "kind": "workflow_effect_handler_class",
+      "source": {
+        "file": "backend/app/Modules/Lifecycle/Providers/LifecycleServiceProvider.php",
+        "line": 32
+      },
+      "catalog_const": "EFFECT_HANDLERS",
+      "handler_short_class": "\\App\\Modules\\Lifecycle\\EffectHandlers\\OnboardingEffectHandler"
+    },
+    {
+      "kind": "workflow_effect_handler_class",
+      "source": {
+        "file": "backend/app/Modules/Lifecycle/Providers/LifecycleServiceProvider.php",
+        "line": 33
+      },
+      "catalog_const": "EFFECT_HANDLERS",
+      "handler_short_class": "\\App\\Modules\\Lifecycle\\EffectHandlers\\ProbationConfirmEffectHandler"
+    },
+    {
+      "kind": "workflow_effect_handler_class",
+      "source": {
+        "file": "backend/app/Modules/Lifecycle/Providers/LifecycleServiceProvider.php",
+        "line": 34
+      },
+      "catalog_const": "EFFECT_HANDLERS",
+      "handler_short_class": "\\App\\Modules\\Lifecycle\\EffectHandlers\\TransferEffectHandler"
+    },
+    {
+      "kind": "workflow_effect_handler_class",
+      "source": {
+        "file": "backend/app/Modules/Lifecycle/Providers/LifecycleServiceProvider.php",
+        "line": 35
+      },
+      "catalog_const": "EFFECT_HANDLERS",
+      "handler_short_class": "\\App\\Modules\\Lifecycle\\EffectHandlers\\TermsChangeEffectHandler"
+    },
+    {
+      "kind": "workflow_effect_handler_class",
+      "source": {
+        "file": "backend/app/Modules/Lifecycle/Providers/LifecycleServiceProvider.php",
+        "line": 36
+      },
+      "catalog_const": "EFFECT_HANDLERS",
+      "handler_short_class": "\\App\\Modules\\Lifecycle\\EffectHandlers\\OffboardEffectHandler"
+    },
+    {
+      "kind": "import_handler_registration",
+      "source": {
+        "file": "backend/app/Modules/Organization/Providers/OrganizationServiceProvider.php",
+        "line": 55
+      },
+      "handler_short_class": "DepartmentImportHandler",
+      "binding_mode": "lazy owning-domain handler; no web migration-adapter execution tested"
+    },
+    {
+      "kind": "import_handler_registration",
+      "source": {
+        "file": "backend/app/Modules/Organization/Providers/OrganizationServiceProvider.php",
+        "line": 56
+      },
+      "handler_short_class": "PositionImportHandler",
+      "binding_mode": "lazy owning-domain handler; no web migration-adapter execution tested"
+    },
+    {
+      "kind": "import_handler_registration",
+      "source": {
+        "file": "backend/app/Modules/Payroll/Providers/PayrollServiceProvider.php",
+        "line": 102
+      },
+      "handler_short_class": "CompensationImportHandler",
+      "binding_mode": "lazy owning-domain handler; no web migration-adapter execution tested"
+    },
+    {
+      "kind": "import_handler_registration",
+      "source": {
+        "file": "backend/app/Modules/Payroll/Providers/PayrollServiceProvider.php",
+        "line": 103
+      },
+      "handler_short_class": "BenefitImportHandler",
+      "binding_mode": "lazy owning-domain handler; no web migration-adapter execution tested"
+    },
+    {
+      "kind": "import_handler_registration",
+      "source": {
+        "file": "backend/app/Modules/People/Providers/PeopleServiceProvider.php",
+        "line": 125
+      },
+      "handler_short_class": "EmployeeImportHandler",
+      "binding_mode": "lazy owning-domain handler; no web migration-adapter execution tested"
+    },
+    {
+      "kind": "import_handler_registration",
+      "source": {
+        "file": "backend/app/Modules/People/Providers/PeopleServiceProvider.php",
+        "line": 126
+      },
+      "handler_short_class": "ContractImportHandler",
+      "binding_mode": "lazy owning-domain handler; no web migration-adapter execution tested"
+    },
+    {
+      "kind": "workflow_effect_catalog_merge",
+      "source": {
+        "file": "backend/app/Modules/Talent/Providers/TalentServiceProvider.php",
+        "line": 41
+      },
+      "config_key": "workflow.domain_effect_handlers"
+    },
+    {
+      "kind": "workflow_effect_catalog_merge",
+      "source": {
+        "file": "backend/app/Modules/Talent/Providers/TalentServiceProvider.php",
+        "line": 45
+      },
+      "config_key": "workflow.effect_types"
+    },
+    {
+      "kind": "import_handler_registration",
+      "source": {
+        "file": "backend/app/Modules/Talent/Providers/TalentServiceProvider.php",
+        "line": 58
+      },
+      "handler_short_class": "CandidateImportHandler",
+      "binding_mode": "lazy owning-domain handler; no web migration-adapter execution tested"
+    },
+    {
+      "kind": "workflow_effect_handler_class",
+      "source": {
+        "file": "backend/app/Modules/Talent/Providers/TalentServiceProvider.php",
+        "line": 23
+      },
+      "catalog_const": "EFFECT_HANDLERS",
+      "handler_short_class": "\\App\\Modules\\Talent\\EffectHandlers\\RequisitionApprovalEffectHandler"
+    },
+    {
+      "kind": "workflow_effect_handler_class",
+      "source": {
+        "file": "backend/app/Modules/Talent/Providers/TalentServiceProvider.php",
+        "line": 24
+      },
+      "catalog_const": "EFFECT_HANDLERS",
+      "handler_short_class": "\\App\\Modules\\Talent\\EffectHandlers\\OfferApprovalEffectHandler"
+    },
+    {
+      "kind": "workflow_effect_catalog_merge",
+      "source": {
+        "file": "backend/app/Modules/Time/Providers/TimeServiceProvider.php",
+        "line": 83
+      },
+      "config_key": "workflow.domain_effect_handlers"
+    },
+    {
+      "kind": "workflow_effect_catalog_merge",
+      "source": {
+        "file": "backend/app/Modules/Time/Providers/TimeServiceProvider.php",
+        "line": 90
+      },
+      "config_key": "workflow.effect_types"
+    },
+    {
+      "kind": "import_handler_registration",
+      "source": {
+        "file": "backend/app/Modules/Time/Providers/TimeServiceProvider.php",
+        "line": 106
+      },
+      "handler_short_class": "PunchImportHandler",
+      "binding_mode": "lazy owning-domain handler; no web migration-adapter execution tested"
+    },
+    {
+      "kind": "import_handler_registration",
+      "source": {
+        "file": "backend/app/Modules/Time/Providers/TimeServiceProvider.php",
+        "line": 107
+      },
+      "handler_short_class": "LeaveOpeningImportHandler",
+      "binding_mode": "lazy owning-domain handler; no web migration-adapter execution tested"
+    },
+    {
+      "kind": "workflow_effect_handler_class",
+      "source": {
+        "file": "backend/app/Modules/Time/Providers/TimeServiceProvider.php",
+        "line": 46
+      },
+      "catalog_const": "EFFECT_HANDLERS",
+      "handler_short_class": "LeaveApprovalEffectHandler"
+    },
+    {
+      "kind": "workflow_effect_handler_class",
+      "source": {
+        "file": "backend/app/Modules/Workflow/Providers/WorkflowServiceProvider.php",
+        "line": 51
+      },
+      "catalog_const": "DEFAULT_EFFECT_HANDLERS",
+      "handler_short_class": "NullEffectHandler"
+    },
+    {
+      "kind": "workflow_effect_handler_class",
+      "source": {
+        "file": "backend/app/Modules/Workflow/Providers/WorkflowServiceProvider.php",
+        "line": 52
+      },
+      "catalog_const": "DEFAULT_EFFECT_HANDLERS",
+      "handler_short_class": "PayrollApprovalEffectHandler"
+    }
+  ],
+  "queue_worker_entry": {
+    "file": "deploy/compose/docker-compose.yml",
+    "line": 128
+  },
+  "scheduler_worker_entry": {
+    "file": "deploy/compose/docker-compose.yml",
+    "line": 146
+  },
+  "scheduler_boundary": "A schedule:work process is configured in Compose, but no Schedule::job/command/call/exec or withSchedule declaration is observed in the locked app/bootstrap/routes. Host/production cron and runtime schedule:list were not read or executed.",
+  "functional_runtime_status": "NOT_TESTED",
+  "root_web_route": {
+    "file": "backend/routes/web.php",
+    "line": 8
+  },
+  "bootstrap_mounts": {
+    "http_api_prefix_v1": {
+      "file": "backend/bootstrap/app.php",
+      "line": 29,
+      "end_line": 35
+    },
+    "health_up_outside_canonical_v1": {
+      "file": "backend/bootstrap/app.php",
+      "line": 33
+    }
+  },
+  "status": "STATIC_CATALOG"
+}

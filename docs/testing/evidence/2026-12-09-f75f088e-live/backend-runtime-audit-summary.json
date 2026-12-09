@@ -1,0 +1,210 @@
+{
+  "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+  "status": "STATIC_CATALOG_COMPLETE_NOT_RUNTIME_PASS",
+  "source_policy": "All deployed-source assumptions use git ls-tree/show at the fixed commit, never parallel worktree source. Only supplied runtime bindings/companion evidence are read from workspace.",
+  "denominators": {
+    "operations": 449,
+    "paths": 350,
+    "openapi_schema_components": 411,
+    "request_body_operations": 183,
+    "parameter_operations": 378,
+    "response_roots": 2854,
+    "field_catalog_rows": 34933,
+    "field_catalog_kinds": {
+      "openapi_component": 411,
+      "component_property": 7101,
+      "operation_parameter": 837,
+      "parameter_schema_property": 838,
+      "request_body_property": 1092,
+      "php_request_input": 2105,
+      "php_forwarded_request_input": 23,
+      "php_dto_or_form_request": 16,
+      "response_property": 22502,
+      "response_header": 8
+    },
+    "operation_input_rows": 449,
+    "pages": 38,
+    "page_actions": 208,
+    "service_actions": 49,
+    "service_apis": 143,
+    "ui_permission_rows": 124,
+    "flags": 5,
+    "command_classes": 59,
+    "unique_cli_commands": 50,
+    "queue_jobs": 2,
+    "provider_bindings": 164,
+    "service_surfaces": 487,
+    "service_call_edges": 12930
+  },
+  "not_tested": {
+    "functional_http_operations": 449,
+    "live_dto_parameter_validation_operations": 449,
+    "live_response_validation_operations": 449,
+    "pages": 38,
+    "page_actions": 208,
+    "service_actions": 49,
+    "service_apis": 143,
+    "flags_current_or_toggle_effect": 5,
+    "command_execution": 50,
+    "queue_delivery": 2,
+    "scheduler_runtime_list": 1
+  },
+  "functional_runtime_pass_count": 0,
+  "locked_source_handler_resolution": {
+    "resolved": 448,
+    "unresolved": [
+      {
+        "api": "POST /v1/employments/{employment_id}/transfer",
+        "controller_action": "App\\Modules\\People\\Http\\Controllers\\EmploymentController@transfer",
+        "operation_id": "transferEmploymentLegalEntity",
+        "contract_source": {
+          "file": "docs/openapi/openapi.yaml",
+          "line": 15378
+        },
+        "static_controller_source": {
+          "file": "backend/app/Modules/People/Http/Controllers/EmploymentController.php",
+          "line": 25,
+          "end_line": 214
+        },
+        "static_route_sources": [
+          {
+            "file": "backend/routes/api.php",
+            "line": 468,
+            "end_line": 468
+          }
+        ],
+        "runtime_binding_source": {
+          "file": "docs/testing/evidence/2026-12-09-f75f088e-live/runtime-route-bindings.jsonl",
+          "line": 105
+        },
+        "status": "LOCKED_SOURCE_HANDLER_METHOD_NOT_FOUND",
+        "functional_runtime_status": "NOT_TESTED",
+        "next_step": "Owner to resolve the contract and registration together. If legacy is intentionally retired, record a deliberate response/retirement and document the supported management workflow, rather than pointing to an absent method."
+      }
+    ]
+  },
+  "iam_fragment_comparison": {
+    "file": "docs/openapi/iam.yaml",
+    "paths": 53,
+    "operations": 68,
+    "comparison_prefix": "/v1",
+    "servers": [
+      "/v1"
+    ],
+    "unmatched_fragment_keys": [],
+    "different_operation_ids": [
+      "GET /v1/roles/{id}/pages",
+      "PUT /v1/roles/{id}/capabilities",
+      "PUT /v1/roles/{id}/pages"
+    ],
+    "boundary": "IAM fragment is a separate subset reference; not added to canonical denominator."
+  },
+  "static_generation_parity": {
+    "action_input_vs_page_actions_diff": [],
+    "registry_actions_vs_page_actions_diff": [],
+    "unknown_page_required_apis": [],
+    "unknown_page_action_apis": [],
+    "unknown_service_apis": [],
+    "unknown_ui_permission_pages": [],
+    "api_classification_unmapped": [
+      "GET /v1/health",
+      "GET /v1/health/live",
+      "GET /v1/meta",
+      "POST /v1/auth/mfa/challenge"
+    ],
+    "openapi_ref_errors": []
+  },
+  "observations": [
+    {
+      "id": "API-CAT-05",
+      "status": "LOCKED_SOURCE_HANDLER_METHOD_NOT_FOUND",
+      "title": "A registered and documented transfer operation references a controller method absent in locked source.",
+      "count": 1
+    },
+    {
+      "id": "API-CAT-01",
+      "status": "STATIC_METADATA_GAP_NOT_FUNCTIONAL_BYPASS",
+      "title": "Five compound capability chains carry extra prerequisites not listed by primary generated API capability rows.",
+      "count": 5
+    },
+    {
+      "id": "API-CAT-02",
+      "status": "DOCUMENTED_NOT_WIRED_NOT_INFERRED_DEFECT",
+      "title": "Five Platform flags have admin surfaces, but no binding feature middleware; Accepted ADR explicitly documents this boundary."
+    },
+    {
+      "id": "API-CAT-03",
+      "status": "STATIC_SHADOW_DECLARATION_OBSERVED",
+      "title": "Three recruitment GET routes are declared twice with different capability chains; later requisition.read declarations match runtime bindings.",
+      "count": 3
+    },
+    {
+      "id": "API-CAT-04",
+      "status": "STATIC_SCHEDULER_UNBOUND_NOT_TESTED_RUNTIME",
+      "title": "Compose starts schedule:work but locked app/bootstrap/routes have no application schedule declaration; effects:run-due is a separate command entry."
+    }
+  ],
+  "limits": [
+    "Typed PHP receiver graph is static, not dynamic call completeness.",
+    "Validation branch union does not prove every field applies to every resource branch.",
+    "Security review is defensive metadata only; no exploit, role/payload mutation, or credential reads.",
+    "No artisan functional gate, browser, HTTP, business write or global configuration change performed in this subtask.",
+    "Existing runtime route evidence does not attest running container source parity."
+  ],
+  "outputs": {
+    "backend-runtime-route-reconciliation.jsonl": {
+      "kind": "jsonl",
+      "rows": 449,
+      "bytes": 671415
+    },
+    "backend-runtime-route-denominators.json": {
+      "kind": "json",
+      "bytes": 13023
+    },
+    "backend-runtime-api-page-action-capability-map.jsonl": {
+      "kind": "jsonl",
+      "rows": 1334,
+      "bytes": 939331
+    },
+    "backend-runtime-operation-input-catalog.jsonl": {
+      "kind": "jsonl",
+      "rows": 449,
+      "bytes": 2879843
+    },
+    "backend-runtime-handler-resolution.json": {
+      "kind": "json",
+      "bytes": 1640
+    },
+    "backend-runtime-entrypoints.jsonl": {
+      "kind": "jsonl",
+      "rows": 1162,
+      "bytes": 2941405
+    },
+    "backend-runtime-service-call-graph.jsonl": {
+      "kind": "jsonl",
+      "rows": 12930,
+      "bytes": 7245451
+    },
+    "backend-runtime-non-http-entrypoint-summary.json": {
+      "kind": "json",
+      "bytes": 11480
+    },
+    "backend-runtime-feature-control-map.json": {
+      "kind": "json",
+      "bytes": 21788
+    },
+    "backend-runtime-dto-field-input-catalog.jsonl": {
+      "kind": "jsonl",
+      "rows": 34933,
+      "bytes": 19250042
+    },
+    "backend-runtime-response-schema-denominators.json": {
+      "kind": "json",
+      "bytes": 836875
+    },
+    "backend-runtime-capability-extra-guard-review.json": {
+      "kind": "json",
+      "bytes": 8670
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "contractPaths": 350,
+  "contractOperations": 449,
+  "runtimeOperations": 449,
+  "methodPathMismatch": {
+    "contractOnly": [],
+    "runtimeOnly": []
+  },
+  "pages": 38,
+  "detailPages": 7,
+  "pageActions": 208,
+  "pageActionPages": 31,
+  "serviceActions": 49,
+  "serviceAPIs": 143,
+  "menus": 17,
+  "uiPermissionRows": 124
+}

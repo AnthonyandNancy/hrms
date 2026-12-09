@@ -1,0 +1,16 @@
+{
+  "source":"Playwright MCP, normal UI; only attributable synthetic record",
+  "code":"AI_TEST_20261209_POS_AUDIT01",
+  "errors":[],
+  "writes":["PATCH /v1/positions/1","PATCH /v1/positions/1"],
+  "reEnabled":{"http":200,"code":"OK","status":"ACTIVE","requestId":"01M9C9V47XVCF3TPKBCJFEZ711","durationMs":93},
+  "reEnablePass":true,
+  "reloaded":{"http":200,"code":"OK","requestId":"01M9C9V5KC4WKVE7WYB6TGQ712","durationMs":68,"total":1,"count":1,"rowStatus":"ACTIVE"},
+  "active":{"http":200,"code":"OK","requestId":"01M9C9V66DF1TMA1WVBBCDWQVE","durationMs":115,"query":{"as_of":"2026-12-09","q":"AI_TEST_20261209_POS_AUDIT01","status":"ACTIVE","page":"1","page_size":"10","sort":"code"},"total":1,"count":1,"rowStatus":"ACTIVE"},
+  "disabled":{"http":200,"code":"OK","requestId":"01M9C9V6STF40B2FVZCDPBK3MM","durationMs":64,"query":{"as_of":"2026-12-09","q":"AI_TEST_20261209_POS_AUDIT01","status":"DISABLED","page":"1","page_size":"10","sort":"code"},"total":0,"count":0,"uiEmpty":true},
+  "statusFilterPass":true,
+  "reset":{"http":200,"code":"OK","requestId":"01M9C9V6ZZQ41V8FFXCTRQ37A1","durationMs":69,"query":{"as_of":"2026-12-09","page":"1","page_size":"10","sort":"code"},"total":1,"count":1,"rowStatus":"ACTIVE"},
+  "finalDisable":{"http":200,"code":"OK","status":"DISABLED","requestId":"01M9C9V7DD2QF5RC2R3ZBVH19H","durationMs":121},
+  "finalDisablePass":true,
+  "cleanup":"Deactivated, not hard-deleted. Historical row and audits intentionally remain; independent DB confirmation follows."
+}

@@ -1,0 +1,23 @@
+mode=allowlisted; PHPUnit debug dumps and absolute paths omitted
+original_sha256=e2c732ec48fb256c5679cc0043c2f0e13e3a12e7aea4e143ae4f4a07bf02888d
+git_sha=f75f088e43251a6ac4fbe4cf64c8c599081c5391
+started=2026-12-09T09:48:14+08:00
+test_db=sqlite::memory:
+=== GATE backend:phpunit ===
+PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+Runtime:       PHP 8.4.28
+OpenApiSchemaContractTest: 0 success-schema violations across 449 operations
+OpenApiSchemaContractTest: 0 error-set violations across 449 operations
+OpenApiSchemaContractTest: 0 capability violations across 449 operations
+There was 1 failure:
+Failed asserting that two arrays are identical.
+FAILURES!
+Tests: 2736, Assertions: 73112, Failures: 1.
+GATE FAIL backend:phpunit (1041.1s, exit=1)
+exit=1
+finished=2026-12-09T10:05:36+08:00
+failed_test=Tests/Contract/PeopleDirectoryFrozenSignatureTest::test_people_directory_methods_match_the_interface_freeze
+contract_delta=employmentArchivedOn(int,string):bool present in source but absent in frozen expected map
+failed_test_file=backend/tests/Contract/PeopleDirectoryFrozenSignatureTest.php:27,72
+subsequent_gate_steps=not run (fail-fast)
+focused_retest=2 tests; 2 assertions; 1 same signature failure; exit 1; attempts use sqlite::memory:

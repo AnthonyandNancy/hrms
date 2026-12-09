@@ -1,0 +1,11 @@
+{
+  "get_inventory": 195,
+  "distinct_observed_operation_query_key_pairs_in_selected_evidence": 90,
+  "omitted_query_pairs": 33,
+  "affected_operations": 14,
+  "by_disposition": {
+    "SOURCE_INPUT_NOT_IN_OPENAPI": 31,
+    "ON_WIRE_ONLY_NOT_IN_OPENAPI": 2
+  },
+  "limits": "Selected allowlisted network evidence only, query names not values. Not added to the OpenAPI field denominator or live case count."
+}

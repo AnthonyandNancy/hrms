@@ -1,0 +1,64 @@
+{
+  "source": "Playwright MCP, normal page interactions",
+  "defaultDashboard": {
+    "query": {
+      "as_of": "2026-12-09"
+    },
+    "status": 200,
+    "code": "OK",
+    "requestId": "01M9C8GTJGETD9DW64720Y00Y9",
+    "durationMs": 242,
+    "total": null,
+    "asOf": "2026-12-09",
+    "count": 18,
+    "metricStatus": "AVAILABLE"
+  },
+  "authorizedDate": {
+    "query": {
+      "as_of": "2026-12-10"
+    },
+    "status": 200,
+    "code": "OK",
+    "requestId": "01M9C8GTX64VETF9HQR4D88JCT",
+    "durationMs": 420,
+    "total": null,
+    "asOf": "2026-12-10",
+    "count": 18,
+    "metricStatus": "AVAILABLE"
+  },
+  "card": "在职人数，18人，2026年12月10日",
+  "afterDrill": {
+    "query": {
+      "as_of": "2026-12-09",
+      "page": "1",
+      "page_size": "20",
+      "include_archived": "0"
+    },
+    "status": 200,
+    "code": "OK",
+    "requestId": "01M9C8GVMQBVATDM5CS5S7G8ZW",
+    "durationMs": 92,
+    "total": 18,
+    "itemCount": 18
+  },
+  "drillRoute": "/hr/employees?as_of=2026-12-10",
+  "drillField": "2026-12-09",
+  "drillRows": 18,
+  "manualDate": {
+    "query": {
+      "as_of": "2026-12-10",
+      "page": "1",
+      "page_size": "20",
+      "include_archived": "0"
+    },
+    "status": 200,
+    "code": "OK",
+    "requestId": "01M9C8GVW0DTRR7ASXFYRREVZE",
+    "durationMs": 123,
+    "total": 18,
+    "itemCount": 18
+  },
+  "manualDateShown": "2026-12-10",
+  "reproduced": true,
+  "errors": []
+}

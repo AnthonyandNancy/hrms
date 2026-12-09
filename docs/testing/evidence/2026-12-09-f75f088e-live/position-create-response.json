@@ -1,0 +1,22 @@
+{
+  "source": "Playwright MCP normal form; one synthetic attributable write",
+  "code": "AI_TEST_20261209_POS_AUDIT01",
+  "writes": [{"method":"POST","path":"/v1/positions"}],
+  "errors": [],
+  "api": {
+    "http": 201,
+    "code": "CREATED",
+    "requestId": "01M9C9J4PYMS5YN0FKY7K5N4YW",
+    "durationMs": 128,
+    "syntheticCode": "AI_TEST_20261209_POS_AUDIT01",
+    "id": 1,
+    "status": "",
+    "headcount": 2,
+    "department": 1,
+    "occupancy": 0,
+    "validFrom": "2026-12-09",
+    "validTo": "9999-12-31"
+  },
+  "ui": {"shown":true,"codeMatch":true,"headcountMatch":true,"drawerClosed":true,"statusLabelAfterListReload":"启用"},
+  "assertion": "Create response status is empty rather than ACTIVE; subsequent list UI differs. Database state and refreshed read pending. No business success inferred from 201 or toast."
+}

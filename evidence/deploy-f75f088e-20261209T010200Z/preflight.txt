@@ -1,0 +1,16 @@
+Deployment preflight
+Started: 2026-12-09T01:01:56Z
+Git branch: main
+Git HEAD: f75f088e43251a6ac4fbe4cf64c8c599081c5391
+Git subject: fix(people): track employment archive history with dated intervals
+Release tag: main-f75f088e-20261209T010200Z-cn-deploy
+Host URL: http://localhost:5180
+Docker version 29.9.2, build a82e528
+Existing services:
+minio Up 16 hours (healthy) minio/minio:latest
+mysql Up 16 hours (healthy) mysql:8.4
+nginx Up 8 hours (healthy) factoryhr/frontend:main-5cbc1969-20261208T084400Z-cn-deploy
+php-app Up 6 hours (healthy) factoryhr/php-app:main-5cbc1969-20261208T084400Z-cn-deploy
+php-scheduler Up 6 hours (healthy) factoryhr/php-app:main-5cbc1969-20261208T084400Z-cn-deploy
+php-worker Up 6 hours (healthy) factoryhr/php-app:main-5cbc1969-20261208T084400Z-cn-deploy
+redis Up 16 hours (healthy) redis:7-alpine

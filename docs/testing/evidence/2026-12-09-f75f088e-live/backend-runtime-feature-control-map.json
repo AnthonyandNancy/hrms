@@ -1,0 +1,611 @@
+{
+  "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+  "status": "STATIC_CATALOG_NOT_RUNTIME_PASS",
+  "flags": [
+    {
+      "flag": "payroll_enabled",
+      "owner": "Platform",
+      "code_catalog_sources": [
+        {
+          "file": "backend/app/Modules/Platform/Features/FeatureFlagService.php",
+          "line": 21
+        }
+      ],
+      "config_sources": [
+        {
+          "file": "backend/config/hrms.php",
+          "line": 29
+        }
+      ],
+      "label_and_description_sources": [
+        {
+          "file": "frontend/src/modules/platform/labels.ts",
+          "line": 234
+        },
+        {
+          "file": "frontend/src/modules/platform/labels.ts",
+          "line": 246
+        }
+      ],
+      "code_default": false,
+      "deployment_value": "NOT_READ",
+      "authority_order": "known code catalog -> feature_flags override if present -> hrms.feature_flags config -> code default; values not inspected",
+      "read_management_api": "GET /v1/platform/features",
+      "write_management_api": "PUT /v1/platform/features/{flag}",
+      "management_capability_chain": [
+        "api",
+        "auth.session",
+        "csrf.header",
+        "capability:platform.feature.manage"
+      ],
+      "management_page": "system-settings",
+      "management_action": "system.settings.feature.update",
+      "ensure_feature_alias_source": {
+        "file": "backend/bootstrap/app.php",
+        "line": 40
+      },
+      "ensure_feature_enabled_method_source": {
+        "file": "backend/app/Modules/Platform/Features/EnsureFeatureEnabled.php",
+        "line": 22,
+        "end_line": 36
+      },
+      "runtime_feature_middleware_bindings": [],
+      "literal_application_references": [
+        {
+          "source": {
+            "file": "backend/app/Modules/IAM/Console/Commands/InstallCommand.php",
+            "line": 178
+          },
+          "role": "catalog_or_admin_or_install"
+        },
+        {
+          "source": {
+            "file": "backend/app/Modules/Platform/Features/FeatureFlagService.php",
+            "line": 21
+          },
+          "role": "catalog_or_admin_or_install"
+        },
+        {
+          "source": {
+            "file": "backend/app/Modules/Platform/Http/Controllers/FeatureFlagController.php",
+            "line": 30
+          },
+          "role": "catalog_or_admin_or_install"
+        }
+      ],
+      "nominal_normal_read_example": "GET /v1/payroll/runs",
+      "normal_read_owning_guard_chain": [
+        "api",
+        "auth.session",
+        "csrf.header",
+        "capability:payroll.run.read"
+      ],
+      "nominal_service_symbol": "PayrollRunService",
+      "sample_controller_symbol": "PayrollRunController",
+      "normal_read_pages": [
+        "payroll"
+      ],
+      "product_expectation": "Management payroll pages remain capability/page/scope guarded; normal read does not prove kill-switch gating.",
+      "status": "CONTROL_BINDING_NOT_OBSERVED",
+      "not_a_defect_from_name": true,
+      "current_value_and_disable_effect": "NOT_TESTED",
+      "adr_boundary": {
+        "source": {
+          "file": "docs/adr/0012-configuration-and-feature-release.md",
+          "line": 87,
+          "end_line": 91
+        },
+        "text": "Accepted ADR explicitly says real domain routes do not apply feature:* and flags must not be presented as already gating live modules."
+      }
+    },
+    {
+      "flag": "time_enabled",
+      "owner": "Platform",
+      "code_catalog_sources": [
+        {
+          "file": "backend/app/Modules/Platform/Features/FeatureFlagService.php",
+          "line": 22
+        }
+      ],
+      "config_sources": [
+        {
+          "file": "backend/config/hrms.php",
+          "line": 30
+        }
+      ],
+      "label_and_description_sources": [
+        {
+          "file": "frontend/src/modules/platform/labels.ts",
+          "line": 235
+        },
+        {
+          "file": "frontend/src/modules/platform/labels.ts",
+          "line": 247
+        }
+      ],
+      "code_default": false,
+      "deployment_value": "NOT_READ",
+      "authority_order": "known code catalog -> feature_flags override if present -> hrms.feature_flags config -> code default; values not inspected",
+      "read_management_api": "GET /v1/platform/features",
+      "write_management_api": "PUT /v1/platform/features/{flag}",
+      "management_capability_chain": [
+        "api",
+        "auth.session",
+        "csrf.header",
+        "capability:platform.feature.manage"
+      ],
+      "management_page": "system-settings",
+      "management_action": "system.settings.feature.update",
+      "ensure_feature_alias_source": {
+        "file": "backend/bootstrap/app.php",
+        "line": 40
+      },
+      "ensure_feature_enabled_method_source": {
+        "file": "backend/app/Modules/Platform/Features/EnsureFeatureEnabled.php",
+        "line": 22,
+        "end_line": 36
+      },
+      "runtime_feature_middleware_bindings": [],
+      "literal_application_references": [
+        {
+          "source": {
+            "file": "backend/app/Modules/IAM/Console/Commands/InstallCommand.php",
+            "line": 179
+          },
+          "role": "catalog_or_admin_or_install"
+        },
+        {
+          "source": {
+            "file": "backend/app/Modules/Platform/Features/FeatureFlagService.php",
+            "line": 22
+          },
+          "role": "catalog_or_admin_or_install"
+        },
+        {
+          "source": {
+            "file": "backend/app/Modules/Platform/Http/Controllers/FeatureFlagController.php",
+            "line": 30
+          },
+          "role": "catalog_or_admin_or_install"
+        }
+      ],
+      "nominal_normal_read_example": "GET /v1/time/attendance",
+      "normal_read_owning_guard_chain": [
+        "api",
+        "auth.session",
+        "csrf.header",
+        "capability:time.attendance.read"
+      ],
+      "nominal_service_symbol": "AttendanceCalculator",
+      "sample_controller_symbol": "AttendanceController",
+      "normal_read_pages": [
+        "attendance"
+      ],
+      "product_expectation": "Management attendance page normal read uses time capabilities and scope; queued recalculation delivery is a separate untested path.",
+      "status": "CONTROL_BINDING_NOT_OBSERVED",
+      "not_a_defect_from_name": true,
+      "current_value_and_disable_effect": "NOT_TESTED",
+      "adr_boundary": {
+        "source": {
+          "file": "docs/adr/0012-configuration-and-feature-release.md",
+          "line": 87,
+          "end_line": 91
+        },
+        "text": "Accepted ADR explicitly says real domain routes do not apply feature:* and flags must not be presented as already gating live modules."
+      }
+    },
+    {
+      "flag": "self_service_enabled",
+      "owner": "Platform",
+      "code_catalog_sources": [
+        {
+          "file": "backend/app/Modules/Platform/Features/FeatureFlagService.php",
+          "line": 23
+        }
+      ],
+      "config_sources": [
+        {
+          "file": "backend/config/hrms.php",
+          "line": 31
+        }
+      ],
+      "label_and_description_sources": [
+        {
+          "file": "frontend/src/modules/platform/labels.ts",
+          "line": 236
+        },
+        {
+          "file": "frontend/src/modules/platform/labels.ts",
+          "line": 248
+        }
+      ],
+      "code_default": false,
+      "deployment_value": "NOT_READ",
+      "authority_order": "known code catalog -> feature_flags override if present -> hrms.feature_flags config -> code default; values not inspected",
+      "read_management_api": "GET /v1/platform/features",
+      "write_management_api": "PUT /v1/platform/features/{flag}",
+      "management_capability_chain": [
+        "api",
+        "auth.session",
+        "csrf.header",
+        "capability:platform.feature.manage"
+      ],
+      "management_page": "system-settings",
+      "management_action": "system.settings.feature.update",
+      "ensure_feature_alias_source": {
+        "file": "backend/bootstrap/app.php",
+        "line": 40
+      },
+      "ensure_feature_enabled_method_source": {
+        "file": "backend/app/Modules/Platform/Features/EnsureFeatureEnabled.php",
+        "line": 22,
+        "end_line": 36
+      },
+      "runtime_feature_middleware_bindings": [],
+      "literal_application_references": [
+        {
+          "source": {
+            "file": "backend/app/Modules/IAM/Console/Commands/InstallCommand.php",
+            "line": 180
+          },
+          "role": "catalog_or_admin_or_install"
+        },
+        {
+          "source": {
+            "file": "backend/app/Modules/Platform/Features/FeatureFlagService.php",
+            "line": 23
+          },
+          "role": "catalog_or_admin_or_install"
+        }
+      ],
+      "nominal_normal_read_example": "GET /v1/me",
+      "normal_read_owning_guard_chain": [
+        "api",
+        "auth.session",
+        "csrf.header",
+        "capability:iam.session.manage,SELF"
+      ],
+      "nominal_service_symbol": "IntrinsicSessionAuthority",
+      "sample_controller_symbol": "MeController",
+      "normal_read_pages": [
+        "account"
+      ],
+      "product_expectation": "AGENTS rules 13/19 prohibit restoring employee self-service. Intrinsic iam.session.manage/account security is not a business self-service portal.",
+      "status": "CONTROL_BINDING_NOT_OBSERVED",
+      "not_a_defect_from_name": true,
+      "current_value_and_disable_effect": "NOT_TESTED",
+      "adr_boundary": {
+        "source": {
+          "file": "docs/adr/0012-configuration-and-feature-release.md",
+          "line": 87,
+          "end_line": 91
+        },
+        "text": "Accepted ADR explicitly says real domain routes do not apply feature:* and flags must not be presented as already gating live modules."
+      }
+    },
+    {
+      "flag": "recruitment_enabled",
+      "owner": "Platform",
+      "code_catalog_sources": [
+        {
+          "file": "backend/app/Modules/Platform/Features/FeatureFlagService.php",
+          "line": 24
+        }
+      ],
+      "config_sources": [
+        {
+          "file": "backend/config/hrms.php",
+          "line": 32
+        }
+      ],
+      "label_and_description_sources": [
+        {
+          "file": "frontend/src/modules/platform/labels.ts",
+          "line": 237
+        },
+        {
+          "file": "frontend/src/modules/platform/labels.ts",
+          "line": 249
+        }
+      ],
+      "code_default": false,
+      "deployment_value": "NOT_READ",
+      "authority_order": "known code catalog -> feature_flags override if present -> hrms.feature_flags config -> code default; values not inspected",
+      "read_management_api": "GET /v1/platform/features",
+      "write_management_api": "PUT /v1/platform/features/{flag}",
+      "management_capability_chain": [
+        "api",
+        "auth.session",
+        "csrf.header",
+        "capability:platform.feature.manage"
+      ],
+      "management_page": "system-settings",
+      "management_action": "system.settings.feature.update",
+      "ensure_feature_alias_source": {
+        "file": "backend/bootstrap/app.php",
+        "line": 40
+      },
+      "ensure_feature_enabled_method_source": {
+        "file": "backend/app/Modules/Platform/Features/EnsureFeatureEnabled.php",
+        "line": 22,
+        "end_line": 36
+      },
+      "runtime_feature_middleware_bindings": [],
+      "literal_application_references": [
+        {
+          "source": {
+            "file": "backend/app/Modules/IAM/Console/Commands/InstallCommand.php",
+            "line": 181
+          },
+          "role": "catalog_or_admin_or_install"
+        },
+        {
+          "source": {
+            "file": "backend/app/Modules/Platform/Features/FeatureFlagService.php",
+            "line": 24
+          },
+          "role": "catalog_or_admin_or_install"
+        }
+      ],
+      "nominal_normal_read_example": "GET /v1/recruitment/requisitions",
+      "normal_read_owning_guard_chain": [
+        "api",
+        "auth.session",
+        "csrf.header",
+        "capability:recruitment.requisition.read"
+      ],
+      "nominal_service_symbol": "RecruitmentFunnelService",
+      "sample_controller_symbol": "RecruitmentController",
+      "normal_read_pages": [
+        "recruitment-requests"
+      ],
+      "product_expectation": "Management recruiting reads use recruitment capabilities; the flag label is not proof that requisition reads are gated.",
+      "status": "CONTROL_BINDING_NOT_OBSERVED",
+      "not_a_defect_from_name": true,
+      "current_value_and_disable_effect": "NOT_TESTED",
+      "adr_boundary": {
+        "source": {
+          "file": "docs/adr/0012-configuration-and-feature-release.md",
+          "line": 87,
+          "end_line": 91
+        },
+        "text": "Accepted ADR explicitly says real domain routes do not apply feature:* and flags must not be presented as already gating live modules."
+      }
+    },
+    {
+      "flag": "export_enabled",
+      "owner": "Platform",
+      "code_catalog_sources": [
+        {
+          "file": "backend/app/Modules/Platform/Features/FeatureFlagService.php",
+          "line": 25
+        }
+      ],
+      "config_sources": [
+        {
+          "file": "backend/config/hrms.php",
+          "line": 33
+        }
+      ],
+      "label_and_description_sources": [
+        {
+          "file": "frontend/src/modules/platform/labels.ts",
+          "line": 238
+        },
+        {
+          "file": "frontend/src/modules/platform/labels.ts",
+          "line": 250
+        }
+      ],
+      "code_default": false,
+      "deployment_value": "NOT_READ",
+      "authority_order": "known code catalog -> feature_flags override if present -> hrms.feature_flags config -> code default; values not inspected",
+      "read_management_api": "GET /v1/platform/features",
+      "write_management_api": "PUT /v1/platform/features/{flag}",
+      "management_capability_chain": [
+        "api",
+        "auth.session",
+        "csrf.header",
+        "capability:platform.feature.manage"
+      ],
+      "management_page": "system-settings",
+      "management_action": "system.settings.feature.update",
+      "ensure_feature_alias_source": {
+        "file": "backend/bootstrap/app.php",
+        "line": 40
+      },
+      "ensure_feature_enabled_method_source": {
+        "file": "backend/app/Modules/Platform/Features/EnsureFeatureEnabled.php",
+        "line": 22,
+        "end_line": 36
+      },
+      "runtime_feature_middleware_bindings": [],
+      "literal_application_references": [
+        {
+          "source": {
+            "file": "backend/app/Modules/IAM/Console/Commands/InstallCommand.php",
+            "line": 182
+          },
+          "role": "catalog_or_admin_or_install"
+        },
+        {
+          "source": {
+            "file": "backend/app/Modules/Platform/Features/FeatureFlagService.php",
+            "line": 25
+          },
+          "role": "catalog_or_admin_or_install"
+        },
+        {
+          "source": {
+            "file": "backend/app/Modules/Platform/Http/Controllers/FeatureFlagController.php",
+            "line": 30
+          },
+          "role": "catalog_or_admin_or_install"
+        }
+      ],
+      "nominal_normal_read_example": "GET /v1/reporting/exports",
+      "normal_read_owning_guard_chain": [
+        "api",
+        "auth.session",
+        "csrf.header",
+        "capability:reporting.export.read"
+      ],
+      "nominal_service_symbol": "ExportService",
+      "sample_controller_symbol": "ReportingController",
+      "normal_read_pages": [],
+      "product_expectation": "Export creation/download require owning export/read scopes and reauthorization. No export job or flag change was executed.",
+      "status": "CONTROL_BINDING_NOT_OBSERVED",
+      "not_a_defect_from_name": true,
+      "current_value_and_disable_effect": "NOT_TESTED",
+      "adr_boundary": {
+        "source": {
+          "file": "docs/adr/0012-configuration-and-feature-release.md",
+          "line": 87,
+          "end_line": 91
+        },
+        "text": "Accepted ADR explicitly says real domain routes do not apply feature:* and flags must not be presented as already gating live modules."
+      }
+    }
+  ],
+  "other_owned_availability_controls": [
+    {
+      "control": "CAPABILITY_RELEASE_STATE",
+      "class": "App\\Modules\\IAM\\Http\\Middleware\\RequireCapability",
+      "source": {
+        "file": "backend/app/Modules/IAM/Http/Middleware/RequireCapability.php",
+        "line": 42,
+        "end_line": 119
+      },
+      "meaning": "Capability active, exact page route state, anchor/scope authorization precede next; independent from platform feature flags.",
+      "deployment_state": "NOT_READ",
+      "effect": "NOT_TESTED"
+    },
+    {
+      "control": "PAGE_STATE",
+      "class": "App\\Modules\\IAM\\Authorization\\PageActionCatalog",
+      "source": {
+        "file": "backend/app/Modules/IAM/Authorization/PageActionCatalog.php",
+        "line": 18,
+        "end_line": 295
+      },
+      "meaning": "Compiled page/action publication and exact-route state is the owning availability path. No live publication value inspected.",
+      "deployment_state": "NOT_READ",
+      "effect": "NOT_TESTED"
+    },
+    {
+      "control": "FEATURE_KNOWN_CATALOG",
+      "class": "App\\Modules\\Platform\\Features\\FeatureFlagService",
+      "source": {
+        "file": "backend/app/Modules/Platform/Features/FeatureFlagService.php",
+        "line": 28,
+        "end_line": 41
+      },
+      "meaning": "Narrow Platform admin flag service; no target module gating asserted.",
+      "deployment_state": "NOT_READ",
+      "effect": "NOT_TESTED"
+    },
+    {
+      "control": "EXPORT_REAUTHORIZATION",
+      "class": "App\\Modules\\Reporting\\Services\\ExportService",
+      "source": {
+        "file": "backend/app/Modules/Reporting/Services/ExportService.php",
+        "line": 367,
+        "end_line": 375
+      },
+      "meaning": "Export + report read are AND prerequisites and field/scope ceilings are separate.",
+      "deployment_state": "NOT_READ",
+      "effect": "NOT_TESTED"
+    },
+    {
+      "control": "QUEUE_DISPATCHER_ENVIRONMENT",
+      "class": "App\\Modules\\Reporting\\Providers\\ReportingServiceProvider",
+      "source": {
+        "file": "backend/app/Modules/Reporting/Providers/ReportingServiceProvider.php",
+        "line": 30,
+        "end_line": 109
+      },
+      "meaning": "testing selects inline export; non-testing selects queue dispatch; static branch, no running queue inspected.",
+      "deployment_state": "NOT_READ",
+      "effect": "NOT_TESTED"
+    },
+    {
+      "control": "ATTENDANCE_DISPATCH",
+      "class": "App\\Modules\\Time\\Providers\\TimeServiceProvider",
+      "source": {
+        "file": "backend/app/Modules/Time/Providers/TimeServiceProvider.php",
+        "line": 56,
+        "end_line": 94
+      },
+      "meaning": "Attendance recalculation dispatcher is queue-backed; runtime processing not executed.",
+      "deployment_state": "NOT_READ",
+      "effect": "NOT_TESTED"
+    },
+    {
+      "control": "NOTIFICATION_TRANSPORT",
+      "class": "App\\Modules\\Platform\\Providers\\PlatformServiceProvider",
+      "source": {
+        "file": "backend/app/Modules/Platform/Providers/PlatformServiceProvider.php",
+        "line": 49,
+        "end_line": 84
+      },
+      "meaning": "Notification transport registration is separate service availability and not the five flags.",
+      "deployment_state": "NOT_READ",
+      "effect": "NOT_TESTED"
+    }
+  ],
+  "management_read_write": [
+    {
+      "api": "GET /v1/platform/features",
+      "runtime_binding": {
+        "method": "GET|HEAD",
+        "uri": "v1/platform/features",
+        "name": "platform.features.index",
+        "action": "App\\Modules\\Platform\\Http\\Controllers\\FeatureFlagController@index",
+        "middleware": [
+          "api",
+          "auth.session",
+          "csrf.header",
+          "capability:platform.feature.manage"
+        ],
+        "binding_line": 242
+      },
+      "source": "listFeatureFlags",
+      "page_required_by": [
+        "system-settings"
+      ],
+      "action_keys": []
+    },
+    {
+      "api": "PUT /v1/platform/features/{flag}",
+      "runtime_binding": {
+        "method": "PUT",
+        "uri": "v1/platform/features/{flag}",
+        "name": "platform.features.update",
+        "action": "App\\Modules\\Platform\\Http\\Controllers\\FeatureFlagController@update",
+        "middleware": [
+          "api",
+          "auth.session",
+          "csrf.header",
+          "capability:platform.feature.manage"
+        ],
+        "binding_line": 243
+      },
+      "source": "updateFeatureFlag",
+      "page_required_by": [
+        "system-settings"
+      ],
+      "action_keys": [
+        "system.settings.feature.update"
+      ]
+    }
+  ],
+  "normal_management_page_expectation": "A legitimate read may succeed when owning capability/page is active and subject is in scope. Lack of feature:* is documented by ADR and does not alone establish a functional defect. Current feature values, live page states, enable/disable behavior, and queue delivery are NOT_TESTED.",
+  "prohibited_audit_actions": [
+    "No flag write",
+    "No business write",
+    "No global config edit",
+    "No credential acquisition",
+    "No security bypass payload",
+    "No shared browser use"
+  ]
+}

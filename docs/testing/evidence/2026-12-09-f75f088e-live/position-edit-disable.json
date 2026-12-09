@@ -1,0 +1,37 @@
+{
+  "source": "Playwright MCP normal controls; unique synthetic position",
+  "errors": [],
+  "writes": ["PATCH /v1/positions/1", "PATCH /v1/positions/1"],
+  "readDetailVisible": true,
+  "readOnly": {"code": true, "department": true, "date": true},
+  "edit": {
+    "http": 200,
+    "code": "OK",
+    "requestId": "01M9C9SNAF6AS1YZVWER2BSDTH",
+    "durationMs": 119,
+    "id": 1,
+    "syntheticCode": "AI_TEST_20261209_POS_AUDIT01",
+    "status": "ACTIVE",
+    "titleMatches": true,
+    "headcount": 3,
+    "department": 1,
+    "occupancy": 0
+  },
+  "editPass": true,
+  "cancelStatusPass": true,
+  "disable": {
+    "http": 200,
+    "code": "OK",
+    "requestId": "01M9C9SQ1GNQJD5ENN2X6JGSDF",
+    "durationMs": 86,
+    "id": 1,
+    "syntheticCode": "AI_TEST_20261209_POS_AUDIT01",
+    "status": "DISABLED",
+    "titleMatches": true,
+    "headcount": 3,
+    "department": 1,
+    "occupancy": 0
+  },
+  "disablePass": true,
+  "note": "Opening local detail uses cached loaded position; earlier response wait for GET by id was an automation assumption, not an application failure."
+}

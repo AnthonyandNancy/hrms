@@ -1,0 +1,2840 @@
+{
+  "schema": 1,
+  "startedAtUTC": "2026-12-09T02:52:01.656Z",
+  "browserTimezone": "Asia/Singapore",
+  "auditMonth": "2026-12",
+  "auditSearch": "zzzauditf75f088e",
+  "deployment": {
+    "path": "/v1/meta",
+    "http": 200,
+    "code": "OK",
+    "status": null,
+    "request_id": "01M9CBE3RMXAQ09B230TXMDM82",
+    "local": true,
+    "backendMatches": true,
+    "spaMatches": true
+  },
+  "auth": {
+    "bootstrap": [
+      {
+        "method": "GET",
+        "path": "/v1/me",
+        "http": 401,
+        "code": null,
+        "status": null,
+        "request_id": "01M9CBE4J7A7HMAP52PP9AWMKV"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/logout",
+        "http": 200,
+        "code": null,
+        "status": null,
+        "request_id": "01M9CBF6PJHZC3AK2KG3M0XJ33"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/me",
+        "http": 401,
+        "code": null,
+        "status": null,
+        "request_id": "01M9CBF6WMM7PRN1B2X9PA8SME"
+      }
+    ],
+    "login": {
+      "http": 200,
+      "path": "/v1/auth/login",
+      "request_id": "01M9CBE552Y7MRZ0XG8JYE01BR",
+      "bodyRead": false
+    }
+  },
+  "views": [
+    {
+      "name": "attendance-summary",
+      "requestedPath": "/attendance",
+      "api": [
+        {
+          "method": "POST",
+          "path": "/v1/auth/login",
+          "http": 200,
+          "code": null,
+          "status": null,
+          "request_id": "01M9CBE552Y7MRZ0XG8JYE01BR"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/me",
+          "http": 200,
+          "code": null,
+          "status": null,
+          "request_id": "01M9CBE5D86VYXZ7GZGTHX698X"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/me/permissions",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBE5EPFRX5PYAX7DWD6QA2",
+          "targetPageProjection": {
+            "/attendance": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/leave": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/overtime": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/travel": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/recruitment/requests": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/recruitment/candidates": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/training": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/performance": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/benefits": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/payroll": {
+              "present": true,
+              "state": "ACTIVE"
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/time/attendance/devices",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBE6P46GHYK6MW2NWKXDW9",
+          "items": 0,
+          "total": 0,
+          "partial": false,
+          "freshness": "LIVE",
+          "as_of": "2026-12-09",
+          "params": {
+            "page": "1",
+            "page_size": "100",
+            "active": "true"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/tasks/my",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBE6P3Z66GC9M864Y2C6QW",
+          "items": 0,
+          "total": 0
+        },
+        {
+          "method": "GET",
+          "path": "/v1/engagement/notices",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBE6P4A5JZW4S71AW0SX4Q",
+          "items": 0,
+          "total": 0,
+          "params": {
+            "filter": "unread",
+            "page": "1",
+            "page_size": "1"
+          }
+        }
+      ],
+      "attemptErrors": [],
+      "settled": true,
+      "ui": {
+        "rootVisible": true,
+        "states": {
+          "loading": 0,
+          "error": 0,
+          "partial": 0,
+          "empty": 1,
+          "forbidden": 0
+        },
+        "stateLabels": {
+          "needsEmployee": true,
+          "needsMonth": false,
+          "emptyAttendanceRecords": false,
+          "emptyAttendancePunches": false,
+          "emptyLeave": false,
+          "overtimeUnconfigured": false,
+          "emptyTravelRequests": false,
+          "emptyTravelPolicies": false,
+          "emptyRequisition": false,
+          "emptyCandidates": false,
+          "emptyTrainingPlans": false,
+          "emptyTrainingCourses": false,
+          "emptyPerformance": false,
+          "emptyPerformanceFilter": false,
+          "emptyBenefitPlans": false,
+          "emptyBenefitTransactions": false,
+          "emptyPayroll": false,
+          "emptyPayrollFilter": false,
+          "emptyOvertimeRequests": false
+        },
+        "shownRows": {},
+        "uiTotals": {},
+        "uiErrorRequestIds": [],
+        "visibleViewMarkers": [
+          "attendance-tabs"
+        ],
+        "actionControls": {
+          "open-correction": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 0
+          }
+        },
+        "loadingSeen": true,
+        "buildMatches": true,
+        "finalPath": "/attendance",
+        "uiQuery": {}
+      }
+    },
+    {
+      "name": "attendance-punches",
+      "requestedPath": "/attendance",
+      "api": [
+        {
+          "method": "GET",
+          "path": "/v1/me",
+          "http": 200,
+          "code": null,
+          "status": null,
+          "request_id": "01M9CBE7R3PH4Q1X764AV9FDSM"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/auth/csrf",
+          "http": 200,
+          "code": null,
+          "status": null,
+          "request_id": "01M9CBE7S776P95Q4BNDF80Z3F"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/me/permissions",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBE7SZDB1EDR2WHXN8RXHF",
+          "targetPageProjection": {
+            "/attendance": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/leave": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/overtime": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/travel": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/recruitment/requests": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/recruitment/candidates": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/training": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/performance": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/benefits": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/payroll": {
+              "present": true,
+              "state": "ACTIVE"
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/time/attendance/devices",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBE8TM6A02NTNGDJSNZZQX",
+          "items": 0,
+          "total": 0,
+          "partial": false,
+          "freshness": "LIVE",
+          "as_of": "2026-12-09",
+          "params": {
+            "page": "1",
+            "page_size": "100",
+            "active": "true"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/engagement/notices",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBE8TM90C4MR90VKR26XDP",
+          "items": 0,
+          "total": 0,
+          "params": {
+            "filter": "unread",
+            "page": "1",
+            "page_size": "1"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/tasks/my",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBE8TKDBHXJVP196E95E6A",
+          "items": 0,
+          "total": 0
+        },
+        {
+          "method": "GET",
+          "path": "/v1/time/attendance/records",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBE8W26B1D8D45263F3FKM",
+          "items": 0,
+          "total": 0,
+          "partial": false,
+          "freshness": "LIVE",
+          "as_of": "2026-12-09",
+          "params": {
+            "from": "2026-12-01",
+            "to": "2026-12-31",
+            "page": "1",
+            "page_size": "20"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/time/punches",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBE8VY7SR2V7EZZE2MNTB6",
+          "items": 0,
+          "total": 0,
+          "partial": false,
+          "freshness": "LIVE",
+          "as_of": "2026-12-09",
+          "params": {
+            "from": "2026-12-01",
+            "to": "2026-12-31",
+            "page": "1",
+            "page_size": "20"
+          }
+        }
+      ],
+      "attemptErrors": [],
+      "settled": true,
+      "ui": {
+        "rootVisible": true,
+        "states": {
+          "loading": 0,
+          "error": 0,
+          "partial": 0,
+          "empty": 2,
+          "forbidden": 0
+        },
+        "stateLabels": {
+          "needsEmployee": false,
+          "needsMonth": false,
+          "emptyAttendanceRecords": true,
+          "emptyAttendancePunches": true,
+          "emptyLeave": false,
+          "overtimeUnconfigured": false,
+          "emptyTravelRequests": false,
+          "emptyTravelPolicies": false,
+          "emptyRequisition": false,
+          "emptyCandidates": false,
+          "emptyTrainingPlans": false,
+          "emptyTrainingCourses": false,
+          "emptyPerformance": false,
+          "emptyPerformanceFilter": false,
+          "emptyBenefitPlans": false,
+          "emptyBenefitTransactions": false,
+          "emptyPayroll": false,
+          "emptyPayrollFilter": false,
+          "emptyOvertimeRequests": false
+        },
+        "shownRows": {
+          "records": 0,
+          "punches": 0
+        },
+        "uiTotals": {
+          "attendanceRecords": 0,
+          "attendancePunches": 0
+        },
+        "uiErrorRequestIds": [],
+        "visibleViewMarkers": [
+          "attendance-tabs",
+          "attendance-records-tab"
+        ],
+        "actionControls": {
+          "open-correction": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 0
+          },
+          "attendance-export": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 0
+          }
+        },
+        "loadingSeen": true,
+        "buildMatches": true,
+        "finalPath": "/attendance",
+        "uiQuery": {
+          "tab": "punches",
+          "month": "2026-12"
+        }
+      }
+    },
+    {
+      "name": "leave-requests",
+      "requestedPath": "/leave",
+      "api": [
+        {
+          "method": "GET",
+          "path": "/v1/me",
+          "http": 200,
+          "code": null,
+          "status": null,
+          "request_id": "01M9CBE9RVR43HJMY3YDXM5DP2"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/auth/csrf",
+          "http": 200,
+          "code": null,
+          "status": null,
+          "request_id": "01M9CBE9SYV4AFS9M5GE0ZEF26"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/me/permissions",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBE9TNZY0XYVHQB13XYRKF",
+          "targetPageProjection": {
+            "/attendance": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/leave": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/overtime": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/travel": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/recruitment/requests": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/recruitment/candidates": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/training": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/performance": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/benefits": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/payroll": {
+              "present": true,
+              "state": "ACTIVE"
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/engagement/notices",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEB1E5Q64RT51Z381Y516",
+          "items": 0,
+          "total": 0,
+          "params": {
+            "filter": "unread",
+            "page": "1",
+            "page_size": "1"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/tasks/my",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEB1DPQ6X8S16BN3QX791",
+          "items": 0,
+          "total": 0
+        },
+        {
+          "method": "GET",
+          "path": "/v1/time/leave/requests",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEB1FTERSRC4DP3M6SKNH",
+          "items": 0,
+          "total": 0,
+          "params": {
+            "scope": "all",
+            "page_size": "100"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/time/leave/types",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEB3BRQSAXJ77906HXP4X",
+          "items": 3,
+          "total": 3,
+          "activeItems": 3
+        },
+        {
+          "method": "GET",
+          "path": "/v1/time/leave/policies",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEB3GEEYTJ4K2NGDJAHKH",
+          "items": 3,
+          "total": 3
+        }
+      ],
+      "attemptErrors": [],
+      "settled": true,
+      "ui": {
+        "rootVisible": true,
+        "states": {
+          "loading": 0,
+          "error": 0,
+          "partial": 0,
+          "empty": 1,
+          "forbidden": 0
+        },
+        "stateLabels": {
+          "needsEmployee": false,
+          "needsMonth": false,
+          "emptyAttendanceRecords": false,
+          "emptyAttendancePunches": false,
+          "emptyLeave": true,
+          "overtimeUnconfigured": false,
+          "emptyTravelRequests": false,
+          "emptyTravelPolicies": false,
+          "emptyRequisition": false,
+          "emptyCandidates": false,
+          "emptyTrainingPlans": false,
+          "emptyTrainingCourses": false,
+          "emptyPerformance": false,
+          "emptyPerformanceFilter": false,
+          "emptyBenefitPlans": false,
+          "emptyBenefitTransactions": false,
+          "emptyPayroll": false,
+          "emptyPayrollFilter": false,
+          "emptyOvertimeRequests": false
+        },
+        "shownRows": {
+          "requests": 0
+        },
+        "uiTotals": {},
+        "uiErrorRequestIds": [],
+        "visibleViewMarkers": [
+          "leave-tab-requests",
+          "leave-tab-types"
+        ],
+        "actionControls": {
+          "open-leave-on-behalf": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 1
+          },
+          "leave-on-behalf-open": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 1
+          },
+          "leave-type-create": {
+            "present": 1,
+            "visible": 0,
+            "disabled": 0
+          },
+          "leave-type-edit-{row}": {
+            "present": 3,
+            "visible": 0,
+            "disabled": 0
+          }
+        },
+        "loadingSeen": true,
+        "buildMatches": true,
+        "finalPath": "/leave",
+        "uiQuery": {}
+      }
+    },
+    {
+      "name": "leave-types",
+      "requestedPath": "/leave",
+      "api": [],
+      "attemptErrors": [],
+      "settled": true,
+      "ui": {
+        "rootVisible": true,
+        "states": {
+          "loading": 0,
+          "error": 0,
+          "partial": 0,
+          "empty": 0,
+          "forbidden": 0
+        },
+        "stateLabels": {
+          "needsEmployee": false,
+          "needsMonth": false,
+          "emptyAttendanceRecords": false,
+          "emptyAttendancePunches": false,
+          "emptyLeave": false,
+          "overtimeUnconfigured": false,
+          "emptyTravelRequests": false,
+          "emptyTravelPolicies": false,
+          "emptyRequisition": false,
+          "emptyCandidates": false,
+          "emptyTrainingPlans": false,
+          "emptyTrainingCourses": false,
+          "emptyPerformance": false,
+          "emptyPerformanceFilter": false,
+          "emptyBenefitPlans": false,
+          "emptyBenefitTransactions": false,
+          "emptyPayroll": false,
+          "emptyPayrollFilter": false,
+          "emptyOvertimeRequests": false
+        },
+        "shownRows": {
+          "types": 3
+        },
+        "uiTotals": {},
+        "uiErrorRequestIds": [],
+        "visibleViewMarkers": [
+          "leave-tab-requests",
+          "leave-tab-types"
+        ],
+        "actionControls": {
+          "open-leave-on-behalf": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 1
+          },
+          "leave-on-behalf-open": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 1
+          },
+          "leave-type-create": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 0
+          },
+          "leave-type-edit-{row}": {
+            "present": 3,
+            "visible": 3,
+            "disabled": 0
+          }
+        },
+        "loadingSeen": false,
+        "buildMatches": true,
+        "finalPath": "/leave",
+        "uiQuery": {
+          "tab": "types"
+        }
+      }
+    },
+    {
+      "name": "overtime-requests",
+      "requestedPath": "/overtime",
+      "api": [
+        {
+          "method": "GET",
+          "path": "/v1/me",
+          "http": 200,
+          "code": null,
+          "status": null,
+          "request_id": "01M9CBECYQ2H3P9F7DEF43XA2S"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/auth/csrf",
+          "http": 200,
+          "code": null,
+          "status": null,
+          "request_id": "01M9CBECZTQPVQ3H6CYN8911YY"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/me/permissions",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBED0FW18JGNCTBCXFX660",
+          "targetPageProjection": {
+            "/attendance": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/leave": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/overtime": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/travel": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/recruitment/requests": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/recruitment/candidates": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/training": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/performance": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/benefits": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/payroll": {
+              "present": true,
+              "state": "ACTIVE"
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/engagement/notices",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEE13VCJSRCXJYMC6HFWK",
+          "items": 0,
+          "total": 0,
+          "params": {
+            "filter": "unread",
+            "page": "1",
+            "page_size": "1"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/tasks/my",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEE120RS1083ZQ1E5N7V6",
+          "items": 0,
+          "total": 0
+        },
+        {
+          "method": "GET",
+          "path": "/v1/time/overtime/policies",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEE130KYM9WWCHW5H3S30",
+          "items": 0,
+          "total": 0,
+          "as_of": "2026-12-09"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/time/overtime/requests",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEE2FEHZC4SBPZR4YG9MG",
+          "items": 0,
+          "total": 0,
+          "partial": false,
+          "freshness": "LIVE",
+          "as_of": "2026-12-09",
+          "params": {
+            "view": "team"
+          }
+        }
+      ],
+      "attemptErrors": [],
+      "settled": true,
+      "ui": {
+        "rootVisible": true,
+        "states": {
+          "loading": 0,
+          "error": 0,
+          "partial": 0,
+          "empty": 2,
+          "forbidden": 0
+        },
+        "stateLabels": {
+          "needsEmployee": false,
+          "needsMonth": false,
+          "emptyAttendanceRecords": false,
+          "emptyAttendancePunches": false,
+          "emptyLeave": false,
+          "overtimeUnconfigured": true,
+          "emptyTravelRequests": false,
+          "emptyTravelPolicies": false,
+          "emptyRequisition": false,
+          "emptyCandidates": false,
+          "emptyTrainingPlans": false,
+          "emptyTrainingCourses": false,
+          "emptyPerformance": false,
+          "emptyPerformanceFilter": false,
+          "emptyBenefitPlans": false,
+          "emptyBenefitTransactions": false,
+          "emptyPayroll": false,
+          "emptyPayrollFilter": false,
+          "emptyOvertimeRequests": true
+        },
+        "shownRows": {
+          "requests": 0
+        },
+        "uiTotals": {
+          "overtimeRequests": 0
+        },
+        "uiErrorRequestIds": [],
+        "visibleViewMarkers": [
+          "overtime-panel-requests",
+          "overtime-unconfigured"
+        ],
+        "actionControls": {},
+        "loadingSeen": true,
+        "buildMatches": true,
+        "finalPath": "/overtime",
+        "uiQuery": {
+          "tab": "requests"
+        }
+      }
+    },
+    {
+      "name": "overtime-policies",
+      "requestedPath": "/overtime",
+      "api": [],
+      "attemptErrors": [],
+      "settled": true,
+      "ui": {
+        "rootVisible": true,
+        "states": {
+          "loading": 0,
+          "error": 0,
+          "partial": 0,
+          "empty": 2,
+          "forbidden": 0
+        },
+        "stateLabels": {
+          "needsEmployee": false,
+          "needsMonth": false,
+          "emptyAttendanceRecords": false,
+          "emptyAttendancePunches": false,
+          "emptyLeave": false,
+          "overtimeUnconfigured": true,
+          "emptyTravelRequests": false,
+          "emptyTravelPolicies": false,
+          "emptyRequisition": false,
+          "emptyCandidates": false,
+          "emptyTrainingPlans": false,
+          "emptyTrainingCourses": false,
+          "emptyPerformance": false,
+          "emptyPerformanceFilter": false,
+          "emptyBenefitPlans": false,
+          "emptyBenefitTransactions": false,
+          "emptyPayroll": false,
+          "emptyPayrollFilter": false,
+          "emptyOvertimeRequests": false
+        },
+        "shownRows": {
+          "policies": 0
+        },
+        "uiTotals": {},
+        "uiErrorRequestIds": [],
+        "visibleViewMarkers": [
+          "overtime-panel-policies",
+          "overtime-unconfigured",
+          "overtime-policy-unconfigured"
+        ],
+        "actionControls": {
+          "overtime-policy-create": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 0
+          }
+        },
+        "loadingSeen": false,
+        "buildMatches": true,
+        "finalPath": "/overtime",
+        "uiQuery": {
+          "tab": "policies"
+        }
+      }
+    },
+    {
+      "name": "travel-requests",
+      "requestedPath": "/travel",
+      "api": [
+        {
+          "method": "GET",
+          "path": "/v1/me",
+          "http": 200,
+          "code": null,
+          "status": null,
+          "request_id": "01M9CBEFVXGYM8P9DATNHG8KMQ"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/auth/csrf",
+          "http": 200,
+          "code": null,
+          "status": null,
+          "request_id": "01M9CBEFX2EHBAHRAK4P3A9R6W"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/me/permissions",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEFXSVRGV8QRBHQRDA2NB",
+          "targetPageProjection": {
+            "/attendance": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/leave": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/overtime": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/travel": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/recruitment/requests": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/recruitment/candidates": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/training": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/performance": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/benefits": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/payroll": {
+              "present": true,
+              "state": "ACTIVE"
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/engagement/notices",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEH5KQFETS563ERYHZC8R",
+          "items": 0,
+          "total": 0,
+          "params": {
+            "filter": "unread",
+            "page": "1",
+            "page_size": "1"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/tasks/my",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEH5K5MM2TD093QH5S4TJ",
+          "items": 0,
+          "total": 0
+        },
+        {
+          "method": "GET",
+          "path": "/v1/travel/requests",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEH5K2YE4D5CG9RWVRNED",
+          "items": 0,
+          "total": 0,
+          "partial": false,
+          "freshness": "LIVE",
+          "as_of": "2026-12-09",
+          "params": {
+            "view": "team",
+            "page": "1",
+            "page_size": "20"
+          }
+        }
+      ],
+      "attemptErrors": [],
+      "settled": true,
+      "ui": {
+        "rootVisible": true,
+        "states": {
+          "loading": 0,
+          "error": 0,
+          "partial": 0,
+          "empty": 1,
+          "forbidden": 0
+        },
+        "stateLabels": {
+          "needsEmployee": false,
+          "needsMonth": false,
+          "emptyAttendanceRecords": false,
+          "emptyAttendancePunches": false,
+          "emptyLeave": false,
+          "overtimeUnconfigured": false,
+          "emptyTravelRequests": true,
+          "emptyTravelPolicies": false,
+          "emptyRequisition": false,
+          "emptyCandidates": false,
+          "emptyTrainingPlans": false,
+          "emptyTrainingCourses": false,
+          "emptyPerformance": false,
+          "emptyPerformanceFilter": false,
+          "emptyBenefitPlans": false,
+          "emptyBenefitTransactions": false,
+          "emptyPayroll": false,
+          "emptyPayrollFilter": false,
+          "emptyOvertimeRequests": false
+        },
+        "shownRows": {
+          "requests": 0
+        },
+        "uiTotals": {},
+        "uiErrorRequestIds": [],
+        "visibleViewMarkers": [
+          "travel-requests-panel",
+          "travel-requests-empty"
+        ],
+        "actionControls": {
+          "travel-request-open": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 0
+          }
+        },
+        "loadingSeen": true,
+        "buildMatches": true,
+        "finalPath": "/travel",
+        "uiQuery": {}
+      }
+    },
+    {
+      "name": "travel-policies",
+      "requestedPath": "/travel",
+      "api": [
+        {
+          "method": "GET",
+          "path": "/v1/travel/policies",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEJ2P5DE3XS38MXSCZAMK",
+          "items": 0,
+          "total": 0,
+          "partial": false,
+          "freshness": "LIVE",
+          "as_of": "2026-12-09",
+          "params": {
+            "page": "1",
+            "page_size": "20"
+          }
+        }
+      ],
+      "attemptErrors": [],
+      "settled": true,
+      "ui": {
+        "rootVisible": true,
+        "states": {
+          "loading": 0,
+          "error": 0,
+          "partial": 0,
+          "empty": 1,
+          "forbidden": 0
+        },
+        "stateLabels": {
+          "needsEmployee": false,
+          "needsMonth": false,
+          "emptyAttendanceRecords": false,
+          "emptyAttendancePunches": false,
+          "emptyLeave": false,
+          "overtimeUnconfigured": false,
+          "emptyTravelRequests": false,
+          "emptyTravelPolicies": true,
+          "emptyRequisition": false,
+          "emptyCandidates": false,
+          "emptyTrainingPlans": false,
+          "emptyTrainingCourses": false,
+          "emptyPerformance": false,
+          "emptyPerformanceFilter": false,
+          "emptyBenefitPlans": false,
+          "emptyBenefitTransactions": false,
+          "emptyPayroll": false,
+          "emptyPayrollFilter": false,
+          "emptyOvertimeRequests": false
+        },
+        "shownRows": {
+          "policies": 0
+        },
+        "uiTotals": {},
+        "uiErrorRequestIds": [],
+        "visibleViewMarkers": [
+          "travel-policies-panel",
+          "travel-policies-unconfigured"
+        ],
+        "actionControls": {
+          "travel-policy-publish": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 0
+          }
+        },
+        "loadingSeen": true,
+        "buildMatches": true,
+        "finalPath": "/travel",
+        "uiQuery": {
+          "tab": "policies"
+        }
+      }
+    },
+    {
+      "name": "requisition-default",
+      "requestedPath": "/recruitment/requests",
+      "api": [
+        {
+          "method": "GET",
+          "path": "/v1/me",
+          "http": 200,
+          "code": null,
+          "status": null,
+          "request_id": "01M9CBEK2Y2PKDEXTYEA02NE1J"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/auth/csrf",
+          "http": 200,
+          "code": null,
+          "status": null,
+          "request_id": "01M9CBEK488JBR9TRW5TG280X9"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/me/permissions",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEK5440BPHXGGCR1NXW10",
+          "targetPageProjection": {
+            "/attendance": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/leave": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/overtime": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/travel": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/recruitment/requests": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/recruitment/candidates": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/training": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/performance": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/benefits": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/payroll": {
+              "present": true,
+              "state": "ACTIVE"
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/engagement/notices",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEMKDP7B0MKDJMR5889GT",
+          "items": 0,
+          "total": 0,
+          "params": {
+            "filter": "unread",
+            "page": "1",
+            "page_size": "1"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/tasks/my",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEMKBEPDVZDKGGF9K10YQ",
+          "items": 0,
+          "total": 0
+        },
+        {
+          "method": "GET",
+          "path": "/v1/recruitment/requisitions",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEMKEVRVCKXQC5JX9XCFG",
+          "items": 0,
+          "total": 0,
+          "params": {
+            "page": "1",
+            "page_size": "50"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/org-units/tree",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEMNY2R3Z862R2P02CMY6",
+          "items": 8,
+          "total": 8
+        }
+      ],
+      "attemptErrors": [],
+      "settled": true,
+      "ui": {
+        "rootVisible": true,
+        "states": {
+          "loading": 0,
+          "error": 0,
+          "partial": 0,
+          "empty": 1,
+          "forbidden": 0
+        },
+        "stateLabels": {
+          "needsEmployee": false,
+          "needsMonth": false,
+          "emptyAttendanceRecords": false,
+          "emptyAttendancePunches": false,
+          "emptyLeave": false,
+          "overtimeUnconfigured": false,
+          "emptyTravelRequests": false,
+          "emptyTravelPolicies": false,
+          "emptyRequisition": true,
+          "emptyCandidates": false,
+          "emptyTrainingPlans": false,
+          "emptyTrainingCourses": false,
+          "emptyPerformance": false,
+          "emptyPerformanceFilter": false,
+          "emptyBenefitPlans": false,
+          "emptyBenefitTransactions": false,
+          "emptyPayroll": false,
+          "emptyPayrollFilter": false,
+          "emptyOvertimeRequests": false
+        },
+        "shownRows": {
+          "requests": 0
+        },
+        "uiTotals": {},
+        "uiErrorRequestIds": [],
+        "visibleViewMarkers": [
+          "requisition-filters"
+        ],
+        "actionControls": {
+          "requisition-create": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 0
+          }
+        },
+        "loadingSeen": true,
+        "buildMatches": true,
+        "finalPath": "/recruitment/requests",
+        "uiQuery": {}
+      }
+    },
+    {
+      "name": "requisition-filter",
+      "requestedPath": "/recruitment/requests",
+      "api": [
+        {
+          "method": "GET",
+          "path": "/v1/recruitment/requisitions",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBENN5ZTGMN9JJC2RJ29G4",
+          "items": 0,
+          "total": 0,
+          "params": {
+            "search": "zzzauditf75f088e",
+            "page": "1",
+            "page_size": "50"
+          }
+        }
+      ],
+      "attemptErrors": [],
+      "filterControl": {
+        "inputTestId": "requisition-search",
+        "textboxCount": 1,
+        "submitCount": 1,
+        "stage": "submitted",
+        "valueMatches": true
+      },
+      "settled": true,
+      "ui": {
+        "rootVisible": true,
+        "states": {
+          "loading": 0,
+          "error": 0,
+          "partial": 0,
+          "empty": 1,
+          "forbidden": 0
+        },
+        "stateLabels": {
+          "needsEmployee": false,
+          "needsMonth": false,
+          "emptyAttendanceRecords": false,
+          "emptyAttendancePunches": false,
+          "emptyLeave": false,
+          "overtimeUnconfigured": false,
+          "emptyTravelRequests": false,
+          "emptyTravelPolicies": false,
+          "emptyRequisition": true,
+          "emptyCandidates": false,
+          "emptyTrainingPlans": false,
+          "emptyTrainingCourses": false,
+          "emptyPerformance": false,
+          "emptyPerformanceFilter": false,
+          "emptyBenefitPlans": false,
+          "emptyBenefitTransactions": false,
+          "emptyPayroll": false,
+          "emptyPayrollFilter": false,
+          "emptyOvertimeRequests": false
+        },
+        "shownRows": {
+          "requests": 0
+        },
+        "uiTotals": {},
+        "uiErrorRequestIds": [],
+        "visibleViewMarkers": [
+          "requisition-filters"
+        ],
+        "actionControls": {
+          "requisition-create": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 0
+          }
+        },
+        "loadingSeen": true,
+        "buildMatches": true,
+        "finalPath": "/recruitment/requests",
+        "uiQuery": {}
+      }
+    },
+    {
+      "name": "candidate-pipeline",
+      "requestedPath": "/recruitment/candidates",
+      "api": [
+        {
+          "method": "GET",
+          "path": "/v1/me",
+          "http": 200,
+          "code": null,
+          "status": null,
+          "request_id": "01M9CBEPKH0JNZKS6A20CCCAD9"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/auth/csrf",
+          "http": 200,
+          "code": null,
+          "status": null,
+          "request_id": "01M9CBEPMBRDRXFE9T84XMMBSH"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/me/permissions",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEPNB3VHWG5BC5DPZKQWP",
+          "targetPageProjection": {
+            "/attendance": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/leave": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/overtime": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/travel": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/recruitment/requests": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/recruitment/candidates": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/training": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/performance": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/benefits": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/payroll": {
+              "present": true,
+              "state": "ACTIVE"
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/engagement/notices",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEQN5H2DT1BT8CK2HEX2Y",
+          "items": 0,
+          "total": 0,
+          "params": {
+            "filter": "unread",
+            "page": "1",
+            "page_size": "1"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/tasks/my",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEQN0ARHZ7ZBP5G76H4JH",
+          "items": 0,
+          "total": 0
+        },
+        {
+          "method": "GET",
+          "path": "/v1/recruitment/requisitions",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEQN33JAKV053V14N7D5W",
+          "items": 0,
+          "total": 0,
+          "params": {
+            "page": "1",
+            "page_size": "100"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/recruitment/candidates",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEQPQG05AQ7H2HA3Y4YKQ",
+          "items": 0,
+          "total": 0,
+          "partial": false,
+          "freshness": "LIVE",
+          "as_of": "2026-12-09",
+          "params": {
+            "page": "1",
+            "page_size": "100"
+          }
+        }
+      ],
+      "attemptErrors": [],
+      "settled": true,
+      "ui": {
+        "rootVisible": true,
+        "states": {
+          "loading": 0,
+          "error": 0,
+          "partial": 0,
+          "empty": 1,
+          "forbidden": 0
+        },
+        "stateLabels": {
+          "needsEmployee": false,
+          "needsMonth": false,
+          "emptyAttendanceRecords": false,
+          "emptyAttendancePunches": false,
+          "emptyLeave": false,
+          "overtimeUnconfigured": false,
+          "emptyTravelRequests": false,
+          "emptyTravelPolicies": false,
+          "emptyRequisition": false,
+          "emptyCandidates": true,
+          "emptyTrainingPlans": false,
+          "emptyTrainingCourses": false,
+          "emptyPerformance": false,
+          "emptyPerformanceFilter": false,
+          "emptyBenefitPlans": false,
+          "emptyBenefitTransactions": false,
+          "emptyPayroll": false,
+          "emptyPayrollFilter": false,
+          "emptyOvertimeRequests": false
+        },
+        "shownRows": {
+          "candidates": 0
+        },
+        "uiTotals": {},
+        "uiErrorRequestIds": [],
+        "visibleViewMarkers": [
+          "candidate-view-pipeline",
+          "candidate-view-list"
+        ],
+        "actionControls": {
+          "candidate-import-open": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 0
+          }
+        },
+        "loadingSeen": true,
+        "buildMatches": true,
+        "finalPath": "/recruitment/candidates",
+        "uiQuery": {}
+      }
+    },
+    {
+      "name": "candidate-filter",
+      "requestedPath": "/recruitment/candidates",
+      "api": [
+        {
+          "method": "GET",
+          "path": "/v1/recruitment/candidates",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBERK2PB2BAJ8T2RSHG206",
+          "items": 0,
+          "total": 0,
+          "partial": false,
+          "freshness": "LIVE",
+          "as_of": "2026-12-09",
+          "params": {
+            "search": "zzzauditf75f088e",
+            "page": "1",
+            "page_size": "100"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/recruitment/requisitions",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBERK257DQA7G4C1H8KE0Q",
+          "items": 0,
+          "total": 0,
+          "params": {
+            "page": "1",
+            "page_size": "100"
+          }
+        }
+      ],
+      "attemptErrors": [],
+      "filterControl": {
+        "inputTestId": "candidate-search",
+        "textboxCount": 1,
+        "submitCount": 1,
+        "stage": "submitted",
+        "valueMatches": true
+      },
+      "settled": true,
+      "ui": {
+        "rootVisible": true,
+        "states": {
+          "loading": 0,
+          "error": 0,
+          "partial": 0,
+          "empty": 1,
+          "forbidden": 0
+        },
+        "stateLabels": {
+          "needsEmployee": false,
+          "needsMonth": false,
+          "emptyAttendanceRecords": false,
+          "emptyAttendancePunches": false,
+          "emptyLeave": false,
+          "overtimeUnconfigured": false,
+          "emptyTravelRequests": false,
+          "emptyTravelPolicies": false,
+          "emptyRequisition": false,
+          "emptyCandidates": true,
+          "emptyTrainingPlans": false,
+          "emptyTrainingCourses": false,
+          "emptyPerformance": false,
+          "emptyPerformanceFilter": false,
+          "emptyBenefitPlans": false,
+          "emptyBenefitTransactions": false,
+          "emptyPayroll": false,
+          "emptyPayrollFilter": false,
+          "emptyOvertimeRequests": false
+        },
+        "shownRows": {
+          "candidates": 0
+        },
+        "uiTotals": {},
+        "uiErrorRequestIds": [],
+        "visibleViewMarkers": [
+          "candidate-view-pipeline",
+          "candidate-view-list"
+        ],
+        "actionControls": {
+          "candidate-import-open": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 0
+          }
+        },
+        "loadingSeen": true,
+        "buildMatches": true,
+        "finalPath": "/recruitment/candidates",
+        "uiQuery": {}
+      }
+    },
+    {
+      "name": "training-plans",
+      "requestedPath": "/training",
+      "api": [
+        {
+          "method": "GET",
+          "path": "/v1/me",
+          "http": 200,
+          "code": null,
+          "status": null,
+          "request_id": "01M9CBESM0WW5X7J8WDX3ZGPZ7"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/auth/csrf",
+          "http": 200,
+          "code": null,
+          "status": null,
+          "request_id": "01M9CBESNBE9TMZBPCVW70GG2Q"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/me/permissions",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBESP93MJWG3GKFZKVT5JR",
+          "targetPageProjection": {
+            "/attendance": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/leave": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/overtime": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/travel": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/recruitment/requests": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/recruitment/candidates": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/training": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/performance": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/benefits": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/payroll": {
+              "present": true,
+              "state": "ACTIVE"
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/training/plans",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBETSQRP9RN0GKBQM5SXF6",
+          "items": 0,
+          "total": 0,
+          "partial": false,
+          "freshness": "LIVE",
+          "as_of": "2026-12-09",
+          "params": {
+            "as_of": "2026-12-09"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/engagement/notices",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBETSM75P0Q8CF0TWB9PT4",
+          "items": 0,
+          "total": 0,
+          "params": {
+            "filter": "unread",
+            "page": "1",
+            "page_size": "1"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/tasks/my",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBETSMV825S8PW9V01M3XC",
+          "items": 0,
+          "total": 0
+        },
+        {
+          "method": "GET",
+          "path": "/v1/training/plans",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBETTSM3VJ9P68J03EVCSP",
+          "items": 0,
+          "total": 0,
+          "partial": false,
+          "freshness": "LIVE",
+          "as_of": "2026-12-09",
+          "params": {
+            "as_of": "2026-12-09"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/training/programs",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBETV8XYT4D3RZ6H5KWPPE",
+          "items": 1,
+          "total": 1,
+          "partial": false,
+          "freshness": "LIVE",
+          "as_of": "2026-12-09",
+          "params": {
+            "as_of": "2026-12-09"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/training/sessions",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBETWPCYHSBXF75K9DV362",
+          "items": 0,
+          "total": 0,
+          "partial": false,
+          "freshness": "LIVE",
+          "as_of": "2026-12-09",
+          "params": {
+            "as_of": "2026-12-09",
+            "program_id": "{id redacted}"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/training/plans",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBETZ0BFQHFQH7TZ9NP5AA",
+          "items": 0,
+          "total": 0,
+          "partial": false,
+          "freshness": "LIVE",
+          "as_of": "2026-12-09",
+          "params": {
+            "as_of": "2026-12-09"
+          }
+        }
+      ],
+      "attemptErrors": [],
+      "settled": true,
+      "ui": {
+        "rootVisible": true,
+        "states": {
+          "loading": 0,
+          "error": 0,
+          "partial": 0,
+          "empty": 1,
+          "forbidden": 0
+        },
+        "stateLabels": {
+          "needsEmployee": false,
+          "needsMonth": false,
+          "emptyAttendanceRecords": false,
+          "emptyAttendancePunches": false,
+          "emptyLeave": false,
+          "overtimeUnconfigured": false,
+          "emptyTravelRequests": false,
+          "emptyTravelPolicies": false,
+          "emptyRequisition": false,
+          "emptyCandidates": false,
+          "emptyTrainingPlans": true,
+          "emptyTrainingCourses": false,
+          "emptyPerformance": false,
+          "emptyPerformanceFilter": false,
+          "emptyBenefitPlans": false,
+          "emptyBenefitTransactions": false,
+          "emptyPayroll": false,
+          "emptyPayrollFilter": false,
+          "emptyOvertimeRequests": false
+        },
+        "shownRows": {
+          "plans": 0
+        },
+        "uiTotals": {},
+        "uiErrorRequestIds": [],
+        "visibleViewMarkers": [
+          "training-plans-panel",
+          "training-workspace-tabs"
+        ],
+        "actionControls": {
+          "training-program-create": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 0
+          },
+          "training-plan-create": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 0
+          }
+        },
+        "loadingSeen": true,
+        "buildMatches": true,
+        "finalPath": "/training",
+        "uiQuery": {}
+      }
+    },
+    {
+      "name": "training-courses",
+      "requestedPath": "/training",
+      "api": [
+        {
+          "method": "GET",
+          "path": "/v1/training/courses",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEVSP21B90DEC3DT3BGKP",
+          "items": 0,
+          "total": 0,
+          "partial": false,
+          "freshness": "LIVE",
+          "as_of": "2026-12-09",
+          "params": {
+            "as_of": "2026-12-09"
+          }
+        }
+      ],
+      "attemptErrors": [],
+      "settled": true,
+      "ui": {
+        "rootVisible": true,
+        "states": {
+          "loading": 0,
+          "error": 0,
+          "partial": 0,
+          "empty": 1,
+          "forbidden": 0
+        },
+        "stateLabels": {
+          "needsEmployee": false,
+          "needsMonth": false,
+          "emptyAttendanceRecords": false,
+          "emptyAttendancePunches": false,
+          "emptyLeave": false,
+          "overtimeUnconfigured": false,
+          "emptyTravelRequests": false,
+          "emptyTravelPolicies": false,
+          "emptyRequisition": false,
+          "emptyCandidates": false,
+          "emptyTrainingPlans": false,
+          "emptyTrainingCourses": true,
+          "emptyPerformance": false,
+          "emptyPerformanceFilter": false,
+          "emptyBenefitPlans": false,
+          "emptyBenefitTransactions": false,
+          "emptyPayroll": false,
+          "emptyPayrollFilter": false,
+          "emptyOvertimeRequests": false
+        },
+        "shownRows": {
+          "courses": 0
+        },
+        "uiTotals": {},
+        "uiErrorRequestIds": [],
+        "visibleViewMarkers": [
+          "training-courses-panel",
+          "training-workspace-tabs"
+        ],
+        "actionControls": {
+          "training-program-create": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 0
+          },
+          "training-course-create": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 0
+          }
+        },
+        "loadingSeen": true,
+        "buildMatches": true,
+        "finalPath": "/training",
+        "uiQuery": {
+          "tab": "courses",
+          "program": "{id redacted}"
+        }
+      }
+    },
+    {
+      "name": "performance-default",
+      "requestedPath": "/performance",
+      "api": [
+        {
+          "method": "GET",
+          "path": "/v1/me",
+          "http": 200,
+          "code": null,
+          "status": null,
+          "request_id": "01M9CBEWSJMCH3GBJNN2KKXB65"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/auth/csrf",
+          "http": 200,
+          "code": null,
+          "status": null,
+          "request_id": "01M9CBEWTV172VDCX4TPAM0Z09"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/me/permissions",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEWVQFBCCAGSJGWMYDB4X",
+          "targetPageProjection": {
+            "/attendance": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/leave": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/overtime": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/travel": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/recruitment/requests": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/recruitment/candidates": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/training": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/performance": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/benefits": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/payroll": {
+              "present": true,
+              "state": "ACTIVE"
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/engagement/notices",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEXZ43G1F7BYBNYS0JGAR",
+          "items": 0,
+          "total": 0,
+          "params": {
+            "filter": "unread",
+            "page": "1",
+            "page_size": "1"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/tasks/my",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEXZ34HZ13QR5FQTWXMNG",
+          "items": 0,
+          "total": 0
+        },
+        {
+          "method": "GET",
+          "path": "/v1/performance/cycles",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEXZ43YB3RH9Y9VYY1AFM",
+          "items": 0,
+          "total": 0,
+          "params": {
+            "page": "1",
+            "page_size": "20"
+          }
+        }
+      ],
+      "attemptErrors": [],
+      "settled": true,
+      "ui": {
+        "rootVisible": true,
+        "states": {
+          "loading": 0,
+          "error": 0,
+          "partial": 0,
+          "empty": 1,
+          "forbidden": 0
+        },
+        "stateLabels": {
+          "needsEmployee": false,
+          "needsMonth": false,
+          "emptyAttendanceRecords": false,
+          "emptyAttendancePunches": false,
+          "emptyLeave": false,
+          "overtimeUnconfigured": false,
+          "emptyTravelRequests": false,
+          "emptyTravelPolicies": false,
+          "emptyRequisition": false,
+          "emptyCandidates": false,
+          "emptyTrainingPlans": false,
+          "emptyTrainingCourses": false,
+          "emptyPerformance": true,
+          "emptyPerformanceFilter": false,
+          "emptyBenefitPlans": false,
+          "emptyBenefitTransactions": false,
+          "emptyPayroll": false,
+          "emptyPayrollFilter": false,
+          "emptyOvertimeRequests": false
+        },
+        "shownRows": {
+          "cycles": 0
+        },
+        "uiTotals": {},
+        "uiErrorRequestIds": [],
+        "visibleViewMarkers": [
+          "performance-filters"
+        ],
+        "actionControls": {
+          "performance-bonus-mapping-open": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 0
+          },
+          "performance-cycle-create": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 0
+          }
+        },
+        "loadingSeen": true,
+        "buildMatches": true,
+        "finalPath": "/performance",
+        "uiQuery": {}
+      }
+    },
+    {
+      "name": "performance-filter",
+      "requestedPath": "/performance",
+      "api": [
+        {
+          "method": "GET",
+          "path": "/v1/performance/cycles",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEYWNP3WPHXWN6FS7NP7E",
+          "items": 0,
+          "total": 0,
+          "params": {
+            "page": "1",
+            "page_size": "20",
+            "q": "zzzauditf75f088e"
+          }
+        }
+      ],
+      "attemptErrors": [],
+      "filterControl": {
+        "inputTestId": "performance-name-filter",
+        "textboxCount": 1,
+        "submitCount": 1,
+        "stage": "submitted",
+        "valueMatches": true
+      },
+      "settled": true,
+      "ui": {
+        "rootVisible": true,
+        "states": {
+          "loading": 0,
+          "error": 0,
+          "partial": 0,
+          "empty": 1,
+          "forbidden": 0
+        },
+        "stateLabels": {
+          "needsEmployee": false,
+          "needsMonth": false,
+          "emptyAttendanceRecords": false,
+          "emptyAttendancePunches": false,
+          "emptyLeave": false,
+          "overtimeUnconfigured": false,
+          "emptyTravelRequests": false,
+          "emptyTravelPolicies": false,
+          "emptyRequisition": false,
+          "emptyCandidates": false,
+          "emptyTrainingPlans": false,
+          "emptyTrainingCourses": false,
+          "emptyPerformance": false,
+          "emptyPerformanceFilter": true,
+          "emptyBenefitPlans": false,
+          "emptyBenefitTransactions": false,
+          "emptyPayroll": false,
+          "emptyPayrollFilter": false,
+          "emptyOvertimeRequests": false
+        },
+        "shownRows": {
+          "cycles": 0
+        },
+        "uiTotals": {},
+        "uiErrorRequestIds": [],
+        "visibleViewMarkers": [
+          "performance-filters"
+        ],
+        "actionControls": {
+          "performance-bonus-mapping-open": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 0
+          },
+          "performance-cycle-create": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 0
+          }
+        },
+        "loadingSeen": true,
+        "buildMatches": true,
+        "finalPath": "/performance",
+        "uiQuery": {}
+      }
+    },
+    {
+      "name": "benefit-plans",
+      "requestedPath": "/benefits",
+      "api": [
+        {
+          "method": "GET",
+          "path": "/v1/me",
+          "http": 200,
+          "code": null,
+          "status": null,
+          "request_id": "01M9CBEZVHRK67WADBF38GNMD0"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/auth/csrf",
+          "http": 200,
+          "code": null,
+          "status": null,
+          "request_id": "01M9CBEZWPZYPM38ZTTK66ZHPN"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/me/permissions",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBEZXK6Z3B3HVVSZ213P8V",
+          "targetPageProjection": {
+            "/attendance": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/leave": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/overtime": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/travel": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/recruitment/requests": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/recruitment/candidates": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/training": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/performance": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/benefits": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/payroll": {
+              "present": true,
+              "state": "ACTIVE"
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/engagement/notices",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBF11ZWBW1KYXS7QTG9P96",
+          "items": 0,
+          "total": 0,
+          "params": {
+            "filter": "unread",
+            "page": "1",
+            "page_size": "1"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/benefits/plans",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBF11ZPDD01JRBBGVXWVDT",
+          "items": 0,
+          "total": 0,
+          "partial": false,
+          "freshness": "LIVE",
+          "as_of": "2026-12-09",
+          "params": {
+            "page": "1",
+            "page_size": "100"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/tasks/my",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBF11YQ7DYRRZ76TKNXB7A",
+          "items": 0,
+          "total": 0
+        },
+        {
+          "method": "GET",
+          "path": "/v1/benefits/enrollments",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBF138Y6J3AN7X3AVW478T",
+          "items": 0,
+          "total": 0,
+          "partial": false,
+          "freshness": "LIVE",
+          "as_of": "2026-12-09",
+          "params": {
+            "page": "1",
+            "page_size": "100"
+          }
+        }
+      ],
+      "attemptErrors": [],
+      "settled": true,
+      "ui": {
+        "rootVisible": true,
+        "states": {
+          "loading": 0,
+          "error": 0,
+          "partial": 0,
+          "empty": 1,
+          "forbidden": 0
+        },
+        "stateLabels": {
+          "needsEmployee": false,
+          "needsMonth": false,
+          "emptyAttendanceRecords": false,
+          "emptyAttendancePunches": false,
+          "emptyLeave": false,
+          "overtimeUnconfigured": false,
+          "emptyTravelRequests": false,
+          "emptyTravelPolicies": false,
+          "emptyRequisition": false,
+          "emptyCandidates": false,
+          "emptyTrainingPlans": false,
+          "emptyTrainingCourses": false,
+          "emptyPerformance": false,
+          "emptyPerformanceFilter": false,
+          "emptyBenefitPlans": true,
+          "emptyBenefitTransactions": false,
+          "emptyPayroll": false,
+          "emptyPayrollFilter": false,
+          "emptyOvertimeRequests": false
+        },
+        "shownRows": {
+          "plans": 0
+        },
+        "uiTotals": {},
+        "uiErrorRequestIds": [],
+        "visibleViewMarkers": [
+          "benefits-tabs",
+          "benefit-empty"
+        ],
+        "actionControls": {
+          "benefit-plan-create": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 0
+          }
+        },
+        "loadingSeen": true,
+        "buildMatches": true,
+        "finalPath": "/benefits",
+        "uiQuery": {}
+      }
+    },
+    {
+      "name": "benefit-transactions",
+      "requestedPath": "/benefits",
+      "api": [
+        {
+          "method": "GET",
+          "path": "/v1/benefits/transactions",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBF214NRFG4WA5R9GF1R62",
+          "items": 0,
+          "total": 0,
+          "partial": false,
+          "freshness": "LIVE",
+          "as_of": "2026-12-09",
+          "params": {
+            "page": "1",
+            "page_size": "100"
+          }
+        }
+      ],
+      "attemptErrors": [],
+      "settled": true,
+      "ui": {
+        "rootVisible": true,
+        "states": {
+          "loading": 0,
+          "error": 0,
+          "partial": 0,
+          "empty": 1,
+          "forbidden": 0
+        },
+        "stateLabels": {
+          "needsEmployee": false,
+          "needsMonth": false,
+          "emptyAttendanceRecords": false,
+          "emptyAttendancePunches": false,
+          "emptyLeave": false,
+          "overtimeUnconfigured": false,
+          "emptyTravelRequests": false,
+          "emptyTravelPolicies": false,
+          "emptyRequisition": false,
+          "emptyCandidates": false,
+          "emptyTrainingPlans": false,
+          "emptyTrainingCourses": false,
+          "emptyPerformance": false,
+          "emptyPerformanceFilter": false,
+          "emptyBenefitPlans": false,
+          "emptyBenefitTransactions": true,
+          "emptyPayroll": false,
+          "emptyPayrollFilter": false,
+          "emptyOvertimeRequests": false
+        },
+        "shownRows": {
+          "transactions": 0
+        },
+        "uiTotals": {},
+        "uiErrorRequestIds": [],
+        "visibleViewMarkers": [
+          "benefits-tabs",
+          "benefit-transaction-empty"
+        ],
+        "actionControls": {
+          "benefit-transaction-create": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 0
+          }
+        },
+        "loadingSeen": true,
+        "buildMatches": true,
+        "finalPath": "/benefits",
+        "uiQuery": {
+          "tab": "transactions"
+        }
+      }
+    },
+    {
+      "name": "payroll-default",
+      "requestedPath": "/payroll",
+      "api": [
+        {
+          "method": "GET",
+          "path": "/v1/me",
+          "http": 200,
+          "code": null,
+          "status": null,
+          "request_id": "01M9CBF30390BNB7M87ZD607QR"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/auth/csrf",
+          "http": 200,
+          "code": null,
+          "status": null,
+          "request_id": "01M9CBF317BSX1CF7CQ1MJ0HB6"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/me/permissions",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBF31Y66JBMRSX63KG8VNX",
+          "targetPageProjection": {
+            "/attendance": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/leave": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/overtime": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/travel": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/recruitment/requests": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/recruitment/candidates": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/training": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/performance": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/benefits": {
+              "present": true,
+              "state": "ACTIVE"
+            },
+            "/payroll": {
+              "present": true,
+              "state": "ACTIVE"
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/engagement/notices",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBF469Y2WH0SFFTZKVJWT9",
+          "items": 0,
+          "total": 0,
+          "params": {
+            "filter": "unread",
+            "page": "1",
+            "page_size": "1"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/tasks/my",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBF469HXD7QSSBN92J02MS",
+          "items": 0,
+          "total": 0
+        },
+        {
+          "method": "GET",
+          "path": "/v1/payroll/runs",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBF469YGHC2YQJBCXRW3DR",
+          "items": 0,
+          "total": 0,
+          "params": {
+            "page": "1",
+            "page_size": "20"
+          }
+        }
+      ],
+      "attemptErrors": [],
+      "settled": true,
+      "ui": {
+        "rootVisible": true,
+        "states": {
+          "loading": 0,
+          "error": 0,
+          "partial": 0,
+          "empty": 1,
+          "forbidden": 0
+        },
+        "stateLabels": {
+          "needsEmployee": false,
+          "needsMonth": false,
+          "emptyAttendanceRecords": false,
+          "emptyAttendancePunches": false,
+          "emptyLeave": false,
+          "overtimeUnconfigured": false,
+          "emptyTravelRequests": false,
+          "emptyTravelPolicies": false,
+          "emptyRequisition": false,
+          "emptyCandidates": false,
+          "emptyTrainingPlans": false,
+          "emptyTrainingCourses": false,
+          "emptyPerformance": false,
+          "emptyPerformanceFilter": false,
+          "emptyBenefitPlans": false,
+          "emptyBenefitTransactions": false,
+          "emptyPayroll": true,
+          "emptyPayrollFilter": false,
+          "emptyOvertimeRequests": false
+        },
+        "shownRows": {
+          "runs": 0
+        },
+        "uiTotals": {},
+        "uiErrorRequestIds": [],
+        "visibleViewMarkers": [
+          "payroll-batches-panel"
+        ],
+        "actionControls": {
+          "payroll-run-create": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 0
+          }
+        },
+        "loadingSeen": true,
+        "buildMatches": true,
+        "finalPath": "/payroll",
+        "uiQuery": {}
+      }
+    },
+    {
+      "name": "payroll-filter",
+      "requestedPath": "/payroll",
+      "api": [
+        {
+          "method": "GET",
+          "path": "/v1/payroll/runs",
+          "http": 200,
+          "code": "OK",
+          "status": null,
+          "request_id": "01M9CBF536B75A218GFV5A79KK",
+          "items": 0,
+          "total": 0,
+          "params": {
+            "page": "1",
+            "page_size": "20",
+            "period": "2026-12"
+          }
+        }
+      ],
+      "attemptErrors": [],
+      "filterControl": {
+        "inputTestId": "payroll-period-filter",
+        "textboxCount": 1,
+        "submitCount": 1,
+        "stage": "submitted",
+        "valueMatches": true
+      },
+      "settled": true,
+      "ui": {
+        "rootVisible": true,
+        "states": {
+          "loading": 0,
+          "error": 0,
+          "partial": 0,
+          "empty": 1,
+          "forbidden": 0
+        },
+        "stateLabels": {
+          "needsEmployee": false,
+          "needsMonth": false,
+          "emptyAttendanceRecords": false,
+          "emptyAttendancePunches": false,
+          "emptyLeave": false,
+          "overtimeUnconfigured": false,
+          "emptyTravelRequests": false,
+          "emptyTravelPolicies": false,
+          "emptyRequisition": false,
+          "emptyCandidates": false,
+          "emptyTrainingPlans": false,
+          "emptyTrainingCourses": false,
+          "emptyPerformance": false,
+          "emptyPerformanceFilter": false,
+          "emptyBenefitPlans": false,
+          "emptyBenefitTransactions": false,
+          "emptyPayroll": false,
+          "emptyPayrollFilter": true,
+          "emptyOvertimeRequests": false
+        },
+        "shownRows": {
+          "runs": 0
+        },
+        "uiTotals": {
+          "payrollFilter": 0
+        },
+        "uiErrorRequestIds": [],
+        "visibleViewMarkers": [
+          "payroll-batches-panel"
+        ],
+        "actionControls": {
+          "payroll-run-create": {
+            "present": 1,
+            "visible": 1,
+            "disabled": 0
+          }
+        },
+        "loadingSeen": true,
+        "buildMatches": true,
+        "finalPath": "/payroll",
+        "uiQuery": {}
+      }
+    }
+  ],
+  "cleanup": {
+    "phase": "finished",
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "http": 200,
+      "request_id": "01M9CBF6PJHZC3AK2KG3M0XJ33",
+      "bodyRead": false,
+      "redirect": "/login"
+    },
+    "afterLogout": {
+      "method": "GET",
+      "path": "/v1/me",
+      "http": 401,
+      "request_id": "01M9CBF6WMM7PRN1B2X9PA8SME",
+      "bodyRead": false,
+      "redirect": "/login"
+    },
+    "contextClosed": true,
+    "browserClosed": true
+  },
+  "guardBlocked": [],
+  "console": [
+    {
+      "type": "error",
+      "source": "/v1/me",
+      "path": "/login"
+    },
+    {
+      "type": "error",
+      "source": "/v1/me",
+      "path": "/account"
+    }
+  ],
+  "chromiumVersion": "158.0.8127.18",
+  "endedAtUTC": "2026-12-09T02:52:37.911Z"
+}

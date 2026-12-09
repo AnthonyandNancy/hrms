@@ -1,0 +1,112 @@
+{
+  "source": "deployed Laravel http.request records; exact browser request ids, projection only",
+  "expected": 13,
+  "matched": 13,
+  "matchRows": [
+    {
+      "request_id": "01M9C96C6306AZBH7F1QFVZFXZ",
+      "route": "employees.show",
+      "method": "GET",
+      "status": 500,
+      "duration_ms": 98.73,
+      "group": "LIVE-IAM-003"
+    },
+    {
+      "request_id": "01M9C9J4PYMS5YN0FKY7K5N4YW",
+      "route": "positions.store",
+      "method": "POST",
+      "status": 201,
+      "duration_ms": 113.74,
+      "group": "LIVE-POS-owned-lifecycle"
+    },
+    {
+      "request_id": "01M9C9SNAF6AS1YZVWER2BSDTH",
+      "route": "positions.update",
+      "method": "PATCH",
+      "status": 200,
+      "duration_ms": 103.26,
+      "group": "LIVE-POS-owned-lifecycle"
+    },
+    {
+      "request_id": "01M9C9SQ1GNQJD5ENN2X6JGSDF",
+      "route": "positions.update",
+      "method": "PATCH",
+      "status": 200,
+      "duration_ms": 75.1,
+      "group": "LIVE-POS-owned-lifecycle"
+    },
+    {
+      "request_id": "01M9C9V47XVCF3TPKBCJFEZ711",
+      "route": "positions.update",
+      "method": "PATCH",
+      "status": 200,
+      "duration_ms": 81.96,
+      "group": "LIVE-POS-owned-lifecycle"
+    },
+    {
+      "request_id": "01M9C9V7DD2QF5RC2R3ZBVH19H",
+      "route": "positions.update",
+      "method": "PATCH",
+      "status": 200,
+      "duration_ms": 93.36,
+      "group": "LIVE-POS-owned-lifecycle"
+    },
+    {
+      "request_id": "01M9CBETSQRP9RN0GKBQM5SXF6",
+      "route": "training.plans.index",
+      "method": "GET",
+      "status": 200,
+      "duration_ms": 23.99,
+      "group": "LIVE-TRAIN-001"
+    },
+    {
+      "request_id": "01M9CBETTSM3VJ9P68J03EVCSP",
+      "route": "training.plans.index",
+      "method": "GET",
+      "status": 200,
+      "duration_ms": 17.33,
+      "group": "LIVE-TRAIN-001"
+    },
+    {
+      "request_id": "01M9CBETZ0BFQHFQH7TZ9NP5AA",
+      "route": "training.plans.index",
+      "method": "GET",
+      "status": 200,
+      "duration_ms": 18.03,
+      "group": "LIVE-TRAIN-001"
+    },
+    {
+      "request_id": "01M9CC27E4SQHD3YGB63EJF0XD",
+      "route": "users.index",
+      "method": "GET",
+      "status": 200,
+      "duration_ms": 136.05,
+      "group": "LIVE-ADM-002"
+    },
+    {
+      "request_id": "01M9CC27QBEW7EJPSJFTVXC11Y",
+      "route": "users.index",
+      "method": "GET",
+      "status": 200,
+      "duration_ms": 46.87,
+      "group": "LIVE-ADM-002"
+    },
+    {
+      "request_id": "01M9CC27VF39P2Q7WCZP28XRWS",
+      "route": "users.index",
+      "method": "GET",
+      "status": 200,
+      "duration_ms": 43.89,
+      "group": "LIVE-ADM-002"
+    },
+    {
+      "request_id": "01M9CC28179PG3KJYJE1JFCTEV",
+      "route": "users.index",
+      "method": "GET",
+      "status": 200,
+      "duration_ms": 122.85,
+      "group": "LIVE-ADM-002"
+    }
+  ],
+  "missing": []
+}

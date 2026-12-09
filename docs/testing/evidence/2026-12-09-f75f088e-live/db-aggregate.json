@@ -1,0 +1,102 @@
+{
+  "source": "FactoryHR MySQL, read-only transaction, aggregate-only",
+  "mysql": "8.4.13",
+  "pinned_business_date": "2026-12-09",
+  "base_table_count_including_ledger": 188,
+  "roles": [
+    {
+      "code": "ATTENDANCE_SPECIALIST",
+      "status": "ACTIVE"
+    },
+    {
+      "code": "AUDITOR",
+      "status": "ACTIVE"
+    },
+    {
+      "code": "BENEFITS_ADMIN",
+      "status": "ACTIVE"
+    },
+    {
+      "code": "HR_ADMIN",
+      "status": "ACTIVE"
+    },
+    {
+      "code": "HR_SPECIALIST",
+      "status": "ACTIVE"
+    },
+    {
+      "code": "LINE_MANAGER",
+      "status": "ACTIVE"
+    },
+    {
+      "code": "ONBOARDING_CLERK",
+      "status": "ACTIVE"
+    },
+    {
+      "code": "PAYROLL_APPROVER",
+      "status": "ACTIVE"
+    },
+    {
+      "code": "PAYROLL_SPECIALIST",
+      "status": "ACTIVE"
+    },
+    {
+      "code": "RECRUITER",
+      "status": "ACTIVE"
+    },
+    {
+      "code": "REPORT_VIEWER",
+      "status": "ACTIVE"
+    },
+    {
+      "code": "SUPER_ADMIN",
+      "status": "ACTIVE"
+    },
+    {
+      "code": "SYSTEM_ADMIN",
+      "status": "ACTIVE"
+    },
+    {
+      "code": "TRAINING_ADMIN",
+      "status": "ACTIVE"
+    }
+  ],
+  "schema_counts": {
+    "employment_archive_periods": 0,
+    "capabilities": 204,
+    "iam_pages": 55,
+    "iam_page_actions": 208,
+    "iam_ui_permissions": 141,
+    "users": 7
+  },
+  "company_timezone": "Asia/Shanghai",
+  "feature_flags": {
+    "payroll_enabled": false,
+    "time_enabled": false,
+    "self_service_enabled": false,
+    "recruitment_enabled": false,
+    "export_enabled": false
+  },
+  "archive_migrations": [
+    {
+      "migration": "2026_12_09_000100_create_employment_archive_periods"
+    },
+    {
+      "migration": "2026_12_09_000200_backfill_employment_archive_periods"
+    }
+  ],
+  "workforce_facts": {
+    "effective_unarchived": 18,
+    "probation": "1"
+  },
+  "workforce_projection": [
+    {
+      "metric_code": "headcount",
+      "n": 18
+    },
+    {
+      "metric_code": "probation",
+      "n": 1
+    }
+  ]
+}

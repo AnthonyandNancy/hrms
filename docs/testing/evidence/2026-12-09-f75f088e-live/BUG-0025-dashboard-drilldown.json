@@ -1,0 +1,101 @@
+{
+  "source": "Playwright MCP same-origin actual UI clicks; sanitized aggregate-only",
+  "firstRunNetwork": "41. [GET] http://localhost:5180/v1/reporting/dashboard?as_of=2026-12-09 => [200] OK\n42. [GET] http://localhost:5180/v1/reporting/dashboard?as_of=2026-12-09 => [200] OK\n43. [GET] http://localhost:5180/v1/reporting/dashboard?as_of=2026-11-24 => [200] OK\n69. [GET] http://localhost:5180/v1/employees?as_of=2026-12-09&page=1&page_size=20&include_archived=0 => [200] OK\n\nNote: 55 static requests not shown, run with \"static\" option to see them.",
+  "retest": {
+    "errors": [],
+    "requests": [
+      "GET /v1/reporting/dashboard?as_of=2026-12-09",
+      "GET /v1/reporting/dashboard?as_of=2026-11-24",
+      "GET /v1/employees?as_of=2026-12-09&page=1&page_size=20&include_archived=0",
+      "GET /v1/reporting/dashboard?as_of=2026-12-09",
+      "GET /v1/employees?as_of=2026-12-09&page=1&page_size=20&include_archived=0"
+    ],
+    "query": {
+      "http": 200,
+      "code": "OK",
+      "requestId": "01M9C7Z6H92ZMTXW62SVECT0RZ",
+      "asOf": "2026-11-24",
+      "headcount": 0,
+      "durationMs": 249
+    },
+    "headcount": {
+      "label": "在职人数，0人，2026年11月24日",
+      "route": "/hr/employees?as_of=2026-11-24",
+      "draftBusinessDate": "2026-12-09",
+      "shownRows": 18,
+      "api": {
+        "path": "/v1/employees",
+        "query": {
+          "as_of": "2026-12-09",
+          "page": "1",
+          "page_size": "20",
+          "include_archived": "0"
+        },
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9C7Z73MSJSWZFZH26P5B49Q",
+        "durationMs": 106,
+        "total": 18,
+        "items": 18,
+        "statusCounts": {
+          "ACTIVE": 17,
+          "PROBATION": 1
+        }
+      }
+    },
+    "probation": {
+      "label": "试用期人数，1人，2026年12月9日",
+      "route": "/hr/employees?as_of=2026-12-09",
+      "draftBusinessDate": "2026-12-09",
+      "shownRows": 18,
+      "api": {
+        "path": "/v1/employees",
+        "query": {
+          "as_of": "2026-12-09",
+          "page": "1",
+          "page_size": "20",
+          "include_archived": "0"
+        },
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9C7Z90EKZ7VAPZFSQCMS3F5",
+        "durationMs": 85,
+        "total": 18,
+        "items": 18,
+        "statusCounts": {
+          "ACTIVE": 17,
+          "PROBATION": 1
+        }
+      }
+    }
+  },
+  "serverLog": [
+    {
+      "id": "01M9C7Z6H92ZMTXW62SVECT0RZ",
+      "level": "INFO",
+      "event": "http.request",
+      "status": 200,
+      "durationMs": 237.57,
+      "method": "GET",
+      "path": "v1/reporting/dashboard"
+    },
+    {
+      "id": "01M9C7Z73MSJSWZFZH26P5B49Q",
+      "level": "INFO",
+      "event": "http.request",
+      "status": 200,
+      "durationMs": 93.17,
+      "method": "GET",
+      "path": "v1/employees"
+    },
+    {
+      "id": "01M9C7Z90EKZ7VAPZFSQCMS3F5",
+      "level": "INFO",
+      "event": "http.request",
+      "status": 200,
+      "durationMs": 74.11,
+      "method": "GET",
+      "path": "v1/employees"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+Offline response-contract replay UTC 2026-12-09T04:30:12Z
+No syntax errors detected in docs/testing/evidence/2026-12-09-f75f088e-live/http-status-extract.php
+{
+  "operations": 449,
+  "source_files": 89,
+  "distinct_resolved_handler_methods": 427,
+  "operations_without_explicit_2xx": 11,
+  "parsed_return_leaves_expanded_per_operation": 462,
+  "literal_status_leaves_expanded_per_operation": 184,
+  "return_form_dispositions": {
+    "DIRECT_SUCCESS_LOCATED": 165,
+    "DIRECT_SUCCESS_LOCATED_OTHER_RETURNS_UNRESOLVED": 6,
+    "DIRECT_SUCCESS_MISSING_DECLARATION_CANDIDATE": 1,
+    "NO_DIRECT_SUCCESS_LOCATED": 275,
+    "SOLE_THROW_NOT_A_SUCCESS_HANDLER": 1,
+    "UNRESOLVED_HANDLER": 1
+  },
+  "literal_2xx_without_contract_key_by_operation": {
+    "POST /v1/engagement/notices/audience-preview": [
+      "200"
+    ]
+  },
+  "idempotency_key_required_references": 123,
+  "required_ref_without_200_2xx_range_or_default": 41,
+  "operations_declaring_replay_header_on_200": 2
+}
+Independent readback: 449 operation rows; 427 handler source anchors; fingerprints intact.
+Historical bytes preserved; live ledger 112/93/9/7/3 and 41 workflow dispositions unchanged.
+Isolated log verified 4 tests / 26 assertions / exit 0, not deployed authorization or full gate.
+Offline consistency check exit 0. Does not accept product deployment.

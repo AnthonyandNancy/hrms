@@ -1,0 +1,32 @@
+Offline UI crosswalk verification
+started_utc=2026-12-09T03:54:31Z
+Pinned deployment source: f75f088e43251a6ac4fbe4cf64c8c599081c5391
+Scope: saved evidence and Git objects only; no browser, database, app, or product gates run.
+Python 3.11.9
+
+$ compile all three ui-live-crosswalk Python files in memory
+Syntax OK: ui-live-crosswalk-adjudication.py
+Syntax OK: ui-live-crosswalk-verify.py
+Syntax OK: ui-live-crosswalk.py
+
+$ python3 docs/testing/evidence/2026-12-09-f75f088e-live/ui-live-crosswalk.py --check
+Crosswalk verified: 9 artifacts, 109 cases, 359 links; inventory 3334 nodes / 208 actions / 124 business UI rows; 60 pinned source files checked.
+
+$ python3 docs/testing/evidence/2026-12-09-f75f088e-live/ui-live-crosswalk-verify.py
+Independent readback OK: 109 unique case IDs; 39 routes; 359 typed links; 177 linked AST coordinates from 51 pinned blobs; 99 pinned dispatch/declaration coordinates; 249 case evidence references; all reverse inventories reconcile.
+
+SHA-256 (crosswalk files, excluding this log):
+c9f04cede337aca4d75c7522b64504b657e7574b6117dad543e74f776284c6af  ui-live-crosswalk-actions.tsv
+540825838a9d0cde0ef10d64946e132a9247d3212e6891175dbbe5ee74e05018  ui-live-crosswalk-adjudication.py
+59ad0573c94929eb01d9cc08cd105381a48d1af76f6d690207c54286ffdbfe10  ui-live-crosswalk-cases.tsv
+d41b78e7e51d06a5539eb127622e4da00afbc50eed7ed29c9df814a8c6a549b3  ui-live-crosswalk-gaps.tsv
+c66e981375f6139bfcc3662176e2228b778795da6f8c2bf5f1d488e79b57beab  ui-live-crosswalk-links.tsv
+01a56b82a4901ffee0c96f7806b969f8bb0e707a45809ef7ca6fc16f6d2d23a7  ui-live-crosswalk-nodes.tsv
+61383c7ec94a7c7caf5be07478c83c9cce099a9df68ff1eec84f3c67c6a0e73e  ui-live-crosswalk-routes.tsv
+3926130672e1344ae9c439db9a8129f3d3606d0430640644f0a5426c44f0da5f  ui-live-crosswalk-summary.json
+faed815a7e846841edf625321913ad4677ff4c2d81464fe0888c61635cbc6fc8  ui-live-crosswalk-summary.md
+0fc5e72a4c6723dbf75bd918b38523e31618442ee466f7b595c6e4bf93ac516f  ui-live-crosswalk-ui-permissions.tsv
+020227ec2bd1c483267b35518f34481c003f295ba46f6aeaf2e55eec16c23b0c  ui-live-crosswalk-verify.py
+84b05316e5dc7acb946f9abee6113cd89d5326ecfbd381ff4b8f361d17a108f3  ui-live-crosswalk.py
+finished_utc=2026-12-09T03:55:03Z
+Exit: 0

@@ -1,0 +1,5229 @@
+{
+  "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+  "generated_at": "2026-12-09T02:33:35.517856+00:00",
+  "runtime_evidence": [
+    {
+      "file": "docs/testing/evidence/2026-12-09-f75f088e-live/runtime-route-bindings.jsonl",
+      "sha256": "84eecca807cc7347101c43f4134a4bafd8b06f38189d33659f0e5a293a9c99ed",
+      "bytes": 124418
+    },
+    {
+      "file": "docs/testing/evidence/2026-12-09-f75f088e-live/runtime-routes.json",
+      "sha256": "be7bf1f66a50999b17d4cf77ef43a5d1541a00ccfda0d9e8f86d3516d9d1d95d",
+      "bytes": 91620
+    }
+  ],
+  "locked_blobs": [
+    {
+      "file": "backend/app/Console/Commands/ArchTestCommand.php",
+      "git_blob_sha1": "3fad0c10e5aa45470b42c05e7022ac41503fd389",
+      "bytes": 2616
+    },
+    {
+      "file": "backend/app/Console/Commands/CapabilityAuditCommand.php",
+      "git_blob_sha1": "ea4f27a7a341ff53d09d196d5ad98ba3af21babf",
+      "bytes": 7910
+    },
+    {
+      "file": "backend/app/Console/Commands/CompanyPreflightCommand.php",
+      "git_blob_sha1": "a746a11be6f4bcc58985c7cb5ce47053c1377e86",
+      "bytes": 4240
+    },
+    {
+      "file": "backend/app/Console/Commands/CrudAuditCommand.php",
+      "git_blob_sha1": "32cae90dcc79bd3e512d6c14d48f64098ccd06e0",
+      "bytes": 6450
+    },
+    {
+      "file": "backend/app/Console/Commands/DemoResetCommand.php",
+      "git_blob_sha1": "d847d6842de10fd3664de8655c5e912583922ce0",
+      "bytes": 191
+    },
+    {
+      "file": "backend/app/Console/Commands/DemoSeedCommand.php",
+      "git_blob_sha1": "314a50ce08aa567b1faef553bdca560da037441e",
+      "bytes": 189
+    },
+    {
+      "file": "backend/app/Console/Commands/DemoVerifyCommand.php",
+      "git_blob_sha1": "8cf5283fd65bc359d1d7cd3c7e5261f84cac173f",
+      "bytes": 193
+    },
+    {
+      "file": "backend/app/Console/Commands/FeatureSetCommand.php",
+      "git_blob_sha1": "7eb7189903d2bf64f3e7a3db04c8ea8dd958af22",
+      "bytes": 201
+    },
+    {
+      "file": "backend/app/Console/Commands/MigrateDomainCommand.php",
+      "git_blob_sha1": "fc428146e4c3209a0a73b56e2ad0cf9bc5c45985",
+      "bytes": 204
+    },
+    {
+      "file": "backend/app/Console/Commands/MigrateReconcileCommand.php",
+      "git_blob_sha1": "30ae0c3b1ed144700c03a7a6564e1387caa31bb5",
+      "bytes": 210
+    },
+    {
+      "file": "backend/app/Console/Commands/MigrateRehearsalCommand.php",
+      "git_blob_sha1": "fa615449b7ca571158f52ca028c13f47e9e749c5",
+      "bytes": 210
+    },
+    {
+      "file": "backend/app/Console/Commands/MigrateRollbackPlanCommand.php",
+      "git_blob_sha1": "2811ee68e38f817fad459df5421b167b85a70bda",
+      "bytes": 216
+    },
+    {
+      "file": "backend/app/Console/Commands/OpsDemoStateCommand.php",
+      "git_blob_sha1": "9d62065a3879b263ea78b8f47ec82d92646ba09f",
+      "bytes": 1592
+    },
+    {
+      "file": "backend/app/Console/Commands/RetentionPreviewCommand.php",
+      "git_blob_sha1": "8206481e020868ed9b2b363c0d26951a695da25d",
+      "bytes": 210
+    },
+    {
+      "file": "backend/app/Console/Commands/RetentionPurgeCommand.php",
+      "git_blob_sha1": "86c6a32f00aec35c12be144ed0cac58793811b5d",
+      "bytes": 206
+    },
+    {
+      "file": "backend/app/Http/Controllers/Controller.php",
+      "git_blob_sha1": "e2af3d27a45eae0ebd772a95279db59cf60e689d",
+      "bytes": 103
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Adapters/NoticeApprovalWorkflowAdapter.php",
+      "git_blob_sha1": "6650332e353b239f1ef38b8ea757c8797f9fe8b7",
+      "bytes": 4037
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Adapters/PayslipPublicationNotifierAdapter.php",
+      "git_blob_sha1": "884a195d65bd403b71426a9eb8a81a2ae0c166c1",
+      "bytes": 654
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Console/SeedEngagementWorkflowTemplatesCommand.php",
+      "git_blob_sha1": "734d52d66e034140717d3e9356d38ea3e8c7ff91",
+      "bytes": 601
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Contracts/ExternalNotificationChannel.php",
+      "git_blob_sha1": "b4b976251c4bd84c665235a374d0fb6e58281c2a",
+      "bytes": 640
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Contracts/MigrationRoleReferenceReader.php",
+      "git_blob_sha1": "63f4b8645d59c3959779d3d9ab7d5830cd8e682f",
+      "bytes": 265
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Contracts/NoticeApprovalPort.php",
+      "git_blob_sha1": "4983dcaf75451a197d9029149bb2301a8e76fa7f",
+      "bytes": 1596
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Contracts/NoticeWorkspaceDirectory.php",
+      "git_blob_sha1": "1c264f0d9cab38b595dc2433486ebb3e1e912be6",
+      "bytes": 501
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Contracts/RoleReferenceReader.php",
+      "git_blob_sha1": "6827ece78947c36d39554c23be007a87ef6e3bfb",
+      "bytes": 176
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Http/Controllers/NoticeController.php",
+      "git_blob_sha1": "10f512fb524ee03795168f8d8652bcedb4207a05",
+      "bytes": 10211
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Http/Controllers/NoticeGovernanceController.php",
+      "git_blob_sha1": "dbc8e217faad9a5c4790d28516a1476e0c09f1d6",
+      "bytes": 19679
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Http/Controllers/NotificationController.php",
+      "git_blob_sha1": "f93b983fa28532de708ea4dc2afbb24e593bdb0e",
+      "bytes": 957
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Models/Notice.php",
+      "git_blob_sha1": "9ecb066418ca18e9506ca24a96d084efb18afaf1",
+      "bytes": 4394
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Models/NoticeAcknowledgement.php",
+      "git_blob_sha1": "776c8f9a16f7ffe76dc3105ee235f1bccfe9b655",
+      "bytes": 748
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Models/NoticeAggregate.php",
+      "git_blob_sha1": "2a8195dfc01750949834d50b31644f99aaf81217",
+      "bytes": 1741
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Models/NoticeAudienceSnapshot.php",
+      "git_blob_sha1": "d16d92963e274e364cf7528f6f720c58c0261ae0",
+      "bytes": 800
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Models/NoticeReminder.php",
+      "git_blob_sha1": "cf8df028e718cc18209bbf9d39cf96e0f947d3f3",
+      "bytes": 1141
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Models/NoticeTemplate.php",
+      "git_blob_sha1": "1e54bfd8c22e46c2f22ae117b68f960a3e231b11",
+      "bytes": 1113
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Models/Notification.php",
+      "git_blob_sha1": "082047e3234c80302111a0b9df0696d39644c518",
+      "bytes": 944
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Providers/EngagementServiceProvider.php",
+      "git_blob_sha1": "88db2b7d8009e9c09dd971c21a3ae3e587bc64ed",
+      "bytes": 6145
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Services/EloquentNoticeWorkspaceDirectory.php",
+      "git_blob_sha1": "e180a9de5e622a66aa5ed52a44b3ce2a602eaf6a",
+      "bytes": 2646
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Services/EloquentRoleReferenceReader.php",
+      "git_blob_sha1": "6a90b3507cea95119317d74204d0a872cd678eb5",
+      "bytes": 670
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Services/MigrationRoleReferenceReaderService.php",
+      "git_blob_sha1": "fa702a1facc25caac37fe354789db825e120df86",
+      "bytes": 1792
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Services/NoticeAccessPolicy.php",
+      "git_blob_sha1": "f296da7279cf211eac0156d5b2b86c76717ba4f4",
+      "bytes": 7988
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Services/NoticeAudienceService.php",
+      "git_blob_sha1": "8d7466c9fcbbb4ce324aea4e7f564751d20ad507",
+      "bytes": 8533
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Services/NoticeGovernanceService.php",
+      "git_blob_sha1": "2fb9634e6e6bf223d219680698b693eeaba44e57",
+      "bytes": 50135
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Services/NoticeMetadataPresenter.php",
+      "git_blob_sha1": "8e729af35f03572429b59cbc61e17d34c3ff8987",
+      "bytes": 2430
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Services/NoticeRecipientDirectory.php",
+      "git_blob_sha1": "a43f857e20782790ab7380484f7a25caa8e3bc42",
+      "bytes": 2627
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Services/NoticeService.php",
+      "git_blob_sha1": "5730d620d2cdbc86211578670ccd5453a459d78c",
+      "bytes": 25844
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Services/NotificationService.php",
+      "git_blob_sha1": "71637b61fc0e788b2cd40a21c84e49bef025544b",
+      "bytes": 13238
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Services/PayslipNotificationService.php",
+      "git_blob_sha1": "e8389aa01ba2e391d1e952c8802fdfb11aaaf37e",
+      "bytes": 2421
+    },
+    {
+      "file": "backend/app/Modules/Engagement/Services/UnavailableExternalNotificationChannel.php",
+      "git_blob_sha1": "5b95ecc263d8d0e4c4a7bcc0e6e6bc412c4e4861",
+      "bytes": 821
+    },
+    {
+      "file": "backend/app/Modules/IAM/Auth/AuthenticatedPrincipal.php",
+      "git_blob_sha1": "354e5c7af9b7534318f21d227d0fba9721d50d21",
+      "bytes": 1863
+    },
+    {
+      "file": "backend/app/Modules/IAM/Auth/AuthenticationContext.php",
+      "git_blob_sha1": "17055b401e08a3adaa942063515a6b55b89ff54d",
+      "bytes": 1128
+    },
+    {
+      "file": "backend/app/Modules/IAM/Auth/AuthenticationFailedException.php",
+      "git_blob_sha1": "d21b04575abb856519b0a7d1ec56f0cea7c61b1a",
+      "bytes": 995
+    },
+    {
+      "file": "backend/app/Modules/IAM/Auth/CapabilityAuthorizer.php",
+      "git_blob_sha1": "3575b1e24ef778c22b199b8d38433b4cc3021fd7",
+      "bytes": 25391
+    },
+    {
+      "file": "backend/app/Modules/IAM/Auth/PrincipalResolver.php",
+      "git_blob_sha1": "722d693151aa28dc151f32583e11dc65f04663c1",
+      "bytes": 2322
+    },
+    {
+      "file": "backend/app/Modules/IAM/Auth/TimeActorBridge.php",
+      "git_blob_sha1": "b4e3342a2dde25b515ea05b448d71beeb353058a",
+      "bytes": 2931
+    },
+    {
+      "file": "backend/app/Modules/IAM/Auth/WorkflowPrincipalBridge.php",
+      "git_blob_sha1": "983f49b928efa9dc11b903a7697b0f871ef48b63",
+      "bytes": 1250
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/AssignedCaseAuthority.php",
+      "git_blob_sha1": "9e8234b76b24c5f4c97e40492112921388f2bef6",
+      "bytes": 9463
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/AssignedRunAuthority.php",
+      "git_blob_sha1": "a31d0a1af058165e32eb048fa26e7ff0a5b7e386",
+      "bytes": 6060
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/CapabilityAvailability.php",
+      "git_blob_sha1": "f29eb6ce05de8fd8859d5f004ac19be3807e6009",
+      "bytes": 2578
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/CapabilityCatalog.php",
+      "git_blob_sha1": "1a6a0fb9b868077f43759f9c299de97f967ce95c",
+      "bytes": 84828
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/CapabilityDefinition.php",
+      "git_blob_sha1": "cde456bb830e2ac1fd9cd92faf09ceeb611bb1e5",
+      "bytes": 2072
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/DataScopeTemplateCatalog.php",
+      "git_blob_sha1": "ccacdd510bb66e83cdbc505dde56d39ffe24d9f5",
+      "bytes": 2664
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/DynamicAnchorCatalog.php",
+      "git_blob_sha1": "648d1ceea84bcab5bb8befad331043878f4dbeea",
+      "bytes": 1450
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/EloquentAccessSubjectStateDirectory.php",
+      "git_blob_sha1": "955bb210f7905048e8cb55c9115712e31582e994",
+      "bytes": 693
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/EloquentAuthorityBindingRepository.php",
+      "git_blob_sha1": "bf413377a3aed9a704781e423ba85a80596cd4a8",
+      "bytes": 5282
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/EloquentElevationGrantDirectory.php",
+      "git_blob_sha1": "59c305e792c0ddb44898ffc2f7cbe98fa896ecde",
+      "bytes": 990
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/EloquentPrincipalAuthorityReader.php",
+      "git_blob_sha1": "571c3f2fa47bf9ea2d53471262eaaddaada925e9",
+      "bytes": 3194
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/ManagementShortcutCatalog.php",
+      "git_blob_sha1": "8b02fd2c555fe47debd29ae53e1564a442288dbc",
+      "bytes": 4380
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/ObjectAllowedActionResolver.php",
+      "git_blob_sha1": "78c258e290af833d36c2f263c382e2e3ad3a3e11",
+      "bytes": 8720
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/PageActionCatalog.php",
+      "git_blob_sha1": "39a0ef1bc91bb83bfbcd5a248e7e9142be022070",
+      "bytes": 9257
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/PageCatalogRepository.php",
+      "git_blob_sha1": "dce05a3936061af2e75112912c93804169a02fc6",
+      "bytes": 18737
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/PermissionProjection.php",
+      "git_blob_sha1": "4a90c6e3c665f771af4a7b0fcf54b9ed16157a30",
+      "bytes": 29963
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/PermissionResourceCatalog.php",
+      "git_blob_sha1": "b360abeb896d836b7d7fa07b6210da106c0799cd",
+      "bytes": 11217
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/PlatformSensitiveAccessAuditor.php",
+      "git_blob_sha1": "0fb04f6f8c5e656de11f3a57b57f58e9e0e4df0f",
+      "bytes": 1426
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/RegisteredResourceCatalog.php",
+      "git_blob_sha1": "5f4c12df3cf303fd5f7e58ebf02b496797e23eca",
+      "bytes": 13151
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/RoleGrant.php",
+      "git_blob_sha1": "109101c07fa0e3ecd207303e6fa081bbe19d9a94",
+      "bytes": 418
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/RolePageAssignmentCatalog.php",
+      "git_blob_sha1": "f8ae024e98047fc442ce5cb213fe3bef06e1a5d8",
+      "bytes": 17397
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/RoleTemplate.php",
+      "git_blob_sha1": "597ee9f4a066b05d962122724a8d229a20749d7d",
+      "bytes": 628
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/RoleTemplateCatalog.php",
+      "git_blob_sha1": "b90c3882d3773df499f9fece967a5b52e2efb340",
+      "bytes": 47416
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/SensitiveFieldCatalog.php",
+      "git_blob_sha1": "a714f676ae8d861d08a7055baf65c19458b351dd",
+      "bytes": 1427
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/pageActions.generated.php",
+      "git_blob_sha1": "162f42a82a3d4c0e5e7eb4fcb73451c1738de75d",
+      "bytes": 115701
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/registeredResources.generated.php",
+      "git_blob_sha1": "3ce8704a435412994129d01345bc19a69a373131",
+      "bytes": 224907
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/uiBusinessPermissions.generated.php",
+      "git_blob_sha1": "4becc0d18ae593c00ab3a5a97261c55f2198183b",
+      "bytes": 48650
+    },
+    {
+      "file": "backend/app/Modules/IAM/Console/Commands/AccessReviewCommand.php",
+      "git_blob_sha1": "777fb2fbac9007645b6b7dc77abbd9f0c8f4136c",
+      "bytes": 3003
+    },
+    {
+      "file": "backend/app/Modules/IAM/Console/Commands/BindRoleCommand.php",
+      "git_blob_sha1": "db4c00477fae3eed3e9ef9217389a1a48be81e93",
+      "bytes": 6990
+    },
+    {
+      "file": "backend/app/Modules/IAM/Console/Commands/InstallCommand.php",
+      "git_blob_sha1": "2d96b7e418bf02671e0b24463cf34877e0a938f3",
+      "bytes": 12482
+    },
+    {
+      "file": "backend/app/Modules/IAM/Console/Commands/InstallReport.php",
+      "git_blob_sha1": "04b38f5f132133b3d2a5287b28bb2aee61cb2481",
+      "bytes": 859
+    },
+    {
+      "file": "backend/app/Modules/IAM/Console/Commands/InstallStep.php",
+      "git_blob_sha1": "20d089218c9ca2ad4706ce161b94af23cdd14f53",
+      "bytes": 547
+    },
+    {
+      "file": "backend/app/Modules/IAM/Console/Commands/MigrateV27IamCommand.php",
+      "git_blob_sha1": "4dbad3df2be8e593764d8cf6f001b7fd95ba081a",
+      "bytes": 2187
+    },
+    {
+      "file": "backend/app/Modules/IAM/Console/Commands/PreflightV27IamDatesCommand.php",
+      "git_blob_sha1": "8ba47a3bd12f9ceb50361e0dce61021c3d335e68",
+      "bytes": 718
+    },
+    {
+      "file": "backend/app/Modules/IAM/Console/Commands/ReapSessionsCommand.php",
+      "git_blob_sha1": "30f5de38ad6d6dc7536a365e70ac13d346fcd215",
+      "bytes": 838
+    },
+    {
+      "file": "backend/app/Modules/IAM/Console/Commands/SeedDemoCommand.php",
+      "git_blob_sha1": "8e81e81ed907f66717a7023cfd01a7dfd5edabb0",
+      "bytes": 11017
+    },
+    {
+      "file": "backend/app/Modules/IAM/Console/Commands/SeedRolePresetsCommand.php",
+      "git_blob_sha1": "0aca854b71b201a96f951cd85d5d5362860bd42b",
+      "bytes": 10863
+    },
+    {
+      "file": "backend/app/Modules/IAM/Console/Commands/SyncCapabilitiesCommand.php",
+      "git_blob_sha1": "9e9f0fe07b68caef10fea36bffbea3789e7e9018",
+      "bytes": 967
+    },
+    {
+      "file": "backend/app/Modules/IAM/Console/Commands/SyncCatalogCommand.php",
+      "git_blob_sha1": "95b6c9a0fe5bc4eb11bfc3ebca5e7b6fbba4340b",
+      "bytes": 81981
+    },
+    {
+      "file": "backend/app/Modules/IAM/Console/Commands/VerifyMfaEnrollmentCommand.php",
+      "git_blob_sha1": "8d1792601c548be3ca271b046d65abd19ad4a76e",
+      "bytes": 1868
+    },
+    {
+      "file": "backend/app/Modules/IAM/Console/Commands/VerifySuperadminCommand.php",
+      "git_blob_sha1": "01a2fb573d84c814ceb27df984e7412247240ba0",
+      "bytes": 4726
+    },
+    {
+      "file": "backend/app/Modules/IAM/Contracts/AllowedActionResolver.php",
+      "git_blob_sha1": "77f39b0c352ddebef8a637825066d0868a23833a",
+      "bytes": 671
+    },
+    {
+      "file": "backend/app/Modules/IAM/Contracts/DemoUserDirectory.php",
+      "git_blob_sha1": "c3095434ce8ddc2eb191465ca64299fea9d17f84",
+      "bytes": 316
+    },
+    {
+      "file": "backend/app/Modules/IAM/Contracts/Principal.php",
+      "git_blob_sha1": "9374e16affe13142630a8e65ce2379949b17c6f5",
+      "bytes": 622
+    },
+    {
+      "file": "backend/app/Modules/IAM/Contracts/PrincipalAuthorityReader.php",
+      "git_blob_sha1": "0b6853c2feca3c27cd97f410460e0d21139af2e9",
+      "bytes": 534
+    },
+    {
+      "file": "backend/app/Modules/IAM/Contracts/RoleReferenceLock.php",
+      "git_blob_sha1": "924da8a5dbd66d7fbfa53ca74cd4b86054aa21c8",
+      "bytes": 607
+    },
+    {
+      "file": "backend/app/Modules/IAM/Contracts/SecurityAuditReader.php",
+      "git_blob_sha1": "9557fb8fc833756ed6baebc2dcc14fcf092aea13",
+      "bytes": 1045
+    },
+    {
+      "file": "backend/app/Modules/IAM/Contracts/SessionRevoker.php",
+      "git_blob_sha1": "e832652d662b87cf6fc0d7172bf320789fd6dc42",
+      "bytes": 610
+    },
+    {
+      "file": "backend/app/Modules/IAM/Contracts/UserAudienceDirectory.php",
+      "git_blob_sha1": "0b4928f67ca3c8dd1616266483c217cca565c3f6",
+      "bytes": 682
+    },
+    {
+      "file": "backend/app/Modules/IAM/Contracts/UserDirectory.php",
+      "git_blob_sha1": "b9967a0a8f2f3295b2ee388d1cc5e6900645136f",
+      "bytes": 392
+    },
+    {
+      "file": "backend/app/Modules/IAM/Http/Controllers/AccessReviewController.php",
+      "git_blob_sha1": "8a2cb2bdba66dfc1491dd4287c7dbcba16db4ad0",
+      "bytes": 2742
+    },
+    {
+      "file": "backend/app/Modules/IAM/Http/Controllers/AuditQueryController.php",
+      "git_blob_sha1": "43d9a264d6e15f0f0f674a78e825d6c37467bbbd",
+      "bytes": 3775
+    },
+    {
+      "file": "backend/app/Modules/IAM/Http/Controllers/AuthController.php",
+      "git_blob_sha1": "ff10d60b1465dcef60debf094a771a0bbc65c053",
+      "bytes": 14816
+    },
+    {
+      "file": "backend/app/Modules/IAM/Http/Controllers/AuthorizationAdminController.php",
+      "git_blob_sha1": "60bfabe91cb9dd44dc953564f183db3ac4b67874",
+      "bytes": 16456
+    },
+    {
+      "file": "backend/app/Modules/IAM/Http/Controllers/AuthorizationPreviewController.php",
+      "git_blob_sha1": "12aca832d14c2b83b98f23b8dd5cabc00c37dd59",
+      "bytes": 45804
+    },
+    {
+      "file": "backend/app/Modules/IAM/Http/Controllers/BreakGlassController.php",
+      "git_blob_sha1": "2eb1a2f95875f52aed3133759b1fe58438c08d23",
+      "bytes": 2797
+    },
+    {
+      "file": "backend/app/Modules/IAM/Http/Controllers/DataScopeAdminController.php",
+      "git_blob_sha1": "2aaff06ec623d4490e0a2cb5c1ae3801681fce41",
+      "bytes": 7142
+    },
+    {
+      "file": "backend/app/Modules/IAM/Http/Controllers/FieldPolicyAdminController.php",
+      "git_blob_sha1": "90a8e8187d0c3777d64335b536fb3f7eca1a1114",
+      "bytes": 4944
+    },
+    {
+      "file": "backend/app/Modules/IAM/Http/Controllers/MeController.php",
+      "git_blob_sha1": "40eab7dc95990c2ad7af80eaebc22a33bd9fc8dd",
+      "bytes": 5433
+    },
+    {
+      "file": "backend/app/Modules/IAM/Http/Controllers/MenuAdminController.php",
+      "git_blob_sha1": "fc79be0b725ca89f66fc0d034c180002aface518",
+      "bytes": 4511
+    },
+    {
+      "file": "backend/app/Modules/IAM/Http/Controllers/MfaController.php",
+      "git_blob_sha1": "46509241c9d7dc39269a929a5ed6210bb1ac808b",
+      "bytes": 10027
+    },
+    {
+      "file": "backend/app/Modules/IAM/Http/Controllers/PageAdminController.php",
+      "git_blob_sha1": "c43d145c93f297d5aad86ceb842394bdea25e4c1",
+      "bytes": 17138
+    },
+    {
+      "file": "backend/app/Modules/IAM/Http/Controllers/PermissionAdminController.php",
+      "git_blob_sha1": "5b7fa43a3b6b4c1aecf36aa013b6ea5ad930a35d",
+      "bytes": 20682
+    },
+    {
+      "file": "backend/app/Modules/IAM/Http/Controllers/PermissionPreviewController.php",
+      "git_blob_sha1": "ef8f1c3f2a3d619351f372b6bbcd971f90113f45",
+      "bytes": 1248
+    },
+    {
+      "file": "backend/app/Modules/IAM/Http/Controllers/RegisteredResourceController.php",
+      "git_blob_sha1": "335f33ece1348d1a95d101f5556394eeffa5ccd4",
+      "bytes": 825
+    },
+    {
+      "file": "backend/app/Modules/IAM/Http/Controllers/RoleAdminController.php",
+      "git_blob_sha1": "78a9060b8e44059e5b985c74505eef256f590ab3",
+      "bytes": 17326
+    },
+    {
+      "file": "backend/app/Modules/IAM/Http/Controllers/RoleAuthorizationController.php",
+      "git_blob_sha1": "7c4173bab41b18d7e2c57f4da1df944f7619cbf2",
+      "bytes": 5696
+    },
+    {
+      "file": "backend/app/Modules/IAM/Http/Controllers/RolePageController.php",
+      "git_blob_sha1": "faaeb82815bd8dfead7886ff19525210e1ca8537",
+      "bytes": 1747
+    },
+    {
+      "file": "backend/app/Modules/IAM/Http/Controllers/UserAdminController.php",
+      "git_blob_sha1": "714e7d4e109877ed8c0189b0db7aca4ed2c92783",
+      "bytes": 26148
+    },
+    {
+      "file": "backend/app/Modules/IAM/Http/Controllers/WorkspaceController.php",
+      "git_blob_sha1": "7d5cc0251ca711549db665c4efeae801c8dab462",
+      "bytes": 2414
+    },
+    {
+      "file": "backend/app/Modules/IAM/Http/Middleware/AuthenticateSession.php",
+      "git_blob_sha1": "291079f720f9812b69dcf0021d7857f3df8b9568",
+      "bytes": 2156
+    },
+    {
+      "file": "backend/app/Modules/IAM/Http/Middleware/RequireCapability.php",
+      "git_blob_sha1": "0d4697bb2910961e0e630c97414648f26684aaab",
+      "bytes": 6116
+    },
+    {
+      "file": "backend/app/Modules/IAM/Http/Middleware/RequireMfaEnrollment.php",
+      "git_blob_sha1": "93787940dc9b0dbb7ec4416ca87c52474ba43dda",
+      "bytes": 1765
+    },
+    {
+      "file": "backend/app/Modules/IAM/Http/Middleware/RequireMfaStepUp.php",
+      "git_blob_sha1": "16f4733b3499a057711198c2cbb65633b6f12dbc",
+      "bytes": 1337
+    },
+    {
+      "file": "backend/app/Modules/IAM/Http/Middleware/VerifyCsrfHeader.php",
+      "git_blob_sha1": "6917e00a7141d4fd2e81a8095adc2a7407b7d9af",
+      "bytes": 1956
+    },
+    {
+      "file": "backend/app/Modules/IAM/Models/AuthEvent.php",
+      "git_blob_sha1": "8a9904c5bd83ab22c4d43e0d11fc2ba1c4843a63",
+      "bytes": 1224
+    },
+    {
+      "file": "backend/app/Modules/IAM/Models/AuthorityBinding.php",
+      "git_blob_sha1": "56169e0efdd34bfdb840bb686d5dcdb8e6e86ff7",
+      "bytes": 2361
+    },
+    {
+      "file": "backend/app/Modules/IAM/Models/BreakGlassGrant.php",
+      "git_blob_sha1": "d913e6ad4fd476203d14b05866a192813608fe58",
+      "bytes": 1437
+    },
+    {
+      "file": "backend/app/Modules/IAM/Models/Capability.php",
+      "git_blob_sha1": "7a6c48f5dcb9517231abe10c1764dda319f83be4",
+      "bytes": 1761
+    },
+    {
+      "file": "backend/app/Modules/IAM/Models/DataScopePolicy.php",
+      "git_blob_sha1": "f9d68cfa23fce402db3166abf10e5998048f03fa",
+      "bytes": 534
+    },
+    {
+      "file": "backend/app/Modules/IAM/Models/FieldPolicy.php",
+      "git_blob_sha1": "0ca9fa201c1c9855e5965126f28badd8f6d885cc",
+      "bytes": 407
+    },
+    {
+      "file": "backend/app/Modules/IAM/Models/IamCatalogPublicationGuard.php",
+      "git_blob_sha1": "851568c744e026ae5bf5a06295c48cad63941ff1",
+      "bytes": 255
+    },
+    {
+      "file": "backend/app/Modules/IAM/Models/IamCatalogRevision.php",
+      "git_blob_sha1": "c0289d70563316427a32d9904e48a33106af6308",
+      "bytes": 1281
+    },
+    {
+      "file": "backend/app/Modules/IAM/Models/IamPage.php",
+      "git_blob_sha1": "ba8c1fee9b1f2cd3348a61ef33cb21f8c967f257",
+      "bytes": 2659
+    },
+    {
+      "file": "backend/app/Modules/IAM/Models/IamPageAction.php",
+      "git_blob_sha1": "8c416160a0e48f1b1123f60ca4b386d67e590e4d",
+      "bytes": 1384
+    },
+    {
+      "file": "backend/app/Modules/IAM/Models/IamUiPermission.php",
+      "git_blob_sha1": "e52dca71b74f51c38d44c80f4a64e94f19fefb8e",
+      "bytes": 1838
+    },
+    {
+      "file": "backend/app/Modules/IAM/Models/LoginAttempt.php",
+      "git_blob_sha1": "57c6dc4754ecece774d3bca92c8cfd4e3ef35ebb",
+      "bytes": 553
+    },
+    {
+      "file": "backend/app/Modules/IAM/Models/MfaFactor.php",
+      "git_blob_sha1": "2b18b746eaadf779fbeb69a9a70837732ad1dab8",
+      "bytes": 1102
+    },
+    {
+      "file": "backend/app/Modules/IAM/Models/RecoveryCode.php",
+      "git_blob_sha1": "4a9639e692c323b6b0e965ed07d773f84b3ede70",
+      "bytes": 671
+    },
+    {
+      "file": "backend/app/Modules/IAM/Models/Role.php",
+      "git_blob_sha1": "0888d45f0aa3301660c1aaa8648cb9ebfbab3670",
+      "bytes": 1238
+    },
+    {
+      "file": "backend/app/Modules/IAM/Models/RoleCapability.php",
+      "git_blob_sha1": "be4ffc0b33c46c8c497a16e8cbff8347feb11ceb",
+      "bytes": 1305
+    },
+    {
+      "file": "backend/app/Modules/IAM/Models/RolePage.php",
+      "git_blob_sha1": "ea55f403b28a117aad1fa095af12b90fcdf2f56b",
+      "bytes": 578
+    },
+    {
+      "file": "backend/app/Modules/IAM/Models/RoleUiPermission.php",
+      "git_blob_sha1": "d1493b7d091e69f4254a59d286db5ecfa84645c8",
+      "bytes": 1068
+    },
+    {
+      "file": "backend/app/Modules/IAM/Models/Session.php",
+      "git_blob_sha1": "b939172500c78e55926687c212767cc030009c22",
+      "bytes": 2705
+    },
+    {
+      "file": "backend/app/Modules/IAM/Models/User.php",
+      "git_blob_sha1": "a48a7bd4cdafa7c06c434cdc549b526657073ac1",
+      "bytes": 2847
+    },
+    {
+      "file": "backend/app/Modules/IAM/Models/UserRole.php",
+      "git_blob_sha1": "c048ed46d35195cdf5f8c75a7bde81f2af32d930",
+      "bytes": 1802
+    },
+    {
+      "file": "backend/app/Modules/IAM/Providers/IamServiceProvider.php",
+      "git_blob_sha1": "c6340a6638f324f01461602ae11d3d20d711071f",
+      "bytes": 6937
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/AdminProtectionException.php",
+      "git_blob_sha1": "c0f8a199b91bc6354d44f8fdc6187c059bfd6236",
+      "bytes": 602
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/AdminProtectionGuard.php",
+      "git_blob_sha1": "8b3c2c49f47b6dd23d347c4514104ff3256a335d",
+      "bytes": 33876
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/AnchorCoverageService.php",
+      "git_blob_sha1": "a2dd2496142c1d2ef84f7e7d921522cb53a0fe1d",
+      "bytes": 10267
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/AuthorizationMaterializer.php",
+      "git_blob_sha1": "7040b4af2a0275062f2e8eda11e75d29661e2ef4",
+      "bytes": 14824
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/BreakGlassService.php",
+      "git_blob_sha1": "301b2403416e02639f34fba6994e277778f9e7d5",
+      "bytes": 9150
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/CatalogPublicationLock.php",
+      "git_blob_sha1": "f5a5145e8e9f808f92922d360b26b6555f7ec68b",
+      "bytes": 2739
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/DataScopePolicyService.php",
+      "git_blob_sha1": "480671da20595049578bb3bb2584a9edb904243a",
+      "bytes": 3469
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/EloquentActiveAdministratorDirectory.php",
+      "git_blob_sha1": "daf147cd6db4fdbb2d16c4ffb4a628656e1469eb",
+      "bytes": 440
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/EloquentDemoUserDirectory.php",
+      "git_blob_sha1": "175da798ec9baa57400c0868051b40a275afc3ad",
+      "bytes": 445
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/EloquentRoleReferenceLock.php",
+      "git_blob_sha1": "65578c944c4a1202d84f9438c41e1d1b7a3380c0",
+      "bytes": 2118
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/EloquentSecurityAuditReader.php",
+      "git_blob_sha1": "7630f5c8947033e6461599974bf1f74140a395f0",
+      "bytes": 3784
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/EloquentUserAudienceDirectory.php",
+      "git_blob_sha1": "68f8bcf4b726a0663cd42ee8f978adbca3d2bf0d",
+      "bytes": 3071
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/EloquentUserDirectory.php",
+      "git_blob_sha1": "d54dd0df90bb4b281a1057843be0119669a6f14c",
+      "bytes": 736
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/EmploymentSessionRevoker.php",
+      "git_blob_sha1": "445e138e9f9e36852479c7ecb760092a992b0ac6",
+      "bytes": 1883
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/FieldPolicyService.php",
+      "git_blob_sha1": "8b2a29954be1aa6fee675eaa8473adf7de700711",
+      "bytes": 3936
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/IamAssigneeDirectory.php",
+      "git_blob_sha1": "61fc8e987f6c1a3a61de3e2a9c25f16c42f4bcb5",
+      "bytes": 4463
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/ImportAuthorizationAdapter.php",
+      "git_blob_sha1": "c1fc0ce8eebbb7c44b7d61e45036f1943ab54cfa",
+      "bytes": 2187
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/LoginService.php",
+      "git_blob_sha1": "75fd5dcc7ebc75294c32b3f143bcbe574bb37af4",
+      "bytes": 1036
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/MfaPolicy.php",
+      "git_blob_sha1": "45bf8cefed7ca5e5bf380e11daf5f01a2632c0e7",
+      "bytes": 2024
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/MfaService.php",
+      "git_blob_sha1": "18da64d6aa67964894f96889d2b04ce96bbb8460",
+      "bytes": 6484
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/PageAdminException.php",
+      "git_blob_sha1": "0f0aca4e6e014936d4020381a6d61e84059d8b65",
+      "bytes": 1785
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/PageAdminService.php",
+      "git_blob_sha1": "4af9eb2fc9a6145e0201b1b25eb1a13b53987b0c",
+      "bytes": 64941
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/PagePermissionService.php",
+      "git_blob_sha1": "45cc4c28fdb79f906e8c7e7a3ed575bf15697169",
+      "bytes": 56707
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/PageUiPermissionService.php",
+      "git_blob_sha1": "3d2b428a9f9b8bcbe8f6bab953c8e022a2e1a17b",
+      "bytes": 25754
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/PasswordHasher.php",
+      "git_blob_sha1": "d4eb1d7d5dbbcd3df3b3f172e93471ecf11c8d9c",
+      "bytes": 1117
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/PermissionAdminService.php",
+      "git_blob_sha1": "171be1fa6adb156efd34212c7fb337263a17825c",
+      "bytes": 50054
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/RoleAdminService.php",
+      "git_blob_sha1": "7126483e9a7a1ed1ef2206be7782403d3d57ceaa",
+      "bytes": 40708
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/RoleAuthorizationService.php",
+      "git_blob_sha1": "e86a2edc39c26c42fc255d0d75908e3c703cfa22",
+      "bytes": 13156
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/RolePageService.php",
+      "git_blob_sha1": "61ee2813187afd6d09f5a9bd9936b370b912ced4",
+      "bytes": 31170
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/RoleReferenceService.php",
+      "git_blob_sha1": "af6a89b204d6d277b8c0ed2e31c14e5798c9f81e",
+      "bytes": 1012
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/RoleValidityLimitService.php",
+      "git_blob_sha1": "7ef0000c63f1e1c8a974d072ae5117f3ea676ef3",
+      "bytes": 7719
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/SecurityEventService.php",
+      "git_blob_sha1": "a439d15011b7229001196a7b3d1f6562ab7f38b7",
+      "bytes": 1663
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/SessionManager.php",
+      "git_blob_sha1": "4a308e70bb1634332225c6d74aa74c5192dd29a3",
+      "bytes": 13185
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/TotpService.php",
+      "git_blob_sha1": "acd723e6cd1937d45041eae4afaf11ce0d632579",
+      "bytes": 4618
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/UiPermissionCatalogMaterializer.php",
+      "git_blob_sha1": "7a084412f9fd79cc1cec91f82fd3338d7c02cc1f",
+      "bytes": 4185
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/UserRoleBindingService.php",
+      "git_blob_sha1": "33537e21b1cd078d83952e080a6cee258b053219",
+      "bytes": 42877
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/V27IamMigrationPlanner.php",
+      "git_blob_sha1": "0279111df3b2f80e01e08da103f633827c1825ab",
+      "bytes": 12153
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/WebAuthnService.php",
+      "git_blob_sha1": "13a6ceed994eb6e7a9694a7e8a45d45a5d654db4",
+      "bytes": 5688
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Console/CheckLifecycleIntegrityCommand.php",
+      "git_blob_sha1": "bb2241fe1c4dd20e3d6fdd2bfaabc1aa9062af33",
+      "bytes": 2428
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Console/LifecycleDemoCommand.php",
+      "git_blob_sha1": "85266c3ea089314d0d3bed8834f2bbc2f5687be8",
+      "bytes": 3720
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Console/SeedLifecycleTemplatesCommand.php",
+      "git_blob_sha1": "dc9489cf313ca397dfbaebaa3f627287c408e439",
+      "bytes": 1635
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Contracts/EmploymentContractVersionLedger.php",
+      "git_blob_sha1": "45a594f30d9e4ca76f9ba7fbe21bd3ef5829487e",
+      "bytes": 1140
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Contracts/ExportTaskCanceller.php",
+      "git_blob_sha1": "3df2e5192abb84487c4e6c58a4a4b03f74b2d6cc",
+      "bytes": 440
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Contracts/MigrationRoleReferenceReader.php",
+      "git_blob_sha1": "b4e8bec987dd074a66483cc795a5784ce7d2299c",
+      "bytes": 264
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Contracts/OnboardingCaseCommand.php",
+      "git_blob_sha1": "edcc4df4e2428dff6517c67b717e2d8dd5ead2eb",
+      "bytes": 880
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Contracts/RoleReferenceReader.php",
+      "git_blob_sha1": "3204c339b9e15f7e9609fdad7c167042e07227cf",
+      "bytes": 258
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Contracts/TalentOnboardingDraftPort.php",
+      "git_blob_sha1": "455d9f82ebd692cddd5beeb3099aedd40e21f741",
+      "bytes": 509
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Contracts/TurnoverDirectory.php",
+      "git_blob_sha1": "ed0cb5e495863009ff8f33cef725219d32970ed1",
+      "bytes": 539
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Domain/CaseTemplateCatalog.php",
+      "git_blob_sha1": "b43cd5d3908b1b8af154e0f9fac4086297ea110a",
+      "bytes": 2421
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Domain/ChecklistPolicy.php",
+      "git_blob_sha1": "923822d914d9c5de5e8792e4a76edb781f88e61c",
+      "bytes": 1495
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Domain/LifecycleCaseType.php",
+      "git_blob_sha1": "9774ed735570270361ef84e69c880135547cca77",
+      "bytes": 607
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Domain/LifecycleEffectiveDate.php",
+      "git_blob_sha1": "370cbbb266c7a6382557fa8e37f0988073f3bb0f",
+      "bytes": 1062
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Domain/LifecycleMovementKind.php",
+      "git_blob_sha1": "55931b99879ea5c5566963b35c6a5425e0c24384",
+      "bytes": 3111
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Domain/LifecycleValidator.php",
+      "git_blob_sha1": "5dd01791b6fed697c11657cd7e3aceeee2a4db80",
+      "bytes": 7763
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Domain/SeniorityRule.php",
+      "git_blob_sha1": "016fde608aceb080bd963cfa595ba22208c46fd7",
+      "bytes": 897
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/EffectHandlers/OffboardEffectHandler.php",
+      "git_blob_sha1": "e210f0dd4d9aad877e41362fa282dfc6edb3567f",
+      "bytes": 7244
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/EffectHandlers/OnboardingEffectHandler.php",
+      "git_blob_sha1": "dc3a2b270ce6c6aac198205c766274dca6c6f1b4",
+      "bytes": 13241
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/EffectHandlers/ProbationConfirmEffectHandler.php",
+      "git_blob_sha1": "2e900c30ff60d18b5c2efe178015fa4919f4088e",
+      "bytes": 4691
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/EffectHandlers/TermsChangeEffectHandler.php",
+      "git_blob_sha1": "0cceb7fee6772c2d2b51467b3bb4dfcb3994ed26",
+      "bytes": 8217
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/EffectHandlers/TransferEffectHandler.php",
+      "git_blob_sha1": "d7e3dbdfeb831fa3f5abfaef8d15a822887424fc",
+      "bytes": 7199
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Http/Controllers/LifecycleController.php",
+      "git_blob_sha1": "5150ae1640824e6019f4a8bb26ef2f91d1aa2399",
+      "bytes": 19077
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Http/Controllers/SecondmentController.php",
+      "git_blob_sha1": "80508376cbb15c549bbd1290f43995bf12fdb588",
+      "bytes": 6223
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Models/EmploymentContractVersion.php",
+      "git_blob_sha1": "f69baa4fd790eba5843695fba5ce1318ae99833b",
+      "bytes": 2465
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Models/LifecycleIntent.php",
+      "git_blob_sha1": "25a9020c7dc17bdeec9ea641d302e272046fd61e",
+      "bytes": 2254
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Models/LifecycleTask.php",
+      "git_blob_sha1": "4116acde08f47182b2fa93c8b707e32b083d347b",
+      "bytes": 1529
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Models/OnboardingChecklistTemplate.php",
+      "git_blob_sha1": "4b62646caff159ca8ad6a7ca04bbf35f786980dd",
+      "bytes": 756
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Providers/LifecycleServiceProvider.php",
+      "git_blob_sha1": "f1cad04e7e4af748182bc432db055879a7a8f6b9",
+      "bytes": 3644
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Services/ChecklistService.php",
+      "git_blob_sha1": "fed9b3a52b4a360e14654491a7f5513499cb6567",
+      "bytes": 3005
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Services/EmploymentContractVersionLedgerService.php",
+      "git_blob_sha1": "16aa3713500d19ec80a02160af8dd751f6806374",
+      "bytes": 5791
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Services/LifecycleCaseListService.php",
+      "git_blob_sha1": "230e6581cd4c63c36ed0549d5773f8afcce5f338",
+      "bytes": 24149
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Services/LifecycleEffectSupport.php",
+      "git_blob_sha1": "2864aa1261f714920c3a76b6185e4b8b2f52f46a",
+      "bytes": 10460
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Services/LifecycleLedgerDirectory.php",
+      "git_blob_sha1": "6584e63bd63dbd46e4b9aab55f56730e37826e71",
+      "bytes": 2597
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Services/LifecycleProjectionService.php",
+      "git_blob_sha1": "7a647aebf16b511d601dbf3156c19c83dcf40c10",
+      "bytes": 12231
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Services/LifecycleRoleReferenceReader.php",
+      "git_blob_sha1": "32a2f1fc00f7892d0f7d744a2c42a38faf12e011",
+      "bytes": 793
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Services/LifecycleService.php",
+      "git_blob_sha1": "380d0bccb552f2e0e5a7fdfe2f66cf7aabc4030b",
+      "bytes": 10945
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Services/MigrationRoleReferenceReaderService.php",
+      "git_blob_sha1": "ec3d6aafb516c22ca78a8183c0ff6c65f82f09a0",
+      "bytes": 4581
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Services/NullExportTaskCanceller.php",
+      "git_blob_sha1": "9b58a607ca6d1d5438065c50fbe7dfc2add0a4b8",
+      "bytes": 322
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Services/SecondmentService.php",
+      "git_blob_sha1": "26410949a067c338ae4f69bda8ef9e62fb37bc85",
+      "bytes": 6842
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Services/TalentOnboardingDraftService.php",
+      "git_blob_sha1": "ccbf16ea729c8e4c37d04a8e7230af862c5a4ae3",
+      "bytes": 2867
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/Services/UnavailableTurnoverDirectory.php",
+      "git_blob_sha1": "9af323496bc2f06253bae5a66a345dbbd0b41e65",
+      "bytes": 775
+    },
+    {
+      "file": "backend/app/Modules/Organization/Authorization/EloquentOrganizationScopeDirectory.php",
+      "git_blob_sha1": "168c5c46da2f892b66ef9f746cdc9adc9b534260",
+      "bytes": 1921
+    },
+    {
+      "file": "backend/app/Modules/Organization/Commands/RebuildOrgClosureCommand.php",
+      "git_blob_sha1": "c35539e57efe1cd217e6c477f14bbe6b2257a5ad",
+      "bytes": 2160
+    },
+    {
+      "file": "backend/app/Modules/Organization/Contracts/CompanyProfileInfo.php",
+      "git_blob_sha1": "f2e97c604ea4ea4bf039c0c77014afd94583f7e9",
+      "bytes": 393
+    },
+    {
+      "file": "backend/app/Modules/Organization/Contracts/CompanyProfileReader.php",
+      "git_blob_sha1": "58eb238ee386585ddd3ff15001f9632e023ff7a4",
+      "bytes": 166
+    },
+    {
+      "file": "backend/app/Modules/Organization/Contracts/CompanyProfileWriter.php",
+      "git_blob_sha1": "169534c4d5917bd0d1f04a0e7ec3b484e7331fde",
+      "bytes": 601
+    },
+    {
+      "file": "backend/app/Modules/Organization/Contracts/DemoOrganizationSeeder.php",
+      "git_blob_sha1": "f16688410d6403d3edb1a2686c346d374a789f6c",
+      "bytes": 363
+    },
+    {
+      "file": "backend/app/Modules/Organization/Contracts/DepartmentStaffingSnapshot.php",
+      "git_blob_sha1": "cbd5b104740c62d904d4b7c087d7ef542a56febc",
+      "bytes": 1556
+    },
+    {
+      "file": "backend/app/Modules/Organization/Contracts/OrgAssignmentImpact.php",
+      "git_blob_sha1": "18cf6d34836aa7ea582df9cbff386b4b68cc4268",
+      "bytes": 313
+    },
+    {
+      "file": "backend/app/Modules/Organization/Contracts/OrgUnitInfo.php",
+      "git_blob_sha1": "bed3f54a9fe9746c53ba9b14e6a520391dfc9983",
+      "bytes": 510
+    },
+    {
+      "file": "backend/app/Modules/Organization/Contracts/OrganizationBootstrap.php",
+      "git_blob_sha1": "5933ad9dfd80d69e46d885ba24220e09d1f1374e",
+      "bytes": 721
+    },
+    {
+      "file": "backend/app/Modules/Organization/Contracts/OrganizationDirectory.php",
+      "git_blob_sha1": "930a8bed9ea9b7f9c5302cf476376d81ab993f2d",
+      "bytes": 974
+    },
+    {
+      "file": "backend/app/Modules/Organization/Contracts/OrganizationFacts.php",
+      "git_blob_sha1": "d7ea6ca68ad16ecee06369f8ab6d8e2922ee0744",
+      "bytes": 566
+    },
+    {
+      "file": "backend/app/Modules/Organization/Contracts/PositionInfo.php",
+      "git_blob_sha1": "5f5365beae1e03253cda1471fe8f99f75473e2c3",
+      "bytes": 582
+    },
+    {
+      "file": "backend/app/Modules/Organization/Http/Controllers/CompanyProfileController.php",
+      "git_blob_sha1": "9d7bfeb70ae3e4215cdd39f7fd93cf356f683efa",
+      "bytes": 2078
+    },
+    {
+      "file": "backend/app/Modules/Organization/Http/Controllers/DepartmentController.php",
+      "git_blob_sha1": "9b7bf8f499174022838bcacfeca72a1be58ffd85",
+      "bytes": 21107
+    },
+    {
+      "file": "backend/app/Modules/Organization/Http/Controllers/OrgUnitController.php",
+      "git_blob_sha1": "6b7126dcda39530bbdbcbeb28738fc0cef81a7bd",
+      "bytes": 8374
+    },
+    {
+      "file": "backend/app/Modules/Organization/Http/Controllers/PositionCatalogController.php",
+      "git_blob_sha1": "b099ecbfca445bb90fa175c9634058e30e0e4e9a",
+      "bytes": 9767
+    },
+    {
+      "file": "backend/app/Modules/Organization/Http/Controllers/PositionController.php",
+      "git_blob_sha1": "4cce71576f07d37cedb7b027857d267365475db4",
+      "bytes": 12637
+    },
+    {
+      "file": "backend/app/Modules/Organization/Imports/DepartmentImportHandler.php",
+      "git_blob_sha1": "4224b4e9ae227d5ae69f64f4ddfd15ecddecf729",
+      "bytes": 25423
+    },
+    {
+      "file": "backend/app/Modules/Organization/Imports/PositionImportHandler.php",
+      "git_blob_sha1": "6030a9936fc8fa4c9956e36d10aa0ff66bc7e14c",
+      "bytes": 22752
+    },
+    {
+      "file": "backend/app/Modules/Organization/Models/CompanyProfile.php",
+      "git_blob_sha1": "77d65ff5de4a85954cea7f381a07694639e5b690",
+      "bytes": 1928
+    },
+    {
+      "file": "backend/app/Modules/Organization/Models/OrgUnit.php",
+      "git_blob_sha1": "a63ac11960d349bdc7dde67e2901e136f5141b23",
+      "bytes": 1200
+    },
+    {
+      "file": "backend/app/Modules/Organization/Models/OrgUnitClosure.php",
+      "git_blob_sha1": "cbccdfd4cdf67a06ff1848f6acc1437c32465725",
+      "bytes": 1058
+    },
+    {
+      "file": "backend/app/Modules/Organization/Models/Position.php",
+      "git_blob_sha1": "9fe054640f1aeb388137ee78fe26dad5cda1afc7",
+      "bytes": 1026
+    },
+    {
+      "file": "backend/app/Modules/Organization/Models/PositionGrade.php",
+      "git_blob_sha1": "727195af040d518bd5584c90226bda36154aa262",
+      "bytes": 847
+    },
+    {
+      "file": "backend/app/Modules/Organization/Models/PositionQualification.php",
+      "git_blob_sha1": "812eb7c9197967e4f62ccb19bc9eccc2118c375a",
+      "bytes": 1053
+    },
+    {
+      "file": "backend/app/Modules/Organization/Providers/OrganizationServiceProvider.php",
+      "git_blob_sha1": "c672ae3685a50ded77ec2e7e46f5a4ce4d3a38cf",
+      "bytes": 2843
+    },
+    {
+      "file": "backend/app/Modules/Organization/Services/ClosureBuilder.php",
+      "git_blob_sha1": "f2e3622387b3c1467c82104da2057ada4f84bb66",
+      "bytes": 1501
+    },
+    {
+      "file": "backend/app/Modules/Organization/Services/CompanyProfileWriterService.php",
+      "git_blob_sha1": "fc798be16ceeb2430dde18c17185c658c097c1b5",
+      "bytes": 4005
+    },
+    {
+      "file": "backend/app/Modules/Organization/Services/DemoOrganizationSeederService.php",
+      "git_blob_sha1": "8442ec6bb8531ff7f4d32627c6108a706b916b51",
+      "bytes": 3889
+    },
+    {
+      "file": "backend/app/Modules/Organization/Services/DepartmentStaffingService.php",
+      "git_blob_sha1": "e170ab90621eab28147e12b332cf8c25b49bec11",
+      "bytes": 6778
+    },
+    {
+      "file": "backend/app/Modules/Organization/Services/EloquentCompanyProfileReader.php",
+      "git_blob_sha1": "5d7abd7d2556b4cce54a886104c104aeb5678bfc",
+      "bytes": 1150
+    },
+    {
+      "file": "backend/app/Modules/Organization/Services/OrgUnitHeadcountVersion.php",
+      "git_blob_sha1": "e60369210bb76ccd1288e967495a44ac44b18303",
+      "bytes": 1073
+    },
+    {
+      "file": "backend/app/Modules/Organization/Services/OrgUnitService.php",
+      "git_blob_sha1": "d44c079592ddaf97d6d1159017d23e5c119a9111",
+      "bytes": 18319
+    },
+    {
+      "file": "backend/app/Modules/Organization/Services/OrganizationBootstrapService.php",
+      "git_blob_sha1": "4c71f7949253b7f6195a1ba20b6fefae2c18d00f",
+      "bytes": 2372
+    },
+    {
+      "file": "backend/app/Modules/Organization/Services/OrganizationDirectoryService.php",
+      "git_blob_sha1": "3b9ce6c47e88153f6766e866588cedfca0444e09",
+      "bytes": 3857
+    },
+    {
+      "file": "backend/app/Modules/Organization/Services/OrganizationFactsService.php",
+      "git_blob_sha1": "796d5eceb952be951899b3fa5c998ee621dcb744",
+      "bytes": 2134
+    },
+    {
+      "file": "backend/app/Modules/Organization/Services/PositionCatalogService.php",
+      "git_blob_sha1": "40026383324a6c22aeb0442d880bc24a1894e00a",
+      "bytes": 9823
+    },
+    {
+      "file": "backend/app/Modules/Organization/Services/PositionService.php",
+      "git_blob_sha1": "1be57ee0e5b81292cfa0678774c0d937296c3b79",
+      "bytes": 11691
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Authorization/EloquentPayrollRunMembershipDirectory.php",
+      "git_blob_sha1": "f108e0507121484af1ff03243d1cbcb0060fe231",
+      "bytes": 3106
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Console/PayrollParallelCheckCommand.php",
+      "git_blob_sha1": "235136f50532e3e00eeed731487a2f866c87c3fe",
+      "bytes": 2281
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Console/PayrollReconciliationCommand.php",
+      "git_blob_sha1": "3194b98701ec73ae50cb44beebc9bab4a158f533",
+      "bytes": 2652
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Console/SeedDemoPayrollRunCommand.php",
+      "git_blob_sha1": "4e79d4ce37a540800260025d4a627fd058d35a97",
+      "bytes": 4700
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Console/SeedPayrollParametersCommand.php",
+      "git_blob_sha1": "9b1e7b2dbfc8b99f1ead49c0f601b0632bf08375",
+      "bytes": 3961
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Contracts/BenefitPayrollInputDirectory.php",
+      "git_blob_sha1": "9e3b40c0c4662dc2a4ea9eaed50304b8387b1224",
+      "bytes": 687
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Contracts/CompensationVersionDirectory.php",
+      "git_blob_sha1": "352d36d2027bb623b0c7585b798fe3211e75861c",
+      "bytes": 1550
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Contracts/OnboardingCompensationDraftWriter.php",
+      "git_blob_sha1": "743adc1700848783d528366bc2f9c31737630cfc",
+      "bytes": 763
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Contracts/PayrollApprovalEffectPort.php",
+      "git_blob_sha1": "9690050eb101040514c0a165f45a4e24dd96af9e",
+      "bytes": 474
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Contracts/PayrollCostDirectory.php",
+      "git_blob_sha1": "214b7f8ce414e54c461f1d2cfe7543ede3e04ef8",
+      "bytes": 533
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Contracts/PayrollCostRow.php",
+      "git_blob_sha1": "708a813387c4126e7de1c42afb3e3e10909d8868",
+      "bytes": 295
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Contracts/PayrollRunDirectory.php",
+      "git_blob_sha1": "0e0316dea23e0dd90cdc44f8360bbf0c12600e8b",
+      "bytes": 300
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Contracts/PayrollRunSodPolicy.php",
+      "git_blob_sha1": "80c3f4012be7fdd300a9a2e7f2f7d245009cf560",
+      "bytes": 385
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Contracts/PayslipNotificationDirectory.php",
+      "git_blob_sha1": "6588b2afe1c2f0c511cd99d8253810c509376cfe",
+      "bytes": 442
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Contracts/PayslipPublicationNotifier.php",
+      "git_blob_sha1": "9d1d08234377c7417d0c98c0e03852cdc413dbb1",
+      "bytes": 333
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Contracts/PayslipWorkspaceDirectory.php",
+      "git_blob_sha1": "41973ab521db26c28ec742c34ff41528ccff1309",
+      "bytes": 452
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Contracts/PerformanceBonusDirectory.php",
+      "git_blob_sha1": "bc7dbb4b35aa97400193d6e5a57bf1aaaea62c09",
+      "bytes": 564
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Contracts/PublishedPayslipRef.php",
+      "git_blob_sha1": "c80c8efb37cc6d15d74e2645d96306b831f200e7",
+      "bytes": 408
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/AttendanceSummary.php",
+      "git_blob_sha1": "c189d31fb2fd5b4a23e35479a271cb11eba43d6c",
+      "bytes": 1698
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/CompiledPayrollRule.php",
+      "git_blob_sha1": "0267fbcac960b23449993280c78310d0596cb092",
+      "bytes": 404
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/CompiledRuleEvaluation.php",
+      "git_blob_sha1": "748eebc5275d7429c68484de81b21bbc3f13ed74",
+      "bytes": 310
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/CumulativeTaxDetail.php",
+      "git_blob_sha1": "30d698374b51b78db33bb04cd10c23cdff14a00b",
+      "bytes": 1526
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/DeductionLine.php",
+      "git_blob_sha1": "5335ced92e90db7f0e29a605deeae86fc00f881e",
+      "bytes": 1787
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/EarningLine.php",
+      "git_blob_sha1": "81c3c49ae7c92adf17fc53197d85f6a82be626ea",
+      "bytes": 1875
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/EmployerCostLine.php",
+      "git_blob_sha1": "f3d7248d02c775a1c621bfbe52ed03ab633556c2",
+      "bytes": 1834
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/HousingFundRule.php",
+      "git_blob_sha1": "e2b94b37f96414041dc3e42ce66ba6ad5ce6600d",
+      "bytes": 867
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/ManualAdjustment.php",
+      "git_blob_sha1": "eea4119cd0f79bbad768a973619b00095a719230",
+      "bytes": 1828
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/PayrollCalculationInput.php",
+      "git_blob_sha1": "84eca0ada06247cd0dd7c572850a2f328389646b",
+      "bytes": 4636
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/PayrollCalculationResult.php",
+      "git_blob_sha1": "37a1f2cf946258f877ffc71ee161a15146696f7c",
+      "bytes": 4881
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/PayrollCalculator.php",
+      "git_blob_sha1": "2c89ddf87b6f2ee67a5f4e62d3eb98d9504487c0",
+      "bytes": 18528
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/PayrollContext.php",
+      "git_blob_sha1": "9b57e52e71671bf868619d067d35a0697bc712f5",
+      "bytes": 816
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/PayrollCorrectionDelta.php",
+      "git_blob_sha1": "1dbc68a2f5f4180b46acc31ddb1d6b290ad8daf1",
+      "bytes": 3415
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/PayrollLineSource.php",
+      "git_blob_sha1": "1977d8ebfaea1e6936dc4a81cd8d0db63b67c948",
+      "bytes": 910
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/PayrollPeriod.php",
+      "git_blob_sha1": "153407b8be769881374588c72ba52db94f80b6ee",
+      "bytes": 1433
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/PayrollRuleCompileException.php",
+      "git_blob_sha1": "34b8cb1a38568c5b3d4c90fd919ac0ab25bba913",
+      "bytes": 461
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/PayrollRuleCompiler.php",
+      "git_blob_sha1": "c02ddf462c15983a4bf9ed4beaa443f526ae8dd9",
+      "bytes": 8788
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/PayrollRuleEngine.php",
+      "git_blob_sha1": "15730dc8bdf3557cb21d3fb47b1e707f41a707f6",
+      "bytes": 8906
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/PayrollRunSodRules.php",
+      "git_blob_sha1": "e0a0f9cbf92a0d9f1a3039c2102ec1c6c0c76c1e",
+      "bytes": 644
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/PayslipLineCategory.php",
+      "git_blob_sha1": "24f7a3369de0cd7058449ac43aebf1f0277f06a2",
+      "bytes": 527
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/PayslipLineDraft.php",
+      "git_blob_sha1": "8e7ca87e62143ecdcf8f51b12f86454a67a02abf",
+      "bytes": 1491
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/ProrationDivisor.php",
+      "git_blob_sha1": "51f6edca524074235feb8995f0b601f3eaef978b",
+      "bytes": 449
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/RoundingConfig.php",
+      "git_blob_sha1": "fa0f59f5770be48acf34ab5fd27f8a5fa6e1bce2",
+      "bytes": 720
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/SocialInsuranceRule.php",
+      "git_blob_sha1": "ad65b2273b0ff14b180b6245468f8136bf12ab3e",
+      "bytes": 934
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/TaxBracket.php",
+      "git_blob_sha1": "59a2131082c17d464734b39ce0a59a3472bff97f",
+      "bytes": 1221
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/TaxTable.php",
+      "git_blob_sha1": "4ecb7bfb0008b2a93f37116a6df162ed41083581",
+      "bytes": 2927
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Domain/YtdTaxSnapshot.php",
+      "git_blob_sha1": "4976184c72413c78ece7a3c263455d7e697e58f8",
+      "bytes": 798
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Enums/PayrollCalculationType.php",
+      "git_blob_sha1": "5130c20708764d45320bac28760bcb67d291a0e3",
+      "bytes": 265
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Enums/PayrollEmployeeStatus.php",
+      "git_blob_sha1": "de40048d00e522dd2675b10a3982e9ae6bb7b133",
+      "bytes": 266
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Enums/PayrollItemType.php",
+      "git_blob_sha1": "67cb1c39b25474c1135257e54afcfa9845b90acb",
+      "bytes": 234
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Enums/PayrollParameterSet.php",
+      "git_blob_sha1": "0930b84263cb26f570daa7cfc483145e76b6fe88",
+      "bytes": 250
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Enums/PayrollReceiptType.php",
+      "git_blob_sha1": "62672fdddda496b8b290e74f6e489a3a264c371d",
+      "bytes": 153
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Enums/PayrollRunStatus.php",
+      "git_blob_sha1": "6ee6192e5995bfdd02e5a937324e61ca775bade7",
+      "bytes": 920
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Enums/PayrollRunType.php",
+      "git_blob_sha1": "d10082cdecaa28129db21d6b2c3e0864dc6bcbd9",
+      "bytes": 341
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Http/Controllers/BenefitController.php",
+      "git_blob_sha1": "e2b0eff0a014e65b7bb912861aea863f699099f5",
+      "bytes": 12934
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Http/Controllers/BenefitReferenceController.php",
+      "git_blob_sha1": "30d5c706f312b5e974694739aabfbd5db6c8ef14",
+      "bytes": 4157
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Http/Controllers/CompensationController.php",
+      "git_blob_sha1": "2d16cb9b6395a59beed6811407df16146c5d4cf0",
+      "bytes": 12564
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Http/Controllers/PayrollCatalogController.php",
+      "git_blob_sha1": "5c2967d327fcb42fc9e68f4aac961759af996d66",
+      "bytes": 16481
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Http/Controllers/PayrollPayslipController.php",
+      "git_blob_sha1": "adf28025a31d7873188847f9ae0543493db70f9c",
+      "bytes": 9858
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Http/Controllers/PayrollReportController.php",
+      "git_blob_sha1": "195d18a1347e5c8308ee6de83670ff96cf614808",
+      "bytes": 2035
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Http/Controllers/PayrollRunController.php",
+      "git_blob_sha1": "384efd127733dbfe5e7ca6a4145ecd1e76c92dda",
+      "bytes": 16724
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Http/Controllers/PayrollStatutoryParameterController.php",
+      "git_blob_sha1": "ccd3d0c8e38ccec941b58fc5a627a2e151bae42a",
+      "bytes": 3654
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Imports/BenefitImportHandler.php",
+      "git_blob_sha1": "603634b5af53a2710ed4c81685d1ae17d0171c69",
+      "bytes": 28830
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Imports/CompensationImportHandler.php",
+      "git_blob_sha1": "46e361c8afd10f5eb50f830fdca831b1cd303196",
+      "bytes": 24970
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Models/BenefitEnrollment.php",
+      "git_blob_sha1": "4a4442e2d5896172e732f890d40ec04e57d92ef3",
+      "bytes": 1266
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Models/BenefitPlan.php",
+      "git_blob_sha1": "85615ad4b45f36baaea56b8288ddc0553e3e91ce",
+      "bytes": 1162
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Models/BenefitTransaction.php",
+      "git_blob_sha1": "18246531b964820d1e9a95ba40be55c936c8fdb3",
+      "bytes": 1937
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Models/EmployeeCompensation.php",
+      "git_blob_sha1": "72e2cdddccd8bc616587d33f2b71e11ba6a1cea7",
+      "bytes": 2641
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Models/PayrollAdjustment.php",
+      "git_blob_sha1": "1f83a8a225d76570e8c11814291dae531fd48ba2",
+      "bytes": 1135
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Models/PayrollExportArtifact.php",
+      "git_blob_sha1": "9db743c2ed5759dcd5dd80c5611f1d6249c09310",
+      "bytes": 1395
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Models/PayrollInputSnapshot.php",
+      "git_blob_sha1": "049a79c052a9adacf62af73ffab69918161de1ce",
+      "bytes": 1456
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Models/PayrollItem.php",
+      "git_blob_sha1": "371e87a3c2c306ff952ed3b31283aa0f37b49cc0",
+      "bytes": 1976
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Models/PayrollItemVersion.php",
+      "git_blob_sha1": "4e82c7358d66673895d3a0edc37b34d73f25deba",
+      "bytes": 3281
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Models/PayrollReceipt.php",
+      "git_blob_sha1": "9f66360d0159fc6ba9c3e60d2c0905ee403fcac3",
+      "bytes": 1242
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Models/PayrollRuleVersion.php",
+      "git_blob_sha1": "c3ee9c39fe7827028648a344da77a457de0f3344",
+      "bytes": 1677
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Models/PayrollRun.php",
+      "git_blob_sha1": "20c59069751558e2fa4d250a6f6547695fbb541e",
+      "bytes": 8823
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Models/PayrollRunEmployee.php",
+      "git_blob_sha1": "6b28d5cd4fe98b0bc662a48073e184b2f90dfcbe",
+      "bytes": 2323
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Models/PayrollRunMember.php",
+      "git_blob_sha1": "35e0418b39b33e5a9b96a1a47ce7c2542f8c9b4d",
+      "bytes": 1487
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Models/PayrollScheme.php",
+      "git_blob_sha1": "f943443321f594d3cc24fc1dd3e75b3216dc30da",
+      "bytes": 1715
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Models/PayrollSchemeItem.php",
+      "git_blob_sha1": "5c44b92a2251f318f40e407d054845b0d32e4357",
+      "bytes": 1277
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Models/PayrollYtd.php",
+      "git_blob_sha1": "35221c4e38dd0254059721b9ab31558d8cefc72b",
+      "bytes": 1950
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Models/PayrollYtdLedgerEntry.php",
+      "git_blob_sha1": "7f448c06e41d494c01e2731e61b354b5edec69a2",
+      "bytes": 1935
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Models/Payslip.php",
+      "git_blob_sha1": "6d3539326e8305c569ca4d8cca01f1d6f745c224",
+      "bytes": 2240
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Models/PayslipLine.php",
+      "git_blob_sha1": "38fb8b945b3e3570e5474ad24a41736682a5a89d",
+      "bytes": 1823
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Models/SalaryAdjustment.php",
+      "git_blob_sha1": "1b9459c65ffbd75e9362781d24aaf3df55960970",
+      "bytes": 1710
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Models/StatutoryParameter.php",
+      "git_blob_sha1": "c06894dd666a36a2104cb3da8c26cc6a2bc9d4d2",
+      "bytes": 1941
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Models/TaxBracket.php",
+      "git_blob_sha1": "6f17b4faff97c4acdedf8d7be9300193372a7daa",
+      "bytes": 1405
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Providers/PayrollServiceProvider.php",
+      "git_blob_sha1": "e0b8fa69899102ffa8cadd90583ee24012d19bf3",
+      "bytes": 6243
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/ApprovalService.php",
+      "git_blob_sha1": "56d61afe7b24770f7180aa9a6af96b47bad7ae26",
+      "bytes": 13611
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/BenefitPayrollInputService.php",
+      "git_blob_sha1": "1673406c78fcc8c1975561fbecbc2379a633c627",
+      "bytes": 3446
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/BenefitService.php",
+      "git_blob_sha1": "b025718660558ef9ccc9ffb9abcf8159e075336e",
+      "bytes": 29804
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/CalculationService.php",
+      "git_blob_sha1": "cdad5bf3d3de4d0f3ac7df00385946250c991b22",
+      "bytes": 43355
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/CompensationService.php",
+      "git_blob_sha1": "638ef6366adc485881adb2b37e8418c13a786645",
+      "bytes": 30984
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/CorrectionService.php",
+      "git_blob_sha1": "24c2f502884e8e06b1649025bc16ef0477c5ec16",
+      "bytes": 8521
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/EloquentCompensationVersionDirectory.php",
+      "git_blob_sha1": "fd8e7a0b8b6735f46c1106c49ba7802c58b84650",
+      "bytes": 3995
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/EloquentPayrollCostDirectory.php",
+      "git_blob_sha1": "8c022373074b26668f571aa17c515218a55cd9cf",
+      "bytes": 1907
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/EloquentPayrollRunDirectory.php",
+      "git_blob_sha1": "035b8139521f71e9f9228dcc44e69de70c46d7e3",
+      "bytes": 416
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/EloquentPayslipNotificationDirectory.php",
+      "git_blob_sha1": "91e8c347506d3992120a0cab5df7d1c4a28a87ba",
+      "bytes": 2053
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/EloquentPayslipWorkspaceDirectory.php",
+      "git_blob_sha1": "8c8f856aa3019f57874fe2f266aef9af8aaedf70",
+      "bytes": 1692
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/EmptyBenefitPayrollInputDirectory.php",
+      "git_blob_sha1": "ff5fc1f0d1d8770462d435641dfc47852341b4c1",
+      "bytes": 338
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/EmptyPerformanceBonusDirectory.php",
+      "git_blob_sha1": "7a042c6547a1fe8a6b5f75eb20d1eb8e7f517e90",
+      "bytes": 329
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/ExportService.php",
+      "git_blob_sha1": "e0669147027c87077e230384e19552f648aab3de",
+      "bytes": 7485
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/ManagementPayslipService.php",
+      "git_blob_sha1": "0e23305b244562b87580274ed8885be264f9c3ab",
+      "bytes": 6197
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/NullPayslipPublicationNotifier.php",
+      "git_blob_sha1": "1260fead1c40b3e0e43adf5484a5597e8cce4327",
+      "bytes": 575
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/OnboardingCompensationDraftService.php",
+      "git_blob_sha1": "dc1559b0b8bbede7e45dd11e484009a383313a48",
+      "bytes": 1873
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/PayrollApprovalEffectService.php",
+      "git_blob_sha1": "b6ca200bca68cefb6bc2d75308d14850a0dcbbbf",
+      "bytes": 1981
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/PayrollItemService.php",
+      "git_blob_sha1": "0ff9ecc5676041db884f5213ae86714dafee93c5",
+      "bytes": 16199
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/PayrollParallelCheckService.php",
+      "git_blob_sha1": "3b0a2927522549fc4d0b32a1bc48cfb7d7726c5b",
+      "bytes": 7147
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/PayrollPeriodLockReaderService.php",
+      "git_blob_sha1": "9a3591a4da6debb464cd7f05b47b6b5420caef4a",
+      "bytes": 1019
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/PayrollPublicationEventBridge.php",
+      "git_blob_sha1": "af5af13d4604f53ddc5aa2f4cba989bd6eccc8ee",
+      "bytes": 1288
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/PayrollReportService.php",
+      "git_blob_sha1": "ede84aa03d37794cbf9a3866eb66f68f44c1f85a",
+      "bytes": 8760
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/PayrollRuleVersionService.php",
+      "git_blob_sha1": "745a612195a527df93d456ae1eb9102eff5f8364",
+      "bytes": 10152
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/PayrollRunService.php",
+      "git_blob_sha1": "88f5f8b05ffb4ade6ba29b5ab68611348caa6e1d",
+      "bytes": 25779
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/PayrollStateMachine.php",
+      "git_blob_sha1": "aa0f2f1da2a233001cf7f1a59254a9f4821864bd",
+      "bytes": 3464
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/PayrollYtdService.php",
+      "git_blob_sha1": "76dc961986cedca0bceaf535ba8eb66342e1c650",
+      "bytes": 6792
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/ReceiptReconciliationService.php",
+      "git_blob_sha1": "1341914ef8a608c7ae20999ba725550c8ac5d08c",
+      "bytes": 4273
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/ReconciliationService.php",
+      "git_blob_sha1": "bd9490db6e48242ba3c6451785761ac40bfc20d0",
+      "bytes": 9766
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/ReopenService.php",
+      "git_blob_sha1": "1c242609ea7eae88ad3a2ed499da720932408733",
+      "bytes": 4737
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/SnapshotService.php",
+      "git_blob_sha1": "397a6dce2ea3e2cc30536e0df5f5cdf74943b1fe",
+      "bytes": 28128
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/TaxParameterResolver.php",
+      "git_blob_sha1": "73011876751cd4b9801df8c04c2ef5beb82d3dbf",
+      "bytes": 9553
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/UnavailablePayrollCostDirectory.php",
+      "git_blob_sha1": "e8ab9dcd151b7dad4ee4f812f0c84db87a4fdf84",
+      "bytes": 717
+    },
+    {
+      "file": "backend/app/Modules/People/Authorization/EloquentEmploymentManagerDirectory.php",
+      "git_blob_sha1": "a33e798ce35595f2fd14a9d83353b291a0b04cdf",
+      "bytes": 1917
+    },
+    {
+      "file": "backend/app/Modules/People/Authorization/EloquentPersonEmploymentDirectory.php",
+      "git_blob_sha1": "420a508fd7c01bc7242b4c246cca6d9acc818b21",
+      "bytes": 3665
+    },
+    {
+      "file": "backend/app/Modules/People/Commands/PeopleAsOfCheckCommand.php",
+      "git_blob_sha1": "53302e469647fbfee932a22944926273e436215b",
+      "bytes": 2152
+    },
+    {
+      "file": "backend/app/Modules/People/Commands/ResetArchivePeriodsCommand.php",
+      "git_blob_sha1": "ab1abdb33976a87062b78a5f5b35847b310b14b0",
+      "bytes": 899
+    },
+    {
+      "file": "backend/app/Modules/People/Commands/SeedPeopleDemoCommand.php",
+      "git_blob_sha1": "500f0708a609d1f5db7811ab2ab685ff10cc418d",
+      "bytes": 9393
+    },
+    {
+      "file": "backend/app/Modules/People/Commands/SeedPeopleWorkflowTemplatesCommand.php",
+      "git_blob_sha1": "67bfe29b7cb9d2f6f5b04b30605a2c601dbb7444",
+      "bytes": 611
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/AssignmentDirectory.php",
+      "git_blob_sha1": "d2664da6865f94e1ac8f22b531119968754f8ac2",
+      "bytes": 435
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/AssignmentOccupant.php",
+      "git_blob_sha1": "9e29288cbfce2979d7a5b476db7f7d944e2651e8",
+      "bytes": 647
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/ContractAccess.php",
+      "git_blob_sha1": "fca4d2e10b91e0bd8f365c86819ddfca87b11b8f",
+      "bytes": 3444
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/ContractFieldPolicy.php",
+      "git_blob_sha1": "24174a1b3f5996a294c8e2021223837fa6f747c3",
+      "bytes": 9297
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/DepartmentMembershipPort.php",
+      "git_blob_sha1": "dc05520478a88f4bccd037d5cabc927bd5052aab",
+      "bytes": 867
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/DepartmentStaffingDirectory.php",
+      "git_blob_sha1": "2fe4979cad86409a3eca09e86801ed0c338956ce",
+      "bytes": 683
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/EmployeeChangeApprovalPort.php",
+      "git_blob_sha1": "2c5d95e2fd086773ef3752a806d4547d08d38c03",
+      "bytes": 964
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/EmployeeProfileVersionWriter.php",
+      "git_blob_sha1": "8c27ea2691b7430b8dce61756e79edc75608aab0",
+      "bytes": 1019
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/EmploymentArchiveDirectory.php",
+      "git_blob_sha1": "523c91cd1a4d13cd80befc906e1c0ba82a608018",
+      "bytes": 1325
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/EmploymentAssignmentSnapshot.php",
+      "git_blob_sha1": "ff02159b21cf0b5614038826ab9e5d1567f1876c",
+      "bytes": 471
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/EmploymentContractView.php",
+      "git_blob_sha1": "6fe80ba84f704ebbe6765ed5f3b3c1759f94a80b",
+      "bytes": 5035
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/EmploymentLifecycleDirectory.php",
+      "git_blob_sha1": "18f64bab5a242cc97a265bc8fc7c3100758c063a",
+      "bytes": 1714
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/EmploymentLifecycleSnapshot.php",
+      "git_blob_sha1": "0e1d9ccbb84628c5496d6f06d731666f77526c51",
+      "bytes": 511
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/EmploymentSnapshot.php",
+      "git_blob_sha1": "7bfe4eaf98487a635f37fe0dbfd255374176b101",
+      "bytes": 821
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/EmploymentTermsDirectory.php",
+      "git_blob_sha1": "ab1e2164387f019877ebc911abf223e7e90a8d0f",
+      "bytes": 363
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/EmploymentTermsSnapshot.php",
+      "git_blob_sha1": "a246d2e019630aa842f5f51f1e09ac2e2faf74fb",
+      "bytes": 1077
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/NoticeAudienceDirectory.php",
+      "git_blob_sha1": "4152b54c9cb8e4dc6667df7fe5db961f78bbee15",
+      "bytes": 742
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/OnboardingContractDraftWriter.php",
+      "git_blob_sha1": "4b9c69618bc66a42a46ae8641fc09f55d3e36f95",
+      "bytes": 742
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/OnboardingDraftStore.php",
+      "git_blob_sha1": "e08a918f4ecc141eda20a9ea9203a74a5b8988a9",
+      "bytes": 1335
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/OrgAssignmentImpactDirectory.php",
+      "git_blob_sha1": "9db3420302a51ad5219db7edaf88ac0866071c93",
+      "bytes": 399
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/PeopleDirectory.php",
+      "git_blob_sha1": "d420e8dea867d3a74c361003193d261f503f8cba",
+      "bytes": 1332
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/PeopleEmploymentWriter.php",
+      "git_blob_sha1": "658ff7c9b82e5180a3f8c24b681b8e2fe2368bd9",
+      "bytes": 1596
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/PeopleWorkspaceDirectory.php",
+      "git_blob_sha1": "2621aa2a020d0cb48ae272feba9f3d983ed29177",
+      "bytes": 375
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/PeopleWorkspaceProfile.php",
+      "git_blob_sha1": "f0e279e5a3ac275c0774bcda2475a2aef49fe55c",
+      "bytes": 1024
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/PositionOccupancyDirectory.php",
+      "git_blob_sha1": "186942e169916d28ac37bee51184b645107482e5",
+      "bytes": 475
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/WorkforceIntegrityDirectory.php",
+      "git_blob_sha1": "91f59442c4d5491cf0ba912e219d5b7f3bca6bc8",
+      "bytes": 938
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/WorkforceReportingDirectory.php",
+      "git_blob_sha1": "fa4beb5c3746c0063936953d7ef7c780e3823e1f",
+      "bytes": 789
+    },
+    {
+      "file": "backend/app/Modules/People/Contracts/WorkforceReportingRow.php",
+      "git_blob_sha1": "59ff95d6e52e5df77a191dcc3aba38d6aa83a49a",
+      "bytes": 637
+    },
+    {
+      "file": "backend/app/Modules/People/Exceptions/CrossLegalEntityAssignmentException.php",
+      "git_blob_sha1": "b71d983bc834cb3bc5e7d5f827e548bf846ab6c5",
+      "bytes": 665
+    },
+    {
+      "file": "backend/app/Modules/People/Exceptions/PrimaryAssignmentOverlapException.php",
+      "git_blob_sha1": "3981997a99e678357b5484511917efed64c8802a",
+      "bytes": 523
+    },
+    {
+      "file": "backend/app/Modules/People/Http/Controllers/ContractLifecycleController.php",
+      "git_blob_sha1": "66217199b276525cee030e5241fa1fa85c64ac93",
+      "bytes": 19461
+    },
+    {
+      "file": "backend/app/Modules/People/Http/Controllers/EmployeeController.php",
+      "git_blob_sha1": "3a1b1f658692df0821c7e92bd9dc85068803fb23",
+      "bytes": 20644
+    },
+    {
+      "file": "backend/app/Modules/People/Http/Controllers/EmployeeDocumentController.php",
+      "git_blob_sha1": "a3ba91e0d0a89e61d6be8e37eda5d8c3b5d1ef09",
+      "bytes": 8708
+    },
+    {
+      "file": "backend/app/Modules/People/Http/Controllers/EmployeeProfileController.php",
+      "git_blob_sha1": "97e911fa612100f822af42493bafe5f6c353233b",
+      "bytes": 15997
+    },
+    {
+      "file": "backend/app/Modules/People/Http/Controllers/EmploymentContractController.php",
+      "git_blob_sha1": "67934fc743b8e5af51806a518280d1f85ecb8ab9",
+      "bytes": 17298
+    },
+    {
+      "file": "backend/app/Modules/People/Http/Controllers/EmploymentController.php",
+      "git_blob_sha1": "60bdaf19f1c40a114f01376e56400dd1fcda787b",
+      "bytes": 9329
+    },
+    {
+      "file": "backend/app/Modules/People/Http/Controllers/PersonController.php",
+      "git_blob_sha1": "626f58d41084859f4ab2856c21a6e33248675b68",
+      "bytes": 1923
+    },
+    {
+      "file": "backend/app/Modules/People/Http/Requests/CreateEmployeeRequest.php",
+      "git_blob_sha1": "c9ed65521f219c36cd20a3581076936410c29596",
+      "bytes": 3192
+    },
+    {
+      "file": "backend/app/Modules/People/Imports/ContractImportHandler.php",
+      "git_blob_sha1": "8e663082f68b5c9adfd297d896e3f03363911da1",
+      "bytes": 26639
+    },
+    {
+      "file": "backend/app/Modules/People/Imports/EmployeeImportHandler.php",
+      "git_blob_sha1": "1ba38e8349a0a3d10ec4fb43717bb01d08964e32",
+      "bytes": 22244
+    },
+    {
+      "file": "backend/app/Modules/People/Models/Assignment.php",
+      "git_blob_sha1": "8a05306b273b9ab7833885fc7f9b7ab7a7bd812c",
+      "bytes": 1376
+    },
+    {
+      "file": "backend/app/Modules/People/Models/ContractTemplate.php",
+      "git_blob_sha1": "57d5f675e6985f39e82d5aea3ae226191211e50b",
+      "bytes": 1096
+    },
+    {
+      "file": "backend/app/Modules/People/Models/Document.php",
+      "git_blob_sha1": "c2c37b9dda0ec6b5e53b9ec06614fb235dd7febb",
+      "bytes": 1229
+    },
+    {
+      "file": "backend/app/Modules/People/Models/EmployeeCertificate.php",
+      "git_blob_sha1": "f21504786bdd0aef7d3357ca7f506b5eceb3d95c",
+      "bytes": 577
+    },
+    {
+      "file": "backend/app/Modules/People/Models/EmployeeChangeRequest.php",
+      "git_blob_sha1": "235b4e471b5843050bf08354f96b694d0c4bfd3f",
+      "bytes": 765
+    },
+    {
+      "file": "backend/app/Modules/People/Models/EmployeeContact.php",
+      "git_blob_sha1": "1b1853d586f77b0de12878783dda85958f178611",
+      "bytes": 882
+    },
+    {
+      "file": "backend/app/Modules/People/Models/EmployeeEducation.php",
+      "git_blob_sha1": "14a2fcd6ef28a80696c8d83a619e967901bcbd06",
+      "bytes": 561
+    },
+    {
+      "file": "backend/app/Modules/People/Models/EmployeeExperience.php",
+      "git_blob_sha1": "8b75c5115ad368ad84c835e4d27df674adf91c70",
+      "bytes": 543
+    },
+    {
+      "file": "backend/app/Modules/People/Models/EmployeeImportBatch.php",
+      "git_blob_sha1": "1ad06fe99587676740e3a5e9952808f288a64e23",
+      "bytes": 754
+    },
+    {
+      "file": "backend/app/Modules/People/Models/Employment.php",
+      "git_blob_sha1": "4f22299fb09688df0502fbf5a2a288a064e367f6",
+      "bytes": 1508
+    },
+    {
+      "file": "backend/app/Modules/People/Models/EmploymentArchivePeriod.php",
+      "git_blob_sha1": "7cb271ff61da2184a82e0582c97c3e3eaaee291e",
+      "bytes": 1339
+    },
+    {
+      "file": "backend/app/Modules/People/Models/EmploymentContract.php",
+      "git_blob_sha1": "9908a877a0ddfac7a1e5119865eb8f594de01c9d",
+      "bytes": 2162
+    },
+    {
+      "file": "backend/app/Modules/People/Models/EmploymentTerms.php",
+      "git_blob_sha1": "ac5136afd8886ae891090e4c23cf2c6f4fb7fea7",
+      "bytes": 2247
+    },
+    {
+      "file": "backend/app/Modules/People/Models/EmploymentUserLink.php",
+      "git_blob_sha1": "0ead1460c8d815b9292ace3257f0db09acc7d560",
+      "bytes": 828
+    },
+    {
+      "file": "backend/app/Modules/People/Models/OnboardingDraft.php",
+      "git_blob_sha1": "a635f0c4f890b17c607b18f8c4ce865a4ff74258",
+      "bytes": 1240
+    },
+    {
+      "file": "backend/app/Modules/People/Models/Person.php",
+      "git_blob_sha1": "3028bb1b6c4ce3afd5b5020e18eb1859439447e3",
+      "bytes": 1131
+    },
+    {
+      "file": "backend/app/Modules/People/Providers/PeopleServiceProvider.php",
+      "git_blob_sha1": "9cdcfa98fc04778fc85e650b1c10337fb13209e1",
+      "bytes": 7278
+    },
+    {
+      "file": "backend/app/Modules/People/Queries/AsOfEmployeeQuery.php",
+      "git_blob_sha1": "f94e632f516b74976d738acc403a746c9f07f294",
+      "bytes": 11405
+    },
+    {
+      "file": "backend/app/Modules/People/Services/AssignmentDirectoryService.php",
+      "git_blob_sha1": "dcb1813d76f237ec52c9d1a7f536ec1cf0cf75fd",
+      "bytes": 3734
+    },
+    {
+      "file": "backend/app/Modules/People/Services/AssignmentService.php",
+      "git_blob_sha1": "77572a4e4105d08d65bf613d9b220e55664c2fc5",
+      "bytes": 6261
+    },
+    {
+      "file": "backend/app/Modules/People/Services/AssignmentTimeline.php",
+      "git_blob_sha1": "cc5911410a80dd453e2a0a48debdd599868d7baf",
+      "bytes": 2002
+    },
+    {
+      "file": "backend/app/Modules/People/Services/ContractLifecycleService.php",
+      "git_blob_sha1": "72cd5170c455f6bcd249968dc892e07164f41976",
+      "bytes": 36153
+    },
+    {
+      "file": "backend/app/Modules/People/Services/CreateEmployeeService.php",
+      "git_blob_sha1": "e8a0d6a4d95bb10ef4ce96a975544fe871fa63e8",
+      "bytes": 4731
+    },
+    {
+      "file": "backend/app/Modules/People/Services/DepartmentMembershipService.php",
+      "git_blob_sha1": "594cf63678f2d4784c805e596cf14d8375fdac4f",
+      "bytes": 4538
+    },
+    {
+      "file": "backend/app/Modules/People/Services/DepartmentStaffingService.php",
+      "git_blob_sha1": "e93392debf00ddca6327631dab72be9d681af698",
+      "bytes": 3260
+    },
+    {
+      "file": "backend/app/Modules/People/Services/DocumentService.php",
+      "git_blob_sha1": "88f4e425acba48f2ce43a6f16fb33aa9190e691d",
+      "bytes": 11819
+    },
+    {
+      "file": "backend/app/Modules/People/Services/EloquentEmploymentArchiveDirectory.php",
+      "git_blob_sha1": "67c353561d9e9d58e6841d7700c0af48bd722eb0",
+      "bytes": 2458
+    },
+    {
+      "file": "backend/app/Modules/People/Services/EloquentNoticeAudienceDirectory.php",
+      "git_blob_sha1": "e942ef2e03810ef7b55fbb398e4c0202dc8232d9",
+      "bytes": 1920
+    },
+    {
+      "file": "backend/app/Modules/People/Services/EloquentPeopleWorkspaceDirectory.php",
+      "git_blob_sha1": "ba27c9dd9c51834e52cc6d3d6c60e9202c5e5c6a",
+      "bytes": 4094
+    },
+    {
+      "file": "backend/app/Modules/People/Services/EloquentWorkforceIntegrityDirectory.php",
+      "git_blob_sha1": "b8b06114d4e07c19644d0670a49ee763ab35b5c1",
+      "bytes": 2486
+    },
+    {
+      "file": "backend/app/Modules/People/Services/EloquentWorkforceReportingDirectory.php",
+      "git_blob_sha1": "85f40017abdae51f42781f833481e8e195da6537",
+      "bytes": 3121
+    },
+    {
+      "file": "backend/app/Modules/People/Services/EmployeeChangeWorkflowService.php",
+      "git_blob_sha1": "6aa08f7e887066493e538b603dba2873c0a2fc57",
+      "bytes": 4763
+    },
+    {
+      "file": "backend/app/Modules/People/Services/EmployeeProfileChangeApplier.php",
+      "git_blob_sha1": "d96e519cbb44d74665b0aad5e9b62aec01c0f6c5",
+      "bytes": 6103
+    },
+    {
+      "file": "backend/app/Modules/People/Services/EmployeeProfileChangeEffectHandler.php",
+      "git_blob_sha1": "2413c36a8687070f7bfd5ea7cf9aee386293c640",
+      "bytes": 4142
+    },
+    {
+      "file": "backend/app/Modules/People/Services/EmployeeProfileService.php",
+      "git_blob_sha1": "73e8a875be79a9144d8756ef89120b9a82d7bf86",
+      "bytes": 25949
+    },
+    {
+      "file": "backend/app/Modules/People/Services/EmploymentContractService.php",
+      "git_blob_sha1": "f94cc1958558bcf4c127d2cb3c4c8e99d7791471",
+      "bytes": 10228
+    },
+    {
+      "file": "backend/app/Modules/People/Services/EmploymentLifecycleDirectoryService.php",
+      "git_blob_sha1": "ddc7b3fcf871b65387863597510ec3ae213f7005",
+      "bytes": 7902
+    },
+    {
+      "file": "backend/app/Modules/People/Services/EmploymentService.php",
+      "git_blob_sha1": "2a60b8cff78c580b8cc484f92148b5cfed40d152",
+      "bytes": 8713
+    },
+    {
+      "file": "backend/app/Modules/People/Services/EmploymentTermsDirectoryService.php",
+      "git_blob_sha1": "f4eb18421ee42b370ea580cc8c1a35cf7cf3bf76",
+      "bytes": 845
+    },
+    {
+      "file": "backend/app/Modules/People/Services/OnboardingContractDraftService.php",
+      "git_blob_sha1": "2a3245e481da326b60c3c9b0f2b96cb8f3f032d9",
+      "bytes": 4241
+    },
+    {
+      "file": "backend/app/Modules/People/Services/OnboardingDraftService.php",
+      "git_blob_sha1": "ab802f27fc104548b30be2ebf8e79c2da84c7c59",
+      "bytes": 8322
+    },
+    {
+      "file": "backend/app/Modules/People/Services/OrgAssignmentImpactService.php",
+      "git_blob_sha1": "1d9c37ec40a9720a524431250d308955a850c0dd",
+      "bytes": 1065
+    },
+    {
+      "file": "backend/app/Modules/People/Services/PeopleDirectoryService.php",
+      "git_blob_sha1": "e4b5928c6a8b5c3a8c034761645041b07c11c043",
+      "bytes": 6538
+    },
+    {
+      "file": "backend/app/Modules/People/Services/PeopleEmploymentWriterService.php",
+      "git_blob_sha1": "c00acc96325387902d99eb8557c5b945157871bf",
+      "bytes": 15885
+    },
+    {
+      "file": "backend/app/Modules/People/Services/PersonPrivacy.php",
+      "git_blob_sha1": "e66264b0fe31be26aa2ac51e70baee076413639e",
+      "bytes": 2854
+    },
+    {
+      "file": "backend/app/Modules/People/Services/PersonService.php",
+      "git_blob_sha1": "fa2e8094c871b6a2abe0b45e86da85017241c553",
+      "bytes": 4801
+    },
+    {
+      "file": "backend/app/Modules/People/Services/PositionOccupancyService.php",
+      "git_blob_sha1": "fcb5bd28a6565f9bb307ca619ca60a98daa23231",
+      "bytes": 1593
+    },
+    {
+      "file": "backend/app/Modules/People/Services/TermsService.php",
+      "git_blob_sha1": "f27daa52703589a30d58e5ca24e55eeef9d65c8e",
+      "bytes": 4837
+    },
+    {
+      "file": "backend/app/Modules/Platform/Contracts/Concerns/ResolvesImportUpdates.php",
+      "git_blob_sha1": "a3343d6c90af319dce2c9470bbe1f8cbc4a441e4",
+      "bytes": 1031
+    },
+    {
+      "file": "backend/app/Modules/Platform/Contracts/Concerns/ValidatesImportRows.php",
+      "git_blob_sha1": "6cdc64c66a6f01d5e506c82015c4b2c6f335593f",
+      "bytes": 5410
+    },
+    {
+      "file": "backend/app/Modules/Platform/Contracts/DictionaryReader.php",
+      "git_blob_sha1": "c37e07e27a1bee9db362195cb6c641747c3cbad6",
+      "bytes": 435
+    },
+    {
+      "file": "backend/app/Modules/Platform/Contracts/FileObjectReader.php",
+      "git_blob_sha1": "1f530b5a8c084f1f5f1e7622ab6ae56de8d1df7c",
+      "bytes": 596
+    },
+    {
+      "file": "backend/app/Modules/Platform/Contracts/IdempotencyRunner.php",
+      "git_blob_sha1": "66dcb2f3e6c1537269bd434de68e6715fc77b5cc",
+      "bytes": 652
+    },
+    {
+      "file": "backend/app/Modules/Platform/Contracts/IdempotentResult.php",
+      "git_blob_sha1": "1036d67367169dfa3654e0f58a214995528433e9",
+      "bytes": 490
+    },
+    {
+      "file": "backend/app/Modules/Platform/Contracts/ImportAuthorization.php",
+      "git_blob_sha1": "5475311b846b5102ae14b6fe868ca5fe72db4b34",
+      "bytes": 977
+    },
+    {
+      "file": "backend/app/Modules/Platform/Contracts/ImportContext.php",
+      "git_blob_sha1": "958c171c93089e6fc2a0fda363394879a336822b",
+      "bytes": 532
+    },
+    {
+      "file": "backend/app/Modules/Platform/Contracts/ImportDomainHandler.php",
+      "git_blob_sha1": "def37cb73adf31bbd5463704f3d42ab2541e7e3e",
+      "bytes": 2819
+    },
+    {
+      "file": "backend/app/Modules/Platform/Contracts/ImportHandlerRegistrar.php",
+      "git_blob_sha1": "e9770573b971c9bf5fd7af1f20ebdae6bc97e2f2",
+      "bytes": 641
+    },
+    {
+      "file": "backend/app/Modules/Platform/Contracts/ImportPreviewKeySanitizer.php",
+      "git_blob_sha1": "a6727e804e54968186aadf86c0c0e1d934c32549",
+      "bytes": 501
+    },
+    {
+      "file": "backend/app/Modules/Platform/Contracts/ImportRowException.php",
+      "git_blob_sha1": "aefcc810e02dab4e11d9e2fb5e425c5d75d5ff7b",
+      "bytes": 481
+    },
+    {
+      "file": "backend/app/Modules/Platform/Contracts/ImportUpdateIntent.php",
+      "git_blob_sha1": "38c1707d801ffb1fa6a0595ca88ca9ff90f04496",
+      "bytes": 499
+    },
+    {
+      "file": "backend/app/Modules/Platform/Contracts/InstallationStateSnapshot.php",
+      "git_blob_sha1": "80a44597a921a203d3d5b0838500191c0bd5d75d",
+      "bytes": 536
+    },
+    {
+      "file": "backend/app/Modules/Platform/Contracts/InstallationStateStore.php",
+      "git_blob_sha1": "06172567c4a2579ce634089d0279ff19aa0af24b",
+      "bytes": 630
+    },
+    {
+      "file": "backend/app/Modules/Platform/Contracts/MenuOverrideReader.php",
+      "git_blob_sha1": "ac7d5a8f455083638bd69dbad1d3719017692dd4",
+      "bytes": 496
+    },
+    {
+      "file": "backend/app/Modules/Platform/Contracts/MenuOverrideWriter.php",
+      "git_blob_sha1": "684c672598dee549c144a59288f2f397dd4ccde3",
+      "bytes": 833
+    },
+    {
+      "file": "backend/app/Modules/Platform/Contracts/NotificationDeliveryLedger.php",
+      "git_blob_sha1": "aec58f02e81353e24ca721fe2614344675cd37ae",
+      "bytes": 2070
+    },
+    {
+      "file": "backend/app/Modules/Platform/Contracts/NotificationTransport.php",
+      "git_blob_sha1": "993a2dd8ed0f310cb45c29ae04f81855cff796f6",
+      "bytes": 544
+    },
+    {
+      "file": "backend/app/Modules/Platform/Contracts/OutboxDispatcher.php",
+      "git_blob_sha1": "51dc77644bd0c3b4a5ed08652fcc973461a33271",
+      "bytes": 404
+    },
+    {
+      "file": "backend/app/Modules/Platform/Contracts/ParameterReader.php",
+      "git_blob_sha1": "5c1838322e658958540b2e6c9c9cbcc3288e8a3a",
+      "bytes": 733
+    },
+    {
+      "file": "backend/app/Modules/Platform/Contracts/PrivateFileStore.php",
+      "git_blob_sha1": "accd1fcdab4843dc68f88b9886b56c1c325f2eac",
+      "bytes": 1227
+    },
+    {
+      "file": "backend/app/Modules/Platform/Demo/Commands/DemoResetCommand.php",
+      "git_blob_sha1": "4a48f200586ae9a5e94021d91a82e66273744178",
+      "bytes": 1179
+    },
+    {
+      "file": "backend/app/Modules/Platform/Demo/Commands/DemoSeedCommand.php",
+      "git_blob_sha1": "7c243e2068883608e2995924f4c96f72a1c7dce7",
+      "bytes": 2156
+    },
+    {
+      "file": "backend/app/Modules/Platform/Demo/Commands/DemoVerifyCommand.php",
+      "git_blob_sha1": "8591f5a350238f04526dad984861f090322a5943",
+      "bytes": 1480
+    },
+    {
+      "file": "backend/app/Modules/Platform/Demo/DemoDataset.php",
+      "git_blob_sha1": "1c928a5af3040266c710df87c6e857d281fe75d9",
+      "bytes": 899
+    },
+    {
+      "file": "backend/app/Modules/Platform/Demo/Services/DemoSeeder.php",
+      "git_blob_sha1": "072e42fa11c06742a02bb081d8dade3362772cb1",
+      "bytes": 6629
+    },
+    {
+      "file": "backend/app/Modules/Platform/Demo/Services/DemoVerifier.php",
+      "git_blob_sha1": "a95433b0e386bd54f320c2b4806e924cbaba1c2f",
+      "bytes": 4743
+    },
+    {
+      "file": "backend/app/Modules/Platform/Exceptions/SensitiveAuditPayloadException.php",
+      "git_blob_sha1": "324d2f4aec42d28a47d451fcef6da1a261b3665e",
+      "bytes": 485
+    },
+    {
+      "file": "backend/app/Modules/Platform/Exceptions/SensitiveOutboxPayloadException.php",
+      "git_blob_sha1": "2fbf7bb40ec46713a5fbf3e336ae0890b9eaf4d7",
+      "bytes": 645
+    },
+    {
+      "file": "backend/app/Modules/Platform/Features/Commands/SetFeatureFlagCommand.php",
+      "git_blob_sha1": "af413095d7fff97f91187b3c33a094b251d3c375",
+      "bytes": 1649
+    },
+    {
+      "file": "backend/app/Modules/Platform/Features/EnsureFeatureEnabled.php",
+      "git_blob_sha1": "5bc236d9ededbc579404366fefb12a540ee155a6",
+      "bytes": 1046
+    },
+    {
+      "file": "backend/app/Modules/Platform/Features/FeatureFlagService.php",
+      "git_blob_sha1": "7892bb672305808fcc03e20da388552a74239b32",
+      "bytes": 3289
+    },
+    {
+      "file": "backend/app/Modules/Platform/Http/Controllers/DictionaryAdminController.php",
+      "git_blob_sha1": "591241a9631d0470dcf96b995508fe54f2f9c585",
+      "bytes": 14798
+    },
+    {
+      "file": "backend/app/Modules/Platform/Http/Controllers/FeatureFlagController.php",
+      "git_blob_sha1": "9daaf75b775d468d11d6dc1dfdd289dc5f216ad2",
+      "bytes": 1813
+    },
+    {
+      "file": "backend/app/Modules/Platform/Http/Controllers/HealthController.php",
+      "git_blob_sha1": "9594a1d5fef84b972045420e681ade8b03a6e4fb",
+      "bytes": 1210
+    },
+    {
+      "file": "backend/app/Modules/Platform/Http/Controllers/LivenessController.php",
+      "git_blob_sha1": "0cac01eab9d26451cf1f912742792fe5146eb44a",
+      "bytes": 653
+    },
+    {
+      "file": "backend/app/Modules/Platform/Http/Controllers/MetaController.php",
+      "git_blob_sha1": "b7fa0f3626b64cea353f1628a93a2ea845a5f6d3",
+      "bytes": 1053
+    },
+    {
+      "file": "backend/app/Modules/Platform/Http/Controllers/NotificationAdminController.php",
+      "git_blob_sha1": "60b977ea709c4dd0873aaecd957a5c2b70f79670",
+      "bytes": 21053
+    },
+    {
+      "file": "backend/app/Modules/Platform/Http/Controllers/ReadinessController.php",
+      "git_blob_sha1": "1ea890d453aad5b79c38e67b7504f9f0e66e7899",
+      "bytes": 1692
+    },
+    {
+      "file": "backend/app/Modules/Platform/Http/Middleware/IdempotentCommand.php",
+      "git_blob_sha1": "818c56a8dedd99a4b91f12fedef4d259e5070f9f",
+      "bytes": 5711
+    },
+    {
+      "file": "backend/app/Modules/Platform/Imports/Contracts/ImportHandlerRegistry.php",
+      "git_blob_sha1": "aa78a0ec6558c7b5c542110c5f05b30b8adcb1d8",
+      "bytes": 2320
+    },
+    {
+      "file": "backend/app/Modules/Platform/Imports/Http/Controllers/ImportController.php",
+      "git_blob_sha1": "34ecae4920141a85b4dfa2a529617d3bdc37e6b9",
+      "bytes": 13575
+    },
+    {
+      "file": "backend/app/Modules/Platform/Imports/Models/ImportJob.php",
+      "git_blob_sha1": "3211ac207f3d507c748c979992ece499f270e71f",
+      "bytes": 2278
+    },
+    {
+      "file": "backend/app/Modules/Platform/Imports/Models/ImportRow.php",
+      "git_blob_sha1": "85882d4887c557f29b8be1f44a002cf32f8cef9e",
+      "bytes": 1714
+    },
+    {
+      "file": "backend/app/Modules/Platform/Imports/Services/DenyImportAuthorization.php",
+      "git_blob_sha1": "70d34773b4e4898c559bc119b91f735b96f04ee7",
+      "bytes": 919
+    },
+    {
+      "file": "backend/app/Modules/Platform/Imports/Services/ImportJobService.php",
+      "git_blob_sha1": "fa4e1c62d4fd00479fcce4af3beb98f400012fb0",
+      "bytes": 21857
+    },
+    {
+      "file": "backend/app/Modules/Platform/Imports/Services/ImportValidationService.php",
+      "git_blob_sha1": "d0455aef2a3f383cbdbc585c134c11b4a5d2f014",
+      "bytes": 10285
+    },
+    {
+      "file": "backend/app/Modules/Platform/Imports/Support/ImportFileParser.php",
+      "git_blob_sha1": "e5377edd9653f2dd7e44774faa421df3ae7f01ed",
+      "bytes": 14216
+    },
+    {
+      "file": "backend/app/Modules/Platform/Imports/Support/ImportTemplateDefinition.php",
+      "git_blob_sha1": "b4047542ace092bc5a10de2dcb0da10f8795d31d",
+      "bytes": 1468
+    },
+    {
+      "file": "backend/app/Modules/Platform/Imports/Support/ImportTemplateWriter.php",
+      "git_blob_sha1": "67650e4e9c60d0f5ba67bc3b1d8e008650a17cac",
+      "bytes": 12275
+    },
+    {
+      "file": "backend/app/Modules/Platform/Logging/RedactingLogTap.php",
+      "git_blob_sha1": "195274900e552d93108085283975e3d1f942112f",
+      "bytes": 945
+    },
+    {
+      "file": "backend/app/Modules/Platform/Logging/RequestLogMiddleware.php",
+      "git_blob_sha1": "5a2959ddd5dcc6a67fdc4f7554469eaee27771a8",
+      "bytes": 1631
+    },
+    {
+      "file": "backend/app/Modules/Platform/Logging/SensitiveDataRedactor.php",
+      "git_blob_sha1": "92d263fbebab683459e465ce271d23408569851e",
+      "bytes": 2961
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Adapters/DatabaseMigrationTarget.php",
+      "git_blob_sha1": "3db98a08584914dcebb26cf079052f2f36860322",
+      "bytes": 30188
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Commands/MigrateDomainCommand.php",
+      "git_blob_sha1": "2ba767837a5cc2371e33ab7e40f2b8f8ec5e0bef",
+      "bytes": 4904
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Commands/MigrateReconcileCommand.php",
+      "git_blob_sha1": "179e4560f6c127ca8b776eae9f2edd804a9dcf62",
+      "bytes": 2744
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Commands/MigrateRehearsalCommand.php",
+      "git_blob_sha1": "aef12b36edb47fe77ff3d29510d9763cea05ff96",
+      "bytes": 7221
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Commands/MigrateRollbackPlanCommand.php",
+      "git_blob_sha1": "8c4feacce7d3c3de6f29cac0bc5ac761deae57e6",
+      "bytes": 2078
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Contracts/AssignmentMigrationTargetPort.php",
+      "git_blob_sha1": "1c01e8078e0d3fd17b49306f0943db7e3343bbae",
+      "bytes": 157
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Contracts/CsvDomainImporter.php",
+      "git_blob_sha1": "bdd01d7226db8fd2a8ecdb1ece88f83298149981",
+      "bytes": 826
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Contracts/DatabaseMigrationTargetPort.php",
+      "git_blob_sha1": "689cbfda84240504041a2b8290d707fa739173c0",
+      "bytes": 322
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Contracts/LeaveOpeningMigrationTargetPort.php",
+      "git_blob_sha1": "7f4b1679bb1908719fdf0832a569d0b6cf230210",
+      "bytes": 159
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Contracts/MigrationTargetPort.php",
+      "git_blob_sha1": "52248ef228772b5faa4a8587e95b18d7a4bc06d7",
+      "bytes": 1297
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Contracts/OrganizationImportTarget.php",
+      "git_blob_sha1": "0001407fd2994a808e42a047a04e98a302697f7b",
+      "bytes": 465
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Contracts/OrganizationMigrationTargetPort.php",
+      "git_blob_sha1": "df56eceabd6d75b4da19be762356f0753e8017d6",
+      "bytes": 159
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Contracts/PayrollYtdMigrationTargetPort.php",
+      "git_blob_sha1": "c3294e9579a6bb9341c5c504160c70b052e10b0d",
+      "bytes": 157
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Contracts/PeopleMigrationTargetPort.php",
+      "git_blob_sha1": "2cd2780e6d0b261dc1e44329abcde8feb4d26b2e",
+      "bytes": 153
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Contracts/TermsMigrationTargetPort.php",
+      "git_blob_sha1": "b0f1314ab28d2b06f1e7644034ee54df7160d7a0",
+      "bytes": 152
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Dto/CsvDocument.php",
+      "git_blob_sha1": "86f4038ebdc223a84b93f903cf53696bbf8fbd59",
+      "bytes": 587
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Dto/CsvRow.php",
+      "git_blob_sha1": "f717891471d6a49d3db7943aeaed73a91335cb7a",
+      "bytes": 292
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Dto/FilePlan.php",
+      "git_blob_sha1": "9182b51bd6bfa99ce3afef7b2b12765eec9d33df",
+      "bytes": 400
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Dto/ImportValidationResult.php",
+      "git_blob_sha1": "b9368f5be488b9b9a0db1fe41e5fca76baf6c21a",
+      "bytes": 1042
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Dto/MappingSet.php",
+      "git_blob_sha1": "5832ac437dba40236f4d9bd50877bdfbb144c032",
+      "bytes": 1206
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Dto/MigrationRow.php",
+      "git_blob_sha1": "3a5368f425e1251311bf3ee5925dab82b0eae1ac",
+      "bytes": 329
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Dto/PreparedImport.php",
+      "git_blob_sha1": "1730263261527eea09288fc654c8b6f7a5a509f5",
+      "bytes": 1041
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Dto/ReconciliationReport.php",
+      "git_blob_sha1": "8e8625237bf1ea38a455be685e363ee6f98350a5",
+      "bytes": 1981
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Dto/ReferenceData.php",
+      "git_blob_sha1": "df35e500ffbb66e8fbf8e5825ddeab8bd4c96dfd",
+      "bytes": 2156
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Dto/RowIssue.php",
+      "git_blob_sha1": "c3cfc2ce4a1ca103d3bfe2a52470680c75889790",
+      "bytes": 532
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Dto/TargetMetrics.php",
+      "git_blob_sha1": "ba258019f76323ff29f751593e8e9e7414c5dccb",
+      "bytes": 282
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Dto/TargetWriteResult.php",
+      "git_blob_sha1": "e6855fa235ed925eec17ba7fc481fa206a573a8f",
+      "bytes": 408
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Dto/ValidatedRow.php",
+      "git_blob_sha1": "f290a0e09619ee480bf23a0794fb25fbe921e306",
+      "bytes": 293
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Enums/IssueCode.php",
+      "git_blob_sha1": "937c9910d3edf8f3e858fb80dfd7b06eec4d7488",
+      "bytes": 2055
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Enums/IssueSeverity.php",
+      "git_blob_sha1": "c7aab459b29c25ff83907f4dfefc141db782abaa",
+      "bytes": 193
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Enums/MigrationDomain.php",
+      "git_blob_sha1": "1ca780138e40e1c1fa52502d42dbf4ab4e211096",
+      "bytes": 2725
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Enums/MigrationRunMode.php",
+      "git_blob_sha1": "53d8584c3f4c0eb7e1ce35de8a0d0f5f6bfadc94",
+      "bytes": 204
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Enums/MigrationRunStatus.php",
+      "git_blob_sha1": "4da1849e6b893d5f8bd92d5de03017cc804e9aa8",
+      "bytes": 548
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Exceptions/MigrationBlockedException.php",
+      "git_blob_sha1": "0cd9e79921ac389df86e4c8c36ded693400242fe",
+      "bytes": 176
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Exceptions/TargetUnavailableException.php",
+      "git_blob_sha1": "75fd68fe96c94759d09e875e4b96d285feb0d2f8",
+      "bytes": 352
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Importers/AbstractCsvImporter.php",
+      "git_blob_sha1": "80a3a234e0145633157e0c845b69396a1c9b1b42",
+      "bytes": 3831
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Importers/AssignmentCsvImporter.php",
+      "git_blob_sha1": "f1eca9e63f11defe927b12565eedffcd50fc5a9b",
+      "bytes": 6821
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Importers/LeaveOpeningCsvImporter.php",
+      "git_blob_sha1": "bb7acc6f588410da6e1fb01b6dc75b8d473bd7ec",
+      "bytes": 4942
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Importers/OrganizationCsvImporter.php",
+      "git_blob_sha1": "fa658afadab3f03accc0be1cc2039b4ead0d121b",
+      "bytes": 5127
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Importers/PayrollYtdCsvImporter.php",
+      "git_blob_sha1": "3b7ab28afefd6916e75d1bed9aab82335517b697",
+      "bytes": 4777
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Importers/PeopleCsvImporter.php",
+      "git_blob_sha1": "bdf672ec1468f9ce3116ad83835f077b3cf4bca1",
+      "bytes": 6562
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Importers/TermsCsvImporter.php",
+      "git_blob_sha1": "16de26f206f0c2a35c38c2dbb9b2ffe3ec346450",
+      "bytes": 7099
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Models/MigrationIssue.php",
+      "git_blob_sha1": "bcc5ca9acdeca2c25ce4212b6e6a63c3ad3b9bf6",
+      "bytes": 1021
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Models/MigrationRun.php",
+      "git_blob_sha1": "827fb19b5f918f8df9c0e5b611b60757512a5c44",
+      "bytes": 1876
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Models/MigrationShadowRow.php",
+      "git_blob_sha1": "d4929aadef9c48679ea46f4c4fcce6330d0c3f49",
+      "bytes": 894
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Models/StagingRow.php",
+      "git_blob_sha1": "fb2a091889f207f7f62113dee9035bdb9f554281",
+      "bytes": 2077
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Services/MigrationReconciler.php",
+      "git_blob_sha1": "ef2ae2ebb50b327af00f2afcc4b9ba44baaa46ca",
+      "bytes": 4239
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Services/MigrationRollbackPlanner.php",
+      "git_blob_sha1": "f77e4c73aa8024b2e36b21a6c24be1cf82c9a9ef",
+      "bytes": 3579
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Services/MigrationRunner.php",
+      "git_blob_sha1": "ac0fd092d47dd6a995f61440eae19cabfd340303",
+      "bytes": 14963
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Services/MigrationTargetRegistry.php",
+      "git_blob_sha1": "7addd145506f9545d3cd28bc5a615e403d20b02e",
+      "bytes": 2844
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Services/ReferenceDataBuilder.php",
+      "git_blob_sha1": "97499fd9fe2fa886c5a422ce03fc8e54876ed19c",
+      "bytes": 3649
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Services/ShadowMigrationTarget.php",
+      "git_blob_sha1": "b1da25e3394c8cb2e0ed5d6ef0be44f5641ec816",
+      "bytes": 3863
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Support/CsvReader.php",
+      "git_blob_sha1": "616e224a36f8dca275e149c6cb4cdaaad94d61ba",
+      "bytes": 4441
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Support/MappingLoader.php",
+      "git_blob_sha1": "fa4744b733acb01aafe2f8d40282909e7b46a183",
+      "bytes": 5998
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Support/RowValidator.php",
+      "git_blob_sha1": "897dd0326eda2af88cefba82214e727661cfc049",
+      "bytes": 7077
+    },
+    {
+      "file": "backend/app/Modules/Platform/Migration/Support/ValueParser.php",
+      "git_blob_sha1": "cf482a8a5428c4898abf3d2eba8e7969e50ba248",
+      "bytes": 2057
+    },
+    {
+      "file": "backend/app/Modules/Platform/Models/AuditEvent.php",
+      "git_blob_sha1": "b75c0aecf146a384443019463a038c36ff0c0f25",
+      "bytes": 1542
+    },
+    {
+      "file": "backend/app/Modules/Platform/Models/DictionaryEntry.php",
+      "git_blob_sha1": "ab572bdfbdd63718b23f36fe5a3c8a257b28f9f5",
+      "bytes": 618
+    },
+    {
+      "file": "backend/app/Modules/Platform/Models/FileObject.php",
+      "git_blob_sha1": "c18dc80d9178d9cbecc14d6a0d0eb99a0ba9c331",
+      "bytes": 1029
+    },
+    {
+      "file": "backend/app/Modules/Platform/Models/IdempotencyKey.php",
+      "git_blob_sha1": "986efacb9c613900559ce81436d95317e6a080ca",
+      "bytes": 1099
+    },
+    {
+      "file": "backend/app/Modules/Platform/Models/MenuOverride.php",
+      "git_blob_sha1": "9403283f9d69d225234b251575472b3885df6e11",
+      "bytes": 639
+    },
+    {
+      "file": "backend/app/Modules/Platform/Models/NotificationDelivery.php",
+      "git_blob_sha1": "b5ac49b2976987dd092b499b51f0efcd8c14a33e",
+      "bytes": 1198
+    },
+    {
+      "file": "backend/app/Modules/Platform/Models/NotificationOutbox.php",
+      "git_blob_sha1": "c89c2b9edd30660cdfe25501149469452b67fb26",
+      "bytes": 659
+    },
+    {
+      "file": "backend/app/Modules/Platform/Models/NotificationTemplate.php",
+      "git_blob_sha1": "623b3e2260b9a1a7733d7ec88751e75ff43c2f31",
+      "bytes": 599
+    },
+    {
+      "file": "backend/app/Modules/Platform/Models/OutboxEvent.php",
+      "git_blob_sha1": "845c490d3e3845e1faeeb67043005dee28380199",
+      "bytes": 1158
+    },
+    {
+      "file": "backend/app/Modules/Platform/Models/PlatformInstallationState.php",
+      "git_blob_sha1": "14b39ec751a598e9bdd51ff2b1a2b5542dd41405",
+      "bytes": 1396
+    },
+    {
+      "file": "backend/app/Modules/Platform/Models/SystemParameter.php",
+      "git_blob_sha1": "8f844bdfe92e1c947234c57c22aa4ac2dc276f11",
+      "bytes": 1879
+    },
+    {
+      "file": "backend/app/Modules/Platform/Providers/PlatformServiceProvider.php",
+      "git_blob_sha1": "a39a59128679facf7f0c6d908fa19868dd246858",
+      "bytes": 4570
+    },
+    {
+      "file": "backend/app/Modules/Platform/Retention/Commands/RetentionPreviewCommand.php",
+      "git_blob_sha1": "e3e518869280347d8ec9167b64d962d6fe0c95a9",
+      "bytes": 2596
+    },
+    {
+      "file": "backend/app/Modules/Platform/Retention/Commands/RetentionPurgeCommand.php",
+      "git_blob_sha1": "a0d3a5f10ba8a1503102c4bf9f776ec5a580489a",
+      "bytes": 2832
+    },
+    {
+      "file": "backend/app/Modules/Platform/Retention/LegalHold.php",
+      "git_blob_sha1": "d5f40367d1aba917a0bae4ab0c40c3838a0a2a97",
+      "bytes": 885
+    },
+    {
+      "file": "backend/app/Modules/Platform/Retention/RetentionClass.php",
+      "git_blob_sha1": "41ef6816c0d204447f7a321ed2b5efd938fdde7d",
+      "bytes": 3362
+    },
+    {
+      "file": "backend/app/Modules/Platform/Retention/RetentionPurgeRun.php",
+      "git_blob_sha1": "9efa78bda0323cad8f68ba7a47397d2c06ea4110",
+      "bytes": 854
+    },
+    {
+      "file": "backend/app/Modules/Platform/Retention/RetentionService.php",
+      "git_blob_sha1": "a7d27930c6a9614088d7bbfc886d1e51e4f98b73",
+      "bytes": 8112
+    },
+    {
+      "file": "backend/app/Modules/Platform/Services/AuditRecorderAdapter.php",
+      "git_blob_sha1": "2e07505d8cab95df8bb1de550da2fea9cfbab2a1",
+      "bytes": 864
+    },
+    {
+      "file": "backend/app/Modules/Platform/Services/AuditService.php",
+      "git_blob_sha1": "c9de932a90120564b6c366e18aedaf9815f1864a",
+      "bytes": 2947
+    },
+    {
+      "file": "backend/app/Modules/Platform/Services/DatabaseDictionaryReader.php",
+      "git_blob_sha1": "88a8ae2a8094810067f442864fd6cdb98ac361e2",
+      "bytes": 840
+    },
+    {
+      "file": "backend/app/Modules/Platform/Services/DatabaseParameterReader.php",
+      "git_blob_sha1": "b066df073145674a410bac0d13ef133beaf4b2e5",
+      "bytes": 987
+    },
+    {
+      "file": "backend/app/Modules/Platform/Services/EloquentFileObjectReader.php",
+      "git_blob_sha1": "03db97a19f56c6fa3c3e05a8ae40bc0a556d3190",
+      "bytes": 972
+    },
+    {
+      "file": "backend/app/Modules/Platform/Services/EloquentInstallationStateStore.php",
+      "git_blob_sha1": "70df821a6f2cd97d5f1519263e93d4fd72c0aeac",
+      "bytes": 4427
+    },
+    {
+      "file": "backend/app/Modules/Platform/Services/EloquentNotificationDeliveryLedger.php",
+      "git_blob_sha1": "d79637ebe8aaa6db2deee29943155fb2540acbb3",
+      "bytes": 9861
+    },
+    {
+      "file": "backend/app/Modules/Platform/Services/FileMetadataAdapter.php",
+      "git_blob_sha1": "07631d65a3d4c7132acb7fd7f3575f68b85b1194",
+      "bytes": 877
+    },
+    {
+      "file": "backend/app/Modules/Platform/Services/HealthService.php",
+      "git_blob_sha1": "d6f23cdc9f46336fcbd1a8a8e70de8fc222fe17a",
+      "bytes": 3128
+    },
+    {
+      "file": "backend/app/Modules/Platform/Services/IdempotencyService.php",
+      "git_blob_sha1": "4194f0d66a4c23c50a6ea1a1a1a472fd41a8a725",
+      "bytes": 6467
+    },
+    {
+      "file": "backend/app/Modules/Platform/Services/LocalPrivateFileStore.php",
+      "git_blob_sha1": "ad482ae36c5e99e22978eabf1bce54e966deca89",
+      "bytes": 5928
+    },
+    {
+      "file": "backend/app/Modules/Platform/Services/LogOutboxDispatcher.php",
+      "git_blob_sha1": "da0f6b45df4fb0a24e2ed5a16cc1573e32448d99",
+      "bytes": 1423
+    },
+    {
+      "file": "backend/app/Modules/Platform/Services/MenuOverrideService.php",
+      "git_blob_sha1": "bafb3cf31fba766c952375dce7dd739b6e68c8b9",
+      "bytes": 2871
+    },
+    {
+      "file": "backend/app/Modules/Platform/Services/OutboxRecorderAdapter.php",
+      "git_blob_sha1": "f22e2472fb8ad59871c91c44ac7f6620f53ded5d",
+      "bytes": 776
+    },
+    {
+      "file": "backend/app/Modules/Platform/Services/OutboxService.php",
+      "git_blob_sha1": "174add6691f646ac95dd3c5d645bf76503619cf0",
+      "bytes": 2596
+    },
+    {
+      "file": "backend/app/Modules/Platform/Services/UnavailableNotificationTransport.php",
+      "git_blob_sha1": "e663fdba8b70d217145b8440400c457ff7b4c2c5",
+      "bytes": 792
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Contracts/ExportDispatcher.php",
+      "git_blob_sha1": "69357e0e33590a889ef655daa1b172aef313d838",
+      "bytes": 316
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Contracts/ReportableDataset.php",
+      "git_blob_sha1": "1f2544b00925197392f14e1a6fb7895800f29af2",
+      "bytes": 500
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Http/Controllers/DashboardController.php",
+      "git_blob_sha1": "5baf552530aa9c85f3a4c48e770d7110fd6ff736",
+      "bytes": 2417
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Http/Controllers/ReportSubscriptionController.php",
+      "git_blob_sha1": "5f5623ab0a7f7ea8d062d9e73d5827c6fbc8b08b",
+      "bytes": 5506
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Http/Controllers/ReportingController.php",
+      "git_blob_sha1": "3c6af9589deba59dced2af291a68acfc24029086",
+      "bytes": 12948
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Jobs/GenerateExportJob.php",
+      "git_blob_sha1": "44558e1caf536cc0ff714a7d466c753403912279",
+      "bytes": 546
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Models/DashboardSnapshot.php",
+      "git_blob_sha1": "f4c938e635c5dc0a46af8971ba516714f2c7ca9b",
+      "bytes": 766
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Models/ExportJob.php",
+      "git_blob_sha1": "86521aeb61937beb1f5767a5a7d9cc337d283387",
+      "bytes": 1643
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Models/ProjectionRow.php",
+      "git_blob_sha1": "f2cc86c396a555a5ece78ce8e22bd6e4510b6029",
+      "bytes": 1476
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Models/ReportDefinition.php",
+      "git_blob_sha1": "a057e2b3ef29ab2a06cdf4fef9e6653c23d919a1",
+      "bytes": 1149
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Models/ReportRun.php",
+      "git_blob_sha1": "28e7459a8225f34fdff2b0a27bd97c993a973098",
+      "bytes": 848
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Models/ReportSubscription.php",
+      "git_blob_sha1": "1a2f3fd82bedf043a852d870b78e5708ae114de4",
+      "bytes": 1203
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Providers/ReportingServiceProvider.php",
+      "git_blob_sha1": "90b6ecf66bc1fbe823e862bb491a961b1fb51822",
+      "bytes": 5376
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Services/DashboardService.php",
+      "git_blob_sha1": "5a223e7f05fc749b69390c950ee8c75184ca3001",
+      "bytes": 12977
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Services/ExportJobRunner.php",
+      "git_blob_sha1": "c0ebbe0769514eaec8ea4bd5da5d1168c517e81b",
+      "bytes": 12567
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Services/ExportPrincipal.php",
+      "git_blob_sha1": "219c8b59d74e2ff07f44fa2799b25c1923cef116",
+      "bytes": 979
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Services/ExportService.php",
+      "git_blob_sha1": "38f8ea6492c4efb26d02cd65fd15599b783a0b28",
+      "bytes": 18878
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Services/FieldTierResolver.php",
+      "git_blob_sha1": "6db4b6fedfe0f0b08e0f5fedab03ff360dcee10b",
+      "bytes": 1235
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Services/InlineExportDispatcher.php",
+      "git_blob_sha1": "6e5f406beada6b708b3ea93257eb7f17a30c5ce7",
+      "bytes": 514
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Services/MetricDefinition.php",
+      "git_blob_sha1": "7888ae2cc8d44b6fb90ca8934b79f3541873f29b",
+      "bytes": 9429
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Services/MetricQueryBuilder.php",
+      "git_blob_sha1": "6916d6fe986a45f62d80bc9b90e3857edcaba6c5",
+      "bytes": 13053
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Services/ProjectionBuilder.php",
+      "git_blob_sha1": "6d89bafb471e1fccd215e1c72a08033934acd841",
+      "bytes": 16903
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Services/QueueExportDispatcher.php",
+      "git_blob_sha1": "a8fdae57d94693c539db4bac2a467624a104449e",
+      "bytes": 2565
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Services/ReportDefinitionCatalog.php",
+      "git_blob_sha1": "ce9430dd47ffaa917dfa5560f91f724b88d9fbdb",
+      "bytes": 22663
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Services/ReportService.php",
+      "git_blob_sha1": "9ddb0da881d197ac928bb46573a5b8a75fd0145a",
+      "bytes": 18760
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Services/ReportSubscriptionPrincipal.php",
+      "git_blob_sha1": "732379e826c4a0e834258e2d5d80a6b9a0732a27",
+      "bytes": 987
+    },
+    {
+      "file": "backend/app/Modules/Reporting/Services/ReportSubscriptionService.php",
+      "git_blob_sha1": "f25953dd6f4004d9f1bfa06103ba63b88a038041",
+      "bytes": 13518
+    },
+    {
+      "file": "backend/app/Modules/Talent/Console/SeedTalentProgramsCommand.php",
+      "git_blob_sha1": "d20bb357232501999d93a25cd2ff1b5a3cb145a7",
+      "bytes": 1229
+    },
+    {
+      "file": "backend/app/Modules/Talent/Console/SeedTalentWorkflowTemplatesCommand.php",
+      "git_blob_sha1": "552615d0e0a7ea954db1935bb63e6aaad60c7dbc",
+      "bytes": 746
+    },
+    {
+      "file": "backend/app/Modules/Talent/Contracts/OfferIntegrityReader.php",
+      "git_blob_sha1": "e2515ad0ec32a0ec433ce206287a1d92e07bafb8",
+      "bytes": 257
+    },
+    {
+      "file": "backend/app/Modules/Talent/Contracts/RecruitmentFunnelDirectory.php",
+      "git_blob_sha1": "7ca272553459f84fca617356e9e6573b020c837d",
+      "bytes": 514
+    },
+    {
+      "file": "backend/app/Modules/Talent/Contracts/RecruitmentFunnelRow.php",
+      "git_blob_sha1": "eecf00fd6f6dd868d3194a0427016e2bb3e9d798",
+      "bytes": 251
+    },
+    {
+      "file": "backend/app/Modules/Talent/Domain/OfferStateMachine.php",
+      "git_blob_sha1": "437afc43b2e2a1b6931a49b7d61ba6765356fde7",
+      "bytes": 1155
+    },
+    {
+      "file": "backend/app/Modules/Talent/Domain/PerformanceStateMachine.php",
+      "git_blob_sha1": "df85540a35599bbbd87a64d5306b3ee84a1cd64d",
+      "bytes": 1628
+    },
+    {
+      "file": "backend/app/Modules/Talent/EffectHandlers/OfferApprovalEffectHandler.php",
+      "git_blob_sha1": "64f39f795b1562dd0d0230cb83d16febc3b0890d",
+      "bytes": 2675
+    },
+    {
+      "file": "backend/app/Modules/Talent/EffectHandlers/RequisitionApprovalEffectHandler.php",
+      "git_blob_sha1": "f919736eb830b5aaff6708c9d63793ef9bdbdc5f",
+      "bytes": 2264
+    },
+    {
+      "file": "backend/app/Modules/Talent/Http/Controllers/PerformanceController.php",
+      "git_blob_sha1": "ca8d3b26d99928fb8420a133eb4aa322ffcda9bb",
+      "bytes": 34542
+    },
+    {
+      "file": "backend/app/Modules/Talent/Http/Controllers/PerformanceCycleController.php",
+      "git_blob_sha1": "31c6db84c11cf0ed250f9be177f21dd92f585b69",
+      "bytes": 9429
+    },
+    {
+      "file": "backend/app/Modules/Talent/Http/Controllers/PerformanceTemplateController.php",
+      "git_blob_sha1": "35e2c7a8113fda99c17d05189cc886ad632d4e9b",
+      "bytes": 3157
+    },
+    {
+      "file": "backend/app/Modules/Talent/Http/Controllers/RecruitmentController.php",
+      "git_blob_sha1": "a98af0acd92d97e435ac22a50ddffe07be3b1b5d",
+      "bytes": 36849
+    },
+    {
+      "file": "backend/app/Modules/Talent/Http/Controllers/RecruitmentFunnelController.php",
+      "git_blob_sha1": "b0b637a8ce1b7ae5b703820aea0c99844a1d6a08",
+      "bytes": 8967
+    },
+    {
+      "file": "backend/app/Modules/Talent/Http/Controllers/RecruitmentOpeningController.php",
+      "git_blob_sha1": "942799aad1f42fa2e2d0c75ba60ed69bf46fd6cd",
+      "bytes": 1965
+    },
+    {
+      "file": "backend/app/Modules/Talent/Http/Controllers/TrainingController.php",
+      "git_blob_sha1": "66c3fca868b526c1090525adf938bb883791fbb7",
+      "bytes": 25456
+    },
+    {
+      "file": "backend/app/Modules/Talent/Imports/CandidateImportHandler.php",
+      "git_blob_sha1": "5ecf86a8d5ef22522d8da0d9277d4c73032626a1",
+      "bytes": 30758
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/Candidate.php",
+      "git_blob_sha1": "02e2c0c1dc6778975569e42fd7833119dbeebb89",
+      "bytes": 791
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/CandidateApplication.php",
+      "git_blob_sha1": "982e238bcdf4ae9627308b8b6a22c00d881afd40",
+      "bytes": 1376
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/CandidateCommunication.php",
+      "git_blob_sha1": "f2108dc495e4da82a6745bf3e827bb1134574583",
+      "bytes": 747
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/CandidateConversion.php",
+      "git_blob_sha1": "0ecf55d7a27e112a31eb2b55122afd36fd263ee6",
+      "bytes": 931
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/CandidateEvaluation.php",
+      "git_blob_sha1": "ba981d9c7bf826b11bf35af14209f5d8cfd3c137",
+      "bytes": 857
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/CandidateImport.php",
+      "git_blob_sha1": "f63d1f3d32ec7803b4ed3d61a5b1ab14b93afd5b",
+      "bytes": 861
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/Interview.php",
+      "git_blob_sha1": "96493d7ae7ed00a32382576cbbe874ceb0e6e943",
+      "bytes": 782
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/Offer.php",
+      "git_blob_sha1": "962fd7b20374716b3a7f419d7fff091921afd583",
+      "bytes": 1078
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/PerformanceAppeal.php",
+      "git_blob_sha1": "b54a36b5e2d7d2ba5a8ef2086170127fc259948e",
+      "bytes": 533
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/PerformanceBonusMapping.php",
+      "git_blob_sha1": "b0c39afd6210344335b875ed70b5c0e09c4b8307",
+      "bytes": 1704
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/PerformanceCalibration.php",
+      "git_blob_sha1": "e21736d4477c573717b20cb52ed17df5b0d416bb",
+      "bytes": 704
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/PerformanceCycle.php",
+      "git_blob_sha1": "710b574b73a17073be4b72727b676c1fb569b35f",
+      "bytes": 750
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/PerformanceFeedback.php",
+      "git_blob_sha1": "fb1657cdf764726db2aa1593abc517e8e16294ad",
+      "bytes": 822
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/PerformanceGoal.php",
+      "git_blob_sha1": "970d4e4308e510eabbb3f455a75130badb84cdbe",
+      "bytes": 736
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/PerformanceIndicator.php",
+      "git_blob_sha1": "fd15352231d14c12a14f739decdf5f6e55615ad5",
+      "bytes": 586
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/PerformanceResultSnapshot.php",
+      "git_blob_sha1": "9719d20445863c3d4e42b6f1d085a9b2c0c1a6fa",
+      "bytes": 1953
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/PerformanceReview.php",
+      "git_blob_sha1": "3a6200353141c2a25bd5021af306edc3f8311b42",
+      "bytes": 863
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/PerformanceTemplate.php",
+      "git_blob_sha1": "94449eeadf494f8a05b236761f09d2c7bd891f85",
+      "bytes": 757
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/Requisition.php",
+      "git_blob_sha1": "cf06093ad074ad1b9380088d38213404e27d5474",
+      "bytes": 876
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/RequisitionOpening.php",
+      "git_blob_sha1": "511976a1751c21a972bf03021f8217187601d23e",
+      "bytes": 1265
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/TalentPoolTag.php",
+      "git_blob_sha1": "eba1cea4562b2d7e3e9bc8fdec6c69c033d3a79d",
+      "bytes": 658
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/TrainingCheckin.php",
+      "git_blob_sha1": "3df5ad53b291519cf6d240c7dc5049f81fb9eae4",
+      "bytes": 822
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/TrainingCourse.php",
+      "git_blob_sha1": "9010493037ff5823d53513130f8911afcb08ba58",
+      "bytes": 799
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/TrainingEnrollment.php",
+      "git_blob_sha1": "ff0bf97067a2ec86ac39e1eb1b005c8f6d3f4807",
+      "bytes": 838
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/TrainingExam.php",
+      "git_blob_sha1": "b39a604be951cfaea50ebe5deb86290644354036",
+      "bytes": 895
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/TrainingExamAttempt.php",
+      "git_blob_sha1": "50b8d0bc7c2df5f3a12a7da8838ac4ed179401c8",
+      "bytes": 1640
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/TrainingFeedback.php",
+      "git_blob_sha1": "b27ca4aa4c4036243930b1d90175c8127b5b00dc",
+      "bytes": 835
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/TrainingPlan.php",
+      "git_blob_sha1": "aa923cb0d21f581bba6af6d05a7bae79a86eafc2",
+      "bytes": 652
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/TrainingProgram.php",
+      "git_blob_sha1": "b76e25d7ff6f69b980a396d56560248f3826df10",
+      "bytes": 515
+    },
+    {
+      "file": "backend/app/Modules/Talent/Models/TrainingSession.php",
+      "git_blob_sha1": "862384b8036717aff8b5598c89b0eedf8ed2ef24",
+      "bytes": 847
+    },
+    {
+      "file": "backend/app/Modules/Talent/Providers/TalentServiceProvider.php",
+      "git_blob_sha1": "ac2a76163a3cb84acda4120eb4bdc8453338c5ab",
+      "bytes": 2501
+    },
+    {
+      "file": "backend/app/Modules/Talent/Services/CandidateApplicationService.php",
+      "git_blob_sha1": "99cf463c39042a4d7b4819f84b725c255e0c7d57",
+      "bytes": 15615
+    },
+    {
+      "file": "backend/app/Modules/Talent/Services/CandidateApplicationStateMachine.php",
+      "git_blob_sha1": "3222ba1af26b53c4145816957af8b9bd47a2ecaf",
+      "bytes": 2366
+    },
+    {
+      "file": "backend/app/Modules/Talent/Services/EloquentRecruitmentFunnelDirectory.php",
+      "git_blob_sha1": "5a5489f11557c980b00617de5cbca0517baddeeb",
+      "bytes": 1895
+    },
+    {
+      "file": "backend/app/Modules/Talent/Services/OfferIntegrityReaderService.php",
+      "git_blob_sha1": "a2c16858b9ac402f2052f52fa6b8e8e4c1aec14d",
+      "bytes": 762
+    },
+    {
+      "file": "backend/app/Modules/Talent/Services/PerformanceBonusDirectoryService.php",
+      "git_blob_sha1": "c54403a85bdcc5d08dc7b76721aa2cbbc5de4415",
+      "bytes": 2011
+    },
+    {
+      "file": "backend/app/Modules/Talent/Services/PerformanceBonusMappingService.php",
+      "git_blob_sha1": "a0fe8b2833a24aba8a29392da7a7b01e63b62123",
+      "bytes": 6253
+    },
+    {
+      "file": "backend/app/Modules/Talent/Services/PerformanceCycleService.php",
+      "git_blob_sha1": "0bd8a2fed776f44ca4e8f12182dc00ee70d8fe59",
+      "bytes": 32852
+    },
+    {
+      "file": "backend/app/Modules/Talent/Services/PerformanceService.php",
+      "git_blob_sha1": "6ae2cc372b524330fd8121fd948c2e1b099e8ecf",
+      "bytes": 15133
+    },
+    {
+      "file": "backend/app/Modules/Talent/Services/PerformanceTemplateService.php",
+      "git_blob_sha1": "b8cb4d1df577b24c87d741e09ff7bbb7f84ab031",
+      "bytes": 3457
+    },
+    {
+      "file": "backend/app/Modules/Talent/Services/RecruitmentFunnelService.php",
+      "git_blob_sha1": "b409ad3c9054ee735a01483ea90d63558d960354",
+      "bytes": 40994
+    },
+    {
+      "file": "backend/app/Modules/Talent/Services/RecruitmentOnboardingStateService.php",
+      "git_blob_sha1": "6b0038b3b044c8dfccc0396bfc39e3d18a2c2cdb",
+      "bytes": 3031
+    },
+    {
+      "file": "backend/app/Modules/Talent/Services/RecruitmentService.php",
+      "git_blob_sha1": "6ce92081be1efb7b2913d91403d398d02a65dd89",
+      "bytes": 26750
+    },
+    {
+      "file": "backend/app/Modules/Talent/Services/RequisitionOpeningService.php",
+      "git_blob_sha1": "ff563126da4f3b591004b53795d982f83ff3ed00",
+      "bytes": 2927
+    },
+    {
+      "file": "backend/app/Modules/Talent/Services/TalentEffectSupport.php",
+      "git_blob_sha1": "9c26494e8f38cd928ae36c1d415803e2a148826a",
+      "bytes": 1061
+    },
+    {
+      "file": "backend/app/Modules/Talent/Services/TrainingExamAttemptService.php",
+      "git_blob_sha1": "f928e94d0558ca79b55101d38575603bc8123223",
+      "bytes": 4913
+    },
+    {
+      "file": "backend/app/Modules/Talent/Services/TrainingExamService.php",
+      "git_blob_sha1": "81c992d398e87601a88bc2bfdc3906732d81fc7e",
+      "bytes": 9679
+    },
+    {
+      "file": "backend/app/Modules/Talent/Services/TrainingLifecycleService.php",
+      "git_blob_sha1": "e17f155fac1afd3834d027f32667e26076b6d22b",
+      "bytes": 25168
+    },
+    {
+      "file": "backend/app/Modules/Talent/Services/TrainingService.php",
+      "git_blob_sha1": "1b7fa5274e4d2ebb49e2ce522b70e85ea6c8e5fe",
+      "bytes": 37856
+    },
+    {
+      "file": "backend/app/Modules/Talent/Services/UnavailableRecruitmentFunnelDirectory.php",
+      "git_blob_sha1": "a72df3a1fa4eb7d76a85b55f8e6b5c5bf2cf02d4",
+      "bytes": 769
+    },
+    {
+      "file": "backend/app/Modules/Time/Adapters/PeopleEmploymentDirectory.php",
+      "git_blob_sha1": "721fbecc53804aad4fececeeaa54f9f32508706b",
+      "bytes": 1850
+    },
+    {
+      "file": "backend/app/Modules/Time/Adapters/WorkflowCaseAdapter.php",
+      "git_blob_sha1": "8546299015c696147ff6cc0690def6d896044400",
+      "bytes": 4388
+    },
+    {
+      "file": "backend/app/Modules/Time/Console/LedgerReconcileCommand.php",
+      "git_blob_sha1": "724b6e8e63c804f3aba5c38e93c9a51fd831cc9c",
+      "bytes": 6241
+    },
+    {
+      "file": "backend/app/Modules/Time/Console/SeedCalendarCommand.php",
+      "git_blob_sha1": "fb1e2182c68ff0236ae46f5ddcc07fbc87266dc5",
+      "bytes": 3115
+    },
+    {
+      "file": "backend/app/Modules/Time/Console/SeedLeaveTypesCommand.php",
+      "git_blob_sha1": "f3f16d2e37a21337c05a806b76879b5968e72bf0",
+      "bytes": 5552
+    },
+    {
+      "file": "backend/app/Modules/Time/Contracts/AttendanceRecalculationDispatcher.php",
+      "git_blob_sha1": "45686253f258e3ae82d7afc88dfbcc18f60e160d",
+      "bytes": 168
+    },
+    {
+      "file": "backend/app/Modules/Time/Contracts/AttendanceWorkspaceReader.php",
+      "git_blob_sha1": "f1544d9b4ea52b77b1653ed2ee166536b1196189",
+      "bytes": 572
+    },
+    {
+      "file": "backend/app/Modules/Time/Contracts/EmploymentDirectory.php",
+      "git_blob_sha1": "0aa1af7a5e29c132912e120863dd898eaa5682c7",
+      "bytes": 505
+    },
+    {
+      "file": "backend/app/Modules/Time/Contracts/EmploymentSnapshot.php",
+      "git_blob_sha1": "15dd89671c13eae07c072aadbe2a071ddc2bc1a9",
+      "bytes": 577
+    },
+    {
+      "file": "backend/app/Modules/Time/Contracts/LeaveBalanceReader.php",
+      "git_blob_sha1": "20c93b6847884de200736a6b2f257e3dfa015aee",
+      "bytes": 236
+    },
+    {
+      "file": "backend/app/Modules/Time/Contracts/LeaveLiabilityDirectory.php",
+      "git_blob_sha1": "dc24e2666b34541e8e96ef1769018a5ddc7bb6eb",
+      "bytes": 404
+    },
+    {
+      "file": "backend/app/Modules/Time/Contracts/LeaveLiabilityRow.php",
+      "git_blob_sha1": "4ddba458d79edd0db08693cd718a7de0816fd11d",
+      "bytes": 336
+    },
+    {
+      "file": "backend/app/Modules/Time/Contracts/LeaveRequestReader.php",
+      "git_blob_sha1": "8b9029a0ef71a0f283011daadbcdd9392cb913f3",
+      "bytes": 348
+    },
+    {
+      "file": "backend/app/Modules/Time/Contracts/LegalEntityCalendarDirectory.php",
+      "git_blob_sha1": "98c5c12ad8561621a7040b0f58134446a7174779",
+      "bytes": 515
+    },
+    {
+      "file": "backend/app/Modules/Time/Contracts/PayrollAttendanceExport.php",
+      "git_blob_sha1": "77f6b3b28b1efed3b7b527828c228c23f44c6628",
+      "bytes": 822
+    },
+    {
+      "file": "backend/app/Modules/Time/Contracts/PayrollInputDirectory.php",
+      "git_blob_sha1": "804e2db193025156e02c487c04649b713f6bb2ec",
+      "bytes": 981
+    },
+    {
+      "file": "backend/app/Modules/Time/Contracts/PayrollPeriodLockReader.php",
+      "git_blob_sha1": "45842ff7f0622e41888c209a4422311f2f36324a",
+      "bytes": 588
+    },
+    {
+      "file": "backend/app/Modules/Time/Contracts/PayrollTimeFactExport.php",
+      "git_blob_sha1": "61f9a19bdd0511e2d7c308a6e9d804676b155e43",
+      "bytes": 1822
+    },
+    {
+      "file": "backend/app/Modules/Time/Contracts/TimeActor.php",
+      "git_blob_sha1": "3d6c9a2defdc3009533d16297d43fb8b125b1cbd",
+      "bytes": 1236
+    },
+    {
+      "file": "backend/app/Modules/Time/Contracts/TimeActorResolver.php",
+      "git_blob_sha1": "c1d9a9b0b48937d927ad3920f2bfc02d61a23763",
+      "bytes": 193
+    },
+    {
+      "file": "backend/app/Modules/Time/Contracts/TravelAttendanceLinkReader.php",
+      "git_blob_sha1": "e765b3422cb6ff28da357789b13ef48580e15d02",
+      "bytes": 696
+    },
+    {
+      "file": "backend/app/Modules/Time/Contracts/TravelReport.php",
+      "git_blob_sha1": "8d6e315b7aa0bdee82c7d74c685cd56d9fdf315b",
+      "bytes": 897
+    },
+    {
+      "file": "backend/app/Modules/Time/Contracts/WorkflowCasePort.php",
+      "git_blob_sha1": "2efbf5a60cfee4b30c20a7e69561e9c13532eab3",
+      "bytes": 1486
+    },
+    {
+      "file": "backend/app/Modules/Time/Contracts/WorkflowCaseSnapshot.php",
+      "git_blob_sha1": "a67837832b3f3a4116a5c9a800ab7d2a61e9496b",
+      "bytes": 766
+    },
+    {
+      "file": "backend/app/Modules/Time/EffectHandlers/LeaveApprovalEffectHandler.php",
+      "git_blob_sha1": "45e9a309b8a3d047c2e7f6afd54b2c04ab5500c3",
+      "bytes": 6084
+    },
+    {
+      "file": "backend/app/Modules/Time/Exceptions/LeaveBalanceException.php",
+      "git_blob_sha1": "f24f422d33d2e562143b7ede85ac90b979f62d8a",
+      "bytes": 1381
+    },
+    {
+      "file": "backend/app/Modules/Time/Http/Controllers/AttendanceClosingController.php",
+      "git_blob_sha1": "66c105d2d7cbefb157aa07ecc9c4d3a762953131",
+      "bytes": 5821
+    },
+    {
+      "file": "backend/app/Modules/Time/Http/Controllers/AttendanceController.php",
+      "git_blob_sha1": "43c5797aea69ce76fd6ad4bfccb2001e5d0662b9",
+      "bytes": 10720
+    },
+    {
+      "file": "backend/app/Modules/Time/Http/Controllers/AttendanceOpsController.php",
+      "git_blob_sha1": "73e9c0259f295e47a3e91bed642f68008b6f1e4b",
+      "bytes": 12340
+    },
+    {
+      "file": "backend/app/Modules/Time/Http/Controllers/AttendanceRecordController.php",
+      "git_blob_sha1": "aa5a9fa8d45ea0b66c96b52b3a6610d9b6e18aae",
+      "bytes": 6098
+    },
+    {
+      "file": "backend/app/Modules/Time/Http/Controllers/CalendarAdminController.php",
+      "git_blob_sha1": "1844b186c5973071da119ebf6a24cbf82b38374b",
+      "bytes": 7442
+    },
+    {
+      "file": "backend/app/Modules/Time/Http/Controllers/LeaveAdminController.php",
+      "git_blob_sha1": "8982dd34be0a5676477b8d5bcaaf44ed9d419769",
+      "bytes": 5664
+    },
+    {
+      "file": "backend/app/Modules/Time/Http/Controllers/LeaveController.php",
+      "git_blob_sha1": "6e6962555f0a915de8713b004acf5d2401fcbb7f",
+      "bytes": 22197
+    },
+    {
+      "file": "backend/app/Modules/Time/Http/Controllers/LeaveOnBehalfController.php",
+      "git_blob_sha1": "614995a978ada99370be0a5e2b686014303f7756",
+      "bytes": 6747
+    },
+    {
+      "file": "backend/app/Modules/Time/Http/Controllers/LeavePolicyController.php",
+      "git_blob_sha1": "5c1fa298ed00d5ea1ee92f1bb5be999b5cb05fc5",
+      "bytes": 6270
+    },
+    {
+      "file": "backend/app/Modules/Time/Http/Controllers/LeaveReportController.php",
+      "git_blob_sha1": "5a123fc794750598859219c5f2c0fe50165d696f",
+      "bytes": 1394
+    },
+    {
+      "file": "backend/app/Modules/Time/Http/Controllers/LeaveTypeController.php",
+      "git_blob_sha1": "9e3c0b7bdbb1324b642ecc6a97e402fd18b0fa42",
+      "bytes": 6048
+    },
+    {
+      "file": "backend/app/Modules/Time/Http/Controllers/OvertimeController.php",
+      "git_blob_sha1": "26d699c92fd2fb7af19d98696bf5b90f72d5da18",
+      "bytes": 8199
+    },
+    {
+      "file": "backend/app/Modules/Time/Http/Controllers/OvertimeRequestController.php",
+      "git_blob_sha1": "d72a54a6cf2aa27536eb2b016847704de32770b6",
+      "bytes": 14260
+    },
+    {
+      "file": "backend/app/Modules/Time/Http/Controllers/ShiftAdminController.php",
+      "git_blob_sha1": "5b86f2315d52abfeba58c129280953bdbc5ea331",
+      "bytes": 11147
+    },
+    {
+      "file": "backend/app/Modules/Time/Http/Controllers/TimeCatalogController.php",
+      "git_blob_sha1": "9e0dd4716aa41ee05d3bca817b4a621a65496b69",
+      "bytes": 13543
+    },
+    {
+      "file": "backend/app/Modules/Time/Http/Controllers/TravelController.php",
+      "git_blob_sha1": "c6bc7d75ec32eabb9fe2d37bec4c6eb3a044135f",
+      "bytes": 15300
+    },
+    {
+      "file": "backend/app/Modules/Time/Http/Controllers/TravelExpenseController.php",
+      "git_blob_sha1": "35fc34330a0349ae5906512c01b2a00751cca2d8",
+      "bytes": 4477
+    },
+    {
+      "file": "backend/app/Modules/Time/Http/Controllers/TravelPolicyController.php",
+      "git_blob_sha1": "e72dc6441c309fdfc5879fc45861bd3e63d53fd7",
+      "bytes": 3788
+    },
+    {
+      "file": "backend/app/Modules/Time/Http/Controllers/TravelReportController.php",
+      "git_blob_sha1": "5eadd0c9e09e8aef97f44f875c0444a80757a71f",
+      "bytes": 3038
+    },
+    {
+      "file": "backend/app/Modules/Time/Http/TimeIdempotentCommand.php",
+      "git_blob_sha1": "ecf17f8a04853230aae44c01bc5fd0133de026b5",
+      "bytes": 2633
+    },
+    {
+      "file": "backend/app/Modules/Time/Http/TimeRequestScope.php",
+      "git_blob_sha1": "e4e0d191e6cce47848b8cb510dbbd1034106b2c9",
+      "bytes": 6379
+    },
+    {
+      "file": "backend/app/Modules/Time/Imports/LeaveOpeningImportHandler.php",
+      "git_blob_sha1": "8b6aede1cf04f8910a9648797ec257656e13f965",
+      "bytes": 27367
+    },
+    {
+      "file": "backend/app/Modules/Time/Imports/PunchImportHandler.php",
+      "git_blob_sha1": "19d6d47c3faeb7f6b0c195c2ecf24cad99a6fa74",
+      "bytes": 26781
+    },
+    {
+      "file": "backend/app/Modules/Time/Jobs/RecalculateAttendanceJob.php",
+      "git_blob_sha1": "51494d207eb68ff329174db3fcb01ca4d52dde7e",
+      "bytes": 893
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/AttendanceCorrection.php",
+      "git_blob_sha1": "9103b486febfd6791f3800123412385694e957e7",
+      "bytes": 955
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/AttendanceDay.php",
+      "git_blob_sha1": "423a3c8378fcf3ce10c84bae3a07f0b813d4191f",
+      "bytes": 1466
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/AttendanceDevice.php",
+      "git_blob_sha1": "8ab5f6e291c6d1986e617b56e57d812d9d48dcc9",
+      "bytes": 1677
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/AttendancePeriodClosure.php",
+      "git_blob_sha1": "9505315d1a2bc127450aba35b2575e761328bcc6",
+      "bytes": 1195
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/AttendanceRecalculationJob.php",
+      "git_blob_sha1": "494c74d36f6543d847799435752cb40a3f372bbc",
+      "bytes": 2656
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/AttendanceRuleVersion.php",
+      "git_blob_sha1": "e8927d7680dec5094ba1ee255544c1f4bc5b7c91",
+      "bytes": 812
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/BusinessTripRecord.php",
+      "git_blob_sha1": "48c69af6d1bd729b2de7ce55b19f0a62fbc8f6db",
+      "bytes": 1233
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/Holiday.php",
+      "git_blob_sha1": "355476945badcfe7449ab9aa6265fea86b546cf4",
+      "bytes": 767
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/LeaveAccount.php",
+      "git_blob_sha1": "424c2dbc88c3be088619c27c4fdbc5b9258fb909",
+      "bytes": 674
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/LeaveBalance.php",
+      "git_blob_sha1": "73dce88dbbacef6d5bcac7f69b0b851d6d634f53",
+      "bytes": 1154
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/LeaveLedgerEntry.php",
+      "git_blob_sha1": "6d4880c86006d67a4c984fbf3e10f40d3d63205d",
+      "bytes": 2047
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/LeavePolicyVersion.php",
+      "git_blob_sha1": "e6ab8a6810931aca3141417e101d5068ab29482e",
+      "bytes": 2512
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/LeaveRequestProjection.php",
+      "git_blob_sha1": "1502c0dc04ad4ef3885debf35924ea0a2e81eb43",
+      "bytes": 796
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/LeaveType.php",
+      "git_blob_sha1": "0adee5827de9ce9a12fedc143ff3f72a8c0321a7",
+      "bytes": 1167
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/LegalEntityCalendar.php",
+      "git_blob_sha1": "7996a2427335015156f758b1f3fd3fe3f35ba349",
+      "bytes": 684
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/OvertimePolicyVersion.php",
+      "git_blob_sha1": "8aa68a96792f410a81082c8b1dede339a08b40d7",
+      "bytes": 2555
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/OvertimeRecord.php",
+      "git_blob_sha1": "e37d684db3d2dec5f936b1d4a7961d78cbd7eea0",
+      "bytes": 830
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/OvertimeRequest.php",
+      "git_blob_sha1": "1ee04ba98c8dea336fbbfb1ea97c2ca3c42dbac8",
+      "bytes": 2599
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/OvertimeSettlement.php",
+      "git_blob_sha1": "cc0d54a041e21332e7d4019c0a036f3e5d9e95ad",
+      "bytes": 1301
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/PunchRecord.php",
+      "git_blob_sha1": "a65e028b06d8ff47578312834505454cb462af3b",
+      "bytes": 1303
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/ShiftAssignment.php",
+      "git_blob_sha1": "a19ff802fefec59c4b80694dad17751915f6ff58",
+      "bytes": 695
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/ShiftSchedule.php",
+      "git_blob_sha1": "accf7783f3b7c45f68f53bf0d9ac826b240365c4",
+      "bytes": 1172
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/ShiftTemplate.php",
+      "git_blob_sha1": "e7fb92b1b64ccba3b7f9c3c9a0fc1e8d49d2780d",
+      "bytes": 1587
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/TimePayrollFactRow.php",
+      "git_blob_sha1": "70f43b1544f364b8f121a0fe6600a82031f95dad",
+      "bytes": 3357
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/TimePayrollFactVersion.php",
+      "git_blob_sha1": "ac2ab2d1477f98004491011741c57ae80f329b77",
+      "bytes": 3999
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/TimePeriodLock.php",
+      "git_blob_sha1": "040e4955a537fc41f0a2a83c9258d0fd65a77f85",
+      "bytes": 799
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/TimeoffLedgerEntry.php",
+      "git_blob_sha1": "4f11b0c8f6b7a7325895e4255eaec2c78bf0d3d9",
+      "bytes": 2371
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/TravelAttendanceLink.php",
+      "git_blob_sha1": "feace975956f69bb6d07ca93cc42121f4466ccbf",
+      "bytes": 1748
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/TravelExpense.php",
+      "git_blob_sha1": "14f7096d3ddcc01b47f8d95fb5c71090dffabf67",
+      "bytes": 1498
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/TravelPolicy.php",
+      "git_blob_sha1": "53cafa4d939a3fa69e1ea3f1f23c5901c188d25a",
+      "bytes": 1332
+    },
+    {
+      "file": "backend/app/Modules/Time/Models/TravelRequestChange.php",
+      "git_blob_sha1": "42d6b26c58516b6038ca4f498f892ae28a90b1d0",
+      "bytes": 1951
+    },
+    {
+      "file": "backend/app/Modules/Time/Providers/TimeServiceProvider.php",
+      "git_blob_sha1": "52dea656498092e47a7f8108fd7e6049457223bf",
+      "bytes": 4827
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/AttendanceCalculator.php",
+      "git_blob_sha1": "a8977726d4385489e8354d1e423e5d6e42f0b61c",
+      "bytes": 11967
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/AttendanceClosingService.php",
+      "git_blob_sha1": "541076ba9ec9ba9c07a324413d2fad997376f635",
+      "bytes": 3887
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/AttendanceCorrectionService.php",
+      "git_blob_sha1": "81b82874083b182f05c8236767e945172af98ec9",
+      "bytes": 7432
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/AttendanceOpsService.php",
+      "git_blob_sha1": "30525f3b06b0ec9e26b6a55e6785411b0f77cfe9",
+      "bytes": 15644
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/AttendanceRecalculationPrincipal.php",
+      "git_blob_sha1": "81cef01744e3ba0ad9f05908cbc762ee04d61e4a",
+      "bytes": 900
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/AttendanceRecalculationService.php",
+      "git_blob_sha1": "4495593d75c6b518444574eccb9c119631b7b3d3",
+      "bytes": 19632
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/AttendanceRecordQuery.php",
+      "git_blob_sha1": "c8cf6c810c1b9d0530a3ddfc770f31c93509539c",
+      "bytes": 15396
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/AttendanceWorkspaceReaderService.php",
+      "git_blob_sha1": "643788dfea5310bd09dd27b0dff52b4a7665121a",
+      "bytes": 3222
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/BusinessCalendar.php",
+      "git_blob_sha1": "6acbc47d574c3d12d3a8f3d1fbd9c63115bb2e81",
+      "bytes": 5119
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/EloquentLeaveLiabilityDirectory.php",
+      "git_blob_sha1": "2f749cb7aa2ac293a99854fb8b7db75e9c338e13",
+      "bytes": 1656
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/LeaveAccountService.php",
+      "git_blob_sha1": "b927453eb7ff0ff386ef5e7c70c261019e8f10d1",
+      "bytes": 3812
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/LeaveApprovalService.php",
+      "git_blob_sha1": "887902bee00689c32363a8eb8bc51c75b94a4401",
+      "bytes": 15031
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/LeaveBalanceReaderService.php",
+      "git_blob_sha1": "73ede5fac7a7b089e50210b59e2a3ce7d9cb56af",
+      "bytes": 430
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/LeaveBalanceService.php",
+      "git_blob_sha1": "2ced607d3e98f44ad110159649c408bce822d42a",
+      "bytes": 5425
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/LeaveEquation.php",
+      "git_blob_sha1": "90d16eee592c51239256ea0bbb0df2f0fed0d648",
+      "bytes": 4379
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/LeaveLedgerService.php",
+      "git_blob_sha1": "af653848ac1678e44f5a3b46353acc6b6a1a27c5",
+      "bytes": 13117
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/LeavePolicyService.php",
+      "git_blob_sha1": "f9b5b1e16734d1862c152549d6ac90377ee5af49",
+      "bytes": 15313
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/LeaveReportService.php",
+      "git_blob_sha1": "9732ff1d61ffda5ff9795415bec208b2b3b4aaa0",
+      "bytes": 7958
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/LeaveRequestReaderService.php",
+      "git_blob_sha1": "698b00d744cdc944c8d1ed7455841708534ce37f",
+      "bytes": 500
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/LeaveRequestService.php",
+      "git_blob_sha1": "84051a46aeea2f52a98dc65591681b61bb9dec28",
+      "bytes": 33692
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/LeaveTypeService.php",
+      "git_blob_sha1": "e99308c1a7b0b96bd91040a8f4d183e6ea9ad06a",
+      "bytes": 6594
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/OvertimeRequestService.php",
+      "git_blob_sha1": "ed8ab1e2cab1f29693bf32ebeed6ba60506315e9",
+      "bytes": 33484
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/OvertimeSettlementService.php",
+      "git_blob_sha1": "b3260ce40a07d67e8e8d9a52602b4ecdf2949018",
+      "bytes": 7434
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/PayrollFreezeGuard.php",
+      "git_blob_sha1": "b44a337b55e47d2e697624e592ab14f3274dcde6",
+      "bytes": 6199
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/PayrollInputDirectoryService.php",
+      "git_blob_sha1": "a37d3026d0e3cdd15d5a467a381486e700c5a084",
+      "bytes": 14254
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/PunchService.php",
+      "git_blob_sha1": "d7b1354edb2d689679a9ea5063dd4ef7b77b14e1",
+      "bytes": 4803
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/QuantityUnit.php",
+      "git_blob_sha1": "01b0eb534daa455968efb054d6ae41c87d2db5e7",
+      "bytes": 3174
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/QueueAttendanceRecalculationDispatcher.php",
+      "git_blob_sha1": "7ec72ded241aa5f32f80abd566a5d25072759fbf",
+      "bytes": 524
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/ShiftAdminService.php",
+      "git_blob_sha1": "f152286645c2a4e966caf6f25f390230d8fc2f52",
+      "bytes": 12586
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/ShiftService.php",
+      "git_blob_sha1": "47448d32d3f706d4c260ff712039f70313b5d649",
+      "bytes": 3733
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/ShiftWindow.php",
+      "git_blob_sha1": "074511d05ceda80a4df90c55d6949fa6f76bd035",
+      "bytes": 3378
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/StatutoryAnnualLeaveFloor.php",
+      "git_blob_sha1": "2beec312db8955ce214517fb211e034e05fe62cc",
+      "bytes": 2361
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/TimeFactVersionService.php",
+      "git_blob_sha1": "c1503ac5439a1b2ffda3c02f85d241b8b1215a53",
+      "bytes": 45685
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/TimeoffLedgerService.php",
+      "git_blob_sha1": "1325ff5a00457012f1ddb249494a1337a08ff9a3",
+      "bytes": 3511
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/TravelAttendanceLinkReaderService.php",
+      "git_blob_sha1": "cd8d1f35d383804b3fe5d4edf48effd7dfa1c4c0",
+      "bytes": 1499
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/TravelReportService.php",
+      "git_blob_sha1": "f9434789b527928030c81703e79f669f4635fa66",
+      "bytes": 5732
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/TravelRequestService.php",
+      "git_blob_sha1": "86e0117d02e2769308bf6b1b2f01ba7b6d3abf14",
+      "bytes": 5867
+    },
+    {
+      "file": "backend/app/Modules/Time/Services/TravelService.php",
+      "git_blob_sha1": "053211d50959e67306c9c769297242f03cc9e775",
+      "bytes": 48718
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Authorization/EloquentCaseMembershipDirectory.php",
+      "git_blob_sha1": "8f469e1aabf2d737657b9c2a37c9d1f47241e38b",
+      "bytes": 3069
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Console/CheckWorkflowCommand.php",
+      "git_blob_sha1": "87aa11baf6c6b66878397506d413bdd70e5f01c7",
+      "bytes": 2260
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Console/ReassignWorkflowTasksCommand.php",
+      "git_blob_sha1": "b05457fe5007d219c6877f30075da1e73e0cfc8b",
+      "bytes": 811
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Console/RunDueEffectsCommand.php",
+      "git_blob_sha1": "733f59395d03fd0d9f751c2478e362c03ff0539f",
+      "bytes": 1512
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Console/SeedWorkflowTemplatesCommand.php",
+      "git_blob_sha1": "10c2a84fd91957811819a8079126f33fea9d20fc",
+      "bytes": 5422
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Contracts/ActorDirectory.php",
+      "git_blob_sha1": "5c7cf1925167b7a0dcd5d568b2ed4c148a3ccd2b",
+      "bytes": 315
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Contracts/ActorSnapshot.php",
+      "git_blob_sha1": "b43e98ff56e599a6ccc5f2c8fa73ef6dc0e691c0",
+      "bytes": 1059
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Contracts/AssigneeDirectory.php",
+      "git_blob_sha1": "b809373f7245a5228d1c82b9cfeed35d04812579",
+      "bytes": 1269
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Contracts/AssigneeEligibility.php",
+      "git_blob_sha1": "abe49028b997fbf50fc20bd9cfcc50a18d4bb62b",
+      "bytes": 338
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Contracts/CaseCommandPort.php",
+      "git_blob_sha1": "66e3b7761f69e4668115d54f6da5ac0fd082f3be",
+      "bytes": 2603
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Contracts/CaseDecisionPort.php",
+      "git_blob_sha1": "34e904c4cf0e777821b74216fc72efc2922f47ef",
+      "bytes": 519
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Contracts/DomainEffectCommand.php",
+      "git_blob_sha1": "e44d0a2cd4ab4c75daaf7b2cefad4ab2cdc8f096",
+      "bytes": 549
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Contracts/DomainEffectHandler.php",
+      "git_blob_sha1": "e8cccecf5a2a1268ff03f0cf3bba62c19f64a345",
+      "bytes": 487
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Contracts/DomainEffectResult.php",
+      "git_blob_sha1": "bf58dc2d7f4625f3c83be75c2f55e0c0a97b3ddf",
+      "bytes": 1104
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Contracts/EffectHandler.php",
+      "git_blob_sha1": "d3546a85081ff1a8da6da62d632ddefda2b58f51",
+      "bytes": 665
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Contracts/MigrationRoleReferenceReader.php",
+      "git_blob_sha1": "78773109552835b300862b067cec08c13f4d339f",
+      "bytes": 263
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Contracts/PayrollApprovalWorkflow.php",
+      "git_blob_sha1": "c51093c45c45aecf870162480c2934cef3efe529",
+      "bytes": 841
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Contracts/PendingApprovalRow.php",
+      "git_blob_sha1": "89d44836dcbba2bb592e2f81bba9456f7396af68",
+      "bytes": 422
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Contracts/ReportingApprovalDirectory.php",
+      "git_blob_sha1": "e913b75be3cc8ca8e468c6f3c9f5b30117ab1c05",
+      "bytes": 353
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Contracts/RoleReferenceReader.php",
+      "git_blob_sha1": "170a5509d686f24dda972063673ac3c17fed0e41",
+      "bytes": 174
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Contracts/WorkflowCaseGateway.php",
+      "git_blob_sha1": "0d3168b9b3fbd5ed03413bc63f1a81a6308de0d4",
+      "bytes": 1151
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Contracts/WorkflowCaseRecord.php",
+      "git_blob_sha1": "14209ea3b81a8403f6e0b3a66bd1ac031cc2a0e5",
+      "bytes": 707
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Contracts/WorkflowDelegationRevoker.php",
+      "git_blob_sha1": "c571a4bf9540953ae69d32f3bf57f79a07bfeb3b",
+      "bytes": 278
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Contracts/WorkflowPrincipal.php",
+      "git_blob_sha1": "5dd8d1ec335a5773d883a382fdf6fd4537d4673f",
+      "bytes": 1095
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Contracts/WorkflowPrincipalResolver.php",
+      "git_blob_sha1": "aff80e6a3f7b36636464ee243f6e4830aaa30c02",
+      "bytes": 363
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Domain/AssignedApprovalNode.php",
+      "git_blob_sha1": "cc63e93952b6aefe4a38240a15208f67116ab9c7",
+      "bytes": 1298
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Domain/ConditionEvaluator.php",
+      "git_blob_sha1": "e6f5d9813d51e86d2b2b35cfa38b4feb68c27ee0",
+      "bytes": 5552
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Domain/EffectRegistry.php",
+      "git_blob_sha1": "0ca533d8a2f5fb158074c2065cc733198214cbb1",
+      "bytes": 3542
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Domain/EffectResult.php",
+      "git_blob_sha1": "bfa5cf4ad5a02d0cef868c3389f893407aef1b54",
+      "bytes": 1255
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Domain/IdempotencyHash.php",
+      "git_blob_sha1": "cb84e58736b75a04a9d30bdddca980428d51ecac",
+      "bytes": 1001
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Domain/WorkflowStateMachine.php",
+      "git_blob_sha1": "e612dbc6948505db957d96eaf276349da49d9ccf",
+      "bytes": 3463
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Enums/CaseEffectStatus.php",
+      "git_blob_sha1": "3330cdba4aaa05ba07ecae34b3e2b166dc3e9912",
+      "bytes": 445
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Enums/CaseStatus.php",
+      "git_blob_sha1": "51b6ea53db211175876ab75afbd18691a1b36e76",
+      "bytes": 545
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Enums/DecisionAction.php",
+      "git_blob_sha1": "401d9a61cbbd36f9a3c24ba06343f06d31b8ac07",
+      "bytes": 396
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Enums/EffectStatus.php",
+      "git_blob_sha1": "f2004992c5b23b2c88ca3a09f69fed31a563e505",
+      "bytes": 349
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Enums/InstanceStatus.php",
+      "git_blob_sha1": "7a4735bd62ff4298f62db3ed8382706ebe9fa62e",
+      "bytes": 202
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Enums/TaskStatus.php",
+      "git_blob_sha1": "70913e4aa4a057be9196b12e8e58b90fc92dcad9",
+      "bytes": 380
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Exceptions/EffectFailedException.php",
+      "git_blob_sha1": "6a0a0c37c83212d714c28b6911a9ad4c0153bf8a",
+      "bytes": 476
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Http/Controllers/CaseController.php",
+      "git_blob_sha1": "01a09d5db87f03943273d2905542b7898182dd20",
+      "bytes": 3918
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Http/Controllers/Concerns/RespondsToWorkflowCommands.php",
+      "git_blob_sha1": "f797d85bc9fd5e41b894f90cbfba3a3353758e05",
+      "bytes": 1364
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Http/Controllers/DecisionController.php",
+      "git_blob_sha1": "ac2b098d27d4302968134fc6b0c991bb1ee0fef8",
+      "bytes": 2549
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Http/Controllers/DelegationController.php",
+      "git_blob_sha1": "f9bac21585f11f1e3c16a25c43db51787c81dfda",
+      "bytes": 2531
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Http/Controllers/EffectController.php",
+      "git_blob_sha1": "6ab1935778b197822e4159741b55cd9b8412464e",
+      "bytes": 1666
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Http/Controllers/TaskController.php",
+      "git_blob_sha1": "b529342408f555f75f18a0ab39121b793f16807f",
+      "bytes": 1695
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Http/Controllers/TemplateController.php",
+      "git_blob_sha1": "1a2790e2324e225fba014511a1c0dc8d3d88ebd3",
+      "bytes": 2395
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Http/Middleware/RequireWorkflowCapability.php",
+      "git_blob_sha1": "b483c288bfa7363a278137ba5980b65dffe03ddd",
+      "bytes": 1377
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Http/Middleware/ResolveWorkflowPrincipal.php",
+      "git_blob_sha1": "ff6d5344b8fa89d5c9b737891ed60479f3e6cc0a",
+      "bytes": 1061
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Http/Middleware/WorkflowPrincipalContext.php",
+      "git_blob_sha1": "811134b2204b0b0f69ff3c06bafb6628bf4c946e",
+      "bytes": 1203
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Models/CaseEvent.php",
+      "git_blob_sha1": "dd92d67c6b90fdb274fa2745f771546b766492bd",
+      "bytes": 1617
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Models/CaseMember.php",
+      "git_blob_sha1": "ee8c864ece1c529f7caf7d9b6eb0b9394ae03886",
+      "bytes": 754
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Models/CaseModel.php",
+      "git_blob_sha1": "36119d683d62095862f1af5b4f0c484c7dc79b62",
+      "bytes": 3200
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Models/Decision.php",
+      "git_blob_sha1": "183055ce4c6426ba8bccab8c5d8dd617a63076dd",
+      "bytes": 2163
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Models/Effect.php",
+      "git_blob_sha1": "f9981e7810ea85be2fd6515b4995ab45a90b748e",
+      "bytes": 2392
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Models/WorkflowDelegation.php",
+      "git_blob_sha1": "4098ad5d176a546c59ec51b46cf93ee3810efb36",
+      "bytes": 1336
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Models/WorkflowInstance.php",
+      "git_blob_sha1": "2ffead3da219a81c7bbca4b568f014fcef658748",
+      "bytes": 1248
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Models/WorkflowTask.php",
+      "git_blob_sha1": "e561cc7ef9643dc73b8a1807acd669ad302e4c42",
+      "bytes": 1381
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Models/WorkflowTemplate.php",
+      "git_blob_sha1": "d55f1222c569e6f7de44c239240c16b8bf129bd5",
+      "bytes": 984
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Models/WorkflowTemplateNode.php",
+      "git_blob_sha1": "fd6b710d03e16ebb744d8623395c9f543afd62ec",
+      "bytes": 1453
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Providers/WorkflowServiceProvider.php",
+      "git_blob_sha1": "0b6731e2bb2c0a62c95a976aab9df13c49511b59",
+      "bytes": 6151
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/ActingGrant.php",
+      "git_blob_sha1": "e65ba1389203a5948df58390204d4fbb3a8cd1ec",
+      "bytes": 782
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/CaseCommandService.php",
+      "git_blob_sha1": "fbc68fbee3dda0f3a3ee115f46fa4a45c40e1525",
+      "bytes": 8801
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/CaseDecisionService.php",
+      "git_blob_sha1": "be908b917785f823bc9e6d1d7a3f0642f4073622",
+      "bytes": 2801
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/CaseQueryService.php",
+      "git_blob_sha1": "ec8c5e7a9faed3595e5088acbf2375303a1a58ff",
+      "bytes": 24573
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/CaseService.php",
+      "git_blob_sha1": "d923e3b114fa6655811a33eb8ee6454ea6fc1bf3",
+      "bytes": 15899
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/CaseTemplateCatalog.php",
+      "git_blob_sha1": "a7c287782ddd166251ebd077b658c1f4fe15e8d2",
+      "bytes": 1459
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/DecisionService.php",
+      "git_blob_sha1": "33ba87bf06bb32e3b4fc1bff65f6ebe2254c85be",
+      "bytes": 25281
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/DefaultActorDirectory.php",
+      "git_blob_sha1": "8d9c1c9ed97afaca1fcce6d84ade4e47f5e36324",
+      "bytes": 487
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/DefaultAssigneeDirectory.php",
+      "git_blob_sha1": "a1d09f1389b1a293a36d8564b50b522d6d68eab9",
+      "bytes": 1509
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/DefaultAssigneeEligibility.php",
+      "git_blob_sha1": "c8380e3e8523c2c30349c5339c75477d9679ed19",
+      "bytes": 458
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/DefaultWorkflowPrincipalResolver.php",
+      "git_blob_sha1": "2417fb4ee0cca2435a98f9052c91ac397539cca9",
+      "bytes": 943
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/DelegationService.php",
+      "git_blob_sha1": "80222d902497d361f69dade7da0f5735a4479adf",
+      "bytes": 7915
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/DomainEffectHandlerAdapter.php",
+      "git_blob_sha1": "ada41b6e36ba18ede4ba6d63f96b1eeb89e5829d",
+      "bytes": 2733
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/EffectExecutor.php",
+      "git_blob_sha1": "b1ec949fa0a7ffd5c1a21528a4616e95b857c577",
+      "bytes": 18059
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/EffectProjectionService.php",
+      "git_blob_sha1": "e5deff383b2717bd48ab12afeecb3efc24ddef05",
+      "bytes": 2610
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/EffectService.php",
+      "git_blob_sha1": "2b9ab27072276c8706cf4b7a0195d1b755186e39",
+      "bytes": 15530
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/EloquentRoleReferenceReader.php",
+      "git_blob_sha1": "aa0d253c697c169be3a2b1081795292b57dc9f2e",
+      "bytes": 941
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/MigrationRoleReferenceReaderService.php",
+      "git_blob_sha1": "a690dc80278672d13bc35a053bed60769092d6c2",
+      "bytes": 2821
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/NullEffectHandler.php",
+      "git_blob_sha1": "c5b715e7b663b7860df4376f72d04588f47d282a",
+      "bytes": 1494
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/PayrollApprovalEffectHandler.php",
+      "git_blob_sha1": "113c9cee204bbea0828a1d3c55ee881572a612a0",
+      "bytes": 1598
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/PayrollApprovalWorkflowService.php",
+      "git_blob_sha1": "79a2a2e2ac46af647f14b998cb5d63989df16092",
+      "bytes": 6584
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/ReassignmentService.php",
+      "git_blob_sha1": "59b8759f67b0eaf334829e9889933b516a51ed67",
+      "bytes": 5762
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/ReportingApprovalDirectoryService.php",
+      "git_blob_sha1": "c2369a0c5de1ed3a115f7705d0b79ee314cfd71a",
+      "bytes": 1449
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/TemplateService.php",
+      "git_blob_sha1": "096a4e2593f3370bd852651fd76bf25ee3557994",
+      "bytes": 10416
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/WorkflowCaseGatewayService.php",
+      "git_blob_sha1": "59c55f918925e3c40d162c821d37c3331f208de2",
+      "bytes": 4209
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/WorkflowCommandService.php",
+      "git_blob_sha1": "918dc018a1ed18d25ce3fb36d5b99869e978c6e5",
+      "bytes": 14042
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/WorkflowDecisionGuard.php",
+      "git_blob_sha1": "d68b1b7a4fe6ea978392b55ea621ee84751e7074",
+      "bytes": 954
+    },
+    {
+      "file": "backend/app/Modules/Workflow/Services/WorkflowDelegationRevocationService.php",
+      "git_blob_sha1": "b753ed2ed6b84ad726644ae8ebb88b8d35b5a558",
+      "bytes": 889
+    },
+    {
+      "file": "backend/app/Providers/AppServiceProvider.php",
+      "git_blob_sha1": "28148ed5748d987af7d040dda947c9b6b8f5146b",
+      "bytes": 1341
+    },
+    {
+      "file": "backend/app/Shared/ApiResponse.php",
+      "git_blob_sha1": "dbdbe89352b96cbb442b47ae4ac18f0ba6b6939f",
+      "bytes": 2219
+    },
+    {
+      "file": "backend/app/Shared/Architecture/BoundaryFinding.php",
+      "git_blob_sha1": "dedbf6ae6922fa69a67883b384fdc69e1e815271",
+      "bytes": 852
+    },
+    {
+      "file": "backend/app/Shared/Architecture/BoundaryReport.php",
+      "git_blob_sha1": "92fc0acdbcfe1f3f02235c03fa218e11d32086b0",
+      "bytes": 979
+    },
+    {
+      "file": "backend/app/Shared/Architecture/ModuleBoundaryScanner.php",
+      "git_blob_sha1": "7118bb83e541fedaf6cff281e955ed527e1af3ef",
+      "bytes": 19522
+    },
+    {
+      "file": "backend/app/Shared/Auth/AuthenticatedPrincipal.php",
+      "git_blob_sha1": "095666bb1a744ded720797eadae9e3d20ef04bee",
+      "bytes": 298
+    },
+    {
+      "file": "backend/app/Shared/Auth/RejectUnauthenticated.php",
+      "git_blob_sha1": "fdf9f69dd4a6d8ec454afb92b99d82473e726fe7",
+      "bytes": 552
+    },
+    {
+      "file": "backend/app/Shared/Authorization/AnchorRef.php",
+      "git_blob_sha1": "47be18065049776906298203790004c3628c15fa",
+      "bytes": 1195
+    },
+    {
+      "file": "backend/app/Shared/Authorization/AnchorType.php",
+      "git_blob_sha1": "50be1c237eb86435883b47a98f4de4cd6afd380e",
+      "bytes": 714
+    },
+    {
+      "file": "backend/app/Shared/Authorization/AuthorizationSnapshot.php",
+      "git_blob_sha1": "2a6b3cb92435a0440bf588ec1132c01f713f0e96",
+      "bytes": 9550
+    },
+    {
+      "file": "backend/app/Shared/Authorization/Authorizer.php",
+      "git_blob_sha1": "dd76d8e620d991e483af33213c34e65f9b042754",
+      "bytes": 1192
+    },
+    {
+      "file": "backend/app/Shared/Authorization/BindingDateRange.php",
+      "git_blob_sha1": "bbdb2cc2e2f8bc37ee7ef5a81ac4a9e40f07a4a7",
+      "bytes": 2522
+    },
+    {
+      "file": "backend/app/Shared/Authorization/BindingGrant.php",
+      "git_blob_sha1": "c521a2b0ed48735ca7651aa5b3d3df067c788e40",
+      "bytes": 933
+    },
+    {
+      "file": "backend/app/Shared/Authorization/BindingValidity.php",
+      "git_blob_sha1": "d20261388df3e541226782aa814420f8c78092dd",
+      "bytes": 2790
+    },
+    {
+      "file": "backend/app/Shared/Authorization/CapabilityGate.php",
+      "git_blob_sha1": "dc4e1ce72a63fd27005a0123a5443617758e42be",
+      "bytes": 435
+    },
+    {
+      "file": "backend/app/Shared/Authorization/CapabilityWildcard.php",
+      "git_blob_sha1": "8994b6e5eb187ca994e10d88523e27cc5c1c12a9",
+      "bytes": 527
+    },
+    {
+      "file": "backend/app/Shared/Authorization/Contracts/AccessSubjectStateDirectory.php",
+      "git_blob_sha1": "d742037b82b7b9fd811c46f2451dcadf661f29a1",
+      "bytes": 371
+    },
+    {
+      "file": "backend/app/Shared/Authorization/Contracts/AnchorResolver.php",
+      "git_blob_sha1": "4cd2ed183873897463e0431ec2cb8ed138bc3c5a",
+      "bytes": 838
+    },
+    {
+      "file": "backend/app/Shared/Authorization/Contracts/AuthorityBindingRepository.php",
+      "git_blob_sha1": "0b2c71fd2ccf629663158bcf2585759129173ed1",
+      "bytes": 506
+    },
+    {
+      "file": "backend/app/Shared/Authorization/Contracts/CaseMembershipDirectory.php",
+      "git_blob_sha1": "21f9f389a772477851778431ffc53d67a6606c35",
+      "bytes": 1012
+    },
+    {
+      "file": "backend/app/Shared/Authorization/Contracts/ElevationGrantDirectory.php",
+      "git_blob_sha1": "49aeee4421ebe076a6eef55d8fba0a6a0da9bbad",
+      "bytes": 443
+    },
+    {
+      "file": "backend/app/Shared/Authorization/Contracts/EmploymentManagerDirectory.php",
+      "git_blob_sha1": "a9650098e8aa55175a341179e938ae2b39c76bc8",
+      "bytes": 694
+    },
+    {
+      "file": "backend/app/Shared/Authorization/Contracts/OrganizationScopeDirectory.php",
+      "git_blob_sha1": "e0d73f84ba29c844ea93291c7a34d48f21eea4d3",
+      "bytes": 712
+    },
+    {
+      "file": "backend/app/Shared/Authorization/Contracts/PayrollRunMembershipDirectory.php",
+      "git_blob_sha1": "4bebf8564da4e74c2d8b3cdbe5554c3a79d8a29c",
+      "bytes": 802
+    },
+    {
+      "file": "backend/app/Shared/Authorization/Contracts/PersonEmploymentDirectory.php",
+      "git_blob_sha1": "fa95e2cbb538f49467c742f1da7467447e424c49",
+      "bytes": 1058
+    },
+    {
+      "file": "backend/app/Shared/Authorization/Contracts/ScopeableResource.php",
+      "git_blob_sha1": "e582f89587484611cdcc93b831baa53b6a3a8957",
+      "bytes": 388
+    },
+    {
+      "file": "backend/app/Shared/Authorization/Contracts/SensitiveAccessAuditor.php",
+      "git_blob_sha1": "f94817fb3769f36120b61dfbc750f87d2deb5613",
+      "bytes": 564
+    },
+    {
+      "file": "backend/app/Shared/Authorization/DenyAllAuthorizer.php",
+      "git_blob_sha1": "5f4ad16ccb77400ddbf274ea6b787efe3e3f4065",
+      "bytes": 1017
+    },
+    {
+      "file": "backend/app/Shared/Authorization/EmploymentRef.php",
+      "git_blob_sha1": "9cac5bc25fa96061809ed22a3f63f422277ccedf",
+      "bytes": 567
+    },
+    {
+      "file": "backend/app/Shared/Authorization/EnsureCapability.php",
+      "git_blob_sha1": "28a8462b3be4b6832451ed9081a453e8a6de9a74",
+      "bytes": 3800
+    },
+    {
+      "file": "backend/app/Shared/Authorization/FieldProfile.php",
+      "git_blob_sha1": "5d5e5c8ec9ec375b81fdc1946b00eba99870c4f2",
+      "bytes": 1078
+    },
+    {
+      "file": "backend/app/Shared/Authorization/FieldSet.php",
+      "git_blob_sha1": "df9a7958ba4fa9c65611fbffbb433a71110ea30d",
+      "bytes": 6991
+    },
+    {
+      "file": "backend/app/Shared/Authorization/IamDateShadowBackfill.php",
+      "git_blob_sha1": "edd06132096d9c906b6ea97b658f21ff2f175a00",
+      "bytes": 9512
+    },
+    {
+      "file": "backend/app/Shared/Authorization/IamDateShadowBackfillResult.php",
+      "git_blob_sha1": "a7eba4176d4084334340c272458b9077e4926dfd",
+      "bytes": 720
+    },
+    {
+      "file": "backend/app/Shared/Authorization/IamDateShadowManifest.php",
+      "git_blob_sha1": "e612b2bd9070aedf9f570ecc3e97ae3bd263c213",
+      "bytes": 1479
+    },
+    {
+      "file": "backend/app/Shared/Authorization/IamDateShadowManifestEntry.php",
+      "git_blob_sha1": "0d35d41c939c3ba064c80237ae4ca22a51b0a49a",
+      "bytes": 2936
+    },
+    {
+      "file": "backend/app/Shared/Authorization/IamDateShadowMySqlSession.php",
+      "git_blob_sha1": "d313d04b262df4aa23f46e19cd1d0f6ba27f2112",
+      "bytes": 4785
+    },
+    {
+      "file": "backend/app/Shared/Authorization/IamDateShadowPreflight.php",
+      "git_blob_sha1": "e87cc5ac76abcb9a90a3726f8b5ae25c4c7877ee",
+      "bytes": 18507
+    },
+    {
+      "file": "backend/app/Shared/Authorization/IamDateShadowPreflightResult.php",
+      "git_blob_sha1": "cfea6de949a79613d7269c47c21f2b46203991fe",
+      "bytes": 748
+    },
+    {
+      "file": "backend/app/Shared/Authorization/LegacyBindingDateMapper.php",
+      "git_blob_sha1": "dad42ca13565e5d663ee15883d56bd432a084975",
+      "bytes": 8028
+    },
+    {
+      "file": "backend/app/Shared/Authorization/LegacyBindingDateMappingResult.php",
+      "git_blob_sha1": "fb045d5cdf8d0729e61a3892c093e3aa95b2dd7a",
+      "bytes": 292
+    },
+    {
+      "file": "backend/app/Shared/Authorization/LegacyDateMappingStatus.php",
+      "git_blob_sha1": "871668b460eef4dee86fe7a826ba93161679e07b",
+      "bytes": 185
+    },
+    {
+      "file": "backend/app/Shared/Authorization/PrincipalResolver.php",
+      "git_blob_sha1": "e140d204cc724834b795bea695055325c76e1496",
+      "bytes": 1385
+    },
+    {
+      "file": "backend/app/Shared/Authorization/ResolveCompanyScope.php",
+      "git_blob_sha1": "b07b1fa09eaa00696688f104266a96c802a94593",
+      "bytes": 719
+    },
+    {
+      "file": "backend/app/Shared/Authorization/ResourceRef.php",
+      "git_blob_sha1": "b235587ac7e8688ee913ea1b32b0756412500226",
+      "bytes": 799
+    },
+    {
+      "file": "backend/app/Shared/Authorization/RoleAuthorityPlanner.php",
+      "git_blob_sha1": "141ac7098146e5bf62ab8e8f4c2532e6545fcd76",
+      "bytes": 9535
+    },
+    {
+      "file": "backend/app/Shared/Authorization/RoleAuthoritySource.php",
+      "git_blob_sha1": "2c30f9fa15242cc07e8f709c96a003a59a07e70e",
+      "bytes": 911
+    },
+    {
+      "file": "backend/app/Shared/Authorization/SodRules.php",
+      "git_blob_sha1": "91cf66a1f8bcec9b6a774c9fe7a9310cb228386b",
+      "bytes": 2708
+    },
+    {
+      "file": "backend/app/Shared/Commands/CommandDefinition.php",
+      "git_blob_sha1": "e866ae284bc170322865d49ff66e21743f4a62a1",
+      "bytes": 788
+    },
+    {
+      "file": "backend/app/Shared/Commands/CommandResult.php",
+      "git_blob_sha1": "5c1b0fe448b38bf8bf70adf468aa7126c05e3af5",
+      "bytes": 520
+    },
+    {
+      "file": "backend/app/Shared/Commands/CommandRunner.php",
+      "git_blob_sha1": "f8abad67db5fc357ae87797c4af49662a5756783",
+      "bytes": 3138
+    },
+    {
+      "file": "backend/app/Shared/Commands/Invariant.php",
+      "git_blob_sha1": "71f77f38f90e1122ec9ba1a5aab669e78db87ca8",
+      "bytes": 377
+    },
+    {
+      "file": "backend/app/Shared/ErrorCode.php",
+      "git_blob_sha1": "7264a46cb42dfbcc2deb869e26c7fd26b1f732e8",
+      "bytes": 1841
+    },
+    {
+      "file": "backend/app/Shared/Exceptions/ConflictException.php",
+      "git_blob_sha1": "1fcb176a6915a8b895288b3d6e1e7e68f10a3a8b",
+      "bytes": 444
+    },
+    {
+      "file": "backend/app/Shared/Exceptions/DomainException.php",
+      "git_blob_sha1": "ddeb4d4faf55859dc8eb37bd9083afc66e6fd5d0",
+      "bytes": 798
+    },
+    {
+      "file": "backend/app/Shared/Exceptions/ExceptionRenderer.php",
+      "git_blob_sha1": "a44c51611493efc2f4d2a17002a4835b8541b4e7",
+      "bytes": 3879
+    },
+    {
+      "file": "backend/app/Shared/Exceptions/NoActiveEmploymentException.php",
+      "git_blob_sha1": "8c37bfecdb6a5d4d11ff6594a4d508286b5ef0fa",
+      "bytes": 1243
+    },
+    {
+      "file": "backend/app/Shared/Exceptions/NotFoundException.php",
+      "git_blob_sha1": "e04b746523f899b4a6877fcd99b2496a35b61cb6",
+      "bytes": 511
+    },
+    {
+      "file": "backend/app/Shared/Exceptions/NotFoundOrForbiddenException.php",
+      "git_blob_sha1": "28ffc96b7d52196cec3546d276ebb5a2c45f87c0",
+      "bytes": 663
+    },
+    {
+      "file": "backend/app/Shared/Exceptions/ServiceUnavailableException.php",
+      "git_blob_sha1": "bc7dc54ecc5b9ada301f8e7e4f24d704257b5e7c",
+      "bytes": 682
+    },
+    {
+      "file": "backend/app/Shared/Exceptions/ValidationException.php",
+      "git_blob_sha1": "0b7743e1ce437fc948d86a053adcbab2d34ab93d",
+      "bytes": 1597
+    },
+    {
+      "file": "backend/app/Shared/Files/FileMetadata.php",
+      "git_blob_sha1": "58b03128cf1326cf8443ae8fd166cec9892d17a2",
+      "bytes": 370
+    },
+    {
+      "file": "backend/app/Shared/Files/FileMetadataReader.php",
+      "git_blob_sha1": "933da7746a1f248b2f5c6e3f22185bea0c75f6dd",
+      "bytes": 311
+    },
+    {
+      "file": "backend/app/Shared/Health/ActiveAdministratorDirectory.php",
+      "git_blob_sha1": "e46679c339719e9dff20daad7b8272f52a826458",
+      "bytes": 190
+    },
+    {
+      "file": "backend/app/Shared/Health/WorkflowAssigneeConfiguration.php",
+      "git_blob_sha1": "050cf81fd6681acd129791bec9dbfbb71a426915",
+      "bytes": 161
+    },
+    {
+      "file": "backend/app/Shared/Money/Decimal.php",
+      "git_blob_sha1": "594d952a5b3c34b97379088df65851460917433c",
+      "bytes": 7744
+    },
+    {
+      "file": "backend/app/Shared/Money/Money.php",
+      "git_blob_sha1": "d678cb3fac3c935332cd0b9cc10478064dbac8c5",
+      "bytes": 4709
+    },
+    {
+      "file": "backend/app/Shared/Money/Percentage.php",
+      "git_blob_sha1": "eebd744950c2707f5abccf5aa7c4ab73dbd036e0",
+      "bytes": 1470
+    },
+    {
+      "file": "backend/app/Shared/Money/RoundingMode.php",
+      "git_blob_sha1": "3a13c60946c20879797df0ad1c8a3aa64d721846",
+      "bytes": 569
+    },
+    {
+      "file": "backend/app/Shared/Notifications/NotificationDeliveryRecord.php",
+      "git_blob_sha1": "f9b52a836efe1eaffee8203d10cdef9310dc274d",
+      "bytes": 1466
+    },
+    {
+      "file": "backend/app/Shared/Notifications/NotificationDeliveryRetry.php",
+      "git_blob_sha1": "2fabe0acf105a3a9eb9067713c0cfbab089417f1",
+      "bytes": 490
+    },
+    {
+      "file": "backend/app/Shared/Notifications/NotificationDeliveryStatus.php",
+      "git_blob_sha1": "3aeea9de579bdf3c44e04c1a262923ed9fac4a8c",
+      "bytes": 196
+    },
+    {
+      "file": "backend/app/Shared/Notifications/NotificationReceipt.php",
+      "git_blob_sha1": "50d1a3227ccb7fece51c7a381a92b568b9903cec",
+      "bytes": 849
+    },
+    {
+      "file": "backend/app/Shared/Observability/AuditRecorder.php",
+      "git_blob_sha1": "2d9c0f2b699e4ddff689065ad0cb156d2bfd248d",
+      "bytes": 651
+    },
+    {
+      "file": "backend/app/Shared/Observability/NullAuditRecorder.php",
+      "git_blob_sha1": "7154c0bab67b38b8c443afe8d48f7ffa3bfb31cc",
+      "bytes": 491
+    },
+    {
+      "file": "backend/app/Shared/Observability/NullOutboxRecorder.php",
+      "git_blob_sha1": "e69d1b708ae8cfb3c8c2079002e1eebe826dcc83",
+      "bytes": 316
+    },
+    {
+      "file": "backend/app/Shared/Observability/OutboxRecorder.php",
+      "git_blob_sha1": "4c81f1a1b609f846dc757a56b054d80958314956",
+      "bytes": 501
+    },
+    {
+      "file": "backend/app/Shared/Projections/ProjectionRequest.php",
+      "git_blob_sha1": "ad5accba35ee16f4cd1f00a524fa3c72cfb233e4",
+      "bytes": 518
+    },
+    {
+      "file": "backend/app/Shared/Projections/ProjectionResponder.php",
+      "git_blob_sha1": "4b3b91f8e5a8ea753fd5b347e6a60357d24d36b2",
+      "bytes": 1370
+    },
+    {
+      "file": "backend/app/Shared/Projections/ProjectionResult.php",
+      "git_blob_sha1": "a1dc56a3e4e79fb8555053ebab98f32fa6781fdf",
+      "bytes": 3609
+    },
+    {
+      "file": "backend/app/Shared/RequestContext.php",
+      "git_blob_sha1": "49492395fd68c474cffc8677df9958410e76ec34",
+      "bytes": 1154
+    },
+    {
+      "file": "backend/app/Shared/RequestId.php",
+      "git_blob_sha1": "8b8ed0358fd2a20530f5aa9aa9d7d54925bfcb41",
+      "bytes": 1193
+    },
+    {
+      "file": "backend/app/Shared/Time/AsOfQuery.php",
+      "git_blob_sha1": "9dfc6f35b327e6ef57466067f2381b66cf754a91",
+      "bytes": 3098
+    },
+    {
+      "file": "backend/app/Shared/Time/BusinessDate.php",
+      "git_blob_sha1": "e143f34e39ff34e991527a80e112f52bd5a84400",
+      "bytes": 3049
+    },
+    {
+      "file": "backend/app/Shared/Time/CanonicalInstant.php",
+      "git_blob_sha1": "9cc5a51045b3893d6c85ae47ed017d864a76eafe",
+      "bytes": 1766
+    },
+    {
+      "file": "backend/app/Shared/Time/Clock.php",
+      "git_blob_sha1": "e6b7daba92d6b5ecbad22b100193e7aac98a3915",
+      "bytes": 552
+    },
+    {
+      "file": "backend/app/Shared/Time/CompanyBusinessDate.php",
+      "git_blob_sha1": "d94960e0443eb1662b51775cd82f7bcba10f75fe",
+      "bytes": 1100
+    },
+    {
+      "file": "backend/app/Shared/Time/DateRange.php",
+      "git_blob_sha1": "5553f4f48247ba3e5c605bf8ac4f131f49614606",
+      "bytes": 2565
+    },
+    {
+      "file": "backend/app/Shared/Time/FrozenClock.php",
+      "git_blob_sha1": "df52eeb5d9012beecd1d04fc34cbd4c288e3337f",
+      "bytes": 1548
+    },
+    {
+      "file": "backend/app/Shared/Time/SystemClock.php",
+      "git_blob_sha1": "0dd2b7ec875675d3065e41b4234a3c65b1acc92e",
+      "bytes": 370
+    },
+    {
+      "file": "backend/app/Shared/Validation/BusinessDateRule.php",
+      "git_blob_sha1": "e7f95c887ae7f3b1d5c1ff73c7fcc244edd4bfbe",
+      "bytes": 646
+    },
+    {
+      "file": "backend/app/Shared/Validation/CanonicalInstantRule.php",
+      "git_blob_sha1": "ad7eaf16a367fd3dbcbf6ec34e80559d2b2657b7",
+      "bytes": 494
+    },
+    {
+      "file": "backend/bootstrap/app.php",
+      "git_blob_sha1": "04c41212b4e859cf4a63e5f62ece047b344b9ab1",
+      "bytes": 3007
+    },
+    {
+      "file": "backend/bootstrap/providers.php",
+      "git_blob_sha1": "b5d2b3d19badcd255719d2c28f046fccb6bbe85d",
+      "bytes": 1153
+    },
+    {
+      "file": "backend/config/hrms.php",
+      "git_blob_sha1": "0ea5ae78427cdca6a390e706021f08193fffaebc",
+      "bytes": 1457
+    },
+    {
+      "file": "backend/routes/api.php",
+      "git_blob_sha1": "24e59f3e83bb790745215716222edb23ee6b93c3",
+      "bytes": 105633
+    },
+    {
+      "file": "backend/routes/console.php",
+      "git_blob_sha1": "c428e20d68aff1498dee01ae27357d01905841ae",
+      "bytes": 236
+    },
+    {
+      "file": "backend/routes/web.php",
+      "git_blob_sha1": "b5a8c84886192fe4d1d85926d36ee15f58d786c6",
+      "bytes": 170
+    },
+    {
+      "file": "docs/generated/action-input.json",
+      "git_blob_sha1": "17f8eb327f70fbcd4fea0f8797074634538d4921",
+      "bytes": 64908
+    },
+    {
+      "file": "docs/generated/page-actions.json",
+      "git_blob_sha1": "4c2b1ed37df20217ab64561e20c892a6c017c364",
+      "bytes": 97591
+    },
+    {
+      "file": "docs/generated/registered-resources.json",
+      "git_blob_sha1": "3e2eed9f8c3d8e481102c4a176310d921a3150a3",
+      "bytes": 176713
+    },
+    {
+      "file": "docs/generated/ui-business-permissions.json",
+      "git_blob_sha1": "96db61900bb74edfd468d77aca86d15d563e82d9",
+      "bytes": 39459
+    },
+    {
+      "file": "docs/openapi/iam.yaml",
+      "git_blob_sha1": "138366f0601b9c2c2bfb50ed1d3263605496661f",
+      "bytes": 149983
+    },
+    {
+      "file": "docs/openapi/openapi.yaml",
+      "git_blob_sha1": "9f464f3b58c9c2f495be7f83dd10519e36d53b1e",
+      "bytes": 927780
+    },
+    {
+      "file": "frontend/src/modules/people/employees/pages/EmployeeListPage.vue",
+      "git_blob_sha1": "643bb11c098017003f45c730159adb2216e33065",
+      "bytes": 15661
+    },
+    {
+      "file": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+      "git_blob_sha1": "ee06149a3b30cee8c9a2e717c180fc51a64f9189",
+      "bytes": 26233
+    },
+    {
+      "file": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+      "git_blob_sha1": "0e42fea7a7e130a7ab572d17243bc9c0c6cfc0ce",
+      "bytes": 19313
+    },
+    {
+      "file": "frontend/src/modules/platform/labels.ts",
+      "git_blob_sha1": "b99ac4149d312905d7b98137419687a12882ddfd",
+      "bytes": 13065
+    },
+    {
+      "file": "frontend/src/modules/platform/pages/SystemPageUiPermissionsView.vue",
+      "git_blob_sha1": "a6b314cdd49ec6042663efadcf0815710bec2e09",
+      "bytes": 17408
+    },
+    {
+      "file": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+      "git_blob_sha1": "036f0d3e6f8e34e1cfe0a0ba06079a36bca2151b",
+      "bytes": 34722
+    },
+    {
+      "file": "frontend/src/modules/platform/pages/SystemRolesPage.vue",
+      "git_blob_sha1": "10b563f1c449987436d9fcc05a063fe2b68a35bf",
+      "bytes": 27291
+    },
+    {
+      "file": "frontend/src/stores/session.ts",
+      "git_blob_sha1": "67f7f309342155641a1c4bac11689b96c067a68f",
+      "bytes": 9992
+    }
+  ],
+  "writes_policy": "docs/testing/evidence/2026-12-09-f75f088e-live/backend-runtime-* only",
+  "checks": {
+    "php_parser_files": 1026,
+    "php_parse_errors": 0,
+    "route_rows_with_unresolved": 0
+  }
+}

@@ -1,0 +1,21 @@
+{
+    "source": "deployed PHP container, read-only class reflection; no HTTP or controller invocation",
+    "check": [
+        {
+            "class": "App\\Modules\\People\\Http\\Controllers\\EmploymentController",
+            "method": "transfer",
+            "hasMethod": false,
+            "hasParent": false,
+            "hasMagicCall": false,
+            "traits": []
+        },
+        {
+            "class": "App\\Modules\\People\\Http\\Controllers\\EmploymentController",
+            "method": "storeAssignment",
+            "hasMethod": true,
+            "hasParent": false,
+            "hasMagicCall": false,
+            "traits": []
+        }
+    ]
+}

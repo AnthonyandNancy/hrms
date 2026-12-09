@@ -1,0 +1,314 @@
+{
+  "revision": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+  "observed_at_utc": "2026-12-09T03:44:44.603Z",
+  "source": "Deployed local PHP app container; Artisan metadata only",
+  "registry_listed_names": 174,
+  "project_catalog_distinct_names": 50,
+  "project_catalog_names_present": 50,
+  "project_catalog_missing_names": [],
+  "other_registry_names_not_classified": 124,
+  "laravel_schedule_list_count": 0,
+  "commands": [
+    {
+      "name": "arch:test",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": "ISO-CHECK-002"
+    },
+    {
+      "name": "capability:audit",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": "ISO-CHECK-001"
+    },
+    {
+      "name": "company:preflight",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "crud:audit",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "demo:reset",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "demo:seed",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "demo:verify",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "effects:run-due",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "engagement:seed-workflow-templates",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "feature:set",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "hrms:install",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "iam:access-review",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "iam:bind-role",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "iam:migrate-v27",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "iam:preflight-v27-dates",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "iam:reap-sessions",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "iam:seed-demo",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "iam:seed-role-presets",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "iam:sync-capabilities",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "iam:sync-catalog",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "iam:verify-mfa-enrollment",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "iam:verify-superadmin",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "inspire",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "ledger:reconcile",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "lifecycle:demo",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "lifecycle:integrity-check",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "lifecycle:seed-templates",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "migrate:domain",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "migrate:reconcile",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "migrate:rehearsal",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "migrate:rollback-plan",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "ops:demo-state",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "org:rebuild-closure",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "payroll:parallel-check",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "payroll:reconciliation",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "payroll:seed-demo-run",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "payroll:seed-parameters",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "people:as-of-check",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "people:reset-archive-periods",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "people:seed-demo",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "people:seed-workflow-templates",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "retention:preview",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "retention:purge",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "talent:seed-demo",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "talent:seed-workflow-templates",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "time:seed-calendar",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "time:seed-leave-types",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "workflow:check",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "workflow:reassign",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    },
+    {
+      "name": "workflow:seed-templates",
+      "registered": true,
+      "deployed_execution": "NOT_TESTED",
+      "isolated_check": null
+    }
+  ],
+  "limits": "Does not invoke the listed project commands, run schedules, deliver jobs, read host cron, or validate consumer/worker execution."
+}

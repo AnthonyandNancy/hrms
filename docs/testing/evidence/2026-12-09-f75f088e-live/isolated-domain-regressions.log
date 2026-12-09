@@ -1,0 +1,29 @@
+source=f75f088e; isolation=SQLite memory; no real browser/HTTP/DB
+
+=== lifecycle ===
+PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: D:\code\ai\factoryHR\backend\phpunit.xml
+
+...........                                                       11 / 11 (100%)
+
+Time: 00:19.814, Memory: 78.00 MB
+
+OK (11 tests, 154 assertions)
+exit=0
+
+=== contracts ===
+PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: D:\code\ai\factoryHR\backend\phpunit.xml
+
+......                                                              6 / 6 (100%)
+
+Time: 00:16.767, Memory: 74.00 MB
+
+OK (6 tests, 97 assertions)
+exit=0
+
+=== time ===

@@ -1,0 +1,295 @@
+{
+  "source": "independent local Playwright Chromium (not MCP); normal UI on the same audited deployment",
+  "businessDate": "2026-12-09",
+  "started": "2026-12-09T03:51:55.763Z",
+  "observations": [
+    {
+      "id": "LIVE-ADM-012",
+      "pageTemplate": "/system/users",
+      "network": [
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CEWY50E5HQ2QF9CXAQPD5S",
+          "ms": 178,
+          "bodyList": true,
+          "total": 7,
+          "count": 7,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          },
+          "queryKeys": [
+            "page",
+            "page_size"
+          ],
+          "queryChecks": {
+            "q": true,
+            "status": true,
+            "role_code": true
+          },
+          "requestPageOne": true,
+          "responsePageOne": true
+        },
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CEWYYXN19ST3K0TG03111R",
+          "ms": 80,
+          "bodyList": true,
+          "total": 1,
+          "count": 1,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          },
+          "queryKeys": [
+            "role_code",
+            "page",
+            "page_size"
+          ],
+          "queryChecks": {
+            "q": true,
+            "status": true,
+            "role_code": true
+          },
+          "requestPageOne": true,
+          "responsePageOne": true
+        }
+      ],
+      "baseline": 7,
+      "filtered": 1,
+      "requestId": "01M9CEWYYXN19ST3K0TG03111R",
+      "roleRowsOnAPI": true,
+      "roleRowsOnUI": true,
+      "status": "PASS"
+    },
+    {
+      "id": "LIVE-ADM-013",
+      "pageTemplate": "/system/users",
+      "network": [
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CEWZ41SB9QY4A5BBH7B0S6",
+          "ms": 71,
+          "bodyList": true,
+          "total": 1,
+          "count": 1,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          },
+          "queryKeys": [
+            "role_code",
+            "page",
+            "page_size"
+          ],
+          "queryChecks": {
+            "q": true,
+            "status": true,
+            "role_code": false
+          },
+          "requestPageOne": true,
+          "responsePageOne": true
+        },
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CEWZRBA2VY1EWK1HZ8MRDK",
+          "ms": 90,
+          "bodyList": true,
+          "total": 7,
+          "count": 7,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          },
+          "queryKeys": [
+            "page",
+            "page_size"
+          ],
+          "queryChecks": {
+            "q": true,
+            "status": true,
+            "role_code": true
+          },
+          "requestPageOne": true,
+          "responsePageOne": true
+        }
+      ],
+      "status": "UNVERIFIED",
+      "reason": "cannot adjudicate role reset from response and manual control"
+    },
+    {
+      "id": "LIVE-ADM-014",
+      "pageTemplate": "/system/users",
+      "network": [
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CEX16XGE2972DB65ZE5D0C",
+          "ms": 101,
+          "bodyList": true,
+          "total": 7,
+          "count": 7,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          },
+          "queryKeys": [
+            "page",
+            "page_size"
+          ],
+          "queryChecks": {
+            "q": true,
+            "status": true,
+            "role_code": true
+          },
+          "requestPageOne": true,
+          "responsePageOne": true
+        },
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CEX2D7FY9J0229YB0094TR",
+          "ms": 57,
+          "bodyList": true,
+          "total": 0,
+          "count": 0,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20",
+            "q": "AI_AUDIT_NO_MATCH_20261209"
+          },
+          "queryKeys": [
+            "q",
+            "status",
+            "role_code",
+            "page",
+            "page_size"
+          ],
+          "queryChecks": {
+            "q": true,
+            "status": true,
+            "role_code": true
+          },
+          "requestPageOne": true,
+          "responsePageOne": true
+        },
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CEX2GVDW4HKYF0NSZYZ5AN",
+          "ms": 42,
+          "bodyList": true,
+          "total": 0,
+          "count": 0,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20",
+            "q": "AI_AUDIT_NO_MATCH_20261209"
+          },
+          "queryKeys": [
+            "q",
+            "status",
+            "role_code",
+            "page",
+            "page_size"
+          ],
+          "queryChecks": {
+            "q": false,
+            "status": false,
+            "role_code": false
+          },
+          "requestPageOne": true,
+          "responsePageOne": true
+        },
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CEX3K8D0N0BAKY1WX62K5Z",
+          "ms": 92,
+          "bodyList": true,
+          "total": 7,
+          "count": 7,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          },
+          "queryKeys": [
+            "page",
+            "page_size"
+          ],
+          "queryChecks": {
+            "q": true,
+            "status": true,
+            "role_code": true
+          },
+          "requestPageOne": true,
+          "responsePageOne": true
+        }
+      ],
+      "status": "UNVERIFIED",
+      "reason": "manual combination control or response not confirmed"
+    }
+  ],
+  "unexpectedWrites": [],
+  "errors": [],
+  "cleanup": {
+    "logout": {
+      "path": "/v1/auth/logout",
+      "http": 200,
+      "code": null,
+      "requestId": "01M9CEX5V42WTC327K08XKSK78",
+      "ms": 87,
+      "bodyRead": false,
+      "redirect": "/login"
+    },
+    "after": {
+      "path": "/v1/me",
+      "http": 401,
+      "code": null,
+      "requestId": "01M9CEX6228R8555EZ02DCH1F3",
+      "ms": 16,
+      "bodyRead": false,
+      "redirect": "/login",
+      "returnPath": "/account"
+    },
+    "contextClosed": true,
+    "browserClosed": true
+  },
+  "provenance": {
+    "http": 200,
+    "matchesBackend": true,
+    "local": true,
+    "spaApiMetaMatches": true,
+    "spaMatches": null,
+    "browserZone": "Asia/Singapore"
+  },
+  "login": {
+    "path": "/v1/auth/login",
+    "http": 200,
+    "code": null,
+    "requestId": "01M9CEVVBMTJF9XVSRNKYB8H82",
+    "ms": -1,
+    "bodyRead": false
+  },
+  "finished": "2026-12-09T03:52:41.400Z"
+}

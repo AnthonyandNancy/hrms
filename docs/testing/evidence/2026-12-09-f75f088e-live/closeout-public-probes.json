@@ -1,0 +1,11 @@
+{
+  "observed_utc": "2026-12-09T04:09:01.211Z",
+  "origin": "http://localhost:5180",
+  "version": "1.0.0",
+  "build_time": "2026-12-09T01:02:00Z",
+  "environment": "local",
+  "backend_commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+  "spa_build_sha": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+  "readiness": "ready",
+  "source": "Public probes only, no protected request or app/DB changes."
+}

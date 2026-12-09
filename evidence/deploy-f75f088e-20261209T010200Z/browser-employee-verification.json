@@ -1,0 +1,16 @@
+### Result
+{
+  "url": "http://localhost:5180/hr/employees",
+  "title": "员工列表 · HRMS",
+  "table": true,
+  "rows": 25,
+  "company": true,
+  "sha": true
+}
+### Ran Playwright code
+```js
+await page.evaluate('() => ({url: location.href, title: document.title, table: !!document.querySelector(\'table\'), rows: document.querySelectorAll(\'tbody tr\').length, company: document.body.innerText.includes(\'锦禾人事管理系统\'), sha: document.body.innerText.includes(\'f75f088e43251a6ac4fbe4cf64c8c599081c5391\')})');
+```
+### Page
+- Page URL: http://localhost:5180/hr/employees
+- Page Title: 员工列表 · HRMS

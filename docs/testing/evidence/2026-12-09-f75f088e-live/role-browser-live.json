@@ -1,0 +1,374 @@
+{
+  "source": "Local Playwright Chromium, same live deployment, normal form/navigation, fresh per-role contexts; no storage state or trace",
+  "results": [
+    {
+      "actor": "demo.hr",
+      "errors": [],
+      "networkErrors": [
+        {
+          "path": "/v1/me",
+          "http": 401
+        },
+        {
+          "path": "/v1/employees/{id}",
+          "http": 500
+        },
+        {
+          "path": "/v1/me",
+          "http": 401
+        }
+      ],
+      "login": {
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9C9686PY3GKTNBZH2YZPGRN",
+        "elapsedMs": 453
+      },
+      "permissions": {
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9C968PHS2B1RHGWKSGC6YHN",
+        "elapsedMs": 1512,
+        "roles": [
+          {
+            "code": "ATTENDANCE_SPECIALIST",
+            "name": "考勤专员",
+            "valid_from": "2026-12-09",
+            "valid_to": "2027-01-08"
+          },
+          {
+            "code": "AUDITOR",
+            "name": "审计员",
+            "valid_from": "2026-12-09",
+            "valid_to": "2027-01-08"
+          },
+          {
+            "code": "HR_ADMIN",
+            "name": "人力资源管理员",
+            "valid_from": "2026-12-09",
+            "valid_to": "2027-12-09"
+          }
+        ],
+        "wildcard": false,
+        "activeCount": 32,
+        "access": {
+          "/hr/employees": {
+            "state": "ACTIVE",
+            "menuVisible": true
+          },
+          "/hr/positions": {
+            "state": "ACTIVE",
+            "menuVisible": true
+          },
+          "/system/roles": null,
+          "/system/users": null,
+          "/account": {
+            "state": "ACTIVE",
+            "menuVisible": true
+          },
+          "/payroll": {
+            "state": "ACTIVE",
+            "menuVisible": true
+          },
+          "/notices": {
+            "state": "ACTIVE",
+            "menuVisible": true
+          }
+        },
+        "menuTargets": [
+          "/hr/employees",
+          "/hr/positions",
+          "/payroll",
+          "/account",
+          "/notices"
+        ],
+        "actions": {
+          "people.employee.read": true,
+          "people.employee.manage": true,
+          "people.employee.archive": true,
+          "people.employee.restore": true,
+          "people.employee.export": true,
+          "lifecycle.onboarding.manage": true,
+          "iam.role.read": false,
+          "iam.user.read": true,
+          "iam.session.manage": true,
+          "org.position.manage": true
+        },
+        "employeeGrantKinds": []
+      },
+      "landing": "/dashboard",
+      "navigation": {
+        "employeeGroup": true,
+        "systemGroup": true,
+        "employeeLink": true
+      },
+      "employeeList": {
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9C96AV0KW0MNTWVRG72SMDW",
+        "elapsedMs": 163,
+        "total": 18,
+        "items": 18,
+        "shown": 18,
+        "businessDate": "2026-12-09",
+        "buttons": {
+          "create": false,
+          "import": false,
+          "export": false,
+          "archive": 0
+        }
+      },
+      "employeeDetail": {
+        "http": 500,
+        "code": "INTERNAL",
+        "requestId": "01M9C96C6306AZBH7F1QFVZFXZ",
+        "elapsedMs": 112,
+        "sameAsVisibleRow": false,
+        "pathnameMatches": true,
+        "fieldPresence": {
+          "personEmail": false,
+          "baseSalary": false,
+          "identityNumber": false,
+          "rowContactField": false
+        }
+      },
+      "deniedPage": {
+        "intended": "/system/roles",
+        "path": "/forbidden",
+        "from": "/system/roles",
+        "reason": "PAGE_NOT_GRANTED",
+        "protectedPageApiCount": 0
+      },
+      "account": {
+        "path": "/account",
+        "profileShown": true,
+        "passwordControl": true,
+        "expectedActor": true,
+        "expectedRole": true,
+        "linkedEmployment": true
+      },
+      "logout": {
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9C96G02A0ESZWW8VSPTYNHS",
+        "elapsedMs": 70,
+        "redirect": "/login"
+      },
+      "afterLogout": {
+        "http": 401,
+        "code": "UNAUTHENTICATED",
+        "requestId": "01M9C96G3KZS0NY1J0S20AMTFP",
+        "elapsedMs": 12,
+        "redirect": "/login",
+        "returnPath": "/hr/employees"
+      },
+      "contextClosed": true
+    },
+    {
+      "actor": "demo.manager",
+      "errors": [],
+      "networkErrors": [
+        {
+          "path": "/v1/me",
+          "http": 401
+        },
+        {
+          "path": "/v1/me",
+          "http": 401
+        }
+      ],
+      "login": {
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9C96GJSP1RS76M9KVCGB9SZ",
+        "elapsedMs": 277
+      },
+      "permissions": {
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9C96GWT6D9EDN1C1GA8ZCMS",
+        "elapsedMs": 680,
+        "roles": [
+          {
+            "code": "LINE_MANAGER",
+            "name": "直属主管",
+            "valid_from": "2026-12-09",
+            "valid_to": "2027-12-09"
+          }
+        ],
+        "wildcard": false,
+        "activeCount": 16,
+        "access": {
+          "/hr/employees": {
+            "state": "ACTIVE",
+            "menuVisible": true
+          },
+          "/hr/positions": null,
+          "/system/roles": null,
+          "/system/users": null,
+          "/account": {
+            "state": "ACTIVE",
+            "menuVisible": true
+          },
+          "/payroll": null,
+          "/notices": {
+            "state": "ACTIVE",
+            "menuVisible": true
+          }
+        },
+        "menuTargets": [
+          "/hr/employees",
+          "/account",
+          "/notices"
+        ],
+        "actions": {
+          "people.employee.read": true,
+          "people.employee.manage": false,
+          "people.employee.archive": false,
+          "people.employee.restore": false,
+          "people.employee.export": false,
+          "lifecycle.onboarding.manage": false,
+          "iam.role.read": false,
+          "iam.user.read": false,
+          "iam.session.manage": true,
+          "org.position.manage": false
+        },
+        "employeeGrantKinds": []
+      },
+      "landing": "/dashboard",
+      "navigation": {
+        "employeeGroup": true,
+        "systemGroup": true,
+        "employeeLink": true
+      },
+      "employeeList": {
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9C96J7Q71SZ25DJBMM2Z4KQ",
+        "elapsedMs": 149,
+        "total": 4,
+        "items": 4,
+        "shown": 4,
+        "businessDate": "2026-12-09",
+        "buttons": {
+          "create": false,
+          "import": false,
+          "export": false,
+          "archive": 0
+        }
+      },
+      "employeeDetail": {
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9C96K5VCP3HEXC308ZY2BZG",
+        "elapsedMs": 110,
+        "sameAsVisibleRow": true,
+        "pathnameMatches": true,
+        "fieldPresence": {
+          "personEmail": true,
+          "baseSalary": false,
+          "identityNumber": false,
+          "rowContactField": false
+        }
+      },
+      "deniedPage": {
+        "intended": "/system/roles",
+        "path": "/forbidden",
+        "from": "/system/roles",
+        "reason": "PAGE_NOT_GRANTED",
+        "protectedPageApiCount": 0
+      },
+      "account": {
+        "path": "/account",
+        "profileShown": true,
+        "passwordControl": true,
+        "expectedActor": true,
+        "expectedRole": true,
+        "linkedEmployment": true
+      },
+      "logout": {
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9C96PDBAPXNYKBBTS67VAAY",
+        "elapsedMs": 77,
+        "redirect": "/login"
+      },
+      "afterLogout": {
+        "http": 401,
+        "code": "UNAUTHENTICATED",
+        "requestId": "01M9C96PH68KFVSW5Q8761159R",
+        "elapsedMs": 12,
+        "redirect": "/login",
+        "returnPath": "/hr/employees"
+      },
+      "contextClosed": true
+    },
+    {
+      "actor": "demo.employee",
+      "errors": [],
+      "networkErrors": [
+        {
+          "path": "/v1/me",
+          "http": 401
+        }
+      ],
+      "login": {
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9C96Q01RKGPF5YBTD0EF4MY",
+        "elapsedMs": 294
+      },
+      "permissions": {
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9C96QAH8VKF9V44SG53DAHA",
+        "elapsedMs": 72,
+        "roles": [],
+        "wildcard": false,
+        "activeCount": 0,
+        "access": {
+          "/hr/employees": null,
+          "/hr/positions": null,
+          "/system/roles": null,
+          "/system/users": null,
+          "/account": null,
+          "/payroll": null,
+          "/notices": null
+        },
+        "menuTargets": [],
+        "actions": {
+          "people.employee.read": false,
+          "people.employee.manage": false,
+          "people.employee.archive": false,
+          "people.employee.restore": false,
+          "people.employee.export": false,
+          "lifecycle.onboarding.manage": false,
+          "iam.role.read": false,
+          "iam.user.read": false,
+          "iam.session.manage": false,
+          "org.position.manage": false
+        },
+        "employeeGrantKinds": []
+      },
+      "landing": "/forbidden",
+      "navigation": {
+        "employeeGroup": false,
+        "systemGroup": false
+      },
+      "deniedPage": {
+        "intended": "/hr/employees",
+        "path": "/forbidden",
+        "from": "/hr/employees",
+        "reason": "PAGE_NOT_GRANTED",
+        "protectedPageApiCount": 0
+      },
+      "toolStage": "account_page",
+      "toolErrorType": "TimeoutError",
+      "fallbackLogout": {
+        "http": 200,
+        "requestId": "01M9C96ZYFT10RE9QEHKTWFPWV"
+      },
+      "contextClosed": true
+    }
+  ]
+}

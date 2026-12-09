@@ -1,0 +1,12 @@
+{
+    "source": "MySQL 8.4.13 read-only transaction",
+    "code": "AI_TEST_20261209_POS_AUDIT01",
+    "targetCount": 0,
+    "otherPositionRows": 0,
+    "dependentFactCounts": {
+        "assignments": 20,
+        "employments": 18,
+        "users": 7
+    },
+    "mfaEnabled": false
+}

@@ -1,0 +1,141 @@
+{
+  "source": "Playwright MCP; sanitized observations from actual browser",
+  "results": [
+    {
+      "id": "LIVE-EMP-006A",
+      "beforeGrant": {
+        "http": 403,
+        "code": "FORBIDDEN",
+        "requestId": "01M9C8AK7A3BQ5TCRWZSK92SGK",
+        "durationMs": 81,
+        "query": {
+          "as_of": "2026-11-24",
+          "page": "1",
+          "page_size": "20",
+          "include_archived": "0"
+        },
+        "total": null,
+        "count": 0,
+        "shown": 0,
+        "forbiddenState": true,
+        "emptyState": false
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "LIVE-EMP-006B",
+      "inGrant": {
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9C8AKDWBBVQD9XH2C056P04",
+        "durationMs": 134,
+        "query": {
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "20",
+          "include_archived": "0"
+        },
+        "total": 18,
+        "count": 18,
+        "shown": 18,
+        "forbiddenState": false,
+        "emptyState": false
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "LIVE-EMP-007",
+      "enabled": true,
+      "withArchiveFlag": {
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9C8AKRZTA3T5W9M78WFNNQQ",
+        "durationMs": 83,
+        "query": {
+          "as_of": "2026-12-09",
+          "q": "E001",
+          "page": "1",
+          "page_size": "20",
+          "include_archived": "1"
+        },
+        "total": 1,
+        "count": 1,
+        "shown": 1,
+        "forbiddenState": false,
+        "emptyState": false
+      },
+      "reset": {
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9C8AKYQDZN2SMBADPV5EQDW",
+        "durationMs": 139,
+        "query": {
+          "as_of": "2026-12-09",
+          "page": "1",
+          "page_size": "20",
+          "include_archived": "0"
+        },
+        "total": 18,
+        "count": 18,
+        "shown": 18,
+        "forbiddenState": false,
+        "emptyState": false
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "LIVE-EMP-008",
+      "pageSizeControl": 1,
+      "page1": {
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9C8AMMGJ0R8M99N3DNSC3DS",
+        "durationMs": 99,
+        "query": {
+          "as_of": "2026-12-09",
+          "page": "1",
+          "page_size": "10",
+          "include_archived": "0"
+        },
+        "total": 18,
+        "count": 10,
+        "shown": 10,
+        "forbiddenState": false,
+        "emptyState": false
+      },
+      "page2": {
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9C8AMT74MABMRJV2W1TJWN0",
+        "durationMs": 79,
+        "query": {
+          "as_of": "2026-12-09",
+          "page": "2",
+          "page_size": "10",
+          "include_archived": "0"
+        },
+        "total": 18,
+        "count": 8,
+        "shown": 8,
+        "forbiddenState": false,
+        "emptyState": false
+      },
+      "noOverlap": true,
+      "exhaustive": true,
+      "lastDisabled": true,
+      "status": "PASS"
+    },
+    {
+      "id": "LIVE-EMP-010",
+      "status": "UNVERIFIED",
+      "error": "locator.click: Timeout 6500ms exceeded."
+    }
+  ],
+  "console": [
+    {
+      "type": "error",
+      "path": "/v1/employees",
+      "net": true
+    }
+  ]
+}

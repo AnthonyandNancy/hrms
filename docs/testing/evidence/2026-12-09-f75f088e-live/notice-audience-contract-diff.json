@@ -1,0 +1,57 @@
+{
+  "revision": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+  "methodology": "Locked source, generated types and captured route metadata; no target request",
+  "routes": [
+    {
+      "api": "GET /v1/engagement/notices/{notice}/audience",
+      "operation_id": "engagementNoticesAudience",
+      "name": "engagement.notices.audience",
+      "handler": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@audience",
+      "contract_required_without_properties": [
+        "employmentCount",
+        "linkedEmployeeCount",
+        "hasAccountLinkedEmployees"
+      ],
+      "missing_in_generated_type": [
+        "employmentCount",
+        "linkedEmployeeCount",
+        "hasAccountLinkedEmployees"
+      ],
+      "missing_in_success_projection": [
+        "employmentCount",
+        "linkedEmployeeCount",
+        "hasAccountLinkedEmployees"
+      ],
+      "locked_source": [
+        "docs/openapi/openapi.yaml:8974–9016,9125–9131,15990–16020",
+        "backend/app/Modules/Engagement/Services/NoticeGovernanceService.php:469–485",
+        "backend/app/Modules/Engagement/Http/Controllers/NoticeGovernanceController.php:201–212",
+        "frontend/src/generated/api.ts:10954–10965"
+      ]
+    },
+    {
+      "api": "POST /v1/engagement/notices/audience-preview",
+      "operation_id": "previewNoticeAudience",
+      "name": "engagement.notices.audience-preview",
+      "handler": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeController@previewAudience",
+      "documented_success_statuses": [
+        "201"
+      ],
+      "source_default_success_status": 200,
+      "includes_counts_used_by_composer": [
+        "employmentCount",
+        "linkedEmployeeCount",
+        "hasAccountLinkedEmployees"
+      ],
+      "locked_source": [
+        "docs/openapi/openapi.yaml:10376–10417",
+        "backend/app/Modules/Engagement/Http/Controllers/NoticeController.php:50–67",
+        "backend/app/Modules/Engagement/Services/NoticeService.php:103–122",
+        "backend/app/Shared/ApiResponse.php:20–23",
+        "frontend/src/modules/reporting/components/noticeApi.ts:485–512"
+      ]
+    }
+  ],
+  "independent_isolated_tests": "isolated-notice-audience-focused.log",
+  "evidence_limits": "Neither endpoint was exercised in the deployment for this finding. The isolated tests check distinct functional outputs, not complete response schema conformance."
+}

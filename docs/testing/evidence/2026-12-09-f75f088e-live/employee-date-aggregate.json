@@ -1,0 +1,108 @@
+{
+  "source": "MySQL read-only transaction; aggregate-only",
+  "countsScopedByValidAssignmentNotRole": {
+    "2026-11-24": 18,
+    "2026-12-09": 18,
+    "2026-12-10": 18
+  },
+  "currentActorGrantDates": [
+    {
+      "anchor_type": "COMPANY",
+      "capability_code": "*",
+      "valid_from": "2026-12-09",
+      "valid_to": "2027-01-08"
+    },
+    {
+      "anchor_type": "COMPANY",
+      "capability_code": "*",
+      "valid_from": "2026-12-09",
+      "valid_to": "2027-01-08"
+    }
+  ],
+  "syntheticOrganizations": [
+    {
+      "code": "FACTORYHR-HQ",
+      "id": 1,
+      "count": 1
+    },
+    {
+      "code": "ORG-ENG",
+      "id": 2,
+      "count": 1
+    },
+    {
+      "code": "ORG-FIN",
+      "id": 103,
+      "count": 1
+    },
+    {
+      "code": "ORG-HR",
+      "id": 102,
+      "count": 1
+    },
+    {
+      "code": "ORG-OPS",
+      "id": 106,
+      "count": 2
+    },
+    {
+      "code": "ORG-PLATFORM",
+      "id": 3,
+      "count": 7
+    },
+    {
+      "code": "ORG-SALES",
+      "id": 4,
+      "count": 3
+    },
+    {
+      "code": "ORG-TECH",
+      "id": 107,
+      "count": 2
+    }
+  ],
+  "demoCurrentBindings": [
+    {
+      "demo_account": "demo.admin",
+      "account_status": "ACTIVE",
+      "anchors": "COMPANY,SELF",
+      "stored_capabilities": 44
+    },
+    {
+      "demo_account": "demo.employee",
+      "account_status": "ACTIVE",
+      "anchors": null,
+      "stored_capabilities": 0
+    },
+    {
+      "demo_account": "demo.hr",
+      "account_status": "ACTIVE",
+      "anchors": "CASE,COMPANY,ORG_UNIT,SELF",
+      "stored_capabilities": 143
+    },
+    {
+      "demo_account": "demo.manager",
+      "account_status": "ACTIVE",
+      "anchors": "MANAGED,SELF",
+      "stored_capabilities": 34
+    },
+    {
+      "demo_account": "demo.payroll",
+      "account_status": "ACTIVE",
+      "anchors": "COMPANY,SELF",
+      "stored_capabilities": 14
+    },
+    {
+      "demo_account": "demo.payroll.approver",
+      "account_status": "ACTIVE",
+      "anchors": "COMPANY,SELF",
+      "stored_capabilities": 8
+    },
+    {
+      "demo_account": "demo.payroll.publisher",
+      "account_status": "ACTIVE",
+      "anchors": "COMPANY,SELF",
+      "stored_capabilities": 8
+    }
+  ]
+}

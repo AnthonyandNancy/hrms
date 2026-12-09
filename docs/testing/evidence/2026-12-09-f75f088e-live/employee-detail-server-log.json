@@ -1,0 +1,14 @@
+{
+  "requestId": "01M9C96C6306AZBH7F1QFVZFXZ",
+  "sqlState": "42S22",
+  "missingKnownColumn": "employments.org_unit_id",
+  "queryException": true,
+  "server": [
+    {
+      "route": "employees.show",
+      "status": 500,
+      "durationMs": 98.73,
+      "method": "GET"
+    }
+  ]
+}

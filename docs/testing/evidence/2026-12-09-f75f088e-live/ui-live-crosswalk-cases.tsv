@@ -1,0 +1,113 @@
+case_id	status	channel	report_sections	report_row_token	primary_evidence	supporting_evidence	node_links	compiled_action_links	business_ui_links	assertion_limit
+LIVE-ENV-001	PASS	MCP	26.4	LIVE-ENV-001	browser-preflight.json		0	0	0	部署及 SPA 版本与固定提交同源、就绪 200；无模板节点。
+LIVE-AUTH-001	PASS	MCP	26.4	LIVE-AUTH-001	auth-dashboard.json#/redirect		0	0	0	匿名访问看板时被引至登录并保留目标。
+LIVE-AUTH-002	PASS	MCP	26.4	LIVE-AUTH-002	browser-preflight.json#/emptyLogin		2	0	0	空账号及空密码：两条本地校验提示；无登录请求。
+LIVE-AUTH-003	PASS	MCP	26.4	LIVE-AUTH-003	auth-dashboard.json#/invalid		2	0	0	普通无效合成账号登录：期望的 401，中文错误并留在登录页。
+LIVE-AUTH-004	PASS	MCP	26.4	LIVE-AUTH-004	auth-dashboard.json		2	0	0	合成管理员成功提交，主体及权限 bootstrap，回到看板，7 张指标卡。
+LIVE-DASH-001	PASS	MCP	26.4	LIVE-DASH-001	auth-dashboard.json#/dashboardRefreshAndSearch	db-aggregate.json	1	0	0	点击刷新仅一个当前日 GET；在职 18、试用期 1 与持久聚合相符。
+LIVE-DASH-002	PASS	MCP	26.4	LIVE-DASH-002	auth-dashboard.json#/dashboardRefreshAndSearch		4	0	0	先改日期不请求，再查询取 11-24；所选业务日与 UI/API 一致，仅授权范围 0。
+LIVE-DASH-003	FAIL	MCP	26.4	LIVE-DASH-003	dashboard-authorized-date-retest.json	BUG-0025-dashboard-drilldown.json#/retest	2	0	0	12-10 与 11-24 两类日期下钻均丢失日期；URL 正确，目标日期控件及 GET 回落 12-09。
+LIVE-DASH-004	FAIL	MCP	26.4	LIVE-DASH-004	BUG-0025-dashboard-drilldown.json#/retest		2	0	0	试用期卡 1，经下钻后名册仍 18（17 ACTIVE、1 PROBATION）；不推断未测指标。
+LIVE-EMP-001	PASS	MCP	26.7	LIVE-EMP-001	employee-list-cases.json#/results/0	db-aggregate.json	1	0	1	一次默认读取：1/20、不含已归档、API/UI/事实 18。
+LIVE-EMP-002	PASS	MCP	26.7	LIVE-EMP-002	employee-list-cases.json#/results/1		5	0	0	输入前后空格，实际提交非空去首尾空格关键词，唯一行。
+LIVE-EMP-003	PASS	MCP	26.7	LIVE-EMP-003	employee-list-cases.json#/results/2		5	0	0	输入普通编号前缀，返回的匹配集合有 6 行。
+LIVE-EMP-004	PASS	MCP	26.7	LIVE-EMP-004	employee-list-cases.json#/results/3		5	0	0	无匹配词为 0，显示空而非错误。
+LIVE-EMP-005	PASS	MCP	26.7	LIVE-EMP-005	employee-list-cases.json#/results/4		5	0	0	纯空格查询不发送 q，回到正常名册 18。
+LIVE-EMP-006A	PASS	MCP	26.7	LIVE-EMP-006A	employee-list-retest.json#/results/0	employee-date-aggregate.json	4	0	0	明确提交业务日；真实拒绝（不是空态）。
+LIVE-EMP-006B	PASS	MCP	26.7	LIVE-EMP-006B	employee-list-retest.json#/results/1	employee-date-aggregate.json	5	0	0	明确提交有权非默认业务日，18 行和同日聚合一致。
+LIVE-EMP-007	PASS	MCP	26.7	LIVE-EMP-007	employee-list-retest.json#/results/2		4	0	0	包含已归档由 0→1；重置恢复 0、无 q。未证明历史归档结果。
+LIVE-EMP-008	PASS	MCP	26.7	LIVE-EMP-008	employee-list-retest.json#/results/3		2	0	0	页大小 10；2 页 10+8、不重叠、集合完整，末页下一页禁用。
+LIVE-EMP-010	PASS	MCP	26.7	LIVE-EMP-010	employee-department-pagination-retest.json#/results/0	employee-department-pagination-retest.json#/observations	9	0	0	部门所选项目 7；组合无匹配为 0；清除部门和关键词恢复 18。
+LIVE-EMP-011	PASS	MCP	26.7	LIVE-EMP-011	employee-department-pagination-retest.json#/results/1	employee-department-pagination-retest.json#/observations	6	0	0	从第 2 页提交关键词，回第 1 页并唯一匹配。
+LIVE-EMP-009	PASS	MCP	26.7	LIVE-EMP-009	employee-list-cases.json#/results/8		1	0	0	过滤唯一行的查看打开同任职档案；仅身份关联，未核对详情字段。
+LIVE-IAM-001	PASS	CHROMIUM	26.10	LIVE-IAM-001	role-browser-live.json#/results/0	db-aggregate.json	1	0	1	组合角色从员工菜单读名册 18。
+LIVE-IAM-002	PASS	CHROMIUM	26.10	LIVE-IAM-002	role-browser-live.json#/results/0	iam-matrix-summary.md	4	0	4	当前组合角色的角色页面被路由拒绝；名册写入口不渲染。
+LIVE-IAM-003	FAIL	CHROMIUM	26.10	LIVE-IAM-003	role-browser-live.json#/results/0	employee-detail-server-log.json	1	0	0	可见员工详情正确导航，但 API 500；请求与脱敏服务端记录关联。
+LIVE-IAM-004	PASS	CHROMIUM	26.10	LIVE-IAM-004	role-browser-live.json#/results/1	db-aggregate.json	5	0	5	直属经理名册 4；新建/导入/导出/归档均不渲染。
+LIVE-IAM-005	PASS	CHROMIUM	26.10	LIVE-IAM-005	role-browser-live.json#/results/1		1	0	0	直属经理合法可见任职详情 API 200 且同主体；角色管理路由拒绝。
+LIVE-IAM-006	PASS	CHROMIUM	26.10	LIVE-IAM-006	role-browser-live.json#/results/0	role-browser-live.json#/results/1	3	0	0	组合角色与直属经理：账号资料、改密可用入口；两次正常退出并匿名重访。
+LIVE-IAM-007	PASS	CHROMIUM	26.10	LIVE-IAM-007	role-browser-live.json#/results/2		0	0	0	无业务角色样本正常登录、无业务菜单；员工页面在路由层拒绝。
+LIVE-IAM-008	NOT_TESTED	CHROMIUM	26.10	LIVE-IAM-008	role-browser-live.json#/results/2		0	0	0	无角色账号未进入账号页投影，未执行密码/MFA/注销其他会话。
+LIVE-IAM-009	NOT_TESTED	CHROMIUM	26.10	LIVE-IAM-009	role-browser-live.json#/results/0		0	0	0	只见个别字段存在性；实际数据掩码、字段审计、任职期及纯角色变化未核验。
+LIVE-POS-001	PASS	MCP	26.11	LIVE-POS-001	position-form-negative.json#/baseline	position-db-before.json	0	0	1	岗位初始空态，页面/接口/MySQL=0。
+LIVE-POS-002	PASS	MCP	26.11	LIVE-POS-002	position-form-negative.json#/results/0	position-form-negative.json#/writes	2	0	0	空编码与名称见必填提示，无变更请求。
+LIVE-POS-003	PASS	MCP	26.11	LIVE-POS-003	position-form-negative.json#/results/1	position-form-negative.json#/writes	1	0	0	核定编制 -1 被本地校验拒绝，无变更请求。
+LIVE-POS-004	PASS	MCP	26.11	LIVE-POS-004	position-form-negative.json#/results/2	position-form-negative.json#/writes	2	0	0	生效与失效同一天有本地校验，无变更请求。
+LIVE-POS-005	PASS	MCP	26.11	LIVE-POS-005	position-form-negative.json#/results/3	position-form-negative.json#/writes	1	0	0	取消关闭表单，仍为空，无变更请求。
+LIVE-POS-006	FAIL	MCP	26.11	LIVE-POS-006	position-create-response.json	position-db-created.json;position-db-final.json;correlated-server-requests.json	7	1	1	同一次创建 POST 201、实存 ACTIVE/刷新启用；响应及创建审计的 status 为空。
+LIVE-POS-007	PASS	MCP	26.11	LIVE-POS-007	position-edit-disable.json	position-db-final.json;correlated-server-requests.json	7	1	1	同一行打开、编码/部门/生效日只读；改名和核定编制，PATCH 200，刷新及存量一致。
+LIVE-POS-008	PASS	MCP	26.11	LIVE-POS-008	position-edit-disable.json		1	0	0	点击停用后取消确认，不发送 PATCH。
+LIVE-POS-009	PASS	MCP	26.11	LIVE-POS-009	position-edit-disable.json	position-db-final.json;correlated-server-requests.json	1	0	1	确认岗位状态 ACTIVE→DISABLED，PATCH 200 与同次审计相符。
+LIVE-POS-010	PASS	MCP	26.11	LIVE-POS-010	position-reenable-final-disable.json	position-db-final.json;correlated-server-requests.json	1	0	1	确认岗位状态 DISABLED→ACTIVE，PATCH 200 与同次审计相符。
+LIVE-POS-011	PASS	MCP	26.11	LIVE-POS-011	position-reenable-final-disable.json		8	0	0	启用筛出 1、停用 0 呈空，重置不传 q/status。
+LIVE-POS-012	PASS	MCP	26.11	LIVE-POS-012	position-reenable-final-disable.json	position-db-final.json;correlated-server-requests.json	1	0	1	确认岗位状态 ACTIVE→DISABLED，PATCH 200 与同次审计相符。
+LIVE-POS-013	NOT_TESTED	MCP	26.11	LIVE-POS-013	position-db-final.json		0	0	0	有任职岗位停用、重复编号、职级/编制依赖及导入未执行。
+LIVE-DEPT-001	PASS	MCP	26.12	LIVE-DEPT-001	mcp-people-workspaces.json#/steps/0	mcp-people-workspaces.json#/writes	2	0	0	同日部门投影/树 8，初始根可见且单选，成员数 1、非降级。
+LIVE-DEPT-002	PASS	MCP	26.12	LIVE-DEPT-002	mcp-people-workspaces.json#/steps/1	mcp-people-workspaces.json#/writes	2	0	0	列表态选中，8 行符合部门投影。
+LIVE-DEPT-003	PASS	MCP	26.12	LIVE-DEPT-003	mcp-people-workspaces.json#/steps/2	mcp-people-workspaces.json#/writes	6	0	0	本地树搜索无结果，API 仍 8 且无 q；复位输入为空、恢复根。
+LIVE-DEPT-004	PASS	MCP	26.12	LIVE-DEPT-004	mcp-people-workspaces.json#/steps/3	mcp-people-workspaces.json#/writes	4	0	0	编制所选组织同日仅一条；核对编制上限/在岗/版本。
+LIVE-CON-001	PASS	MCP	26.12	LIVE-CON-001	mcp-people-workspaces.json#/steps/4	mcp-people-workspaces.json#/writes	2	0	1	默认业务日第 1 页合同空；新建只可见。
+LIVE-CON-002	PASS	MCP	26.12	LIVE-CON-002	mcp-people-workspaces.json#/steps/5	mcp-people-workspaces.json#/writes	8	0	0	合同 q 去空格；查询及复位发送不同参数和不同空态。
+LIVE-CON-003	PASS	MCP	26.12	LIVE-CON-003	mcp-people-workspaces.json#/steps/6	mcp-people-workspaces.json#/writes	2	0	0	切到到期管理首次读 60 天、空。
+LIVE-CON-004	PASS	MCP	26.12	LIVE-CON-004	mcp-people-workspaces.json#/steps/7	mcp-people-workspaces.json#/writes	6	0	0	显式查询 7 天、空；非空集合与日期边界未测。
+LIVE-CON-005	PASS	MCP	26.12	LIVE-CON-005	mcp-people-workspaces.json#/steps/8	mcp-people-workspaces.json#/writes	2	0	0	合同模板首次分页读与独立空态相符。
+LIVE-MOVE-001	PASS	MCP	26.12	LIVE-MOVE-001	mcp-people-workspaces.json#/steps/9	mcp-people-workspaces.json#/writes	1	0	1	异动台账同日第 1 页 1 条，非降级。
+LIVE-MOVE-002	PASS	MCP	26.12	LIVE-MOVE-002	mcp-people-workspaces.json#/steps/10	mcp-people-workspaces.json#/writes	5	0	0	异动关键词提交有 q，API/UI=0，空态。
+LIVE-MOVE-003	PASS	MCP	26.12	LIVE-MOVE-003	mcp-people-workspaces.json#/steps/11	mcp-people-workspaces.json#/writes	3	0	0	异动重置去 q，恢复 1 行、默认页。
+LIVE-MOVE-004	PASS	CHROMIUM	26.14	LIVE-MOVE-004	governance-readonly-final.json#/observations/4	governance-readonly-final.json;governance-aggregate-read-only.json	1	0	0	只有借调任职分支：同一记录、日期匹配、无降级；不证明按业务日过滤。
+LIVE-ARCHIVE-001	BLOCKED	MCP	26.12	LIVE-ARCHIVE-001	isolated-people-archive.log		0	0	0	只存在 SQLite 隔离证据；未在当前部署写归档/恢复或构造历史正样本。
+LIVE-BASE-001	PASS	CHROMIUM	26.14	LIVE-BASE-001	governance-readonly-first.json#/observations/0	governance-readonly-first.json	1	0	0	工作台主体一致，20 快捷项 DOM/API 相符；请求业务日为预期日期。
+LIVE-BASE-002	PASS	MCP	26.14	LIVE-BASE-001 / 002	mcp-governance-reporting.json#/steps/1		1	0	0	匿名访问不存在地址，进入 404 页且提示正确。
+LIVE-RPT-001	PASS	CHROMIUM	26.14	LIVE-RPT-001	governance-readonly-first.json#/observations/1	governance-readonly-first.json	2	0	1	报表目录 7 项、一个选中，运行结果区为初始待运行。
+LIVE-RPT-002	PASS	CHROMIUM	26.14	LIVE-RPT-001 / 002	governance-readonly-first.json#/observations/2	governance-readonly-first.json	1	0	0	切换报表目录选项，URL 和重访保留选中，未执行报表运行。
+LIVE-WF-001	PASS	CHROMIUM	26.14	LIVE-WF-001 / 002 / 004 / 005	governance-readonly-first.json#/observations/3	governance-readonly-first.json	1	0	1	审批视图 my_approvals 正确选中，0 行及专用空态。
+LIVE-WF-002	PASS	CHROMIUM	26.14	LIVE-WF-001 / 002 / 004 / 005	governance-readonly-first.json#/observations/4	governance-readonly-first.json	1	0	0	审批视图 my_requests 正确选中，0 行及专用空态。
+LIVE-WF-003	BLOCKED	CHROMIUM	26.14	LIVE-WF-003	governance-readonly-first.json#/observations/5	governance-readonly-first.json	0	0	0	空队列没有可打开审批案例，未补造业务记录。
+LIVE-WF-004	PASS	CHROMIUM	26.14	LIVE-WF-001 / 002 / 004 / 005	governance-readonly-first.json#/observations/6	governance-readonly-first.json	1	0	0	审批视图 my_decided 正确选中，0 行及专用空态。
+LIVE-WF-005	PASS	CHROMIUM	26.14	LIVE-WF-001 / 002 / 004 / 005	governance-readonly-first.json#/observations/7	governance-readonly-first.json	1	0	0	审批视图 my_cc 正确选中，0 行及专用空态。
+LIVE-NOTICE-001	PASS	CHROMIUM	26.14	LIVE-NOTICE-001	governance-readonly-first.json#/observations/8	governance-readonly-first.json	1	0	0	公告默认列表 0，符合专用空态。
+LIVE-NOTICE-002	PASS	CHROMIUM	26.14	LIVE-NOTICE-001 / 002	governance-readonly-first.json#/observations/9	governance-readonly-first.json	7	0	0	公告切换回收筛选且可复位，前后数均为 0；没有回收/恢复公告动作。
+LIVE-INBOX-001	PASS	CHROMIUM	26.14	LIVE-INBOX-001	governance-readonly-first.json#/observations/10	governance-readonly-first.json	0	0	0	通知收件箱 API 和 UI 空态为 0，未执行已读/送达。
+LIVE-SET-001	PASS	CHROMIUM	26.14	LIVE-SET-001	governance-readonly-first.json#/observations/11	governance-readonly-first.json	3	0	0	公司时区/国家/币种显示与 API；未改变任何公司设置。
+LIVE-SET-002	PASS	CHROMIUM	26.14	LIVE-SET-001 / 002	governance-readonly-first.json#/observations/12	governance-readonly-first.json	2	0	0	选择参数页签并核对五个当前关闭的开关，未改变开关。
+LIVE-ADM-001	PASS	CHROMIUM	26.14	LIVE-ADM-001	governance-readonly-first.json#/observations/13	governance-readonly-first.json	2	0	2	默认第一页 API/UI 7；只观察新增入口。
+LIVE-ADM-002	FAIL	CHROMIUM	26.14	LIVE-ADM-002	governance-readonly-final.json#/observations/0	governance-readonly-final.json;correlated-server-requests.json	9	0	0	关键词查询正确；复位仍保留 q/输入，手动清空对照恢复 7。
+LIVE-ADM-003	PASS	CHROMIUM	26.14	LIVE-ADM-001 / 003 / 004 / 006 / 007	governance-readonly-first.json#/observations/15	governance-readonly-first.json	7	0	1	角色 14 条，指定保护角色有标签并可用关键词筛选且复位。
+LIVE-ADM-004	PASS	CHROMIUM	26.14	LIVE-ADM-001 / 003 / 004 / 006 / 007	governance-readonly-first.json#/observations/16	governance-readonly-first.json	2	0	1	页面投影 20/55 加树上下文后渲染 31 行，可见 8 个子路由入口。
+LIVE-ADM-005	PASS	CHROMIUM	26.14	LIVE-ADM-005	governance-readonly-retest.json#/observations/2	governance-readonly-retest.json	1	0	1	从页面管理进入 forbidden 对应的业务权限子页；版本 1、0 行和专用空态。
+LIVE-ADM-006	PASS	CHROMIUM	26.14	LIVE-ADM-001 / 003 / 004 / 006 / 007	governance-readonly-first.json#/observations/18	governance-readonly-first.json	1	0	1	权限目录版本 1、当次第一页 20 行。
+LIVE-ADM-007	PASS	CHROMIUM	26.14	LIVE-ADM-001 / 003 / 004 / 006 / 007	governance-readonly-first.json#/observations/19	governance-readonly-first.json	1	0	1	安全审计默认采样：当次 19 行，非业务审计账本。
+LIVE-ADM-008	PASS	CHROMIUM	26.14;26.16	LIVE-ADM-008	governance-readonly-targeted.json#/observations/0	governance-readonly-targeted.json;governance-aggregate-read-only.json;correlated-governance-targeted.json#/matchRows	5	0	0	ACTIVE/LOCKED 真实提交，查询参数原值比较通过，API/UI/MySQL=7/0；没有 LOCKED 正样本。
+LIVE-ADM-009	PASS	CHROMIUM	26.14;26.16	LIVE-ADM-009	governance-readonly-targeted.json#/observations/2	governance-readonly-targeted.json;correlated-governance-targeted.json#/matchRows	11	0	1	名称搜索 1 行，展开上级并打开员工页权限目录；条目标签匹配，详情键相符、字段禁用且能关闭。
+LIVE-ADM-010	PASS	CHROMIUM	26.14;26.16	LIVE-ADM-010	governance-readonly-targeted.json#/observations/3	governance-readonly-targeted.json;governance-aggregate-read-only.json;correlated-governance-targeted.json#/matchRows	7	0	0	安全事件筛选 14 条同类型；详情同本次请求 ID、类型，MySQL 正好一条关联事件。
+LIVE-ADM-011	FAIL	CHROMIUM	26.14;26.16	LIVE-ADM-011	governance-readonly-targeted.json#/observations/1	governance-readonly-targeted.json;governance-aggregate-read-only.json;correlated-governance-targeted.json#/matchRows	8	0	0	已锁定 0 行后复位仍锁定、仍带 status；手工全部清除恢复 7。
+LIVE-ADM-012	PASS	CHROMIUM	26.16	LIVE-ADM-012	governance-readonly-filter-retest.json#/observations/0	governance-readonly-filter-retest.json;governance-filter-aggregate-read-only.json;correlated-governance-filter.json#/matchRows	5	0	0	角色筛选正样本：默认 7，直属主管 1；MySQL/API/UI 对照，不作角色登录证据。
+LIVE-ADM-013	FAIL	CHROMIUM	26.16	LIVE-ADM-013	governance-readonly-filter-retest.json#/observations/1	governance-readonly-filter-retest.json;governance-filter-aggregate-read-only.json;correlated-governance-filter.json#/matchRows	8	0	0	重置时角色保留，仍为 1 行；手动设回全部角色再查询恢复 7。
+LIVE-ADM-014	FAIL	CHROMIUM	26.16	LIVE-ADM-014	governance-readonly-filter-retest.json#/observations/2	governance-readonly-filter-retest.json;governance-filter-aggregate-read-only.json;correlated-governance-filter.json#/matchRows	16	0	0	关键词、ACTIVE 与角色组合复位仍保留三项；手动恢复对照。均为第 1 页。
+LIVE-ACC-001	PASS	CHROMIUM	26.14	LIVE-ACC-001	governance-readonly-retest.json#/observations/3	governance-readonly-retest.json	4	0	0	账号主体匹配；会话 5、当前仅 1、展开/收起一致，MFA 关闭，改密仅可见。
+LIVE-WS-01	PASS	CHROMIUM	26.14	LIVE-WS-01–20	live-workspaces-observed.json#/views/0	live-workspaces-observed.json#/deployment;live-workspaces-observed.json#/cleanup;live-workspaces-summary.md	2	0	2	无已选员工时引导、独立设备读取 0；未读员工考勤。
+LIVE-WS-02	PASS	CHROMIUM	26.14	LIVE-WS-01–20	live-workspaces-observed.json#/views/1	live-workspaces-observed.json#/deployment;live-workspaces-observed.json#/cleanup;live-workspaces-summary.md	4	0	1	采样分支的只读 API/UI 空态一致；没有业务写入。
+LIVE-WS-03	PASS	CHROMIUM	26.14	LIVE-WS-01–20	live-workspaces-observed.json#/views/2	live-workspaces-observed.json#/deployment;live-workspaces-observed.json#/cleanup;live-workspaces-summary.md	3	0	2	采样分支的只读 API/UI 空态一致；没有业务写入。
+LIVE-WS-04	PASS	CHROMIUM	26.14	LIVE-WS-01–20	live-workspaces-observed.json#/views/3	live-workspaces-observed.json#/deployment;live-workspaces-observed.json#/cleanup;live-workspaces-summary.md;live-workspaces-observed.json#/views/2;final-aggregate-read-only.json#/counts	4	0	1	本次列表 API/UI 3 项；匹配 MySQL 活动项聚合。
+LIVE-WS-05	PASS	CHROMIUM	26.14	LIVE-WS-01–20	live-workspaces-observed.json#/views/4	live-workspaces-observed.json#/deployment;live-workspaces-observed.json#/cleanup;live-workspaces-summary.md	1	0	2	采样分支的只读 API/UI 空态一致；没有业务写入。
+LIVE-WS-06	PASS	CHROMIUM	26.14	LIVE-WS-01–20	live-workspaces-observed.json#/views/5	live-workspaces-observed.json#/deployment;live-workspaces-observed.json#/cleanup;live-workspaces-summary.md;live-workspaces-observed.json#/views/4	2	0	1	采样分支的只读 API/UI 空态一致；没有业务写入。
+LIVE-WS-07	PASS	CHROMIUM	26.14	LIVE-WS-01–20	live-workspaces-observed.json#/views/6	live-workspaces-observed.json#/deployment;live-workspaces-observed.json#/cleanup;live-workspaces-summary.md	2	0	2	采样分支的只读 API/UI 空态一致；没有业务写入。
+LIVE-WS-08	PASS	CHROMIUM	26.14	LIVE-WS-01–20	live-workspaces-observed.json#/views/7	live-workspaces-observed.json#/deployment;live-workspaces-observed.json#/cleanup;live-workspaces-summary.md	4	0	1	采样分支的只读 API/UI 空态一致；没有业务写入。
+LIVE-WS-09	PASS	CHROMIUM	26.14	LIVE-WS-01–20	live-workspaces-observed.json#/views/8	live-workspaces-observed.json#/deployment;live-workspaces-observed.json#/cleanup;live-workspaces-summary.md	2	0	0	采样分支的只读 API/UI 空态一致；没有业务写入。
+LIVE-WS-10	PASS	CHROMIUM	26.14	LIVE-WS-01–20	live-workspaces-observed.json#/views/9	live-workspaces-observed.json#/deployment;live-workspaces-observed.json#/cleanup;live-workspaces-summary.md	6	0	0	实际提交精确参数、样本呈空；未触及非空筛选和任何业务变更。
+LIVE-WS-11	PASS	CHROMIUM	26.14	LIVE-WS-01–20	live-workspaces-observed.json#/views/10	live-workspaces-observed.json#/deployment;live-workspaces-observed.json#/cleanup;live-workspaces-summary.md	2	0	2	采样分支的只读 API/UI 空态一致；没有业务写入。
+LIVE-WS-12	PASS	CHROMIUM	26.14	LIVE-WS-01–20	live-workspaces-observed.json#/views/11	live-workspaces-observed.json#/deployment;live-workspaces-observed.json#/cleanup;live-workspaces-summary.md	6	0	0	实际提交精确参数、样本呈空；未触及非空筛选和任何业务变更。
+LIVE-WS-13	PASS	CHROMIUM	26.14	LIVE-WS-01–20	live-workspaces-observed.json#/views/12	live-workspaces-observed.json#/deployment;live-workspaces-observed.json#/cleanup;live-workspaces-summary.md	3	1	2	采样分支的只读 API/UI 空态一致；没有业务写入。
+LIVE-WS-14	PASS	CHROMIUM	26.14	LIVE-WS-01–20	live-workspaces-observed.json#/views/13	live-workspaces-observed.json#/deployment;live-workspaces-observed.json#/cleanup;live-workspaces-summary.md	4	1	0	采样分支的只读 API/UI 空态一致；没有业务写入。
+LIVE-WS-15	PASS	CHROMIUM	26.14	LIVE-WS-01–20	live-workspaces-observed.json#/views/14	live-workspaces-observed.json#/deployment;live-workspaces-observed.json#/cleanup;live-workspaces-summary.md	3	0	3	采样分支的只读 API/UI 空态一致；没有业务写入。
+LIVE-WS-16	PASS	CHROMIUM	26.14	LIVE-WS-01–20	live-workspaces-observed.json#/views/15	live-workspaces-observed.json#/deployment;live-workspaces-observed.json#/cleanup;live-workspaces-summary.md	5	0	0	实际提交精确参数、样本呈空；未触及非空筛选和任何业务变更。
+LIVE-WS-17	PASS	CHROMIUM	26.14	LIVE-WS-01–20	live-workspaces-observed.json#/views/16	live-workspaces-observed.json#/deployment;live-workspaces-observed.json#/cleanup;live-workspaces-summary.md	1	0	2	采样分支的只读 API/UI 空态一致；没有业务写入。
+LIVE-WS-18	PASS	CHROMIUM	26.14	LIVE-WS-01–20	live-workspaces-observed.json#/views/17	live-workspaces-observed.json#/deployment;live-workspaces-observed.json#/cleanup;live-workspaces-summary.md	3	0	0	采样分支的只读 API/UI 空态一致；没有业务写入。
+LIVE-WS-19	PASS	CHROMIUM	26.14	LIVE-WS-01–20	live-workspaces-observed.json#/views/18	live-workspaces-observed.json#/deployment;live-workspaces-observed.json#/cleanup;live-workspaces-summary.md	2	0	2	采样分支的只读 API/UI 空态一致；没有业务写入。
+LIVE-WS-20	PASS	CHROMIUM	26.14	LIVE-WS-01–20	live-workspaces-observed.json#/views/19	live-workspaces-observed.json#/deployment;live-workspaces-observed.json#/cleanup;live-workspaces-summary.md	6	0	0	实际提交精确参数、样本呈空；未触及非空筛选和任何业务变更。
+LIVE-TRAIN-001	FAIL	CHROMIUM	26.15	LIVE-TRAIN-001	live-workspaces-observed.json#/views/12	live-workspaces-query-locator-retest.json#/trainingPlans;correlated-server-requests.json	0	0	0	普通进入同业务日读计划三次；空态 PASS 独立保留，不能归咎刷新按钮。
+LIVE-RPT-RUN-001	BLOCKED	CHROMIUM	26.14	会持久化	final-aggregate-read-only.json#/counts		0	0	0	报表运行未获当前专用写操作证据；不能以查看目录替代。
+LIVE-CON-DETAIL-001	BLOCKED	MCP	26.14	合同、训练计划	final-aggregate-read-only.json#/counts		0	0	0	本轮无可见正样本打开该详情；样本聚合仅为辅助。
+LIVE-PAY-DETAIL-001	BLOCKED	CHROMIUM	26.14	薪酬批次	final-aggregate-read-only.json#/counts		0	0	0	本轮无可见正样本打开该详情；样本聚合仅为辅助。
+LIVE-PERF-DETAIL-001	BLOCKED	CHROMIUM	26.14	绩效	final-aggregate-read-only.json#/counts		0	0	0	本轮无可见正样本打开该详情；样本聚合仅为辅助。
+LIVE-REC-DETAIL-001	BLOCKED	CHROMIUM	26.14	候选	final-aggregate-read-only.json#/counts		0	0	0	本轮无可见正样本打开该详情；样本聚合仅为辅助。

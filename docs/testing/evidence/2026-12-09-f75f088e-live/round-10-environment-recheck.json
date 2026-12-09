@@ -1,0 +1,44 @@
+{
+  "observed_at_utc": "2026-12-09T04:38:29Z",
+  "scope": "root workspace and offline evidence recheck; not product acceptance",
+  "root_workspace": "D:\\code\\ai\\factoryHR",
+  "head_short": "1bcd9a52",
+  "audit_pin": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+  "mcp": {
+    "url": "http://localhost:5180/login?redirect=/account",
+    "title": "登录 · HRMS",
+    "password_field_present": true,
+    "password_field_empty": true,
+    "timezone": "Asia/Singapore",
+    "login_submitted": false,
+    "authentication_transferred": false
+  },
+  "offline_command": "python docs/testing/evidence/2026-12-09-f75f088e-live/http-status-crosswalk.py --check",
+  "offline_exit_code": 0,
+  "offline_counts": {
+    "operations": 449,
+    "source_files": 89,
+    "distinct_resolved_handler_methods": 427,
+    "return_leaves": 462,
+    "literal_status_leaves": 184,
+    "required_idempotency_refs": 123,
+    "missing_200_range_default_candidates": 41,
+    "structured_200_replay_headers": 2
+  },
+  "live_ledger": {
+    "unique_cases": 112,
+    "PASS": 93,
+    "FAIL": 9,
+    "BLOCKED": 7,
+    "NOT_TESTED": 3
+  },
+  "sha256": {
+    "http-status-crosswalk-summary.json": "2c7debc06382929932438e38cf5af6fdf0306fa9ff71bf83b6937298461db782",
+    "round-02-contract-verification.txt": "f562d975bfa0a02d7b6d6b9c3f9e744fa747beb9bc685702d3f5e5589f2833e8",
+    "live-case-index.tsv": "12606e93f2790ca1a85456fc423c7d824421b6558be839a319654d075d9ab887"
+  },
+  "business_writes": 0,
+  "new_product_test_cases": 0,
+  "cleanup": "No new objects created; historical cleanup not queried again.",
+  "peer_review": "Both fresh peer reviews completed: parser read-only/fixture/recount checks found no substantiated new issue; organization pinned-source/contract/historical-duplicate review confirms BUG-0034/0035. Neither adds deployed test coverage. See round-10-parser-peer-review.md and round-10-org-peer-review.md."
+}

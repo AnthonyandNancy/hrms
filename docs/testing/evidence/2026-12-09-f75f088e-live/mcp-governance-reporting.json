@@ -1,0 +1,78 @@
+{
+  "source": "Playwright MCP; normal admin navigation and normal read-only controls",
+  "steps": [
+    {
+      "id": "LIVE-BASE-001",
+      "status": "UNVERIFIED",
+      "toolError": "TimeoutError",
+      "path": "/login"
+    },
+    {
+      "id": "LIVE-BASE-002",
+      "status": "PASS",
+      "redirect": "/not-found",
+      "notFoundMessage": true,
+      "unsafeRequests": 0
+    },
+    {
+      "id": "LIVE-RPT-001",
+      "status": "UNVERIFIED",
+      "toolError": "TimeoutError",
+      "path": "/login"
+    },
+    {
+      "id": "LIVE-RPT-002",
+      "status": "BLOCKED",
+      "reason": "no alternate report in permission catalog"
+    },
+    {
+      "id": "LIVE-WF-001",
+      "status": "UNVERIFIED",
+      "toolError": "TimeoutError",
+      "path": "/login"
+    },
+    {
+      "id": "LIVE-WF-002",
+      "status": "UNVERIFIED",
+      "toolError": "TimeoutError",
+      "path": "/login"
+    },
+    {
+      "id": "LIVE-WF-003",
+      "status": "BLOCKED",
+      "reason": "no own visible case from sampled queue"
+    },
+    {
+      "id": "LIVE-NOTICE-001",
+      "status": "UNVERIFIED",
+      "toolError": "TimeoutError",
+      "path": "/login"
+    },
+    {
+      "id": "LIVE-NOTICE-002",
+      "status": "UNVERIFIED",
+      "toolError": "TimeoutError",
+      "path": "/login"
+    },
+    {
+      "id": "LIVE-INBOX-001",
+      "status": "UNVERIFIED",
+      "toolError": "TimeoutError",
+      "path": "/login"
+    },
+    {
+      "id": "LIVE-SET-001",
+      "status": "UNVERIFIED",
+      "toolError": "TimeoutError",
+      "path": "/login"
+    },
+    {
+      "id": "LIVE-SET-002",
+      "status": "UNVERIFIED",
+      "toolError": "TimeoutError",
+      "path": "/login"
+    }
+  ],
+  "errors": [],
+  "unexpectedWrites": []
+}

@@ -1,0 +1,818 @@
+source	scope	static_pages	async_only_pages	app_shell_graph	family_candidate	owner_expression	key_or_value	label	type	required	option_expression
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:137:3	page-local	payroll			column	itemColumns	code	项目编码			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:138:3	page-local	payroll			column	itemColumns	name	中文名称			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:139:3	page-local	payroll			column	itemColumns	typeLabel	类别			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:140:3	page-local	payroll			column	itemColumns	calculationLabel	计算方式			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:141:3	page-local	payroll			column	itemColumns	flags	计税 / 社保			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:142:3	page-local	payroll			column	itemColumns	versionLabel	版本			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:143:3	page-local	payroll			column	itemColumns	effective	生效区间			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:144:3	page-local	payroll			column	itemColumns	statusLabel	状态			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:145:3	page-local	payroll			column	itemColumns	actions	操作			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:149:3	page-local	payroll			column	schemeColumns	code	方案编码			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:150:3	page-local	payroll			column	schemeColumns	name	方案名称			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:151:3	page-local	payroll			column	schemeColumns	version	版本			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:152:3	page-local	payroll			column	schemeColumns	currency	币种			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:153:3	page-local	payroll			column	schemeColumns	roundingMode	取整			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:154:3	page-local	payroll			column	schemeColumns	multiplier	加班倍率			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:155:3	page-local	payroll			column	schemeColumns	baseSalary	基数			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:156:3	page-local	payroll			column	schemeColumns	itemCount	项目数			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:157:3	page-local	payroll			column	schemeColumns	status	状态			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:161:3	page-local	payroll			column	compensationColumns	employmentId	员工关系			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:162:3	page-local	payroll			column	compensationColumns	effectiveFrom	生效日			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:163:3	page-local	payroll			column	compensationColumns	salarySchemeCode	方案编码			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:164:3	page-local	payroll			column	compensationColumns	baseSalary	基本工资			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:165:3	page-local	payroll			column	compensationColumns	currency	币种			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:169:3	page-local	payroll			column	adjustmentColumns	employmentId	员工关系			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:170:3	page-local	payroll			column	adjustmentColumns	effectiveFrom	生效日			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:171:3	page-local	payroll			column	adjustmentColumns	reason	调薪原因			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:172:3	page-local	payroll			column	adjustmentColumns	caseId	审批案例			
+frontend/src/modules/payroll/components/PayrollConfigPanel.vue:173:3	page-local	payroll			column	adjustmentColumns	baseSalary	调整后工资			
+frontend/src/modules/payroll/components/PayrollPayslipsPanel.vue:57:3	page-local	payroll			column	columns	period	工资期间			
+frontend/src/modules/payroll/components/PayrollPayslipsPanel.vue:58:3	page-local	payroll			column	columns	runId	批次			
+frontend/src/modules/payroll/components/PayrollPayslipsPanel.vue:59:3	page-local	payroll			column	columns	employmentId	员工			
+frontend/src/modules/payroll/components/PayrollPayslipsPanel.vue:60:3	page-local	payroll			column	columns	version	工资条版本			
+frontend/src/modules/payroll/components/PayrollPayslipsPanel.vue:61:3	page-local	payroll			column	columns	gross	应发			
+frontend/src/modules/payroll/components/PayrollPayslipsPanel.vue:62:3	page-local	payroll			column	columns	deductions	扣款			
+frontend/src/modules/payroll/components/PayrollPayslipsPanel.vue:63:3	page-local	payroll			column	columns	net	实发			
+frontend/src/modules/payroll/components/PayrollPayslipsPanel.vue:64:3	page-local	payroll			column	columns	publishedAt	发布时间			
+frontend/src/modules/payroll/components/PayrollPayslipsPanel.vue:65:3	page-local	payroll			column	columns	actions	操作			
+frontend/src/modules/payroll/components/PayrollReportsPanel.vue:32:3	page-local	payroll			column	columns	runCount	批次数			
+frontend/src/modules/payroll/components/PayrollReportsPanel.vue:33:3	page-local	payroll			column	columns	employeeCount	人数			
+frontend/src/modules/payroll/components/PayrollReportsPanel.vue:34:3	page-local	payroll			column	columns	gross	应发合计			
+frontend/src/modules/payroll/components/PayrollReportsPanel.vue:35:3	page-local	payroll			column	columns	deductions	扣款合计			
+frontend/src/modules/payroll/components/PayrollReportsPanel.vue:36:3	page-local	payroll			column	columns	net	实发合计			
+frontend/src/modules/payroll/components/PayrollReportsPanel.vue:37:3	page-local	payroll			column	columns	employerCost	单位成本			
+frontend/src/modules/payroll/components/PayrollRuleVersionEditor.vue:47:3	page-local	payroll			column	columns	versionLabel	版本			
+frontend/src/modules/payroll/components/PayrollRuleVersionEditor.vue:48:3	page-local	payroll			column	columns	statusLabel	状态			
+frontend/src/modules/payroll/components/PayrollRuleVersionEditor.vue:49:3	page-local	payroll			column	columns	stage	阶段			
+frontend/src/modules/payroll/components/PayrollRuleVersionEditor.vue:50:3	page-local	payroll			column	columns	dependenciesLabel	依赖			
+frontend/src/modules/payroll/components/PayrollRuleVersionEditor.vue:51:3	page-local	payroll			column	columns	hashLabel	AST 摘要			
+frontend/src/modules/payroll/components/PayrollRuleVersionEditor.vue:52:3	page-local	payroll			column	columns	actions	操作			
+frontend/src/modules/payroll/components/PayrollRunTable.vue:39:3	page-local	payroll			column	columns	period	期间			
+frontend/src/modules/payroll/components/PayrollRunTable.vue:40:3	page-local	payroll			column	columns	runType	批次类型			
+frontend/src/modules/payroll/components/PayrollRunTable.vue:41:3	page-local	payroll			column	columns	status	阶段			
+frontend/src/modules/payroll/components/PayrollRunTable.vue:42:3	page-local	payroll			column	columns	employeeSummary	明细状态			
+frontend/src/modules/payroll/components/PayrollRunTable.vue:43:3	page-local	payroll			column	columns	employeeCount	人数			
+frontend/src/modules/payroll/components/PayrollRunTable.vue:44:3	page-local	payroll			column	columns	grossCents	应发合计			
+frontend/src/modules/payroll/components/PayrollRunTable.vue:45:3	page-local	payroll			column	columns	deductionsCents	扣款合计			
+frontend/src/modules/payroll/components/PayrollRunTable.vue:46:3	page-local	payroll			column	columns	netCents	实发合计			
+frontend/src/modules/payroll/components/PayrollRunTable.vue:47:3	page-local	payroll			column	columns	payDate	发放日			
+frontend/src/modules/payroll/components/PayrollRunTable.vue:48:3	page-local	payroll			column	columns	actions	操作			
+frontend/src/modules/payroll/pages/PayrollRunDetailPage.vue:175:3	page-local	payroll-run-detail			tab	DETAIL_TABS	inputs	计薪输入			
+frontend/src/modules/payroll/pages/PayrollRunDetailPage.vue:176:3	page-local	payroll-run-detail			tab	DETAIL_TABS	review	复核			
+frontend/src/modules/payroll/pages/PayrollRunDetailPage.vue:177:3	page-local	payroll-run-detail			tab	DETAIL_TABS	disbursement	发放登记			
+frontend/src/modules/payroll/pages/PayrollRunDetailPage.vue:178:3	page-local	payroll-run-detail			tab	DETAIL_TABS	payslips	工资条			
+frontend/src/modules/payroll/pages/PayrollRunDetailPage.vue:179:3	page-local	payroll-run-detail			tab	DETAIL_TABS	export	导出			
+frontend/src/modules/payroll/pages/PayrollRunDetailPage.vue:474:3	page-local	payroll-run-detail			column	inputColumns	employee	员工关系			
+frontend/src/modules/payroll/pages/PayrollRunDetailPage.vue:475:3	page-local	payroll-run-detail			column	inputColumns	snapshotType	快照类型			
+frontend/src/modules/payroll/pages/PayrollRunDetailPage.vue:476:3	page-local	payroll-run-detail			column	inputColumns	version	版本			
+frontend/src/modules/payroll/pages/PayrollRunDetailPage.vue:477:3	page-local	payroll-run-detail			column	inputColumns	sourceHash	来源摘要			
+frontend/src/modules/payroll/pages/PayrollRunDetailPage.vue:478:3	page-local	payroll-run-detail			column	inputColumns	createdAt	记录时间			
+frontend/src/modules/payroll/pages/PayrollRunDetailPage.vue:482:3	page-local	payroll-run-detail			column	employeeColumns	employee	员工关系			
+frontend/src/modules/payroll/pages/PayrollRunDetailPage.vue:483:3	page-local	payroll-run-detail			column	employeeColumns	statusLabel	计算状态			
+frontend/src/modules/payroll/pages/PayrollRunDetailPage.vue:484:3	page-local	payroll-run-detail			column	employeeColumns	gross	应发			
+frontend/src/modules/payroll/pages/PayrollRunDetailPage.vue:485:3	page-local	payroll-run-detail			column	employeeColumns	deductions	扣款			
+frontend/src/modules/payroll/pages/PayrollRunDetailPage.vue:486:3	page-local	payroll-run-detail			column	employeeColumns	net	实发			
+frontend/src/modules/payroll/pages/PayrollRunDetailPage.vue:487:3	page-local	payroll-run-detail			column	employeeColumns	failureReason	失败原因			
+frontend/src/modules/payroll/pages/PayrollRunDetailPage.vue:488:3	page-local	payroll-run-detail			column	employeeColumns	actions	工资条			
+frontend/src/modules/payroll/pages/PayrollWorkspacePage.vue:25:3	page-local	payroll			tab	TABS	batches	批次			
+frontend/src/modules/payroll/pages/PayrollWorkspacePage.vue:26:3	page-local	payroll			tab	TABS	components	配置			
+frontend/src/modules/payroll/pages/PayrollWorkspacePage.vue:27:3	page-local	payroll			tab	TABS	payslips	工资条			
+frontend/src/modules/payroll/pages/PayrollWorkspacePage.vue:28:3	page-local	payroll			tab	TABS	reports	报表			
+frontend/src/modules/people/contracts/pages/ContractWorkspacePage.vue:127:3	page-local	hr-contracts			column	contractColumns	employee_name	员工			
+frontend/src/modules/people/contracts/pages/ContractWorkspacePage.vue:128:3	page-local	hr-contracts			column	contractColumns	contract_no	合同编号			
+frontend/src/modules/people/contracts/pages/ContractWorkspacePage.vue:129:3	page-local	hr-contracts			column	contractColumns	contract_type_label	合同类型			
+frontend/src/modules/people/contracts/pages/ContractWorkspacePage.vue:130:3	page-local	hr-contracts			column	contractColumns	period	起止日期			
+frontend/src/modules/people/contracts/pages/ContractWorkspacePage.vue:131:3	page-local	hr-contracts			column	contractColumns	status_label	状态			
+frontend/src/modules/people/contracts/pages/ContractWorkspacePage.vue:132:3	page-local	hr-contracts			column	contractColumns	renewal_label	续签版本			
+frontend/src/modules/people/contracts/pages/ContractWorkspacePage.vue:133:3	page-local	hr-contracts			column	contractColumns	expiry_label	到期提醒			
+frontend/src/modules/people/contracts/pages/ContractWorkspacePage.vue:134:3	page-local	hr-contracts			column	contractColumns	actions	操作			
+frontend/src/modules/people/contracts/pages/ContractWorkspacePage.vue:138:3	page-local	hr-contracts			column	templateColumns	code	模板编码			
+frontend/src/modules/people/contracts/pages/ContractWorkspacePage.vue:139:3	page-local	hr-contracts			column	templateColumns	name	模板名称			
+frontend/src/modules/people/contracts/pages/ContractWorkspacePage.vue:140:3	page-local	hr-contracts			column	templateColumns	version	版本			
+frontend/src/modules/people/contracts/pages/ContractWorkspacePage.vue:141:3	page-local	hr-contracts			column	templateColumns	status_label	状态			
+frontend/src/modules/people/contracts/pages/ContractWorkspacePage.vue:142:3	page-local	hr-contracts			column	templateColumns	published_at	发布时间			
+frontend/src/modules/people/contracts/pages/ContractWorkspacePage.vue:143:3	page-local	hr-contracts			column	templateColumns	actions	操作			
+frontend/src/modules/people/departments/pages/DepartmentWorkspacePage.vue:52:3	page-local	hr-departments			tab	DEPARTMENT_TABS	overview	概览			
+frontend/src/modules/people/departments/pages/DepartmentWorkspacePage.vue:53:3	page-local	hr-departments			tab	DEPARTMENT_TABS	list	列表			
+frontend/src/modules/people/departments/pages/DepartmentWorkspacePage.vue:54:3	page-local	hr-departments			tab	DEPARTMENT_TABS	members	成员			
+frontend/src/modules/people/departments/pages/DepartmentWorkspacePage.vue:55:3	page-local	hr-departments			tab	DEPARTMENT_TABS	staffing	编制			
+frontend/src/modules/people/departments/pages/DepartmentWorkspacePage.vue:59:3	page-local	hr-departments			column	DEPARTMENT_LIST_COLUMNS	code	编码			
+frontend/src/modules/people/departments/pages/DepartmentWorkspacePage.vue:60:3	page-local	hr-departments			column	DEPARTMENT_LIST_COLUMNS	name	名称			
+frontend/src/modules/people/departments/pages/DepartmentWorkspacePage.vue:61:3	page-local	hr-departments			column	DEPARTMENT_LIST_COLUMNS	parentName	上级部门			
+frontend/src/modules/people/departments/pages/DepartmentWorkspacePage.vue:62:3	page-local	hr-departments			column	DEPARTMENT_LIST_COLUMNS	managerLabel	负责人			
+frontend/src/modules/people/departments/pages/DepartmentWorkspacePage.vue:63:3	page-local	hr-departments			column	DEPARTMENT_LIST_COLUMNS	statusLabel	状态			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:86:5	page-local	employee-detail			field	CHANGE_FIELDS > education	school	学校			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:86:39	page-local	employee-detail			field	CHANGE_FIELDS > education	degree	学历			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:87:5	page-local	employee-detail			field	CHANGE_FIELDS > education	major	专业			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:87:38	page-local	employee-detail			field	CHANGE_FIELDS > education	start_date	开始日期			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:88:5	page-local	employee-detail			field	CHANGE_FIELDS > education	end_date	结束日期			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:88:43	page-local	employee-detail			field	CHANGE_FIELDS > education	notes	备注			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:91:5	page-local	employee-detail			field	CHANGE_FIELDS > experiences	company	公司			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:91:40	page-local	employee-detail			field	CHANGE_FIELDS > experiences	title	职位			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:92:5	page-local	employee-detail			field	CHANGE_FIELDS > experiences	start_date	开始日期			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:92:45	page-local	employee-detail			field	CHANGE_FIELDS > experiences	end_date	结束日期			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:93:5	page-local	employee-detail			field	CHANGE_FIELDS > experiences	leave_reason	离职原因			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:93:47	page-local	employee-detail			field	CHANGE_FIELDS > experiences	notes	备注			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:96:5	page-local	employee-detail			field	CHANGE_FIELDS > contacts	name	姓名			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:96:37	page-local	employee-detail			field	CHANGE_FIELDS > contacts	relationship	关系			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:97:5	page-local	employee-detail			field	CHANGE_FIELDS > contacts	phone	电话			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:97:38	page-local	employee-detail			field	CHANGE_FIELDS > contacts	email	邮箱			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:98:5	page-local	employee-detail			field	CHANGE_FIELDS > contacts	is_emergency	紧急联系人			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:98:48	page-local	employee-detail			field	CHANGE_FIELDS > contacts	is_primary	主要联系人			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:101:5	page-local	employee-detail			field	CHANGE_FIELDS > certificates	certificate_type	证照类型			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:101:51	page-local	employee-detail			field	CHANGE_FIELDS > certificates	certificate_no	证照编号			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:102:5	page-local	employee-detail			field	CHANGE_FIELDS > certificates	issuer	签发机构			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:102:41	page-local	employee-detail			field	CHANGE_FIELDS > certificates	issued_on	签发日期			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:103:5	page-local	employee-detail			field	CHANGE_FIELDS > certificates	expires_on	到期日期			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:103:45	page-local	employee-detail			field	CHANGE_FIELDS > certificates	document_id	附件编号			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:121:3	page-local	employee-detail			column	columns	display_type	变更类型			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:122:3	page-local	employee-detail			column	columns	display_status	状态			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:123:3	page-local	employee-detail			column	columns	display_submitted	提交时间			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:124:3	page-local	employee-detail			column	columns	display_decision	审批结果			
+frontend/src/modules/people/employees/components/EmployeeChangeList.vue:125:3	page-local	employee-detail			column	columns	display_actions	操作			
+frontend/src/modules/people/employees/components/EmployeeFileList.vue:92:3	page-local	employee-detail			column	columns	display_name	文件名			
+frontend/src/modules/people/employees/components/EmployeeFileList.vue:93:3	page-local	employee-detail			column	columns	display_size	大小			
+frontend/src/modules/people/employees/components/EmployeeFileList.vue:94:3	page-local	employee-detail			column	columns	display_uploaded_by	上传人			
+frontend/src/modules/people/employees/components/EmployeeFileList.vue:95:3	page-local	employee-detail			column	columns	display_uploaded_at	上传时间			
+frontend/src/modules/people/employees/components/EmployeeFileList.vue:96:3	page-local	employee-detail			column	columns	display_actions	操作			
+frontend/src/modules/people/employees/components/EmployeeImportDrawer.vue:31:3	page-local		hr-employees		column	columns	id	批次			
+frontend/src/modules/people/employees/components/EmployeeImportDrawer.vue:32:3	page-local		hr-employees		column	columns	originalName	文件名			
+frontend/src/modules/people/employees/components/EmployeeImportDrawer.vue:33:3	page-local		hr-employees		column	columns	status	状态			
+frontend/src/modules/people/employees/components/EmployeeImportDrawer.vue:34:3	page-local		hr-employees		column	columns	counts	成功 / 失败 / 总行			
+frontend/src/modules/people/employees/components/EmployeeImportDrawer.vue:35:3	page-local		hr-employees		column	columns	validatedAt	校验时间			
+frontend/src/modules/people/employees/components/EmployeeImportDrawer.vue:36:3	page-local		hr-employees		column	columns	committedAt	提交时间			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:59:3	page-local	employee-detail			option	RELATIONSHIP_OPTIONS	SPOUSE	配偶			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:60:3	page-local	employee-detail			option	RELATIONSHIP_OPTIONS	PARENT	父母			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:61:3	page-local	employee-detail			option	RELATIONSHIP_OPTIONS	CHILD	子女			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:62:3	page-local	employee-detail			option	RELATIONSHIP_OPTIONS	SIBLING	兄弟姐妹			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:63:3	page-local	employee-detail			option	RELATIONSHIP_OPTIONS	FRIEND	朋友			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:64:3	page-local	employee-detail			option	RELATIONSHIP_OPTIONS	OTHER	其他			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:68:3	page-local	employee-detail			option	DEGREE_OPTIONS	HIGH_SCHOOL	高中			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:69:3	page-local	employee-detail			option	DEGREE_OPTIONS	ASSOCIATE	大专			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:70:3	page-local	employee-detail			option	DEGREE_OPTIONS	BACHELOR	本科			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:71:3	page-local	employee-detail			option	DEGREE_OPTIONS	MASTER	硕士			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:72:3	page-local	employee-detail			option	DEGREE_OPTIONS	DOCTOR	博士			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:73:3	page-local	employee-detail			option	DEGREE_OPTIONS	OTHER	其他			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:77:3	page-local	employee-detail			option	CERTIFICATE_OPTIONS	PROFESSIONAL	职业资格			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:78:3	page-local	employee-detail			option	CERTIFICATE_OPTIONS	ID	身份证明			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:79:3	page-local	employee-detail			option	CERTIFICATE_OPTIONS	EDUCATION	教育证明			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:80:3	page-local	employee-detail			option	CERTIFICATE_OPTIONS	OTHER	其他			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:124:7	page-local	employee-detail			column	RESOURCE_CONFIG > education > columns	school	学校			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:125:7	page-local	employee-detail			column	RESOURCE_CONFIG > education > columns	degree	学历			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:126:7	page-local	employee-detail			column	RESOURCE_CONFIG > education > columns	major	专业			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:127:7	page-local	employee-detail			column	RESOURCE_CONFIG > education > columns	start_date	开始日期			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:128:7	page-local	employee-detail			column	RESOURCE_CONFIG > education > columns	end_date	结束日期			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:131:7	page-local	employee-detail			field	RESOURCE_CONFIG > education > fields	school	学校	text	true	
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:132:7	page-local	employee-detail			field	RESOURCE_CONFIG > education > fields	degree	学历	select	true	DEGREE_OPTIONS
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:133:7	page-local	employee-detail			field	RESOURCE_CONFIG > education > fields	major	专业	text		
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:134:7	page-local	employee-detail			field	RESOURCE_CONFIG > education > fields	start_date	开始日期	date	true	
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:135:7	page-local	employee-detail			field	RESOURCE_CONFIG > education > fields	end_date	结束日期	date		
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:136:7	page-local	employee-detail			field	RESOURCE_CONFIG > education > fields	notes	备注	textarea		
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:144:7	page-local	employee-detail			column	RESOURCE_CONFIG > experiences > columns	company	任职单位			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:145:7	page-local	employee-detail			column	RESOURCE_CONFIG > experiences > columns	title	岗位			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:146:7	page-local	employee-detail			column	RESOURCE_CONFIG > experiences > columns	start_date	开始日期			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:147:7	page-local	employee-detail			column	RESOURCE_CONFIG > experiences > columns	end_date	结束日期			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:148:7	page-local	employee-detail			column	RESOURCE_CONFIG > experiences > columns	leave_reason	离职原因			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:151:7	page-local	employee-detail			field	RESOURCE_CONFIG > experiences > fields	company	任职单位	text	true	
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:152:7	page-local	employee-detail			field	RESOURCE_CONFIG > experiences > fields	title	岗位	text	true	
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:153:7	page-local	employee-detail			field	RESOURCE_CONFIG > experiences > fields	start_date	开始日期	date	true	
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:154:7	page-local	employee-detail			field	RESOURCE_CONFIG > experiences > fields	end_date	结束日期	date		
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:155:7	page-local	employee-detail			field	RESOURCE_CONFIG > experiences > fields	leave_reason	离职原因	text		
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:156:7	page-local	employee-detail			field	RESOURCE_CONFIG > experiences > fields	notes	备注	textarea		
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:165:7	page-local	employee-detail			column	RESOURCE_CONFIG > contacts > columns	name	姓名			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:166:7	page-local	employee-detail			column	RESOURCE_CONFIG > contacts > columns	relationship	关系			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:167:7	page-local	employee-detail			column	RESOURCE_CONFIG > contacts > columns	phone	电话			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:168:7	page-local	employee-detail			column	RESOURCE_CONFIG > contacts > columns	email	邮箱			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:169:7	page-local	employee-detail			column	RESOURCE_CONFIG > contacts > columns	is_emergency	紧急联系人			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:172:7	page-local	employee-detail			field	RESOURCE_CONFIG > contacts > fields	name	姓名	text	true	
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:173:7	page-local	employee-detail			field	RESOURCE_CONFIG > contacts > fields	relationship	关系	select	true	RELATIONSHIP_OPTIONS
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:174:7	page-local	employee-detail			field	RESOURCE_CONFIG > contacts > fields	phone	电话	text		
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:175:7	page-local	employee-detail			field	RESOURCE_CONFIG > contacts > fields	email	邮箱	text		
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:176:7	page-local	employee-detail			field	RESOURCE_CONFIG > contacts > fields	is_emergency	紧急联系人	checkbox		
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:177:7	page-local	employee-detail			field	RESOURCE_CONFIG > contacts > fields	is_primary	主要联系人	checkbox		
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:185:7	page-local	employee-detail			column	RESOURCE_CONFIG > certificates > columns	certificate_type	证照类型			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:186:7	page-local	employee-detail			column	RESOURCE_CONFIG > certificates > columns	certificate_no	证照编号			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:187:7	page-local	employee-detail			column	RESOURCE_CONFIG > certificates > columns	issuer	签发机构			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:188:7	page-local	employee-detail			column	RESOURCE_CONFIG > certificates > columns	issued_on	签发日期			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:189:7	page-local	employee-detail			column	RESOURCE_CONFIG > certificates > columns	expires_on	有效期至			
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:192:7	page-local	employee-detail			field	RESOURCE_CONFIG > certificates > fields	certificate_type	证照类型	select	true	CERTIFICATE_OPTIONS
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:193:7	page-local	employee-detail			field	RESOURCE_CONFIG > certificates > fields	certificate_no	证照编号	text		
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:194:7	page-local	employee-detail			field	RESOURCE_CONFIG > certificates > fields	issuer	签发机构	text		
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:195:7	page-local	employee-detail			field	RESOURCE_CONFIG > certificates > fields	issued_on	签发日期	date		
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:196:7	page-local	employee-detail			field	RESOURCE_CONFIG > certificates > fields	expires_on	有效期至	date		
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:197:7	page-local	employee-detail			field	RESOURCE_CONFIG > certificates > fields	document_id	关联附件编号	number		
+frontend/src/modules/people/employees/components/EmployeeProfileSection.vue:228:3	page-local	employee-detail			column	columns	display_actions	操作			
+frontend/src/modules/people/employees/components/EmployeeSummary.vue:137:3	page-local	employee-detail			field	fields	name	姓名			
+frontend/src/modules/people/employees/components/EmployeeSummary.vue:138:3	page-local	employee-detail			field	fields	employee_no	员工编号			
+frontend/src/modules/people/employees/components/EmployeeSummary.vue:139:3	page-local	employee-detail			field	fields	department	部门			
+frontend/src/modules/people/employees/components/EmployeeSummary.vue:140:3	page-local	employee-detail			field	fields	position	岗位			
+frontend/src/modules/people/employees/components/EmployeeSummary.vue:141:3	page-local	employee-detail			field	fields	status	状态			
+frontend/src/modules/people/employees/components/EmployeeSummary.vue:142:3	page-local	employee-detail			field	fields	hire_date	入职日期			
+frontend/src/modules/people/employees/components/EmployeeSummary.vue:147:3	page-local	employee-detail			field	fields	employment_type	用工类型			
+frontend/src/modules/people/employees/components/EmployeeSummary.vue:148:3	page-local	employee-detail			field	fields	work_location	工作地点			
+frontend/src/modules/people/employees/components/EmployeeSummary.vue:149:3	page-local	employee-detail			field	fields	work_schedule	工作安排			
+frontend/src/modules/people/employees/components/EmployeeSummary.vue:150:3	page-local	employee-detail			field	fields	email	联系邮箱			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:23:3	page-local	employee-detail			tab	TABS	overview	基本信息			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:24:3	page-local	employee-detail			tab	TABS	employment	任职与异动			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:25:3	page-local	employee-detail			tab	TABS	contracts	合同			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:26:3	page-local	employee-detail			tab	TABS	credentials	证照与附件			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:27:3	page-local	employee-detail			tab	TABS	education	教育经历			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:28:3	page-local	employee-detail			tab	TABS	experience	工作经历			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:29:3	page-local	employee-detail			tab	TABS	contacts	联系方式			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:30:3	page-local	employee-detail			tab	TABS	changes	变更申请			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:242:5	page-local	employee-detail			column	SECTION_COLUMNS > timeline	effective_date	生效日期			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:243:5	page-local	employee-detail			column	SECTION_COLUMNS > timeline	event	事件			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:244:5	page-local	employee-detail			column	SECTION_COLUMNS > timeline	type	记录类型			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:247:5	page-local	employee-detail			column	SECTION_COLUMNS > contracts	contract_no	合同编号			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:248:5	page-local	employee-detail			column	SECTION_COLUMNS > contracts	contract_type	合同类型			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:249:5	page-local	employee-detail			column	SECTION_COLUMNS > contracts	start_date	开始日期			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:250:5	page-local	employee-detail			column	SECTION_COLUMNS > contracts	end_date	结束日期			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:251:5	page-local	employee-detail			column	SECTION_COLUMNS > contracts	status	状态			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:252:5	page-local	employee-detail			column	SECTION_COLUMNS > contracts	version	版本			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:255:5	page-local	employee-detail			column	SECTION_COLUMNS > certificates	certificate_type	证照类型			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:256:5	page-local	employee-detail			column	SECTION_COLUMNS > certificates	certificate_no	证照编号			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:257:5	page-local	employee-detail			column	SECTION_COLUMNS > certificates	issuer	签发机构			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:258:5	page-local	employee-detail			column	SECTION_COLUMNS > certificates	issued_on	签发日期			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:259:5	page-local	employee-detail			column	SECTION_COLUMNS > certificates	expires_on	到期日期			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:262:5	page-local	employee-detail			column	SECTION_COLUMNS > documents	original_name	文件名			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:263:5	page-local	employee-detail			column	SECTION_COLUMNS > documents	category	分类			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:264:5	page-local	employee-detail			column	SECTION_COLUMNS > documents	version	版本			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:265:5	page-local	employee-detail			column	SECTION_COLUMNS > documents	size_bytes	大小			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:266:5	page-local	employee-detail			column	SECTION_COLUMNS > documents	legal_hold	法律保留			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:267:5	page-local	employee-detail			column	SECTION_COLUMNS > documents	created_at	上传时间			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:270:5	page-local	employee-detail			column	SECTION_COLUMNS > education	school	院校			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:271:5	page-local	employee-detail			column	SECTION_COLUMNS > education	degree	学历			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:272:5	page-local	employee-detail			column	SECTION_COLUMNS > education	major	专业			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:273:5	page-local	employee-detail			column	SECTION_COLUMNS > education	start_date	开始日期			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:274:5	page-local	employee-detail			column	SECTION_COLUMNS > education	end_date	结束日期			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:277:5	page-local	employee-detail			column	SECTION_COLUMNS > experiences	company	任职单位			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:278:5	page-local	employee-detail			column	SECTION_COLUMNS > experiences	title	岗位			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:279:5	page-local	employee-detail			column	SECTION_COLUMNS > experiences	start_date	开始日期			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:280:5	page-local	employee-detail			column	SECTION_COLUMNS > experiences	end_date	结束日期			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:281:5	page-local	employee-detail			column	SECTION_COLUMNS > experiences	leave_reason	离职原因			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:284:5	page-local	employee-detail			column	SECTION_COLUMNS > contacts	name	联系人			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:285:5	page-local	employee-detail			column	SECTION_COLUMNS > contacts	relationship	关系			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:286:5	page-local	employee-detail			column	SECTION_COLUMNS > contacts	phone	联系电话			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:287:5	page-local	employee-detail			column	SECTION_COLUMNS > contacts	email	邮箱			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:288:5	page-local	employee-detail			column	SECTION_COLUMNS > contacts	is_emergency	紧急联系人			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:291:5	page-local	employee-detail			column	SECTION_COLUMNS > changes	status	状态			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:292:5	page-local	employee-detail			column	SECTION_COLUMNS > changes	reason	变更原因			
+frontend/src/modules/people/employees/components/EmployeeTabs.vue:293:5	page-local	employee-detail			column	SECTION_COLUMNS > changes	submitted_at	提交时间			
+frontend/src/modules/people/lifecycle/pages/MovementWorkspacePage.vue:84:3	page-local	hr-movements			option	STATUS_OPTIONS	SCHEDULED	已排期			
+frontend/src/modules/people/lifecycle/pages/MovementWorkspacePage.vue:86:3	page-local	hr-movements			option	STATUS_OPTIONS	COMPLETED	已结束			
+frontend/src/modules/people/lifecycle/pages/MovementWorkspacePage.vue:90:3	page-local	hr-movements			tab	typeTabs	all	全部异动			
+frontend/src/modules/people/positions/components/PositionStaffPanel.vue:26:3	page-local	hr-positions			column	columns	employee_no	工号			
+frontend/src/modules/people/positions/components/PositionStaffPanel.vue:27:3	page-local	hr-positions			column	columns	person_name	姓名			
+frontend/src/modules/people/positions/components/PositionStaffPanel.vue:28:3	page-local	hr-positions			column	columns	assignment_type	任职类型			
+frontend/src/modules/people/positions/components/PositionStaffPanel.vue:29:3	page-local	hr-positions			column	columns	is_primary	是否主岗			
+frontend/src/modules/people/positions/components/PositionStaffPanel.vue:30:3	page-local	hr-positions			column	columns	valid_from	生效日期			
+frontend/src/modules/people/positions/components/PositionStaffPanel.vue:31:3	page-local	hr-positions			column	columns	valid_to	失效日期			
+frontend/src/modules/people/positions/pages/PositionWorkspacePage.vue:51:3	page-local	hr-positions			tab	WORKSPACE_TABS	catalog	岗位目录			
+frontend/src/modules/people/positions/pages/PositionWorkspacePage.vue:52:3	page-local	hr-positions			tab	WORKSPACE_TABS	headcount	编制			
+frontend/src/modules/people/positions/pages/PositionWorkspacePage.vue:53:3	page-local	hr-positions			tab	WORKSPACE_TABS	grades	职级			
+frontend/src/modules/people/positions/pages/PositionWorkspacePage.vue:57:3	page-local	hr-positions			tab	DETAIL_TABS	overview	概览			
+frontend/src/modules/people/positions/pages/PositionWorkspacePage.vue:58:3	page-local	hr-positions			tab	DETAIL_TABS	staff	在岗人员			
+frontend/src/modules/people/positions/pages/PositionWorkspacePage.vue:59:3	page-local	hr-positions			tab	DETAIL_TABS	requirements	任职资格			
+frontend/src/modules/people/positions/pages/PositionWorkspacePage.vue:60:3	page-local	hr-positions			tab	DETAIL_TABS	headcount	编制			
+frontend/src/modules/platform/components/SettingsCalendarTab.vue:54:3	page-local	system-settings			option	WEEKDAY_OPTIONS	1	周一			
+frontend/src/modules/platform/components/SettingsCalendarTab.vue:55:3	page-local	system-settings			option	WEEKDAY_OPTIONS	2	周二			
+frontend/src/modules/platform/components/SettingsCalendarTab.vue:56:3	page-local	system-settings			option	WEEKDAY_OPTIONS	3	周三			
+frontend/src/modules/platform/components/SettingsCalendarTab.vue:57:3	page-local	system-settings			option	WEEKDAY_OPTIONS	4	周四			
+frontend/src/modules/platform/components/SettingsCalendarTab.vue:58:3	page-local	system-settings			option	WEEKDAY_OPTIONS	5	周五			
+frontend/src/modules/platform/components/SettingsCalendarTab.vue:59:3	page-local	system-settings			option	WEEKDAY_OPTIONS	6	周六			
+frontend/src/modules/platform/components/SettingsCalendarTab.vue:60:3	page-local	system-settings			option	WEEKDAY_OPTIONS	7	周日			
+frontend/src/modules/platform/components/SettingsCalendarTab.vue:64:3	page-local	system-settings			option	HOLIDAY_TYPE_OPTIONS	PUBLIC	法定节假日			
+frontend/src/modules/platform/components/SettingsCalendarTab.vue:65:3	page-local	system-settings			option	HOLIDAY_TYPE_OPTIONS	COMPANY	公司假日			
+frontend/src/modules/platform/components/SettingsCalendarTab.vue:66:3	page-local	system-settings			option	HOLIDAY_TYPE_OPTIONS	MAKEUP	调休补班			
+frontend/src/modules/platform/components/SettingsCalendarTab.vue:70:3	page-local	system-settings			option	TIMEZONE_OPTIONS	Asia/Shanghai	中国标准时间（上海）			
+frontend/src/modules/platform/components/SettingsCalendarTab.vue:71:3	page-local	system-settings			option	TIMEZONE_OPTIONS	Asia/Hong_Kong	中国香港时间			
+frontend/src/modules/platform/components/SettingsCalendarTab.vue:72:3	page-local	system-settings			option	TIMEZONE_OPTIONS	Asia/Singapore	新加坡时间			
+frontend/src/modules/platform/components/SettingsCalendarTab.vue:73:3	page-local	system-settings			option	TIMEZONE_OPTIONS	UTC	协调世界时			
+frontend/src/modules/platform/components/SettingsCalendarTab.vue:92:3	page-local	system-settings			column	holidayColumns	date	日期			
+frontend/src/modules/platform/components/SettingsCalendarTab.vue:93:3	page-local	system-settings			column	holidayColumns	name	名称			
+frontend/src/modules/platform/components/SettingsCalendarTab.vue:94:3	page-local	system-settings			column	holidayColumns	typeLabel	类型			
+frontend/src/modules/platform/components/SettingsCalendarTab.vue:95:3	page-local	system-settings			column	holidayColumns	sourceLabel	来源			
+frontend/src/modules/platform/components/SettingsCompanyTab.vue:38:3	page-local	system-settings			option	TIMEZONE_OPTIONS	Asia/Shanghai	中国标准时间（上海）			
+frontend/src/modules/platform/components/SettingsCompanyTab.vue:39:3	page-local	system-settings			option	TIMEZONE_OPTIONS	Asia/Hong_Kong	中国香港时间			
+frontend/src/modules/platform/components/SettingsCompanyTab.vue:40:3	page-local	system-settings			option	TIMEZONE_OPTIONS	Asia/Singapore	新加坡时间			
+frontend/src/modules/platform/components/SettingsCompanyTab.vue:41:3	page-local	system-settings			option	TIMEZONE_OPTIONS	UTC	协调世界时			
+frontend/src/modules/platform/components/StatutoryParametersPanel.vue:138:3	page-local	benefits			column	parameterColumns	parameterSetLabel	参数集			
+frontend/src/modules/platform/components/StatutoryParametersPanel.vue:139:3	page-local	benefits			column	parameterColumns	parameterKindLabel	参数类型			
+frontend/src/modules/platform/components/StatutoryParametersPanel.vue:140:3	page-local	benefits			column	parameterColumns	scopeLabel	适用范围			
+frontend/src/modules/platform/components/StatutoryParametersPanel.vue:141:3	page-local	benefits			column	parameterColumns	codeLabel	参数项			
+frontend/src/modules/platform/components/StatutoryParametersPanel.vue:142:3	page-local	benefits			column	parameterColumns	valueLabel	数值			
+frontend/src/modules/platform/components/StatutoryParametersPanel.vue:143:3	page-local	benefits			column	parameterColumns	version	版本			
+frontend/src/modules/platform/components/StatutoryParametersPanel.vue:144:3	page-local	benefits			column	parameterColumns	effectiveFromLabel	生效日			
+frontend/src/modules/platform/components/StatutoryParametersPanel.vue:145:3	page-local	benefits			column	parameterColumns	effectiveToLabel	失效日			
+frontend/src/modules/platform/components/StatutoryParametersPanel.vue:146:3	page-local	benefits			column	parameterColumns	evidenceRef	证据引用			
+frontend/src/modules/platform/components/StatutoryParametersPanel.vue:147:3	page-local	benefits			column	parameterColumns	demoLabel	数据属性			
+frontend/src/modules/platform/components/StatutoryParametersPanel.vue:148:3	page-local	benefits			column	parameterColumns	approvedByLabel	审批人			
+frontend/src/modules/platform/components/StatutoryParametersPanel.vue:149:3	page-local	benefits			column	parameterColumns	modifiedLabel	变更方式			
+frontend/src/modules/platform/components/StatutoryParametersPanel.vue:153:3	page-local	benefits			column	bracketColumns	lowerBoundLabel	下限			
+frontend/src/modules/platform/components/StatutoryParametersPanel.vue:154:3	page-local	benefits			column	bracketColumns	upperBoundLabel	上限			
+frontend/src/modules/platform/components/StatutoryParametersPanel.vue:155:3	page-local	benefits			column	bracketColumns	rateLabel	税率			
+frontend/src/modules/platform/components/StatutoryParametersPanel.vue:156:3	page-local	benefits			column	bracketColumns	quickDeductionLabel	速算扣除数			
+frontend/src/modules/platform/pages/BenefitsPage.vue:46:3	page-local	benefits			tab	TABS	plans	福利方案			
+frontend/src/modules/platform/pages/BenefitsPage.vue:47:3	page-local	benefits			tab	TABS	enrollments	参保登记			
+frontend/src/modules/platform/pages/BenefitsPage.vue:48:3	page-local	benefits			tab	TABS	transactions	缴费台账			
+frontend/src/modules/platform/pages/BenefitsPage.vue:49:3	page-local	benefits			tab	TABS	statutory	法定参数			
+frontend/src/modules/platform/pages/BenefitsPage.vue:268:3	page-local	benefits			column	planColumns	code	方案代码			
+frontend/src/modules/platform/pages/BenefitsPage.vue:269:3	page-local	benefits			column	planColumns	name	方案名称			
+frontend/src/modules/platform/pages/BenefitsPage.vue:270:3	page-local	benefits			column	planColumns	employerPercent	公司比例			
+frontend/src/modules/platform/pages/BenefitsPage.vue:271:3	page-local	benefits			column	planColumns	employeePercent	个人比例			
+frontend/src/modules/platform/pages/BenefitsPage.vue:272:3	page-local	benefits			column	planColumns	enrollmentCount	参保人数			
+frontend/src/modules/platform/pages/BenefitsPage.vue:273:3	page-local	benefits			column	planColumns	version	版本			
+frontend/src/modules/platform/pages/BenefitsPage.vue:274:3	page-local	benefits			column	planColumns	effectiveFromLabel	生效日			
+frontend/src/modules/platform/pages/BenefitsPage.vue:275:3	page-local	benefits			column	planColumns	effectiveToLabel	失效日			
+frontend/src/modules/platform/pages/BenefitsPage.vue:279:3	page-local	benefits			column	enrollmentColumns	employmentId	任职编号			
+frontend/src/modules/platform/pages/BenefitsPage.vue:280:3	page-local	benefits			column	enrollmentColumns	planLabel	福利方案			
+frontend/src/modules/platform/pages/BenefitsPage.vue:281:3	page-local	benefits			column	enrollmentColumns	baseLabel	参保基数			
+frontend/src/modules/platform/pages/BenefitsPage.vue:282:3	page-local	benefits			column	enrollmentColumns	employeeRateLabel	个人比例			
+frontend/src/modules/platform/pages/BenefitsPage.vue:283:3	page-local	benefits			column	enrollmentColumns	employerRateLabel	公司比例			
+frontend/src/modules/platform/pages/BenefitsPage.vue:284:3	page-local	benefits			column	enrollmentColumns	employeeContributionLabel	个人缴费			
+frontend/src/modules/platform/pages/BenefitsPage.vue:285:3	page-local	benefits			column	enrollmentColumns	employerContributionLabel	公司缴费			
+frontend/src/modules/platform/pages/BenefitsPage.vue:286:3	page-local	benefits			column	enrollmentColumns	version	版本			
+frontend/src/modules/platform/pages/BenefitsPage.vue:287:3	page-local	benefits			column	enrollmentColumns	effectiveFromLabel	生效日			
+frontend/src/modules/platform/pages/BenefitsPage.vue:288:3	page-local	benefits			column	enrollmentColumns	effectiveToLabel	失效日			
+frontend/src/modules/platform/pages/BenefitsPage.vue:289:3	page-local	benefits			column	enrollmentColumns	statusLabel	状态			
+frontend/src/modules/platform/pages/BenefitsPage.vue:290:3	page-local	benefits			column	enrollmentColumns	actions	操作			
+frontend/src/modules/platform/pages/BenefitsPage.vue:294:3	page-local	benefits			column	transactionColumns	period	期间			
+frontend/src/modules/platform/pages/BenefitsPage.vue:295:3	page-local	benefits			column	transactionColumns	employmentId	任职编号			
+frontend/src/modules/platform/pages/BenefitsPage.vue:296:3	page-local	benefits			column	transactionColumns	baseLabel	缴费基数			
+frontend/src/modules/platform/pages/BenefitsPage.vue:297:3	page-local	benefits			column	transactionColumns	employeeAmountLabel	个人缴费			
+frontend/src/modules/platform/pages/BenefitsPage.vue:298:3	page-local	benefits			column	transactionColumns	employerAmountLabel	公司缴费			
+frontend/src/modules/platform/pages/BenefitsPage.vue:299:3	page-local	benefits			column	transactionColumns	totalAmountLabel	合计			
+frontend/src/modules/platform/pages/BenefitsPage.vue:300:3	page-local	benefits			column	transactionColumns	payrollLabel	工资批次			
+frontend/src/modules/platform/pages/BenefitsPage.vue:301:3	page-local	benefits			column	transactionColumns	statusLabel	状态			
+frontend/src/modules/platform/pages/BenefitsPage.vue:302:3	page-local	benefits			column	transactionColumns	actions	操作			
+frontend/src/modules/platform/pages/SystemAuditPage.vue:54:3	page-local	system-audit			filter	RESULT_FILTERS	SUCCESS	成功			
+frontend/src/modules/platform/pages/SystemAuditPage.vue:55:3	page-local	system-audit			filter	RESULT_FILTERS	FAILURE	失败			
+frontend/src/modules/platform/pages/SystemAuditPage.vue:56:3	page-local	system-audit			filter	RESULT_FILTERS	DENIED	已拒绝			
+frontend/src/modules/platform/pages/SystemAuditPage.vue:99:3	page-local	system-audit			column	columns	timeLabel	发生时间			
+frontend/src/modules/platform/pages/SystemAuditPage.vue:100:3	page-local	system-audit			column	columns	actorLabel	操作人			
+frontend/src/modules/platform/pages/SystemAuditPage.vue:101:3	page-local	system-audit			column	columns	actionLabel	动作			
+frontend/src/modules/platform/pages/SystemAuditPage.vue:102:3	page-local	system-audit			column	columns	resourceLabel	资源			
+frontend/src/modules/platform/pages/SystemAuditPage.vue:103:3	page-local	system-audit			column	columns	resultLabel	结果			
+frontend/src/modules/platform/pages/SystemAuditPage.vue:104:3	page-local	system-audit			column	columns	requestLabel	请求编号			
+frontend/src/modules/platform/pages/SystemAuditPage.vue:105:3	page-local	system-audit			column	columns	actions	明细			
+frontend/src/modules/platform/pages/SystemAuditPage.vue:111:3	page-local	system-audit			column	importColumns	id	批次			
+frontend/src/modules/platform/pages/SystemAuditPage.vue:112:3	page-local	system-audit			column	importColumns	originalName	文件名			
+frontend/src/modules/platform/pages/SystemAuditPage.vue:113:3	page-local	system-audit			column	importColumns	type	类型			
+frontend/src/modules/platform/pages/SystemAuditPage.vue:114:3	page-local	system-audit			column	importColumns	statusLabel	状态			
+frontend/src/modules/platform/pages/SystemAuditPage.vue:115:3	page-local	system-audit			column	importColumns	counts	成功 / 失败 / 总行			
+frontend/src/modules/platform/pages/SystemAuditPage.vue:116:3	page-local	system-audit			column	importColumns	createdAt	创建时间			
+frontend/src/modules/platform/pages/SystemPageUiPermissionsView.vue:47:3	page-local	system-page-ui-permissions			column	columns	label	权限项			
+frontend/src/modules/platform/pages/SystemPageUiPermissionsView.vue:48:3	page-local	system-page-ui-permissions			column	columns	originLabel	来源			
+frontend/src/modules/platform/pages/SystemPageUiPermissionsView.vue:49:3	page-local	system-page-ui-permissions			column	columns	responsibility	业务说明			
+frontend/src/modules/platform/pages/SystemPageUiPermissionsView.vue:50:3	page-local	system-page-ui-permissions			column	columns	configuredOperations	已配置操作			
+frontend/src/modules/platform/pages/SystemPageUiPermissionsView.vue:51:3	page-local	system-page-ui-permissions			column	columns	publicationState	发布状态			
+frontend/src/modules/platform/pages/SystemPageUiPermissionsView.vue:52:3	page-local	system-page-ui-permissions			column	columns	roleUsage	角色使用			
+frontend/src/modules/platform/pages/SystemPageUiPermissionsView.vue:53:3	page-local	system-page-ui-permissions			column	columns	actions	操作			
+frontend/src/modules/platform/pages/SystemPagesPage.vue:194:3	page-local	system-pages,system-permissions			column	columns	name_zh	页面名称			
+frontend/src/modules/platform/pages/SystemPagesPage.vue:195:3	page-local	system-pages,system-permissions			column	columns	type	类型			
+frontend/src/modules/platform/pages/SystemPagesPage.vue:196:3	page-local	system-pages,system-permissions			column	columns	parent_code	所属目录			
+frontend/src/modules/platform/pages/SystemPagesPage.vue:197:3	page-local	system-pages,system-permissions			column	columns	state	状态			
+frontend/src/modules/platform/pages/SystemPagesPage.vue:198:3	page-local	system-pages,system-permissions			column	columns	menu_visible	菜单显示			
+frontend/src/modules/platform/pages/SystemPagesPage.vue:199:3	page-local	system-pages,system-permissions			column	columns	sort_order	排序			
+frontend/src/modules/platform/pages/SystemPagesPage.vue:200:3	page-local	system-pages,system-permissions			column	columns	action_count	权限数量			
+frontend/src/modules/platform/pages/SystemPagesPage.vue:201:3	page-local	system-pages,system-permissions			column	columns	updated_at	更新时间			
+frontend/src/modules/platform/pages/SystemPagesPage.vue:202:3	page-local	system-pages,system-permissions			column	columns	actions	操作			
+frontend/src/modules/platform/pages/SystemPermissionsPage.vue:138:3	page-local	system-pages,system-permissions			column	columns	name_zh	名称			
+frontend/src/modules/platform/pages/SystemPermissionsPage.vue:139:3	page-local	system-pages,system-permissions			column	columns	module_code	模块			
+frontend/src/modules/platform/pages/SystemPermissionsPage.vue:140:3	page-local	system-pages,system-permissions			column	columns	actions	动作类型			
+frontend/src/modules/platform/pages/SystemPermissionsPage.vue:141:3	page-local	system-pages,system-permissions			column	columns	related_pages	关联页面			
+frontend/src/modules/platform/pages/SystemPermissionsPage.vue:142:3	page-local	system-pages,system-permissions			column	columns	state	状态			
+frontend/src/modules/platform/pages/SystemPermissionsPage.vue:143:3	page-local	system-pages,system-permissions			column	columns	risk	风险			
+frontend/src/modules/platform/pages/SystemPermissionsPage.vue:144:3	page-local	system-pages,system-permissions			column	columns	role_count	角色数			
+frontend/src/modules/platform/pages/SystemPermissionsPage.vue:145:3	page-local	system-pages,system-permissions			column	columns	operations	操作			
+frontend/src/modules/platform/pages/SystemRolesPage.vue:54:3	page-local	system-roles			column	columns	name	角色名称			
+frontend/src/modules/platform/pages/SystemRolesPage.vue:55:3	page-local	system-roles			column	columns	code	编号 / 用途			
+frontend/src/modules/platform/pages/SystemRolesPage.vue:56:3	page-local	system-roles			column	columns	status	状态			
+frontend/src/modules/platform/pages/SystemRolesPage.vue:57:3	page-local	system-roles			column	columns	kind	类型			
+frontend/src/modules/platform/pages/SystemRolesPage.vue:58:3	page-local	system-roles			column	columns	member_count	用户数			
+frontend/src/modules/platform/pages/SystemRolesPage.vue:59:3	page-local	system-roles			column	columns	page_count	页面数			
+frontend/src/modules/platform/pages/SystemRolesPage.vue:60:3	page-local	system-roles			column	columns	capability_count	权限数			
+frontend/src/modules/platform/pages/SystemRolesPage.vue:61:3	page-local	system-roles			column	columns	updated_at	更新时间			
+frontend/src/modules/platform/pages/SystemRolesPage.vue:62:3	page-local	system-roles			column	columns	actions	操作			
+frontend/src/modules/platform/pages/SystemSettingsPage.vue:15:3	page-local	system-settings			tab	TABS	company	公司			
+frontend/src/modules/platform/pages/SystemSettingsPage.vue:16:3	page-local	system-settings			tab	TABS	calendar	日历			
+frontend/src/modules/platform/pages/SystemSettingsPage.vue:17:3	page-local	system-settings			tab	TABS	dictionary	字典			
+frontend/src/modules/platform/pages/SystemSettingsPage.vue:18:3	page-local	system-settings			tab	TABS	parameter	参数			
+frontend/src/modules/platform/pages/SystemSettingsPage.vue:19:3	page-local	system-settings			tab	TABS	file	文件			
+frontend/src/modules/platform/pages/SystemUsersPage.vue:97:3	page-local	system-users			column	columns	username	用户名			
+frontend/src/modules/platform/pages/SystemUsersPage.vue:98:3	page-local	system-users			column	columns	display_name	显示名称			
+frontend/src/modules/platform/pages/SystemUsersPage.vue:99:3	page-local	system-users			column	columns	status	状态			
+frontend/src/modules/platform/pages/SystemUsersPage.vue:100:3	page-local	system-users			column	columns	roles	角色			
+frontend/src/modules/platform/pages/SystemUsersPage.vue:101:3	page-local	system-users			column	columns	employment	员工任职			
+frontend/src/modules/platform/pages/SystemUsersPage.vue:102:3	page-local	system-users			column	columns	last_login_at	最近登录			
+frontend/src/modules/platform/pages/SystemUsersPage.vue:103:3	page-local	system-users			column	columns	actions	操作			
+frontend/src/modules/platform/pages/WorkflowCenterPage.vue:59:3	page-local	workflow			filter	STATUS_FILTERS	DRAFT	草稿			
+frontend/src/modules/platform/pages/WorkflowCenterPage.vue:60:3	page-local	workflow			filter	STATUS_FILTERS	SUBMITTED	已提交			
+frontend/src/modules/platform/pages/WorkflowCenterPage.vue:61:3	page-local	workflow			filter	STATUS_FILTERS	IN_REVIEW	审批中			
+frontend/src/modules/platform/pages/WorkflowCenterPage.vue:62:3	page-local	workflow			filter	STATUS_FILTERS	APPROVED	已通过			
+frontend/src/modules/platform/pages/WorkflowCenterPage.vue:63:3	page-local	workflow			filter	STATUS_FILTERS	REJECTED	已驳回			
+frontend/src/modules/platform/pages/WorkflowCenterPage.vue:64:3	page-local	workflow			filter	STATUS_FILTERS	WITHDRAWN	已撤回			
+frontend/src/modules/platform/pages/WorkflowCenterPage.vue:65:3	page-local	workflow			filter	STATUS_FILTERS	CANCELLED	已取消			
+frontend/src/modules/platform/pages/WorkflowCenterPage.vue:110:3	page-local	workflow			column	columns	caseNo	案例编号			
+frontend/src/modules/platform/pages/WorkflowCenterPage.vue:111:3	page-local	workflow			column	columns	type	事项类型			
+frontend/src/modules/platform/pages/WorkflowCenterPage.vue:112:3	page-local	workflow			column	columns	title	申请主题			
+frontend/src/modules/platform/pages/WorkflowCenterPage.vue:113:3	page-local	workflow			column	columns	requester	申请人			
+frontend/src/modules/platform/pages/WorkflowCenterPage.vue:114:3	page-local	workflow			column	columns	status	申请状态			
+frontend/src/modules/platform/pages/WorkflowCenterPage.vue:115:3	page-local	workflow			column	columns	effect	生效状态			
+frontend/src/modules/platform/pages/WorkflowCenterPage.vue:116:3	page-local	workflow			column	columns	currentNode	当前环节			
+frontend/src/modules/platform/pages/WorkflowCenterPage.vue:117:3	page-local	workflow			column	columns	assignee	当前处理人			
+frontend/src/modules/platform/pages/WorkflowCenterPage.vue:118:3	page-local	workflow			column	columns	sla	时限			
+frontend/src/modules/platform/pages/WorkflowCenterPage.vue:119:3	page-local	workflow			column	columns	dueAt	截止时间			
+frontend/src/modules/platform/pages/WorkflowCenterPage.vue:120:3	page-local	workflow			column	columns	actions	操作			
+frontend/src/modules/reporting/components/NoticeDetailDrawer.vue:99:43	page-local	notices			column	exportColumns	export	导出明细			
+frontend/src/modules/reporting/components/NoticeDetailDrawer.vue:133:3	page-local	notices			tab	tabs	content	公告内容			
+frontend/src/modules/reporting/components/NoticeDetailDrawer.vue:134:3	page-local	notices			tab	tabs	approval	审批			
+frontend/src/modules/reporting/components/NoticeDetailDrawer.vue:135:3	page-local	notices			tab	tabs	audience	受众			
+frontend/src/modules/reporting/components/NoticeDetailDrawer.vue:136:3	page-local	notices			tab	tabs	reads	阅读记录			
+frontend/src/modules/reporting/components/NoticeDetailDrawer.vue:137:3	page-local	notices			tab	tabs	templates	模板			
+frontend/src/modules/reporting/pages/NoticesPage.vue:98:3	page-local	notices			option	lifecycleStatusOptions	DRAFT	草稿			
+frontend/src/modules/reporting/pages/NoticesPage.vue:99:3	page-local	notices			option	lifecycleStatusOptions	PENDING_APPROVAL	审批中			
+frontend/src/modules/reporting/pages/NoticesPage.vue:100:3	page-local	notices			option	lifecycleStatusOptions	APPROVED	已批准			
+frontend/src/modules/reporting/pages/NoticesPage.vue:101:3	page-local	notices			option	lifecycleStatusOptions	REJECTED	已驳回			
+frontend/src/modules/reporting/pages/NoticesPage.vue:102:3	page-local	notices			option	lifecycleStatusOptions	PUBLISHED	已发布			
+frontend/src/modules/reporting/pages/NoticesPage.vue:103:3	page-local	notices			option	lifecycleStatusOptions	RETRACTED	已撤回			
+frontend/src/modules/reporting/pages/NoticesPage.vue:104:3	page-local	notices			option	lifecycleStatusOptions	ARCHIVED	已归档			
+frontend/src/modules/reporting/pages/NoticesPage.vue:124:3	page-local	notices			column	columns	applicationStatus	申请状态			
+frontend/src/modules/reporting/pages/NoticesPage.vue:125:3	page-local	notices			column	columns	effectStatus	生效状态			
+frontend/src/modules/reporting/pages/NoticesPage.vue:126:3	page-local	notices			column	columns	title	标题			
+frontend/src/modules/reporting/pages/NoticesPage.vue:127:3	page-local	notices			column	columns	revision	逻辑公告 / 版本			
+frontend/src/modules/reporting/pages/NoticesPage.vue:128:3	page-local	notices			column	columns	audience	受众			
+frontend/src/modules/reporting/pages/NoticesPage.vue:129:3	page-local	notices			column	columns	author	作者			
+frontend/src/modules/reporting/pages/NoticesPage.vue:130:3	page-local	notices			column	columns	published	发布时间			
+frontend/src/modules/reporting/pages/NoticesPage.vue:131:3	page-local	notices			column	columns	acknowledgement	确认进度			
+frontend/src/modules/reporting/pages/NoticesPage.vue:132:3	page-local	notices			column	columns	actions	操作			
+frontend/src/modules/talent/performance/components/PerformanceBonusMappingDialog.vue:38:3	page-local	performance			column	columns	snapshotLabel	绩效快照			
+frontend/src/modules/talent/performance/components/PerformanceBonusMappingDialog.vue:39:3	page-local	performance			column	columns	employmentId	任职编号			
+frontend/src/modules/talent/performance/components/PerformanceBonusMappingDialog.vue:40:3	page-local	performance			column	columns	period	计薪期间			
+frontend/src/modules/talent/performance/components/PerformanceBonusMappingDialog.vue:41:3	page-local	performance			column	columns	payrollItemCode	工资项			
+frontend/src/modules/talent/performance/components/PerformanceBonusMappingDialog.vue:42:3	page-local	performance			column	columns	amountLabel	奖金金额			
+frontend/src/modules/talent/performance/components/PerformanceBonusMappingDialog.vue:43:3	page-local	performance			column	columns	mappingVersion	版本			
+frontend/src/modules/talent/performance/components/PerformanceBonusMappingDialog.vue:44:3	page-local	performance			column	columns	statusLabel	状态			
+frontend/src/modules/talent/performance/components/PerformanceBonusMappingDialog.vue:45:3	page-local	performance			column	columns	actions	操作			
+frontend/src/modules/talent/performance/components/PerformanceGoalTable.vue:30:5	page-local	performance-cycle-detail			column	columns > result	title	目标			
+frontend/src/modules/talent/performance/components/PerformanceGoalTable.vue:31:5	page-local	performance-cycle-detail			column	columns > result	weight	权重（%）			
+frontend/src/modules/talent/performance/components/PerformanceGoalTable.vue:32:5	page-local	performance-cycle-detail			column	columns > result	targetValue	目标值			
+frontend/src/modules/talent/performance/components/PerformanceGoalTable.vue:33:5	page-local	performance-cycle-detail			column	columns > result	selfScore	自评分数			
+frontend/src/modules/talent/performance/components/PerformanceGoalTable.vue:34:5	page-local	performance-cycle-detail			column	columns > result	managerScore	主管分数			
+frontend/src/modules/talent/performance/components/PerformanceGoalTable.vue:36:36	page-local	performance-cycle-detail			column	columns	actions	操作			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:57:3	page-local	performance-cycle-detail			column	templateColumns	code	编码			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:57:33	page-local	performance-cycle-detail			column	templateColumns	name	名称			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:58:3	page-local	performance-cycle-detail			column	templateColumns	weightTotal	权重合计			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:58:42	page-local	performance-cycle-detail			column	templateColumns	versionLabel	版本			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:59:3	page-local	performance-cycle-detail			column	templateColumns	publishedLabel	发布时间			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:65:3	page-local	performance-cycle-detail			column	indicatorColumns	code	编码			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:65:33	page-local	performance-cycle-detail			column	indicatorColumns	name	名称			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:66:3	page-local	performance-cycle-detail			column	indicatorColumns	categoryLabel	分类			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:66:42	page-local	performance-cycle-detail			column	indicatorColumns	dataSourceLabel	数据来源			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:67:3	page-local	performance-cycle-detail			column	indicatorColumns	activeLabel	状态			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:73:3	page-local	performance-cycle-detail			column	goalColumns	employeeLabel	员工			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:73:42	page-local	performance-cycle-detail			column	goalColumns	title	目标			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:74:3	page-local	performance-cycle-detail			column	goalColumns	targetValue	目标值			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:74:41	page-local	performance-cycle-detail			column	goalColumns	weightLabel	权重			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:75:3	page-local	performance-cycle-detail			column	goalColumns	status	状态			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:86:3	page-local	performance-cycle-detail			column	feedbackColumns	fromLabel	评价人			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:86:39	page-local	performance-cycle-detail			column	feedbackColumns	toLabel	被评价人			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:87:3	page-local	performance-cycle-detail			column	feedbackColumns	feedbackType	类型			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:87:41	page-local	performance-cycle-detail			column	feedbackColumns	rating	评分			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:88:3	page-local	performance-cycle-detail			column	feedbackColumns	anonymousLabel	匿名			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:94:3	page-local	performance-cycle-detail			column	calibrationColumns	reviewLabel	评估			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:94:40	page-local	performance-cycle-detail			column	calibrationColumns	previousLabel	原等级			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:95:3	page-local	performance-cycle-detail			column	calibrationColumns	calibratedRating	校准等级			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:95:47	page-local	performance-cycle-detail			column	calibrationColumns	reason	原因			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:96:3	page-local	performance-cycle-detail			column	calibrationColumns	operatorLabel	操作人			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:110:3	page-local	performance-cycle-detail			column	resultColumns	employeeLabel	员工			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:110:42	page-local	performance-cycle-detail			column	resultColumns	selfLabel	自评			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:111:3	page-local	performance-cycle-detail			column	resultColumns	managerLabel	主管评分			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:111:43	page-local	performance-cycle-detail			column	resultColumns	calibratedLabel	校准			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:112:3	page-local	performance-cycle-detail			column	resultColumns	finalLabel	最终等级			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:112:41	page-local	performance-cycle-detail			column	resultColumns	snapshotLabel	快照			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:113:3	page-local	performance-cycle-detail			column	resultColumns	actions	操作			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:147:3	page-local	performance-cycle-detail			tab	TABS	overview	概览			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:148:3	page-local	performance-cycle-detail			tab	TABS	templates	模板			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:149:3	page-local	performance-cycle-detail			tab	TABS	indicators	指标库			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:150:3	page-local	performance-cycle-detail			tab	TABS	goals	目标计划			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:151:3	page-local	performance-cycle-detail			tab	TABS	reviews	考核评价			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:152:3	page-local	performance-cycle-detail			tab	TABS	feedback	360 反馈			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:153:3	page-local	performance-cycle-detail			tab	TABS	calibration	绩效校准			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:154:3	page-local	performance-cycle-detail			tab	TABS	results	结果发布			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:155:3	page-local	performance-cycle-detail			tab	TABS	appeals	申诉			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:156:3	page-local	performance-cycle-detail			tab	TABS	reports	报表			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:189:3	page-local	performance-cycle-detail			column	reviewColumns	employee	员工			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:190:3	page-local	performance-cycle-detail			column	reviewColumns	manager	主管			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:191:3	page-local	performance-cycle-detail			column	reviewColumns	status	状态			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:192:3	page-local	performance-cycle-detail			column	reviewColumns	goals	目标			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:193:3	page-local	performance-cycle-detail			column	reviewColumns	weightTotal	权重合计			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:194:3	page-local	performance-cycle-detail			column	reviewColumns	selfRating	自评分数			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:195:3	page-local	performance-cycle-detail			column	reviewColumns	managerRating	主管分数			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:196:3	page-local	performance-cycle-detail			column	reviewColumns	finalRating	最终等级			
+frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:197:3	page-local	performance-cycle-detail			column	reviewColumns	actions	操作			
+frontend/src/modules/talent/performance/pages/PerformanceWorkspacePage.vue:63:3	page-local	performance			column	cycleColumns	name	周期名称			
+frontend/src/modules/talent/performance/pages/PerformanceWorkspacePage.vue:64:3	page-local	performance			column	cycleColumns	period	考核期间			
+frontend/src/modules/talent/performance/pages/PerformanceWorkspacePage.vue:65:3	page-local	performance			column	cycleColumns	stage	状态			
+frontend/src/modules/talent/performance/pages/PerformanceWorkspacePage.vue:66:3	page-local	performance			column	cycleColumns	participants	参与人数			
+frontend/src/modules/talent/performance/pages/PerformanceWorkspacePage.vue:67:3	page-local	performance			column	cycleColumns	submitted	已提交			
+frontend/src/modules/talent/performance/pages/PerformanceWorkspacePage.vue:68:3	page-local	performance			column	cycleColumns	progress	进度			
+frontend/src/modules/talent/performance/pages/PerformanceWorkspacePage.vue:69:3	page-local	performance			column	cycleColumns	actions	操作			
+frontend/src/modules/talent/recruiting/components/CandidateApplicationsPanel.vue:29:3	page-local	recruitment-candidates-by-id			column	columns	applicationLabel	申请			
+frontend/src/modules/talent/recruiting/components/CandidateApplicationsPanel.vue:30:3	page-local	recruitment-candidates-by-id			column	columns	requisitionLabel	需求			
+frontend/src/modules/talent/recruiting/components/CandidateApplicationsPanel.vue:31:3	page-local	recruitment-candidates-by-id			column	columns	stage	阶段			
+frontend/src/modules/talent/recruiting/components/CandidateApplicationsPanel.vue:32:3	page-local	recruitment-candidates-by-id			column	columns	statusLabel	状态			
+frontend/src/modules/talent/recruiting/components/CandidateApplicationsPanel.vue:33:3	page-local	recruitment-candidates-by-id			column	columns	sourceLabel	来源			
+frontend/src/modules/talent/recruiting/components/RequisitionBoardPanel.vue:12:3	page-local	recruitment-requests			column	columns	requisition	需求			
+frontend/src/modules/talent/recruiting/components/RequisitionBoardPanel.vue:13:3	page-local	recruitment-requests			column	columns	statusLabel	状态			
+frontend/src/modules/talent/recruiting/components/RequisitionBoardPanel.vue:14:3	page-local	recruitment-requests			column	columns	headcount	编制			
+frontend/src/modules/talent/recruiting/components/RequisitionBoardPanel.vue:15:3	page-local	recruitment-requests			column	columns	candidateCount	候选人			
+frontend/src/modules/talent/recruiting/components/RequisitionBoardPanel.vue:16:3	page-local	recruitment-requests			column	columns	interviewCount	面试			
+frontend/src/modules/talent/recruiting/components/RequisitionBoardPanel.vue:17:3	page-local	recruitment-requests			column	columns	offerCount	Offer			
+frontend/src/modules/talent/recruiting/components/RequisitionBoardPanel.vue:18:3	page-local	recruitment-requests			column	columns	hiredCount	已入职			
+frontend/src/modules/talent/recruiting/components/RequisitionBoardPanel.vue:19:3	page-local	recruitment-requests			column	columns	vacancyCount	缺口			
+frontend/src/modules/talent/recruiting/components/RequisitionBudgetPanel.vue:13:3	page-local	recruitment-requests			column	columns	requisition	需求			
+frontend/src/modules/talent/recruiting/components/RequisitionBudgetPanel.vue:14:3	page-local	recruitment-requests			column	columns	headcount	编制			
+frontend/src/modules/talent/recruiting/components/RequisitionBudgetPanel.vue:15:3	page-local	recruitment-requests			column	columns	budget	预算			
+frontend/src/modules/talent/recruiting/components/RequisitionBudgetPanel.vue:16:3	page-local	recruitment-requests			column	columns	committedOffer	已承诺 Offer			
+frontend/src/modules/talent/recruiting/components/RequisitionBudgetPanel.vue:17:3	page-local	recruitment-requests			column	columns	budgetVariance	差异			
+frontend/src/modules/talent/recruiting/components/RequisitionBudgetPanel.vue:18:3	page-local	recruitment-requests			column	columns	filledHeadcount	已入职			
+frontend/src/modules/talent/recruiting/components/RequisitionBudgetPanel.vue:19:3	page-local	recruitment-requests			column	columns	vacancyCount	缺口			
+frontend/src/modules/talent/recruiting/components/RequisitionDetailTabs.vue:44:3	page-local	recruitment-requests			tab	tabs	overview	概览			
+frontend/src/modules/talent/recruiting/components/RequisitionDetailTabs.vue:45:3	page-local	recruitment-requests			tab	tabs	approval	审批			
+frontend/src/modules/talent/recruiting/components/RequisitionDetailTabs.vue:46:3	page-local	recruitment-requests			tab	tabs	openings	岗位开放			
+frontend/src/modules/talent/recruiting/components/RequisitionDetailTabs.vue:47:3	page-local	recruitment-requests			tab	tabs	budget	预算与编制			
+frontend/src/modules/talent/recruiting/components/RequisitionDetailTabs.vue:48:3	page-local	recruitment-requests			tab	tabs	board	进度看板			
+frontend/src/modules/talent/recruiting/components/RequisitionDetailTabs.vue:49:3	page-local	recruitment-requests			tab	tabs	reports	招聘统计			
+frontend/src/modules/talent/recruiting/components/RequisitionReportsPanel.vue:12:3	page-local	recruitment-requests			column	columns	requisition	需求			
+frontend/src/modules/talent/recruiting/components/RequisitionReportsPanel.vue:13:3	page-local	recruitment-requests			column	columns	headcount	编制			
+frontend/src/modules/talent/recruiting/components/RequisitionReportsPanel.vue:14:3	page-local	recruitment-requests			column	columns	candidateCount	候选人			
+frontend/src/modules/talent/recruiting/components/RequisitionReportsPanel.vue:15:3	page-local	recruitment-requests			column	columns	interviewCount	面试			
+frontend/src/modules/talent/recruiting/components/RequisitionReportsPanel.vue:16:3	page-local	recruitment-requests			column	columns	offerCount	Offer			
+frontend/src/modules/talent/recruiting/components/RequisitionReportsPanel.vue:17:3	page-local	recruitment-requests			column	columns	acceptedOffers	已接受			
+frontend/src/modules/talent/recruiting/components/RequisitionReportsPanel.vue:18:3	page-local	recruitment-requests			column	columns	hiredCount	已入职			
+frontend/src/modules/talent/recruiting/components/RequisitionReportsPanel.vue:19:3	page-local	recruitment-requests			column	columns	fillRate	填补率			
+frontend/src/modules/talent/recruiting/components/RequisitionReportsPanel.vue:20:3	page-local	recruitment-requests			column	columns	timeToHire	招聘时长			
+frontend/src/modules/talent/recruiting/pages/CandidateDetailPage.vue:89:5	page-local	recruitment-candidates-by-id			tab	tabs > items	overview	概览			
+frontend/src/modules/talent/recruiting/pages/CandidateDetailPage.vue:90:5	page-local	recruitment-candidates-by-id			tab	tabs > items	applications	应聘申请			
+frontend/src/modules/talent/recruiting/pages/CandidateDetailPage.vue:91:5	page-local	recruitment-candidates-by-id			tab	tabs > items	interviews	面试安排			
+frontend/src/modules/talent/recruiting/pages/CandidateDetailPage.vue:93:46	page-local	recruitment-candidates-by-id			tab	tabs	evaluations	面试评价			
+frontend/src/modules/talent/recruiting/pages/CandidateDetailPage.vue:94:38	page-local	recruitment-candidates-by-id			tab	tabs	offers	Offer			
+frontend/src/modules/talent/recruiting/pages/CandidateDetailPage.vue:95:49	page-local	recruitment-candidates-by-id			tab	tabs	communications	沟通记录			
+frontend/src/modules/talent/recruiting/pages/CandidateDetailPage.vue:96:45	page-local	recruitment-candidates-by-id			tab	tabs	talent-pool	人才库			
+frontend/src/modules/talent/recruiting/pages/CandidateDetailPage.vue:97:36	page-local	recruitment-candidates-by-id			tab	tabs	conversion	录用转入职			
+frontend/src/modules/talent/recruiting/pages/CandidateWorkspacePage.vue:45:3	page-local	recruitment-candidates			column	CANDIDATE_LIST_COLUMNS	displayName	候选人			
+frontend/src/modules/talent/recruiting/pages/CandidateWorkspacePage.vue:46:3	page-local	recruitment-candidates			column	CANDIDATE_LIST_COLUMNS	statusLabel	阶段			
+frontend/src/modules/talent/recruiting/pages/CandidateWorkspacePage.vue:47:3	page-local	recruitment-candidates			column	CANDIDATE_LIST_COLUMNS	requisitionLabel	关联需求			
+frontend/src/modules/talent/recruiting/pages/CandidateWorkspacePage.vue:48:3	page-local	recruitment-candidates			column	CANDIDATE_LIST_COLUMNS	source	来源			
+frontend/src/modules/talent/recruiting/pages/CandidateWorkspacePage.vue:49:3	page-local	recruitment-candidates			column	CANDIDATE_LIST_COLUMNS	contactLabel	联系方式			
+frontend/src/modules/talent/recruiting/pages/RequisitionWorkspacePage.vue:70:3	page-local	recruitment-requests			column	requisitionColumns	requisitionNo	需求编号			
+frontend/src/modules/talent/recruiting/pages/RequisitionWorkspacePage.vue:71:3	page-local	recruitment-requests			column	requisitionColumns	title	岗位			
+frontend/src/modules/talent/recruiting/pages/RequisitionWorkspacePage.vue:72:3	page-local	recruitment-requests			column	requisitionColumns	org	组织单元			
+frontend/src/modules/talent/recruiting/pages/RequisitionWorkspacePage.vue:73:3	page-local	recruitment-requests			column	requisitionColumns	headcount	编制			
+frontend/src/modules/talent/recruiting/pages/RequisitionWorkspacePage.vue:74:3	page-local	recruitment-requests			column	requisitionColumns	status	状态			
+frontend/src/modules/talent/recruiting/pages/RequisitionWorkspacePage.vue:75:3	page-local	recruitment-requests			column	requisitionColumns	budget	预算			
+frontend/src/modules/talent/recruiting/pages/RequisitionWorkspacePage.vue:76:3	page-local	recruitment-requests			column	requisitionColumns	openedAt	开启日期			
+frontend/src/modules/talent/recruiting/pages/RequisitionWorkspacePage.vue:77:3	page-local	recruitment-requests			column	requisitionColumns	actions	操作			
+frontend/src/modules/talent/training/components/EmployeeTrainingRecordsPanel.vue:43:3	not-joined				column	columns	course	课程			
+frontend/src/modules/talent/training/components/EmployeeTrainingRecordsPanel.vue:44:3	not-joined				column	columns	sessionStartsOn	场次日期			
+frontend/src/modules/talent/training/components/EmployeeTrainingRecordsPanel.vue:45:3	not-joined				column	columns	status	状态			
+frontend/src/modules/talent/training/components/EmployeeTrainingRecordsPanel.vue:46:3	not-joined				column	columns	completionResult	结果			
+frontend/src/modules/talent/training/components/EmployeeTrainingRecordsPanel.vue:47:3	not-joined				column	columns	studyMinutes	学时			
+frontend/src/modules/talent/training/components/EmployeeTrainingRecordsPanel.vue:48:3	not-joined				column	columns	latestExamVersion	考试版本			
+frontend/src/modules/talent/training/components/TrainingCheckinPanel.vue:33:3	page-local	training			column	columns	checkinId	签到编号			
+frontend/src/modules/talent/training/components/TrainingCheckinPanel.vue:34:3	page-local	training			column	columns	employmentId	员工			
+frontend/src/modules/talent/training/components/TrainingCheckinPanel.vue:35:3	page-local	training			column	columns	checkedInAt	签到			
+frontend/src/modules/talent/training/components/TrainingCheckinPanel.vue:36:3	page-local	training			column	columns	checkedOutAt	签退			
+frontend/src/modules/talent/training/components/TrainingCheckinPanel.vue:37:3	page-local	training			column	columns	studyMinutes	学时			
+frontend/src/modules/talent/training/components/TrainingCoursesPanel.vue:42:3	page-local	training			column	columns	code	课程编码			
+frontend/src/modules/talent/training/components/TrainingCoursesPanel.vue:43:3	page-local	training			column	columns	title	课程名称			
+frontend/src/modules/talent/training/components/TrainingCoursesPanel.vue:44:3	page-local	training			column	columns	instructor	讲师			
+frontend/src/modules/talent/training/components/TrainingCoursesPanel.vue:45:3	page-local	training			column	columns	deliveryMode	形式			
+frontend/src/modules/talent/training/components/TrainingCoursesPanel.vue:46:3	page-local	training			column	columns	durationMinutes	时长			
+frontend/src/modules/talent/training/components/TrainingCoursesPanel.vue:47:3	page-local	training			column	columns	costCents	成本			
+frontend/src/modules/talent/training/components/TrainingCoursesPanel.vue:48:3	page-local	training			column	columns	status	状态			
+frontend/src/modules/talent/training/components/TrainingCoursesPanel.vue:49:3	page-local	training			column	columns	actions	操作			
+frontend/src/modules/talent/training/components/TrainingEnrollmentTable.vue:27:3	page-local	training			column	columns	employee	员工			
+frontend/src/modules/talent/training/components/TrainingEnrollmentTable.vue:28:3	page-local	training			column	columns	session	场次			
+frontend/src/modules/talent/training/components/TrainingEnrollmentTable.vue:29:3	page-local	training			column	columns	status	状态			
+frontend/src/modules/talent/training/components/TrainingEnrollmentTable.vue:30:3	page-local	training			column	columns	completionResult	完成结果			
+frontend/src/modules/talent/training/components/TrainingEnrollmentTable.vue:31:3	page-local	training			column	columns	score	分数			
+frontend/src/modules/talent/training/components/TrainingEnrollmentTable.vue:32:3	page-local	training			column	columns	actions	操作			
+frontend/src/modules/talent/training/components/TrainingExamPanel.vue:44:3	page-local	training			column	columns	code	编码			
+frontend/src/modules/talent/training/components/TrainingExamPanel.vue:45:3	page-local	training			column	columns	title	名称			
+frontend/src/modules/talent/training/components/TrainingExamPanel.vue:46:3	page-local	training			column	columns	version	版本			
+frontend/src/modules/talent/training/components/TrainingExamPanel.vue:47:3	page-local	training			column	columns	scoreRange	及格/满分			
+frontend/src/modules/talent/training/components/TrainingExamPanel.vue:48:3	page-local	training			column	columns	status	状态			
+frontend/src/modules/talent/training/components/TrainingExamPanel.vue:49:3	page-local	training			column	columns	actions	操作			
+frontend/src/modules/talent/training/components/TrainingFeedbackPanel.vue:37:3	page-local	training			column	columns	feedbackId	反馈编号			
+frontend/src/modules/talent/training/components/TrainingFeedbackPanel.vue:38:3	page-local	training			column	columns	enrollmentId	报名编号			
+frontend/src/modules/talent/training/components/TrainingFeedbackPanel.vue:39:3	page-local	training			column	columns	rating	评分			
+frontend/src/modules/talent/training/components/TrainingFeedbackPanel.vue:40:3	page-local	training			column	columns	comments	内容			
+frontend/src/modules/talent/training/components/TrainingFeedbackPanel.vue:41:3	page-local	training			column	columns	status	状态			
+frontend/src/modules/talent/training/components/TrainingPlansPanel.vue:36:3	page-local	training			column	columns	code	计划编码			
+frontend/src/modules/talent/training/components/TrainingPlansPanel.vue:37:3	page-local	training			column	columns	title	名称			
+frontend/src/modules/talent/training/components/TrainingPlansPanel.vue:38:3	page-local	training			column	columns	year	年度			
+frontend/src/modules/talent/training/components/TrainingPlansPanel.vue:39:3	page-local	training			column	columns	budget	预算（整数分）			
+frontend/src/modules/talent/training/components/TrainingPlansPanel.vue:40:3	page-local	training			column	columns	status	状态			
+frontend/src/modules/talent/training/components/TrainingRecordsPanel.vue:36:3	page-local	training			column	columns	employmentId	任职			
+frontend/src/modules/talent/training/components/TrainingRecordsPanel.vue:37:3	page-local	training			column	columns	course	课程			
+frontend/src/modules/talent/training/components/TrainingRecordsPanel.vue:38:3	page-local	training			column	columns	sessionStartsOn	场次日期			
+frontend/src/modules/talent/training/components/TrainingRecordsPanel.vue:39:3	page-local	training			column	columns	status	状态			
+frontend/src/modules/talent/training/components/TrainingRecordsPanel.vue:40:3	page-local	training			column	columns	completionResult	结果			
+frontend/src/modules/talent/training/components/TrainingRecordsPanel.vue:41:3	page-local	training			column	columns	score	分数			
+frontend/src/modules/talent/training/components/TrainingRecordsPanel.vue:42:3	page-local	training			column	columns	studyMinutes	学时			
+frontend/src/modules/talent/training/components/TrainingRecordsPanel.vue:43:3	page-local	training			column	columns	latestExamVersion	考试版本			
+frontend/src/modules/talent/training/components/TrainingReportsPanel.vue:24:3	page-local	training			column	columns	plan	计划			
+frontend/src/modules/talent/training/components/TrainingReportsPanel.vue:25:3	page-local	training			column	columns	year	年度			
+frontend/src/modules/talent/training/components/TrainingReportsPanel.vue:26:3	page-local	training			column	columns	budget	预算			
+frontend/src/modules/talent/training/components/TrainingReportsPanel.vue:27:3	page-local	training			column	columns	cost	成本			
+frontend/src/modules/talent/training/components/TrainingReportsPanel.vue:28:3	page-local	training			column	columns	courseSession	课程/场次			
+frontend/src/modules/talent/training/components/TrainingReportsPanel.vue:29:3	page-local	training			column	columns	enrollmentCompletion	报名/完成			
+frontend/src/modules/talent/training/components/TrainingReportsPanel.vue:30:3	page-local	training			column	columns	completionRate	完成率			
+frontend/src/modules/talent/training/components/TrainingReportsPanel.vue:31:3	page-local	training			column	columns	examPass	考试通过			
+frontend/src/modules/talent/training/components/TrainingReportsPanel.vue:32:3	page-local	training			column	columns	studyMinutes	学时			
+frontend/src/modules/talent/training/components/TrainingReportsPanel.vue:33:3	page-local	training			column	columns	feedback	反馈			
+frontend/src/modules/talent/training/components/TrainingReportsPanel.vue:34:3	page-local	training			column	columns	averageRating	平均评分			
+frontend/src/modules/talent/training/components/TrainingSessionsPanel.vue:49:3	page-local	training			column	columns	session	场次			
+frontend/src/modules/talent/training/components/TrainingSessionsPanel.vue:50:3	page-local	training			column	columns	date	日期			
+frontend/src/modules/talent/training/components/TrainingSessionsPanel.vue:51:3	page-local	training			column	columns	time	时间			
+frontend/src/modules/talent/training/components/TrainingSessionsPanel.vue:52:3	page-local	training			column	columns	location	地点			
+frontend/src/modules/talent/training/components/TrainingSessionsPanel.vue:53:3	page-local	training			column	columns	capacity	容量			
+frontend/src/modules/talent/training/components/TrainingSessionsPanel.vue:54:3	page-local	training			column	columns	status	状态			
+frontend/src/modules/talent/training/components/TrainingSessionsPanel.vue:55:3	page-local	training			column	columns	actions	操作			
+frontend/src/modules/talent/training/pages/TrainingWorkspacePage.vue:41:3	page-local	training			tab	tabs	plans	计划			
+frontend/src/modules/talent/training/pages/TrainingWorkspacePage.vue:42:3	page-local	training			tab	tabs	courses	课程			
+frontend/src/modules/talent/training/pages/TrainingWorkspacePage.vue:43:3	page-local	training			tab	tabs	sessions	场次			
+frontend/src/modules/talent/training/pages/TrainingWorkspacePage.vue:44:3	page-local	training			tab	tabs	enrollments	报名			
+frontend/src/modules/talent/training/pages/TrainingWorkspacePage.vue:45:3	page-local	training			tab	tabs	checkins	签到			
+frontend/src/modules/talent/training/pages/TrainingWorkspacePage.vue:46:3	page-local	training			tab	tabs	exams	考试			
+frontend/src/modules/talent/training/pages/TrainingWorkspacePage.vue:47:3	page-local	training			tab	tabs	feedback	反馈			
+frontend/src/modules/talent/training/pages/TrainingWorkspacePage.vue:48:3	page-local	training			tab	tabs	records	档案			
+frontend/src/modules/talent/training/pages/TrainingWorkspacePage.vue:49:3	page-local	training			tab	tabs	reports	报表			
+frontend/src/modules/time/attendance/components/AttendanceClosingPanel.vue:86:3	page-local	attendance			column	columns	month	月份			
+frontend/src/modules/time/attendance/components/AttendanceClosingPanel.vue:87:3	page-local	attendance			column	columns	status	状态			
+frontend/src/modules/time/attendance/components/AttendanceClosingPanel.vue:88:3	page-local	attendance			column	columns	closedAt	关账时间			
+frontend/src/modules/time/attendance/components/AttendanceClosingPanel.vue:89:3	page-local	attendance			column	columns	reopenReason	重开原因			
+frontend/src/modules/time/attendance/components/AttendanceClosingPanel.vue:90:3	page-local	attendance			column	columns	actions	重开			
+frontend/src/modules/time/attendance/components/AttendanceCorrectionPanel.vue:61:3	page-local	attendance			column	columns	businessDate	业务日期			
+frontend/src/modules/time/attendance/components/AttendanceCorrectionPanel.vue:62:3	page-local	attendance			column	columns	employeeName	员工			
+frontend/src/modules/time/attendance/components/AttendanceCorrectionPanel.vue:63:3	page-local	attendance			column	columns	type	异常类型			
+frontend/src/modules/time/attendance/components/AttendanceCorrectionPanel.vue:64:3	page-local	attendance			column	columns	status	状态			
+frontend/src/modules/time/attendance/components/AttendanceCorrectionPanel.vue:65:3	page-local	attendance			column	columns	label	说明			
+frontend/src/modules/time/attendance/components/AttendanceCorrectionPanel.vue:66:3	page-local	attendance			column	columns	actions	操作			
+frontend/src/modules/time/attendance/components/AttendanceDevicePanel.vue:11:3	page-local	attendance			column	columns	code	设备编码			
+frontend/src/modules/time/attendance/components/AttendanceDevicePanel.vue:12:3	page-local	attendance			column	columns	name	名称			
+frontend/src/modules/time/attendance/components/AttendanceDevicePanel.vue:13:3	page-local	attendance			column	columns	adapter	适配器			
+frontend/src/modules/time/attendance/components/AttendanceDevicePanel.vue:14:3	page-local	attendance			column	columns	health	健康			
+frontend/src/modules/time/attendance/components/AttendanceDevicePanel.vue:15:3	page-local	attendance			column	columns	lastSeenAt	最近心跳			
+frontend/src/modules/time/attendance/components/AttendanceDevicePanel.vue:16:3	page-local	attendance			column	columns	active	启用			
+frontend/src/modules/time/attendance/components/AttendanceRecordTable.vue:38:3	page-local	attendance			column	recordColumns	employeeNo	员工编号			
+frontend/src/modules/time/attendance/components/AttendanceRecordTable.vue:39:3	page-local	attendance			column	recordColumns	employeeName	员工			
+frontend/src/modules/time/attendance/components/AttendanceRecordTable.vue:40:3	page-local	attendance			column	recordColumns	businessDate	业务日期			
+frontend/src/modules/time/attendance/components/AttendanceRecordTable.vue:41:3	page-local	attendance			column	recordColumns	status	状态			
+frontend/src/modules/time/attendance/components/AttendanceRecordTable.vue:42:3	page-local	attendance			column	recordColumns	firstIn	首次打卡			
+frontend/src/modules/time/attendance/components/AttendanceRecordTable.vue:43:3	page-local	attendance			column	recordColumns	lastOut	末次打卡			
+frontend/src/modules/time/attendance/components/AttendanceRecordTable.vue:44:3	page-local	attendance			column	recordColumns	source	来源			
+frontend/src/modules/time/attendance/components/AttendanceRecordTable.vue:45:3	page-local	attendance			column	recordColumns	minutes	迟到 / 早退 / 缺勤			
+frontend/src/modules/time/attendance/components/AttendanceRecordTable.vue:46:3	page-local	attendance			column	recordColumns	exceptionLabel	异常			
+frontend/src/modules/time/attendance/components/AttendanceRecordTable.vue:47:27	page-local	attendance			column	recordColumns	actions	操作			
+frontend/src/modules/time/attendance/components/AttendanceRecordTable.vue:51:3	page-local	attendance			column	punchColumns	id	打卡记录			
+frontend/src/modules/time/attendance/components/AttendanceRecordTable.vue:52:3	page-local	attendance			column	punchColumns	employmentId	员工			
+frontend/src/modules/time/attendance/components/AttendanceRecordTable.vue:53:3	page-local	attendance			column	punchColumns	punchedAtUtc	打卡时刻（UTC）			
+frontend/src/modules/time/attendance/components/AttendanceRecordTable.vue:54:3	page-local	attendance			column	punchColumns	source	来源			
+frontend/src/modules/time/attendance/components/AttendanceRecordTable.vue:55:3	page-local	attendance			column	punchColumns	deviceId	设备			
+frontend/src/modules/time/attendance/components/AttendanceRulePanel.vue:50:3	page-local	attendance			column	columns	version	版本			
+frontend/src/modules/time/attendance/components/AttendanceRulePanel.vue:51:3	page-local	attendance			column	columns	effectiveFrom	生效日			
+frontend/src/modules/time/attendance/components/AttendanceRulePanel.vue:52:3	page-local	attendance			column	columns	effectiveStatus	生效状态			
+frontend/src/modules/time/attendance/components/AttendanceRulePanel.vue:53:3	page-local	attendance			column	columns	config	配置			
+frontend/src/modules/time/attendance/components/AttendanceRulePanel.vue:54:3	page-local	attendance			column	columns	checksum	校验摘要			
+frontend/src/modules/time/attendance/components/AttendanceSchedulePanel.vue:49:3	page-local	attendance			column	columns	employmentId	员工任职			
+frontend/src/modules/time/attendance/components/AttendanceSchedulePanel.vue:50:3	page-local	attendance			column	columns	businessDate	业务日期			
+frontend/src/modules/time/attendance/components/AttendanceSchedulePanel.vue:51:3	page-local	attendance			column	columns	shift	班次			
+frontend/src/modules/time/attendance/components/AttendanceSchedulePanel.vue:52:3	page-local	attendance			column	columns	timeRange	时段			
+frontend/src/modules/time/attendance/components/AttendanceShiftAdmin.vue:46:3	page-local	attendance			column	columns	code	编码			
+frontend/src/modules/time/attendance/components/AttendanceShiftAdmin.vue:47:3	page-local	attendance			column	columns	name	名称			
+frontend/src/modules/time/attendance/components/AttendanceShiftAdmin.vue:48:3	page-local	attendance			column	columns	timeRange	时段			
+frontend/src/modules/time/attendance/components/AttendanceShiftAdmin.vue:49:3	page-local	attendance			column	columns	version	版本			
+frontend/src/modules/time/attendance/components/AttendanceShiftAdmin.vue:50:3	page-local	attendance			column	columns	validity	生效区间			
+frontend/src/modules/time/attendance/components/AttendanceShiftAdmin.vue:51:3	page-local	attendance			column	columns	status	状态			
+frontend/src/modules/time/attendance/components/AttendanceShiftAdmin.vue:52:3	page-local	attendance			column	columns	actions	操作			
+frontend/src/modules/time/attendance/pages/AttendanceWorkspacePage.vue:62:3	page-local	attendance			tab	ALL_TABS	summary	员工考勤			
+frontend/src/modules/time/attendance/pages/AttendanceWorkspacePage.vue:63:3	page-local	attendance			tab	ALL_TABS	punches	明细			
+frontend/src/modules/time/attendance/pages/AttendanceWorkspacePage.vue:64:3	page-local	attendance			tab	ALL_TABS	calendar	日历			
+frontend/src/modules/time/attendance/pages/AttendanceWorkspacePage.vue:65:3	page-local	attendance			tab	ALL_TABS	exceptions	异常			
+frontend/src/modules/time/attendance/pages/AttendanceWorkspacePage.vue:66:3	page-local	attendance			tab	ALL_TABS	corrections	补卡			
+frontend/src/modules/time/attendance/pages/AttendanceWorkspacePage.vue:67:3	page-local	attendance			tab	ALL_TABS	rules	规则			
+frontend/src/modules/time/attendance/pages/AttendanceWorkspacePage.vue:68:3	page-local	attendance			tab	ALL_TABS	shifts	班次			
+frontend/src/modules/time/attendance/pages/AttendanceWorkspacePage.vue:69:3	page-local	attendance			tab	ALL_TABS	schedules	排班			
+frontend/src/modules/time/attendance/pages/AttendanceWorkspacePage.vue:70:3	page-local	attendance			tab	ALL_TABS	closing	月结			
+frontend/src/modules/time/attendance/pages/AttendanceWorkspacePage.vue:71:3	page-local	attendance			tab	ALL_TABS	devices	设备			
+frontend/src/modules/time/leave/components/LeaveRequestList.vue:57:3	page-local	leave			filter	filters	ALL	全部			
+frontend/src/modules/time/leave/components/LeaveRequestList.vue:58:3	page-local	leave			filter	filters	PENDING	待审批			
+frontend/src/modules/time/leave/components/LeaveRequestList.vue:59:3	page-local	leave			filter	filters	APPROVED	已通过			
+frontend/src/modules/time/leave/components/LeaveRequestList.vue:60:3	page-local	leave			filter	filters	REJECTED	已驳回			
+frontend/src/modules/time/leave/pages/LeaveWorkspacePage.vue:64:3	page-local	leave			tab	TABS	requests	请假台账			
+frontend/src/modules/time/leave/pages/LeaveWorkspacePage.vue:65:3	page-local	leave			tab	TABS	types	假期类型			
+frontend/src/modules/time/leave/pages/LeaveWorkspacePage.vue:66:3	page-local	leave			tab	TABS	policies	假期规则			
+frontend/src/modules/time/leave/pages/LeaveWorkspacePage.vue:67:3	page-local	leave			tab	TABS	balances	假期余额			
+frontend/src/modules/time/leave/pages/LeaveWorkspacePage.vue:68:3	page-local	leave			tab	TABS	calendar	假期日历			
+frontend/src/modules/time/leave/pages/LeaveWorkspacePage.vue:69:3	page-local	leave			tab	TABS	reports	假期汇总			
+frontend/src/modules/time/overtime/components/OvertimeConfirmPanel.vue:33:3	page-local	overtime			column	CONFIRM_COLUMNS	employee	员工			
+frontend/src/modules/time/overtime/components/OvertimeConfirmPanel.vue:34:3	page-local	overtime			column	CONFIRM_COLUMNS	businessDate	业务日期			
+frontend/src/modules/time/overtime/components/OvertimeConfirmPanel.vue:35:3	page-local	overtime			column	CONFIRM_COLUMNS	declaredMinutes	申报分钟			
+frontend/src/modules/time/overtime/components/OvertimeConfirmPanel.vue:36:3	page-local	overtime			column	CONFIRM_COLUMNS	attendance	打卡事实			
+frontend/src/modules/time/overtime/components/OvertimeConfirmPanel.vue:37:3	page-local	overtime			column	CONFIRM_COLUMNS	status	状态			
+frontend/src/modules/time/overtime/components/OvertimeConfirmPanel.vue:38:3	page-local	overtime			column	CONFIRM_COLUMNS	confirm	确认			
+frontend/src/modules/time/overtime/components/OvertimePolicyPanel.vue:43:3	page-local	overtime			column	POLICY_COLUMNS	version	版本			
+frontend/src/modules/time/overtime/components/OvertimePolicyPanel.vue:44:3	page-local	overtime			column	POLICY_COLUMNS	effective	生效期间			
+frontend/src/modules/time/overtime/components/OvertimePolicyPanel.vue:45:3	page-local	overtime			column	POLICY_COLUMNS	timeUnitMinutes	时间单位			
+frontend/src/modules/time/overtime/components/OvertimePolicyPanel.vue:46:3	page-local	overtime			column	POLICY_COLUMNS	multiplier	工作日倍率			
+frontend/src/modules/time/overtime/components/OvertimePolicyPanel.vue:47:3	page-local	overtime			column	POLICY_COLUMNS	statutoryHolidayMultiplier	法定节假日倍率			
+frontend/src/modules/time/overtime/components/OvertimePolicyPanel.vue:48:3	page-local	overtime			column	POLICY_COLUMNS	compensation	补偿			
+frontend/src/modules/time/overtime/components/OvertimePolicyPanel.vue:49:3	page-local	overtime			column	POLICY_COLUMNS	allocation	分配 / 舍入			
+frontend/src/modules/time/overtime/components/OvertimePolicyPanel.vue:50:3	page-local	overtime			column	POLICY_COLUMNS	status	状态			
+frontend/src/modules/time/overtime/components/OvertimePolicyPanel.vue:51:3	page-local	overtime			column	POLICY_COLUMNS	actions	操作			
+frontend/src/modules/time/overtime/components/OvertimeRecordTable.vue:36:3	not-joined				column	RECORD_COLUMNS	businessDate	业务日期			
+frontend/src/modules/time/overtime/components/OvertimeRecordTable.vue:37:3	not-joined				column	RECORD_COLUMNS	minutes	确认分钟			
+frontend/src/modules/time/overtime/components/OvertimeRecordTable.vue:38:3	not-joined				column	RECORD_COLUMNS	status	状态			
+frontend/src/modules/time/overtime/components/OvertimeRecordTable.vue:39:3	not-joined				column	RECORD_COLUMNS	settlement	结算			
+frontend/src/modules/time/overtime/components/OvertimeRecordTable.vue:40:3	not-joined				column	RECORD_COLUMNS	nextStep	下一步			
+frontend/src/modules/time/overtime/components/OvertimeRequestDrawer.vue:40:3	page-local	overtime			column	POLICY_COLUMNS	label	政策项			
+frontend/src/modules/time/overtime/components/OvertimeRequestDrawer.vue:41:3	page-local	overtime			column	POLICY_COLUMNS	value	当前值			
+frontend/src/modules/time/overtime/components/OvertimeSettlementPanel.vue:32:3	page-local	overtime			column	SETTLEMENT_COLUMNS	employee	员工			
+frontend/src/modules/time/overtime/components/OvertimeSettlementPanel.vue:33:3	page-local	overtime			column	SETTLEMENT_COLUMNS	businessDate	业务日期			
+frontend/src/modules/time/overtime/components/OvertimeSettlementPanel.vue:34:3	page-local	overtime			column	SETTLEMENT_COLUMNS	confirmedMinutes	确认分钟			
+frontend/src/modules/time/overtime/components/OvertimeSettlementPanel.vue:35:3	page-local	overtime			column	SETTLEMENT_COLUMNS	payroll	工资期间			
+frontend/src/modules/time/overtime/components/OvertimeSettlementPanel.vue:36:3	page-local	overtime			column	SETTLEMENT_COLUMNS	settlement	结算			
+frontend/src/modules/time/overtime/components/OvertimeTimeoffPanel.vue:17:3	page-local	overtime			column	TIMEOFF_COLUMNS	businessDate	业务日期			
+frontend/src/modules/time/overtime/components/OvertimeTimeoffPanel.vue:18:3	page-local	overtime			column	TIMEOFF_COLUMNS	kind	流水类型			
+frontend/src/modules/time/overtime/components/OvertimeTimeoffPanel.vue:19:3	page-local	overtime			column	TIMEOFF_COLUMNS	minutes	分钟			
+frontend/src/modules/time/overtime/components/OvertimeTimeoffPanel.vue:20:3	page-local	overtime			column	TIMEOFF_COLUMNS	reason	原因			
+frontend/src/modules/time/overtime/components/OvertimeTimeoffPanel.vue:21:3	page-local	overtime			column	TIMEOFF_COLUMNS	expiry	到期日			
+frontend/src/modules/time/overtime/components/OvertimeTimeoffPanel.vue:22:3	page-local	overtime			column	TIMEOFF_COLUMNS	recordedAt	记录时间			
+frontend/src/modules/time/overtime/components/TravelExpensePanel.vue:41:3	not-joined				column	EXPENSE_COLUMNS	travelId	出差申请			
+frontend/src/modules/time/overtime/components/TravelExpensePanel.vue:42:3	not-joined				column	EXPENSE_COLUMNS	category	类别			
+frontend/src/modules/time/overtime/components/TravelExpensePanel.vue:43:3	not-joined				column	EXPENSE_COLUMNS	amount	金额			
+frontend/src/modules/time/overtime/components/TravelExpensePanel.vue:44:3	not-joined				column	EXPENSE_COLUMNS	paymentStatus	状态			
+frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue:39:3	page-local	overtime			tab	TABS	requests	加班台账			
+frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue:40:3	page-local	overtime			tab	TABS	policies	加班规则			
+frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue:41:3	page-local	overtime			tab	TABS	confirm	加班确认			
+frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue:42:3	page-local	overtime			tab	TABS	timeoff	调休余额			
+frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue:43:3	page-local	overtime			tab	TABS	settlement	结算记录			
+frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue:47:3	page-local	overtime			column	LEDGER_REQUEST_COLUMNS	employeeLabel	员工			
+frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue:47:42	page-local	overtime			column	LEDGER_REQUEST_COLUMNS	businessDateLabel	业务日期			
+frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue:48:3	page-local	overtime			column	LEDGER_REQUEST_COLUMNS	minutesLabel	申报 / 确认			
+frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue:48:46	page-local	overtime			column	LEDGER_REQUEST_COLUMNS	statusLabel	状态			
+frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue:49:3	page-local	overtime			column	LEDGER_REQUEST_COLUMNS	reason	原因			
+frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue:59:3	page-local	overtime			column	SETTLEMENT_COLUMNS	businessDateLabel	业务日期			
+frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue:59:48	page-local	overtime			column	SETTLEMENT_COLUMNS	minutesLabel	加班分钟			
+frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue:60:3	page-local	overtime			column	SETTLEMENT_COLUMNS	methodLabel	结算方式			
+frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue:60:42	page-local	overtime			column	SETTLEMENT_COLUMNS	reasonLabel	原因			
+frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue:61:3	page-local	overtime			column	SETTLEMENT_COLUMNS	freezeLabel	工资期间			
+frontend/src/modules/time/travel/components/TravelApprovalPanel.vue:38:3	page-local	travel			column	columns	travelId	出差编号			
+frontend/src/modules/time/travel/components/TravelApprovalPanel.vue:39:3	page-local	travel			column	columns	employmentId	员工			
+frontend/src/modules/time/travel/components/TravelApprovalPanel.vue:40:3	page-local	travel			column	columns	destination	目的地			
+frontend/src/modules/time/travel/components/TravelApprovalPanel.vue:41:3	page-local	travel			column	columns	dates	日期			
+frontend/src/modules/time/travel/components/TravelApprovalPanel.vue:42:3	page-local	travel			column	columns	purpose	事由			
+frontend/src/modules/time/travel/components/TravelApprovalPanel.vue:43:3	page-local	travel			column	columns	status	状态			
+frontend/src/modules/time/travel/components/TravelApprovalPanel.vue:44:3	page-local	travel			column	columns	applicationStatus	审批状态			
+frontend/src/modules/time/travel/components/TravelApprovalPanel.vue:45:3	page-local	travel			column	columns	actions	审批			
+frontend/src/modules/time/travel/components/TravelExpensesPanel.vue:65:3	page-local	travel			column	columns	id	费用编号			
+frontend/src/modules/time/travel/components/TravelExpensesPanel.vue:66:3	page-local	travel			column	columns	travelId	出差单			
+frontend/src/modules/time/travel/components/TravelExpensesPanel.vue:67:3	page-local	travel			column	columns	category	类别			
+frontend/src/modules/time/travel/components/TravelExpensesPanel.vue:68:3	page-local	travel			column	columns	amount	金额			
+frontend/src/modules/time/travel/components/TravelExpensesPanel.vue:69:3	page-local	travel			column	columns	status	状态			
+frontend/src/modules/time/travel/components/TravelExpensesPanel.vue:70:3	page-local	travel			column	columns	paymentStatus	支付状态			
+frontend/src/modules/time/travel/components/TravelExpensesPanel.vue:71:3	page-local	travel			column	columns	note	备注			
+frontend/src/modules/time/travel/components/TravelPoliciesPanel.vue:53:3	page-local	travel			column	columns	version	版本			
+frontend/src/modules/time/travel/components/TravelPoliciesPanel.vue:54:3	page-local	travel			column	columns	cityTier	城市档位			
+frontend/src/modules/time/travel/components/TravelPoliciesPanel.vue:55:3	page-local	travel			column	columns	hotelCap	住宿上限			
+frontend/src/modules/time/travel/components/TravelPoliciesPanel.vue:56:3	page-local	travel			column	columns	transportCap	交通上限			
+frontend/src/modules/time/travel/components/TravelPoliciesPanel.vue:57:3	page-local	travel			column	columns	effectiveFrom	生效日			
+frontend/src/modules/time/travel/components/TravelPoliciesPanel.vue:58:3	page-local	travel			column	columns	status	状态			
+frontend/src/modules/time/travel/components/TravelReportPanel.vue:38:3	page-local	travel			column	columns	month	月份			
+frontend/src/modules/time/travel/components/TravelReportPanel.vue:39:3	page-local	travel			column	columns	departmentId	部门			
+frontend/src/modules/time/travel/components/TravelReportPanel.vue:40:3	page-local	travel			column	columns	employmentCount	员工数			
+frontend/src/modules/time/travel/components/TravelReportPanel.vue:41:3	page-local	travel			column	columns	approvedTrips	已批准次数			
+frontend/src/modules/time/travel/components/TravelReportPanel.vue:42:3	page-local	travel			column	columns	pendingTrips	待审批次数			
+frontend/src/modules/time/travel/components/TravelReportPanel.vue:43:3	page-local	travel			column	columns	approvedDays	已批准天数			
+frontend/src/modules/time/travel/components/TravelReportPanel.vue:44:3	page-local	travel			column	columns	pendingDays	待审批天数			
+frontend/src/modules/time/travel/components/TravelReportPanel.vue:45:3	page-local	travel			column	columns	expenseCents	费用合计（分）			
+frontend/src/modules/time/travel/components/TravelReportPanel.vue:46:3	page-local	travel			column	columns	detail	明细			
+frontend/src/modules/time/travel/components/TravelRequestsPanel.vue:83:3	page-local	travel			column	columns	travelId	出差编号			
+frontend/src/modules/time/travel/components/TravelRequestsPanel.vue:84:3	page-local	travel			column	columns	employmentId	员工			
+frontend/src/modules/time/travel/components/TravelRequestsPanel.vue:85:3	page-local	travel			column	columns	destination	目的地			
+frontend/src/modules/time/travel/components/TravelRequestsPanel.vue:86:3	page-local	travel			column	columns	dates	日期			
+frontend/src/modules/time/travel/components/TravelRequestsPanel.vue:87:3	page-local	travel			column	columns	purpose	事由			
+frontend/src/modules/time/travel/components/TravelRequestsPanel.vue:88:3	page-local	travel			column	columns	status	状态			
+frontend/src/modules/time/travel/components/TravelRequestsPanel.vue:89:3	page-local	travel			column	columns	applicationStatus	审批状态			
+frontend/src/modules/time/travel/components/TravelRequestsPanel.vue:90:3	page-local	travel			column	columns	change	变更			
+frontend/src/modules/time/travel/components/TravelRequestsPanel.vue:91:3	page-local	travel			column	columns	attendanceLink	考勤关联			
+frontend/src/modules/time/travel/components/TravelRequestsPanel.vue:92:3	page-local	travel			column	columns	actions	操作			
+frontend/src/modules/time/travel/components/TravelRequestsPanel.vue:97:3	page-local	travel			option	statusOptions	PENDING_APPROVAL	待审批			
+frontend/src/modules/time/travel/components/TravelRequestsPanel.vue:98:3	page-local	travel			option	statusOptions	APPROVED	已批准			
+frontend/src/modules/time/travel/components/TravelRequestsPanel.vue:99:3	page-local	travel			option	statusOptions	REJECTED	已驳回			
+frontend/src/modules/time/travel/components/TravelRequestsPanel.vue:100:3	page-local	travel			option	statusOptions	CANCELLED	已取消			
+frontend/src/modules/time/travel/components/TravelRequestsPanel.vue:101:3	page-local	travel			option	statusOptions	COMPLETED	已完成			

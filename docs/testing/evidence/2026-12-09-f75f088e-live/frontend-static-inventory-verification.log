@@ -1,0 +1,182 @@
+STATIC INVENTORY RECHECK ONLY — runtime NOT RUN
+Observed UTC: 2026-12-09T02:23:27Z
+Command: node docs/testing/evidence/2026-12-09-f75f088e-live/frontend-static-inventory.cjs --check
+{
+  "mode": "--check",
+  "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+  "artifacts": 9,
+  "registry": 38,
+  "pages": 39,
+  "menu": 27,
+  "actions": 208,
+  "actionApis": 203,
+  "uiRows": 124,
+  "uiKeys": 26,
+  "vueParsed": 219,
+  "total": {
+    "nodes": 3334,
+    "controls": 1851,
+    "actions": 799,
+    "inputs": 624,
+    "filters": 88,
+    "filterInputs": 89,
+    "filterCandidates": 4,
+    "displayed": 314,
+    "fieldHosts": 541,
+    "widgets": 444,
+    "options": 212,
+    "repeatedNodes": 214
+  },
+  "statics": {
+    "files": 174,
+    "nodes": 3149,
+    "controls": 1725,
+    "actions": 730,
+    "inputs": 595,
+    "filters": 88,
+    "filterInputs": 89,
+    "filterCandidates": 3,
+    "displayed": 301,
+    "fieldHosts": 525,
+    "widgets": 413,
+    "options": 198,
+    "repeatedNodes": 194
+  },
+  "asyncOnly": {
+    "files": 1,
+    "nodes": 3,
+    "controls": 3,
+    "actions": 1,
+    "inputs": 0,
+    "filters": 0,
+    "filterInputs": 0,
+    "filterCandidates": 0,
+    "displayed": 0,
+    "fieldHosts": 0,
+    "widgets": 2,
+    "options": 0,
+    "repeatedNodes": 0
+  },
+  "scopes": {
+    "page-local": {
+      "files": 175,
+      "nodes": 3152,
+      "controls": 1728,
+      "actions": 731,
+      "inputs": 595,
+      "filters": 88,
+      "filterInputs": 89,
+      "filterCandidates": 3,
+      "displayed": 301,
+      "fieldHosts": 525,
+      "widgets": 415,
+      "options": 198,
+      "repeatedNodes": 194
+    },
+    "shared": {
+      "files": 37,
+      "nodes": 108,
+      "controls": 74,
+      "actions": 44,
+      "inputs": 16,
+      "filters": 0,
+      "filterInputs": 0,
+      "filterCandidates": 1,
+      "displayed": 10,
+      "fieldHosts": 5,
+      "widgets": 14,
+      "options": 11,
+      "repeatedNodes": 15
+    },
+    "app-shell": {
+      "files": 2,
+      "nodes": 20,
+      "controls": 15,
+      "actions": 13,
+      "inputs": 0,
+      "filters": 0,
+      "filterInputs": 0,
+      "filterCandidates": 0,
+      "displayed": 0,
+      "fieldHosts": 0,
+      "widgets": 3,
+      "options": 0,
+      "repeatedNodes": 1
+    },
+    "not-joined": {
+      "files": 5,
+      "nodes": 54,
+      "controls": 34,
+      "actions": 11,
+      "inputs": 13,
+      "filters": 0,
+      "filterInputs": 0,
+      "filterCandidates": 0,
+      "displayed": 3,
+      "fieldHosts": 11,
+      "widgets": 12,
+      "options": 3,
+      "repeatedNodes": 4
+    }
+  },
+  "occurrences": {
+    "static": {
+      "nodes": 3441,
+      "controls": 1883,
+      "actions": 788,
+      "inputs": 669,
+      "filters": 100,
+      "filterInputs": 101,
+      "filterCandidates": 4,
+      "displayed": 325,
+      "fieldHosts": 595,
+      "widgets": 440,
+      "options": 231,
+      "repeatedNodes": 210
+    },
+    "async": {
+      "nodes": 3,
+      "controls": 3,
+      "actions": 1,
+      "inputs": 0,
+      "filters": 0,
+      "filterInputs": 0,
+      "filterCandidates": 0,
+      "displayed": 0,
+      "fieldHosts": 0,
+      "widgets": 2,
+      "options": 0,
+      "repeatedNodes": 0
+    }
+  },
+  "exceptions": {
+    "render-slot/outlet": 32,
+    "template-loop": 245,
+    "config-expandable": 1,
+    "runtime-cardinality": 7,
+    "route-conditional-share": 1,
+    "script-renderer": 3,
+    "filter-legacy": 3,
+    "filter-trigger": 1,
+    "shared-conditional": 1,
+    "no-matched-page-or-shell-path": 15,
+    "shared-host": 1384,
+    "async-literal": 1
+  }
+}
+
+Fresh byte-identical regeneration: exit 0
+
+Generated evidence SHA256:
+a6d04d94f2ebcfc76d6fa410bb4940ddfe07428ef50e721418331d34d1ee8922 *docs/testing/evidence/2026-12-09-f75f088e-live/frontend-static-inventory.cjs
+ea333bc3b05e777aab2f2a2c6f7df1a0f409c919e2424316c92ff1f650089c98 *docs/testing/evidence/2026-12-09-f75f088e-live/frontend-static-inventory.md
+0d33dfe1f9c44ffbb53b943841f08e5fd85e49e0afa96c25fa4bde9b06bc8aa4 *docs/testing/evidence/2026-12-09-f75f088e-live/frontend-static-inventory-actions.tsv
+fb6b4cb79c8c410a6c4897053f0a62077a5e8a345fd52f87db293b7082009a26 *docs/testing/evidence/2026-12-09-f75f088e-live/frontend-static-inventory-descriptors.tsv
+ebec613982029aaf73842557dc63bf5e23390b7b638bb04e20d317a51589eadc *docs/testing/evidence/2026-12-09-f75f088e-live/frontend-static-inventory-dynamic-shared.tsv
+375984359db1ce8c50956e6a072e3097c22f49929d28fdebb2be7d78666a5722 *docs/testing/evidence/2026-12-09-f75f088e-live/frontend-static-inventory-nodes.tsv
+9bd090d0e9258cb627951f634e27a2aac66271e71538eba3d5962a4792202747 *docs/testing/evidence/2026-12-09-f75f088e-live/frontend-static-inventory-pages.tsv
+1042128801d9ea1081e3e2c12ecdad3a9d656fb4c4cb34b4ff79d9eb11a38386 *docs/testing/evidence/2026-12-09-f75f088e-live/frontend-static-inventory-sources.tsv
+848cba362a00e1c4f6aa0c089fcca0cac5af67c3224ecd9939d0d0214640e7a3 *docs/testing/evidence/2026-12-09-f75f088e-live/frontend-static-inventory-ui-permissions.tsv
+e7d677af01311a39611107c7cabb76fa8104c5dd34f0aebf6035efd065d446bd *docs/testing/evidence/2026-12-09-f75f088e-live/frontend-static-inventory-snapshot.json
+
+Independent TSV readback: OK; 3334 unique node anchors; 624 inputs; 799 action triggers; 88 filter definitions; 39 routes including 7 numeric-id patterns; 208 manifest actions; 124 UI rows; 219 SFC.

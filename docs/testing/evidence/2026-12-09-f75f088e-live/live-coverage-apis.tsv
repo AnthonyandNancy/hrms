@@ -1,0 +1,450 @@
+api	operation_id	declared_route	sample_disposition	sample_request_observed	scope_pass_cases	scope_fail_cases	observed_only_cases	request_involved_in_client_failure_cases	not_sent_or_not_expected_cases	blocked_control_cases	full_param_status_scope_accepted
+DELETE /v1/auth/sessions/{id}	revokeAccountSession	auth.sessions.revoke	NOT_TESTED	no							no
+DELETE /v1/bindings/{id}	retireBindingDelete	bindings.destroy	NOT_TESTED	no							no
+DELETE /v1/delegations/{id}	workflowDelegationsDestroy	workflow.delegations.destroy	NOT_TESTED	no							no
+DELETE /v1/departments/{id}/members/{employmentId}	removeDepartmentMember	departments.members.destroy	NOT_TESTED	no							no
+DELETE /v1/documents/{document_id}	deleteDocument	documents.destroy	NOT_TESTED	no							no
+DELETE /v1/employees/{employmentId}/certificates/{id}	retireEmployeeCertificates	employees.profile.certificates.retire	NOT_TESTED	no							no
+DELETE /v1/employees/{employmentId}/contacts/{id}	retireEmployeeContacts	employees.profile.contacts.retire	NOT_TESTED	no							no
+DELETE /v1/employees/{employmentId}/education/{id}	retireEmployeeEducation	employees.profile.education.retire	NOT_TESTED	no							no
+DELETE /v1/employees/{employmentId}/experiences/{id}	retireEmployeeExperiences	employees.profile.experiences.retire	NOT_TESTED	no							no
+DELETE /v1/employees/{employment_id}	archiveEmployee	employees.archive	BLOCKED	no						LIVE-ARCHIVE-001	no
+DELETE /v1/employment-contracts/{id}	softDeleteEmploymentContract	employment-contracts.destroy	NOT_TESTED	no							no
+DELETE /v1/engagement/notices/{notice}	engagementNoticesTrash	engagement.notices.trash	NOT_TESTED	no							no
+DELETE /v1/reporting/subscriptions/{subscriptionId}	reportingSubscriptionsDelete	reporting.subscriptions.destroy	NOT_TESTED	no							no
+DELETE /v1/roles/{id}	deleteRole	roles.destroy	NOT_TESTED	no							no
+DELETE /v1/system/menus/{page_code}	deleteMenuOverride	system.menus.destroy	NOT_TESTED	no							no
+DELETE /v1/system/pages/{pageCode}	deleteAdminPageDraft	system.pages.destroy	NOT_TESTED	no							no
+DELETE /v1/system/permissions/{code}	deleteAdminPermissionDraft	system.permissions.destroy	NOT_TESTED	no							no
+DELETE /v1/users/{id}/roles/{roleCode}	retireUserRoleRevocationWrite	users.roles.destroy	NOT_TESTED	no							no
+GET /v1/access-review	getAccessReview	access-review.show	NOT_TESTED	no							no
+GET /v1/audit/events	listAuditEvents	audit.events.index	PASS	yes	LIVE-ADM-007|LIVE-ADM-010						no
+GET /v1/auth/csrf	getSessionCsrfToken	auth.csrf	NOT_TESTED	no							no
+GET /v1/auth/events	listAuthEvents	auth.events	NOT_TESTED	no							no
+GET /v1/auth/mfa/status	getMfaStatus	auth.mfa.status	PASS	yes	LIVE-ACC-001						no
+GET /v1/auth/sessions	listAccountSessions	auth.sessions.index	PASS	yes	LIVE-ACC-001						no
+GET /v1/benefits/enrollments	benefitsEnrollmentsIndex	benefits.enrollments.index	UNVERIFIED	yes			LIVE-WS-17				no
+GET /v1/benefits/plans	benefitsPlansIndex	benefits.plans.index	PASS	yes	LIVE-WS-17						no
+GET /v1/benefits/references/enrollments/{id}	benefitsReferenceEnrollment	benefits.references.enrollment	NOT_TESTED	no							no
+GET /v1/benefits/references/plans	benefitsReferencePlans	benefits.references.plans	NOT_TESTED	no							no
+GET /v1/benefits/transactions	benefitsTransactionsIndex	benefits.transactions.index	PASS	yes	LIVE-WS-18						no
+GET /v1/capabilities	listCapabilities	capabilities.index	NOT_TESTED	no							no
+GET /v1/cases	workflowCasesIndex	workflow.cases.index	PASS	yes	LIVE-WF-001|LIVE-WF-002|LIVE-WF-004|LIVE-WF-005						no
+GET /v1/cases/{id}	workflowCasesShow	workflow.cases.show	BLOCKED	no						LIVE-WF-003	no
+GET /v1/cases/{id}/timeline	workflowCasesTimeline	workflow.cases.timeline	BLOCKED	no						LIVE-WF-003	no
+GET /v1/contract-templates	listContractTemplates	contract-templates.index	PASS	yes	LIVE-CON-005						no
+GET /v1/departments	listDepartments	departments.index	PASS	yes	LIVE-DEPT-001|LIVE-DEPT-003				LIVE-DEPT-002		no
+GET /v1/departments/staffing	listDepartmentStaffing	departments.staffing	PASS	yes	LIVE-DEPT-004						no
+GET /v1/departments/{id}/members	listDepartmentMembers	departments.members.index	PASS	yes	LIVE-DEPT-001						no
+GET /v1/documents/{document_id}/content	downloadDocumentContent	documents.content	NOT_TESTED	no							no
+GET /v1/documents/{document_id}/download	downloadDocument	documents.download	NOT_TESTED	no							no
+GET /v1/documents/{document_id}/signed-download	signDocumentDownload	documents.signed-download	NOT_TESTED	no							no
+GET /v1/employee-imports	listEmployeeImportBatches	employee-imports.index	NOT_TESTED	no							no
+GET /v1/employees	listEmployees	employees.index	PASS	yes	LIVE-EMP-001|LIVE-EMP-002|LIVE-EMP-003|LIVE-EMP-004|LIVE-EMP-005|LIVE-EMP-006A|LIVE-EMP-006B|LIVE-EMP-007|LIVE-EMP-008|LIVE-EMP-009|LIVE-EMP-010|LIVE-EMP-011|LIVE-IAM-001|LIVE-IAM-004			LIVE-DASH-003|LIVE-DASH-004	LIVE-IAM-007		no
+GET /v1/employees/export	exportEmployees	employees.export	NOT_TESTED	no							no
+GET /v1/employees/{employmentId}/certificates	listEmployeeCertificates	employees.profile.certificates.index	NOT_TESTED	no							no
+GET /v1/employees/{employmentId}/change_requests	listEmployeeChangeRequests	employees.profile.change_requests.index	NOT_TESTED	no							no
+GET /v1/employees/{employmentId}/contacts	listEmployeeContacts	employees.profile.contacts.index	NOT_TESTED	no							no
+GET /v1/employees/{employmentId}/education	listEmployeeEducation	employees.profile.education.index	NOT_TESTED	no							no
+GET /v1/employees/{employmentId}/experiences	listEmployeeExperiences	employees.profile.experiences.index	NOT_TESTED	no							no
+GET /v1/employees/{employment_id}	getEmployee	employees.show	FAIL	yes	LIVE-EMP-009|LIVE-IAM-005	LIVE-IAM-003					no
+GET /v1/employees/{employment_id}/onboarding-checklist	lifecycleOnboardingChecklist	lifecycle.onboarding-checklist.index	NOT_TESTED	no							no
+GET /v1/employment-contracts/{id}/amendments	listEmploymentContractAmendments	employment-contracts.amendments.index	NOT_TESTED	no							no
+GET /v1/employments/contracts	listEmploymentContractLedger	employments.contracts.ledger	PASS	yes	LIVE-CON-001|LIVE-CON-002						no
+GET /v1/employments/contracts/expiring	listExpiringEmploymentContracts	employments.contracts.expiring	PASS	yes	LIVE-CON-003|LIVE-CON-004						no
+GET /v1/employments/contracts/export	exportEmploymentContracts	employments.contracts.export	NOT_TESTED	no							no
+GET /v1/employments/{employmentId}/contract-versions	listEmploymentContractVersions	employments.contract-versions.index	NOT_TESTED	no							no
+GET /v1/employments/{employmentId}/contracts	listEmploymentContracts	employments.contracts.index	NOT_TESTED	no							no
+GET /v1/employments/{employmentId}/contracts/{id}	getEmploymentContract	employments.contracts.show	BLOCKED	no						LIVE-CON-DETAIL-001	no
+GET /v1/employments/{employment_id}/document-files	listEmploymentDocumentFiles	employments.document-files.index	NOT_TESTED	no							no
+GET /v1/employments/{employment_id}/timeline	getEmploymentTimeline	employments.timeline	NOT_TESTED	no							no
+GET /v1/engagement/notice-templates	engagementNoticeTemplatesIndex	engagement.notice-templates.index	NOT_TESTED	no							no
+GET /v1/engagement/notices	engagementNoticesIndex	engagement.notices.index	PASS	yes	LIVE-NOTICE-001|LIVE-NOTICE-002						no
+GET /v1/engagement/notices/archive	engagementNoticesArchiveIndex	engagement.notices.archive.index	NOT_TESTED	no							no
+GET /v1/engagement/notices/{notice}	engagementNoticesShow	engagement.notices.show	NOT_TESTED	no							no
+GET /v1/engagement/notices/{notice}/audience	engagementNoticesAudience	engagement.notices.audience	NOT_TESTED	no							no
+GET /v1/engagement/notices/{notice}/reads	engagementNoticesReads	engagement.notices.reads	NOT_TESTED	no							no
+GET /v1/engagement/notices/{notice}/reads/export	engagementNoticesReadsExport	engagement.notices.reads.export	NOT_TESTED	no							no
+GET /v1/engagement/notices/{notice}/revisions	engagementNoticesRevisionsIndex	engagement.notices.revisions.index	NOT_TESTED	no							no
+GET /v1/engagement/notifications	engagementNotificationsIndex	engagement.notifications.index	PASS	yes	LIVE-INBOX-001						no
+GET /v1/health	getHealth	health	NOT_TESTED	no							no
+GET /v1/health/live	getHealthLive	health.live	NOT_TESTED	no							no
+GET /v1/health/ready	getHealthReady	health.ready	PASS	yes	LIVE-ENV-001						no
+GET /v1/imports/jobs	importJobsIndex	imports.jobs.index	NOT_TESTED	no							no
+GET /v1/imports/jobs/{id}	importJobsShow	imports.jobs.show	NOT_TESTED	no							no
+GET /v1/imports/jobs/{id}/errors	importJobsErrors	imports.jobs.errors	NOT_TESTED	no							no
+GET /v1/imports/jobs/{id}/errors.csv	importJobsErrorsDownload	imports.jobs.errors.download	NOT_TESTED	no							no
+GET /v1/imports/types	importTypesIndex	imports.types.index	NOT_TESTED	no							no
+GET /v1/imports/types/{type}/template	importTemplateShow	imports.templates.show	NOT_TESTED	no							no
+GET /v1/leave/balances/{employment_id}	leaveBalancesShowAlias	leave.balances.show	NOT_TESTED	no							no
+GET /v1/leave/ledger/{employment_id}	leaveLedgerShowAlias	leave.ledger.show	NOT_TESTED	no							no
+GET /v1/lifecycle/cases	listLifecycleCases	lifecycle.cases.index	PASS	yes	LIVE-MOVE-001|LIVE-MOVE-002|LIVE-MOVE-003		LIVE-MOVE-004				no
+GET /v1/lifecycle/cases/{caseId}	lifecycleCaseShow	lifecycle.cases.show	NOT_TESTED	no							no
+GET /v1/lifecycle/secondments	lifecycleSecondmentsIndex	lifecycle.secondments.index	PASS	yes	LIVE-MOVE-004						no
+GET /v1/me	getMe	me.show	PASS	yes	LIVE-ACC-001|LIVE-IAM-006		LIVE-AUTH-001|LIVE-AUTH-004				no
+GET /v1/me/capabilities	getMyCapabilities	me.capabilities	NOT_TESTED	no							no
+GET /v1/me/permissions	getMyPermissions	me.permissions	PASS	yes	LIVE-IAM-001|LIVE-IAM-004|LIVE-IAM-007		LIVE-AUTH-004				no
+GET /v1/me/workspace	meWorkspace	me.workspace	PASS	yes	LIVE-BASE-001						no
+GET /v1/meta	getMeta	meta	PASS	yes	LIVE-ENV-001						no
+GET /v1/notification-templates	listNotificationTemplates	notification-templates.index	NOT_TESTED	no							no
+GET /v1/notifications/deliveries	listNotificationDeliveries	notifications.deliveries.index	NOT_TESTED	no							no
+GET /v1/org-units/export	exportOrgUnits	org-units.export	NOT_TESTED	no							no
+GET /v1/org-units/tree	getOrgTree	org-units.tree	PASS	yes	LIVE-DEPT-001						no
+GET /v1/org-units/{id}/impact	previewOrgUnitImpact	org-units.impact	NOT_TESTED	no							no
+GET /v1/pages/catalog	pageCatalogIndex	pages.catalog	NOT_TESTED	no							no
+GET /v1/payroll/adjustments	payrollAdjustmentsIndex	payroll.adjustments.index	NOT_TESTED	no							no
+GET /v1/payroll/employee-plans	payrollEmployeePlansIndex	payroll.employee-plans.index	NOT_TESTED	no							no
+GET /v1/payroll/items	payrollv1_payroll_items_get	payroll.items.index	NOT_TESTED	no							no
+GET /v1/payroll/management/payslips	payrollManagementPayslipsIndex	payroll.management.payslips.index	NOT_TESTED	no							no
+GET /v1/payroll/management/payslips/export	payrollManagementPayslipsExport	payroll.management.payslips.export	NOT_TESTED	no							no
+GET /v1/payroll/management/payslips/{id}	payrollManagementPayslipsShow	payroll.management.payslips.show	NOT_TESTED	no							no
+GET /v1/payroll/payslips	payrollv1_payroll_payslips_get	payroll.payslips.mine	NOT_TESTED	no							no
+GET /v1/payroll/payslips/{id}	payrollv1_payroll_payslips_id_get	payroll.payslips.show	NOT_TESTED	no							no
+GET /v1/payroll/reports/summary	payrollReportSummary	payroll.reports.summary	NOT_TESTED	no							no
+GET /v1/payroll/rules	payrollRulesIndex	payroll.rules.index	NOT_TESTED	no							no
+GET /v1/payroll/runs	payrollv1_payroll_runs_get	payroll.runs.index	PASS	yes	LIVE-WS-19|LIVE-WS-20						no
+GET /v1/payroll/runs/{id}	payrollv1_payroll_runs_id_get	payroll.runs.show	BLOCKED	no						LIVE-PAY-DETAIL-001	no
+GET /v1/payroll/runs/{id}/employees	payrollv1_payroll_runs_id_employees_get	payroll.runs.employees	NOT_TESTED	no							no
+GET /v1/payroll/runs/{id}/exports/bank	payrollv1_payroll_runs_id_exports_bank_get	payroll.runs.exports.bank	NOT_TESTED	no							no
+GET /v1/payroll/runs/{id}/exports/tax	payrollv1_payroll_runs_id_exports_tax_get	payroll.runs.exports.tax	NOT_TESTED	no							no
+GET /v1/payroll/runs/{id}/inputs	listPayrollRunInputs	payroll.runs.inputs	NOT_TESTED	no							no
+GET /v1/payroll/runs/{id}/reconciliation	payrollv1_payroll_runs_id_reconciliation_get	payroll.runs.reconciliation	NOT_TESTED	no							no
+GET /v1/payroll/schemes	payrollv1_payroll_schemes_get	payroll.schemes.index	NOT_TESTED	no							no
+GET /v1/payroll/statutory-parameters	payrollv1_payroll_statutory_parameters_get	payroll.parameters.index	NOT_TESTED	no							no
+GET /v1/performance/bonus-mappings	listPerformanceBonusMappings	performance.bonus-mappings.index	NOT_TESTED	no							no
+GET /v1/performance/calibration	listPerformanceCalibrations	performance.calibration.index	NOT_TESTED	no							no
+GET /v1/performance/cycles	performanceCyclesIndex	performance.cycles.index	PASS	yes	LIVE-WS-15|LIVE-WS-16						no
+GET /v1/performance/feedback	listPerformanceFeedback	performance.feedback.index	NOT_TESTED	no							no
+GET /v1/performance/goals	listPerformanceGoals	performance.goals.index	NOT_TESTED	no							no
+GET /v1/performance/indicators	listPerformanceIndicators	performance.indicators.index	NOT_TESTED	no							no
+GET /v1/performance/reports	listPerformanceReports	performance.reports.index	NOT_TESTED	no							no
+GET /v1/performance/results	listPerformanceResults	performance.results.index	NOT_TESTED	no							no
+GET /v1/performance/reviews	performanceReviewsList	performance.reviews.index	NOT_TESTED	no							no
+GET /v1/performance/templates	listPerformanceTemplates	performance.templates.index	NOT_TESTED	no							no
+GET /v1/platform/features	listFeatureFlags	platform.features.index	PASS	yes	LIVE-SET-002						no
+GET /v1/positions	listPositions	positions.index	PASS	yes	LIVE-POS-001|LIVE-POS-006|LIVE-POS-007|LIVE-POS-010|LIVE-POS-011						no
+GET /v1/positions/export	exportPositions	positions.export	NOT_TESTED	no							no
+GET /v1/positions/grades	listPositionGrades	positions.grades.index	NOT_TESTED	no							no
+GET /v1/positions/{id}	getPosition	positions.show	NOT_TESTED	no							no
+GET /v1/positions/{id}/requirements	listPositionRequirements	positions.requirements.index	NOT_TESTED	no							no
+GET /v1/positions/{id}/staff	listPositionStaff	positions.staff.index	NOT_TESTED	no							no
+GET /v1/recruitment/board	recruitmentBoard	recruitment.board	NOT_TESTED	no							no
+GET /v1/recruitment/budget	recruitmentBudget	recruitment.budget	NOT_TESTED	no							no
+GET /v1/recruitment/candidates	recruitmentCandidatesIndex	recruitment.candidates.index	PASS	yes	LIVE-WS-11|LIVE-WS-12						no
+GET /v1/recruitment/candidates/{id}/communications	recruitmentCandidateCommunicationsIndex	recruitment.candidates.communications.index	NOT_TESTED	no							no
+GET /v1/recruitment/candidates/{id}/evaluations	recruitmentCandidateEvaluationsIndex	recruitment.candidates.evaluations.index	NOT_TESTED	no							no
+GET /v1/recruitment/candidates/{id}/interviews	listCandidateInterviews	recruitment.interviews.index	NOT_TESTED	no							no
+GET /v1/recruitment/candidates/{id}/talent-pool	recruitmentCandidateTalentPoolIndex	recruitment.candidates.talent-pool.index	NOT_TESTED	no							no
+GET /v1/recruitment/offers	listOffers	recruitment.offers.index	NOT_TESTED	no							no
+GET /v1/recruitment/reports	recruitmentReports	recruitment.reports	NOT_TESTED	no							no
+GET /v1/recruitment/requisitions	recruitmentRequisitionsIndex	recruitment.requisitions.index	PASS	yes	LIVE-WS-09|LIVE-WS-10						no
+GET /v1/recruitment/requisitions/export	exportRecruitmentRequisitions	recruitment.requisitions.export	NOT_TESTED	no							no
+GET /v1/recruitment/requisitions/{id}/openings	listRequisitionOpenings	recruitment.openings.index	NOT_TESTED	no							no
+GET /v1/reporting/dashboard	reportingDashboard	reporting.dashboard.show	PASS	yes	LIVE-AUTH-004|LIVE-DASH-001|LIVE-DASH-002			LIVE-DASH-003|LIVE-DASH-004			no
+GET /v1/reporting/dashboard/metrics/{metric}	reportingMetricDrilldown	reporting.dashboard.metric	NOT_TESTED	no							no
+GET /v1/reporting/definitions	reportingDefinitions	reporting.definitions.index	PASS	yes	LIVE-RPT-001|LIVE-RPT-002						no
+GET /v1/reporting/exports	reportingExportsIndex	reporting.exports.index	NOT_TESTED	no							no
+GET /v1/reporting/exports/{jobId}/download	reportingExportsDownload	reporting.exports.download	NOT_TESTED	no							no
+GET /v1/reporting/subscriptions	reportingSubscriptionsIndex	reporting.subscriptions.index	NOT_TESTED	no							no
+GET /v1/roles	listRoles	roles.index	PASS	yes	LIVE-ADM-003				LIVE-IAM-002|LIVE-IAM-005		no
+GET /v1/roles/{id}	getRole	roles.show	NOT_TESTED	no							no
+GET /v1/roles/{id}/authorization	getRoleAuthorization	roles.authorization.show	NOT_TESTED	no							no
+GET /v1/roles/{id}/disable-preview	previewRoleDisable	roles.disable-preview	NOT_TESTED	no							no
+GET /v1/roles/{id}/members	listRoleMembers	roles.members.index	NOT_TESTED	no							no
+GET /v1/roles/{id}/pages	getRolePages	roles.pages.index	NOT_TESTED	no							no
+GET /v1/system/company-profile	getCompanyProfile	system.company-profile.show	PASS	yes	LIVE-SET-001						no
+GET /v1/system/data-scopes	listDataScopePolicies	system.data-scopes.index	NOT_TESTED	no							no
+GET /v1/system/dictionaries	listDictionaries	system.dictionaries.index	NOT_TESTED	no							no
+GET /v1/system/field-policies	listFieldPolicies	system.field-policies.index	NOT_TESTED	no							no
+GET /v1/system/menus	listMenuOverrides	system.menus.index	NOT_TESTED	no							no
+GET /v1/system/pages	listAdminPages	system.pages.index	PASS	yes	LIVE-ADM-004|LIVE-ADM-009		LIVE-ADM-005				no
+GET /v1/system/pages/{pageCode}	showAdminPage	system.pages.show	NOT_TESTED	no							no
+GET /v1/system/pages/{pageCode}/permissions	showPagePermissions	system.pages.permissions.show	NOT_TESTED	no							no
+GET /v1/system/pages/{pageCode}/ui-permissions	showPageUiPermissions	system.pages.ui_permissions.show	PASS	yes	LIVE-ADM-005|LIVE-ADM-009						no
+GET /v1/system/parameters	listSystemParameters	system.parameters.index	NOT_TESTED	no							no
+GET /v1/system/permissions	listAdminPermissions	system.permissions.index	PASS	yes	LIVE-ADM-006						no
+GET /v1/system/permissions/{code}	showAdminPermission	system.permissions.show	NOT_TESTED	no							no
+GET /v1/system/registered-resources	listRegisteredPageResources	system.registered-resources.index	NOT_TESTED	no							no
+GET /v1/tasks/my	workflowTasksMine	workflow.tasks.my	UNVERIFIED	yes			LIVE-WF-001				no
+GET /v1/time/attendance	timeAttendanceMonth	time.attendance.month	NOT_TESTED	no							no
+GET /v1/time/attendance/closings	timeAttendanceClosingsIndex	time.attendance.closings.index	NOT_TESTED	no							no
+GET /v1/time/attendance/devices	timeAttendanceDevicesIndex	time.attendance.devices.index	PASS	yes	LIVE-WS-01						no
+GET /v1/time/attendance/recalculations/{id}	getAttendanceRecalculation	time.attendance.recalculations.show	NOT_TESTED	no							no
+GET /v1/time/attendance/records	listAttendanceRecords	time.attendance.records.index	PASS	yes	LIVE-WS-02						no
+GET /v1/time/attendance/records/export	exportAttendanceRecords	time.attendance.records.export	NOT_TESTED	no							no
+GET /v1/time/attendance/rules	timeAttendanceRulesIndex	time.attendance.rules.index	NOT_TESTED	no							no
+GET /v1/time/attendance/{employment_id}	timeAttendanceDays	time.attendance.days	NOT_TESTED	no							no
+GET /v1/time/calendars	timeCalendarShow	time.calendars.show	NOT_TESTED	no							no
+GET /v1/time/leave/balances	timeLeaveBalances	time.leave.balances	NOT_TESTED	no							no
+GET /v1/time/leave/ledger	timeLeaveLedger	time.leave.ledger	NOT_TESTED	no							no
+GET /v1/time/leave/policies	timeLeavePoliciesIndex	time.leave.policies.index	UNVERIFIED	yes			LIVE-WS-03				no
+GET /v1/time/leave/reports/summary	leaveReportSummary	time.leave.reports.summary	NOT_TESTED	no							no
+GET /v1/time/leave/requests	timeLeaveRequestsIndex	time.leave.requests.index	PASS	yes	LIVE-WS-03						no
+GET /v1/time/leave/types	timeLeaveTypesIndex	time.leave.types.index	PASS	yes	LIVE-WS-04						no
+GET /v1/time/overtime/policies	timeOvertimePoliciesShow	time.overtime.policies.show	PASS	yes	LIVE-WS-06						no
+GET /v1/time/overtime/records	timeOvertimeRecordsIndex	time.overtime.records.index	NOT_TESTED	no							no
+GET /v1/time/overtime/requests	timeOvertimeRequestsIndex	time.overtime.requests.index	PASS	yes	LIVE-WS-05						no
+GET /v1/time/overtime/settlements	listOvertimeSettlements	time.overtime.settlements.index	NOT_TESTED	no							no
+GET /v1/time/overtime/timeoff-balances	timeOvertimeTimeoffBalancesShow	time.overtime.timeoff-balances	NOT_TESTED	no							no
+GET /v1/time/punches	listRawPunches	time.punches.index	PASS	yes	LIVE-WS-02						no
+GET /v1/time/shift-schedules	timeShiftSchedulesIndex	time.shift-schedules.index	NOT_TESTED	no							no
+GET /v1/time/shifts	timeShiftsIndex	time.shifts.index	NOT_TESTED	no							no
+GET /v1/training/checkins	trainingCheckinsIndex	training.checkins.index	NOT_TESTED	no							no
+GET /v1/training/courses	trainingCoursesIndex	training.courses.index	PASS	yes	LIVE-WS-14						no
+GET /v1/training/enrollments	trainingEnrollmentsIndex	training.enrollments.index	NOT_TESTED	no							no
+GET /v1/training/exams	trainingExamsIndex	training.exams.index	NOT_TESTED	no							no
+GET /v1/training/feedback	trainingFeedbackIndex	training.feedback.index	NOT_TESTED	no							no
+GET /v1/training/plans	trainingPlansIndex	training.plans.index	PASS	yes	LIVE-WS-13			LIVE-TRAIN-001			no
+GET /v1/training/programs	trainingProgramsIndex	training.programs.index	UNVERIFIED	yes			LIVE-WS-13				no
+GET /v1/training/records	trainingRecordsIndex	training.records.index	NOT_TESTED	no							no
+GET /v1/training/records/export	trainingRecordsExport	training.records.export	NOT_TESTED	no							no
+GET /v1/training/report	trainingReportIndex	training.report.index	NOT_TESTED	no							no
+GET /v1/training/reports	trainingReportsIndex	training.reports.index	NOT_TESTED	no							no
+GET /v1/training/sessions	trainingSessionsList	training.sessions.index	UNVERIFIED	yes			LIVE-WS-13				no
+GET /v1/training/sessions/{id}/checkins	trainingSessionCheckinsIndex	training.sessions.checkins.index	NOT_TESTED	no							no
+GET /v1/travel/expenses	listTravelExpenses	time.travel.expenses.index	NOT_TESTED	no							no
+GET /v1/travel/policies	listTravelPolicies	time.travel.policies.index	PASS	yes	LIVE-WS-08						no
+GET /v1/travel/reports/summary	travelReportSummary	time.travel.reports.summary	NOT_TESTED	no							no
+GET /v1/travel/requests	listTravelRequests	time.travel.requests.index	PASS	yes	LIVE-WS-07						no
+GET /v1/travel/requests/{id}	getTravelRequest	time.travel.requests.show	NOT_TESTED	no							no
+GET /v1/users	listUsers	users.index	PASS	yes	LIVE-ADM-001|LIVE-ADM-002|LIVE-ADM-008|LIVE-ADM-011|LIVE-ADM-012|LIVE-ADM-013|LIVE-ADM-014						no
+GET /v1/users/{id}/bindings	listUserBindings	bindings.index	NOT_TESTED	no							no
+GET /v1/users/{id}/permissions-preview	previewUserPermissions	users.permissions-preview	NOT_TESTED	no							no
+GET /v1/users/{id}/role-bindings	listUserRoleBindings	users.role-bindings.index	NOT_TESTED	no							no
+GET /v1/workflow/templates	workflowTemplatesIndex	workflow.templates.index	NOT_TESTED	no							no
+PATCH /v1/departments/{id}	moveDepartment	departments.update	NOT_TESTED	no							no
+PATCH /v1/employees/{employmentId}/certificates/{id}	updateEmployeeCertificates	employees.profile.certificates.update	NOT_TESTED	no							no
+PATCH /v1/employees/{employmentId}/change_requests/{id}	updateEmployeeChangeRequests	employees.profile.change_requests.update	NOT_TESTED	no							no
+PATCH /v1/employees/{employmentId}/contacts/{id}	updateEmployeeContacts	employees.profile.contacts.update	NOT_TESTED	no							no
+PATCH /v1/employees/{employmentId}/education/{id}	updateEmployeeEducation	employees.profile.education.update	NOT_TESTED	no							no
+PATCH /v1/employees/{employmentId}/experiences/{id}	updateEmployeeExperiences	employees.profile.experiences.update	NOT_TESTED	no							no
+PATCH /v1/engagement/notices/{notice}	engagementNoticesUpdate	engagement.notices.update	NOT_TESTED	no							no
+PATCH /v1/onboarding-tasks/{id}	lifecycleOnboardingTaskUpdate	lifecycle.onboarding-tasks.update	NOT_TESTED	no							no
+PATCH /v1/positions/{id}	updatePosition	positions.update	PASS	yes	LIVE-POS-007|LIVE-POS-009|LIVE-POS-010|LIVE-POS-012				LIVE-POS-008		no
+PATCH /v1/recruitment/candidates/{id}/stage	moveCandidateStage	recruitment.candidates.stage	NOT_TESTED	no							no
+PATCH /v1/recruitment/requisitions/{id}	updateRequisition	recruitment.requisitions.update	NOT_TESTED	no							no
+PATCH /v1/reporting/subscriptions/{subscriptionId}	reportingSubscriptionsUpdate	reporting.subscriptions.update	NOT_TESTED	no							no
+PATCH /v1/roles/{id}	renameRole	roles.update	NOT_TESTED	no							no
+PATCH /v1/system/company-profile	updateCompanyProfile	system.company-profile.save	NOT_TESTED	no							no
+PATCH /v1/system/dictionaries/{id}	updateDictionaryEntry	system.dictionaries.update	NOT_TESTED	no							no
+PATCH /v1/system/menus/{page_code}	updateMenuOverride	system.menus.update	NOT_TESTED	no							no
+PATCH /v1/system/pages/{pageCode}	updateAdminPage	system.pages.update	NOT_TESTED	no							no
+PATCH /v1/system/permissions/{code}	updateAdminPermission	system.permissions.update	NOT_TESTED	no							no
+PATCH /v1/time/leave/types/{id}	updateLeaveType	time.leave.types.update	NOT_TESTED	no							no
+PATCH /v1/time/shifts/{id}	updateShift	time.shifts.update	NOT_TESTED	no							no
+PATCH /v1/training/courses/{id}	updateTrainingCourse	training.courses.update	NOT_TESTED	no							no
+PATCH /v1/training/programs/{id}	updateTrainingProgram	training.programs.update	NOT_TESTED	no							no
+PATCH /v1/training/sessions/{id}	updateTrainingSession	training.sessions.update	NOT_TESTED	no							no
+PATCH /v1/users/{id}	updateUserProfile	users.update	NOT_TESTED	no							no
+POST /v1/audit/events/export	exportAuditEvents	audit.events.export	NOT_TESTED	no							no
+POST /v1/auth/break-glass	activateBreakGlass	auth.break-glass.activate	NOT_TESTED	no							no
+POST /v1/auth/break-glass/{id}/revoke	revokeBreakGlass	auth.break-glass.revoke	NOT_TESTED	no							no
+POST /v1/auth/login	login	auth.login	PASS	yes	LIVE-AUTH-003|LIVE-AUTH-004		LIVE-IAM-001|LIVE-IAM-004|LIVE-IAM-007		LIVE-AUTH-002		no
+POST /v1/auth/logout	logout	auth.logout	PASS	yes	LIVE-IAM-006						no
+POST /v1/auth/logout-all	logoutAll	auth.logout-all	NOT_TESTED	no							no
+POST /v1/auth/mfa/challenge	completeMfaChallenge	auth.mfa.challenge	NOT_TESTED	no							no
+POST /v1/auth/mfa/step-up	mfaStepUp	auth.mfa.step-up	NOT_TESTED	no							no
+POST /v1/auth/mfa/totp/confirm	confirmTotp	auth.mfa.totp.confirm	NOT_TESTED	no							no
+POST /v1/auth/mfa/totp/disable	disableTotp	auth.mfa.totp.disable	NOT_TESTED	no							no
+POST /v1/auth/mfa/totp/enroll	enrollTotp	auth.mfa.totp.enroll	NOT_TESTED	no							no
+POST /v1/auth/password	changePassword	auth.password	NOT_TESTED	no					LIVE-IAM-008		no
+POST /v1/auth/webauthn/assert/options	webauthnAssertOptions	auth.webauthn.assert.options	NOT_TESTED	no							no
+POST /v1/auth/webauthn/register/options	webauthnRegisterOptions	auth.webauthn.register.options	NOT_TESTED	no							no
+POST /v1/benefits/enrollments	benefitsEnrollmentsStore	benefits.enrollments.store	NOT_TESTED	no							no
+POST /v1/benefits/plans	benefitsPlansStore	benefits.plans.store	NOT_TESTED	no							no
+POST /v1/benefits/transactions	benefitsTransactionsStore	benefits.transactions.store	NOT_TESTED	no							no
+POST /v1/benefits/transactions/{id}/reverse	benefitsTransactionsReverse	benefits.transactions.reverse	NOT_TESTED	no							no
+POST /v1/cases	workflowCasesStore	workflow.cases.store	NOT_TESTED	no							no
+POST /v1/cases/{caseId}/decisions	workflowDecisionsStore	workflow.cases.decide	NOT_TESTED	no							no
+POST /v1/cases/{id}/submit	workflowCasesSubmit	workflow.cases.submit	NOT_TESTED	no							no
+POST /v1/cases/{id}/withdraw	workflowCasesWithdraw	workflow.cases.withdraw	NOT_TESTED	no							no
+POST /v1/contract-templates	createContractTemplate	contract-templates.store	NOT_TESTED	no							no
+POST /v1/contract-templates/{id}/publish	publishContractTemplate	contract-templates.publish	NOT_TESTED	no							no
+POST /v1/delegations	workflowDelegationsStore	workflow.delegations.store	NOT_TESTED	no							no
+POST /v1/departments	createDepartment	departments.store	NOT_TESTED	no							no
+POST /v1/departments/{id}/members	addDepartmentMember	departments.members.store	NOT_TESTED	no							no
+POST /v1/effects/{id}/retry	workflowEffectsRetry	workflow.effects.retry	NOT_TESTED	no							no
+POST /v1/employees/onboard	onboardEmployee	employees.onboard	NOT_TESTED	no							no
+POST /v1/employees/{employmentId}/certificates	createEmployeeCertificates	employees.profile.certificates.store	NOT_TESTED	no							no
+POST /v1/employees/{employmentId}/change_requests	createEmployeeChangeRequests	employees.profile.change_requests.store	NOT_TESTED	no							no
+POST /v1/employees/{employmentId}/change_requests/{id}/submit	submitEmployeeChangeRequest	employees.profile.change_requests.submit	NOT_TESTED	no							no
+POST /v1/employees/{employmentId}/contacts	createEmployeeContacts	employees.profile.contacts.store	NOT_TESTED	no							no
+POST /v1/employees/{employmentId}/education	createEmployeeEducation	employees.profile.education.store	NOT_TESTED	no							no
+POST /v1/employees/{employmentId}/experiences	createEmployeeExperiences	employees.profile.experiences.store	NOT_TESTED	no							no
+POST /v1/employees/{employment_id}/restore	restoreEmployee	employees.restore	BLOCKED	no						LIVE-ARCHIVE-001	no
+POST /v1/employment-contracts/{id}/activate	activateEmploymentContract	employment-contracts.activate	NOT_TESTED	no							no
+POST /v1/employment-contracts/{id}/amendments	amendEmploymentContract	employment-contracts.amendments.store	NOT_TESTED	no							no
+POST /v1/employment-contracts/{id}/restore	restoreEmploymentContract	employment-contracts.restore	NOT_TESTED	no							no
+POST /v1/employment-contracts/{id}/terminate	terminateEmploymentContract	employment-contracts.terminate	NOT_TESTED	no							no
+POST /v1/employments	createEmployment	employments.store	NOT_TESTED	no							no
+POST /v1/employments/{employmentId}/contracts	createEmploymentContract	employments.contracts.store	NOT_TESTED	no							no
+POST /v1/employments/{employment_id}/assignments	createAssignment	employments.assignments.store	NOT_TESTED	no							no
+POST /v1/employments/{employment_id}/document-files	uploadEmploymentDocumentFile	employments.document-files.upload	NOT_TESTED	no							no
+POST /v1/employments/{employment_id}/documents	attachDocument	employments.documents.store	NOT_TESTED	no							no
+POST /v1/employments/{employment_id}/terms	appendTerms	employments.terms.store	NOT_TESTED	no							no
+POST /v1/employments/{employment_id}/transfer	transferEmploymentLegalEntity	employments.transfer	NOT_TESTED	no							no
+POST /v1/engagement/notice-templates	engagementNoticeTemplatesStore	engagement.notice-templates.store	NOT_TESTED	no							no
+POST /v1/engagement/notices	engagementNoticesStore	engagement.notices.store	NOT_TESTED	no							no
+POST /v1/engagement/notices/audience-preview	previewNoticeAudience	engagement.notices.audience-preview	NOT_TESTED	no							no
+POST /v1/engagement/notices/{notice}/acknowledge	engagementNoticesAcknowledge	engagement.notices.acknowledge	NOT_TESTED	no							no
+POST /v1/engagement/notices/{notice}/archive	engagementNoticesArchive	engagement.notices.archive	NOT_TESTED	no							no
+POST /v1/engagement/notices/{notice}/decision	engagementNoticesDecision	engagement.notices.decision	NOT_TESTED	no							no
+POST /v1/engagement/notices/{notice}/publish	engagementNoticesPublish	engagement.notices.publish	NOT_TESTED	no							no
+POST /v1/engagement/notices/{notice}/remind	remindNotice	engagement.notices.remind	NOT_TESTED	no							no
+POST /v1/engagement/notices/{notice}/restore	engagementNoticesRestore	engagement.notices.restore	NOT_TESTED	no							no
+POST /v1/engagement/notices/{notice}/restore-trash	engagementNoticesRestoreTrash	engagement.notices.trash.restore	NOT_TESTED	no							no
+POST /v1/engagement/notices/{notice}/retract	engagementNoticesRetract	engagement.notices.retract	NOT_TESTED	no							no
+POST /v1/engagement/notices/{notice}/revisions	engagementNoticesRevisionsStore	engagement.notices.revisions.store	NOT_TESTED	no							no
+POST /v1/engagement/notices/{notice}/submit	engagementNoticesSubmit	engagement.notices.submit	NOT_TESTED	no							no
+POST /v1/engagement/notifications/{notification}/read	engagementNotificationsRead	engagement.notifications.read	NOT_TESTED	no							no
+POST /v1/imports/jobs	importJobsStore	imports.jobs.store	NOT_TESTED	no							no
+POST /v1/imports/jobs/{id}/commit	importJobsCommit	imports.jobs.commit	NOT_TESTED	no							no
+POST /v1/imports/jobs/{id}/retry-failed	importJobsRetryFailed	imports.jobs.retry-failed	NOT_TESTED	no							no
+POST /v1/imports/jobs/{id}/validate	importJobsValidate	imports.jobs.validate	NOT_TESTED	no							no
+POST /v1/leave/requests	leaveRequestsStoreAlias	leave.requests.store	NOT_TESTED	no							no
+POST /v1/leave/requests/{caseId}/cancel	leaveRequestsCancelAlias	leave.requests.cancel	NOT_TESTED	no							no
+POST /v1/lifecycle/contract-renewals	lifecycleContractRenewalStore	lifecycle.contract-renewals.store	NOT_TESTED	no							no
+POST /v1/lifecycle/offboardings	lifecycleOffboardingStore	lifecycle.offboardings.store	NOT_TESTED	no							no
+POST /v1/lifecycle/onboarding	lifecycleOnboardingStore	lifecycle.onboarding.store	NOT_TESTED	no							no
+POST /v1/lifecycle/probation-confirmations	lifecycleProbationConfirmationStore	lifecycle.probation.store	NOT_TESTED	no							no
+POST /v1/lifecycle/rehires	lifecycleRehireStore	lifecycle.rehires.store	NOT_TESTED	no							no
+POST /v1/lifecycle/salary-changes	lifecycleSalaryChangeStore	lifecycle.salary-changes.store	NOT_TESTED	no							no
+POST /v1/lifecycle/secondments	lifecycleSecondmentStore	lifecycle.secondments.store	NOT_TESTED	no							no
+POST /v1/lifecycle/transfers	lifecycleTransferStore	lifecycle.transfers.store	NOT_TESTED	no							no
+POST /v1/notification-templates	createNotificationTemplate	notification-templates.store	NOT_TESTED	no							no
+POST /v1/notifications/deliveries/{id}/retry	retryNotificationDelivery	notifications.deliveries.retry	NOT_TESTED	no							no
+POST /v1/notifications/dispatch	dispatchNotification	notifications.dispatch	NOT_TESTED	no							no
+POST /v1/org-units	createOrgUnit	org-units.store	NOT_TESTED	no							no
+POST /v1/org-units/{id}/move	moveOrgUnit	org-units.move	NOT_TESTED	no							no
+POST /v1/overtime/records/{recordId}/settlements	settleOvertimeRecord	time.overtime.settlements.store	NOT_TESTED	no							no
+POST /v1/payroll/adjustments	payrollAdjustmentsStore	payroll.adjustments.store	NOT_TESTED	no							no
+POST /v1/payroll/employee-plans	payrollEmployeePlansStore	payroll.employee-plans.store	NOT_TESTED	no							no
+POST /v1/payroll/items	payrollv1_payroll_items_post	payroll.items.store	NOT_TESTED	no							no
+POST /v1/payroll/items/{id}/retire	retirePayrollItem	payroll.items.retire	NOT_TESTED	no							no
+POST /v1/payroll/items/{id}/versions	createPayrollItemVersion	payroll.items.versions.store	NOT_TESTED	no							no
+POST /v1/payroll/rules/{id}/publish	payrollRuleVersionPublish	payroll.rules.publish	NOT_TESTED	no							no
+POST /v1/payroll/rules/{id}/retire	payrollRuleVersionRetire	payroll.rules.retire	NOT_TESTED	no							no
+POST /v1/payroll/runs	payrollv1_payroll_runs_post	payroll.runs.store	NOT_TESTED	no							no
+POST /v1/payroll/runs/{id}/approve	payrollv1_payroll_runs_id_approve_post	payroll.runs.approve	NOT_TESTED	no							no
+POST /v1/payroll/runs/{id}/calculate	payrollv1_payroll_runs_id_calculate_post	payroll.runs.calculate	NOT_TESTED	no							no
+POST /v1/payroll/runs/{id}/cancel	payrollv1_payroll_runs_id_cancel_post	payroll.runs.cancel	NOT_TESTED	no							no
+POST /v1/payroll/runs/{id}/close	payrollv1_payroll_runs_id_close_post	payroll.runs.close	NOT_TESTED	no							no
+POST /v1/payroll/runs/{id}/corrections	payrollv1_payroll_runs_id_corrections_post	payroll.runs.corrections.store	NOT_TESTED	no							no
+POST /v1/payroll/runs/{id}/corrections/void	payrollv1_payroll_runs_id_corrections_void_post	payroll.runs.corrections.void	NOT_TESTED	no							no
+POST /v1/payroll/runs/{id}/lock-inputs	payrollv1_payroll_runs_id_lock_inputs_post	payroll.runs.lock-inputs	NOT_TESTED	no							no
+POST /v1/payroll/runs/{id}/mark-paid	payrollv1_payroll_runs_id_mark_paid_post	payroll.runs.mark-paid	NOT_TESTED	no							no
+POST /v1/payroll/runs/{id}/members	payrollv1_payroll_runs_id_members_post	payroll.runs.members.store	NOT_TESTED	no							no
+POST /v1/payroll/runs/{id}/publish	payrollv1_payroll_runs_id_publish_post	payroll.runs.publish	NOT_TESTED	no							no
+POST /v1/payroll/runs/{id}/reopen	payrollv1_payroll_runs_id_reopen_post	payroll.runs.reopen	NOT_TESTED	no							no
+POST /v1/payroll/runs/{id}/review	payrollv1_payroll_runs_id_review_post	payroll.runs.review	NOT_TESTED	no							no
+POST /v1/payroll/scheme-items/{id}/rules	payrollRuleVersionStore	payroll.rules.store	NOT_TESTED	no							no
+POST /v1/payroll/schemes	payrollv1_payroll_schemes_post	payroll.schemes.store	NOT_TESTED	no							no
+POST /v1/payroll/statutory-parameters	payrollv1_payroll_statutory_parameters_post	payroll.parameters.store	NOT_TESTED	no							no
+POST /v1/performance/bonus-mappings	createPerformanceBonusMapping	performance.bonus-mappings.store	NOT_TESTED	no							no
+POST /v1/performance/bonus-mappings/{id}/approve	approvePerformanceBonusMapping	performance.bonus-mappings.approve	NOT_TESTED	no							no
+POST /v1/performance/cycles	performanceCyclesStore	performance.cycles.store	NOT_TESTED	no							no
+POST /v1/performance/cycles/{id}/publish	publishPerformanceCycle	performance.cycles.publish	NOT_TESTED	no							no
+POST /v1/performance/feedback	createPerformanceFeedback	performance.feedback.store	NOT_TESTED	no							no
+POST /v1/performance/goals	createPerformanceGoal	performance.goals.store	NOT_TESTED	no							no
+POST /v1/performance/indicators	createPerformanceIndicator	performance.indicators.store	NOT_TESTED	no							no
+POST /v1/performance/reviews	performanceReviewsStore	performance.reviews.store	NOT_TESTED	no							no
+POST /v1/performance/reviews/{id}/appeals	performanceReviewsAppealsStore	performance.reviews.appeals.store	NOT_TESTED	no							no
+POST /v1/performance/reviews/{id}/calibration	calibratePerformanceReview	performance.reviews.calibration.store	NOT_TESTED	no							no
+POST /v1/performance/reviews/{id}/submit	performanceReviewsSubmit	performance.reviews.submit	NOT_TESTED	no							no
+POST /v1/performance/templates	publishPerformanceTemplate	performance.templates.store	NOT_TESTED	no							no
+POST /v1/persons	createPerson	persons.store	NOT_TESTED	no							no
+POST /v1/positions	createPosition	positions.store	FAIL	yes		LIVE-POS-006			LIVE-POS-002|LIVE-POS-003|LIVE-POS-004|LIVE-POS-005		no
+POST /v1/positions/grades	upsertPositionGrade	positions.grades.store	NOT_TESTED	no							no
+POST /v1/positions/{id}/requirements	versionPositionRequirements	positions.requirements.store	NOT_TESTED	no							no
+POST /v1/recruitment/candidates	recruitmentCandidatesStore	recruitment.candidates.store	NOT_TESTED	no							no
+POST /v1/recruitment/candidates/imports	recruitmentCandidatesImport	recruitment.candidates.imports.store	NOT_TESTED	no							no
+POST /v1/recruitment/candidates/{id}/applications	createCandidateApplication	recruitment.applications.store	NOT_TESTED	no							no
+POST /v1/recruitment/candidates/{id}/communications	recruitmentCandidateCommunicationsStore	recruitment.candidates.communications.store	NOT_TESTED	no							no
+POST /v1/recruitment/candidates/{id}/convert	recruitmentCandidateConvert	recruitment.candidates.convert	NOT_TESTED	no							no
+POST /v1/recruitment/candidates/{id}/evaluations	recruitmentCandidateEvaluationsStore	recruitment.candidates.evaluations.store	NOT_TESTED	no							no
+POST /v1/recruitment/candidates/{id}/interviews	recruitmentInterviewsStore	recruitment.interviews.store	NOT_TESTED	no							no
+POST /v1/recruitment/candidates/{id}/talent-pool	recruitmentCandidateTalentPoolStore	recruitment.candidates.talent-pool.store	NOT_TESTED	no							no
+POST /v1/recruitment/offers	recruitmentOffersStore	recruitment.offers.store	NOT_TESTED	no							no
+POST /v1/recruitment/offers/{id}/accept	recruitmentOffersAccept	recruitment.offers.accept	NOT_TESTED	no							no
+POST /v1/recruitment/requisitions	recruitmentRequisitionsStore	recruitment.requisitions.store	NOT_TESTED	no							no
+POST /v1/recruitment/requisitions/{id}/close	closeRequisition	recruitment.requisitions.close	NOT_TESTED	no							no
+POST /v1/recruitment/requisitions/{id}/openings	publishRequisitionOpening	recruitment.openings.store	NOT_TESTED	no							no
+POST /v1/reporting/definitions	reportingDefinitionsStore	reporting.definitions.store	NOT_TESTED	no							no
+POST /v1/reporting/exports	reportingExportsStore	reporting.exports.store	NOT_TESTED	no							no
+POST /v1/reporting/run	reportingRun	reporting.run	BLOCKED	no					LIVE-RPT-002	LIVE-RPT-RUN-001	no
+POST /v1/reporting/subscriptions	reportingSubscriptionsStore	reporting.subscriptions.store	NOT_TESTED	no							no
+POST /v1/roles	createRole	roles.store	NOT_TESTED	no							no
+POST /v1/roles/{id}/activate	activateRole	roles.activate	NOT_TESTED	no							no
+POST /v1/roles/{id}/copy	copyRole	roles.copy	NOT_TESTED	no							no
+POST /v1/roles/{id}/disable	disableRole	roles.disable	NOT_TESTED	no							no
+POST /v1/roles/{id}/member-changes	changeRoleMembers	roles.members.replace	NOT_TESTED	no							no
+POST /v1/system/authorization/preview-change	previewAuthorizationChange	system.authorization.preview-change	NOT_TESTED	no							no
+POST /v1/system/calendars/publish	publishCalendarVersion	system.calendars.publish	NOT_TESTED	no							no
+POST /v1/system/dictionaries	createDictionaryEntry	system.dictionaries.store	NOT_TESTED	no							no
+POST /v1/system/menus	createMenuOverride	system.menus.store	NOT_TESTED	no							no
+POST /v1/system/pages	createAdminPage	system.pages.store	NOT_TESTED	no							no
+POST /v1/system/pages/sync	syncRegisteredPageResources	system.pages.sync	NOT_TESTED	no							no
+POST /v1/system/pages/{pageCode}/disable	disableAdminPage	system.pages.disable	NOT_TESTED	no							no
+POST /v1/system/pages/{pageCode}/publish	publishAdminPage	system.pages.publish	NOT_TESTED	no							no
+POST /v1/system/permissions	createAdminPermission	system.permissions.store	NOT_TESTED	no							no
+POST /v1/system/permissions/{code}/activate	activateAdminPermission	system.permissions.activate	NOT_TESTED	no							no
+POST /v1/system/permissions/{code}/retire	retireAdminPermission	system.permissions.retire	NOT_TESTED	no							no
+POST /v1/time/attendance/closings	closeAttendancePeriod	time.attendance.closings.store	NOT_TESTED	no							no
+POST /v1/time/attendance/closings/{id}/reopen	reopenAttendancePeriod	time.attendance.closings.reopen	NOT_TESTED	no							no
+POST /v1/time/attendance/corrections	timeAttendanceCorrectionsStore	time.attendance.corrections.store	NOT_TESTED	no							no
+POST /v1/time/attendance/recalculate	recalculateAttendancePeriod	time.attendance.recalculate	NOT_TESTED	no							no
+POST /v1/time/attendance/recalculations/{id}/retry	retryAttendanceRecalculation	time.attendance.recalculations.retry	NOT_TESTED	no							no
+POST /v1/time/attendance/rules	timeAttendanceRulesPublish	time.attendance.rules.store	NOT_TESTED	no							no
+POST /v1/time/leave/policies	createLeavePolicyVersion	time.leave.policies.store	NOT_TESTED	no							no
+POST /v1/time/leave/policies/{id}/retire	retireLeavePolicyVersion	time.leave.policies.retire	NOT_TESTED	no							no
+POST /v1/time/leave/preview	timeLeavePreview	time.leave.preview	NOT_TESTED	no							no
+POST /v1/time/leave/requests	timeLeaveRequestsStore	time.leave.requests.store	NOT_TESTED	no							no
+POST /v1/time/leave/requests/on-behalf	createLeaveRequestOnBehalf	time.leave.requests.on-behalf	NOT_TESTED	no							no
+POST /v1/time/leave/requests/{caseId}/cancel	timeLeaveRequestsCancel	time.leave.requests.cancel	NOT_TESTED	no							no
+POST /v1/time/leave/requests/{caseId}/revoke	revokeLeaveRequest	time.leave.requests.revoke	NOT_TESTED	no							no
+POST /v1/time/leave/types	createLeaveType	time.leave.types.store	NOT_TESTED	no							no
+POST /v1/time/overtime/policies	createOvertimePolicyVersion	time.overtime.policies.store	NOT_TESTED	no							no
+POST /v1/time/overtime/policies/{id}/retire	retireOvertimePolicyVersion	time.overtime.policies.retire	NOT_TESTED	no							no
+POST /v1/time/overtime/requests	timeOvertimeRequestsStore	time.overtime.requests.store	NOT_TESTED	no							no
+POST /v1/time/overtime/requests/{id}/approve	timeOvertimeRequestsApprove	time.overtime.requests.approve	NOT_TESTED	no							no
+POST /v1/time/overtime/requests/{id}/confirm	timeOvertimeRequestsConfirm	time.overtime.requests.confirm	NOT_TESTED	no							no
+POST /v1/time/punches/import	timePunchesImport	time.punches.import	NOT_TESTED	no							no
+POST /v1/time/shift-schedules	timeShiftSchedulesStore	time.shift-schedules.store	NOT_TESTED	no							no
+POST /v1/time/shifts	createShift	time.shifts.store	NOT_TESTED	no							no
+POST /v1/time/shifts/{id}/disable	disableShift	time.shifts.disable	NOT_TESTED	no							no
+POST /v1/training/courses	trainingCoursesStore	training.courses.store	NOT_TESTED	no							no
+POST /v1/training/enrollments	trainingEnrollmentsStore	training.enrollments.store	NOT_TESTED	no							no
+POST /v1/training/enrollments/{id}/cancel	cancelTrainingEnrollment	training.enrollments.cancel	NOT_TESTED	no							no
+POST /v1/training/enrollments/{id}/complete	trainingEnrollmentsComplete	training.enrollments.complete	NOT_TESTED	no							no
+POST /v1/training/exams	trainingExamsStore	training.exams.store	NOT_TESTED	no							no
+POST /v1/training/exams/{id}/attempts	trainingExamAttemptStore	training.exams.attempts.store	NOT_TESTED	no							no
+POST /v1/training/exams/{id}/publish	trainingExamsPublish	training.exams.publish	NOT_TESTED	no							no
+POST /v1/training/feedback	trainingFeedbackStore	training.feedback.store	NOT_TESTED	no							no
+POST /v1/training/plans	trainingPlansStore	training.plans.store	NOT_TESTED	no							no
+POST /v1/training/programs	trainingProgramsStore	training.programs.store	NOT_TESTED	no							no
+POST /v1/training/sessions	trainingSessionsStore	training.sessions.store	NOT_TESTED	no							no
+POST /v1/training/sessions/{id}/checkins	trainingSessionCheckinsStore	training.sessions.checkins.store	NOT_TESTED	no							no
+POST /v1/travel/expenses	claimTravelExpense	time.travel.expenses.store	NOT_TESTED	no							no
+POST /v1/travel/policies	publishTravelPolicy	time.travel.policies.store	NOT_TESTED	no							no
+POST /v1/travel/requests	createTravelRequest	time.travel.requests.store	NOT_TESTED	no							no
+POST /v1/travel/requests/{id}/approve	approveTravelRequest	time.travel.requests.approve	NOT_TESTED	no							no
+POST /v1/travel/requests/{id}/cancel	cancelTravelRequest	time.travel.requests.cancel	NOT_TESTED	no							no
+POST /v1/travel/requests/{id}/change	changeTravelRequest	time.travel.requests.change	NOT_TESTED	no							no
+POST /v1/users	createUser	users.store	NOT_TESTED	no							no
+POST /v1/users/{id}/bindings	retireUserBindingCreate	bindings.store	NOT_TESTED	no							no
+POST /v1/users/{id}/disable	disableUser	users.disable	NOT_TESTED	no							no
+POST /v1/users/{id}/enable	enableUser	users.enable	NOT_TESTED	no							no
+POST /v1/users/{id}/reset-password	resetUserPassword	users.reset-password	NOT_TESTED	no							no
+POST /v1/users/{id}/revoke-sessions	revokeUserSessions	users.revoke-sessions	NOT_TESTED	no							no
+POST /v1/users/{id}/roles	retireUserRoleAssignmentWrite	users.roles.store	NOT_TESTED	no							no
+POST /v1/workflow/templates	workflowTemplatesStore	workflow.templates.store	NOT_TESTED	no							no
+PUT /v1/platform/features/{flag}	updateFeatureFlag	platform.features.update	NOT_TESTED	no							no
+PUT /v1/roles/{id}/authorization	replaceRoleAuthorization	roles.authorization.replace	NOT_TESTED	no							no
+PUT /v1/roles/{id}/capabilities	replaceRoleCapabilities	roles.capabilities.replace	NOT_TESTED	no							no
+PUT /v1/roles/{id}/pages	replaceRolePages	roles.pages.replace	NOT_TESTED	no							no
+PUT /v1/system/data-scopes/{id}	updateDataScopePolicy	system.data-scopes.update	NOT_TESTED	no							no
+PUT /v1/system/field-policies/{field_key}	updateFieldPolicy	system.field-policies.update	NOT_TESTED	no							no
+PUT /v1/system/pages/{pageCode}/permissions	replacePagePermissions	system.pages.permissions.replace	NOT_TESTED	no							no
+PUT /v1/system/pages/{pageCode}/ui-permissions	replacePageUiPermissions	system.pages.ui_permissions.replace	NOT_TESTED	no							no
+PUT /v1/system/parameters	updateSystemParameter	system.parameters.update	NOT_TESTED	no							no
+PUT /v1/users/{id}/role-bindings	replaceUserRoleBindings	users.role-bindings.replace	NOT_TESTED	no							no

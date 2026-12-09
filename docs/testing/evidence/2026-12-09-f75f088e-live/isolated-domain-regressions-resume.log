@@ -1,0 +1,69 @@
+expected_source=f75f088e; isolation=SQLite memory; no live browser or deployed database
+
+=== time ===
+PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: D:\code\ai\factoryHR\backend\phpunit.xml
+
+.......................                                           23 / 23 (100%)
+
+Time: 00:22.989, Memory: 78.00 MB
+
+OK (23 tests, 181 assertions)
+exit=0
+
+=== pay ===
+PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: D:\code\ai\factoryHR\backend\phpunit.xml
+
+..                                                                  2 / 2 (100%)
+
+Time: 00:08.650, Memory: 68.00 MB
+
+OK (2 tests, 5 assertions)
+exit=0
+
+=== talent ===
+PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: D:\code\ai\factoryHR\backend\phpunit.xml
+
+............                                                      12 / 12 (100%)
+
+Time: 00:10.207, Memory: 74.00 MB
+
+OK (12 tests, 121 assertions)
+exit=0
+
+=== notices ===
+PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: D:\code\ai\factoryHR\backend\phpunit.xml
+
+[redacted: isolated PHPUnit fixture response dump; summary retained]
+...............                                                   15 / 15 (100%)
+
+Time: 00:12.875, Memory: 78.00 MB
+
+OK (15 tests, 153 assertions)
+exit=0
+
+=== history ===
+PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: D:\code\ai\factoryHR\backend\phpunit.xml
+
+............                                                      12 / 12 (100%)
+
+Time: 00:09.288, Memory: 76.00 MB
+
+OK (12 tests, 73 assertions)
+exit=0
+
+final_exit=0

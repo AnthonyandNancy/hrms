@@ -1,0 +1,376 @@
+{
+  "source": "independent local Playwright Chromium (not MCP); normal UI on the same audited deployment",
+  "businessDate": "2026-12-09",
+  "started": "2026-12-09T03:54:16.263Z",
+  "observations": [
+    {
+      "id": "LIVE-ADM-012",
+      "pageTemplate": "/system/users",
+      "network": [
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CF16NNJ342RBM1YK2YGGMA",
+          "ms": 340,
+          "bodyList": true,
+          "total": 7,
+          "count": 7,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          },
+          "queryKeys": [
+            "page",
+            "page_size"
+          ],
+          "queryChecks": {
+            "q": true,
+            "status": true,
+            "role_code": true
+          },
+          "knownFilterValueChecks": {
+            "q": false,
+            "status": false,
+            "role_code": false
+          },
+          "requestPageOne": true,
+          "responsePageOne": true
+        },
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CF17P8R1B3BZNH9ZJBBDWM",
+          "ms": 134,
+          "bodyList": true,
+          "total": 1,
+          "count": 1,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          },
+          "queryKeys": [
+            "role_code",
+            "page",
+            "page_size"
+          ],
+          "queryChecks": {
+            "q": true,
+            "status": true,
+            "role_code": true
+          },
+          "knownFilterValueChecks": {
+            "q": false,
+            "status": false,
+            "role_code": true
+          },
+          "requestPageOne": true,
+          "responsePageOne": true
+        }
+      ],
+      "baseline": 7,
+      "filtered": 1,
+      "requestId": "01M9CF17P8R1B3BZNH9ZJBBDWM",
+      "roleRowsOnAPI": true,
+      "roleRowsOnUI": true,
+      "status": "PASS"
+    },
+    {
+      "id": "LIVE-ADM-013",
+      "pageTemplate": "/system/users",
+      "network": [
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CF17Y1FGZXA2NWV7TBDXBE",
+          "ms": 128,
+          "bodyList": true,
+          "total": 1,
+          "count": 1,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          },
+          "queryKeys": [
+            "role_code",
+            "page",
+            "page_size"
+          ],
+          "queryChecks": {
+            "q": true,
+            "status": true,
+            "role_code": false
+          },
+          "knownFilterValueChecks": {
+            "q": false,
+            "status": false,
+            "role_code": true
+          },
+          "requestPageOne": true,
+          "responsePageOne": true
+        },
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CF18HHNDS9RXRHG2JKATF1",
+          "ms": 281,
+          "bodyList": true,
+          "total": 7,
+          "count": 7,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          },
+          "queryKeys": [
+            "page",
+            "page_size"
+          ],
+          "queryChecks": {
+            "q": true,
+            "status": true,
+            "role_code": true
+          },
+          "knownFilterValueChecks": {
+            "q": false,
+            "status": false,
+            "role_code": false
+          },
+          "requestPageOne": true,
+          "responsePageOne": true
+        }
+      ],
+      "baseline": 7,
+      "filtered": 1,
+      "requestId": "01M9CF17P8R1B3BZNH9ZJBBDWM",
+      "afterReset": 1,
+      "afterManual": 7,
+      "resetSelection": {
+        "keywordUnchanged": false,
+        "keywordEmpty": true,
+        "roleStillSelected": true,
+        "roleDefault": false,
+        "activeStillSelected": false,
+        "statusDefault": true
+      },
+      "manualSelection": {
+        "keywordUnchanged": false,
+        "keywordEmpty": true,
+        "roleStillSelected": false,
+        "roleDefault": true,
+        "activeStillSelected": false,
+        "statusDefault": true
+      },
+      "resetStillOnlyRoleMembers": true,
+      "status": "FAIL"
+    },
+    {
+      "id": "LIVE-ADM-014",
+      "pageTemplate": "/system/users",
+      "network": [
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CF1CFXT3KY6FYDMJRBSC23",
+          "ms": 382,
+          "bodyList": true,
+          "total": 7,
+          "count": 7,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          },
+          "queryKeys": [
+            "page",
+            "page_size"
+          ],
+          "queryChecks": {
+            "q": true,
+            "status": true,
+            "role_code": true
+          },
+          "knownFilterValueChecks": {
+            "q": false,
+            "status": false,
+            "role_code": false
+          },
+          "requestPageOne": true,
+          "responsePageOne": true
+        },
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CF1DY71WWMZDD3H673WHNT",
+          "ms": 193,
+          "bodyList": true,
+          "total": 0,
+          "count": 0,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20",
+            "q": "AI_AUDIT_NO_MATCH_20261209"
+          },
+          "queryKeys": [
+            "q",
+            "status",
+            "role_code",
+            "page",
+            "page_size"
+          ],
+          "queryChecks": {
+            "q": true,
+            "status": true,
+            "role_code": true
+          },
+          "knownFilterValueChecks": {
+            "q": true,
+            "status": true,
+            "role_code": true
+          },
+          "requestPageOne": true,
+          "responsePageOne": true
+        },
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CF1E730WN28PN4P4EKCF6D",
+          "ms": 119,
+          "bodyList": true,
+          "total": 0,
+          "count": 0,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20",
+            "q": "AI_AUDIT_NO_MATCH_20261209"
+          },
+          "queryKeys": [
+            "q",
+            "status",
+            "role_code",
+            "page",
+            "page_size"
+          ],
+          "queryChecks": {
+            "q": false,
+            "status": false,
+            "role_code": false
+          },
+          "knownFilterValueChecks": {
+            "q": true,
+            "status": true,
+            "role_code": true
+          },
+          "requestPageOne": true,
+          "responsePageOne": true
+        },
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CF1FDCQXCF0RQ71VMV179G",
+          "ms": 164,
+          "bodyList": true,
+          "total": 7,
+          "count": 7,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          },
+          "queryKeys": [
+            "page",
+            "page_size"
+          ],
+          "queryChecks": {
+            "q": true,
+            "status": true,
+            "role_code": true
+          },
+          "knownFilterValueChecks": {
+            "q": false,
+            "status": false,
+            "role_code": false
+          },
+          "requestPageOne": true,
+          "responsePageOne": true
+        }
+      ],
+      "baseline": 7,
+      "applied": 0,
+      "afterReset": 0,
+      "afterManual": 7,
+      "resetSelection": {
+        "keywordUnchanged": true,
+        "keywordEmpty": false,
+        "roleStillSelected": true,
+        "roleDefault": false,
+        "activeStillSelected": true,
+        "statusDefault": false
+      },
+      "manualSelection": {
+        "keywordUnchanged": false,
+        "keywordEmpty": true,
+        "roleStillSelected": false,
+        "roleDefault": true,
+        "activeStillSelected": false,
+        "statusDefault": true
+      },
+      "paginationLimit": "all requests on page 1; no second-page fixture",
+      "status": "FAIL"
+    }
+  ],
+  "unexpectedWrites": [],
+  "errors": [],
+  "cleanup": {
+    "logout": {
+      "path": "/v1/auth/logout",
+      "http": 200,
+      "code": null,
+      "requestId": "01M9CF1JX8K5QWQ7CNE36ZTGNY",
+      "ms": 113,
+      "bodyRead": false,
+      "redirect": "/login"
+    },
+    "after": {
+      "path": "/v1/me",
+      "http": 401,
+      "code": null,
+      "requestId": "01M9CF1K5T3X9H1X32ER1F2SMF",
+      "ms": 20,
+      "bodyRead": false,
+      "redirect": "/login",
+      "returnPath": "/account"
+    },
+    "contextClosed": true,
+    "browserClosed": true
+  },
+  "provenance": {
+    "http": 200,
+    "matchesBackend": true,
+    "local": true,
+    "spaApiMetaMatches": true,
+    "spaMatches": null,
+    "browserZone": "Asia/Singapore"
+  },
+  "login": {
+    "path": "/v1/auth/login",
+    "http": 200,
+    "code": null,
+    "requestId": "01M9CF04CPR0KX3ANYA2A4GV0M",
+    "ms": -1,
+    "bodyRead": false
+  },
+  "finished": "2026-12-09T03:55:05.926Z"
+}

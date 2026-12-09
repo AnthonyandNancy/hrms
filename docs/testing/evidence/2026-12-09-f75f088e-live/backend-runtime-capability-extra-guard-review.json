@@ -1,0 +1,231 @@
+{
+  "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+  "runtime_primary_diff_rows": 5,
+  "rows": [
+    {
+      "api": "GET /v1/org-units/export",
+      "compiled_caps": [
+        "org.unit.export"
+      ],
+      "runtime_caps": [
+        "org.tree.read",
+        "org.unit.export",
+        "org.unit.read"
+      ],
+      "runtime_extra_guards": [
+        "org.tree.read",
+        "org.unit.read"
+      ],
+      "compiled_guards_not_in_binding": [],
+      "semantics": "Each capability middleware invocation is conjunctive; a compiled primary cap is not the full safety graph.",
+      "route_sources": [
+        {
+          "file": "backend/routes/api.php",
+          "line": 522,
+          "end_line": 522
+        }
+      ],
+      "runtime_evidence": {
+        "file": "docs/testing/evidence/2026-12-09-f75f088e-live/runtime-route-bindings.jsonl",
+        "line": 171
+      },
+      "semantics_details": {
+        "normal_page": "hr-departments",
+        "frontend": "NOT_OBSERVED_AS_CONCRETE_BUTTON; required API/UI export permission declared, literal export API/cap usage not found in locked concrete page files. Do not infer blocked or executable.",
+        "backend": "OrgUnitController::exportTree asserts org.tree.read and org.unit.read in addition to route org.unit.export.",
+        "sources": [
+          {
+            "file": "backend/app/Modules/Organization/Http/Controllers/OrgUnitController.php",
+            "line": 58,
+            "end_line": 64
+          }
+        ]
+      }
+    },
+    {
+      "api": "GET /v1/recruitment/requisitions/export",
+      "compiled_caps": [
+        "recruitment.requisition.export"
+      ],
+      "runtime_caps": [
+        "recruitment.requisition.export",
+        "recruitment.requisition.read"
+      ],
+      "runtime_extra_guards": [
+        "recruitment.requisition.read"
+      ],
+      "compiled_guards_not_in_binding": [],
+      "semantics": "Each capability middleware invocation is conjunctive; a compiled primary cap is not the full safety graph.",
+      "route_sources": [
+        {
+          "file": "backend/routes/api.php",
+          "line": 1180,
+          "end_line": 1180
+        }
+      ],
+      "runtime_evidence": {
+        "file": "docs/testing/evidence/2026-12-09-f75f088e-live/runtime-route-bindings.jsonl",
+        "line": 276
+      },
+      "semantics_details": {
+        "normal_page": "recruitment-requests",
+        "frontend": "NOT_OBSERVED_AS_CONCRETE_BUTTON; required API is declared but literal export call/cap use not found in concrete page. Normal list has canRead guard; runtime blocking NOT_TESTED.",
+        "backend": "RecruitmentController::exportRequisitions also checks recruitment.requisition.read; route export AND read.",
+        "sources": [
+          {
+            "file": "backend/app/Modules/Talent/Http/Controllers/RecruitmentController.php",
+            "line": 94,
+            "end_line": 101
+          },
+          {
+            "file": "frontend/src/modules/talent/recruiting/pages/RequisitionWorkspacePage.vue",
+            "line": 39,
+            "end_line": 40
+          }
+        ]
+      }
+    },
+    {
+      "api": "GET /v1/roles/{id}/members",
+      "compiled_caps": [
+        "iam.role.read"
+      ],
+      "runtime_caps": [
+        "iam.role.read",
+        "iam.user.read"
+      ],
+      "runtime_extra_guards": [
+        "iam.user.read"
+      ],
+      "compiled_guards_not_in_binding": [],
+      "semantics": "Each capability middleware invocation is conjunctive; a compiled primary cap is not the full safety graph.",
+      "route_sources": [
+        {
+          "file": "backend/routes/api.php",
+          "line": 194,
+          "end_line": 194
+        }
+      ],
+      "runtime_evidence": {
+        "file": "docs/testing/evidence/2026-12-09-f75f088e-live/runtime-route-bindings.jsonl",
+        "line": 306
+      },
+      "semantics_details": {
+        "normal_page": "system-roles",
+        "frontend": "Reads only opened through allowed(system.roles.members)/role read/object actions; iam.user.read not explicitly checked in drawer load. Projection may withhold action; actual frontend blocking NOT_TESTED.",
+        "backend": "iam.role.read AND iam.user.read middleware; primary compiled role read is not a complete guard list.",
+        "sources": [
+          {
+            "file": "frontend/src/modules/platform/pages/SystemRolesPage.vue",
+            "line": 146,
+            "end_line": 150
+          },
+          {
+            "file": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+            "line": 161,
+            "end_line": 172
+          },
+          {
+            "file": "frontend/src/stores/session.ts",
+            "line": 75,
+            "end_line": 85
+          }
+        ]
+      }
+    },
+    {
+      "api": "POST /v1/employees/onboard",
+      "compiled_caps": [
+        "people.employee.manage"
+      ],
+      "runtime_caps": [
+        "lifecycle.onboarding.manage",
+        "people.employee.manage"
+      ],
+      "runtime_extra_guards": [
+        "lifecycle.onboarding.manage"
+      ],
+      "compiled_guards_not_in_binding": [],
+      "semantics": "Each capability middleware invocation is conjunctive; a compiled primary cap is not the full safety graph.",
+      "route_sources": [
+        {
+          "file": "backend/routes/api.php",
+          "line": 308,
+          "end_line": 308
+        }
+      ],
+      "runtime_evidence": {
+        "file": "docs/testing/evidence/2026-12-09-f75f088e-live/runtime-route-bindings.jsonl",
+        "line": 60
+      },
+      "semantics_details": {
+        "normal_page": "hr-employees",
+        "frontend": "CONJUNCTIVE_STATIC_GUARD_OBSERVED: canOnboard = canManage && session.can(lifecycle.onboarding.manage). Browser effect NOT_TESTED.",
+        "backend": "Both middleware prerequisites plus organization onboarding scope assertion.",
+        "sources": [
+          {
+            "file": "frontend/src/modules/people/employees/pages/EmployeeListPage.vue",
+            "line": 96,
+            "end_line": 103
+          },
+          {
+            "file": "backend/app/Modules/People/Http/Controllers/EmployeeController.php",
+            "line": 370,
+            "end_line": 382
+          }
+        ]
+      }
+    },
+    {
+      "api": "PUT /v1/system/pages/{pageCode}/ui-permissions",
+      "compiled_caps": [
+        "iam.page.bind-permission"
+      ],
+      "runtime_caps": [
+        "iam.page.bind-permission",
+        "iam.permission.read"
+      ],
+      "runtime_extra_guards": [
+        "iam.permission.read"
+      ],
+      "compiled_guards_not_in_binding": [],
+      "semantics": "Each capability middleware invocation is conjunctive; a compiled primary cap is not the full safety graph.",
+      "route_sources": [
+        {
+          "file": "backend/routes/api.php",
+          "line": 224,
+          "end_line": 224
+        }
+      ],
+      "runtime_evidence": {
+        "file": "docs/testing/evidence/2026-12-09-f75f088e-live/runtime-route-bindings.jsonl",
+        "line": 335
+      },
+      "semantics_details": {
+        "normal_page": "system-pages",
+        "frontend": "CONJUNCTIVE_STATIC_BUTTON_GUARD_OBSERVED: canBindPermissions && canReadPermissions && canReadUiPermissions. This is a child operation distinct from configure-permissions API; actual child save/runtime behavior NOT_TESTED.",
+        "backend": "iam.page.bind-permission AND iam.permission.read middleware; UI permissions are separate authority dimension.",
+        "sources": [
+          {
+            "file": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+            "line": 50,
+            "end_line": 59
+          },
+          {
+            "file": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+            "line": 747,
+            "end_line": 750
+          }
+        ]
+      }
+    }
+  ],
+  "conjunction_source": {
+    "file": "backend/app/Modules/IAM/Http/Middleware/RequireCapability.php",
+    "line": 42,
+    "end_line": 118
+  },
+  "interpretation": "Every listed capability middleware must authorize before $next. Each handler may add object/date/field checks. pageActions projected keys, UI operations, menu visibility and primary read capability are not interchangeable. Static compiled-primary omissions are catalog gaps, not proof of authorization bypass.",
+  "security_scope": "Defensive static metadata only. No role/payload construction or vulnerability reproduction.",
+  "functional_runtime_validation": "NOT_TESTED"
+}

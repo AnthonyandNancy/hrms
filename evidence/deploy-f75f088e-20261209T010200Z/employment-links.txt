@@ -1,0 +1,5 @@
+demo.admin|DEMO-0006|刘洋|2026-01-01|9999-12-31
+demo.employee|DEMO-0002|李娜|2026-01-01|9999-12-31
+demo.hr|DEMO-0005|陈静|2026-01-01|9999-12-31
+demo.manager|DEMO-0001|张伟|2026-01-01|9999-12-31
+archive_table_columns=11

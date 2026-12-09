@@ -1,0 +1,292 @@
+{
+  "source": "independent local Playwright Chromium (not MCP); normal UI on the same audited deployment",
+  "businessDate": "2026-12-09",
+  "started": "2026-12-09T03:02:27.240Z",
+  "observations": [
+    {
+      "id": "LIVE-ADM-002",
+      "pageTemplate": "/system/users",
+      "network": [
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CC27E4SQHD3YGB63EJF0XD",
+          "ms": 157,
+          "bodyList": true,
+          "total": 7,
+          "count": 7,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          }
+        },
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CC27QBEW7EJPSJFTVXC11Y",
+          "ms": 62,
+          "bodyList": true,
+          "total": 0,
+          "count": 0,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20",
+            "q": "AI_AUDIT_NO_MATCH_20261209"
+          }
+        },
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CC27VF39P2Q7WCZP28XRWS",
+          "ms": 59,
+          "bodyList": true,
+          "total": 0,
+          "count": 0,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20",
+            "q": "AI_AUDIT_NO_MATCH_20261209"
+          }
+        },
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CC28179PG3KJYJE1JFCTEV",
+          "ms": 138,
+          "bodyList": true,
+          "total": 7,
+          "count": 7,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          }
+        }
+      ],
+      "initial": 7,
+      "filteredRows": 0,
+      "resetRows": 0,
+      "keywordRetained": true,
+      "resetCleared": false,
+      "manualCleared": true,
+      "manualRows": 7,
+      "noBusinessWrite": true,
+      "status": "FAIL"
+    },
+    {
+      "id": "LIVE-ADM-008",
+      "pageTemplate": "/system/users",
+      "network": [
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CC2A0PBNHYG5472FJSZM61",
+          "ms": 253,
+          "bodyList": true,
+          "total": 7,
+          "count": 7,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          }
+        },
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CC2AXQC8Z6BF5B4595T50C",
+          "ms": 370,
+          "bodyList": true,
+          "total": 7,
+          "count": 7,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          }
+        }
+      ],
+      "expected": "ACTIVE",
+      "allExpected": true,
+      "baseline": 7,
+      "shown": 7,
+      "status": "FAIL"
+    },
+    {
+      "id": "LIVE-ADM-009",
+      "pageTemplate": "/system/pages/:pageCode/permissions",
+      "network": [
+        {
+          "path": "/v1/system/pages",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CC2DWYA1TMCKT7JHKQESGJ",
+          "ms": 256,
+          "bodyList": true,
+          "total": 55,
+          "count": 20,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20",
+            "sort": "sort_order",
+            "direction": "asc"
+          }
+        },
+        {
+          "path": "/v1/system/pages",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CC2EC2E8P8CP08FSR8J31R",
+          "ms": 171,
+          "bodyList": true,
+          "total": 1,
+          "count": 1,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20",
+            "sort": "sort_order",
+            "direction": "asc"
+          }
+        }
+      ],
+      "status": "UNVERIFIED",
+      "toolError": "TimeoutError",
+      "finalPath": "/system/pages"
+    },
+    {
+      "id": "LIVE-ADM-010",
+      "pageTemplate": "/system/audit",
+      "network": [
+        {
+          "path": "/v1/audit/events",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CC2PWJA8EYGM87KB1PW1WV",
+          "ms": 130,
+          "bodyList": true,
+          "total": 23,
+          "count": 20,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          }
+        },
+        {
+          "path": "/v1/audit/events",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CC2Q3Q5FMSCA5H7M5Z9TC4",
+          "ms": 57,
+          "bodyList": true,
+          "total": 0,
+          "count": 0,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          }
+        }
+      ],
+      "status": "UNVERIFIED",
+      "reason": "business audit stream may differ from security audit list; expected record not observed",
+      "returned": 0
+    },
+    {
+      "id": "LIVE-MOVE-004",
+      "pageTemplate": "/hr/movements/:id",
+      "network": [
+        {
+          "path": "/v1/lifecycle/cases",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CC2S14R20AWREZNKNTBE1G",
+          "ms": 156,
+          "bodyList": true,
+          "total": 1,
+          "count": 1,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "10",
+            "as_of": "2026-12-09"
+          }
+        },
+        {
+          "path": "/v1/lifecycle/secondments",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CC2SPY4ZF2RHYZ5CN0J2BS",
+          "ms": 54,
+          "bodyList": true,
+          "total": 1,
+          "count": 1,
+          "partial": false,
+          "query": {
+            "as_of": "2026-12-09",
+            "page": "1",
+            "page_size": "100"
+          }
+        }
+      ],
+      "branch": "SECONDMENT_ASSIGNMENT",
+      "routeCorrect": true,
+      "sameAssignment": true,
+      "matchedDate": true,
+      "partial": false,
+      "status": "PASS"
+    }
+  ],
+  "unexpectedWrites": [],
+  "errors": [],
+  "cleanup": {
+    "logout": {
+      "path": "/v1/auth/logout",
+      "http": 200,
+      "code": null,
+      "requestId": "01M9CC2WEST58C1FJE4E1PG79G",
+      "ms": 82,
+      "bodyRead": false,
+      "redirect": "/login"
+    },
+    "after": {
+      "path": "/v1/me",
+      "http": 401,
+      "code": null,
+      "requestId": "01M9CC2WNVB7K1DPYV415W5VHY",
+      "ms": 19,
+      "bodyRead": false,
+      "redirect": "/login",
+      "returnPath": "/account"
+    },
+    "contextClosed": true,
+    "browserClosed": true
+  },
+  "provenance": {
+    "http": 200,
+    "matchesBackend": true,
+    "local": true,
+    "spaMatches": null,
+    "browserZone": "Asia/Singapore"
+  },
+  "login": {
+    "path": "/v1/auth/login",
+    "http": 200,
+    "code": null,
+    "requestId": "01M9CC17FYNPW9T26M6P8F3Y9T",
+    "ms": -1,
+    "bodyRead": false
+  },
+  "finished": "2026-12-09T03:03:22.698Z"
+}

@@ -1,0 +1,170 @@
+Closeout replay (offline; does not run app tests or alter deployment), UTC: 2026-12-09T04:09:18Z
+Crosswalk written: 9 artifacts, 112 cases, 388 links; inventory 3334 nodes / 208 actions / 124 business UI rows; 60 pinned source files checked.
+Crosswalk verified: 9 artifacts, 112 cases, 388 links; inventory 3334 nodes / 208 actions / 124 business UI rows; 60 pinned source files checked.
+Independent readback OK: 112 unique case IDs; 39 routes; 388 typed links; 179 linked AST coordinates from 51 pinned blobs; 99 pinned dispatch/declaration coordinates; 261 case evidence references; all reverse inventories reconcile.
+{
+  "mode": "--check",
+  "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+  "artifacts": 9,
+  "registry": 38,
+  "pages": 39,
+  "menu": 27,
+  "actions": 208,
+  "actionApis": 203,
+  "uiRows": 124,
+  "uiKeys": 26,
+  "vueParsed": 219,
+  "total": {
+    "nodes": 3334,
+    "controls": 1851,
+    "actions": 799,
+    "inputs": 624,
+    "filters": 88,
+    "filterInputs": 89,
+    "filterCandidates": 4,
+    "displayed": 314,
+    "fieldHosts": 541,
+    "widgets": 444,
+    "options": 212,
+    "repeatedNodes": 214
+  },
+  "statics": {
+    "files": 174,
+    "nodes": 3149,
+    "controls": 1725,
+    "actions": 730,
+    "inputs": 595,
+    "filters": 88,
+    "filterInputs": 89,
+    "filterCandidates": 3,
+    "displayed": 301,
+    "fieldHosts": 525,
+    "widgets": 413,
+    "options": 198,
+    "repeatedNodes": 194
+  },
+  "asyncOnly": {
+    "files": 1,
+    "nodes": 3,
+    "controls": 3,
+    "actions": 1,
+    "inputs": 0,
+    "filters": 0,
+    "filterInputs": 0,
+    "filterCandidates": 0,
+    "displayed": 0,
+    "fieldHosts": 0,
+    "widgets": 2,
+    "options": 0,
+    "repeatedNodes": 0
+  },
+  "scopes": {
+    "page-local": {
+      "files": 175,
+      "nodes": 3152,
+      "controls": 1728,
+      "actions": 731,
+      "inputs": 595,
+      "filters": 88,
+      "filterInputs": 89,
+      "filterCandidates": 3,
+      "displayed": 301,
+      "fieldHosts": 525,
+      "widgets": 415,
+      "options": 198,
+      "repeatedNodes": 194
+    },
+    "shared": {
+      "files": 37,
+      "nodes": 108,
+      "controls": 74,
+      "actions": 44,
+      "inputs": 16,
+      "filters": 0,
+      "filterInputs": 0,
+      "filterCandidates": 1,
+      "displayed": 10,
+      "fieldHosts": 5,
+      "widgets": 14,
+      "options": 11,
+      "repeatedNodes": 15
+    },
+    "app-shell": {
+      "files": 2,
+      "nodes": 20,
+      "controls": 15,
+      "actions": 13,
+      "inputs": 0,
+      "filters": 0,
+      "filterInputs": 0,
+      "filterCandidates": 0,
+      "displayed": 0,
+      "fieldHosts": 0,
+      "widgets": 3,
+      "options": 0,
+      "repeatedNodes": 1
+    },
+    "not-joined": {
+      "files": 5,
+      "nodes": 54,
+      "controls": 34,
+      "actions": 11,
+      "inputs": 13,
+      "filters": 0,
+      "filterInputs": 0,
+      "filterCandidates": 0,
+      "displayed": 3,
+      "fieldHosts": 11,
+      "widgets": 12,
+      "options": 3,
+      "repeatedNodes": 4
+    }
+  },
+  "occurrences": {
+    "static": {
+      "nodes": 3441,
+      "controls": 1883,
+      "actions": 788,
+      "inputs": 669,
+      "filters": 100,
+      "filterInputs": 101,
+      "filterCandidates": 4,
+      "displayed": 325,
+      "fieldHosts": 595,
+      "widgets": 440,
+      "options": 231,
+      "repeatedNodes": 210
+    },
+    "async": {
+      "nodes": 3,
+      "controls": 3,
+      "actions": 1,
+      "inputs": 0,
+      "filters": 0,
+      "filterInputs": 0,
+      "filterCandidates": 0,
+      "displayed": 0,
+      "fieldHosts": 0,
+      "widgets": 2,
+      "options": 0,
+      "repeatedNodes": 0
+    }
+  },
+  "exceptions": {
+    "render-slot/outlet": 32,
+    "template-loop": 245,
+    "config-expandable": 1,
+    "runtime-cardinality": 7,
+    "route-conditional-share": 1,
+    "script-renderer": 3,
+    "filter-legacy": 3,
+    "filter-trigger": 1,
+    "shared-conditional": 1,
+    "no-matched-page-or-shell-path": 15,
+    "shared-host": 1384,
+    "async-literal": 1
+  }
+}
+{"mode":"checked-existing","files":["iam-live-crosswalk-cases.csv","iam-live-crosswalk-pages.csv","iam-live-crosswalk-actions.csv","iam-live-crosswalk-controls.csv","iam-live-crosswalk-roles.csv","iam-live-crosswalk-coverage.json"],"denominators":{"published_roles":14,"roles_full_live_matrix_accepted":0,"named_actual_actors":4,"published_role_capability_declarations":430,"published_legacy_role_page_rows":181,"compiled_pages":38,"attached_frontend_only_subroutes":1,"frontend_templates":39,"compiled_detail_pages":7,"db_page_and_directory_nodes":55,"compiled_menu_directories":17,"catalog_capabilities":204,"compiled_business_ui_definitions":124,"active_published_role_ui_grant_rows":199,"compiled_actions":208,"action_pages":31,"distinct_literal_action_method_paths":203,"distinct_api_paths":350,"api_method_paths":449,"role_page_cells":546,"actor_page_cells":156,"total_page_cells":702,"role_action_cells":2912,"actor_action_cells":832,"total_action_cells":3744},"case_ledger":{"unique_case_ids":112,"adjudicated_case_ids":102,"disposition":{"PASS":93,"FAIL":9,"NOT_TESTED":3,"BLOCKED":7},"case_actor_rows_for_live":113,"case_actor_rows_with_isolated":124,"duplicate_by_actor":"LIVE-IAM-006 splits into two actors but remains one live ID.","page_templates_with_any_parent_adjudication":34,"api_method_paths_with_parent_request_sample":58},"coverage":{"direct_projection_sample_cells":31,"sampled_menu_payload_cells":21,"full_field_masking_differentials":0,"compiled_action_execution_keys":2,"compiled_action_execution_keys_with_limited_pass":1,"compiled_action_execution_keys_with_failure":1,"executed_same_intent_mutating_requests":2,"position_state_only_request_cases":["LIVE-POS-009","LIVE-POS-010","LIVE-POS-012"],"owned_position_mutating_requests":5,"action_actor_pending_cells":3,"actor_execution_disposition":{"NOT_TESTED":827,"PENDING":3,"FAIL":1,"LIMITED_PASS":1},"control_case_rows":62,"control_case_rows_linked_to_action_key":48,"full_role_matrix_status":"NOT_TESTED"}}
+Six API/field reconciliations byte-identical; 14 backend inventory hashes verified; notice contract observation reproduced offline.
+Closeout replay exit 0; not a product gate or sign-off.

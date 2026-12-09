@@ -1,0 +1,494 @@
+{
+  "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+  "method_path_rule": "Compare exact uppercase method and exact slash-prefixed URI. Do not rename path parameters or fuzzy-match templates. HEAD is folded only when co-listed with GET in the same runtime row.",
+  "contract_paths": 350,
+  "contract_operations": 449,
+  "runtime_binding_rows": 449,
+  "runtime_raw_methods": 644,
+  "runtime_implicit_head_folded": 195,
+  "runtime_folded_method_path_keys": 449,
+  "contract_methods": {
+    "DELETE": 18,
+    "GET": 195,
+    "PATCH": 24,
+    "POST": 202,
+    "PUT": 10
+  },
+  "contract_only": [],
+  "runtime_only": [],
+  "runtime_duplicate_keys": {},
+  "static_declarations_after_literal_foreach_expansion": 452,
+  "static_unique_method_paths": 449,
+  "static_shadowed_declarations": [
+    {
+      "api": "GET /v1/recruitment/board",
+      "sources": [
+        {
+          "file": "backend/routes/api.php",
+          "line": 1134,
+          "end_line": 1134
+        },
+        {
+          "file": "backend/routes/api.php",
+          "line": 1210,
+          "end_line": 1210
+        }
+      ],
+      "capability_chains": [
+        [
+          "capability:recruitment.board.read"
+        ],
+        [
+          "capability:recruitment.requisition.read"
+        ]
+      ]
+    },
+    {
+      "api": "GET /v1/recruitment/budget",
+      "sources": [
+        {
+          "file": "backend/routes/api.php",
+          "line": 1137,
+          "end_line": 1137
+        },
+        {
+          "file": "backend/routes/api.php",
+          "line": 1213,
+          "end_line": 1213
+        }
+      ],
+      "capability_chains": [
+        [
+          "capability:recruitment.budget.read"
+        ],
+        [
+          "capability:recruitment.requisition.read"
+        ]
+      ]
+    },
+    {
+      "api": "GET /v1/recruitment/reports",
+      "sources": [
+        {
+          "file": "backend/routes/api.php",
+          "line": 1140,
+          "end_line": 1140
+        },
+        {
+          "file": "backend/routes/api.php",
+          "line": 1216,
+          "end_line": 1216
+        }
+      ],
+      "capability_chains": [
+        [
+          "capability:recruitment.board.read"
+        ],
+        [
+          "capability:recruitment.requisition.read"
+        ]
+      ]
+    }
+  ],
+  "static_route_unresolved_expressions": [],
+  "static_vs_binding_middleware_multiset_diff_after_source_deduplication": [],
+  "static_repeated_middleware_declarations": [
+    {
+      "api": "DELETE /v1/departments/{id}/members/{employmentId}",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "PATCH /v1/departments/{id}",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "PATCH /v1/recruitment/candidates/{id}/stage",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "PATCH /v1/recruitment/requisitions/{id}",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "PATCH /v1/time/leave/types/{id}",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "PATCH /v1/time/shifts/{id}",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "POST /v1/departments",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "POST /v1/employees/onboard",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "POST /v1/employments/{employmentId}/contracts",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "POST /v1/performance/bonus-mappings",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "POST /v1/performance/bonus-mappings/{id}/approve",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "POST /v1/recruitment/candidates/imports",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "POST /v1/recruitment/candidates/{id}/communications",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "POST /v1/recruitment/candidates/{id}/convert",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "POST /v1/recruitment/candidates/{id}/evaluations",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "POST /v1/recruitment/candidates/{id}/talent-pool",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "POST /v1/recruitment/requisitions/{id}/close",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "POST /v1/time/attendance/rules",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "POST /v1/time/leave/policies",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "POST /v1/time/leave/policies/{id}/retire",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "POST /v1/time/leave/requests/on-behalf",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "POST /v1/time/leave/requests/{caseId}/revoke",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "POST /v1/time/leave/types",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "POST /v1/time/overtime/policies",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "POST /v1/time/overtime/policies/{id}/retire",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "POST /v1/time/shift-schedules",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "POST /v1/time/shifts",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "POST /v1/time/shifts/{id}/disable",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    },
+    {
+      "api": "POST /v1/travel/requests/{id}/change",
+      "repetitions": {
+        "csrf.header": 2
+      }
+    }
+  ],
+  "static_vs_binding_action_or_name_diff": [],
+  "runtime_route_companion_diff": [],
+  "runtime_bindings_sha256": "84eecca807cc7347101c43f4134a4bafd8b06f38189d33659f0e5a293a9c99ed",
+  "runtime_route_companion_sha256": "be7bf1f66a50999b17d4cf77ef43a5d1541a00ccfda0d9e8f86d3516d9d1d95d",
+  "runtime_guarded_rows": 443,
+  "runtime_guard_chain_entries": 450,
+  "unguarded_allowlist_rows": [
+    {
+      "method": "POST",
+      "uri": "v1/auth/login",
+      "middleware": [
+        "api",
+        "throttle:5,1"
+      ],
+      "evidence": {
+        "file": "docs/testing/evidence/2026-12-09-f75f088e-live/runtime-route-bindings.jsonl",
+        "line": 8
+      }
+    },
+    {
+      "method": "POST",
+      "uri": "v1/auth/mfa/challenge",
+      "middleware": [
+        "api",
+        "throttle:5,1"
+      ],
+      "evidence": {
+        "file": "docs/testing/evidence/2026-12-09-f75f088e-live/runtime-route-bindings.jsonl",
+        "line": 11
+      }
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "v1/health",
+      "middleware": [
+        "api"
+      ],
+      "evidence": {
+        "file": "docs/testing/evidence/2026-12-09-f75f088e-live/runtime-route-bindings.jsonl",
+        "line": 131
+      }
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "v1/health/live",
+      "middleware": [
+        "api"
+      ],
+      "evidence": {
+        "file": "docs/testing/evidence/2026-12-09-f75f088e-live/runtime-route-bindings.jsonl",
+        "line": 132
+      }
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "v1/health/ready",
+      "middleware": [
+        "api"
+      ],
+      "evidence": {
+        "file": "docs/testing/evidence/2026-12-09-f75f088e-live/runtime-route-bindings.jsonl",
+        "line": 133
+      }
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "v1/meta",
+      "middleware": [
+        "api"
+      ],
+      "evidence": {
+        "file": "docs/testing/evidence/2026-12-09-f75f088e-live/runtime-route-bindings.jsonl",
+        "line": 163
+      }
+    }
+  ],
+  "generated_pages": 38,
+  "generated_detail_pages": 7,
+  "generated_page_action_pages": 31,
+  "generated_page_actions": 208,
+  "generated_service_actions": 49,
+  "generated_service_apis": 143,
+  "generated_menus": 17,
+  "generated_ui_permission_rows": 124,
+  "generated_page_required_api_edges": 323,
+  "generated_unique_page_required_apis": 302,
+  "generated_unique_page_action_apis": 203,
+  "generated_api_capability_extra_guard_diffs": [
+    {
+      "api": "GET /v1/org-units/export",
+      "compiled_caps": [
+        "org.unit.export"
+      ],
+      "runtime_caps": [
+        "org.tree.read",
+        "org.unit.export",
+        "org.unit.read"
+      ],
+      "runtime_extra_guards": [
+        "org.tree.read",
+        "org.unit.read"
+      ],
+      "compiled_guards_not_in_binding": [],
+      "semantics": "Each capability middleware invocation is conjunctive; a compiled primary cap is not the full safety graph.",
+      "route_sources": [
+        {
+          "file": "backend/routes/api.php",
+          "line": 522,
+          "end_line": 522
+        }
+      ],
+      "runtime_evidence": {
+        "file": "docs/testing/evidence/2026-12-09-f75f088e-live/runtime-route-bindings.jsonl",
+        "line": 171
+      }
+    },
+    {
+      "api": "GET /v1/recruitment/requisitions/export",
+      "compiled_caps": [
+        "recruitment.requisition.export"
+      ],
+      "runtime_caps": [
+        "recruitment.requisition.export",
+        "recruitment.requisition.read"
+      ],
+      "runtime_extra_guards": [
+        "recruitment.requisition.read"
+      ],
+      "compiled_guards_not_in_binding": [],
+      "semantics": "Each capability middleware invocation is conjunctive; a compiled primary cap is not the full safety graph.",
+      "route_sources": [
+        {
+          "file": "backend/routes/api.php",
+          "line": 1180,
+          "end_line": 1180
+        }
+      ],
+      "runtime_evidence": {
+        "file": "docs/testing/evidence/2026-12-09-f75f088e-live/runtime-route-bindings.jsonl",
+        "line": 276
+      }
+    },
+    {
+      "api": "GET /v1/roles/{id}/members",
+      "compiled_caps": [
+        "iam.role.read"
+      ],
+      "runtime_caps": [
+        "iam.role.read",
+        "iam.user.read"
+      ],
+      "runtime_extra_guards": [
+        "iam.user.read"
+      ],
+      "compiled_guards_not_in_binding": [],
+      "semantics": "Each capability middleware invocation is conjunctive; a compiled primary cap is not the full safety graph.",
+      "route_sources": [
+        {
+          "file": "backend/routes/api.php",
+          "line": 194,
+          "end_line": 194
+        }
+      ],
+      "runtime_evidence": {
+        "file": "docs/testing/evidence/2026-12-09-f75f088e-live/runtime-route-bindings.jsonl",
+        "line": 306
+      }
+    },
+    {
+      "api": "POST /v1/employees/onboard",
+      "compiled_caps": [
+        "people.employee.manage"
+      ],
+      "runtime_caps": [
+        "lifecycle.onboarding.manage",
+        "people.employee.manage"
+      ],
+      "runtime_extra_guards": [
+        "lifecycle.onboarding.manage"
+      ],
+      "compiled_guards_not_in_binding": [],
+      "semantics": "Each capability middleware invocation is conjunctive; a compiled primary cap is not the full safety graph.",
+      "route_sources": [
+        {
+          "file": "backend/routes/api.php",
+          "line": 308,
+          "end_line": 308
+        }
+      ],
+      "runtime_evidence": {
+        "file": "docs/testing/evidence/2026-12-09-f75f088e-live/runtime-route-bindings.jsonl",
+        "line": 60
+      }
+    },
+    {
+      "api": "PUT /v1/system/pages/{pageCode}/ui-permissions",
+      "compiled_caps": [
+        "iam.page.bind-permission"
+      ],
+      "runtime_caps": [
+        "iam.page.bind-permission",
+        "iam.permission.read"
+      ],
+      "runtime_extra_guards": [
+        "iam.permission.read"
+      ],
+      "compiled_guards_not_in_binding": [],
+      "semantics": "Each capability middleware invocation is conjunctive; a compiled primary cap is not the full safety graph.",
+      "route_sources": [
+        {
+          "file": "backend/routes/api.php",
+          "line": 224,
+          "end_line": 224
+        }
+      ],
+      "runtime_evidence": {
+        "file": "docs/testing/evidence/2026-12-09-f75f088e-live/runtime-route-bindings.jsonl",
+        "line": 335
+      }
+    }
+  ],
+  "runtime_functional_pass_count": 0,
+  "status_boundary": "MATCH validates documentary method/path coverage only, not HTTP behavior, business correctness, DB writes, browser success, or deployment code parity."
+}

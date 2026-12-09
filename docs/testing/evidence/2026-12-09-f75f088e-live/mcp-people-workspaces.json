@@ -1,0 +1,319 @@
+{
+  "source": "Playwright MCP, ordinary authenticated UI; GET only",
+  "actor": "demo.admin",
+  "errors": [],
+  "writes": [],
+  "steps": [
+    {
+      "id": "LIVE-DEPT-001",
+      "dept": {
+        "path": "/v1/departments",
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9CADGEMRWVEPN6QZEPKFD9N",
+        "ms": 257,
+        "query": {
+          "as_of": "2026-12-09"
+        },
+        "total": 8,
+        "count": 8,
+        "partial": false
+      },
+      "tree": {
+        "path": "/v1/org-units/tree",
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9CADGAMDNER9ZFSRTGBBK7T",
+        "ms": 222,
+        "query": {
+          "as_of": "2026-12-09"
+        },
+        "total": 8,
+        "count": 8,
+        "partial": false
+      },
+      "members": {
+        "path": "/v1/departments/{id}/members",
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9CADGJB790PMW2JTW4K2GM9",
+        "ms": 75,
+        "query": {
+          "as_of": "2026-12-09"
+        },
+        "total": 1,
+        "count": 1,
+        "partial": false
+      },
+      "visibleTreeNodesInitially": 1,
+      "selected": 1,
+      "memberCountMatch": true,
+      "partialUi": false
+    },
+    {
+      "id": "LIVE-DEPT-002",
+      "selectedTab": "true",
+      "rendered": 8,
+      "expected": 8
+    },
+    {
+      "id": "LIVE-DEPT-003",
+      "query": {
+        "path": "/v1/departments",
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9CADH0YWP3S859RZFDJYWF8",
+        "ms": 89,
+        "query": {
+          "as_of": "2026-12-09"
+        },
+        "total": 8,
+        "count": 8,
+        "partial": false
+      },
+      "reset": {
+        "path": "/v1/departments",
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9CADHA6V3SPFE3XTC587VKP",
+        "ms": 148,
+        "query": {
+          "as_of": "2026-12-09"
+        },
+        "total": 8,
+        "count": 8,
+        "partial": false
+      },
+      "noTreeNodes": true,
+      "qSent": false,
+      "resetQ": "",
+      "resetTreeCount": 1
+    },
+    {
+      "id": "LIVE-DEPT-004",
+      "staffing": {
+        "path": "/v1/departments/staffing",
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9CADHKF2K2BMTNYZK42HTMZ",
+        "ms": 85,
+        "query": {
+          "as_of": "2026-12-09",
+          "org_unit_id": "1"
+        },
+        "total": 1,
+        "count": 1,
+        "partial": false
+      },
+      "hasFacts": true,
+      "staffedApi": 1,
+      "staffedMatchesUi": true,
+      "limitMatchesUi": true,
+      "sameOrg": true,
+      "versionMatchesUi": true
+    },
+    {
+      "id": "LIVE-CON-001",
+      "api": {
+        "path": "/v1/employments/contracts",
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9CADMP93FHQ49TR75KNY4VH",
+        "ms": 268,
+        "query": {
+          "as_of": "2026-12-09",
+          "page": "1",
+          "page_size": "20"
+        },
+        "total": 0,
+        "count": 0,
+        "partial": false
+      },
+      "ui": {
+        "rows": 0,
+        "empty": true
+      },
+      "createVisible": true
+    },
+    {
+      "id": "LIVE-CON-002",
+      "filtered": {
+        "path": "/v1/employments/contracts",
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9CADN628SK0DJMHXH09HVK7",
+        "ms": 109,
+        "query": {
+          "as_of": "2026-12-09",
+          "page": "1",
+          "page_size": "20",
+          "q": "AI_AUDIT_NO_MATCH_20261209"
+        },
+        "total": 0,
+        "count": 0,
+        "partial": false
+      },
+      "filteredUi": {
+        "rows": 0,
+        "empty": true
+      },
+      "reset": {
+        "path": "/v1/employments/contracts",
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9CADNGD8MAMEA9A1M6MZC3M",
+        "ms": 84,
+        "query": {
+          "as_of": "2026-12-09",
+          "page": "1",
+          "page_size": "20"
+        },
+        "total": 0,
+        "count": 0,
+        "partial": false
+      },
+      "resetUi": {
+        "rows": 0,
+        "empty": true
+      }
+    },
+    {
+      "id": "LIVE-CON-003",
+      "api": {
+        "path": "/v1/employments/contracts/expiring",
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9CADNTH4P6XB07SJA6MTY15",
+        "ms": 111,
+        "query": {
+          "within_days": "60",
+          "as_of": "2026-12-09",
+          "page": "1",
+          "page_size": "100"
+        },
+        "total": 0,
+        "count": 0,
+        "partial": false
+      },
+      "ui": {
+        "rows": 0,
+        "empty": true
+      }
+    },
+    {
+      "id": "LIVE-CON-004",
+      "api": {
+        "path": "/v1/employments/contracts/expiring",
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9CADP4MQFKV36R57MRKW77H",
+        "ms": 88,
+        "query": {
+          "within_days": "7",
+          "as_of": "2026-12-09",
+          "page": "1",
+          "page_size": "100"
+        },
+        "total": 0,
+        "count": 0,
+        "partial": false
+      },
+      "ui": {
+        "rows": 0,
+        "empty": true
+      },
+      "subsetCount": true
+    },
+    {
+      "id": "LIVE-CON-005",
+      "api": {
+        "path": "/v1/contract-templates",
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9CADPEJGHARN3536VTX07EK",
+        "ms": 105,
+        "query": {
+          "as_of": "2026-12-09",
+          "page": "1",
+          "page_size": "50"
+        },
+        "total": 0,
+        "count": 0,
+        "partial": false
+      },
+      "ui": {
+        "rows": 0,
+        "empty": true
+      }
+    },
+    {
+      "id": "LIVE-MOVE-001",
+      "api": {
+        "path": "/v1/lifecycle/cases",
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9CADRZ8ST03PRZ1NB6RCTTA",
+        "ms": 245,
+        "query": {
+          "page": "1",
+          "page_size": "10",
+          "as_of": "2026-12-09"
+        },
+        "total": 1,
+        "count": 1,
+        "partial": false
+      },
+      "ui": {
+        "rows": 1,
+        "empty": false
+      },
+      "partialVisible": false
+    },
+    {
+      "id": "LIVE-MOVE-002",
+      "api": {
+        "path": "/v1/lifecycle/cases",
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9CADSDVMS4VDC99XJ2VDNZX",
+        "ms": 163,
+        "query": {
+          "page": "1",
+          "page_size": "10",
+          "as_of": "2026-12-09",
+          "q": "AI_AUDIT_NO_MATCH_20261209"
+        },
+        "total": 0,
+        "count": 0,
+        "partial": false
+      },
+      "ui": {
+        "rows": 0,
+        "empty": true
+      }
+    },
+    {
+      "id": "LIVE-MOVE-003",
+      "api": {
+        "path": "/v1/lifecycle/cases",
+        "http": 200,
+        "code": "OK",
+        "requestId": "01M9CADSQ74SQ12YY5H0HKKAK9",
+        "ms": 164,
+        "query": {
+          "page": "1",
+          "page_size": "10",
+          "as_of": "2026-12-09"
+        },
+        "total": 1,
+        "count": 1,
+        "partial": false
+      },
+      "ui": {
+        "rows": 1,
+        "empty": false
+      }
+    }
+  ],
+  "limits": "No counted positive fixture for contract windows/templates or contract detail. Department tree naturally collapsed at root; eight rows corroborated via list. Operations not exercised outside each assertion."
+}

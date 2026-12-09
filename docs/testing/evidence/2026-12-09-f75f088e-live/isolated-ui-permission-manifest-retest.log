@@ -1,0 +1,16 @@
+<anonymous_script>:40
+export const UI_PERMISSION_KEYS_BY_PAGE: Record<string, string[]> = (() => {
+^^^^^^
+
+SyntaxError: Unexpected token 'export'
+    at Function (<anonymous>)
+    at readCatalogSource (./scripts/generate_ui_business_permission_manifest.mjs:53:21)
+    at main (./scripts/audit_ui_business_permission_manifest.mjs:59:18)
+    at ./scripts/audit_ui_business_permission_manifest.mjs:93:99
+    at ModuleJob.run (node:internal/modules/esm/module_job:439:25)
+    at async node:internal/modules/esm/loader:643:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.19.0
+
+exit=1

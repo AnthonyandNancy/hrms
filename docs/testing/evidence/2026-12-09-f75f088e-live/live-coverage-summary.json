@@ -1,0 +1,148 @@
+{
+  "revision_hint": "f75f088e",
+  "evidence_limits": "Scoped sample assertions only; no per-page, per-operation, or per-schema sign-off.",
+  "case_rows": 112,
+  "case_disposition": {
+    "PASS": 93,
+    "FAIL": 9,
+    "BLOCKED": 7,
+    "NOT_TESTED": 3,
+    "UNVERIFIED": 0,
+    "NOT_APPLICABLE": 0
+  },
+  "executed_case_count": 102,
+  "case_disposition_by_channel": {
+    "CHROMIUM": {
+      "PASS": 50,
+      "FAIL": 6,
+      "BLOCKED": 5,
+      "NOT_TESTED": 2,
+      "UNVERIFIED": 0,
+      "NOT_APPLICABLE": 0
+    },
+    "MCP": {
+      "PASS": 43,
+      "FAIL": 3,
+      "BLOCKED": 2,
+      "NOT_TESTED": 1,
+      "UNVERIFIED": 0,
+      "NOT_APPLICABLE": 0
+    }
+  },
+  "page_templates": 39,
+  "page_sample_disposition": {
+    "PASS": 28,
+    "FAIL": 6,
+    "BLOCKED": 5,
+    "NOT_TESTED": 0,
+    "UNVERIFIED": 0,
+    "NOT_APPLICABLE": 0
+  },
+  "page_templates_with_pass_or_fail_case": 34,
+  "api_operations": 449,
+  "api_sample_disposition": {
+    "PASS": 51,
+    "FAIL": 2,
+    "BLOCKED": 7,
+    "NOT_TESTED": 384,
+    "UNVERIFIED": 5,
+    "NOT_APPLICABLE": 0
+  },
+  "operations_with_observed_request": 58,
+  "observed_operations_by_channel": {
+    "CHROMIUM": 45,
+    "MCP": 19
+  },
+  "field_inventory_rows": 34933,
+  "field_inventory_disposition_by_kind": {
+    "component_property": {
+      "PASS": 0,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "NOT_TESTED": 7101,
+      "UNVERIFIED": 0,
+      "NOT_APPLICABLE": 0
+    },
+    "openapi_component": {
+      "PASS": 0,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "NOT_TESTED": 411,
+      "UNVERIFIED": 0,
+      "NOT_APPLICABLE": 0
+    },
+    "operation_parameter": {
+      "PASS": 26,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "NOT_TESTED": 811,
+      "UNVERIFIED": 0,
+      "NOT_APPLICABLE": 0
+    },
+    "parameter_schema_property": {
+      "PASS": 0,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "NOT_TESTED": 838,
+      "UNVERIFIED": 0,
+      "NOT_APPLICABLE": 0
+    },
+    "php_dto_or_form_request": {
+      "PASS": 0,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "NOT_TESTED": 16,
+      "UNVERIFIED": 0,
+      "NOT_APPLICABLE": 0
+    },
+    "php_forwarded_request_input": {
+      "PASS": 0,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "NOT_TESTED": 23,
+      "UNVERIFIED": 0,
+      "NOT_APPLICABLE": 0
+    },
+    "php_request_input": {
+      "PASS": 0,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "NOT_TESTED": 2105,
+      "UNVERIFIED": 0,
+      "NOT_APPLICABLE": 0
+    },
+    "request_body_property": {
+      "PASS": 0,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "NOT_TESTED": 1092,
+      "UNVERIFIED": 0,
+      "NOT_APPLICABLE": 0
+    },
+    "response_header": {
+      "PASS": 0,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "NOT_TESTED": 8,
+      "UNVERIFIED": 0,
+      "NOT_APPLICABLE": 0
+    },
+    "response_property": {
+      "PASS": 64,
+      "FAIL": 1,
+      "BLOCKED": 0,
+      "NOT_TESTED": 22415,
+      "UNVERIFIED": 22,
+      "NOT_APPLICABLE": 0
+    }
+  },
+  "field_sample_assertions": 122,
+  "logical_field_paths_touched": 102,
+  "logical_field_paths_by_selector": {
+    "response:200": 75,
+    "query": 26,
+    "response:201": 1
+  },
+  "logical_field_paths_with_failure": 1,
+  "logical_field_paths_with_multiple_catalog_expansions": 11
+}

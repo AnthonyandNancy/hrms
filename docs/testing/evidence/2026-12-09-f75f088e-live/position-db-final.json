@@ -1,0 +1,53 @@
+{
+    "source": "MySQL read-only final deactivation confirmation",
+    "rows": [
+        {
+            "id": 1,
+            "code": "AI_TEST_20261209_POS_AUDIT01",
+            "status": "DISABLED",
+            "headcount_limit": 3,
+            "org_unit_id": 1,
+            "valid_from": "2026-12-09",
+            "valid_to": "9999-12-31"
+        }
+    ],
+    "audit": [
+        {
+            "action": "org.position.created",
+            "request_id": "01M9C9J4PYMS5YN0FKY7K5N4YW",
+            "before_status": null,
+            "after_status": ""
+        },
+        {
+            "action": "org.position.updated",
+            "request_id": "01M9C9SNAF6AS1YZVWER2BSDTH",
+            "before_status": "ACTIVE",
+            "after_status": "ACTIVE"
+        },
+        {
+            "action": "org.position.disabled",
+            "request_id": "01M9C9SQ1GNQJD5ENN2X6JGSDF",
+            "before_status": "ACTIVE",
+            "after_status": "DISABLED"
+        },
+        {
+            "action": "org.position.updated",
+            "request_id": "01M9C9V47XVCF3TPKBCJFEZ711",
+            "before_status": "DISABLED",
+            "after_status": "ACTIVE"
+        },
+        {
+            "action": "org.position.disabled",
+            "request_id": "01M9C9V7DD2QF5RC2R3ZBVH19H",
+            "before_status": "ACTIVE",
+            "after_status": "DISABLED"
+        }
+    ],
+    "assignedToTestPosition": 0,
+    "otherPositionRows": 0,
+    "dependentFactCounts": {
+        "assignments": 20,
+        "employments": 18,
+        "users": 7
+    }
+}

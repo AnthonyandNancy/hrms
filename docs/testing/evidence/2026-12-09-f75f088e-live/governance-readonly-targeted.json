@@ -1,0 +1,301 @@
+{
+  "source": "independent local Playwright Chromium (not MCP); normal UI on the same audited deployment",
+  "businessDate": "2026-12-09",
+  "started": "2026-12-09T03:13:38.897Z",
+  "observations": [
+    {
+      "id": "LIVE-ADM-008",
+      "pageTemplate": "/system/users",
+      "network": [
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CCPQE6Q946A75ZJ43XH0XC",
+          "ms": 123,
+          "bodyList": true,
+          "total": 7,
+          "count": 7,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          }
+        },
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CCPR56QSGVDZWFB12TSN0N",
+          "ms": 107,
+          "bodyList": true,
+          "total": 7,
+          "count": 7,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          },
+          "queryChecks": {
+            "status": true
+          }
+        },
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CCPRRF7A26KN5JR7V9B0RV",
+          "ms": 47,
+          "bodyList": true,
+          "total": 0,
+          "count": 0,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          },
+          "queryChecks": {
+            "status": true
+          }
+        }
+      ],
+      "baseline": 7,
+      "activeShown": 7,
+      "lockedShown": 0,
+      "allActive": true,
+      "allLocked": true,
+      "lockedPositiveSample": false,
+      "status": "PASS"
+    },
+    {
+      "id": "LIVE-ADM-011",
+      "pageTemplate": "/system/users",
+      "network": [
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CCPT3MGTMERSPVHGGZ0TH4",
+          "ms": 161,
+          "bodyList": true,
+          "total": 7,
+          "count": 7,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          }
+        },
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CCPTTK0JY94QGZVBZH5N32",
+          "ms": 65,
+          "bodyList": true,
+          "total": 0,
+          "count": 0,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          },
+          "queryChecks": {
+            "status": true
+          }
+        },
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CCPTYQ044VH2J3H1P1VEE6",
+          "ms": 45,
+          "bodyList": true,
+          "total": 0,
+          "count": 0,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          },
+          "queryChecks": {
+            "status": false
+          }
+        },
+        {
+          "path": "/v1/users",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CCPVHYC00FA7A9350RQB7W",
+          "ms": 92,
+          "bodyList": true,
+          "total": 7,
+          "count": 7,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          },
+          "queryChecks": {
+            "status": true
+          }
+        }
+      ],
+      "baseline": 7,
+      "lockedShown": 0,
+      "resetShown": 0,
+      "stillLocked": true,
+      "manualShown": 7,
+      "status": "FAIL"
+    },
+    {
+      "id": "LIVE-ADM-009",
+      "pageTemplate": "/system/pages/:pageCode/permissions",
+      "network": [
+        {
+          "path": "/v1/system/pages",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CCPX0QRRRCCNHM4EYBHTHY",
+          "ms": 117,
+          "bodyList": true,
+          "total": 55,
+          "count": 20,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20",
+            "sort": "sort_order",
+            "direction": "asc"
+          }
+        },
+        {
+          "path": "/v1/system/pages",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CCPXB0R444XTFGABG6HFQ2",
+          "ms": 102,
+          "bodyList": true,
+          "total": 1,
+          "count": 1,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20",
+            "sort": "sort_order",
+            "direction": "asc"
+          },
+          "queryChecks": {
+            "name": true
+          }
+        },
+        {
+          "path": "/v1/system/pages/hr-employees/ui-permissions",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CCPXK4S9RSBHXWSR4JN9H9",
+          "ms": 68,
+          "bodyList": true,
+          "total": null,
+          "count": 1,
+          "partial": false,
+          "query": {}
+        }
+      ],
+      "expanded": 1,
+      "renderedCount": 1,
+      "entryLabel": true,
+      "keyMatches": true,
+      "readonly": true,
+      "disabledLabel": true,
+      "stayed": true,
+      "status": "PASS"
+    },
+    {
+      "id": "LIVE-ADM-010",
+      "pageTemplate": "/system/audit",
+      "network": [
+        {
+          "path": "/v1/audit/events",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CCPZWTKBJ80633QEHV7G3R",
+          "ms": 142,
+          "bodyList": true,
+          "total": 25,
+          "count": 20,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          }
+        },
+        {
+          "path": "/v1/audit/events",
+          "http": 200,
+          "code": "OK",
+          "requestId": "01M9CCQ03RZT6BMD9Z8M36FW0T",
+          "ms": 58,
+          "bodyList": true,
+          "total": 14,
+          "count": 14,
+          "partial": false,
+          "query": {
+            "page": "1",
+            "page_size": "20"
+          },
+          "queryChecks": {
+            "action": true
+          }
+        }
+      ],
+      "hasOwn": true,
+      "allSelected": true,
+      "sameRequest": true,
+      "sameType": true,
+      "correlatedLoginRequestId": "01M9CCNQDTC9Q3ZBDRSPXD1Y8W",
+      "status": "PASS"
+    }
+  ],
+  "unexpectedWrites": [],
+  "errors": [],
+  "cleanup": {
+    "logout": {
+      "path": "/v1/auth/logout",
+      "http": 200,
+      "code": null,
+      "requestId": "01M9CCQ2ZNZ8SZZ3ZZ212JR7MD",
+      "ms": 78,
+      "bodyRead": false,
+      "redirect": "/login"
+    },
+    "after": {
+      "path": "/v1/me",
+      "http": 401,
+      "code": null,
+      "requestId": "01M9CCQ35TPCKHTYCMNP55X505",
+      "ms": 17,
+      "bodyRead": false,
+      "redirect": "/login",
+      "returnPath": "/account"
+    },
+    "contextClosed": true,
+    "browserClosed": true
+  },
+  "provenance": {
+    "http": 200,
+    "matchesBackend": true,
+    "local": true,
+    "spaMatches": null,
+    "browserZone": "Asia/Singapore"
+  },
+  "login": {
+    "path": "/v1/auth/login",
+    "http": 200,
+    "code": null,
+    "requestId": "01M9CCNQDTC9Q3ZBDRSPXD1Y8W",
+    "ms": -1,
+    "bodyRead": false
+  },
+  "finished": "2026-12-09T03:14:24.678Z"
+}

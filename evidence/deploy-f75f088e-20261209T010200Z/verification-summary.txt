@@ -1,0 +1,54 @@
+Deployment: factoryhr
+Verified: 2026-12-09T01:10:14Z
+URL: http://localhost:5180
+
+Code
+- Branch: main
+- Git HEAD: f75f088e43251a6ac4fbe4cf64c8c599081c5391
+- Git subject: fix(people): track employment archive history with dated intervals
+- Release tag: main-f75f088e-20261209T010200Z-cn-deploy
+- Commits since previous deployment 5cbc1969:
+  - f75f088e fix(people): track employment archive history with dated intervals
+  - 96485a13 fix: 关闭 24 项审计缺陷并补齐测试证据
+  - f49ec1bc docs(evidence): record main deployment verification for 24446757 and 5cbc1969
+- New migrations: employment_archive_periods create + backfill.
+- Seed change: dedicated demo employments for demo.admin and demo.hr.
+
+Database reset
+- All factoryhr containers, network and project volumes removed.
+- Fresh database gate: FRESH_EMPTY.
+- 127 migrations, all batch 1; 188 tables.
+- Company: 锦禾人事管理系统 | CN | Asia/Shanghai | CNY.
+- Root org: FACTORYHR-HQ | 锦禾人事管理系统总部 | INSTALL.
+- employment_archive_periods table created with 11 columns.
+
+Seed data
+- iam:seed-demo, people:seed-demo, talent:seed-demo succeeded.
+- demo:seed --live: 6 domains APPLIED, deferred=[].
+- users=7 persons=18 employments=18 org_units=8 assignments=20
+- employment_terms=18 leave_accounts=12 leave_ledger_entries=12
+- stg_leave_openings=12 payroll_ytd=12 employment_user_links=4
+- iam_ui_permissions=141 payroll_runs=0 cases=0 archive_periods=0
+- demo.admin/demo.hr/demo.manager/demo.employee each link to a distinct employment.
+- multi_link_employments=0 (no ambiguous manager approval line).
+
+Verification
+- 7/7 Compose services healthy.
+- /v1/health: db/cache/storage true.
+- /v1/meta commit and spa_build_sha: f75f088e43251a6ac4fbe4cf64c8c599081c5391.
+- smoke.sh: 7/7 PASS.
+- demo.admin login 200, /v1/me 200, /v1/system/pages 200.
+- Backend changed suites: 55 tests / 391 assertions PASS.
+- Frontend changed suites: 5 files / 89 tests PASS.
+- Frontend typecheck: PASS.
+- capability:audit: OK.
+- Browser: dashboard 7/7 metrics, employee list table loaded, company and build SHA correct.
+
+Artifacts
+- DB backup: backups/deploy/factoryhr-pre-f75f088e-20261209T010200Z.sql.gz
+- DB backup SHA-256: b6389e8ae5d464a436a111a8546cf0c5aef8449c34429cafc2dd861ad6ab4181
+- Env backup: backups/deploy/compose.env.pre-f75f088e-20261209T010200Z.bak
+- Evidence: evidence/deploy-f75f088e-20261209T010200Z/
+
+Known issues
+- demo:verify: 15 PASS / 1 FAIL (organizations reconciles count -1). All 8 org units exist; installer root is reused while reconciliation counts only MIGRATION-source rows.

@@ -1,0 +1,72 @@
+case_id	api	selector	fields	result	limit
+LIVE-ENV-001	GET /v1/meta	response:200	data.version|data.environment|data.commit|data.build_time|data.spa_build_sha	PASS	基线值与对应部署版本核对
+LIVE-ENV-001	GET /v1/health/ready	response:200	data.status	PASS	ready；未触发依赖故障
+LIVE-DASH-001	GET /v1/reporting/dashboard	response:200	data.metrics[].value	PASS	仅当日两条人头指标 UI/API/MySQL
+LIVE-DASH-002	GET /v1/reporting/dashboard	query	as_of	PASS	草稿提交的业务日期到达后端
+LIVE-DASH-002	GET /v1/reporting/dashboard	response:200	data.asOf	PASS	选择业务日期与响应一致，不外推指标完整性
+LIVE-EMP-001	GET /v1/employees	query	as_of|page|page_size|include_archived	PASS	默认条件版本，不是有效值全域
+LIVE-EMP-001	GET /v1/employees	response:200	data.items|data.total	PASS	18 行及总量，而非行字段
+LIVE-EMP-002	GET /v1/employees	query	q	PASS	合成编号精确匹配并去空格
+LIVE-EMP-003	GET /v1/employees	query	q	PASS	只限对应合成编号前缀
+LIVE-EMP-004	GET /v1/employees	query	q	PASS	合成无匹配
+LIVE-EMP-005	GET /v1/employees	query	q	PASS	空白不传
+LIVE-EMP-006A	GET /v1/employees	query	as_of	PASS	旧业务日明确发出并按授权生效日拒绝
+LIVE-EMP-006B	GET /v1/employees	query	as_of	PASS	授权期内非默认日期和事实
+LIVE-EMP-007	GET /v1/employees	query	include_archived	PASS	请求开关与重置；无归档正样本
+LIVE-EMP-008	GET /v1/employees	query	page|page_size	PASS	10+8、无重叠且合计 18
+LIVE-EMP-010	GET /v1/employees	query	org_unit_id|q	PASS	易区分部门正样本与交集零结果
+LIVE-EMP-011	GET /v1/employees	query	page|q	PASS	搜索后返回第一页
+LIVE-EMP-009	GET /v1/employees/{employment_id}	response:200	data.employment_id	PASS	合法详情同身份
+LIVE-POS-006	POST /v1/positions	response:201	data.status	FAIL	非法空字符串；文档要求 ACTIVE 或 DISABLED
+LIVE-POS-007	PATCH /v1/positions/{id}	response:200	data.title|data.headcount_limit	PASS	改名和编制变化的响应和读回
+LIVE-POS-009	PATCH /v1/positions/{id}	response:200	data.status	PASS	该合成岗停用，状态与审计吻合
+LIVE-POS-010	PATCH /v1/positions/{id}	response:200	data.status	PASS	重新启用并重读；非一般状态机覆盖
+LIVE-POS-011	GET /v1/positions	query	q|status	PASS	同编码与状态筛选和复位
+LIVE-POS-012	PATCH /v1/positions/{id}	response:200	data.status	PASS	最终停用，不是删除
+LIVE-DEPT-001	GET /v1/departments	response:200	data.items|data.total	PASS	8 项对照
+LIVE-DEPT-001	GET /v1/org-units/tree	response:200	data.items|data.total	PASS	8 项树数据；可见展开数另核
+LIVE-DEPT-001	GET /v1/departments/{id}/members	response:200	data.items|data.total	PASS	选定组织成员数 1；非成员字段
+LIVE-DEPT-003	GET /v1/departments	query	q	PASS	前端本地树搜索未发 q；不是后端 q 准确性
+LIVE-DEPT-004	GET /v1/departments/staffing	response:200	data.items[].org_unit_id|data.items[].headcount_limit|data.items[].staffed	PASS	同组织与编制/在岗数
+LIVE-CON-001	GET /v1/employments/contracts	query	as_of|page|page_size	PASS	台账默认时点和分页；非空筛选未覆盖
+LIVE-CON-001	GET /v1/employments/contracts	response:200	data.items|data.total	PASS	只限零行台账
+LIVE-CON-003	GET /v1/employments/contracts/expiring	query	within_days|as_of	PASS	60 日默认请求
+LIVE-CON-004	GET /v1/employments/contracts/expiring	query	within_days|as_of	PASS	7 日提交；仍零数据
+LIVE-CON-005	GET /v1/contract-templates	response:200	data.items|data.total	PASS	零行与空态
+LIVE-MOVE-001	GET /v1/lifecycle/cases	response:200	data.items|data.total	PASS	1 条借调台账，非审批案例
+LIVE-MOVE-002	GET /v1/lifecycle/cases	query	q	PASS	1→0
+LIVE-MOVE-003	GET /v1/lifecycle/cases	query	q	PASS	去掉过滤恢复 1
+LIVE-MOVE-004	GET /v1/lifecycle/secondments	response:200	data.items[].assignment_id|data.items[].valid_from	PASS	详情和台账任职相同、UI 日期与 API 相符
+LIVE-BASE-001	GET /v1/me/workspace	response:200	data.actor.username|data.businessDate|data.shortcuts	PASS	代表性身份、今日与 20 项快捷链接
+LIVE-RPT-001	GET /v1/reporting/definitions	response:200	data.items	PASS	7 条目录；报表执行未触发
+LIVE-WF-001	GET /v1/cases	query	view	PASS	待我审批默认选择，实际空态
+LIVE-WF-002	GET /v1/cases	query	view	PASS	我的申请；无数据
+LIVE-WF-004	GET /v1/cases	query	view	PASS	我已审批；无数据
+LIVE-WF-005	GET /v1/cases	query	view	PASS	抄送；无数据
+LIVE-NOTICE-001	GET /v1/engagement/notices	response:200	data.items|data.total	PASS	默认 0，不推导行字段
+LIVE-NOTICE-002	GET /v1/engagement/notices	query	filter	PASS	回收分组、复位均空；未更改公告
+LIVE-INBOX-001	GET /v1/engagement/notifications	response:200	data.items|data.total	PASS	仅收件箱空态
+LIVE-SET-001	GET /v1/system/company-profile	response:200	data.timezone|data.country_code|data.currency_code	PASS	公司资料 UI 和 API
+LIVE-ADM-001	GET /v1/users	response:200	data.items|data.total	PASS	用户默认 7 和 UI 行；无披露测试
+LIVE-ADM-008	GET /v1/users	response:200	data.items[].status	PASS	活动状态有效；无真实被锁定行
+LIVE-ADM-009	GET /v1/system/pages	query	name	PASS	筛选至合成部署的既有员工列表页
+LIVE-ADM-009	GET /v1/system/pages	response:200	data.items[].page_code|data.items[].name_zh	PASS	唯一目录命中、展开上级显示
+LIVE-ADM-009	GET /v1/system/pages/{pageCode}/ui-permissions	response:200	data.catalog_version|data.permissions|data.permissions[].permission_key|data.permissions[].label	PASS	版本存在、同一键和标签，查看字段只读
+LIVE-ADM-010	GET /v1/audit/events	query	action	PASS	自身登录事件正样本
+LIVE-ADM-010	GET /v1/audit/events	response:200	data.items[].event_type|data.items[].request_id	PASS	详情与 MySQL 同类型同请求 ID
+LIVE-ACC-001	GET /v1/me	response:200	data.username	PASS	真实合成主体匹配账号页
+LIVE-ACC-001	GET /v1/auth/sessions	response:200	data.items|data.items[].current	PASS	5 条及当前 1 条，展开/收起；不保存会话 ID
+LIVE-ACC-001	GET /v1/auth/mfa/status	response:200	data.enabled	PASS	当前部署 false；未改认证因子
+LIVE-WS-01	GET /v1/time/attendance/devices	query	active|page|page_size	PASS	活跃设备默认分页，空集合
+LIVE-WS-04	GET /v1/time/leave/types	response:200	data.items|data.total	PASS	3 条活动假期类型与表和 UI 对照，不外推每个类型字段
+LIVE-WS-08	GET /v1/travel/policies	response:200	data.items|data.total	PASS	只限政策未配置
+LIVE-WS-11	GET /v1/recruitment/candidates	response:200	data.items|data.total	PASS	只限候选看板空态
+LIVE-WS-12	GET /v1/recruitment/candidates	query	search	PASS	请求和零结果，不验证非空筛选精度
+LIVE-WS-13	GET /v1/training/plans	query	as_of	PASS	三次均正确业务日；去重另计
+LIVE-WS-13	GET /v1/training/plans	response:200	data.items|data.total	PASS	空态与计数；去重另计
+LIVE-WS-14	GET /v1/training/courses	response:200	data.items|data.total	PASS	空态与计数
+LIVE-WS-17	GET /v1/benefits/plans	response:200	data.items|data.total	PASS	空态与计数，不外推参保关联
+LIVE-WS-18	GET /v1/benefits/transactions	response:200	data.items|data.total	PASS	空态与计数
+LIVE-WS-19	GET /v1/payroll/runs	response:200	data.items|data.total	PASS	默认批次空态，非工资计算
+LIVE-ADM-012	GET /v1/users	query	page	PASS	只核原请求 page=1，未验从第 2 页复位
+LIVE-ADM-012	GET /v1/users	response:200	data.page|data.total|data.items[].roles[].role_code	PASS	默认 7、正常角色查询 1，同 MySQL 计数，非全角色或全字段验证

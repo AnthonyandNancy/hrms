@@ -1,0 +1,167 @@
+{
+  "startedAtUTC": "2026-12-09T02:36:39.408Z",
+  "endedAtUTC": "2026-12-09T02:38:08.419Z",
+  "deployment": {
+    "path": "/v1/meta",
+    "http": 200,
+    "code": "OK",
+    "status": null,
+    "request_id": "01M9CAHZ4D22N0CRQ5T1XCD65M",
+    "local": true,
+    "backendMatches": true,
+    "spaMatches": true
+  },
+  "viewsAttempted": 20,
+  "note": "Capture guard omitted the normal read-only CSRF bootstrap API; subsequent full navigations and UI logout were blocked by the harness, not an app defect. No session material was persisted; this earlier context cannot be reused.",
+  "auth": {
+    "bootstrap": [
+      {
+        "method": "GET",
+        "path": "/v1/me",
+        "http": 401,
+        "code": null,
+        "status": null,
+        "request_id": "01M9CAJ0FQ6HHM2198HZSF3H44"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/me",
+        "http": 200,
+        "code": null,
+        "status": null,
+        "request_id": "01M9CAMHBCA2DNBXNZBCBTNTYX"
+      }
+    ],
+    "login": {
+      "http": 200,
+      "path": "/v1/auth/login",
+      "request_id": "01M9CAJ2KQDB35W416ZX5ZA6FC",
+      "bodyRead": false
+    }
+  },
+  "guardBlocked": [
+    {
+      "stage": "attendance-punches",
+      "path": "(out-of-scope API)",
+      "method": "GET"
+    },
+    {
+      "stage": "leave-requests",
+      "path": "(out-of-scope API)",
+      "method": "GET"
+    },
+    {
+      "stage": "overtime-requests",
+      "path": "(out-of-scope API)",
+      "method": "GET"
+    },
+    {
+      "stage": "travel-requests",
+      "path": "(out-of-scope API)",
+      "method": "GET"
+    },
+    {
+      "stage": "requisition-default",
+      "path": "(out-of-scope API)",
+      "method": "GET"
+    },
+    {
+      "stage": "candidate-pipeline",
+      "path": "(out-of-scope API)",
+      "method": "GET"
+    },
+    {
+      "stage": "training-plans",
+      "path": "(out-of-scope API)",
+      "method": "GET"
+    },
+    {
+      "stage": "performance-default",
+      "path": "(out-of-scope API)",
+      "method": "GET"
+    },
+    {
+      "stage": "benefit-plans",
+      "path": "(out-of-scope API)",
+      "method": "GET"
+    },
+    {
+      "stage": "payroll-default",
+      "path": "(out-of-scope API)",
+      "method": "GET"
+    },
+    {
+      "stage": "logout",
+      "path": "(out-of-scope API)",
+      "method": "GET"
+    }
+  ],
+  "console": [
+    {
+      "type": "error",
+      "source": "/v1/me",
+      "path": "/login"
+    },
+    {
+      "type": "error",
+      "source": "(out-of-scope API)",
+      "path": "/attendance"
+    },
+    {
+      "type": "error",
+      "source": "(out-of-scope API)",
+      "path": "/leave"
+    },
+    {
+      "type": "error",
+      "source": "(out-of-scope API)",
+      "path": "/overtime"
+    },
+    {
+      "type": "error",
+      "source": "(out-of-scope API)",
+      "path": "/travel"
+    },
+    {
+      "type": "error",
+      "source": "(out-of-scope API)",
+      "path": "/recruitment/requests"
+    },
+    {
+      "type": "error",
+      "source": "(out-of-scope API)",
+      "path": "/recruitment/candidates"
+    },
+    {
+      "type": "error",
+      "source": "(out-of-scope API)",
+      "path": "/training"
+    },
+    {
+      "type": "error",
+      "source": "(out-of-scope API)",
+      "path": "/performance"
+    },
+    {
+      "type": "error",
+      "source": "(out-of-scope API)",
+      "path": "/benefits"
+    },
+    {
+      "type": "error",
+      "source": "(out-of-scope API)",
+      "path": "/payroll"
+    },
+    {
+      "type": "error",
+      "source": "(out-of-scope API)",
+      "path": "/account"
+    }
+  ],
+  "cleanup": {
+    "toolStage": "logout",
+    "toolError": "TimeoutError",
+    "contextClosed": true,
+    "browserClosed": true
+  }
+}

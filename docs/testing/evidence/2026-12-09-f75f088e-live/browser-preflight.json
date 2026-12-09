@@ -1,0 +1,69 @@
+{
+  "source": "Playwright MCP; allowed fields only",
+  "observedAt": "2026-12-09T09:45:35+08:00",
+  "checks": [
+    {
+      "path": "/v1/meta",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9C7MV3MWAWM01KKM1TP8JBA",
+      "data": {
+        "version": "1.0.0",
+        "environment": "local",
+        "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+        "build_time": "2026-12-09T01:02:00Z",
+        "spa_build_sha": "f75f088e43251a6ac4fbe4cf64c8c599081c5391"
+      },
+      "ready": true,
+      "reportedKeys": [
+        "version",
+        "environment",
+        "server_time",
+        "supported_timezones",
+        "api_version",
+        "commit",
+        "build_time",
+        "spa_build_sha"
+      ]
+    },
+    {
+      "path": "/v1/health/ready",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9C7MV3MFFNASW0DF2VBJ0C7",
+      "data": {
+        "status": "ready",
+        "version": "1.0.0"
+      },
+      "ready": true,
+      "reportedKeys": [
+        "status",
+        "version",
+        "checks",
+        "workflow_assignees",
+        "time"
+      ]
+    }
+  ],
+  "timezone": "Asia/Singapore",
+  "appAssets": [
+    "/assets/index-CeyliFVk.js"
+  ],
+  "anonymousBootstrap": "Total messages: 1 (Errors: 1, Warnings: 0)\n\n[ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5180/v1/me:1",
+  "emptyLogin": {
+    "observations": {
+      "errors": [
+        {
+          "id": "login-username-error",
+          "text": "请输入账号"
+        },
+        {
+          "id": "login-password-error",
+          "text": "密码至少 8 位"
+        }
+      ],
+      "onLogin": true
+    },
+    "authLoginPostObserved": false
+  }
+}

@@ -1,0 +1,1238 @@
+{
+  "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+  "rows": [
+    {
+      "api": "POST /v1/auth/break-glass",
+      "operation_id": "activateBreakGlass",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "replay-iam-r11",
+      "source_chain": [
+        "IAM/Http/Controllers/BreakGlassController.php:21-56",
+        "IAM/Services/BreakGlassService.php:118-147"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/IAM/Http/Controllers/BreakGlassController.php",
+        "line": 21,
+        "end_line": 67
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 9265
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "404",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/contract-templates",
+      "operation_id": "createContractTemplate",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "replay-business-r11",
+      "source_chain": [
+        "backend/app/Modules/People/ContractLifecycleController.php:319-345,445-479"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/People/Http/Controllers/ContractLifecycleController.php",
+        "line": 319,
+        "end_line": 345
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 12128
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/delegations",
+      "operation_id": "workflowDelegationsStore",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "replay-iam-r11",
+      "source_chain": [
+        "Workflow/Http/Controllers/DelegationController.php:17-54",
+        "Workflow/Services/DelegationService.php:71-105"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Workflow/Http/Controllers/DelegationController.php",
+        "line": 17,
+        "end_line": 55
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 12213
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/departments",
+      "operation_id": "createDepartment",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "lead/previous-peer",
+      "source_chain": [
+        "backend/app/Modules/Organization/Http/Controllers/DepartmentController.php:154-205,470-480",
+        "backend/app/Shared/Commands/CommandRunner.php:80-84"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Organization/Http/Controllers/DepartmentController.php",
+        "line": 154,
+        "end_line": 205
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 12307
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/employees/onboard",
+      "operation_id": "onboardEmployee",
+      "classification": "REPLAY_202_OPERATION_SPEC_MATCHES_SHARED_PROSE_CONFLICT",
+      "reviewer": "replay-business-r11",
+      "source_chain": [
+        "backend/app/Modules/People/Http/Controllers/EmployeeController.php:370-443",
+        "backend/app/Modules/People/Services/OnboardingDraftService.php:26-94",
+        "backend/app/Modules/Lifecycle/Services/LifecycleService.php:36-79",
+        "backend/tests/Feature/People/CreateEmployeeCommandTest.php:147-153"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/People/Http/Controllers/EmployeeController.php",
+        "line": 370,
+        "end_line": 443
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 13019
+      },
+      "response_keys": [
+        "202",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "TRIAGE_ONLY",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/employment-contracts/{id}/amendments",
+      "operation_id": "amendEmploymentContract",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "replay-business-r11",
+      "source_chain": [
+        "backend/app/Modules/People/ContractLifecycleController.php:138-179,445-479"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/People/Http/Controllers/ContractLifecycleController.php",
+        "line": 138,
+        "end_line": 179
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 14536
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "404",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/employments",
+      "operation_id": "createEmployment",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "lead",
+      "source_chain": [
+        "backend/app/Modules/Platform/Http/Middleware/IdempotentCommand.php:98-144",
+        "backend/routes/api.php:448-451"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/People/Http/Controllers/EmploymentController.php",
+        "line": 33,
+        "end_line": 54
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 14765
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/engagement/notice-templates",
+      "operation_id": "engagementNoticeTemplatesStore",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "replay-business-r11",
+      "source_chain": [
+        "backend/app/Modules/Engagement/NoticeGovernanceController.php:319-353,520-529"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Engagement/Http/Controllers/NoticeGovernanceController.php",
+        "line": 319,
+        "end_line": 353
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 15470
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/engagement/notices/audience-preview",
+      "operation_id": "previewNoticeAudience",
+      "classification": "NO_IDEMPOTENCY_ORDINARY_200_VS_201",
+      "reviewer": "replay-business-r11",
+      "source_chain": [
+        "backend/app/Modules/Engagement/Http/Controllers/NoticeController.php:50-67",
+        "backend/app/Modules/Engagement/Services/NoticeService.php:103-123",
+        "backend/routes/api.php:942-945"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Engagement/Http/Controllers/NoticeController.php",
+        "line": 50,
+        "end_line": 67
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 10377
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0033",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/engagement/notices/{notice}/revisions",
+      "operation_id": "engagementNoticesRevisionsStore",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "replay-business-r11",
+      "source_chain": [
+        "backend/app/Modules/Engagement/NoticeGovernanceController.php:156-191,520-529"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Engagement/Http/Controllers/NoticeGovernanceController.php",
+        "line": 156,
+        "end_line": 191
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 15874
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "404",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/engagement/notices/{notice}/submit",
+      "operation_id": "engagementNoticesSubmit",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "replay-business-r11",
+      "source_chain": [
+        "backend/app/Modules/Engagement/NoticeGovernanceController.php:33-74"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Engagement/Http/Controllers/NoticeGovernanceController.php",
+        "line": 33,
+        "end_line": 74
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 16314
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "404",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/lifecycle/onboarding",
+      "operation_id": "lifecycleOnboardingStore",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "replay-business-r11",
+      "source_chain": [
+        "backend/app/Modules/Lifecycle/LifecycleController.php:42-108,334-398"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Lifecycle/Http/Controllers/LifecycleController.php",
+        "line": 42,
+        "end_line": 108
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 17300
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/lifecycle/secondments",
+      "operation_id": "lifecycleSecondmentStore",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "replay-business-r11",
+      "source_chain": [
+        "backend/app/Modules/Lifecycle/SecondmentController.php:58-133,144-155"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Lifecycle/Http/Controllers/SecondmentController.php",
+        "line": 58,
+        "end_line": 133
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 17448
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "404",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/notification-templates",
+      "operation_id": "createNotificationTemplate",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "replay-iam-r11",
+      "source_chain": [
+        "Platform/Http/Controllers/NotificationAdminController.php:73-115,472-485"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Platform/Http/Controllers/NotificationAdminController.php",
+        "line": 73,
+        "end_line": 115
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 17699
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/org-units",
+      "operation_id": "createOrgUnit",
+      "classification": "RETIRED_SOLE_THROW_NOT_REPLAY",
+      "reviewer": "lead/previous-peer",
+      "source_chain": [
+        "backend/app/Modules/Organization/Http/Controllers/OrgUnitController.php:35-44"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Organization/Http/Controllers/OrgUnitController.php",
+        "line": 41,
+        "end_line": 44
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 17897
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0034",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/persons",
+      "operation_id": "createPerson",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "lead",
+      "source_chain": [
+        "backend/app/Modules/Platform/Http/Middleware/IdempotentCommand.php:98-144",
+        "backend/routes/api.php:474-478",
+        "backend/tests/Feature/People/IdempotencyHttpTest.php:22-33"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/People/Http/Controllers/PersonController.php",
+        "line": 27,
+        "end_line": 51
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 20227
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/positions",
+      "operation_id": "createPosition",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "lead/previous-peer",
+      "source_chain": [
+        "backend/app/Modules/Organization/Http/Controllers/PositionController.php:154-176,292-302",
+        "backend/app/Shared/Commands/CommandRunner.php:80-84"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Organization/Http/Controllers/PositionController.php",
+        "line": 123,
+        "end_line": 177
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 20408
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/positions/{id}/requirements",
+      "operation_id": "versionPositionRequirements",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "lead/previous-peer",
+      "source_chain": [
+        "backend/app/Modules/Organization/Http/Controllers/PositionCatalogController.php:59-110,253-263",
+        "backend/app/Shared/Commands/CommandRunner.php:80-84"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Organization/Http/Controllers/PositionCatalogController.php",
+        "line": 59,
+        "end_line": 110
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 20770
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "404",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/recruitment/candidates/{id}/interviews",
+      "operation_id": "recruitmentInterviewsStore",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "replay-business-r11",
+      "source_chain": [
+        "backend/app/Modules/Talent/RecruitmentController.php:451-471,613-660"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Talent/Http/Controllers/RecruitmentController.php",
+        "line": 451,
+        "end_line": 471
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 21481
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "404",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/reporting/definitions",
+      "operation_id": "reportingDefinitionsStore",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "replay-iam-r11",
+      "source_chain": [
+        "Reporting/Http/Controllers/ReportingController.php:65-108"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Reporting/Http/Controllers/ReportingController.php",
+        "line": 65,
+        "end_line": 108
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 21991
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/reporting/subscriptions",
+      "operation_id": "reportingSubscriptionsStore",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "replay-iam-r11",
+      "source_chain": [
+        "Reporting/Http/Controllers/ReportSubscriptionController.php:46-71,125-158"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Reporting/Http/Controllers/ReportSubscriptionController.php",
+        "line": 46,
+        "end_line": 71
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 22204
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/roles",
+      "operation_id": "createRole",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "replay-iam-r11",
+      "source_chain": [
+        "IAM/Http/Controllers/RoleAdminController.php:46-102,396-406",
+        "IAM/Services/CatalogPublicationLock.php:26-65"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/IAM/Http/Controllers/RoleAdminController.php",
+        "line": 46,
+        "end_line": 49
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 22433
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/roles/{id}/copy",
+      "operation_id": "copyRole",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "replay-iam-r11",
+      "source_chain": [
+        "IAM/Http/Controllers/RoleAdminController.php:121-180,396-406"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/IAM/Http/Controllers/RoleAdminController.php",
+        "line": 121,
+        "end_line": 124
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 22896
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "404",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/system/dictionaries",
+      "operation_id": "createDictionaryEntry",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "replay-iam-r11",
+      "source_chain": [
+        "Platform/Http/Controllers/DictionaryAdminController.php:79-125,384-394"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Platform/Http/Controllers/DictionaryAdminController.php",
+        "line": 79,
+        "end_line": 125
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 23104
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/system/pages",
+      "operation_id": "createAdminPage",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "replay-iam-r11",
+      "source_chain": [
+        "IAM/Http/Controllers/PageAdminController.php:94-140,383-393"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/IAM/Http/Controllers/PageAdminController.php",
+        "line": 94,
+        "end_line": 140
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 23893
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/system/permissions",
+      "operation_id": "createAdminPermission",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "replay-iam-r11",
+      "source_chain": [
+        "IAM/Http/Controllers/PermissionAdminController.php:103-139,418-428"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/IAM/Http/Controllers/PermissionAdminController.php",
+        "line": 103,
+        "end_line": 139
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 23347
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/time/attendance/closings",
+      "operation_id": "closeAttendancePeriod",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "lead",
+      "source_chain": [
+        "backend/app/Modules/Time/Http/TimeIdempotentCommand.php:44-73",
+        "backend/app/Modules/Time/Http/Controllers/AttendanceClosingController.php:30-54,138-148"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Time/Http/Controllers/AttendanceClosingController.php",
+        "line": 30,
+        "end_line": 55
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 24644
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/time/attendance/recalculate",
+      "operation_id": "recalculateAttendancePeriod",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "lead",
+      "source_chain": [
+        "backend/app/Modules/Time/Http/TimeIdempotentCommand.php:44-73",
+        "backend/app/Modules/Time/Http/Controllers/AttendanceClosingController.php:84-105,138-148"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Time/Http/Controllers/AttendanceClosingController.php",
+        "line": 84,
+        "end_line": 106
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 24902
+      },
+      "response_keys": [
+        "202",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/time/attendance/recalculations/{id}/retry",
+      "operation_id": "retryAttendanceRecalculation",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "lead",
+      "source_chain": [
+        "backend/app/Modules/Time/Http/TimeIdempotentCommand.php:44-73",
+        "backend/app/Modules/Time/Http/Controllers/AttendanceClosingController.php:116-148"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Time/Http/Controllers/AttendanceClosingController.php",
+        "line": 116,
+        "end_line": 133
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 24981
+      },
+      "response_keys": [
+        "202",
+        "401",
+        "403",
+        "404",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/time/attendance/rules",
+      "operation_id": "timeAttendanceRulesPublish",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "lead",
+      "source_chain": [
+        "backend/app/Shared/Commands/CommandRunner.php:80-84",
+        "backend/app/Modules/Time/Http/Controllers/AttendanceOpsController.php:63-107,325-333"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Time/Http/Controllers/AttendanceOpsController.php",
+        "line": 63,
+        "end_line": 108
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 25072
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/time/leave/policies",
+      "operation_id": "createLeavePolicyVersion",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "lead",
+      "source_chain": [
+        "backend/app/Shared/Commands/CommandRunner.php:80-84",
+        "backend/app/Modules/Time/Http/Controllers/LeavePolicyController.php:90-114,151-159",
+        "backend/app/Modules/Platform/Http/Middleware/IdempotentCommand.php:136-142"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Time/Http/Controllers/LeavePolicyController.php",
+        "line": 62,
+        "end_line": 115
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 25529
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/time/leave/types",
+      "operation_id": "createLeaveType",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "lead",
+      "source_chain": [
+        "backend/app/Shared/Commands/CommandRunner.php:80-84",
+        "backend/app/Modules/Time/Http/Controllers/LeaveTypeController.php:82-106,149-157",
+        "backend/app/Modules/Platform/Http/Middleware/IdempotentCommand.php:136-142"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Time/Http/Controllers/LeaveTypeController.php",
+        "line": 69,
+        "end_line": 107
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 25922
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/time/overtime/policies",
+      "operation_id": "createOvertimePolicyVersion",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "lead",
+      "source_chain": [
+        "backend/app/Shared/Commands/CommandRunner.php:80-84",
+        "backend/app/Modules/Time/Http/Controllers/TimeCatalogController.php:240-264,314-324",
+        "backend/app/Modules/Platform/Http/Middleware/IdempotentCommand.php:136-142"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Time/Http/Controllers/TimeCatalogController.php",
+        "line": 207,
+        "end_line": 265
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 25995
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/time/shift-schedules",
+      "operation_id": "timeShiftSchedulesStore",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "lead",
+      "source_chain": [
+        "backend/app/Shared/Commands/CommandRunner.php:80-84",
+        "backend/app/Modules/Time/Http/Controllers/AttendanceOpsController.php:161-218,325-333",
+        "backend/app/Modules/Platform/Http/Middleware/IdempotentCommand.php:136-142"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Time/Http/Controllers/AttendanceOpsController.php",
+        "line": 161,
+        "end_line": 219
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 26528
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "404",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/time/shifts",
+      "operation_id": "createShift",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "lead",
+      "source_chain": [
+        "backend/app/Shared/Commands/CommandRunner.php:80-84",
+        "backend/app/Modules/Time/Http/Controllers/ShiftAdminController.php:139-154,246-254",
+        "backend/app/Modules/Platform/Http/Middleware/IdempotentCommand.php:136-142"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Time/Http/Controllers/ShiftAdminController.php",
+        "line": 108,
+        "end_line": 155
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 26590
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/training/courses",
+      "operation_id": "trainingCoursesStore",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "replay-business-r11",
+      "source_chain": [
+        "backend/app/Modules/Talent/TrainingController.php:80-98,517-554"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Talent/Http/Controllers/TrainingController.php",
+        "line": 80,
+        "end_line": 98
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 26745
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/training/exams",
+      "operation_id": "trainingExamsStore",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "replay-business-r11",
+      "source_chain": [
+        "backend/app/Modules/Talent/TrainingController.php:377-392,517-554"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Talent/Http/Controllers/TrainingController.php",
+        "line": 377,
+        "end_line": 392
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 26928
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/training/feedback",
+      "operation_id": "trainingFeedbackStore",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "replay-business-r11",
+      "source_chain": [
+        "backend/app/Modules/Talent/TrainingController.php:450-462,517-554"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Talent/Http/Controllers/TrainingController.php",
+        "line": 450,
+        "end_line": 462
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 27067
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/training/plans",
+      "operation_id": "trainingPlansStore",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "replay-business-r11",
+      "source_chain": [
+        "backend/app/Modules/Talent/TrainingController.php:55-69,517-554"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Talent/Http/Controllers/TrainingController.php",
+        "line": 55,
+        "end_line": 69
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 27128
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/training/programs",
+      "operation_id": "trainingProgramsStore",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "replay-business-r11",
+      "source_chain": [
+        "backend/app/Modules/Talent/TrainingController.php:184-199,517-554"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Talent/Http/Controllers/TrainingController.php",
+        "line": 184,
+        "end_line": 199
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 27189
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "api": "POST /v1/training/sessions",
+      "operation_id": "trainingSessionsStore",
+      "classification": "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE",
+      "reviewer": "replay-business-r11",
+      "source_chain": [
+        "backend/app/Modules/Talent/TrainingController.php:227-244,517-554"
+      ],
+      "controller_source": {
+        "file": "backend/app/Modules/Talent/Http/Controllers/TrainingController.php",
+        "line": 227,
+        "end_line": 244
+      },
+      "contract_source": {
+        "file": "docs/openapi/openapi.yaml",
+        "line": 27373
+      },
+      "response_keys": [
+        "201",
+        "401",
+        "403",
+        "409",
+        "419",
+        "422",
+        "500"
+      ],
+      "related_issue": "BUG-0035_FAMILY_STATIC_SCOPE",
+      "runtime_status": "NOT_TESTED"
+    }
+  ],
+  "counts": {
+    "STATIC_REPLAY_200_HEADER_MISSING_STRUCTURED_RESPONSE": 38,
+    "REPLAY_202_OPERATION_SPEC_MATCHES_SHARED_PROSE_CONFLICT": 1,
+    "NO_IDEMPOTENCY_ORDINARY_200_VS_201": 1,
+    "RETIRED_SOLE_THROW_NOT_REPLAY": 1
+  },
+  "limits": "Static source branch adjudication only; tests read, not run. Peer rows are agent-reported traces; no deployment/HTTP/DB verification. No new defect IDs or runtime cases. Same key success requires prior completion, same principal/scope/payload and current prerequisites. 202 facade conflicts with shared parameter prose but operation-specific 202 matches source. Sensitive empty-key risks separately in IAM peer review, not requested."
+}
