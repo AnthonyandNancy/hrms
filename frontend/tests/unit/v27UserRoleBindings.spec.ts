@@ -267,28 +267,56 @@ describe('V2.7 role assignment drawer', () => {
     expect(payload.bindings).toHaveLength(1)
   })
 
-  it('asks for acknowledgement before retrying a role assignment with a separation-of-duties risk', async () => {
+  it.each(['confirm', 'cancel'] as const)('handles an SoD warning on %s', async (decision) => {
     resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '无绑定合成用户' }, expected_version: 7, catalog_version: 14, current: [], history: [], validity_limits: [{ role_code: 'HR', valid_from: '2026-11-23', max_valid_to: '2029-12-31', unbounded_allowed: false, assignable: true, reason: null }] })
     const wrapper = mountDrawer()
     await flushPromises()
     await selectRole(wrapper, 'HR')
     await wrapper.get('[data-testid="role-reason"]').setValue('添加高风险合成授权')
-    resourcePut.mockRejectedValueOnce(new ApiError('VALIDATION_FAILED', 'Validation failed.', {
-      status: 422,
-      requestId: 'req-sod',
+    const sod = new ApiError('VALIDATION_FAILED', 'Validation failed.', {
+      status: 422, requestId: 'req-sod',
       details: { reason: 'SOD_RISK_NOT_ACKNOWLEDGED', risks: [{ pair: ['A', 'B'], kind: 'CUMULATIVE' }] },
-    }))
+    })
+    resourcePut.mockRejectedValueOnce(sod)
     await wrapper.get('[data-testid="save"]').trigger('click')
     await flushPromises()
-    expect(wrapper.find('[data-testid="user-role-sod-confirmation"]').exists()).toBe(true)
-    expect(wrapper.text()).toContain('累积职责冲突')
+
+    const first = resourcePut.mock.calls[0]
+    const options = first?.[2] as { idempotencyKey: string; suppressErrorToast?: (cause: ApiError) => boolean }
+    const dialog = wrapper.get('[data-testid="user-role-sod-confirmation"]')
+    expect(resourcePut).toHaveBeenCalledTimes(1)
+    expect(first?.[0]).toBe('/v1/users/12/role-bindings')
+    expect(first?.[1]).toMatchObject({ expected_version: 7, catalog_version: 14, acknowledge_sod_risk: false })
+    expect(options.suppressErrorToast?.(sod)).toBe(true)
+    expect(options.suppressErrorToast?.(new ApiError('VALIDATION_FAILED', 'Invalid dates'))).toBe(false)
+    expect(options.suppressErrorToast?.(new ApiError('CONFLICT', 'Stale', { details: sod.details }))).toBe(false)
+    expect(dialog.text()).toContain('累积职责冲突')
+    expect(wrapper.emitted('saved')).toBeUndefined()
+
+    if (decision === 'cancel') {
+      const cancel = dialog.findAll('button').find((button) => button.text() === '取消')
+      expect(cancel).toBeDefined()
+      await cancel?.trigger('click')
+      await flushPromises()
+      expect(resourcePut).toHaveBeenCalledTimes(1)
+      expect(wrapper.emitted('saved')).toBeUndefined()
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      expect(wrapper.find('[data-testid="user-role-sod-confirmation"]').exists()).toBe(false)
+      expect(wrapper.findAll('[data-testid="role-binding-table"] tbody tr')).toHaveLength(1)
+      expect(wrapper.get<HTMLInputElement>('input[data-testid="role-reason"]').element.value).toBe('添加高风险合成授权')
+      wrapper.unmount()
+      return
+    }
 
     resourcePut.mockResolvedValueOnce({})
     await wrapper.get('[data-testid="confirm-user-role-sod"]').trigger('click')
     await flushPromises()
     expect(resourcePut).toHaveBeenCalledTimes(2)
-    const retryPayload = resourcePut.mock.calls[1]?.[1] as Record<string, unknown>
-    expect(retryPayload.acknowledge_sod_risk).toBe(true)
+    expect(resourcePut.mock.calls[1]).toEqual([
+      first?.[0], { ...first?.[1], acknowledge_sod_risk: true }, { idempotencyKey: options.idempotencyKey },
+    ])
+    expect(wrapper.emitted('saved')).toHaveLength(1)
+    wrapper.unmount()
   })
 
   it('rejects an invalid DTO instead of rendering an unverified binding', async () => {

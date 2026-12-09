@@ -427,8 +427,21 @@ function riskLabel(risk: { pair?: unknown; kind?: unknown }): string {
 
   return pair === '' ? kind : `${kind}：${pair}`
 }
-async function submitReplacement(payload: Record<string, unknown>, idempotencyKey: string): Promise<void> {
-  await resourcePut(`/v1/users/${props.userId}/role-bindings`, payload, { idempotencyKey })
+function requiresSodConfirmation(cause: unknown): cause is ApiError {
+  return cause instanceof ApiError
+    && cause.status === 422
+    && cause.code === 'VALIDATION_FAILED'
+    && cause.serverReason === 'SOD_RISK_NOT_ACKNOWLEDGED'
+}
+
+async function submitReplacement(
+  payload: Record<string, unknown>,
+  idempotencyKey: string,
+  offerSodConfirmation = false,
+): Promise<void> {
+  await resourcePut(`/v1/users/${props.userId}/role-bindings`, payload, offerSodConfirmation
+    ? { idempotencyKey, suppressErrorToast: requiresSodConfirmation }
+    : { idempotencyKey })
   emit('saved')
   emit('update:modelValue', false)
 }
@@ -451,9 +464,9 @@ async function save(): Promise<void> {
   const idempotencyKey = `user-role-bindings-${props.userId}-${Date.now()}`
   submitting.value = true
   try {
-    await submitReplacement(payload, idempotencyKey)
+    await submitReplacement(payload, idempotencyKey, true)
   } catch (cause) {
-    if (cause instanceof ApiError && cause.serverReason === 'SOD_RISK_NOT_ACKNOWLEDGED') {
+    if (requiresSodConfirmation(cause)) {
       sodRisks.value = Array.isArray(cause.details.risks) ? cause.details.risks as Array<{ pair?: unknown; kind?: unknown }> : []
       pendingRetry = { idempotencyKey, payload: { ...payload } }
       sodConfirmationOpen.value = true

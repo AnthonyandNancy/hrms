@@ -48,8 +48,15 @@ async function scene(page: Page, testInfo: TestInfo, label: string): Promise<voi
 }
 
 async function selectRole(page: Page, drawer: Locator, code: string): Promise<void> {
-  await drawer.getByTestId('role-select').click()
-  await page.locator('.el-select-dropdown__item').filter({ hasText: code }).click()
+  const picker = drawer.getByTestId('role-select')
+  const combo = picker.locator('input[role="combobox"]')
+  await expect(combo).toBeEnabled()
+  await picker.click()
+  await expect(combo).toHaveAttribute('aria-expanded', 'true')
+  const option = page.getByRole('option').filter({ has: page.getByText(code, { exact: true }) })
+  await expect(option).toBeEnabled()
+  await option.click()
+  await expect(drawer.getByTestId('role-binding-table').getByRole('row').filter({ hasText: code })).toBeVisible()
 }
 
 test('real role, page-operation and user-role closed loop', async ({ browser, baseURL }, testInfo) => {
@@ -79,10 +86,14 @@ test('real role, page-operation and user-role closed loop', async ({ browser, ba
     await expect(tree.getByTestId('role-ui-page-hr-employees')).not.toContainText('hr-employees')
     const operation = tree.getByTestId('role-ui-operation-hr-employees-people.employee-read')
     const sibling = tree.getByTestId('role-ui-operation-hr-employees-people.employee-create')
-    await operation.check()
-    await expect(operation).toBeChecked()
-    await expect(sibling).not.toBeChecked()
-    await expect(tree.getByTestId('role-ui-page-toggle-hr-employees')).toBeChecked()
+    const operationCheckbox = operation.getByRole('checkbox')
+    const siblingCheckbox = sibling.getByRole('checkbox')
+    await operation.locator('label.el-checkbox').click()
+    await expect(operationCheckbox).toBeChecked()
+    await expect(siblingCheckbox).not.toBeChecked()
+    const employeePage = tree.getByTestId('role-ui-page-hr-employees')
+    await expect(employeePage.getByRole('checkbox')).toHaveJSProperty('indeterminate', true)
+    await expect(employeePage).toContainText('入口由下级带入')
     await scene(page, testInfo, 'role-ui-operation-selection')
     await page.getByTestId('save-role').click()
     const authorizationPut = response(page, '/v1/roles/V27_BROWSER_ROLE/authorization', 'PUT')
@@ -147,22 +158,68 @@ test('real role, page-operation and user-role closed loop', async ({ browser, ba
     await expect(sodDrawer).not.toContainText('业务范围')
     await selectRole(page, sodDrawer, 'SYSTEM_ADMIN')
     await sodDrawer.getByTestId('role-reason').fill('Synthetic browser real SoD confirmation')
-    const sodFirst = page.waitForResponse((entry) => new URL(entry.url()).pathname.endsWith('/role-bindings') && entry.request().method() === 'PUT', { timeout: 20_000 })
-    await page.getByRole('button', { name: '保存', exact: true }).click()
-    const sodFirstResponse = await sodFirst
-    expect(sodFirstResponse.status()).toBe(422)
-    expect((await sodFirstResponse.json()).data.reason).toBe('SOD_RISK_NOT_ACKNOWLEDGED')
-    const sodDialog = page.getByTestId('user-role-sod-confirmation')
-    await expect(sodDialog).toBeVisible()
-    await expect(sodDialog).toContainText('职责分离')
-    await expect(sodDialog).toContainText('iam.audit.read')
-    await scene(page, testInfo, 'user-role-sod-confirmation')
-    const sodSecond = page.waitForResponse((entry) => new URL(entry.url()).pathname.endsWith('/role-bindings') && entry.request().method() === 'PUT', { timeout: 20_000 })
-    await page.getByTestId('confirm-user-role-sod').click()
-    const sodSecondResponse = await sodSecond
-    expect(sodSecondResponse.status(), JSON.stringify(await sodSecondResponse.json())).toBe(200)
-    expect((await sodSecondResponse.request().postDataJSON() as Record<string, unknown>).acknowledge_sod_risk).toBe(true)
-    evidence.sod = { first: sodFirstResponse.status(), second: sodSecondResponse.status() }
+    const toastProbe = await page.evaluateHandle(() => {
+      const messages: string[] = []
+      const selector = '.el-message--error'
+      const observer = new MutationObserver((records) => {
+        for (const { addedNodes } of records) {
+          for (const node of addedNodes) {
+            if (!(node instanceof Element)) continue
+            if (node.matches(selector)) messages.push(node.textContent ?? '')
+            node.querySelectorAll(selector).forEach((message) => messages.push(message.textContent ?? ''))
+          }
+        }
+      })
+      observer.observe(document.body, { childList: true, subtree: true })
+      return { messages, observer }
+    })
+    try {
+      const sodFirst = page.waitForResponse((entry) => new URL(entry.url()).pathname.endsWith('/role-bindings')
+        && entry.request().method() === 'PUT', { timeout: 20_000 })
+      await page.getByRole('button', { name: '保存', exact: true }).click()
+      const sodFirstResponse = await sodFirst
+      expect(sodFirstResponse.status()).toBe(422)
+      expect((await sodFirstResponse.json()).data.reason).toBe('SOD_RISK_NOT_ACKNOWLEDGED')
+      const sodPath = new URL(sodFirstResponse.url()).pathname
+      const firstPayload = sodFirstResponse.request().postDataJSON() as Record<string, unknown>
+      const firstKey = sodFirstResponse.request().headers()['idempotency-key']
+      expect(firstPayload.acknowledge_sod_risk).toBe(false)
+      expect(firstKey).toMatch(/^user-role-bindings-/)
+
+      const sodDialog = page.getByTestId('user-role-sod-confirmation')
+      await expect(sodDialog).toBeVisible()
+      await expect(sodDialog).toContainText('职责分离')
+      await expect(sodDialog).toContainText('iam.audit.read')
+      const readBeforeConfirm = await browserFetch(page, 'GET', sodPath)
+      expect(readBeforeConfirm.status).toBe(200)
+      expect(readBeforeConfirm.body.data).toMatchObject({ expected_version: firstPayload.expected_version })
+      await scene(page, testInfo, 'user-role-sod-confirmation')
+      expect(await toastProbe.evaluate(({ messages }) => messages)).toEqual([])
+
+      const sodSecond = response(page, sodPath, 'PUT')
+      await page.getByTestId('confirm-user-role-sod').click()
+      const sodSecondResponse = await sodSecond
+      const saved = await sodSecondResponse.json()
+      expect(sodSecondResponse.status(), JSON.stringify(saved)).toBe(200)
+      expect(sodSecondResponse.request().postDataJSON()).toEqual({ ...firstPayload, acknowledge_sod_risk: true })
+      expect(sodSecondResponse.request().headers()['idempotency-key']).toBe(firstKey)
+      await expect(page.getByTestId('user-role-drawer')).toBeHidden()
+
+      const readAfterConfirm = await browserFetch(page, 'GET', sodPath)
+      expect(readAfterConfirm.status).toBe(200)
+      expect(readAfterConfirm.body.data).toMatchObject({
+        current: expect.arrayContaining([expect.objectContaining({ role_code: 'SYSTEM_ADMIN' })]),
+      })
+      const audit = await browserFetch(page, 'GET', '/v1/auth/events?page_size=100')
+      expect(audit.status).toBe(200)
+      const events = audit.body.data as { items: Array<{ event_type: string; metadata?: { target_user_id?: number } }> }
+      expect(events.items.filter((event) => event.event_type === 'security.sod_risk_accepted'
+        && event.metadata?.target_user_id === saved.data.user_id)).toHaveLength(1)
+      evidence.sod = { first: sodFirstResponse.status(), second: sodSecondResponse.status(), firstErrorToasts: 0 }
+    } finally {
+      await toastProbe.evaluate(({ observer }) => observer.disconnect())
+      await toastProbe.dispose()
+    }
 
     await page.goto('/system/users')
     const toastRow = page.getByTestId('system-users-page').getByRole('row').filter({ hasText: 'v27-browser-reader' })

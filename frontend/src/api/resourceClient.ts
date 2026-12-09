@@ -1,5 +1,5 @@
 import axios, { type AxiosInstance } from 'axios'
-import { translateHttpError } from '@/api/errors'
+import { translateHttpError, type ApiError } from '@/api/errors'
 import type { ApiEnvelope } from '@/api/contracts'
 import { useSessionStore } from '@/stores/session'
 
@@ -99,7 +99,7 @@ export async function resourcePatch<T = unknown>(
 export async function resourcePut<T = unknown>(
   path: string,
   body?: Record<string, unknown>,
-  options: ResourceRequestOptions = {},
+  options: ResourceRequestOptions & { suppressErrorToast?: (error: ApiError) => boolean } = {},
 ): Promise<T> {
   try {
     const headers: Record<string, string> = { ...(options.headers ?? {}) }
@@ -108,7 +108,7 @@ export async function resourcePut<T = unknown>(
     const response = await http().put<ApiEnvelope<T>>(apiPath(path), body ?? {}, { headers })
     return response.data.data
   } catch (error) {
-    translateHttpError(error)
+    translateHttpError(error, options.suppressErrorToast)
   }
 }
 

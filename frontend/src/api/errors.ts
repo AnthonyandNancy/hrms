@@ -90,9 +90,9 @@ const STATUS_ERROR_CODE: Partial<Record<number, ApiErrorCode>> = {
   503: 'SERVICE_UNAVAILABLE',
 }
 
-export function translateHttpError(error: unknown): never {
+export function translateHttpError(error: unknown, suppressErrorToast?: (error: ApiError) => boolean): never {
   if (error instanceof ApiError) {
-    emitErrorToast(errorCopy(error))
+    if (suppressErrorToast?.(error) !== true) emitErrorToast(errorCopy(error))
     throw error
   }
 
@@ -104,7 +104,7 @@ export function translateHttpError(error: unknown): never {
   }> | null)?.response
   if (!response) {
     const network = new ApiError('NETWORK_ERROR', '网络连接失败')
-    emitErrorToast(errorCopy(network))
+    if (suppressErrorToast?.(network) !== true) emitErrorToast(errorCopy(network))
     throw network
   }
 
@@ -124,7 +124,7 @@ export function translateHttpError(error: unknown): never {
     },
   )
   const loginAttempt = typeof window !== 'undefined' && /\/auth\/login$/.test(response.config?.url ?? '')
-  if (!loginAttempt) {
+  if (!loginAttempt && suppressErrorToast?.(translated) !== true) {
     emitErrorToast(errorCopy(translated))
   }
   throw translated

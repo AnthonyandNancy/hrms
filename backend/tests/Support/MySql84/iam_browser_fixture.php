@@ -82,7 +82,7 @@ MfaFactor::query()->create([
 ]);
 $fixtureUsers = [
     ['username' => 'v27-browser-reader', 'display_name' => '合成普通账号', 'role' => null],
-    ['username' => 'v27-browser-business', 'display_name' => '合成页面操作账号', 'role' => 'V27_BROWSER_ROLE'],
+    ['username' => 'v27-browser-page-operator', 'display_name' => '合成页面操作账号', 'role' => 'V27_BROWSER_ROLE'],
     ['username' => 'v27-browser-sod', 'display_name' => '合成职责分离账号', 'role' => 'AUDITOR'],
 ];
 foreach ($fixtureUsers as $fixtureUser) {
@@ -109,7 +109,11 @@ app(RoleAdminService::class)->create([
     'code' => 'V27_BROWSER_TOAST_ROLE',
     'name' => '合成临时角色（真实失败验证）',
     'purpose' => '仅在浏览器保存前删除，用于验证真实服务端错误 Toast。',
-    'capabilities' => [],
+    'capabilities' => [[
+        'capability' => 'people.employee.read',
+        'anchor_type' => 'COMPANY',
+        'field_profile' => 'P0_PUBLIC',
+    ]],
     'owner' => (int) $admin->id,
 ]);
 $fixtureCatalogVersion = (int) IamCatalogRevision::query()->where('status', 'PUBLISHED')->max('version');
