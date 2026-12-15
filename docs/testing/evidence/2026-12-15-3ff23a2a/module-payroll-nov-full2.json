@@ -1,0 +1,175 @@
+{
+  "generatedAt": "2026-12-15T04:24:55.055Z",
+  "runId": 3,
+  "revUid": 10,
+  "pubUid": 9,
+  "results": [
+    {
+      "id": "PAY5-USERS",
+      "name": "定位已创建的复核/发布测试账号",
+      "status": "PASS",
+      "detail": {
+        "pubUid": 9,
+        "revUid": 10
+      }
+    },
+    {
+      "id": "PAY5-BIND-复核",
+      "name": "在授权有效期内绑定 PAYROLL_APPROVER（复核）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "validFrom": "2026-12-15",
+        "validTo": "2027-01-14"
+      }
+    },
+    {
+      "id": "PAY5-BIND-发布",
+      "name": "在授权有效期内绑定 PAYROLL_APPROVER（发布）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "validFrom": "2026-12-15",
+        "validTo": "2027-01-14"
+      }
+    },
+    {
+      "id": "PAY5-SOD",
+      "name": "制表人自复核被 SoD 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "data": {
+          "reason": "SOD_CONFLICT",
+          "step": "review",
+          "conflicts_with": [
+            "preparer"
+          ]
+        }
+      }
+    },
+    {
+      "id": "PAY5-REVIEW",
+      "name": "独立复核人复核批次",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "runStatus": "REVIEWED"
+      }
+    },
+    {
+      "id": "PAY5-APPROVE",
+      "name": "独立审批人审批批次（Case + effect）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "runStatus": "APPROVED"
+      }
+    },
+    {
+      "id": "PAY5-PUBLISH",
+      "name": "独立发布人发布批次/工资条",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "runStatus": "PUBLISHED"
+      }
+    },
+    {
+      "id": "PAY5-PAYSLIP-R",
+      "name": "管理端工资条列表返回已发布工资条",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 18,
+        "count": 18,
+        "sample": "{\"id\":54,\"run_id\":3,\"employment_id\":1012,\"version\":1,\"period\":\"2026-11\",\"pay_date\":\"2026-11-30\",\"published_at\":\"2026-12-15T04:24:53Z\",\"gross_cents\":1560000,\"deductions_cents\":291600,\"net_cents\":1268400}"
+      }
+    },
+    {
+      "id": "PAY5-PAYSLIP-D",
+      "name": "管理端工资条详情可读且含明细行",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "id",
+          "run_id",
+          "employment_id",
+          "version",
+          "period",
+          "pay_date",
+          "published_at",
+          "gross_cents",
+          "deductions_cents",
+          "net_cents",
+          "lines"
+        ],
+        "lines": 7
+      }
+    },
+    {
+      "id": "PAY5-RECON",
+      "name": "发布后对账通过",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "passed": true,
+        "differences": []
+      }
+    },
+    {
+      "id": "PAY5-EXPORT",
+      "name": "银行/税务导出返回文件内容",
+      "status": "PASS",
+      "detail": {
+        "bankStatus": 200,
+        "bankKeys": [
+          "filename",
+          "content",
+          "sha256"
+        ],
+        "bankSample": "{\"filename\":\"payroll-bank-2026-11-run-3.csv\",\"content\":\"﻿# BANK PAYMENT INSTRUCTION - CSV ADAPTER ONLY; NOT A BANK FILE OR CLEARING INSTRUCTION\\nemployee_id,period,currency,net_cents,pay_date,reference\\n1,2026-11,CNY,2109000,2026-11-30,PAYROLL-3-1\\n2,2026-11,C",
+        "taxStatus": 200,
+        "taxSample": "{\"filename\":\"payroll-tax-2026-11-run-3.csv\",\"content\":\"﻿# TAX RETURN PREPARATION - CSV ADAPTER ONLY; NOT A TAX FILING AND NOT LEGALLY CERTIFIED\\nemployee_id,period,taxable_cents,tax_withheld_cents,gross_cents,currency,demo_disclaimer\\n1,2026-11,1710000,101000,"
+      }
+    },
+    {
+      "id": "PAY5-PAID",
+      "name": "登记支付回执",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "runStatus": "PAID"
+      }
+    },
+    {
+      "id": "PAY5-CLOSE",
+      "name": "关闭工资批次",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "runStatus": "CLOSED"
+      }
+    },
+    {
+      "id": "PAY5-FINAL",
+      "name": "最终批次状态与人数",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "runStatus": "CLOSED",
+        "employees": 18,
+        "payslipStatus": "PUBLISHED",
+        "disbursement": "REGISTERED"
+      }
+    }
+  ]
+}

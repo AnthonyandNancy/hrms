@@ -1,0 +1,134 @@
+{
+  "generatedAt": "2026-12-15T03:29:39.269Z",
+  "results": [
+    {
+      "id": "REC4-OFFER-APP1",
+      "name": "HR 审批 Offer Case 10",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": {
+          "case_id": 10,
+          "application_status": "APPROVED",
+          "effect_status": "APPLIED",
+          "effects": [
+            {
+              "effect_id": 8,
+              "effect_type": "talent.offer.approve",
+              "status": "APPLIED",
+              "attempts": 1,
+              "requires_escalation": false,
+              "failure_summary": null,
+              "failed_at": null,
+              "reversal_of_id": null,
+              "reversal_reason": null,
+              "effective_on": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "REC4-OFFER-R1",
+      "name": "Offer 列表状态更新",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "item": {
+          "offer_id": 1,
+          "candidate_id": 1,
+          "requisition_id": 1,
+          "version": 1,
+          "status": "APPROVED",
+          "base_salary_minor": 900000,
+          "salary_currency": "CNY",
+          "salary_scheme_code": null,
+          "start_date": "2027-01-15",
+          "case_id": 10,
+          "onboarding_case_id": null,
+          "accepted_at": null,
+          "declined_at": null
+        }
+      }
+    },
+    {
+      "id": "REC4-OFFER-ACCEPT1",
+      "name": "候选人接受 Offer 并转入职",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"offer_id\":1,\"offer_status\":\"ACCEPTED\",\"status\":\"ACCEPTED\",\"onboarding_case_id\":11,\"replayed\":false}"
+      }
+    },
+    {
+      "id": "TRN4-COURSE-C1",
+      "name": "创建归属计划的培训课程",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2,
+        "data": "{\"course_id\":2,\"plan_id\":1,\"code\":\"AI_COURSE2_AI_TEST_20261215\",\"title\":\"AI测试课程2_AI_TEST_20261215\",\"instructor\":\"AI测试讲师\",\"delivery_mode\":\"ONLINE\",\"duration_minutes\":60,\"cost_cents\":0,\"currency\":\"CNY\",\"materials\":null,\"status\":\"ACTIVE\",\"reco"
+      }
+    },
+    {
+      "id": "TRN4-SESS-C1",
+      "name": "创建培训场次",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "data": "{\"session_id\":1,\"program_id\":1,\"plan_id\":1,\"course_id\":2,\"starts_on\":\"2026-12-20\",\"ends_on\":\"2026-12-20\",\"starts_at\":\"2026-12-20T01:00:00Z\",\"ends_at\":\"2026-12-20T03:00:00Z\",\"capacity\":20,\"location\":\"AI测试教室\",\"status\":\"SCHEDULED\",\"recorded_at\":\"2026-12-15T03:29:"
+      }
+    },
+    {
+      "id": "TRN4-ENR-C1",
+      "name": "培训报名",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "data": "{\"enrollment_id\":1,\"session_id\":1,\"employment_id\":1013,\"status\":\"ENROLLED\",\"attended\":false,\"completion_result\":null,\"score\":null,\"completed_at\":null,\"latest_exam_attempt_id\":null,\"latest_exam_attempt_score\":null}"
+      }
+    },
+    {
+      "id": "TRN4-CHK-C1",
+      "name": "培训签到",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "data": "{\"checkin_id\":1,\"session_id\":1,\"employment_id\":1013,\"checked_in_at\":\"2026-12-20T01:05:00Z\",\"checked_out_at\":null,\"study_minutes\":0,\"recorded_at\":\"2026-12-15T03:29:39Z\"}"
+      }
+    },
+    {
+      "id": "TRN4-EXAM-C1",
+      "name": "创建并发布考试",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "data": "{\"exam_id\":1,\"course_id\":2,\"session_id\":1,\"code\":\"AI_EXAM2_AI_TEST_20261215\",\"title\":\"AI测试考试2_AI_TEST_20261215\",\"version\":1,\"passing_score\":60,\"max_score\":100,\"status\":\"PUBLISHED\",\"published_at\":\"2026-12-15T03:29:39Z\",\"recorded_at\":\"2026-12"
+      }
+    },
+    {
+      "id": "TRN4-ATT-C1",
+      "name": "提交考试作答",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "data": "{\"attempt_id\":1,\"exam_id\":1,\"enrollment_id\":1,\"employment_id\":1013,\"attempt_no\":1,\"score\":85,\"passed\":true,\"source_hash\":\"b9cd79fa70dce89e1eb1d2afbeaf5013125e9f649a1c7b5caee501cd50cfd9de\",\"submitted_at\":\"2026-12-15T03:29:39Z\"}"
+      }
+    },
+    {
+      "id": "TRN4-COMP-C1",
+      "name": "完成培训报名",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"enrollment_id\":1,\"session_id\":1,\"employment_id\":1013,\"status\":\"COMPLETED\",\"attended\":true,\"completion_result\":\"PASS\",\"score\":85,\"completed_at\":\"2026-12-20T00:00:00Z\",\"latest_exam_attempt_id\":1,\"latest_exam_attempt_score\":85}"
+      }
+    }
+  ]
+}

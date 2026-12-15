@@ -1,0 +1,7721 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-15T02:32:34.073Z",
+    "total": 32,
+    "pages": [
+      {
+        "route": "/workspace",
+        "name": "workspace",
+        "url": "http://localhost:5180/workspace",
+        "title": "工作台 · HRMS",
+        "h1": [
+          "管理工作台"
+        ],
+        "buttons": 42,
+        "inputs": 0,
+        "tables": 0,
+        "rows": 0,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/forbidden",
+        "name": "forbidden",
+        "url": "http://localhost:5180/forbidden",
+        "title": "无权访问 · HRMS",
+        "h1": [
+          "你没有访问此页面的权限"
+        ],
+        "buttons": 21,
+        "inputs": 0,
+        "tables": 0,
+        "rows": 0,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/not-found",
+        "name": "not-found",
+        "url": "http://localhost:5180/not-found",
+        "title": "页面不存在 · HRMS",
+        "h1": [
+          "页面不存在"
+        ],
+        "buttons": 1,
+        "inputs": 0,
+        "tables": 0,
+        "rows": 0,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/dashboard",
+        "name": "dashboard",
+        "url": "http://localhost:5180/dashboard",
+        "title": "首页看板 · HRMS",
+        "h1": [
+          "人力仪表盘"
+        ],
+        "buttons": 31,
+        "inputs": 1,
+        "tables": 0,
+        "rows": 0,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/reports",
+        "name": "reports",
+        "url": "http://localhost:5180/reports?report=CONTRACT_EXPIRY",
+        "title": "报表目录 · HRMS",
+        "h1": [
+          "报表与导出"
+        ],
+        "buttons": 32,
+        "inputs": 3,
+        "tables": 0,
+        "rows": 0,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/hr/employees",
+        "name": "hr-employees",
+        "url": "http://localhost:5180/hr/employees",
+        "title": "员工列表 · HRMS",
+        "h1": [
+          "员工列表"
+        ],
+        "buttons": 48,
+        "inputs": 4,
+        "tables": 1,
+        "rows": 18,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/hr/departments",
+        "name": "hr-departments",
+        "url": "http://localhost:5180/hr/departments?tab=overview&dept=1",
+        "title": "组织架构树 · HRMS",
+        "h1": [
+          "部门工作台"
+        ],
+        "buttons": 34,
+        "inputs": 2,
+        "tables": 0,
+        "rows": 0,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/hr/positions",
+        "name": "hr-positions",
+        "url": "http://localhost:5180/hr/positions",
+        "title": "岗位目录 · HRMS",
+        "h1": [
+          "岗位工作台"
+        ],
+        "buttons": 30,
+        "inputs": 5,
+        "tables": 0,
+        "rows": 0,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/hr/movements",
+        "name": "hr-movements",
+        "url": "http://localhost:5180/hr/movements",
+        "title": "异动列表 · HRMS",
+        "h1": [
+          "员工异动工作台"
+        ],
+        "buttons": 37,
+        "inputs": 6,
+        "tables": 1,
+        "rows": 1,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/hr/contracts",
+        "name": "hr-contracts",
+        "url": "http://localhost:5180/hr/contracts",
+        "title": "合同台账 · HRMS",
+        "h1": [
+          "劳动合同"
+        ],
+        "buttons": 28,
+        "inputs": 1,
+        "tables": 0,
+        "rows": 0,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/attendance",
+        "name": "attendance",
+        "url": "http://localhost:5180/attendance",
+        "title": "员工考勤 · HRMS",
+        "h1": [
+          "考勤工作台"
+        ],
+        "buttons": 34,
+        "inputs": 3,
+        "tables": 0,
+        "rows": 0,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/leave",
+        "name": "leave",
+        "url": "http://localhost:5180/leave",
+        "title": "请假管理 · HRMS",
+        "h1": [
+          "请假与假期余额"
+        ],
+        "buttons": 31,
+        "inputs": 1,
+        "tables": 2,
+        "rows": 6,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/overtime",
+        "name": "overtime",
+        "url": "http://localhost:5180/overtime?tab=requests",
+        "title": "加班管理 · HRMS",
+        "h1": [
+          "加班工作台"
+        ],
+        "buttons": 29,
+        "inputs": 1,
+        "tables": 0,
+        "rows": 0,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/travel",
+        "name": "travel",
+        "url": "http://localhost:5180/travel",
+        "title": "出差管理 · HRMS",
+        "h1": [
+          "出差工作台"
+        ],
+        "buttons": 25,
+        "inputs": 5,
+        "tables": 0,
+        "rows": 0,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/payroll",
+        "name": "payroll",
+        "url": "http://localhost:5180/payroll",
+        "title": "薪资概览 · HRMS",
+        "h1": [
+          "薪资工作台"
+        ],
+        "buttons": 29,
+        "inputs": 2,
+        "tables": 0,
+        "rows": 0,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/performance",
+        "name": "performance",
+        "url": "http://localhost:5180/performance",
+        "title": "绩效周期 · HRMS",
+        "h1": [
+          "绩效考核工作台"
+        ],
+        "buttons": 26,
+        "inputs": 2,
+        "tables": 0,
+        "rows": 0,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/recruitment/requests",
+        "name": "recruitment-requests",
+        "url": "http://localhost:5180/recruitment/requests",
+        "title": "招聘需求列表 · HRMS",
+        "h1": [
+          "招聘需求"
+        ],
+        "buttons": 26,
+        "inputs": 2,
+        "tables": 0,
+        "rows": 0,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/recruitment/candidates",
+        "name": "recruitment-candidates",
+        "url": "http://localhost:5180/recruitment/candidates",
+        "title": "候选人列表 · HRMS",
+        "h1": [
+          "候选人管道"
+        ],
+        "buttons": 27,
+        "inputs": 2,
+        "tables": 0,
+        "rows": 0,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/training",
+        "name": "training",
+        "url": "http://localhost:5180/training",
+        "title": "培训计划 · HRMS",
+        "h1": [
+          "培训工作台"
+        ],
+        "buttons": 26,
+        "inputs": 2,
+        "tables": 0,
+        "rows": 0,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/notices",
+        "name": "notices",
+        "url": "http://localhost:5180/notices",
+        "title": "公告列表 · HRMS",
+        "h1": [
+          "公告工作台"
+        ],
+        "buttons": 27,
+        "inputs": 4,
+        "tables": 1,
+        "rows": 0,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/account",
+        "name": "account",
+        "url": "http://localhost:5180/account",
+        "title": "登录与账号安全 · HRMS",
+        "h1": [
+          "登录与账号安全"
+        ],
+        "buttons": 26,
+        "inputs": 0,
+        "tables": 0,
+        "rows": 0,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/system/users",
+        "name": "system-users",
+        "url": "http://localhost:5180/system/users",
+        "title": "用户管理 · HRMS",
+        "h1": [
+          "用户与角色"
+        ],
+        "buttons": 68,
+        "inputs": 4,
+        "tables": 1,
+        "rows": 7,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/system/roles",
+        "name": "system-roles",
+        "url": "http://localhost:5180/system/roles",
+        "title": "角色管理 · HRMS",
+        "h1": [
+          "角色工作台"
+        ],
+        "buttons": 96,
+        "inputs": 4,
+        "tables": 1,
+        "rows": 14,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/system/pages",
+        "name": "system-pages",
+        "url": "http://localhost:5180/system/pages",
+        "title": "页面管理 · HRMS",
+        "h1": [
+          "页面与权限"
+        ],
+        "buttons": 177,
+        "inputs": 13,
+        "tables": 2,
+        "rows": 51,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/system/permissions",
+        "name": "system-permissions",
+        "url": "http://localhost:5180/system/permissions",
+        "title": "权限管理 · HRMS",
+        "h1": [
+          "页面与权限"
+        ],
+        "buttons": 177,
+        "inputs": 13,
+        "tables": 2,
+        "rows": 51,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/workflow",
+        "name": "workflow",
+        "url": "http://localhost:5180/workflow",
+        "title": "审批流程中心 · HRMS",
+        "h1": [
+          "审批流程中心"
+        ],
+        "buttons": 29,
+        "inputs": 3,
+        "tables": 0,
+        "rows": 0,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/benefits",
+        "name": "benefits",
+        "url": "http://localhost:5180/benefits",
+        "title": "社保公积金与福利 · HRMS",
+        "h1": [
+          "社保公积金与福利"
+        ],
+        "buttons": 23,
+        "inputs": 0,
+        "tables": 0,
+        "rows": 0,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/system/settings",
+        "name": "system-settings",
+        "url": "http://localhost:5180/system/settings",
+        "title": "公司设置 · HRMS",
+        "h1": [
+          "公司设置"
+        ],
+        "buttons": 23,
+        "inputs": 4,
+        "tables": 0,
+        "rows": 0,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/notifications",
+        "name": "notifications",
+        "url": "http://localhost:5180/notifications",
+        "title": "消息与通知中心 · HRMS",
+        "h1": [
+          "消息与通知中心"
+        ],
+        "buttons": 24,
+        "inputs": 1,
+        "tables": 0,
+        "rows": 0,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/system/audit",
+        "name": "system-audit",
+        "url": "http://localhost:5180/system/audit",
+        "title": "日志审计与运维 · HRMS",
+        "h1": [
+          "日志审计与运维"
+        ],
+        "buttons": 51,
+        "inputs": 6,
+        "tables": 2,
+        "rows": 15,
+        "console": [],
+        "httpBad": [],
+        "navError": null,
+        "errorText": null
+      },
+      {
+        "route": "/hr/employees/1",
+        "name": "employee-detail",
+        "url": "http://localhost:5180/hr/employees/1",
+        "title": "员工档案详情 · HRMS",
+        "h1": [
+          "员工详情"
+        ],
+        "buttons": 24,
+        "rows": 0,
+        "console": [
+          "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+        ],
+        "httpBad": [
+          {
+            "status": 500,
+            "method": "GET",
+            "url": "/v1/employees/1"
+          }
+        ]
+      },
+      {
+        "route": "/system/pages/system-users/permissions",
+        "name": "system-page-ui-permissions",
+        "url": "http://localhost:5180/system/pages/system-users/permissions",
+        "title": "页面业务权限 · HRMS",
+        "h1": [
+          "页面与权限",
+          "页面业务权限 · 用户管理"
+        ],
+        "buttons": 35,
+        "rows": 1,
+        "console": [],
+        "httpBad": []
+      }
+    ]
+  },
+  "results": [
+    {
+      "route": "/workspace",
+      "name": "workspace",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2926,
+      "navError": null,
+      "url": "http://localhost:5180/workspace",
+      "title": "工作台 · HRMS",
+      "h1": [
+        "管理工作台"
+      ],
+      "h2": [
+        "当前账号",
+        "管理入口",
+        "待我处理",
+        "当前没有待处理任务",
+        "管理公告"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "工作台",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工列表 /hr/employees",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "组织架构树 /hr/departments",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位目录 /hr/positions",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "合同台账 /hr/contracts",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "异动列表 /hr/movements",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工考勤 /attendance",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理 /leave",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理 /overtime",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理 /travel",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资概览 /payroll",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效周期 /performance",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求列表 /recruitment/requests",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人看板 /recruitment/candidates",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理 /training",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "审批中心 /workflow",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知 /notices",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "用户管理 /system/users",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "角色管理 /system/roles",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "日志审计与运维 /system/audit",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统设置 /system/settings",
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "buttonCount": 42,
+      "inputs": [],
+      "inputCount": 0,
+      "tables": 0,
+      "rows": 0,
+      "tabs": [
+        "工作台"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 738,
+      "textHead": "管理工作台 当前账号的管理入口、待办和公告。员工档案与业务操作均在各自的管理页面完成，工作台不展示员工个人数据。 刷新 当前账号 管理操作以服务端会话中的账号为执行人；如页面涉及员工，均需明确选择被管理员工。 已关联员工业务档案 账号 demo.admin 有效角色 未分配角色 业务日期 2026-12-15 账号关联员工档案只用于账号身份记录，不会把管理页面变成员工自助页面。 管理入口 只显示当前账号已获授权的页面；接口仍会逐次校验能力和数据范围。 员工列表 /hr/employees 组织架构树 /hr/departments 岗位目录 /hr/positions 合同台账 /hr/contracts 异动列表 /hr/movements 员工考勤 /attendance 请假管理 /leave 加班管理 /overtime 出差管理 /travel 薪资概览 /payroll 绩效周期 /performance 招聘需求列表 /recruitment/requests 候选人看板 /recruitment/candidates 培训管理 /training 审批中心 /workf",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/forbidden",
+      "name": "forbidden",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2183,
+      "navError": null,
+      "url": "http://localhost:5180/forbidden",
+      "title": "无权访问 · HRMS",
+      "h1": [
+        "你没有访问此页面的权限"
+      ],
+      "h2": [],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "返回首页",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "返回上一页",
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "buttonCount": 21,
+      "inputs": [],
+      "inputCount": 0,
+      "tables": 0,
+      "rows": 0,
+      "tabs": [],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 114,
+      "textHead": "访问受限 你没有访问此页面的权限 前端隐藏入口只是减少误操作；真正的权限由后端按能力、锚点、字段与业务日期独立校验。 如果你需要访问，请向你的经理或权限管理员提交带业务目的和到期日的授权申请。 请求路径：— 返回首页 返回上一页",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/not-found",
+      "name": "not-found",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2067,
+      "navError": null,
+      "url": "http://localhost:5180/not-found",
+      "title": "页面不存在 · HRMS",
+      "h1": [
+        "页面不存在"
+      ],
+      "h2": [],
+      "buttons": [
+        {
+          "text": "返回首页",
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "buttonCount": 1,
+      "inputs": [],
+      "inputCount": 0,
+      "tables": 0,
+      "rows": 0,
+      "tabs": [],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 39,
+      "textHead": "404 页面不存在 链接可能已失效，或记录被撤回、移出你的数据范围。 返回首页",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/dashboard",
+      "name": "dashboard",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2315,
+      "navError": null,
+      "url": "http://localhost:5180/dashboard",
+      "title": "首页看板 · HRMS",
+      "h1": [
+        "人力仪表盘"
+      ],
+      "h2": [
+        "部门人数分析",
+        "员工构成",
+        "近期动态",
+        "工作提醒",
+        "招聘进展",
+        "薪酬成本"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "首页看板",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "刷新快照",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看员工明细",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看员工明细",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看合同明细",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "进入流程中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看假期余额",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "进入薪资核算",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "进入候选人",
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "buttonCount": 31,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "选择业务日期",
+          "aria": "业务日期",
+          "disabled": false
+        }
+      ],
+      "inputCount": 1,
+      "tables": 0,
+      "rows": 0,
+      "tabs": [
+        "首页看板"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 1060,
+      "textHead": "人力仪表盘 部门人数、员工构成、近期动态、工作提醒与招聘进展在本页统一展示；指标、单位、口径与不可用原因均由服务端提供。 刷新快照 业务日期 查询 重置 部门人数 员工构成 近期动态 工作提醒 招聘进展 截至 2026年12月15日 实时快照 数据更新于 2026-12-15 10:31 可用指标 7 / 7 在职人数 可用 18人 截至 2026年12月15日 按当前授权范围 计算于 2026-12-15 10:31 实时 查看员工明细 试用期人数 可用 1人 截至 2026年12月15日 按当前授权范围 计算于 2026-12-15 10:31 实时 查看员工明细 即将到期合同 可用 0份 截至 2026年12月15日 按当前授权范围 计算于 2026-12-15 10:31 实时 查看合同明细 待审批事项 可用 0项 截至 2026年12月15日 按当前授权范围 计算于 2026-12-15 10:31 实时 进入流程中心 假期负债 可用 52,800分钟 截至 2026年12月15日 按当前授权范围 计算于 2026-12-15 10:31 实时 查看假期余额 薪酬成本 可用 ",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/reports",
+      "name": "reports",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2374,
+      "navError": null,
+      "url": "http://localhost:5180/reports?report=CONTRACT_EXPIRY",
+      "title": "报表目录 · HRMS",
+      "h1": [
+        "报表与导出"
+      ],
+      "h2": [
+        "报表目录",
+        "合同到期报表",
+        "尚未运行报表",
+        "导出报表"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "报表目录",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "刷新目录",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "合同到期报表 统计未来 30、60 或 90 天内到期的劳动合同。",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "待审批时效报表 统计未完成审批事项及其已等待天数。",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "主动离职报表 统计主动离职人数与原因；离职投影未发布时返回不可用，不估算。",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "人力资源报表 按统计日与组织范围统计在职员工及其组织、状态分布。",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "假期负债报表 按员工与假期类型统计剩余假期账本分钟数。",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "工资成本报表 统计工资批次的应发、实发与雇主成本；投影未发布时返回不可用，不估算。",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘转化报表 按招聘阶段统计候选人数；招聘投影未发布时返回不可用，不推算。",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "创建导出任务",
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "buttonCount": 32,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "选择业务日期",
+          "aria": "业务日期",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": "到期窗口",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": "导出目的",
+          "disabled": false
+        }
+      ],
+      "inputCount": 3,
+      "tables": 0,
+      "rows": 0,
+      "tabs": [
+        "报表目录"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 554,
+      "textHead": "报表与导出 选择报表定义、设置业务日期与筛选条件后运行。结果、截至日期、数据版本与总数均由服务端投影返回。 刷新目录 报表目录 按业务域分组；字段与筛选由服务端定义。 7 张报表 人力资源 合同到期报表 统计未来 30、60 或 90 天内到期的劳动合同。 待审批时效报表 统计未完成审批事项及其已等待天数。 主动离职报表 统计主动离职人数与原因；离职投影未发布时返回不可用，不估算。 人力资源报表 按统计日与组织范围统计在职员工及其组织、状态分布。 考勤假勤 假期负债报表 按员工与假期类型统计剩余假期账本分钟数。 薪资 工资成本报表 统计工资批次的应发、实发与雇主成本；投影未发布时返回不可用，不估算。 招聘 招聘转化报表 按招聘阶段统计候选人数；招聘投影未发布时返回不可用，不推算。 合同到期报表 统计未来 30、60 或 90 天内到期的劳动合同。 人力资源 5 个字段 业务日期 到期窗口 30 查询 重置 — 尚未运行报表 设置业务日期与筛选条件后点击“运行报表”。未运行不等于 0 行。 导出报表 导出独立于报表读取能力；字段必须来自服务端白名单，文件带水印、短效且记录审计轨迹。 截至",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/hr/employees",
+      "name": "hr-employees",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2339,
+      "navError": null,
+      "url": "http://localhost:5180/hr/employees",
+      "title": "员工列表 · HRMS",
+      "h1": [
+        "员工列表"
+      ],
+      "h2": [],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "员工列表",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "新建员工",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "导入员工",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "导入历史",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "导出",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "归档",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "归档",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "归档",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "归档",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "归档",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "归档",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "归档",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "归档",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "归档",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "归档",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "归档",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "归档",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "归档",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "归档",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "归档",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "归档",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "归档",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "归档",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "上一页",
+          "disabled": true,
+          "aria": "上一页"
+        },
+        {
+          "text": "下一页",
+          "disabled": true,
+          "aria": "下一页"
+        }
+      ],
+      "buttonCount": 48,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "search",
+          "name": null,
+          "placeholder": "员工编号或姓名",
+          "aria": "搜索员工",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "",
+          "aria": "业务日期",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": "按部门筛选",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        }
+      ],
+      "inputCount": 4,
+      "tables": 1,
+      "rows": 18,
+      "tabs": [
+        "员工列表"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 859,
+      "textHead": "员工列表 按业务日期、部门与关键词查询员工主数据；归档记录可显式纳入。 刷新 新建员工 导入员工 导入历史 导出 搜索 业务日期 部门 请选择 归档 包含已归档 查询 重置 员工列表，共 18 条，第 1 页，共 1 页 员工编号 姓名 部门 岗位 状态 入职日期 操作 DEMO-0001 张伟 平台组 — 在职全职 2026年1月1日 查看 归档 DEMO-0002 李娜 平台组 — 在职全职 2026年1月1日 查看 归档 DEMO-0003 王强 平台组 — 在职全职 2026年1月1日 查看 归档 DEMO-0005 陈静 平台组 — 在职全职 2026年1月1日 查看 归档 DEMO-0006 刘洋 平台组 — 在职全职 2026年1月1日 查看 归档 DEMO-0004 赵敏 销售部 — 在职全职 2026年1月1日 查看 归档 E001 孙建国 锦禾人事管理系统总部 — 在职全职 2020年1月1日 查看 归档 E002 周晓梅 人力资源部 — 在职全职 2020年2月1日 查看 归档 E003 陈志强 财务部 — 在职全职 2020年3月1日 查看 归档 E004 刘雅",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/hr/departments",
+      "name": "hr-departments",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2293,
+      "navError": null,
+      "url": "http://localhost:5180/hr/departments?tab=overview&dept=1",
+      "title": "组织架构树 · HRMS",
+      "h1": [
+        "部门工作台"
+      ],
+      "h2": [
+        "组织架构",
+        "锦禾人事管理系统总部",
+        "成员概览"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "组织架构树",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "新增部门",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "▸",
+          "disabled": false,
+          "aria": "展开锦禾人事管理系统总部"
+        },
+        {
+          "text": "添加下级",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编辑部门",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "迁移部门",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "概览",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "列表",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "成员",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编制",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "刷新成员",
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "buttonCount": 34,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "部门名称或编码",
+          "aria": "搜索部门",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "选择业务日期",
+          "aria": "业务日期",
+          "disabled": false
+        }
+      ],
+      "inputCount": 2,
+      "tables": 0,
+      "rows": 0,
+      "tabs": [
+        "组织架构树",
+        "概览",
+        "列表",
+        "成员",
+        "编制"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 391,
+      "textHead": "部门工作台 左树浏览组织层级与在编人数，右侧维护部门、负责人缺口、成员与部门迁移；全部数据来自实时接口。 刷新 新增部门 搜索部门 业务日期 查询 重置 组织架构 业务日期 2026-12-15；节点显示直属在编人数。 ▸ 锦禾人事管理系统总部 FACTORYHR-HQ · 公司 在编 1 人 部门详情 锦禾人事管理系统总部 FACTORYHR-HQ · 公司 添加下级 编辑部门 迁移部门 概览 列表 成员 编制 部门编码 FACTORYHR-HQ 组织类型 公司 状态 启用 上级部门 无（根节点） 在编人数 1 人 编制上限 未设置 成员数 1 人 有效期 2026-01-01 至 长期 负责人： 未设置 负责人引用员工关系编号；页面不展开联系方式。 成员概览 仅展示实时任职投影，联系方式不在此页面渲染。 刷新成员 员工关系 #1001 主任职 2020-01-01 起",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/hr/positions",
+      "name": "hr-positions",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2281,
+      "navError": null,
+      "url": "http://localhost:5180/hr/positions",
+      "title": "岗位目录 · HRMS",
+      "h1": [
+        "岗位工作台"
+      ],
+      "h2": [
+        "暂无岗位"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "岗位目录",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "导入岗位",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "新增岗位",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位目录",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编制",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "职级",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "新增岗位",
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "buttonCount": 30,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "search",
+          "name": null,
+          "placeholder": "岗位编码或名称",
+          "aria": "搜索岗位",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "",
+          "aria": "业务日期",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": "按状态筛选",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": "按部门筛选",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": "排序",
+          "disabled": false
+        }
+      ],
+      "inputCount": 5,
+      "tables": 0,
+      "rows": 0,
+      "tabs": [
+        "岗位目录",
+        "岗位目录",
+        "编制",
+        "职级"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 147,
+      "textHead": "岗位工作台 一个入口维护岗位、编制、职级与任职资格；在岗人员按有效任职只读投影。 刷新 导入岗位 新增岗位 岗位目录 编制 职级 搜索 业务日期 状态 全部状态 部门 请选择 排序 岗位编码升序 查询 重置 — 暂无岗位 当前查询条件下没有岗位。可以调整业务日期、关键词、部门或状态。 新增岗位",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/hr/movements",
+      "name": "hr-movements",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2517,
+      "navError": null,
+      "url": "http://localhost:5180/hr/movements",
+      "title": "异动列表 · HRMS",
+      "h1": [
+        "员工异动工作台"
+      ],
+      "h2": [],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "异动列表",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "发起异动",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "全部异动",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "入职办理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "试用期转正",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "调岗/调部门",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "调薪",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "借调",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "离职办理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "台账",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "日历",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看借调任职",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "上一页",
+          "disabled": true,
+          "aria": null
+        },
+        {
+          "text": "下一页",
+          "disabled": true,
+          "aria": null
+        }
+      ],
+      "buttonCount": 37,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "",
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "",
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "案例编号、员工姓名或工号",
+          "aria": null,
+          "disabled": false
+        }
+      ],
+      "inputCount": 6,
+      "tables": 1,
+      "rows": 1,
+      "tabs": [
+        "异动列表"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 280,
+      "textHead": "员工异动工作台 统一查看入职、转正、调岗、调薪、借调与离职案例。异动是生效日导向的审批流程；批准不等于立即变更。 刷新 发起异动 全部异动 入职办理 试用期转正 调岗/调部门 调薪 借调 离职办理 台账 日历 异动类型 全部类型 案例状态 请选择 员工 请选择 生效日期从 生效日期至 搜索 查询 重置 共 1 条 第 1 / 1 页 异动类型 案例 员工 生效日期 发起人 申请状态 生效状态 操作 借调 借调至组织 #4 并行任职（主任职历史保持不变） 王强 DEMO-0003 2026年2月1日 — 已结束 已生效 已生效 查看借调任职 上一页 下一页",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/hr/contracts",
+      "name": "hr-contracts",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2276,
+      "navError": null,
+      "url": "http://localhost:5180/hr/contracts",
+      "title": "合同台账 · HRMS",
+      "h1": [
+        "劳动合同"
+      ],
+      "h2": [
+        "暂无劳动合同"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "合同台账",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "新建合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "合同台账",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "到期管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "合同模板",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "buttonCount": 28,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "员工姓名、工号或合同编号",
+          "aria": "搜索劳动合同",
+          "disabled": false
+        }
+      ],
+      "inputCount": 1,
+      "tables": 0,
+      "rows": 0,
+      "tabs": [
+        "合同台账"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 154,
+      "textHead": "劳动合同 按员工维护劳动合同版本、续签链、到期预警与合同模板；签订、续签、变更和终止均保留历史。 刷新 新建合同 合同台账 到期管理 合同模板 搜索 查询 重置 — 暂无劳动合同 当前业务日期下没有可读取的劳动合同。可以新建草稿，或调整员工数据范围后重试。 合同变更从详情页追加版本；历史版本与附件只读保留。",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/attendance",
+      "name": "attendance",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2242,
+      "navError": null,
+      "url": "http://localhost:5180/attendance",
+      "title": "员工考勤 · HRMS",
+      "h1": [
+        "考勤工作台"
+      ],
+      "h2": [
+        "请选择员工"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "员工考勤",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "补卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工考勤",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "明细",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "日历",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "异常",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "补卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "规则",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "班次",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "排班",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "月结",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "buttonCount": 34,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "请选择月份",
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        }
+      ],
+      "inputCount": 3,
+      "tables": 0,
+      "rows": 0,
+      "tabs": [
+        "员工考勤"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 161,
+      "textHead": "考勤工作台 考勤明细与管理动作收敛在同一个角色化工作区；日期、范围、关账状态和计算结果均由服务端判定。 补卡 刷新 员工考勤 明细 日历 异常 补卡 规则 班次 排班 月结 业务月份 员工 搜索并选择员工 组织单元 搜索并选择部门 查询 重置 — 请选择员工 管理视角不会默认使用登录账号本人；请先在上方选择要查看的员工。",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/leave",
+      "name": "leave",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2367,
+      "navError": null,
+      "url": "http://localhost:5180/leave",
+      "title": "请假管理 · HRMS",
+      "h1": [
+        "请假与假期余额"
+      ],
+      "h2": [
+        "暂无请假数据"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "为员工登记请假",
+          "disabled": true,
+          "aria": null
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假台账",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "假期类型",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "假期规则",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "假期余额",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "假期日历",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "为员工登记请假",
+          "disabled": true,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "buttonCount": 31,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        }
+      ],
+      "inputCount": 1,
+      "tables": 2,
+      "rows": 6,
+      "tabs": [
+        "请假管理",
+        "请假台账",
+        "假期类型",
+        "假期规则",
+        "假期余额",
+        "假期日历"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 282,
+      "textHead": "请假与假期余额 配置假期类型与规则、提交或代员工登记申请、核对授权范围台账、余额流水和假期日历；所有写操作由服务端进行权限、规则、冲突与工资冻结校验。 为员工登记请假 刷新 请假台账 假期类型 假期规则 假期余额 假期日历 申请员工 搜索并选择员工 为员工登记请假 查询 重置 台账按服务端授权范围读取；选择员工可进一步缩小范围。操作者与申请员工分别记录，审批仍由独立工作流完成。 余额截至：服务端未返回截至日期 业务日期由服务端公司时区计算，页面不读取浏览器“今天”。 — 暂无请假数据 服务端未返回当前授权范围的请假台账。可调整员工筛选或联系人力资源确认配置。",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/overtime",
+      "name": "overtime",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2237,
+      "navError": null,
+      "url": "http://localhost:5180/overtime?tab=requests",
+      "title": "加班管理 · HRMS",
+      "h1": [
+        "加班工作台"
+      ],
+      "h2": [
+        "尚未配置公司加班规则",
+        "加班台账"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班台账",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班规则",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班确认",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "调休余额",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "结算记录",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "buttonCount": 29,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        }
+      ],
+      "inputCount": 1,
+      "tables": 0,
+      "rows": 0,
+      "tabs": [
+        "加班管理"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 313,
+      "textHead": "加班工作台 申请、台账、规则、确认、调休与结算统一入口。规则使用公司生效版本；确认时快照；每条加班只结算一次。 刷新 加班台账 加班规则 加班确认 调休余额 结算记录 尚未配置公司加班规则 服务端没有返回任何公司加班规则版本，页面不会套用内置默认值。 请由有管理权限的账号在“加班规则”页签新建版本。 加班台账 按授权范围读取；选择员工可缩小范围。本人范围仅含当前员工，直属范围仅含直接下属，公司范围覆盖全部授权员工。 0 条 员工 搜索并选择员工 留空查看授权范围台账；登记、调休与结算仍要求明确员工。 查询 重置 当前规则版本 未配置 工作日倍率 — 法定节假日倍率 — 补偿方式 — 当前授权范围内暂无可显示的加班申请。",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/travel",
+      "name": "travel",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2268,
+      "navError": null,
+      "url": "http://localhost:5180/travel",
+      "title": "出差管理 · HRMS",
+      "h1": [
+        "出差工作台"
+      ],
+      "h2": [
+        "出差台账",
+        "暂无出差申请"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "为员工登记出差",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "buttonCount": 25,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "选择开始日期",
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "选择结束日期",
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        }
+      ],
+      "inputCount": 5,
+      "tables": 0,
+      "rows": 0,
+      "tabs": [
+        "出差管理",
+        "出差台账",
+        "差旅政策",
+        "出差审批",
+        "出差统计",
+        "费用交接"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 214,
+      "textHead": "出差工作台 申请、审批、政策、台账、统计与费用统一入口；审批只由真实 Workflow 待办完成，考勤仅接收已批准行程的日期关联。 出差台账 差旅政策 出差审批 出差统计 费用交接 出差台账 按服务端授权范围查看出差台账；筛选和分页在服务端完成。 0 条 刷新 为员工登记出差 状态 全部状态 开始日期 结束日期 员工 搜索并选择员工 部门 搜索并选择部门 查询 重置 — 暂无出差申请 当前筛选条件下没有服务端返回的出差记录。",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/payroll",
+      "name": "payroll",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2263,
+      "navError": null,
+      "url": "http://localhost:5180/payroll",
+      "title": "薪资概览 · HRMS",
+      "h1": [
+        "薪资工作台"
+      ],
+      "h2": [
+        "工资批次",
+        "还没有工资批次"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "薪资概览",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "批次",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "配置",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "工资条",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "创建批次",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "buttonCount": 29,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "2026-11",
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        }
+      ],
+      "inputCount": 2,
+      "tables": 0,
+      "rows": 0,
+      "tabs": [
+        "薪资概览",
+        "批次",
+        "配置",
+        "工资条",
+        "报表"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 244,
+      "textHead": "薪资工作台 在一个工作台完成薪资配置、批次核算、工资条与汇总报表。金额由服务端以整数分返回， 费率保持十进制字符串；准备、复核、批准与发布各自独立授权。 批次 配置 工资条 报表 工资批次 期间、状态与金额均来自真实批次；金额只按整数分传输，准备/复核/批准/发布分别授权。 刷新 创建批次 期间 状态 请选择 查询 重置 当前账号可准备批次；试算、复核、批准与发布仍由服务端按批次成员与职责分离校验。 — 还没有工资批次 薪酬专员创建批次后，这里会展示准备、试算、复核、批准与发布状态。",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/performance",
+      "name": "performance",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2244,
+      "navError": null,
+      "url": "http://localhost:5180/performance",
+      "title": "绩效周期 · HRMS",
+      "h1": [
+        "绩效考核工作台"
+      ],
+      "h2": [
+        "还没有绩效周期"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "绩效周期",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "绩效奖金映射",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "创建周期",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "buttonCount": 26,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "例如 2026",
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        }
+      ],
+      "inputCount": 2,
+      "tables": 0,
+      "rows": 0,
+      "tabs": [
+        "绩效周期"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 139,
+      "textHead": "绩效考核工作台 按周期查看参与人数、已提交评估与完成进度。进入周期详情可为直接下属评分；最终等级与结果发布由服务端计算和控制。 绩效奖金映射 创建周期 刷新 周期名称 状态 请选择 查询 重置 — 还没有绩效周期 人力资源创建绩效周期后，这里会展示参与人数、提交进度与周期状态。",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/recruitment/requests",
+      "name": "recruitment-requests",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2368,
+      "navError": null,
+      "url": "http://localhost:5180/recruitment/requests",
+      "title": "招聘需求列表 · HRMS",
+      "h1": [
+        "招聘需求"
+      ],
+      "h2": [
+        "还没有招聘需求"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "招聘需求列表",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "新建招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "新建招聘需求",
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "buttonCount": 26,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "岗位或需求编号",
+          "aria": null,
+          "disabled": false
+        }
+      ],
+      "inputCount": 2,
+      "tables": 0,
+      "rows": 0,
+      "tabs": [
+        "招聘需求列表"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 158,
+      "textHead": "招聘需求 按组织单元维护招聘需求、编制和预算。创建后进入服务端审批；审批通过前不能发布岗位或安排面试。 刷新 新建招聘需求 状态 请选择 搜索 查询 重置 — 还没有招聘需求 新建招聘需求后会进入审批流程；本页不展示演示或虚构需求。 新建招聘需求 关闭需求会保留历史并停止新增候选人；操作需二次确认。编辑会记录审计。",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/recruitment/candidates",
+      "name": "recruitment-candidates",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 3176,
+      "navError": null,
+      "url": "http://localhost:5180/recruitment/candidates",
+      "title": "候选人列表 · HRMS",
+      "h1": [
+        "候选人管道"
+      ],
+      "h2": [
+        "还没有候选人"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "候选人列表",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "流程看板",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "列表",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "导入简历",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "buttonCount": 27,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "候选人姓名",
+          "aria": null,
+          "disabled": false
+        }
+      ],
+      "inputCount": 2,
+      "tables": 0,
+      "rows": 0,
+      "tabs": [
+        "候选人列表"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 174,
+      "textHead": "候选人管道 按真实招聘阶段查看候选人；阶段移动需二次确认并携带幂等键，已入职由录用转入职动作产生。 流程看板 列表 导入简历 刷新 招聘需求 请选择 搜索 人才库 仅看人才库 查询 重置 — 还没有候选人 候选人由导入或新增动作进入管道；本页不会生成演示候选人。 移动阶段会记录审计；“已入职”不能手工设置，必须通过候选人详情的“录用转入职”完成。",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/training",
+      "name": "training",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2736,
+      "navError": null,
+      "url": "http://localhost:5180/training",
+      "title": "培训计划 · HRMS",
+      "h1": [
+        "培训工作台"
+      ],
+      "h2": [
+        "年度培训计划",
+        "还没有培训计划"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "培训计划",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "新建培训项目",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "新建计划",
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "buttonCount": 26,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": true
+        }
+      ],
+      "inputCount": 2,
+      "tables": 0,
+      "rows": 0,
+      "tabs": [
+        "培训计划",
+        "计划",
+        "课程",
+        "场次",
+        "报名",
+        "签到",
+        "考试",
+        "反馈",
+        "档案",
+        "报表"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 237,
+      "textHead": "培训工作台 计划、课程、场次、报名、签到、考试、反馈、档案与报表的唯一入口；场次详情在工作区内以查询参数打开的抽屉呈现。 刷新 新建培训项目 培训项目 请选择 培训计划 DEMO-SAFETY · 启用中 查询 重置 计划 课程 场次 报名 签到 考试 反馈 档案 报表 年度培训计划 计划、课程与场次全部来自实时台账；预算以整数分保存和展示。 新建计划 — 还没有培训计划 当前数据范围内没有计划。具备 training.plan.manage 的账号可以新建第一个计划。",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/notices",
+      "name": "notices",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2357,
+      "navError": null,
+      "url": "http://localhost:5180/notices",
+      "title": "公告列表 · HRMS",
+      "h1": [
+        "公告工作台"
+      ],
+      "h2": [],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "公告列表",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "新建公告草稿",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "模板设置",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": true,
+          "aria": "上一页"
+        },
+        {
+          "text": "",
+          "disabled": true,
+          "aria": "下一页"
+        }
+      ],
+      "buttonCount": 27,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "标题、摘要、受众或公告编号",
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        }
+      ],
+      "inputCount": 4,
+      "tables": 1,
+      "rows": 0,
+      "tabs": [
+        "公告列表"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 197,
+      "textHead": "公告工作台 公告草稿、审批、发布、受众快照、阅读回执与可恢复回收站统一在此工作台完成。发布是独立动作，保存草稿不会通知任何人。 新建公告草稿 模板设置 公告筛选 全部公告 生命周期状态 全部状态 关键词 查询 重置 共 0 条记录，第 1 页，共 1 页 申请状态 生效状态 标题 逻辑公告 / 版本 受众 作者 计划发布时间 实际发布时间 确认进度 操作 暂无公告 共 0 条 20条/页 1",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/account",
+      "name": "account",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2267,
+      "navError": null,
+      "url": "http://localhost:5180/account",
+      "title": "登录与账号安全 · HRMS",
+      "h1": [
+        "登录与账号安全"
+      ],
+      "h2": [
+        "账号信息",
+        "登录会话",
+        "多因素认证",
+        "当前部署未启用多因素认证"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "登录与账号安全",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "修改密码",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "退出全部会话",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "展开其他会话（3）",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "退出此会话",
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "buttonCount": 26,
+      "inputs": [],
+      "inputCount": 0,
+      "tables": 0,
+      "rows": 0,
+      "tabs": [
+        "登录与账号安全"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 469,
+      "textHead": "登录与账号安全 管理与本账号关联的密码、登录设备和可选的第二因素。这里是账号安全，不是员工自助门户；员工业务数据由有权限的管理页面维护。 修改密码 刷新 账号信息 密码登录为唯一必需方式 公司 锦禾人事管理系统 登录账号 demo.admin 邮箱 demo.admin@example.test 角色 HR_ADMIN、HR_SPECIALIST、SUPER_ADMIN、SYSTEM_ADMIN 多因素认证 未绑定 登录会话 服务端 HttpOnly Cookie 登录设备与会话 标记为“当前”的会话来自本浏览器。撤销后该设备需要重新登录；其他用户无法查看或撤销你的会话。 退出全部会话 展开其他会话（3） 电脑 Windows · Chrome 当前会话 IP：192.168.144.1 · 最近活动：2026-12-15 10:32 二次验证：未进行 退出此会话 多因素认证 当前部署未启用 — 当前部署未启用多因素认证 公司当前只要求账号密码登录。这不会绕过任何角色或数据权限校验；如未来启用 MFA，此区域会出现绑定入口。",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/system/users",
+      "name": "system-users",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2252,
+      "navError": null,
+      "url": "http://localhost:5180/system/users",
+      "title": "用户管理 · HRMS",
+      "h1": [
+        "用户与角色"
+      ],
+      "h2": [
+        "账号列表"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "用户管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "新增用户",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "分配角色",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "权限预览",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "停用",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置密码",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "撤销全部会话",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "分配角色",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "权限预览",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "停用",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置密码",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "撤销全部会话",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "分配角色",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "权限预览",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "停用",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置密码",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "撤销全部会话",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "分配角色",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "权限预览",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "停用",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置密码",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "撤销全部会话",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "分配角色",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "权限预览",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "停用",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置密码",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "撤销全部会话",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "分配角色",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "权限预览",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "停用",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置密码",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "撤销全部会话",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "分配角色",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "权限预览",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "停用",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置密码",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "撤销全部会话",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": true,
+          "aria": "上一页"
+        },
+        {
+          "text": "",
+          "disabled": true,
+          "aria": "下一页"
+        }
+      ],
+      "buttonCount": 68,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "用户名、显示名称或邮箱",
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        }
+      ],
+      "inputCount": 4,
+      "tables": 1,
+      "rows": 7,
+      "tabs": [
+        "用户管理"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 750,
+      "textHead": "用户与角色 维护登录账号、角色与员工任职；所有变更均按能力校验并记录审计。 新增用户 账号列表 共 7 个账号 搜索 状态 请选择 角色 请选择 查询 重置 共 7 条记录，第 1 页，共 1 页 用户名 显示名称 状态 角色 员工任职 最近登录 操作 demo.admin 系统管理员 在职 人力资源管理员、人事专员、超级管理员、系统管理员 DEMO-0006 · 刘洋 2026-12-15 10:31 分配角色 权限预览 编辑 停用 重置密码 撤销全部会话 demo.hr 人事管理员 在职 人力资源管理员 DEMO-0005 · 陈静 2026-12-15 10:29 分配角色 权限预览 编辑 停用 重置密码 撤销全部会话 demo.manager 部门经理 在职 直属主管 DEMO-0001 · 张伟 2026-12-15 10:29 分配角色 权限预览 编辑 停用 重置密码 撤销全部会话 demo.employee 普通员工 在职 未分配 DEMO-0002 · 李娜 2026-12-15 10:29 分配角色 权限预览 编辑 停用 重置密码 撤销全部会话 demo.payrol",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/system/roles",
+      "name": "system-roles",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2323,
+      "navError": null,
+      "url": "http://localhost:5180/system/roles",
+      "title": "角色管理 · HRMS",
+      "h1": [
+        "角色工作台"
+      ],
+      "h2": [
+        "角色列表"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "角色管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "新增角色",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "超级管理员",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "授权",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更多",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤专员",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "授权",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更多",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "审计员",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "授权",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更多",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "福利管理员",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "授权",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更多",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "人力资源管理员",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "授权",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更多",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "人事专员",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "授权",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更多",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "直属主管",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "授权",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更多",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "入职经办人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "授权",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更多",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资审批人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "授权",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更多",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资专员",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "授权",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更多",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘专员",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "授权",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更多",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表查看员",
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "buttonCount": 96,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "搜索名称、稳定编号或用途",
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        }
+      ],
+      "inputCount": 4,
+      "tables": 1,
+      "rows": 14,
+      "tabs": [
+        "角色管理"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 1408,
+      "textHead": "角色工作台 角色基础信息与授权分别维护；页面访问、动作、数据范围和字段档位保持独立。 14 个角色 刷新 新增角色 角色列表 超级管理员受系统保护。普通预设角色可按页面提供的操作管理。 角色名称 / 编号 / 用途 状态 全部状态 类型 全部类型 查询 重置 共 14 条记录，第 1 页，共 1 页 角色名称 编号 / 用途 状态 类型 用户数 页面数 权限数 更新时间 操作 超级管理员 系统保护 SUPER_ADMIN 在法定实体范围内拥有完整管理权限，授权需设定时限并定期复核。 启用 保护角色 1 38 1 2026-12-15 09:40 查看 授权 更多 考勤专员 ATTENDANCE_SPECIALIST 处理考勤更正并管理休假账户。 启用 常设 0 11 38 2026-12-15 09:40 查看 编辑 授权 更多 审计员 AUDITOR 只读查看审计证据与组织信息。 启用 常设 0 10 8 2026-12-15 09:40 查看 编辑 授权 更多 福利管理员 BENEFITS_ADMIN 维护法定基数方案、福利方案、月度变动与福利台账。 启用 常设 0 6 10 20",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/system/pages",
+      "name": "system-pages",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2463,
+      "navError": null,
+      "url": "http://localhost:5180/system/pages",
+      "title": "页面管理 · HRMS",
+      "h1": [
+        "页面与权限"
+      ],
+      "h2": [
+        "页面目录",
+        "权限目录"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "页面管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "新增目录",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "新增页面",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "同步资源",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "按 页面名称 排序"
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "按 排序 排序"
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "按 更新时间 排序"
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "展开当前行"
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更改权限",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "停用",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "展开当前行"
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更改权限",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "停用",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更改权限",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "停用",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "展开当前行"
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更改权限",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "停用",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "展开当前行"
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更改权限",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "停用",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更改权限",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "停用",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "展开当前行"
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "展开当前行"
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "展开当前行"
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "展开当前行"
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更改权限",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "停用",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "展开当前行"
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更改权限",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "停用",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "展开当前行"
+        },
+        {
+          "text": "",
+          "disabled": true,
+          "aria": "上一页"
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "下一页"
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "新增权限",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "按 名称 排序"
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "按 模块 排序"
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "按 状态 排序"
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "按 风险 排序"
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "按 角色数 排序"
+        },
+        {
+          "text": "详情",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "关联页面",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "角色",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "停用",
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "buttonCount": 177,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        }
+      ],
+      "inputCount": 13,
+      "tables": 2,
+      "rows": 51,
+      "tabs": [
+        "页面管理"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 1972,
+      "textHead": "页面与权限 页面目录 刷新 新增目录 新增页面 同步资源 页面名称 类型 请选择 状态 请选择 菜单显示 请选择 所属目录 全部目录 查询 重置 共 55 条记录，第 1 页，共 3 页 页面名称 类型 所属目录 状态 菜单显示 排序 权限数量 更新时间 操作 仪表盘 目录 根目录 已发布 显示 1 0 2026-12-15 01:40:13 编辑 更改权限 停用 员工档案 目录 根目录 已发布 显示 16 0 2026-12-15 01:40:13 编辑 更改权限 停用 无权访问 系统页 根目录 已发布 隐藏 6 0 2026-12-15 01:40:13 编辑 更改权限 停用 报表中心 目录 根目录 已发布 显示 7 0 2026-12-15 01:40:13 编辑 更改权限 停用 劳动合同 · 定位 目录 根目录 已发布 显示 48 0 2026-12-15 01:40:13 — 登录 系统页 根目录 已发布 隐藏 15 0 2026-12-15 01:40:13 编辑 更改权限 停用 页面不存在 系统页 根目录 已发布 隐藏 16 0 2026-12-15 01:40:13 编",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/system/permissions",
+      "name": "system-permissions",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2433,
+      "navError": null,
+      "url": "http://localhost:5180/system/permissions",
+      "title": "权限管理 · HRMS",
+      "h1": [
+        "页面与权限"
+      ],
+      "h2": [
+        "页面目录",
+        "权限目录"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "权限管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "新增目录",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "新增页面",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "同步资源",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "按 页面名称 排序"
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "按 排序 排序"
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "按 更新时间 排序"
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "展开当前行"
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更改权限",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "停用",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "展开当前行"
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更改权限",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "停用",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更改权限",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "停用",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "展开当前行"
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更改权限",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "停用",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "展开当前行"
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更改权限",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "停用",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更改权限",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "停用",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "展开当前行"
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "展开当前行"
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "展开当前行"
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "展开当前行"
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更改权限",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "停用",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "展开当前行"
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "更改权限",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "停用",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "展开当前行"
+        },
+        {
+          "text": "",
+          "disabled": true,
+          "aria": "上一页"
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "下一页"
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "新增权限",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "按 名称 排序"
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "按 模块 排序"
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "按 状态 排序"
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "按 风险 排序"
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "按 角色数 排序"
+        },
+        {
+          "text": "详情",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "编辑",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "关联页面",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "角色",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "停用",
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "buttonCount": 177,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        }
+      ],
+      "inputCount": 13,
+      "tables": 2,
+      "rows": 51,
+      "tabs": [
+        "权限管理"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 1972,
+      "textHead": "页面与权限 页面目录 刷新 新增目录 新增页面 同步资源 页面名称 类型 请选择 状态 请选择 菜单显示 请选择 所属目录 全部目录 查询 重置 共 55 条记录，第 1 页，共 3 页 页面名称 类型 所属目录 状态 菜单显示 排序 权限数量 更新时间 操作 仪表盘 目录 根目录 已发布 显示 1 0 2026-12-15 01:40:13 编辑 更改权限 停用 员工档案 目录 根目录 已发布 显示 16 0 2026-12-15 01:40:13 编辑 更改权限 停用 无权访问 系统页 根目录 已发布 隐藏 6 0 2026-12-15 01:40:13 编辑 更改权限 停用 报表中心 目录 根目录 已发布 显示 7 0 2026-12-15 01:40:13 编辑 更改权限 停用 劳动合同 · 定位 目录 根目录 已发布 显示 48 0 2026-12-15 01:40:13 — 登录 系统页 根目录 已发布 隐藏 15 0 2026-12-15 01:40:13 编辑 更改权限 停用 页面不存在 系统页 根目录 已发布 隐藏 16 0 2026-12-15 01:40:13 编",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/workflow",
+      "name": "workflow",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2488,
+      "navError": null,
+      "url": "http://localhost:5180/workflow",
+      "title": "审批流程中心 · HRMS",
+      "h1": [
+        "审批流程中心"
+      ],
+      "h2": [
+        "审批工作台",
+        "当前没有指派给你的待办审批。"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "审批流程中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "我的待办",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "我发起的",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "我审批的",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "抄送我的",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "模板设置",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "buttonCount": 29,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "按业务日期筛选",
+          "aria": "业务日期",
+          "disabled": false
+        }
+      ],
+      "inputCount": 3,
+      "tables": 0,
+      "rows": 0,
+      "tabs": [
+        "审批流程中心"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 197,
+      "textHead": "审批流程中心 我的待办、我发起的、我审批的与抄送我的四个业务视图；时限来自当前审批任务，申请状态与生效状态分别展示。 审批工作台 “我的待办”只返回服务端指派给我的待办；查看申请人/处理人显示名由服务端投影返回。 刷新 我的待办 我发起的 我审批的 抄送我的 模板设置 状态 全部状态 类型 全部类型 业务日期 查询 重置 当前没有指派给你的待办审批。 可以切换视图或调整状态与事项类型后重试。",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/benefits",
+      "name": "benefits",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2306,
+      "navError": null,
+      "url": "http://localhost:5180/benefits",
+      "title": "社保公积金与福利 · HRMS",
+      "h1": [
+        "社保公积金与福利"
+      ],
+      "h2": [
+        "尚未配置福利方案"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "社保公积金与福利",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "新增方案版本",
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "buttonCount": 23,
+      "inputs": [],
+      "inputCount": 0,
+      "tables": 0,
+      "rows": 0,
+      "tabs": [
+        "社保公积金与福利",
+        "福利方案",
+        "参保登记",
+        "缴费台账",
+        "法定参数"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 143,
+      "textHead": "社保公积金与福利 法定参数、福利方案、员工参保与月度缴费台账在同一工作区维护；参数只有一个事实源，金额以整数分展示，费率以服务端定点小数列展示。 刷新 福利方案 参保登记 缴费台账 法定参数 尚未配置福利方案 服务端当前没有可展示的福利方案。 可在下方创建第一个方案版本。 新增方案版本",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/system/settings",
+      "name": "system-settings",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2178,
+      "navError": null,
+      "url": "http://localhost:5180/system/settings",
+      "title": "公司设置 · HRMS",
+      "h1": [
+        "公司设置"
+      ],
+      "h2": [
+        "公司资料"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "公司设置",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "保存公司资料",
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "buttonCount": 23,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "CN",
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "CNY",
+          "aria": null,
+          "disabled": false
+        }
+      ],
+      "inputCount": 4,
+      "tables": 0,
+      "rows": 0,
+      "tabs": [
+        "公司设置",
+        "公司",
+        "日历",
+        "字典",
+        "参数",
+        "文件"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 143,
+      "textHead": "公司设置 一个入口维护公司资料、工作日历、字典、参数与员工文件；每块数据由唯一后端模块写入。 公司 日历 字典 参数 文件 公司资料 单公司部署只有一份公司资料；时区决定业务日期，修改会写入审计。 刷新 公司名称 * 国家代码 * 时区 * 中国标准时间（上海） 币种 * 保存公司资料",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/notifications",
+      "name": "notifications",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2187,
+      "navError": null,
+      "url": "http://localhost:5180/notifications",
+      "title": "消息与通知中心 · HRMS",
+      "h1": [
+        "消息与通知中心"
+      ],
+      "h2": [
+        "当前没有站内通知"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "消息与通知中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "buttonCount": 24,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        }
+      ],
+      "inputCount": 1,
+      "tables": 0,
+      "rows": 0,
+      "tabs": [
+        "消息与通知中心"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 156,
+      "textHead": "消息与通知中心 查看当前账号自己的站内业务通知，按业务类型和阅读状态筛选，并标记已读；列表只返回当前账号的消息。 刷新 阅读状态 全部 0 查询 重置 渠道偏好设置：该功能暂不可用。当前仅支持站内消息查看与已读标记，邮件、短信等通知渠道无法在此页面配置。 当前没有站内通知 新的审批、公告与业务提醒会出现在这里。",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/system/audit",
+      "name": "system-audit",
+      "consoleErrors": [],
+      "bad": [],
+      "durationMs": 2491,
+      "navError": null,
+      "url": "http://localhost:5180/system/audit",
+      "title": "日志审计与运维 · HRMS",
+      "h1": [
+        "日志审计与运维"
+      ],
+      "h2": [
+        "系统健康",
+        "事件筛选",
+        "安全审计事件",
+        "导入批次历史"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "收起侧边栏"
+        },
+        {
+          "text": "仪表盘",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "报表中心",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "员工档案",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "部门管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "岗位管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "劳动合同",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "考勤打卡",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "请假管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "加班管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "出差管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "薪资管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "绩效考核",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "系统管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "招聘需求",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "候选人",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "培训管理",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "公告通知",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "DE demo.admin",
+          "disabled": false,
+          "aria": "打开账户菜单"
+        },
+        {
+          "text": "日志审计与运维",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": false,
+          "aria": "刷新当前页签"
+        },
+        {
+          "text": "刷新",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "导出安全审计",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "刷新健康状态",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "清除筛选",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "全部结果",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "成功",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "失败",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "已拒绝",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查询",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "重置",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看明细",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看明细",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看明细",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看明细",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看明细",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看明细",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看明细",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看明细",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看明细",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看明细",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看明细",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看明细",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看明细",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看明细",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "查看明细",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": true,
+          "aria": "上一页"
+        },
+        {
+          "text": "",
+          "disabled": true,
+          "aria": "下一页"
+        },
+        {
+          "text": "刷新导入历史",
+          "disabled": false,
+          "aria": null
+        },
+        {
+          "text": "",
+          "disabled": true,
+          "aria": "上一页"
+        },
+        {
+          "text": "",
+          "disabled": true,
+          "aria": "下一页"
+        }
+      ],
+      "buttonCount": 51,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "例如 15",
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "例如 login",
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "开始日期",
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": "结束日期",
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": null,
+          "placeholder": null,
+          "aria": null,
+          "disabled": false
+        }
+      ],
+      "inputCount": 6,
+      "tables": 2,
+      "rows": 15,
+      "tabs": [
+        "日志审计与运维"
+      ],
+      "empty": 0,
+      "alerts": [],
+      "textLen": 1576,
+      "textHead": "日志审计与运维 查阅登录与授权安全事件，按操作人、动作、结果与日期在服务端筛选；导出只包含白名单字段，并记录敏感访问。 刷新 导出安全审计 系统健康 健康状态来自服务端只读就绪探针，不伪造缓存、数据库或存储状态。 刷新健康状态 就绪 版本 1.0.0 探针时间 2026-12-15 10:32 数据库 正常 缓存 正常 存储 正常 migrations 正常 installation 正常 administrator 正常 备份恢复 备份恢复由外部运维平台承担，本系统未提供备份状态 API；本页不显示“最近备份成功”等无法验证的状态。 事件筛选 筛选在服务端执行，作用于全部审计记录，而不是当前页。 清除筛选 操作人编号 动作代码 结果 全部结果 成功 失败 已拒绝 开始日期 结束日期 查询 重置 安全审计事件 服务端匹配 15 条记录；当前页 15 条。 共 15 条记录，第 1 页，共 1 页 发生时间 操作人 动作 资源 结果 请求编号 明细 2026-12-15 10:31 用户 1 登录成功 账号会话 成功 01M9VRMEMQYV4CY0C0HRXQA8HK 查看明细 202",
+      "loading": 0,
+      "errorText": null
+    },
+    {
+      "route": "/hr/employees/1",
+      "name": "employee-detail",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      ],
+      "bad": [
+        {
+          "status": 500,
+          "method": "GET",
+          "url": "/v1/employees/1"
+        }
+      ],
+      "url": "http://localhost:5180/hr/employees/1",
+      "title": "员工档案详情 · HRMS",
+      "h1": [
+        "员工详情"
+      ],
+      "buttonCount": 24,
+      "rows": 0,
+      "textHead": "员工详情 同一员工对象、同一任务范围的员工详情工作区；不混入薪资、考勤或绩效页签。 返回员工列表 ! 员工详情暂时无法加载 系统暂时无法完成该操作，请稍后重试并联系管理员。 请求编号：01M9VRPP14H0H7PMY85GN810EC 如多次失败，请记录错误类别与请求编号并联系系统管理员。 重试"
+    },
+    {
+      "route": "/system/pages/system-users/permissions",
+      "name": "system-page-ui-permissions",
+      "consoleErrors": [],
+      "bad": [],
+      "url": "http://localhost:5180/system/pages/system-users/permissions",
+      "title": "页面业务权限 · HRMS",
+      "h1": [
+        "页面与权限",
+        "页面业务权限 · 用户管理"
+      ],
+      "buttonCount": 35,
+      "rows": 1,
+      "textHead": "页面与权限 页面业务权限 · 用户管理 返回页面管理 刷新 新增权限项 名称或说明 查询 重置 共 1 条记录，第 1 页，共 1 页 权限项 来源 业务说明 已配置操作 发布状态 角色使用 操作 用户管理 · TAB 已登记 维护账号、账号状态和会话 启用用户、分配角色、新增用户、停用用户、查看用户、重置密码、撤销会话、编辑用户 可用 9 个角色 编辑 删除 共 1 条 1 1"
+    }
+  ]
+}

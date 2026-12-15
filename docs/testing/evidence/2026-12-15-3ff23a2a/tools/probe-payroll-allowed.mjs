@@ -1,0 +1,15 @@
+import pkg from './imports.cjs'; const { chromium } = pkg;
+const BASE='http://localhost:5180'; const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+const ctx=await browser.newContext({extraHTTPHeaders:{Accept:'application/json'}});
+const r=await ctx.request.post(BASE+'/v1/auth/login',{data:{username:'demo.admin',password:process.env.ADMIN_PASSWORD}}); const j=await r.json(); if(r.status()!==200){console.log('login',r.status());process.exit(1)} const t=j.data.csrf_token;
+const get=async u=>{const rr=await ctx.request.get(BASE+u,{headers:{Accept:'application/json'}});return{status:rr.status(),body:await rr.json().catch(()=>null)}};
+const d=await get('/v1/payroll/runs/2');
+console.log('run2',d.status,d.body?.data?.status,'allowed',JSON.stringify(d.body?.data?.allowed_actions));
+const u=await get('/v1/users/2/role-bindings');
+console.log('user2 bindings catalog',u.status,u.body?.data?.catalog_version,'expected',u.body?.data?.expected_version,'current',JSON.stringify(u.body?.data?.current));
+const ra=await get('/v1/roles/AUDITOR/authorization');
+console.log('role auth catalog',ra.body?.data?.catalog_version,'version',ra.body?.data?.version);
+console.log('grants sample',JSON.stringify(ra.body?.data?.grants?.slice(0,2)));
+console.log('ui sample',JSON.stringify(ra.body?.data?.ui_permissions?.slice(0,2)));
+console.log('pages type',Array.isArray(ra.body?.data?.pages),'page_codes',JSON.stringify(ra.body?.data?.page_codes?.slice(0,3)));
+await browser.close();

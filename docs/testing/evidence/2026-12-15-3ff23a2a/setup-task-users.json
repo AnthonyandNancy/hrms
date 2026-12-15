@@ -1,0 +1,71 @@
+{
+  "loginStatus": 200,
+  "steps": [
+    {
+      "name": "create_department",
+      "status": 201,
+      "code": "CREATED",
+      "data": {
+        "id": 108,
+        "parent_id": 1,
+        "code": "AI_TEST_DEPT_AI_TEST_20261215",
+        "name": "AI测试部门_AI_TEST_20261215",
+        "type": "DEPARTMENT",
+        "status": "ACTIVE",
+        "manager_employment_id": null,
+        "headcount_limit": null,
+        "headcount": null,
+        "direct_headcount": null,
+        "valid_from": "2026-12-15",
+        "valid_to": "9999-12-31"
+      }
+    }
+  ],
+  "reads": {
+    "GET /v1/time/calendars?year=2026": {
+      "status": 200,
+      "code": "OK",
+      "total": null
+    },
+    "GET /v1/travel/requests?employment_id=1": {
+      "status": 200,
+      "code": "OK",
+      "total": 0
+    },
+    "GET /v1/time/attendance/records?from=2026-12-01&to=2026-12-15&employment_id=1": {
+      "status": 200,
+      "code": "OK",
+      "total": 0
+    },
+    "GET /v1/time/leave/ledger?employment_id=1&leave_type=ANNUAL": {
+      "status": 200,
+      "code": "OK",
+      "total": null
+    },
+    "GET /v1/time/leave/reports/summary?from=2026-12-01&to=2026-12-15": {
+      "status": 200,
+      "code": "OK",
+      "total": 0
+    },
+    "GET /v1/travel/reports/summary?from=2026-12-01&to=2026-12-15": {
+      "status": 200,
+      "code": "OK",
+      "total": 0
+    },
+    "GET /v1/time/punches?from=2026-12-01&to=2026-12-15&employment_id=1": {
+      "status": 200,
+      "code": "OK",
+      "total": 0
+    },
+    "GET /v1/org-units/1/impact?new_parent_id=2&as_of=2026-12-15": {
+      "status": 200,
+      "code": "OK",
+      "total": null
+    },
+    "GET /v1/payroll/rules?scheme_item_id=1": {
+      "status": 200,
+      "code": "OK",
+      "total": 0
+    }
+  }
+}

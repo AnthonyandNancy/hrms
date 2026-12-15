@@ -1,0 +1,43 @@
+{
+  "bug_id": "BUG-0129",
+  "severity": "P1",
+  "module": "People / IAM",
+  "title": "管理员员工详情/时间线/归档/档案子资源因 ORG_UNIT 约束施加到 employments 无 org_unit_id 列而 500",
+  "request_ids": [
+    "01M9VRPP14H0H7PMY85GN810EC",
+    "01M9VRQ3SZPJZMPJE3THP5D9N1",
+    "01M9VTN2N803RGHK9SP4F6CJJJ"
+  ],
+  "failing_endpoints": [
+    "GET /v1/employees/1",
+    "GET /v1/employees/1013",
+    "GET /v1/employments/1/timeline",
+    "DELETE /v1/employees/1013 (archive as multi-role admin)",
+    "GET/POST/PATCH /v1/employees/{id}/education|experiences|contacts|certificates|change_requests"
+  ],
+  "error": "SQLSTATE[42S22]: Column not found: 1054 Unknown column 'employments.org_unit_id' in 'where clause'",
+  "observed_sql": "select exists(select * from `employments` where `employments`.`id` = 1 and `valid_from` <= 2026-12-15 and `valid_to` > 2026-12-15 and ((1 = 1) or (1 = 1) or (1 = 1) or (`employments`.`org_unit_id` in (1))))",
+  "root_cause": {
+    "file": "backend/app/Modules/IAM/Auth/CapabilityAuthorizer.php",
+    "lines": "202-227 (constrain/constrainForGrant), 557-560 (ORG_UNIT), 640-656 (orgColumn default 'org_unit_id')",
+    "mechanism": "管理员同时持有 HR_ADMIN(COMPANY) 与 HR_SPECIALIST(ORG_UNIT=1)。constrain() 对每条 grant 生成 OR 分支；ORG_UNIT 分支对 employments 表调用 orgColumn() 得到 org_unit_id，但 employments 无该列（组织在 assignments），MySQL 在解析整条 SQL 时抛出 42S22，即使 COMPANY 分支本可覆盖。"
+  },
+  "db_evidence": {
+    "admin_roles": ["SUPER_ADMIN", "SYSTEM_ADMIN", "HR_ADMIN", "HR_SPECIALIST"],
+    "role_capability": "HR_SPECIALIST people.employee.read anchor_type=ORG_UNIT anchor_id=1",
+    "employments_columns": "employments 无 org_unit_id 列；组织在 assignments.org_unit_id"
+  },
+  "cross_role_observation": "demo.hr(仅 HR_ADMIN COMPANY) 员工详情 200；demo.manager 下属详情 200/非下属 404；demo.payroll 403/404；admin 多角色组合触发 500。",
+  "evidence_files": [
+    "BUG-0129-employee-detail-500/backend-error-lines.txt",
+    "BUG-0129-employee-detail-500/all-error-lines.txt",
+    "BUG-0129-admin-employee-detail.png",
+    "module-employee-archive-profile.json",
+    "module-onboarding.json",
+    "module-org-iam.json",
+    "detail-probe.json"
+  ],
+  "impact": "多角色管理员无法在 UI/API 查看员工详情、任职时间线、执行归档及维护员工档案子资源；档案管理页面整体不可用。",
+  "fix_suggestion": "orgColumn() 应对 employments 识别其组织归属为 assignments（exists 子查询 org_unit_id in (...) 且有效区间匹配），或在 constrain 中对无直接 org 列的模型使用 domain-specific scope contract；同时确保只使用可解析的列，避免 OR 分支生成非法 SQL。",
+  "acceptance": "多角色管理员 GET /v1/employees/{id}、GET /v1/employments/{id}/timeline、归档及 5 类档案子资源接口不再 500；HR/经理/薪资既有行为不变；非授权范围仍 404/403。"
+}

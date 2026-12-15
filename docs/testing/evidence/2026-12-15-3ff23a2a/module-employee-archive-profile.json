@@ -1,0 +1,153 @@
+{
+  "generatedAt": "2026-12-15T03:06:35.697Z",
+  "results": [
+    {
+      "id": "EMP-ARC-1",
+      "name": "归档后默认列表不返回该员工",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "EMP-ARC-2",
+      "name": "include_archived=1 返回已归档员工",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "archived_at": "2026-12-15T03:03:36Z"
+      }
+    },
+    {
+      "id": "EMP-ARC-3",
+      "name": "管理员恢复已归档员工",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": {
+          "employment_id": 1013,
+          "archived_at": null
+        }
+      }
+    },
+    {
+      "id": "EMP-ARC-4",
+      "name": "恢复后默认列表重新包含该员工",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "EMP-HR-D1",
+      "name": "HR 可读取新员工详情",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "employee_no": "AI_EMP_AI_TEST_20261215"
+      }
+    },
+    {
+      "id": "EMP-ARC-5",
+      "name": "首次归档 200 且重复归档被拒绝",
+      "status": "FAIL",
+      "detail": {
+        "a1": 500,
+        "a2": 500,
+        "a2code": "INTERNAL"
+      }
+    },
+    {
+      "id": "EMP-PROF-C1",
+      "name": "员工教育经历新增",
+      "status": "FAIL",
+      "detail": {
+        "status": 500,
+        "code": "INTERNAL",
+        "data": []
+      }
+    },
+    {
+      "id": "EMP-PROF-R1",
+      "name": "教育经历列表回显新增记录",
+      "status": "FAIL",
+      "detail": {
+        "status": 500
+      }
+    },
+    {
+      "id": "EMP-PROF-C2",
+      "name": "员工紧急联系人新增",
+      "status": "FAIL",
+      "detail": {
+        "status": 500,
+        "code": "INTERNAL"
+      }
+    },
+    {
+      "id": "EMP-PROF-R2",
+      "name": "联系人列表回显新增记录",
+      "status": "FAIL",
+      "detail": {
+        "status": 500
+      }
+    },
+    {
+      "id": "EMP-PROF-C3",
+      "name": "员工工作经历新增",
+      "status": "FAIL",
+      "detail": {
+        "status": 500,
+        "code": "INTERNAL"
+      }
+    },
+    {
+      "id": "EMP-PROF-C4",
+      "name": "员工证照新增",
+      "status": "FAIL",
+      "detail": {
+        "status": 500,
+        "code": "INTERNAL"
+      }
+    },
+    {
+      "id": "EMP-HR-UI1",
+      "name": "HR 员工列表页面不显示新增/导入/导出/归档按钮（UI 只读）",
+      "status": "PASS",
+      "detail": {
+        "url": "http://localhost:5180/hr/employees",
+        "buttons": [],
+        "rows": 19,
+        "alert": ""
+      }
+    },
+    {
+      "id": "EMP-HR-UI2",
+      "name": "HR 员工详情页可正常显示真实数据",
+      "status": "PASS",
+      "detail": {
+        "url": "http://localhost:5180/hr/employees/1013",
+        "text": "AI测试员工_AI_TEST_20261215 · AI_EMP_AI_TEST_20261215 同一员工对象、同一任务范围的员工详情工作区；不混入薪资、考勤或绩效页签。 返回员工列表 员工档案 · 同一员工对象 AI测试员工_AI_TEST_20261215 本页所有页签都只属于这位员工，不混入薪资、考勤或绩效模块。 编辑 发起异动 归档 姓名 AI测试员工_AI_TEST_20261215 员工编号 AI_EMP_AI_TEST_20261215 部门 AI测试部门_已编辑_AI_TEST_20261215 岗位 AI测试岗位_已编辑_AI_TEST_20261215 状态 试用 入职日期 2026年12月15日 用工类型 全职 工作地点 测*** 工作安排 S******* 联系邮箱 a***@example.test 基本信息 任职与异动 合同 证照与附件 教育经历 工作经历 联系方式 变更申请 基本信息 姓名、员工编号、部门、岗位、状态与入职日期已在上方摘要展示。 本页签只呈现服务端已返回的字段。缺失或被字段策略隐藏的属性显示“无权查看”， 不根据姓名、编号或组织标识推断任",
+        "alert": null,
+        "buttons": [
+          "编辑",
+          "归档"
+        ]
+      }
+    },
+    {
+      "id": "EMP-ADMIN-UI1",
+      "name": "管理员打开新员工详情页",
+      "status": "FAIL",
+      "detail": {
+        "url": "http://localhost:5180/hr/employees/1013",
+        "alert": "!\n员工详情暂时无法加载\n\n系统暂时无法完成该操作，请稍后重试并联系管理员。\n\n请求编号：01M9VTN2N803RGHK9SP4F6CJJJ\n\n如多次失败，请记录错误类别与请求编号并联系系统管理员。\n\n重试",
+        "text": "员工详情 同一员工对象、同一任务范围的员工详情工作区；不混入薪资、考勤或绩效页签。 返回员工列表 ! 员工详情暂时无法加载 系统暂时无法完成该操作，请稍后重试并联系管理员。 请求编号：01M9VTN2N803RGHK9SP4F6CJJJ 如多次失败，请记录错误类别与请求编号并联系系统管理员。 重试"
+      }
+    }
+  ]
+}

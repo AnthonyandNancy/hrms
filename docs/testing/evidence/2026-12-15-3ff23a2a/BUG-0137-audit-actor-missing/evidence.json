@@ -1,0 +1,39 @@
+{
+  "bug_id": "BUG-0137",
+  "severity": "P2",
+  "module": "IAM / Platform Audit",
+  "title": "已认证 HTTP 操作的平台审计 actor 丢失（actor_user_id=NULL, actor_type=SYSTEM），且部分直接写入审计缺 request_id 列",
+  "observed": "通过真实已认证管理员会话执行功能开关切换与系统参数写入后，audit_events 对应 actor_user_id 为 NULL、actor_type 为 SYSTEM；请求日志 http.request 的 user_id 也为 null。",
+  "db_evidence": [
+    {"id": 317, "action": "system.parameter.updated", "actor_user_id": null, "actor_type": "SYSTEM", "request_id": "01M9W0SD38DTCCTF1FJZ7QPYKV"},
+    {"id": 275, "action": "feature_flag.changed", "actor_user_id": null, "actor_type": "SYSTEM", "request_id": null, "aggregate_id": "export_enabled"},
+    {"id": 276, "action": "feature_flag.changed", "actor_user_id": null, "actor_type": "SYSTEM", "request_id": null, "aggregate_id": "export_enabled"},
+    {"id": 284, "action": "system.parameter.updated", "actor_user_id": null, "actor_type": "SYSTEM", "request_id": "01M9W0G758SGSHDANVP9F7YAMK"},
+    {"total_null_actor_audit_events": 60}
+  ],
+  "request_ids": [
+    "01M9W0G531RJ8GC2VQX9ZXE206 (feature flag on)",
+    "01M9W0G57D3X7QBVZEV5K2NKPK (feature flag off)",
+    "01M9W0SD38DTCCTF1FJZ7QPYKV (system parameter)"
+  ],
+  "root_cause": {
+    "files": [
+      "backend/app/Modules/IAM/Http/Middleware/AuthenticateSession.php:40-58",
+      "backend/app/Shared/RequestContext.php:32-30",
+      "backend/app/Modules/Platform/Services/AuditService.php:55-58",
+      "backend/app/Modules/Platform/Features/FeatureFlagService.php:68-79",
+      "backend/app/Modules/Platform/Logging/RequestLogMiddleware.php:39-47"
+    ],
+    "mechanism": "AuthenticateSession 解析 principal 后只设置 AuthenticationContext 与 request attributes，从不调用 RequestContext::setActor()；RequestContext::setActor() 在 backend/app 生产代码中无调用点（仅测试与 TimeActor 测试夹具调用）。因此 RequestContext::userId() 始终为 null：FeatureFlagController、FeatureFlagService、DictionaryAdminController、CalendarAdminController、RequestLogMiddleware、EnsureCapability 等读到的 actor 都是 null，AuditService 将 null 映射为 actor_type=SYSTEM。FeatureFlagService 还绕过 AuditService 直接 AuditEvent::create 且未写 request_id 列（只写 metadata_json）。"
+  },
+  "evidence_files": [
+    "module-final-closure-2.json (FF on/off request ids)",
+    "module-final-closure-3.json (system parameter audit)",
+    "module-final-closure-4.json (PAY8)",
+    "module-admin-integrity-final.json (FF-AUDIT1)",
+    "BUG-0137-audit-actor-missing/evidence.json"
+  ],
+  "impact": "审计记录无法归属真实操作者，安全追责链断裂；HTTP 请求日志 user_id 为 null；功能开关等安全相关变更被记为 SYSTEM。显式传 actor 的业务审计（如 payroll.run.closed、lifecycle effect）不受影响，影响面为通过 RequestContext 取 actor 的路径。",
+  "fix_suggestion": "在 AuthenticateSession 成功解析 principal/user 后调用 RequestContext::setActor((int) $user->id, $principal->employmentId())，并在请求结束/worker 复用前清理；FeatureFlagService 的审计写入统一走 AuditService 或补齐 request_id 列，确保 request/actor 与 metadata 一致。",
+  "acceptance": "通过真实登录会话执行功能开关切换、系统参数/字典/日历管理写入后，audit_events.actor_user_id 等于实际操作者、actor_type=USER、request_id 非空且与响应头 X-Request-Id 一致；http.request 日志 user_id 非空；匿名/系统任务保持 SYSTEM。"
+}

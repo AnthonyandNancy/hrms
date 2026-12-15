@@ -1,0 +1,388 @@
+{
+  "generatedAt": "2026-12-15T03:31:14.385Z",
+  "results": [
+    {
+      "id": "PERF-CYC-C1",
+      "name": "创建绩效周期",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "data": "{\"cycle_id\":1,\"name\":\"AI测试绩效周期_AI_TEST_20261215\",\"period_from\":\"2026-12-01\",\"period_to\":\"2026-12-31\",\"status\":\"ACTIVE\"}"
+      }
+    },
+    {
+      "id": "PERF-CYC-R1",
+      "name": "绩效周期列表包含新周期",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "PERF-REV-C1",
+      "name": "创建绩效评价（权重合计100）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "data": "{\"review_id\":1,\"cycle_id\":1,\"employment_id\":1013,\"manager_employment_id\":1002,\"goals_text\":\"AI审计测试绩效目标\",\"goals\":[{\"goal_id\":1,\"title\":\"AI审计目标1\",\"target_value\":\"100\",\"weight\":60,\"self_score\":\"90\",\"manager_score\":\"85\",\"status\":\"CONFIRMED\"},{\"goal_id\":2,\"title\":\"AI审计目标2\",\"target_val"
+      }
+    },
+    {
+      "id": "PERF-REV-V1",
+      "name": "绩效目标权重非100被拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "reason": "INVALID_WEIGHT_TOTAL",
+        "fields": {
+          "goals": [
+            "Goal weights must total exactly 100."
+          ]
+        }
+      }
+    },
+    {
+      "id": "PERF-REV-S1",
+      "name": "提交绩效评价",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"review_id\":1,\"cycle_id\":1,\"employment_id\":1013,\"goals_text\":\"[{\\\"title\\\":\\\"AI\\\\u5ba1\\\\u8ba1\\\\u76ee\\\\u68071\\\",\\\"target_value\\\":\\\"100\\\",\\\"weight\\\":60,\\\"self_score\\\":\\\"90\\\",\\\"manager_score\\\":\\\"85\\\",\\\"status\\\":\\\"CONFIRMED\\\"},{\\\"title\\\":\\\"AI\\\\u5ba1\\\\u8b"
+      }
+    },
+    {
+      "id": "PERF-CAL-C1",
+      "name": "绩效校准",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "calibrated_rating": [
+            "calibrated rating 字段是必填项。"
+          ],
+          "reason": [
+            "原因 字段是必填项。"
+          ]
+        },
+        "data": "{\"fields\":{\"calibrated_rating\":[\"calibrated rating 字段是必填项。\"],\"reason\":[\"原因 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "PERF-APPEAL-C1",
+      "name": "发起绩效申诉",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\":\"APPEAL_REQUIRES_PUBLISHED_RESULT\",\"cycle_status\":\"ACTIVE\"}",
+        "reason": "APPEAL_REQUIRES_PUBLISHED_RESULT"
+      }
+    },
+    {
+      "id": "PERF-CYC-P1",
+      "name": "发布绩效周期接口按状态机响应",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "PERFORMANCE_RATING_REQUIRED"
+      }
+    },
+    {
+      "id": "PERF-RES-R1",
+      "name": "绩效结果列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "PERF-REP-R1",
+      "name": "绩效报表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "as_of",
+          "freshness",
+          "source_hash",
+          "partial"
+        ]
+      }
+    },
+    {
+      "id": "PERF-IND-C1",
+      "name": "创建绩效指标",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"indicator_id\":1,\"code\":\"AI_IND_AI_TEST_20261215\",\"name\":\"AI测试指标_AI_TEST_20261215\",\"category\":null,\"data_source\":null,\"description\":\"AI审计测试\",\"active\":true,\"recorded_at\":\"2026-12-15T03:31:13Z\"}"
+      }
+    },
+    {
+      "id": "PERF-FB-C1",
+      "name": "创建绩效反馈",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "from_employment_id": [
+            "from employment id 字段是必填项。"
+          ],
+          "to_employment_id": [
+            "to employment id 字段是必填项。"
+          ],
+          "feedback_type": [
+            "feedback type 字段是必填项。"
+          ],
+          "comments": [
+            "comments 字段是必填项。"
+          ]
+        },
+        "data": "{\"fields\":{\"from_employment_id\":[\"from employment id 字段是必填项。\"],\"to_employment_id\":[\"to employment id 字段是必填项。\"],\"feedback_type\":[\"feedback type 字段是必填项。\"],\"comments\":[\"comments 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "SYS-PROF-R1",
+      "name": "公司配置可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"name\":\"锦禾人事管理系统\",\"country_code\":\"CN\",\"timezone\":\"Asia/Shanghai\",\"currency_code\":\"CNY\",\"calendar_policy\":null}"
+      }
+    },
+    {
+      "id": "SYS-DICT-C1",
+      "name": "创建系统字典项",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "data": "{\"id\":1,\"type\":\"AI_AUDIT_AI_TEST_20261215\",\"code\":\"TEST_ITEM\",\"label\":\"AI测试字典项\",\"sort_order\":1,\"active\":true}"
+      }
+    },
+    {
+      "id": "SYS-DICT-U1",
+      "name": "重复字典项被拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "DICTIONARY_ENTRY_EXISTS"
+      }
+    },
+    {
+      "id": "SYS-DICT-U2",
+      "name": "编辑字典项并停用",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "idempotency_key": [
+            "A valid Idempotency-Key header is required (1-128 characters)."
+          ]
+        },
+        "data": "{\"fields\":{\"idempotency_key\":[\"A valid Idempotency-Key header is required (1-128 characters).\"]},\"reason\":\"IDEMPOTENCY_KEY_REQUIRED\"}"
+      }
+    },
+    {
+      "id": "SYS-DICT-R1",
+      "name": "字典列表按类型查询命中",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "items": "[{\"id\":1,\"type\":\"AI_AUDIT_AI_TEST_20261215\",\"code\":\"TEST_ITEM\",\"label\":\"AI测试字典项\",\"sort_order\":1,\"active\":true}]"
+      }
+    },
+    {
+      "id": "SYS-FEAT-R1",
+      "name": "功能开关列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "items"
+        ],
+        "data": "{\"items\":[{\"flag\":\"payroll_enabled\",\"enabled\":false,\"risky\":true},{\"flag\":\"time_enabled\",\"enabled\":false,\"risky\":true},{\"flag\":\"self_service_enabled\",\"enabled\":false,\"risky\":false},{\"flag\":\"recruitment_enabled\",\"enabled\":false,\"risky\":false},{\"flag\":\"export_enabled\",\"enabled\":false,\"risky\":true}]}"
+      }
+    },
+    {
+      "id": "AUDIT-R1",
+      "name": "审计日志列表可读且含本轮操作",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 100,
+        "sample": "{\"id\":100,\"user_id\":1,\"event_type\":\"login.succeeded\",\"result\":\"SUCCESS\",\"request_id\":\"01M9VW25NFCJVCAMY0EWM5S0Z9\",\"occurred_at\":\"2026-12-15T03:31:12Z\"}"
+      }
+    },
+    {
+      "id": "AUDIT-E1",
+      "name": "审计日志导出接口",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "fields": [
+            "导出字段 字段是必填项。"
+          ]
+        },
+        "data": "{\"fields\":{\"fields\":[\"导出字段 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "AUDIT-AR1",
+      "name": "访问复核数据可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "generated_at",
+          "unused_high_risk_bindings",
+          "sod_risks"
+        ]
+      }
+    },
+    {
+      "id": "IAM-ROLE-C1",
+      "name": "创建临时角色",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"updated_at\":\"2026-12-15T03:31:13Z\",\"code\":\"AI_ROLE_AI_TEST_20261215\",\"name\":\"AI测试角色_AI_TEST_20261215\",\"kind\":\"TEMPORARY\",\"status\":\"ACTIVE\",\"protected\":false,\"version\":1,\"purpose\":\"AI审计测试临时角色用途说明\",\"expires_at\":\"2027-01-14\",\"scope\":{\"mode\":\"FIXED\",\"anchors\":[]},\"capabilities\":[]}"
+      }
+    },
+    {
+      "id": "IAM-ROLE-U1",
+      "name": "重复角色编码被拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "ROLE_CODE_EXISTS"
+      }
+    },
+    {
+      "id": "IAM-ROLE-R1",
+      "name": "角色详情可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"updated_at\":\"2026-12-15T03:31:13Z\",\"code\":\"AI_ROLE_AI_TEST_20261215\",\"name\":\"AI测试角色_AI_TEST_20261215\",\"kind\":\"TEMPORARY\",\"status\":\"ACTIVE\",\"protected\":false,\"version\":1,\"purpose\":\"AI审计测试临时角色用途说明\",\"expires_at\":\"2027-01-14\",\"scope\":{\"mode\":\"FIXED\",\"anchors\":[]"
+      }
+    },
+    {
+      "id": "IAM-ROLE-AU0",
+      "name": "角色授权快照可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "role_code",
+          "version",
+          "catalog_version",
+          "pages",
+          "page_codes",
+          "grants",
+          "ui_permissions"
+        ]
+      }
+    },
+    {
+      "id": "IAM-ROLE-D1",
+      "name": "停用角色",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"role\":{\"updated_at\":\"2026-12-15T03:31:14Z\",\"code\":\"AI_ROLE_AI_TEST_20261215\",\"name\":\"AI测试角色_AI_TEST_20261215\",\"kind\":\"TEMPORARY\",\"status\":\"DISABLED\",\"protected\":false,\"version\":2,\"purpose\":\"AI审计测试临时角色用途说明\",\"expires_at\""
+      }
+    },
+    {
+      "id": "IAM-ROLE-A1",
+      "name": "重新启用角色",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "IAM-ROLE-DEL1",
+      "name": "删除未使用角色",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "idempotency_key": [
+            "A valid Idempotency-Key header is required (1-128 characters)."
+          ]
+        },
+        "reason": "IDEMPOTENCY_KEY_REQUIRED",
+        "data": "{\"fields\":{\"idempotency_key\":[\"A valid Idempotency-Key header is required (1-128 characters).\"]},\"reason\":\"IDEMPOTENCY_KEY_REQUIRED\"}"
+      }
+    },
+    {
+      "id": "IAM-PAGE-R1",
+      "name": "系统页面目录可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 55
+      }
+    },
+    {
+      "id": "IAM-PAGE-UIR1",
+      "name": "系统页面 UI 业务权限定义可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "page_code",
+          "name_zh",
+          "node_type",
+          "node_state",
+          "catalog_version",
+          "permissions"
+        ]
+      }
+    },
+    {
+      "id": "IAM-PAGE-PR1",
+      "name": "系统页面功能权限可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "page",
+          "read_capability",
+          "actions",
+          "available_actions",
+          "impact",
+          "shared_page_count",
+          "shared_capabilities",
+          "catalog_version"
+        ]
+      }
+    }
+  ]
+}

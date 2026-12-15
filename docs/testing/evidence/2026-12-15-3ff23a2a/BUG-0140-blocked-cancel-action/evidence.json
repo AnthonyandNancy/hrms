@@ -1,0 +1,30 @@
+{
+  "bug_id": "BUG-0140",
+  "severity": "P2",
+  "module": "Payroll / IAM UI",
+  "title": "CALCULATED_WITH_BLOCKERS 批次 allowed_actions 缺少 cancel，但 API 实际允许取消，前端因此隐藏取消按钮",
+  "observed": "run #2 状态 CALCULATED_WITH_BLOCKERS 时 GET /v1/payroll/runs/2 返回 allowed_actions=['payroll.run.detail.assign-member','payroll.run.detail.void-correction']，无 cancel；随后 POST /v1/payroll/runs/2/cancel 返回 200 并转为 CANCELLED。新建 run #4 计算后同样 CALCULATED_WITH_BLOCKERS 且 allowed_actions 缺 cancel；真实浏览器 /payroll/runs/4 详情页“取消批次”按钮不可见。",
+  "db_evidence": {
+    "run_2": {"status": "CANCELLED", "via": "POST /v1/payroll/runs/2/cancel 200"},
+    "run_4": {"status": "CALCULATED_WITH_BLOCKERS", "blocked_employee": 4, "allowed_actions": ["payroll.run.detail.assign-member", "payroll.run.detail.void-correction"]}
+  },
+  "root_cause": {
+    "files": [
+      "backend/app/Modules/IAM/Authorization/ObjectAllowedActionResolver.php:28-50 (ALLOWED_STATES line 34)",
+      "backend/app/Modules/Payroll/Services/PayrollStateMachine.php:21-32 (line 25 allows CANCELLED)",
+      "backend/app/Modules/Payroll/Services/ApprovalService.php:275-313 (cancel only rejects sealed)",
+      "frontend/src/modules/payroll/pages/PayrollRunDetailPage.vue:622"
+    ],
+    "mechanism": "ObjectAllowedActionResolver::ALLOWED_STATES['payroll.run.detail.cancel'] 仅列 DRAFT/INPUT_LOCKED/CALCULATED/REVIEWED，未含 CALCULATED_WITH_BLOCKERS；PayrollStateMachine::TRANSITIONS 明确允许 CALCULATED_WITH_BLOCKERS -> CANCELLED，ApprovalService::cancel() 也仅拒绝 sealed 状态。授权投影比真实状态机更保守，前端按 allowed_actions 隐藏取消按钮，导致阻断批次只能通过直接调用 API 取消。"
+  },
+  "evidence_files": [
+    "module-final-closure-3.json (PAY7-RUN2-PROJ, PAY7-RUN2-CANCEL, PAY7-BLOCK-DETAIL)",
+    "module-final-closure-4.json (PAY8-RUN4, PAY8-RUN2-CANCELLED)",
+    "module-ui-final-closure.json (BUG0140-UI-RUN4)",
+    "BUG-0140-blocked-run-ui.png",
+    "BUG-0140-blocked-cancel-action/evidence.json"
+  ],
+  "impact": "阻断批次在 UI 无法取消；allow-list 与实际状态机/服务端权限不一致，客户端无法从自身投影发现合法的取消操作；其他对象动作若状态枚举漏项也会出现同类不可达。",
+  "fix_suggestion": "将 CALCULATED_WITH_BLOCKERS 加入 ObjectAllowedActionResolver 的 cancel（以及需要时 reopen）允许状态，并增加投影与状态机一致性测试，确保 allowed_actions 与 ApprovalService 实际接受的状态集合同源。",
+  "acceptance": "CALCULATED_WITH_BLOCKERS 批次 GET 返回包含 payroll.run.detail.cancel；前端详情页显示取消按钮；POST cancel 200 且与其他状态一致；sealed 等禁止状态仍不出现。"
+}

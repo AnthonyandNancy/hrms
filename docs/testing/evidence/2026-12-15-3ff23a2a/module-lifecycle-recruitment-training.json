@@ -1,0 +1,399 @@
+{
+  "generatedAt": "2026-12-15T03:26:36.937Z",
+  "results": [
+    {
+      "id": "LC-PROB-C1",
+      "name": "发起试用期转正审批 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "caseId": 6,
+        "data": "{\"case_id\":6,\"case_no\":\"CASE-20261215-000004\",\"case_type\":\"PROBATION_CONFIRM\",\"application_status\":\"SUBMITTED\",\"effect_status\":\"NONE\",\"onboarding_draft_id\":null,\"draft_employment_intent\":{\"person_id\":null,\"employee_no\":null,\"hire_date\":null}}"
+      }
+    },
+    {
+      "id": "LC-PROB-APP1",
+      "name": "HR 审批转正通过并执行 effect",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": {
+          "case_id": 6,
+          "application_status": "APPROVED",
+          "effect_status": "APPLIED",
+          "effects": [
+            {
+              "effect_id": 4,
+              "effect_type": "lifecycle.probation_confirm",
+              "status": "APPLIED",
+              "attempts": 1,
+              "requires_escalation": false,
+              "failure_summary": null,
+              "failed_at": null,
+              "reversal_of_id": null,
+              "reversal_reason": null,
+              "effective_on": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "LC-PROB-V1",
+      "name": "转正后员工状态/生效信息联动更新",
+      "status": "PASS",
+      "detail": {
+        "before": "PROBATION",
+        "after": "ACTIVE",
+        "decStatus": 200
+      }
+    },
+    {
+      "id": "LC-TRANS-C1",
+      "name": "发起调岗审批 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "caseId": 7
+      }
+    },
+    {
+      "id": "LC-TRANS-APP1",
+      "name": "HR 审批调岗通过并执行 effect",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": {
+          "case_id": 7,
+          "application_status": "APPROVED",
+          "effect_status": "APPLIED",
+          "effects": [
+            {
+              "effect_id": 5,
+              "effect_type": "lifecycle.assignment_change",
+              "status": "APPLIED",
+              "attempts": 1,
+              "requires_escalation": false,
+              "failure_summary": null,
+              "failed_at": null,
+              "reversal_of_id": null,
+              "reversal_reason": null,
+              "effective_on": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "LC-TRANS-V1",
+      "name": "调岗后员工当前组织/岗位联动",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "current": {
+          "id": 22,
+          "org_unit_id": 3,
+          "org_unit_name": "平台组",
+          "position_id": null,
+          "position_title": null,
+          "assignment_type": "PRIMARY",
+          "is_primary": true,
+          "valid_from": "2026-12-17",
+          "valid_to": "9999-12-31"
+        },
+        "decStatus": 200
+      }
+    },
+    {
+      "id": "LC-SAL-C1",
+      "name": "发起调薪审批 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "caseId": 8
+      }
+    },
+    {
+      "id": "LC-SAL-APP1",
+      "name": "HR 审批调薪通过",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": {
+          "case_id": 8,
+          "application_status": "APPROVED",
+          "effect_status": "APPLIED",
+          "effects": [
+            {
+              "effect_id": 6,
+              "effect_type": "lifecycle.terms_change",
+              "status": "APPLIED",
+              "attempts": 1,
+              "requires_escalation": false,
+              "failure_summary": null,
+              "failed_at": null,
+              "reversal_of_id": null,
+              "reversal_reason": null,
+              "effective_on": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "LC-SEC-R1",
+      "name": "借调列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "data": "{\"items\":[{\"assignment_id\":4,\"employment_id\":3,\"employee_no\":\"DEMO-0003\",\"person_name\":\"王强\",\"host_org_unit_id\":4,\"position_id\":null,\"assignment_type\":\"SECONDMENT\",\"valid_from\":\"2026-02-01\",\"valid_to\":\"2026-03-01\"}],\"page\":1,\"page_size\":20,\"total\":1,\""
+      }
+    },
+    {
+      "id": "LC-LIST-1",
+      "name": "生命周期 Case 列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 5
+      }
+    },
+    {
+      "id": "LC-DETAIL-1",
+      "name": "生命周期 Case 详情可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "keys": [
+          "case_id",
+          "case_no",
+          "title",
+          "case_type",
+          "kind",
+          "application_status",
+          "effect_status",
+          "domain_status",
+          "subject_type",
+          "subject_id",
+          "payload",
+          "employment_id",
+          "employee_name",
+          "result_employment_id",
+          "effective_date",
+          "planned_effective_on",
+          "effective_at",
+          "requester_user_id",
+          "requester_display_name",
+          "current_assignee_user_id",
+          "current_assignee_display_name",
+          "is_mine",
+          "is_awaiting_me",
+          "submitted_at",
+          "closed_at",
+          "current_node_key",
+          "before",
+          "after",
+          "effect_result",
+          "contract_draft",
+          "compensation_draft",
+          "detail_frozen_at",
+          "case",
+          "intent",
+          "employment",
+          "checklist"
+        ]
+      }
+    },
+    {
+      "id": "REC-REQ-C1",
+      "name": "创建招聘需求",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "data": "{\"requisition_id\":1,\"requisition_no\":\"AI_REQ_AI_TEST_20261215\",\"title\":\"AI测试招聘需求_AI_TEST_20261215\",\"org_unit_id\":3,\"owner_employment_id\":1008,\"org_unit_name\":\"平台组\",\"status\":\"PENDING_APPROVAL\",\"headcount\":2,\"budget_minor\":5000000,\"budget_currency\":\"CNY\",\"target"
+      }
+    },
+    {
+      "id": "REC-REQ-Q1",
+      "name": "招聘需求按编号查询命中",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "REC-REQ-U1",
+      "name": "编辑招聘需求标题/人数",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"requisition_id\":1,\"requisition_no\":\"AI_REQ_AI_TEST_20261215\",\"title\":\"AI测试招聘需求_已编辑_AI_TEST_20261215\",\"org_unit_id\":3,\"owner_employment_id\":1008,\"org_unit_name\":\"平台组\",\"status\":\"PENDING_APPROVAL\",\"hea"
+      }
+    },
+    {
+      "id": "REC-CAND-C1",
+      "name": "创建候选人",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "data": "{\"candidate_id\":1,\"display_name\":\"AI测试候选人_AI_TEST_20261215\",\"status\":\"NEW\"}"
+      }
+    },
+    {
+      "id": "REC-APP-C1",
+      "name": "候选人与招聘需求建立申请",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\":\"REQUISITION_NOT_APPROVED\",\"status\":\"PENDING_APPROVAL\"}"
+      }
+    },
+    {
+      "id": "REC-APP-R1",
+      "name": "候选人申请列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"items\":[],\"page\":1,\"page_size\":1,\"total\":0}"
+      }
+    },
+    {
+      "id": "REC-STAGE-1",
+      "name": "推进候选人阶段",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\":\"APPLICATION_REQUIRED\"}"
+      }
+    },
+    {
+      "id": "REC-INT-C1",
+      "name": "安排候选人面试",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "requisition_id": [
+            "Interviews require an approved requisition."
+          ]
+        },
+        "data": "{\"fields\":{\"requisition_id\":[\"Interviews require an approved requisition.\"]}}"
+      }
+    },
+    {
+      "id": "REC-BOARD-1",
+      "name": "招聘看板可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "as_of",
+          "freshness",
+          "source_hash",
+          "partial",
+          "partial_reason",
+          "drilldown"
+        ]
+      }
+    },
+    {
+      "id": "TRN-COURSE-C1",
+      "name": "创建培训课程",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "status": [
+            "所选的 状态 无效。"
+          ]
+        },
+        "data": "{\"fields\":{\"status\":[\"所选的 状态 无效。\"]}}"
+      }
+    },
+    {
+      "id": "TRN-COURSE-R1",
+      "name": "培训课程列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "count": 0
+      }
+    },
+    {
+      "id": "TRN-PROG-C1",
+      "name": "创建培训项目",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "title": [
+            "标题 字段是必填项。"
+          ]
+        },
+        "data": "{\"fields\":{\"title\":[\"标题 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "TRN-PLAN-C1",
+      "name": "创建培训计划",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "title": [
+            "标题 字段是必填项。"
+          ],
+          "status": [
+            "所选的 状态 无效。"
+          ]
+        },
+        "data": "{\"fields\":{\"title\":[\"标题 字段是必填项。\"],\"status\":[\"所选的 状态 无效。\"]}}"
+      }
+    },
+    {
+      "id": "TRN-REP-R1",
+      "name": "培训报表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "as_of",
+          "freshness",
+          "source_hash",
+          "partial",
+          "partial_reason",
+          "drilldown"
+        ]
+      }
+    }
+  ]
+}

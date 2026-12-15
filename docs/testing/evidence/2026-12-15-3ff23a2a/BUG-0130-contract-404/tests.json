@@ -1,0 +1,202 @@
+{
+  "generatedAt": "2026-12-15T03:09:05.988Z",
+  "results": [
+    {
+      "id": "CON-LIST-0",
+      "name": "合同台账可查询（管理员）",
+      "status": "FAIL",
+      "detail": {
+        "status": 404
+      }
+    },
+    {
+      "id": "CON-EXP-0",
+      "name": "即将到期合同查询可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "CON-TPL-R1",
+      "name": "合同模板列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "items": 0
+      }
+    },
+    {
+      "id": "CON-TPL-C1",
+      "name": "创建合同模板",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1
+      }
+    },
+    {
+      "id": "CON-TPL-U1",
+      "name": "重复模板编码被拒绝",
+      "status": "FAIL",
+      "detail": {
+        "status": 201,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "CON-TPL-V1",
+      "name": "模板非法输入被校验拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "code": [
+            "编码 格式无效。"
+          ],
+          "name": [
+            "名称 字段是必填项。"
+          ],
+          "body": [
+            "body 字段是必填项。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "CON-TPL-P1",
+      "name": "发布合同模板",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": {
+          "id": 1,
+          "code": "AI_TEST_TPL_AI_TEST_20261215",
+          "name": "AI测试合同模板_AI_TEST_20261215",
+          "version": 1,
+          "status": "PUBLISHED",
+          "body": "AI审计测试合同模板正文 {{employee_no}}",
+          "published_at": "2026-12-15T03:09:02Z"
+        }
+      }
+    },
+    {
+      "id": "CON-C1",
+      "name": "为员工创建合同",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "CON-C2",
+      "name": "HR 创建合同",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 3
+      }
+    },
+    {
+      "id": "CON-V1",
+      "name": "合同结束早于开始日期被拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "end_date": [
+            "The end date must be after the start date."
+          ]
+        }
+      }
+    },
+    {
+      "id": "CON-V2",
+      "name": "试用期超过6个月被拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "probation_end_date": [
+            "The probation end date must fall inside the contract."
+          ]
+        }
+      }
+    },
+    {
+      "id": "CON-U1",
+      "name": "重复合同编号被拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "CONTRACT_NO_DUPLICATE"
+      }
+    },
+    {
+      "id": "CON-Q1",
+      "name": "合同台账按编号搜索命中",
+      "status": "FAIL",
+      "detail": {
+        "status": 404
+      }
+    },
+    {
+      "id": "CON-Q2",
+      "name": "合同台账无匹配返回空集",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "CON-Q3",
+      "name": "员工合同列表包含新建合同",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "ids": []
+      }
+    },
+    {
+      "id": "CON-E1",
+      "name": "合同台账导出 CSV",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "contentType": "application/json",
+        "hasContract": false,
+        "lines": 1
+      }
+    },
+    {
+      "id": "CON-HR-UI1",
+      "name": "HR 合同页加载并检查写按钮 UI 门控",
+      "status": "PASS",
+      "detail": {
+        "url": "http://localhost:5180/hr/contracts",
+        "buttons": [
+          "保存草稿"
+        ],
+        "rows": 3,
+        "text": "劳动合同 按员工维护劳动合同版本、续签链、到期预警与合同模板；签订、续签、变更和终止均保留历史。 刷新 合同台账 到期管理 合同模板 搜索 查询 重置 共 3 条记录，第 1 页，共 1 页 员工 合同编号 合同类型 起止日期 状态 续签版本 到期提醒 操作 AI测试员工_AI_TEST_20261215 AI_EMP_AI_TEST_20261215 AI_HR_CONTRACT_AI_TEST_20261215 固定期限 2026年12月15日 至 2027年12月14日 草稿 首份 未生效 详情 AI测试员工_AI_TEST_20261215 AI_EMP_AI_TEST_2026121"
+      }
+    },
+    {
+      "id": "CON-PERM-1",
+      "name": "经理无合同读取权限被拒绝(403)",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN"
+      }
+    }
+  ]
+}

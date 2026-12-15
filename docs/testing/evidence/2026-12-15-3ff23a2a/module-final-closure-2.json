@@ -1,0 +1,570 @@
+{
+  "generatedAt": "2026-12-15T04:48:47.711Z",
+  "auditRequestIds": {
+    "flagOn": "01M9W0G531RJ8GC2VQX9ZXE206",
+    "flagOff": "01M9W0G57D3X7QBVZEV5K2NKPK"
+  },
+  "results": [
+    {
+      "id": "IAM6-ROLE-C",
+      "name": "创建临时角色（带到期日）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "IAM6-AUTHZ-R",
+      "name": "读取临时角色授权快照",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "roleVersion": 1,
+        "catalogVersion": 2,
+        "pages": 0,
+        "grants": 1
+      }
+    },
+    {
+      "id": "IAM6-AUTHZ-STALE",
+      "name": "陈旧角色版本授权保存被 409 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "ROLE_AUTHORIZATION_VERSION_CONFLICT"
+      }
+    },
+    {
+      "id": "IAM6-AUTHZ-STALECHK",
+      "name": "冲突后授权未被部分写入",
+      "status": "PASS",
+      "detail": {
+        "grants": [
+          "iam.audit.read"
+        ],
+        "version": 1
+      }
+    },
+    {
+      "id": "IAM6-AUTHZ-SAVE",
+      "name": "原子保存角色页面/能力/UI 授权且版本递增",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "pages": 0,
+        "ui": 0,
+        "fields": {
+          "pages.0": [
+            "Unknown or unpublished page code."
+          ]
+        },
+        "reason": "UNKNOWN_PAGE_CODE"
+      }
+    },
+    {
+      "id": "IAM6-AUTHZ-BADPAGE",
+      "name": "未知页面授权被 422 拒绝且无部分写入",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "pages.0": [
+            "Unknown or unpublished page code."
+          ]
+        }
+      }
+    },
+    {
+      "id": "IAM6-ROLE-DIS",
+      "name": "停用临时角色",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "IAM6-ROLE-ACT",
+      "name": "启用临时角色",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "IAM6-ROLE-DEL",
+      "name": "删除临时角色",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "ATT6-SCHED-OCT",
+      "name": "为员工1创建 2026-10-05 排班",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "ATT6-PUNCH-OCT",
+      "name": "员工1 2026-10-05 打卡导入",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "created": 2
+      }
+    },
+    {
+      "id": "ATT6-RECALC-OCT-C",
+      "name": "发起 2026-10 考勤重算（开放期间）",
+      "status": "PASS",
+      "detail": {
+        "status": 202,
+        "id": 3,
+        "jobStatus": "QUEUED"
+      }
+    },
+    {
+      "id": "ATT6-RECALC-OCT-R",
+      "name": "2026-10 重算任务完成",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "jobStatus": "COMPLETED"
+      }
+    },
+    {
+      "id": "ATT6-MONTH-OCT",
+      "name": "2026-10 月度考勤 10-05 有出勤结果",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "summary": {
+          "expectedDays": 22,
+          "presentDays": 1,
+          "lateCount": 0,
+          "absentCount": 21,
+          "leaveDays": 0,
+          "remoteDays": 0
+        },
+        "day": {
+          "date": "2026-10-05",
+          "weekday": "星期一",
+          "status": "PRESENT",
+          "scheduledStart": null,
+          "scheduledEnd": null,
+          "firstIn": null,
+          "lastOut": null,
+          "workedMinutes": 480,
+          "exceptionLabel": null,
+          "scheduled_minutes": 480
+        }
+      }
+    },
+    {
+      "id": "ATT6-CORR-C",
+      "name": "员工4 提交考勤校正申请（主管可解析）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "caseId": 20,
+        "requestNo": "COR-000020"
+      }
+    },
+    {
+      "id": "ATT6-CORR-DECIDE",
+      "name": "经理审批考勤校正并应用 effect",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "app": "APPROVED",
+        "effect": "APPLIED",
+        "effects": [
+          {
+            "effect_id": 13,
+            "effect_type": "time.attendance.correction.apply",
+            "status": "APPLIED",
+            "attempts": 1,
+            "requires_escalation": false,
+            "failure_summary": null,
+            "failed_at": null,
+            "reversal_of_id": null,
+            "reversal_reason": null,
+            "effective_on": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "ATT6-CORR-V",
+      "name": "校正审批后员工4 10-06 考勤结果联动",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "day": {
+          "date": "2026-10-06",
+          "weekday": "星期二",
+          "status": "PRESENT",
+          "scheduledStart": null,
+          "scheduledEnd": null,
+          "firstIn": null,
+          "lastOut": null,
+          "workedMinutes": 540,
+          "exceptionLabel": null,
+          "scheduled_minutes": 0
+        }
+      }
+    },
+    {
+      "id": "IMP6-UP-C",
+      "name": "上传全有效员工导入 CSV",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "IMP6-VALIDATE",
+      "name": "校验后状态 READY（1 有效 0 无效）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "jobStatus": "READY",
+        "valid": 1,
+        "invalid": 0,
+        "previewHash": "a924cb01381822ce631a6732c0951d5546c69cc34e23df983889806f55ac61d3"
+      }
+    },
+    {
+      "id": "IMP6-COMMIT",
+      "name": "提交导入为 SUCCEEDED 且生成入职 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "jobStatus": "SUCCEEDED",
+        "committed": 1,
+        "failed": 0,
+        "rows": [
+          {
+            "row": 2,
+            "result": "SUCCEEDED",
+            "entityType": "onboarding_case",
+            "entityId": 21,
+            "error": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "IMP6-NO-IAM",
+      "name": "员工导入未创建 IAM 账号（ADR-0012）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "users": 0
+      }
+    },
+    {
+      "id": "AUD6-FLAG-ON",
+      "name": "功能开关 false->true 成功（真实变更生成审计）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "reqId": "01M9W0G531RJ8GC2VQX9ZXE206",
+        "enabled": true
+      }
+    },
+    {
+      "id": "AUD6-FLAG-OFF",
+      "name": "功能开关 true->false 成功（恢复原值）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "reqId": "01M9W0G57D3X7QBVZEV5K2NKPK",
+        "enabled": false
+      }
+    },
+    {
+      "id": "PERF6-CYC-C",
+      "name": "创建未发布绩效周期用于反馈",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2
+      }
+    },
+    {
+      "id": "PERF6-FB-C",
+      "name": "创建绩效反馈（PEER）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1
+      }
+    },
+    {
+      "id": "PERF6-FB-V",
+      "name": "非法 feedback_type 被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "feedback_type": [
+            "所选的 feedback type 无效。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "PERF6-FB-R",
+      "name": "绩效反馈列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "ONB6-C11-PRE",
+      "name": "Case #11 初始为 DRAFT",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "app": "DRAFT"
+      }
+    },
+    {
+      "id": "ONB6-C11-SUB",
+      "name": "提交 Offer 生成的入职 Case #11",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "app": "SUBMITTED"
+      }
+    },
+    {
+      "id": "ONB6-C11-APPR",
+      "name": "HR 审批 Case #11 并应用入职 effect",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "reason": [
+            "An admin override requires a reason of at least 10 characters."
+          ]
+        }
+      }
+    },
+    {
+      "id": "ONB6-EMP-CREATED",
+      "name": "审批后生成新员工（非 IAM 账号）",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "item": null
+      }
+    },
+    {
+      "id": "ONB6-NO-IAM",
+      "name": "Offer 入职未创建 IAM 账号",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "users": 0
+      }
+    },
+    {
+      "id": "LC6-RENEW-C",
+      "name": "提交合同续签 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 22,
+        "app": "SUBMITTED"
+      }
+    },
+    {
+      "id": "LC6-RENEW-APP",
+      "name": "审批合同续签并应用 terms/contract effect",
+      "status": "FAIL",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "LC6-OFF-C",
+      "name": "提交离职 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 23,
+        "app": "SUBMITTED"
+      }
+    },
+    {
+      "id": "LC6-OFF-APP",
+      "name": "审批离职并终止雇佣",
+      "status": "FAIL",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "LC6-REHIRE-C",
+      "name": "提交再入职 Case",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "person_id": [
+            "The person already has an overlapping active employment."
+          ]
+        },
+        "reason": "OVERLAPPING_ACTIVE_EMPLOYMENT"
+      }
+    },
+    {
+      "id": "LC6-REHIRE-EMP",
+      "name": "再入职生成新员工记录",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "item": null
+      }
+    },
+    {
+      "id": "LC6-SECOND-C",
+      "name": "创建借调（SECONDMENT 并行指派）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "assignmentId": 23
+      }
+    },
+    {
+      "id": "LC6-SECOND-R",
+      "name": "借调列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 2
+      }
+    },
+    {
+      "id": "PARAM6-VALUES",
+      "name": "非法系统参数载荷被 422 拒绝（PARAM6-VALUES）",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "value": [
+            "Parameters must be stored as a JSON object containing exactly one value key."
+          ]
+        },
+        "reason": "INVALID_PARAMETER_SHAPE"
+      }
+    },
+    {
+      "id": "PARAM6-PRED",
+      "name": "非法系统参数载荷被 422 拒绝（PARAM6-PRED）",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "value": [
+            "Parameters cannot carry predicates or executable conditions."
+          ]
+        },
+        "reason": "INVALID_PARAMETER_SHAPE"
+      }
+    },
+    {
+      "id": "PARAM6-NOVAL",
+      "name": "非法系统参数载荷被 422 拒绝（PARAM6-NOVAL）",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "value": [
+            "Parameters must be stored as a JSON object containing exactly one value key."
+          ]
+        },
+        "reason": "INVALID_PARAMETER_SHAPE"
+      }
+    },
+    {
+      "id": "PARAM6-BADSCOPE",
+      "name": "非法系统参数载荷被 422 拒绝（PARAM6-BADSCOPE）",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "scope": [
+            "Parameter scope must be COMPANY."
+          ]
+        },
+        "reason": "INVALID_PARAMETER_SCOPE"
+      }
+    },
+    {
+      "id": "PARAM6-NESTED",
+      "name": "JSON 对象 value 按 OpenAPI Schema 允许",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "valueType": "object"
+      }
+    },
+    {
+      "id": "TRAV6-FILTER-ONLYEMP",
+      "name": "管理员仅传 employment_id（默认 view=my）返回该员工行程",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "items": 0
+      }
+    },
+    {
+      "id": "TRAV6-FILTER-TEAM",
+      "name": "管理员传 view=team&employment_id=4 返回该员工行程",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "items": 1
+      }
+    },
+    {
+      "id": "PAY6-BLOCK-C",
+      "name": "创建 2026-12 批次用于阻断状态动作投影验证",
+      "status": "FAIL",
+      "detail": {
+        "status": 409
+      }
+    }
+  ]
+}

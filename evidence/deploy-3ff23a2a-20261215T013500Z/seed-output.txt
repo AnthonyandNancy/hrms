@@ -1,0 +1,78 @@
+===== iam:seed-demo =====
+ Container factoryhr-bootstrap-run-f045901d55f9 Creating 
+ Container factoryhr-bootstrap-run-f045901d55f9 Created 
+Demo users are idempotent and contain synthetic data only.
+===== people:seed-demo =====
+ Container factoryhr-bootstrap-run-b6b4a75ac6fb Creating 
+ Container factoryhr-bootstrap-run-b6b4a75ac6fb Created 
+Demo people seeded with concurrency, secondment and future transfer.
+===== talent:seed-demo =====
+ Container factoryhr-bootstrap-run-45e8b1241483 Creating 
+ Container factoryhr-bootstrap-run-45e8b1241483 Created 
+Talent demo reference data is seeded.
+===== demo:seed --live =====
+ Container factoryhr-bootstrap-run-f5ea60c6bf7b Creating 
+ Container factoryhr-bootstrap-run-f5ea60c6bf7b Created 
+{
+    "dataset": "demo",
+    "mode": "LIVE",
+    "created": true,
+    "domains": {
+        "organizations": {
+            "run_id": 1,
+            "status": "APPLIED",
+            "mode": "LIVE",
+            "rows_read": 8,
+            "rows_created": 4,
+            "rows_updated": 3,
+            "rows_skipped": 1
+        },
+        "people": {
+            "run_id": 2,
+            "status": "APPLIED",
+            "mode": "LIVE",
+            "rows_read": 12,
+            "rows_created": 12,
+            "rows_updated": 0,
+            "rows_skipped": 0
+        },
+        "assignments": {
+            "run_id": 3,
+            "status": "APPLIED",
+            "mode": "LIVE",
+            "rows_read": 12,
+            "rows_created": 12,
+            "rows_updated": 0,
+            "rows_skipped": 0
+        },
+        "terms": {
+            "run_id": 4,
+            "status": "APPLIED",
+            "mode": "LIVE",
+            "rows_read": 12,
+            "rows_created": 12,
+            "rows_updated": 0,
+            "rows_skipped": 0
+        },
+        "leave_openings": {
+            "run_id": 5,
+            "status": "APPLIED",
+            "mode": "LIVE",
+            "rows_read": 12,
+            "rows_created": 12,
+            "rows_updated": 0,
+            "rows_skipped": 0
+        },
+        "payroll_ytd": {
+            "run_id": 6,
+            "status": "APPLIED",
+            "mode": "LIVE",
+            "rows_read": 12,
+            "rows_created": 12,
+            "rows_updated": 0,
+            "rows_skipped": 0
+        }
+    },
+    "deferred": []
+}
+PASS: demo:seed dataset=demo mode=LIVE domains=6

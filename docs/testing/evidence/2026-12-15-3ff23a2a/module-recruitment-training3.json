@@ -1,0 +1,114 @@
+{
+  "generatedAt": "2026-12-15T03:28:43.947Z",
+  "results": [
+    {
+      "id": "REC3-OPEN-C1",
+      "name": "发布招聘职位开口（channel=INTERNAL）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"opening_id\":1,\"requisition_id\":1,\"channel\":\"INTERNAL\",\"status\":\"OPEN\",\"published_at\":\"2026-12-15T03:28:43Z\",\"replayed\":false}"
+      }
+    },
+    {
+      "id": "REC3-OPEN-R1",
+      "name": "招聘开口列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "data": "{\"items\":[{\"opening_id\":1,\"requisition_id\":1,\"channel\":\"INTERNAL\",\"status\":\"OPEN\",\"published_at\":\"2026-12-15T03:28:43Z\"}],\"page\":1,\"page_size\":1,\"total\":1}"
+      }
+    },
+    {
+      "id": "REC3-EXP-R1",
+      "name": "招聘需求导出 CSV",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "contentType": "text/csv; charset=UTF-8",
+        "len": 131,
+        "preview": "﻿ID,需求编号,需求名称,组织ID,状态,招聘人数,预算分,币种,目标到岗日\n,AI_REQ_AI_TEST_20261215,AI测试招聘需求_已编辑_AI_TEST_20261215,3,APPROVED,3,5000000,CNY,"
+      }
+    },
+    {
+      "id": "REC3-OFFER-APP1",
+      "name": "审批 Offer 生成 Case",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": {
+          "fields": {
+            "reason": [
+              "An admin override requires a reason of at least 10 characters."
+            ]
+          }
+        },
+        "fields": {
+          "reason": [
+            "An admin override requires a reason of at least 10 characters."
+          ]
+        }
+      }
+    },
+    {
+      "id": "REC3-OFFER-R1",
+      "name": "Offer 列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "TRN3-COURSE-C1",
+      "name": "创建培训课程",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "data": "{\"course_id\":1,\"plan_id\":null,\"code\":\"AI_COURSE_AI_TEST_20261215\",\"title\":\"AI测试课程_AI_TEST_20261215\",\"instructor\":\"AI测试讲师\",\"delivery_mode\":\"ONLINE\",\"duration_minutes\":60,\"cost_cents\":0,\"currency\":\"CNY\",\"materials\":null,\"status\":\"ACTIVE\",\"recorded_at\":\"2026-12-1"
+      }
+    },
+    {
+      "id": "TRN3-PROG-C1",
+      "name": "创建培训项目",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 2,
+        "data": "{\"program_id\":2,\"code\":\"AI_PROG_AI_TEST_20261215\",\"title\":\"AI测试培养项目_AI_TEST_20261215\",\"status\":\"ACTIVE\",\"default_capacity\":20,\"recorded_at\":\"2026-12-15T03:28:43Z\"}"
+      }
+    },
+    {
+      "id": "TRN3-PLAN-C1",
+      "name": "创建培训计划",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "data": "{\"plan_id\":1,\"code\":\"AI_PLAN_AI_TEST_20261215\",\"title\":\"AI测试培训计划_AI_TEST_20261215\",\"year\":2026,\"budget_cents\":1000000,\"currency\":\"CNY\",\"status\":\"ACTIVE\",\"recorded_at\":\"2026-12-15T03:28:43Z\"}"
+      }
+    },
+    {
+      "id": "TRN3-SESS-C1",
+      "name": "创建培训场次",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "course_id": [
+            "The training course does not belong to the selected plan."
+          ]
+        },
+        "data": "{\"fields\":{\"course_id\":[\"The training course does not belong to the selected plan.\"]}}"
+      }
+    }
+  ]
+}

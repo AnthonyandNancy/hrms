@@ -1,0 +1,31 @@
+{
+  "bug_id": "BUG-0132",
+  "severity": "P2",
+  "module": "People / IAM / UI",
+  "title": "HR_ADMIN 员工详情页写按钮未与 UI 权限交集（列表正确交集，详情绕过）",
+  "ui_evidence": {
+    "list_url": "/hr/employees",
+    "list_write_buttons": 0,
+    "detail_url": "/hr/employees/1013",
+    "detail_has_edit": true,
+    "detail_has_movement": true,
+    "detail_has_archive": true,
+    "hr_role_ui_permissions": ["people.employee:read", "people.employee.detail:read"],
+    "screenshot": "BUG-0132-hr-detail-write-buttons.png"
+  },
+  "root_cause": {
+    "file": "frontend/src/modules/people/employees/pages/EmployeeDetailPage.vue",
+    "lines": "94-97 (canEdit/canArchive/canRestore/movementKinds 仅用 session.can/allowedMovementKinds), 386-388, 447, 612-625",
+    "contrast_file": "frontend/src/modules/people/employees/pages/EmployeeListPage.vue",
+    "contrast_lines": "404-405 正确使用 canArchive && session.uiCan('people.employee','delete') 与 canRestore && session.uiCan('people.employee','restore')"
+  },
+  "mechanism": "EmployeeDetailPage 直接用 session.can('people.employee.manage'/'archive'/'restore') 与 allowedMovementKinds(session.capabilities) 渲染编辑/发起异动/归档/恢复，未与 session.uiCan(...) 取交集；HR_ADMIN 能力上拥有 people.employee.manage/archive/restore（COMPANY），但 UI 权限只有 read，于是详情页出现无权限写按钮，违反 ADR-0047。",
+  "evidence_files": [
+    "module-employee-archive-profile.json (EMP-HR-UI1, EMP-HR-UI2, EMP-ADMIN-UI1)",
+    "BUG-0132-hr-detail-write-buttons.png",
+    "module-ui-final-closure.json (BUG0132-UI-REPRO)"
+  ],
+  "impact": "HR_ADMIN 在详情页看到并可能触发无 UI 权限的写操作（服务端 capability 仍会拦截或执行）；列表与详情授权展示不一致；违反 ADR-0047 前端权限边界。",
+  "fix_suggestion": "EmployeeDetailPage 的 canEdit/canArchive/canRestore/canMove 与列表页一致，分别与 session.uiCan('people.employee','update'/'delete'/'restore'/'create') 及对应详情页权限取交集；异动类型额外用 UI 权限过滤。",
+  "acceptance": "HR_ADMIN 详情页不渲染编辑/发起异动/归档/恢复，只有具备对应 UI 权限的角色可见；列表与详情权限一致。"
+}

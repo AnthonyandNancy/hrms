@@ -1,0 +1,241 @@
+{
+  "generatedAt": "2026-12-15T03:03:37.231Z",
+  "results": [
+    {
+      "id": "LC-ONBOARD-1",
+      "name": "创建合成员工入职审批 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "caseId": 1,
+        "caseNo": "CASE-20261215-000001",
+        "data": {
+          "case_id": 1,
+          "case_no": "CASE-20261215-000001",
+          "case_type": "ONBOARDING",
+          "application_status": "SUBMITTED",
+          "effect_status": "NONE",
+          "onboarding_draft_id": 1,
+          "draft_employment_intent": {
+            "person_id": null,
+            "employee_no": "AI_EMP_AI_TEST_20261215",
+            "hire_date": "2026-12-15"
+          }
+        }
+      }
+    },
+    {
+      "id": "LC-ONBOARD-2",
+      "name": "入职 Case 创建后已提交并生成待办",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "application_status": "SUBMITTED"
+      }
+    },
+    {
+      "id": "LC-ONBOARD-3",
+      "name": "HR 待办列表包含入职审批任务",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "items": [
+          {
+            "case_id": 1,
+            "title": "入职办理 · AI_EMP_AI_TEST_20261215"
+          }
+        ]
+      }
+    },
+    {
+      "id": "LC-ONBOARD-4",
+      "name": "HR 审批通过入职 Case 且 effect 应用",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "application_status": "APPROVED",
+        "effect_status": "APPLIED",
+        "effects": [
+          {
+            "effect_id": 1,
+            "effect_type": "lifecycle.onboarding",
+            "status": "APPLIED",
+            "attempts": 1,
+            "requires_escalation": false,
+            "failure_summary": null,
+            "failed_at": null,
+            "reversal_of_id": null,
+            "reversal_reason": null,
+            "effective_on": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "LC-ONBOARD-5",
+      "name": "审批通过后员工出现在员工列表",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "row": {
+          "employment_id": 1013,
+          "person_id": 19,
+          "employee_no": "AI_EMP_AI_TEST_20261215",
+          "status": "PROBATION",
+          "org_unit_id": 108
+        }
+      }
+    },
+    {
+      "id": "LC-ONBOARD-6",
+      "name": "HR 可读取新员工详情且关键字段一致",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "employee_no": "AI_EMP_AI_TEST_20261215",
+        "status2": "PROBATION",
+        "current_assignment": {
+          "id": 21,
+          "org_unit_id": 108,
+          "org_unit_name": "AI测试部门_已编辑_AI_TEST_20261215",
+          "position_id": 1,
+          "position_title": "AI测试岗位_已编辑_AI_TEST_20261215",
+          "assignment_type": "PRIMARY",
+          "is_primary": true,
+          "valid_from": "2026-12-15",
+          "valid_to": "9999-12-31"
+        }
+      }
+    },
+    {
+      "id": "LC-ONBOARD-7",
+      "name": "重复员工编号入职被拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "reason": "EMPLOYEE_NO_DUPLICATE",
+        "fields": {
+          "employee_no": [
+            "Employee number already exists."
+          ]
+        }
+      }
+    },
+    {
+      "id": "LC-ONBOARD-8",
+      "name": "同幂等键重放不重复创建 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "caseId": 1
+      }
+    },
+    {
+      "id": "LC-ONBOARD-9",
+      "name": "不存在组织入职被拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "org_unit_id": [
+            "The organization unit does not exist."
+          ]
+        }
+      }
+    },
+    {
+      "id": "LC-ONBOARD-10",
+      "name": "非法入职日期被校验拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "hire_date": [
+            "The hire date must be a real calendar date in YYYY-MM-DD format."
+          ]
+        }
+      }
+    },
+    {
+      "id": "LC-EMP-Q1",
+      "name": "员工姓名关键词查询命中新员工",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "LC-EMP-Q2",
+      "name": "员工按部门筛选命中新员工",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "LC-EMP-Q3",
+      "name": "员工无匹配查询返回空集",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "LC-EMP-P1",
+      "name": "员工分页页间不重叠、总数一致",
+      "status": "PASS",
+      "detail": {
+        "total": 19,
+        "p1": 10,
+        "p2": 9
+      }
+    },
+    {
+      "id": "LC-EMP-E1",
+      "name": "员工导出按查询条件返回 CSV 且含新员工",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "contentType": "text/csv; charset=UTF-8",
+        "lines": 2,
+        "hasEmp": true
+      }
+    },
+    {
+      "id": "LC-EMP-PERM1",
+      "name": "HR 缺少归档权限时归档被拒绝",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "LC-EMP-PERM2",
+      "name": "经理数据范围不包含非下属新员工",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 4
+      }
+    },
+    {
+      "id": "LC-EMP-PERM3",
+      "name": "经理访问非下属员工详情被拒（404 不泄露）",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    }
+  ]
+}

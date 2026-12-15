@@ -1,0 +1,123 @@
+{
+  "generatedAt": "2026-12-15T02:46:27.096Z",
+  "uid": 8,
+  "results": [
+    {
+      "id": "IAM-USER-U2R",
+      "name": "带原因修改用户显示名/邮箱成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": {
+          "id": 8,
+          "username": "ai_test_user_ai_test_20261215",
+          "display_name": "AI测试用户_已编辑",
+          "email": "edited_ai_test_20261215@example.test",
+          "auth_version": 1,
+          "row_version": 1
+        }
+      }
+    },
+    {
+      "id": "IAM-USER-S3R",
+      "name": "带原因重新启用用户成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": {
+          "id": 8,
+          "status": "ACTIVE",
+          "auth_version": 2,
+          "sessions_revoked": 0
+        }
+      }
+    },
+    {
+      "id": "IAM-USER-P1R",
+      "name": "带原因重置用户密码成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": {
+          "id": 8,
+          "status": "ACTIVE",
+          "auth_version": 3,
+          "sessions_revoked": 0
+        }
+      }
+    },
+    {
+      "id": "IAM-USER-P2R",
+      "name": "重置后旧密码失效",
+      "status": "PASS",
+      "detail": {
+        "status": 401
+      }
+    },
+    {
+      "id": "IAM-USER-L1R",
+      "name": "重置后新密码登录成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "IAM-USER-L2R",
+      "name": "无角色新用户仅 SELF 权限、无页面/业务权限",
+      "status": "PASS",
+      "detail": {
+        "me": 200,
+        "employees": 403,
+        "pages": 0,
+        "roles": []
+      }
+    },
+    {
+      "id": "IAM-ROLE-LC1",
+      "name": "为用户绑定 AUDITOR 角色",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": {
+          "fields": {
+            "expected_version": [
+              "expected version 字段是必填项。"
+            ],
+            "catalog_version": [
+              "catalog version 字段是必填项。"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "IAM-ROLE-LC2",
+      "name": "绑定角色后重新登录获得页面投影",
+      "status": "FAIL",
+      "detail": {
+        "login": 429
+      }
+    },
+    {
+      "id": "IAM-ROLE-LC3",
+      "name": "撤销用户角色绑定",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED"
+      }
+    },
+    {
+      "id": "IAM-USER-DIS1",
+      "name": "停用用户后禁止登录",
+      "status": "FAIL",
+      "detail": {
+        "disable": 200,
+        "login": 429
+      }
+    }
+  ]
+}

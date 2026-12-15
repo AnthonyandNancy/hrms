@@ -1,0 +1,414 @@
+{
+  "generatedAt": "2026-12-15T03:24:46.457Z",
+  "results": [
+    {
+      "id": "PAY3-CLOSE1",
+      "name": "关闭 2026-12 考勤期间生成冻结时间事实",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": {
+          "reason": "TIME_FACT_PRECHECK_FAILED",
+          "period": "2026-12",
+          "exception_count": 17,
+          "blockers": [
+            {
+              "code": "NO_ELIGIBLE_TIME_FACTS",
+              "message": "员工 1 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+              "employment_id": 1,
+              "business_date": "2026-12-01",
+              "source_id": null
+            },
+            {
+              "code": "NO_ELIGIBLE_TIME_FACTS",
+              "message": "员工 2 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+              "employment_id": 2,
+              "business_date": "2026-12-01",
+              "source_id": null
+            },
+            {
+              "code": "NO_ELIGIBLE_TIME_FACTS",
+              "message": "员工 3 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+              "employment_id": 3,
+              "business_date": "2026-12-01",
+              "source_id": null
+            },
+            {
+              "code": "NO_ELIGIBLE_TIME_FACTS",
+              "message": "员工 5 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+              "employment_id": 5,
+              "business_date": "2026-12-01",
+              "source_id": null
+            },
+            {
+              "code": "NO_ELIGIBLE_TIME_FACTS",
+              "message": "员工 6 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+              "employment_id": 6,
+              "business_date": "2026-12-01",
+              "source_id": null
+            },
+            {
+              "code": "NO_ELIGIBLE_TIME_FACTS",
+              "message": "员工 1001 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+              "employment_id": 1001,
+              "business_date": "2026-12-01",
+              "source_id": null
+            },
+            {
+              "code": "NO_ELIGIBLE_TIME_FACTS",
+              "message": "员工 1002 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+              "employment_id": 1002,
+              "business_date": "2026-12-01",
+              "source_id": null
+            },
+            {
+              "code": "NO_ELIGIBLE_TIME_FACTS",
+              "message": "员工 1003 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+              "employment_id": 1003,
+              "business_date": "2026-12-01",
+              "source_id": null
+            },
+            {
+              "code": "NO_ELIGIBLE_TIME_FACTS",
+              "message": "员工 1004 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+              "employment_id": 1004,
+              "business_date": "2026-12-01",
+              "source_id": null
+            },
+            {
+              "code": "NO_ELIGIBLE_TIME_FACTS",
+              "message": "员工 1005 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+              "employment_id": 1005,
+              "business_date": "2026-12-01",
+              "source_id": null
+            },
+            {
+              "code": "NO_ELIGIBLE_TIME_FACTS",
+              "message": "员工 1006 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+              "employment_id": 1006,
+              "business_date": "2026-12-01",
+              "source_id": null
+            },
+            {
+              "code": "NO_ELIGIBLE_TIME_FACTS",
+              "message": "员工 1007 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+              "employment_id": 1007,
+              "business_date": "2026-12-01",
+              "source_id": null
+            },
+            {
+              "code": "NO_ELIGIBLE_TIME_FACTS",
+              "message": "员工 1008 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+              "employment_id": 1008,
+              "business_date": "2026-12-01",
+              "source_id": null
+            },
+            {
+              "code": "NO_ELIGIBLE_TIME_FACTS",
+              "message": "员工 1009 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+              "employment_id": 1009,
+              "business_date": "2026-12-01",
+              "source_id": null
+            },
+            {
+              "code": "NO_ELIGIBLE_TIME_FACTS",
+              "message": "员工 1010 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+              "employment_id": 1010,
+              "business_date": "2026-12-01",
+              "source_id": null
+            },
+            {
+              "code": "NO_ELIGIBLE_TIME_FACTS",
+              "message": "员工 1011 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+              "employment_id": 1011,
+              "business_date": "2026-12-01",
+              "source_id": null
+            },
+            {
+              "code": "NO_ELIGIBLE_TIME_FACTS",
+              "message": "员工 1012 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+              "employment_id": 1012,
+              "business_date": "2026-12-01",
+              "source_id": null
+            }
+          ],
+          "precheck_json": {
+            "checked_at": "2026-12-15T03:24:42Z",
+            "blockers": [
+              {
+                "code": "NO_ELIGIBLE_TIME_FACTS",
+                "message": "员工 1 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+                "employment_id": 1,
+                "business_date": "2026-12-01",
+                "source_id": null
+              },
+              {
+                "code": "NO_ELIGIBLE_TIME_FACTS",
+                "message": "员工 2 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+                "employment_id": 2,
+                "business_date": "2026-12-01",
+                "source_id": null
+              },
+              {
+                "code": "NO_ELIGIBLE_TIME_FACTS",
+                "message": "员工 3 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+                "employment_id": 3,
+                "business_date": "2026-12-01",
+                "source_id": null
+              },
+              {
+                "code": "NO_ELIGIBLE_TIME_FACTS",
+                "message": "员工 5 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+                "employment_id": 5,
+                "business_date": "2026-12-01",
+                "source_id": null
+              },
+              {
+                "code": "NO_ELIGIBLE_TIME_FACTS",
+                "message": "员工 6 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+                "employment_id": 6,
+                "business_date": "2026-12-01",
+                "source_id": null
+              },
+              {
+                "code": "NO_ELIGIBLE_TIME_FACTS",
+                "message": "员工 1001 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+                "employment_id": 1001,
+                "business_date": "2026-12-01",
+                "source_id": null
+              },
+              {
+                "code": "NO_ELIGIBLE_TIME_FACTS",
+                "message": "员工 1002 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+                "employment_id": 1002,
+                "business_date": "2026-12-01",
+                "source_id": null
+              },
+              {
+                "code": "NO_ELIGIBLE_TIME_FACTS",
+                "message": "员工 1003 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+                "employment_id": 1003,
+                "business_date": "2026-12-01",
+                "source_id": null
+              },
+              {
+                "code": "NO_ELIGIBLE_TIME_FACTS",
+                "message": "员工 1004 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+                "employment_id": 1004,
+                "business_date": "2026-12-01",
+                "source_id": null
+              },
+              {
+                "code": "NO_ELIGIBLE_TIME_FACTS",
+                "message": "员工 1005 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+                "employment_id": 1005,
+                "business_date": "2026-12-01",
+                "source_id": null
+              },
+              {
+                "code": "NO_ELIGIBLE_TIME_FACTS",
+                "message": "员工 1006 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+                "employment_id": 1006,
+                "business_date": "2026-12-01",
+                "source_id": null
+              },
+              {
+                "code": "NO_ELIGIBLE_TIME_FACTS",
+                "message": "员工 1007 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+                "employment_id": 1007,
+                "business_date": "2026-12-01",
+                "source_id": null
+              },
+              {
+                "code": "NO_ELIGIBLE_TIME_FACTS",
+                "message": "员工 1008 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+                "employment_id": 1008,
+                "business_date": "2026-12-01",
+                "source_id": null
+              },
+              {
+                "code": "NO_ELIGIBLE_TIME_FACTS",
+                "message": "员工 1009 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+                "employment_id": 1009,
+                "business_date": "2026-12-01",
+                "source_id": null
+              },
+              {
+                "code": "NO_ELIGIBLE_TIME_FACTS",
+                "message": "员工 1010 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+                "employment_id": 1010,
+                "business_date": "2026-12-01",
+                "source_id": null
+              },
+              {
+                "code": "NO_ELIGIBLE_TIME_FACTS",
+                "message": "员工 1011 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+                "employment_id": 1011,
+                "business_date": "2026-12-01",
+                "source_id": null
+              },
+              {
+                "code": "NO_ELIGIBLE_TIME_FACTS",
+                "message": "员工 1012 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+                "employment_id": 1012,
+                "business_date": "2026-12-01",
+                "source_id": null
+              }
+            ],
+            "exception_count": 17
+          }
+        },
+        "reason": "TIME_FACT_PRECHECK_FAILED"
+      }
+    },
+    {
+      "id": "PAY3-CANCEL1",
+      "name": "取消带阻断的工资批次 #1",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "runStatus": "CANCELLED"
+      }
+    },
+    {
+      "id": "PAY3-RUN-C1",
+      "name": "重建 2026-12 工资批次",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "runId": 2,
+        "runStatus": "DRAFT"
+      }
+    },
+    {
+      "id": "PAY3-MEM1",
+      "name": "分配三个不同成员角色",
+      "status": "PASS",
+      "detail": {
+        "m1": 201,
+        "m2": 201,
+        "m3": 201
+      }
+    },
+    {
+      "id": "PAY3-LOCK1",
+      "name": "锁定输入",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "runStatus": "INPUT_LOCKED"
+      }
+    },
+    {
+      "id": "PAY3-CALC1",
+      "name": "计算批次（应无阻断）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "runStatus": "CALCULATED_WITH_BLOCKERS",
+        "blocked": 1,
+        "failed": 0,
+        "calculated": 18
+      }
+    },
+    {
+      "id": "PAY3-REV1",
+      "name": "薪资复核成功",
+      "status": "FAIL",
+      "detail": {
+        "by": "demo.payroll.approver",
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "INVALID_RUN_TRANSITION"
+      }
+    },
+    {
+      "id": "PAY3-APPR1",
+      "name": "薪资审批成功",
+      "status": "FAIL",
+      "detail": {
+        "by": "demo.payroll.approver",
+        "status": 409,
+        "runStatus": "CALCULATED_WITH_BLOCKERS",
+        "code": "CONFLICT",
+        "reason": "RUN_NOT_APPROVABLE"
+      }
+    },
+    {
+      "id": "PAY3-PUB1",
+      "name": "薪资发布成功",
+      "status": "FAIL",
+      "detail": {
+        "attempts": [
+          {
+            "u": "demo.payroll.approver",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "reason": "CAPABILITY_DENIED"
+          },
+          {
+            "u": "demo.payroll.publisher",
+            "status": 409,
+            "code": "CONFLICT",
+            "runStatus": "CALCULATED_WITH_BLOCKERS",
+            "reason": "RUN_NOT_PUBLISHABLE"
+          },
+          {
+            "u": "demo.payroll",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "reason": "CAPABILITY_DENIED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "PAY3-RUN-R1",
+      "name": "批次详情最终状态",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "runStatus": "CALCULATED_WITH_BLOCKERS",
+        "employees": 19,
+        "totals": {
+          "gross": 34120000,
+          "net": 27560150
+        }
+      }
+    },
+    {
+      "id": "PAY3-PAYSLIP1",
+      "name": "管理端工资条列表可读",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "PAY3-RECON1",
+      "name": "对账结果通过",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "passed": true,
+        "differences": []
+      }
+    },
+    {
+      "id": "PAY3-EXPORT1",
+      "name": "银行/税务导出成功",
+      "status": "FAIL",
+      "detail": {
+        "bank": 409,
+        "bankBytes": 67,
+        "bankReason": "RUN_NOT_EXPORTABLE",
+        "tax": 409,
+        "taxBytes": 67,
+        "taxReason": "RUN_NOT_EXPORTABLE"
+      }
+    }
+  ]
+}

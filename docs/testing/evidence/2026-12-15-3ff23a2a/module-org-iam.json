@@ -1,0 +1,240 @@
+{
+  "generatedAt": "2026-12-15T02:45:38.516Z",
+  "suffix": "AI_TEST_20261215",
+  "deptId": 108,
+  "posId": 1,
+  "results": [
+    {
+      "id": "ORG-DEPT-Q1",
+      "name": "部门名称模糊查询命中合成部门",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "filtered": 1
+      }
+    },
+    {
+      "id": "ORG-DEPT-Q2",
+      "name": "部门无匹配查询返回空集",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "ORG-DEPT-U1",
+      "name": "部门编码唯一性冲突应拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "error": "ORG_UNIT_CODE_DUPLICATE"
+      }
+    },
+    {
+      "id": "ORG-DEPT-U2",
+      "name": "部门名称编辑成功并回显",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED"
+      }
+    },
+    {
+      "id": "ORG-DEPT-V1",
+      "name": "部门空 PATCH 校验拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "code": [
+            "At least one department field is required."
+          ]
+        }
+      }
+    },
+    {
+      "id": "ORG-DEPT-Q3",
+      "name": "编辑后按新名称可检索到",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "ORG-DEPT-IMP",
+      "name": "组织迁移影响预览可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "affected_employee_count",
+          "affected_manager_count",
+          "payroll_cost_center_count",
+          "cross_entity_warning",
+          "cycle_refused",
+          "authorization_warning"
+        ]
+      }
+    },
+    {
+      "id": "ORG-POS-C1",
+      "name": "岗位创建返回 201 且字段持久化",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "code": "AI_TEST_POS_AI_TEST_20261215"
+      }
+    },
+    {
+      "id": "ORG-POS-U1",
+      "name": "岗位编码唯一性冲突应拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT"
+      }
+    },
+    {
+      "id": "ORG-POS-Q1",
+      "name": "岗位关键词查询命中新建岗位",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "ORG-POS-Q2",
+      "name": "岗位按部门筛选命中新建岗位",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "ORG-POS-R1",
+      "name": "新建岗位详情可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "id": 1
+      }
+    },
+    {
+      "id": "ORG-POS-U2",
+      "name": "岗位标题/状态/编制上限编辑成功",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "keys": [
+          "fields",
+          "reason"
+        ]
+      }
+    },
+    {
+      "id": "ORG-POS-Q3",
+      "name": "岗位状态筛选 DISABLED 包含已停用岗位",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "ORG-POS-V1",
+      "name": "岗位编码不可修改校验拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "code": [
+            "Position code cannot be changed."
+          ]
+        }
+      }
+    },
+    {
+      "id": "ORG-POS-V2",
+      "name": "岗位非法输入被校验拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "code": [
+            "编码 字段是必填项。"
+          ],
+          "title": [
+            "标题 字段是必填项。"
+          ],
+          "headcount_limit": [
+            "headcount limit 不能小于 0。"
+          ],
+          "valid_from": [
+            "The 生效日期 must be a real calendar date in YYYY-MM-DD format."
+          ]
+        }
+      }
+    },
+    {
+      "id": "ORG-POS-U3",
+      "name": "岗位重新启用为 ACTIVE",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED"
+      }
+    },
+    {
+      "id": "IAM-USER-C1",
+      "name": "管理员创建合成用户成功",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": {
+          "fields": {
+            "is_privileged": [
+              "The is privileged field is prohibited."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "IAM-USER-U1",
+      "name": "重复用户名被拒绝",
+      "status": "FAIL",
+      "detail": {
+        "status": 201,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "IAM-USER-V1",
+      "name": "用户非法输入被校验拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "username": [
+            "username 字段是必填项。"
+          ],
+          "email": [
+            "邮箱 必须是有效的邮箱地址。"
+          ],
+          "password": [
+            "密码 必须至少有 12 个字符。"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,427 @@
+{
+  "generatedAt": "2026-12-15T03:51:29.569Z",
+  "results": [
+    {
+      "id": "PERF3-APPEAL-APP1",
+      "name": "HR 审批绩效申诉 Case 并执行结案 effect",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": {
+          "case_id": 12,
+          "application_status": "APPROVED",
+          "effect_status": "APPLIED",
+          "effects": [
+            {
+              "effect_id": 9,
+              "effect_type": "talent.performance_appeal.close",
+              "status": "APPLIED",
+              "attempts": 1,
+              "requires_escalation": false,
+              "failure_summary": null,
+              "failed_at": null,
+              "reversal_of_id": null,
+              "reversal_reason": null,
+              "effective_on": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "PERF3-APPEAL-V1",
+      "name": "申诉 Case 与评价状态结案回写",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "caseStatus": "APPROVED",
+        "effectStatus": "APPLIED"
+      }
+    },
+    {
+      "id": "PERF3-REV-R1",
+      "name": "绩效评价列表状态回写",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "sample": "{\"review_id\":1,\"cycle_id\":1,\"employment_id\":1013,\"manager_employment_id\":1002,\"goals_text\":\"[{\\\"title\\\":\\\"AI\\\\u5ba1\\\\u8ba1\\\\u76ee\\\\u68071\\\",\\\"target_value\\\":\\\"100\\\",\\\"weight\\\":60,\\\"self_score\\\":\\\"90\\\",\\\"manager_score\\\":\\\"85\\\",\\\"status\\\":\\\"CONFIRMED\\\"},{\\\"title\\\":\\\"AI\\\\u5ba1\\\\u8ba1\\\\u76ee\\\\u68072\\\",\\"
+      }
+    },
+    {
+      "id": "SYS3-PARAM-S1",
+      "name": "写入非敏感系统参数",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"id\":1,\"key\":\"ai.audit.ai_test_20261215.value\",\"scope\":\"COMPANY\",\"value\":\"AI_AUDIT_PARAM_VALUE\",\"sensitive\":false,\"masked\":false}"
+      }
+    },
+    {
+      "id": "SYS3-PARAM-S2",
+      "name": "写入敏感系统参数且响应脱敏",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"id\":2,\"key\":\"ai.audit.ai_test_20261215.secret\",\"scope\":\"COMPANY\",\"value\":null,\"sensitive\":true,\"masked\":true}",
+        "leaked": false
+      }
+    },
+    {
+      "id": "SYS3-PARAM-V1",
+      "name": "系统参数非标量/非法形状按契约拒绝",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "SYS3-PARAM-R1",
+      "name": "系统参数列表敏感值不回显",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"items\":[{\"id\":2,\"key\":\"ai.audit.ai_test_20261215.secret\",\"scope\":\"COMPANY\",\"value\":null,\"sensitive\":true,\"masked\":true}],\"page\":1,\"page_size\":20,\"total\":1,\"as_of\":\"2026-12-15\",\"freshness\":\"LIVE\",\"source_hash\":\"8dc66f53fd823781a0f8ce2e8231bf56bbf61b16af161e7e92ab479574e3c898\",\"partial\":false,\"parti"
+      }
+    },
+    {
+      "id": "FF-ON1",
+      "name": "启用功能开关 export_enabled",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": {
+          "flag": "export_enabled",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "FF-V1",
+      "name": "功能开关 reason 少于8字符被拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "reason": [
+            "原因 必须至少有 8 个字符。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "FF-RESTORE1",
+      "name": "功能开关恢复原状态",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": {
+          "flag": "export_enabled",
+          "enabled": false
+        },
+        "restoredTo": false
+      }
+    },
+    {
+      "id": "FF-AUDIT1",
+      "name": "功能开关变更写入审计且含 request_id",
+      "status": "FAIL",
+      "detail": {
+        "total": 107,
+        "matched": 0,
+        "sample": "null"
+      }
+    },
+    {
+      "id": "IAM3-UI-R1",
+      "name": "读取页面 UI 业务权限定义",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "page_code",
+          "name_zh",
+          "node_type",
+          "node_state",
+          "catalog_version",
+          "permissions"
+        ],
+        "data": "{\"page_code\":\"system-users\",\"name_zh\":\"用户管理\",\"node_type\":\"PAGE\",\"node_state\":\"ACTIVE\",\"catalog_version\":2,\"permissions\":[{\"permission_key\":\"platform.system-users\",\"label\":\"用户管理\",\"kind\":\"TAB\",\"origin\":\"COMPILED\",\"responsibility\":\"维护账号、账号状态和会话\",\"sort_order\":230,\"configured\":true,\"operations\":[{\"operation_key\":\"activate\","
+      }
+    },
+    {
+      "id": "IAM3-ROLE-AUTH-R1",
+      "name": "读取角色授权快照（版本/页面/能力/UI权限）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "version": 1,
+        "pages": 10,
+        "uiKeys": 4,
+        "keys": [
+          "role_code",
+          "version",
+          "catalog_version",
+          "pages",
+          "page_codes",
+          "grants",
+          "ui_permissions"
+        ],
+        "sample": "{\"role_code\":\"AUDITOR\",\"version\":1,\"catalog_version\":2,\"pages\":[{\"id\":21,\"page_code\":\"dashboard\",\"node_type\":\"workspace\",\"parent_id\":1,\"parent_code\":\"menu-group-0853bf3c01440ea8\",\"route_key\":\"dashboard\",\"path\":\"/dashboard\",\"component_key\":\"dashboard/index\",\"name_zh\":\"首页看板\",\"menu_group\":\"仪表盘\",\"menu_l"
+      }
+    },
+    {
+      "id": "IAM3-ROLE-AUTH-V1",
+      "name": "角色授权保存版本冲突被拒绝",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "pages.0": [
+            "pages.0 必须是字符串。"
+          ],
+          "pages.1": [
+            "pages.1 必须是字符串。"
+          ],
+          "pages.2": [
+            "pages.2 必须是字符串。"
+          ],
+          "pages.3": [
+            "pages.3 必须是字符串。"
+          ],
+          "pages.4": [
+            "pages.4 必须是字符串。"
+          ],
+          "pages.5": [
+            "pages.5 必须是字符串。"
+          ],
+          "pages.6": [
+            "pages.6 必须是字符串。"
+          ],
+          "pages.7": [
+            "pages.7 必须是字符串。"
+          ],
+          "pages.8": [
+            "pages.8 必须是字符串。"
+          ],
+          "pages.9": [
+            "pages.9 必须是字符串。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "IAM3-ROLE-AUTH-S1",
+      "name": "角色授权原子保存（无实际授权变化，版本递增）",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "pages.0": [
+            "pages.0 必须是字符串。"
+          ],
+          "pages.1": [
+            "pages.1 必须是字符串。"
+          ],
+          "pages.2": [
+            "pages.2 必须是字符串。"
+          ],
+          "pages.3": [
+            "pages.3 必须是字符串。"
+          ],
+          "pages.4": [
+            "pages.4 必须是字符串。"
+          ],
+          "pages.5": [
+            "pages.5 必须是字符串。"
+          ],
+          "pages.6": [
+            "pages.6 必须是字符串。"
+          ],
+          "pages.7": [
+            "pages.7 必须是字符串。"
+          ],
+          "pages.8": [
+            "pages.8 必须是字符串。"
+          ],
+          "pages.9": [
+            "pages.9 必须是字符串。"
+          ]
+        },
+        "data": "{\"fields\":{\"pages.0\":[\"pages.0 必须是字符串。\"],\"pages.1\":[\"pages.1 必须是字符串。\"],\"pages.2\":[\"pages.2 必须是字符串。\"],\"pages.3\":[\"pages.3 必须是字符串。\"],\"pages.4\":[\"pages.4 必须是字符串。\"],\"pages.5\":[\"pages.5 必须是字符串。\"],\"pages.6\":[\"pages.6 必须是字符串。\"],\"pages.7\":[\"pages.7 必须是字符串。\"],\"pages.8\":[\"pages.8 必须是字符串。\"]"
+      }
+    },
+    {
+      "id": "IMP3-UP-C1",
+      "name": "带 CSRF 上传员工导入 CSV 生成任务",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "Idempotency-Key": [
+            "A valid Idempotency-Key header is required (1-128 characters)."
+          ]
+        },
+        "data": "{\"reason\":\"IDEMPOTENCY_KEY_REQUIRED\",\"fields\":{\"Idempotency-Key\":[\"A valid Idempotency-Key header is required (1-128 characters).\"]}}"
+      }
+    },
+    {
+      "id": "NOTIF3-DELIV-R1",
+      "name": "通知投递记录含失败记录",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 8,
+        "failedId": 8,
+        "statusField": "FAILED",
+        "error": "NO_PROVIDER_CONFIGURED"
+      }
+    },
+    {
+      "id": "NOTIF3-RETRY1",
+      "name": "无 provider 时重试保留 FAILED 且 attempts+1",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "statusField": "FAILED",
+        "attempts": 2,
+        "error": "NO_PROVIDER_CONFIGURED"
+      }
+    },
+    {
+      "id": "NOTIF3-INBOX-R1",
+      "name": "站内通知收件箱可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 1
+      }
+    },
+    {
+      "id": "ATT3-SCHED-C1",
+      "name": "为员工1创建2026-12-01排班（重复幂等）",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\":\"SCHEDULE_CONFLICT\",\"business_date\":\"2026-12-01\"}"
+      }
+    },
+    {
+      "id": "ATT3-PUNCH-C1",
+      "name": "导入员工1 2026-12-01 两次打卡",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"employment_id\":1,\"total\":2,\"created\":2,\"replayed\":0,\"items\":[{\"id\":1,\"punched_at_utc\":\"2026-12-01T01:00:00Z\",\"device_id\":\"AI_DEV\",\"source\":\"IMPORT\"},{\"id\":2,\"punched_at_utc\":\"2026-12-01T10:00:00Z\",\"device_id\":\"AI_DEV\",\"source\":\"IMPORT\"}]}"
+      }
+    },
+    {
+      "id": "ATT3-RULE-C1",
+      "name": "发布合法考勤规则版本",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "data": "{\"id\":1,\"version\":\"AI_RULE_V1_AI_TEST_20261215\",\"effective_from\":\"2026-12-01\",\"checksum\":\"2efbc62fd63fbd3474dbb0f766ad225771ce84074b1b89c1ff2ff9217bdf18b1\",\"config\":{\"late_grace_source\":\"SHIFT\",\"count_break\":true,\"overtime_after_scheduled\":true,\"incomplete_thr"
+      }
+    },
+    {
+      "id": "ATT3-RECALC-C1",
+      "name": "发起考勤重算作业",
+      "status": "PASS",
+      "detail": {
+        "status": 202,
+        "code": "OK",
+        "id": 1,
+        "jobStatus": "BLOCKED",
+        "reason": "CURRENT_DAY_BOUNDARY_REQUIRED",
+        "data": "{\"id\":1,\"month\":\"2026-12\",\"status\":\"BLOCKED\",\"requestedFrom\":\"2026-12-01\",\"requestedTo\":\"2026-12-31\",\"processableFrom\":null,\"processableTo\":null,\"employmentId\":1,\"processedUnits\":0,\"failedUnits\":0,\"totalUnits\":0,\"failureReason\":\"CURRENT_DAY_BOUNDARY_REQUIRED\",\"notProcessed\":[\"2026-12-01~2026-12-31\"]"
+      }
+    },
+    {
+      "id": "ATT3-RECALC-R1",
+      "name": "考勤重算作业状态可查询",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "jobStatus": "BLOCKED",
+        "processed": 0,
+        "failed": 0,
+        "total": 0,
+        "failureReason": "CURRENT_DAY_BOUNDARY_REQUIRED"
+      }
+    },
+    {
+      "id": "ATT3-DAY-R1",
+      "name": "员工1 2026-12 考勤日结果可读",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "sample": "null"
+      }
+    },
+    {
+      "id": "ATT3-RECORDS-R1",
+      "name": "考勤记录列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "ATT3-EXPORT-R1",
+      "name": "考勤记录 CSV 导出",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "contentType": "text/csv; charset=UTF-8",
+        "len": 115,
+        "preview": "﻿employee_no,employee_name,business_date,status,first_in,last_out,late_minutes,early_leave_minutes,absence_minutes\n"
+      }
+    },
+    {
+      "id": "PERF3-TPL-C1",
+      "name": "创建绩效模板",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"template_id\":2,\"code\":\"AI_PERF_TPL_AI_TEST_20261215\",\"name\":\"AI测试绩效模板_AI_TEST_20261215\",\"sections\":[{\"key\":\"goals\",\"weight\":100}],\"weight_total\":100,\"version\":1,\"published_at\":\"2026-12-15T03:51:29Z\"}"
+      }
+    },
+    {
+      "id": "PERF3-TPL-R1",
+      "name": "绩效模板列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 2
+      }
+    },
+    {
+      "id": "AUDIT3-AR1",
+      "name": "访问复核列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "generated_at",
+          "unused_high_risk_bindings",
+          "sod_risks"
+        ]
+      }
+    }
+  ]
+}

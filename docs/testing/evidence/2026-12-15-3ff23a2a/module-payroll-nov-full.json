@@ -1,0 +1,210 @@
+{
+  "generatedAt": "2026-12-15T04:21:05.015Z",
+  "runId": 3,
+  "period": "2026-11",
+  "revUid": 10,
+  "pubUid": 9,
+  "results": [
+    {
+      "id": "PAY4-USER-C1",
+      "name": "创建独立薪资发布账号（无角色）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 9,
+        "data": {
+          "id": 9,
+          "username": "ai_pay_pub_ai_test_20261215",
+          "display_name": "AI薪资发布测试_AI_TEST_20261215",
+          "status": "ACTIVE",
+          "employment_id": null
+        }
+      }
+    },
+    {
+      "id": "PAY4-USER-B1",
+      "name": "为发布账号绑定 PAYROLL_APPROVER 角色",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "id": "PAY4-REVUSER-C1",
+      "name": "创建独立薪资复核账号",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 10,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "PAY4-REVUSER-B1",
+      "name": "为复核账号绑定 PAYROLL_APPROVER 角色",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "id": "PAY4-RUN0",
+      "name": "2026-11 批次无阻断 CALCULATED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "runStatus": "CALCULATED",
+        "employees": 18,
+        "allowed": [
+          "payroll.run.detail.assign-member",
+          "payroll.run.detail.cancel",
+          "payroll.run.detail.reopen",
+          "payroll.run.detail.void-correction"
+        ]
+      }
+    },
+    {
+      "id": "PAY4-MEM1",
+      "name": "分配独立复核/审批/发布成员",
+      "status": "PASS",
+      "detail": {
+        "ms": [
+          {
+            "uid": 10,
+            "role": "REVIEWER",
+            "status": 201,
+            "code": "CREATED"
+          },
+          {
+            "uid": 9,
+            "role": "PUBLISHER",
+            "status": 201,
+            "code": "CREATED"
+          },
+          {
+            "uid": 6,
+            "role": "APPROVER",
+            "status": 201,
+            "code": "CREATED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "PAY4-SOD1",
+      "name": "制表人自复核被 SoD 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": {
+          "reason": "SOD_CONFLICT",
+          "step": "review",
+          "conflicts_with": [
+            "preparer"
+          ]
+        }
+      }
+    },
+    {
+      "id": "PAY4-REVIEW1",
+      "name": "独立复核人复核批次",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "PAY4-APPROVE1",
+      "name": "独立审批人审批批次（含 Case/effect）",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "runStatus": "CALCULATED",
+        "reason": "RUN_NOT_APPROVABLE"
+      }
+    },
+    {
+      "id": "PAY4-PUBLISH1",
+      "name": "独立发布人发布批次/工资条",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "PAY4-PAYSLIP-R1",
+      "name": "管理端工资条列表返回已发布工资条",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "count": 0,
+        "sample": "null"
+      }
+    },
+    {
+      "id": "PAY4-RECON1",
+      "name": "发布后对账通过",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "passed": true,
+        "differences": []
+      }
+    },
+    {
+      "id": "PAY4-EXPORT1",
+      "name": "银行/税务导出返回文件内容",
+      "status": "FAIL",
+      "detail": {
+        "bankStatus": 409,
+        "bankHead": "{\"reason\":\"RUN_NOT_EXPORTABLE\",\"status\":\"CALCULATED\"}",
+        "taxStatus": 409,
+        "taxHead": "{\"reason\":\"RUN_NOT_EXPORTABLE\",\"status\":\"CALCULATED\"}"
+      }
+    },
+    {
+      "id": "PAY4-PAID1",
+      "name": "登记支付回执",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "runStatus": "CALCULATED",
+        "reason": "RUN_NOT_PAYABLE"
+      }
+    },
+    {
+      "id": "PAY4-CLOSE1",
+      "name": "关闭工资批次",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "runStatus": "CALCULATED",
+        "reason": "RUN_CLOSE_PREREQUISITES_MISSING"
+      }
+    },
+    {
+      "id": "PAY4-FINAL",
+      "name": "最终批次状态与人数",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "runStatus": "CALCULATED",
+        "employees": 18,
+        "payslipStatus": "UNPUBLISHED",
+        "disbursement": "NOT_REGISTERED"
+      }
+    }
+  ]
+}

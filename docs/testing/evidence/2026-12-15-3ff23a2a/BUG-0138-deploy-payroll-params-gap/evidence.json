@@ -1,0 +1,31 @@
+{
+  "bug_id": "BUG-0138",
+  "severity": "P3",
+  "module": "Payroll / Deploy / Demo configuration",
+  "title": "干净部署未自动生成法定薪资参数（statutory_parameters=0），payroll lock-inputs 409 STATUTORY_PARAMETERS_MISSING（部署/演示配置缺口）",
+  "observed": "部署后 statutory_parameters=0；2026-12 薪资批次 lock-inputs 返回 409 CONFLICT reason=STATUTORY_PARAMETERS_MISSING。随后按官方命令 payroll:seed-parameters --year=2026 --approved-by=1 补齐 9 行（DEMO-2026-V1，is_demo=1，非法律意见）后可继续锁定/计算。",
+  "db_evidence": {
+    "install_audit": "audit_events id=2 action=install.completed, aggregate_type=company_profile, aggregate_id=1, actor_user_id=1, actor_type=USER; metadata.steps 中 payroll_parameters=SKIPPED, detail='--approved-by/--payroll-year not supplied'",
+    "statutory_parameters_after_manual_seed": 9,
+    "feature_flags_default": "全部 enabled=false；demo seed 默认关闭且部署未显式 --enable"
+  },
+  "root_cause": {
+    "files": [
+      "deploy/scripts/docker_up.sh:225-253 (production reference 分支传 ${APPROVED_BY:+--approved-by=...} ${PAYROLL_YEAR:+--payroll-year=...}，未设置时跳过)",
+      "backend/app/Modules/IAM/Console/Commands/InstallCommand.php:42-43, 120-127",
+      "backend/app/Modules/Platform/Demo/Services/DemoSeeder.php:93-104 (only ensure default feature flags)",
+      "README.md deploy/operations 章节"
+    ],
+    "mechanism": "hrms:install 设计上要求 operator 显式提供 --approved-by 与 --payroll-year 才能在安装事务中生成法定薪资参数；未提供时明确记录 SKIPPED 并警告。干净部署走生产参考基线且 env 未提供 APPROVED_BY/PAYROLL_YEAR，因此演示闭环前缺少参数。这不是薪资算法缺陷，但会让按默认文档部署的演示环境无法走通薪资计算，且 README 未把这两个变量列入必需项。"
+  },
+  "evidence_files": [
+    "module-payroll.json (PAY-LOCK-1 409 STATUTORY_PARAMETERS_MISSING, PAY-PLAN-C1 404 因生效日早于入职)",
+    "module-payroll2.json (补齐参数后 lock/calculate 进行到阻断状态)",
+    "module-payroll-nov-full2.json (2026-11 全链路 PASS)",
+    "evidence/deploy-3ff23a2a-20261215T013500Z/final-db-state.txt",
+    "BUG-0138-deploy-payroll-params-gap/evidence.json"
+  ],
+  "impact": "干净/演示部署在未额外传入参数时无法锁定薪资输入和计算；需人工执行官方 seed 命令，易被误判为薪资缺陷。数据本身不含真实法律意见。",
+  "disposition": "记录为 P3 部署/demo 配置缺口。建议在部署文档/README 与示例 env 中明确法定参数审批人/年度为演示环境必需配置，并在验收清单中加入检查项；生产环境仍应由合法审批流程生成，不应默认写入。",
+  "acceptance": "演示部署按文档设置 APPROVED_BY/PAYROLL_YEAR 后自动生成 9 条参数且 install.completed 不再 SKIPPED；未设置时安装日志明确提示需要运维补种；生产不得自动伪造法定参数。"
+}

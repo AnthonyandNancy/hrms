@@ -1,0 +1,16 @@
+import pkg from './imports.cjs'; const { chromium } = pkg; import fs from 'node:fs';
+const BASE='http://localhost:5180', OUT='docs/testing/evidence/2026-12-15-3ff23a2a';
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+const ctx=await browser.newContext({extraHTTPHeaders:{Accept:'application/json'}});
+const lr=await ctx.request.post(BASE+'/v1/auth/login',{data:{username:'demo.admin',password:process.env.ADMIN_PASSWORD}}); const lj=await lr.json(); if(lr.status()!==200){console.log('login',lr.status());process.exit(1)} const t=lj.data.csrf_token;
+const raw=async(m,u,d,k)=>{const h={Accept:'application/json','X-CSRF-Token':t};if(d!==undefined)h['Content-Type']='application/json';if(k)h['Idempotency-Key']=k;const r=await ctx.request.fetch(BASE+u,{method:m,headers:h,data:d!==undefined?JSON.stringify(d):undefined});let b=null;try{b=await r.json()}catch{}return{status:r.status(),body:b}};
+const get=async(u)=>{const r=await ctx.request.get(BASE+u,{headers:{Accept:'application/json'}});return{status:r.status(),body:await r.json().catch(()=>null)}};
+const close=await raw('POST','/v1/time/attendance/closings',{month:'2026-12'},`probe-close-2026-12`);
+console.log('close status',close.status,close.body?.code,JSON.stringify(close.body?.data).slice(0,1000));
+const closings=await get('/v1/time/attendance/closings');
+console.log('closings',closings.status,JSON.stringify(closings.body?.data).slice(0,500));
+const rules=await get('/v1/time/attendance/rules');
+console.log('rules',rules.status,JSON.stringify(rules.body?.data).slice(0,400));
+const cal=await get('/v1/system/calendars');
+console.log('calendars',cal.status,JSON.stringify(cal.body?.data).slice(0,400));
+await browser.close();

@@ -1,0 +1,1782 @@
+[
+  {
+    "page": "login",
+    "actionCount": 0,
+    "actions": [],
+    "uiPermKeys": []
+  },
+  {
+    "page": "workspace",
+    "actionCount": 0,
+    "actions": [],
+    "uiPermKeys": []
+  },
+  {
+    "page": "forbidden",
+    "actionCount": 0,
+    "actions": [],
+    "uiPermKeys": []
+  },
+  {
+    "page": "not-found",
+    "actionCount": 0,
+    "actions": [],
+    "uiPermKeys": []
+  },
+  {
+    "page": "dashboard",
+    "actionCount": 0,
+    "actions": [],
+    "uiPermKeys": []
+  },
+  {
+    "page": "reports",
+    "actionCount": 2,
+    "actions": [
+      {
+        "key": "reportingExportsStore",
+        "caption": "创建报表导出",
+        "capability": "reporting.export",
+        "api": "POST /v1/reporting/exports",
+        "confirm": "none"
+      },
+      {
+        "key": "reportingRun",
+        "caption": "运行报表",
+        "capability": "reporting.report.read",
+        "api": "POST /v1/reporting/run",
+        "confirm": "none"
+      }
+    ],
+    "uiPermKeys": [
+      "reporting.report"
+    ]
+  },
+  {
+    "page": "hr-employees",
+    "actionCount": 4,
+    "actions": [
+      {
+        "key": "hr.employees.contract.create",
+        "caption": "签订劳动合同",
+        "capability": "people.contract.manage",
+        "api": "POST /v1/employments/{employmentId}/contracts",
+        "confirm": "none"
+      },
+      {
+        "key": "hr.employees.create.employment",
+        "caption": "新建任职",
+        "capability": "people.employee.manage",
+        "api": "POST /v1/employments",
+        "confirm": "none"
+      },
+      {
+        "key": "people.employee.import.upload",
+        "caption": "导入员工主数据",
+        "capability": "platform.import.job.manage",
+        "api": "POST /v1/imports/jobs",
+        "confirm": "none"
+      },
+      {
+        "key": "people.employee.onboard",
+        "caption": "发起员工入职",
+        "capability": "people.employee.manage",
+        "api": "POST /v1/employees/onboard",
+        "confirm": "none"
+      }
+    ],
+    "uiPermKeys": [
+      "people.employee"
+    ]
+  },
+  {
+    "page": "employee-detail",
+    "actionCount": 20,
+    "actions": [
+      {
+        "key": "createEmployeeCertificates",
+        "caption": "新增员工证书",
+        "capability": "people.employee.manage",
+        "api": "POST /v1/employees/{employmentId}/certificates",
+        "confirm": "none"
+      },
+      {
+        "key": "createEmployeeChangeRequests",
+        "caption": "新增资料变更申请",
+        "capability": "people.employee.manage",
+        "api": "POST /v1/employees/{employmentId}/change_requests",
+        "confirm": "none"
+      },
+      {
+        "key": "createEmployeeContacts",
+        "caption": "新增员工联系人",
+        "capability": "people.employee.manage",
+        "api": "POST /v1/employees/{employmentId}/contacts",
+        "confirm": "none"
+      },
+      {
+        "key": "createEmployeeEducation",
+        "caption": "新增教育经历",
+        "capability": "people.employee.manage",
+        "api": "POST /v1/employees/{employmentId}/education",
+        "confirm": "none"
+      },
+      {
+        "key": "createEmployeeExperiences",
+        "caption": "新增工作经历",
+        "capability": "people.employee.manage",
+        "api": "POST /v1/employees/{employmentId}/experiences",
+        "confirm": "none"
+      },
+      {
+        "key": "deleteDocument",
+        "caption": "删除员工附件",
+        "capability": "people.employee.manage",
+        "api": "DELETE /v1/documents/{document_id}",
+        "confirm": "danger"
+      },
+      {
+        "key": "employee.change.submit",
+        "caption": "提交资料变更审批",
+        "capability": "people.employee.manage",
+        "api": "POST /v1/employees/{employmentId}/change_requests/{id}/submit",
+        "confirm": "none"
+      },
+      {
+        "key": "employee.detail.archive",
+        "caption": "归档员工",
+        "capability": "people.employee.archive",
+        "api": "DELETE /v1/employees/{employment_id}",
+        "confirm": "danger"
+      },
+      {
+        "key": "employee.detail.assign",
+        "caption": "调整任职",
+        "capability": "people.assignment.manage",
+        "api": "POST /v1/employments/{employment_id}/assignments",
+        "confirm": "none"
+      },
+      {
+        "key": "employee.detail.restore",
+        "caption": "恢复员工",
+        "capability": "people.employee.restore",
+        "api": "POST /v1/employees/{employment_id}/restore",
+        "confirm": "none"
+      },
+      {
+        "key": "employee.profile.certificates.retire",
+        "caption": "退役子档案记录",
+        "capability": "people.employee.manage",
+        "api": "DELETE /v1/employees/{employmentId}/certificates/{id}",
+        "confirm": "danger"
+      },
+      {
+        "key": "employee.profile.contacts.retire",
+        "caption": "退役子档案记录",
+        "capability": "people.employee.manage",
+        "api": "DELETE /v1/employees/{employmentId}/contacts/{id}",
+        "confirm": "danger"
+      },
+      {
+        "key": "employee.profile.education.retire",
+        "caption": "退役子档案记录",
+        "capability": "people.employee.manage",
+        "api": "DELETE /v1/employees/{employmentId}/education/{id}",
+        "confirm": "danger"
+      },
+      {
+        "key": "employee.profile.experiences.retire",
+        "caption": "退役子档案记录",
+        "capability": "people.employee.manage",
+        "api": "DELETE /v1/employees/{employmentId}/experiences/{id}",
+        "confirm": "danger"
+      },
+      {
+        "key": "updateEmployeeCertificates",
+        "caption": "更新员工证书",
+        "capability": "people.employee.manage",
+        "api": "PATCH /v1/employees/{employmentId}/certificates/{id}",
+        "confirm": "none"
+      },
+      {
+        "key": "updateEmployeeChangeRequests",
+        "caption": "更新资料变更申请",
+        "capability": "people.employee.manage",
+        "api": "PATCH /v1/employees/{employmentId}/change_requests/{id}",
+        "confirm": "none"
+      },
+      {
+        "key": "updateEmployeeContacts",
+        "caption": "更新员工联系人",
+        "capability": "people.employee.manage",
+        "api": "PATCH /v1/employees/{employmentId}/contacts/{id}",
+        "confirm": "none"
+      },
+      {
+        "key": "updateEmployeeEducation",
+        "caption": "更新教育经历",
+        "capability": "people.employee.manage",
+        "api": "PATCH /v1/employees/{employmentId}/education/{id}",
+        "confirm": "none"
+      },
+      {
+        "key": "updateEmployeeExperiences",
+        "caption": "更新工作经历",
+        "capability": "people.employee.manage",
+        "api": "PATCH /v1/employees/{employmentId}/experiences/{id}",
+        "confirm": "none"
+      },
+      {
+        "key": "uploadEmploymentDocumentFile",
+        "caption": "上传员工附件",
+        "capability": "people.document.read",
+        "api": "POST /v1/employments/{employment_id}/document-files",
+        "confirm": "none"
+      }
+    ],
+    "uiPermKeys": [
+      "people.employee.detail"
+    ]
+  },
+  {
+    "page": "hr-departments",
+    "actionCount": 4,
+    "actions": [
+      {
+        "key": "addDepartmentMember",
+        "caption": "添加部门成员",
+        "capability": "org.unit.manage",
+        "api": "POST /v1/departments/{id}/members",
+        "confirm": "none"
+      },
+      {
+        "key": "org.departments.create",
+        "caption": "新建部门",
+        "capability": "org.unit.manage",
+        "api": "POST /v1/departments",
+        "confirm": "none"
+      },
+      {
+        "key": "org.departments.move",
+        "caption": "调整部门层级",
+        "capability": "org.unit.manage",
+        "api": "PATCH /v1/departments/{id}",
+        "confirm": "danger"
+      },
+      {
+        "key": "org.departments.remove.member",
+        "caption": "移除部门成员",
+        "capability": "org.unit.manage",
+        "api": "DELETE /v1/departments/{id}/members/{employmentId}",
+        "confirm": "danger"
+      }
+    ],
+    "uiPermKeys": [
+      "people.department"
+    ]
+  },
+  {
+    "page": "hr-positions",
+    "actionCount": 4,
+    "actions": [
+      {
+        "key": "org.positions.create",
+        "caption": "新增岗位",
+        "capability": "org.position.manage",
+        "api": "POST /v1/positions",
+        "confirm": "none"
+      },
+      {
+        "key": "org.positions.edit",
+        "caption": "编辑岗位",
+        "capability": "org.position.manage",
+        "api": "PATCH /v1/positions/{id}",
+        "confirm": "none"
+      },
+      {
+        "key": "org.positions.grade.upsert",
+        "caption": "维护岗位职级",
+        "capability": "org.position.grade.manage",
+        "api": "POST /v1/positions/grades",
+        "confirm": "none"
+      },
+      {
+        "key": "org.positions.requirements.version",
+        "caption": "追加任职资格版本",
+        "capability": "org.position.qualification.manage",
+        "api": "POST /v1/positions/{id}/requirements",
+        "confirm": "none"
+      }
+    ],
+    "uiPermKeys": [
+      "people.position"
+    ]
+  },
+  {
+    "page": "hr-movements",
+    "actionCount": 7,
+    "actions": [
+      {
+        "key": "lifecycle.checklist.update",
+        "caption": "更新入职任务",
+        "capability": "lifecycle.checklist.manage",
+        "api": "PATCH /v1/onboarding-tasks/{id}",
+        "confirm": "none"
+      },
+      {
+        "key": "lifecycle.offboarding.create",
+        "caption": "发起离职",
+        "capability": "lifecycle.offboard.manage",
+        "api": "POST /v1/lifecycle/offboardings",
+        "confirm": "none"
+      },
+      {
+        "key": "lifecycle.onboarding.create",
+        "caption": "发起入职",
+        "capability": "lifecycle.onboarding.manage",
+        "api": "POST /v1/lifecycle/onboarding",
+        "confirm": "none"
+      },
+      {
+        "key": "lifecycle.probation.create",
+        "caption": "发起转正",
+        "capability": "lifecycle.probation.manage",
+        "api": "POST /v1/lifecycle/probation-confirmations",
+        "confirm": "none"
+      },
+      {
+        "key": "lifecycle.salary-change.create",
+        "caption": "发起调薪",
+        "capability": "lifecycle.terms.manage",
+        "api": "POST /v1/lifecycle/salary-changes",
+        "confirm": "none"
+      },
+      {
+        "key": "lifecycle.secondment.create",
+        "caption": "发起借调",
+        "capability": "lifecycle.secondment.manage",
+        "api": "POST /v1/lifecycle/secondments",
+        "confirm": "none"
+      },
+      {
+        "key": "lifecycle.transfer.create",
+        "caption": "发起调岗",
+        "capability": "lifecycle.transfer.manage",
+        "api": "POST /v1/lifecycle/transfers",
+        "confirm": "none"
+      }
+    ],
+    "uiPermKeys": [
+      "people.movement"
+    ]
+  },
+  {
+    "page": "hr-movements-by-id",
+    "actionCount": 0,
+    "actions": [],
+    "uiPermKeys": []
+  },
+  {
+    "page": "hr-contracts",
+    "actionCount": 3,
+    "actions": [
+      {
+        "key": "createContractTemplate",
+        "caption": "新增合同模板",
+        "capability": "people.contract.template.manage",
+        "api": "POST /v1/contract-templates",
+        "confirm": "none"
+      },
+      {
+        "key": "people.contracts.create",
+        "caption": "签订劳动合同",
+        "capability": "people.contract.manage",
+        "api": "POST /v1/employments/{employmentId}/contracts",
+        "confirm": "none"
+      },
+      {
+        "key": "publishContractTemplate",
+        "caption": "发布合同模板",
+        "capability": "people.contract.template.manage",
+        "api": "POST /v1/contract-templates/{id}/publish",
+        "confirm": "none"
+      }
+    ],
+    "uiPermKeys": [
+      "people.contract"
+    ]
+  },
+  {
+    "page": "hr-contracts-by-id",
+    "actionCount": 3,
+    "actions": [
+      {
+        "key": "people.contract.detail.activate",
+        "caption": "激活劳动合同",
+        "capability": "people.contract.manage",
+        "api": "POST /v1/employment-contracts/{id}/activate",
+        "confirm": "none"
+      },
+      {
+        "key": "people.contract.detail.amend",
+        "caption": "新增合同变更",
+        "capability": "people.contract.amend",
+        "api": "POST /v1/employment-contracts/{id}/amendments",
+        "confirm": "none"
+      },
+      {
+        "key": "people.contract.detail.terminate",
+        "caption": "终止劳动合同",
+        "capability": "people.contract.terminate",
+        "api": "POST /v1/employment-contracts/{id}/terminate",
+        "confirm": "danger"
+      }
+    ],
+    "uiPermKeys": [
+      "people.contract.detail"
+    ]
+  },
+  {
+    "page": "attendance",
+    "actionCount": 10,
+    "actions": [
+      {
+        "key": "attendance.close",
+        "caption": "考勤关账",
+        "capability": "time.attendance.manage",
+        "api": "POST /v1/time/attendance/closings",
+        "confirm": "danger"
+      },
+      {
+        "key": "attendance.correction.request",
+        "caption": "发起补卡",
+        "capability": "time.attendance.correct.request",
+        "api": "POST /v1/time/attendance/corrections",
+        "confirm": "none"
+      },
+      {
+        "key": "attendance.recalculate",
+        "caption": "重算考勤月",
+        "capability": "time.attendance.manage",
+        "api": "POST /v1/time/attendance/recalculate",
+        "confirm": "none"
+      },
+      {
+        "key": "attendance.recalculation.retry",
+        "caption": "重试考勤重算",
+        "capability": "time.attendance.manage",
+        "api": "POST /v1/time/attendance/recalculations/{id}/retry",
+        "confirm": "danger"
+      },
+      {
+        "key": "attendance.reopen",
+        "caption": "重开考勤月结",
+        "capability": "time.attendance.reopen",
+        "api": "POST /v1/time/attendance/closings/{id}/reopen",
+        "confirm": "danger"
+      },
+      {
+        "key": "attendance.rule.publish",
+        "caption": "发布考勤规则版本",
+        "capability": "time.attendance.rule.manage",
+        "api": "POST /v1/time/attendance/rules",
+        "confirm": "none"
+      },
+      {
+        "key": "attendance.schedule.create",
+        "caption": "保存排班",
+        "capability": "time.shift.schedule.manage",
+        "api": "POST /v1/time/shift-schedules",
+        "confirm": "none"
+      },
+      {
+        "key": "attendance.shift.create",
+        "caption": "创建班次",
+        "capability": "time.shift.manage",
+        "api": "POST /v1/time/shifts",
+        "confirm": "none"
+      },
+      {
+        "key": "attendance.shift.disable",
+        "caption": "停用班次",
+        "capability": "time.shift.manage",
+        "api": "POST /v1/time/shifts/{id}/disable",
+        "confirm": "danger"
+      },
+      {
+        "key": "attendance.shift.version",
+        "caption": "发布班次新版本",
+        "capability": "time.shift.manage",
+        "api": "PATCH /v1/time/shifts/{id}",
+        "confirm": "danger"
+      }
+    ],
+    "uiPermKeys": [
+      "time.attendance"
+    ]
+  },
+  {
+    "page": "leave",
+    "actionCount": 8,
+    "actions": [
+      {
+        "key": "leave.policy.create",
+        "caption": "发布假期规则版本",
+        "capability": "time.leave.policy.manage",
+        "api": "POST /v1/time/leave/policies",
+        "confirm": "none"
+      },
+      {
+        "key": "leave.policy.retire",
+        "caption": "停用假期规则版本",
+        "capability": "time.leave.policy.manage",
+        "api": "POST /v1/time/leave/policies/{id}/retire",
+        "confirm": "danger"
+      },
+      {
+        "key": "leave.request.cancel",
+        "caption": "撤回请假申请",
+        "capability": "time.leave.request.cancel",
+        "api": "POST /v1/time/leave/requests/{caseId}/cancel",
+        "confirm": "danger"
+      },
+      {
+        "key": "leave.request.on-behalf",
+        "caption": "代员工申请请假",
+        "capability": "time.leave.request.on-behalf",
+        "api": "POST /v1/time/leave/requests/on-behalf",
+        "confirm": "none"
+      },
+      {
+        "key": "leave.request.revoke",
+        "caption": "销假冲正",
+        "capability": "time.leave.admin",
+        "api": "POST /v1/time/leave/requests/{caseId}/revoke",
+        "confirm": "danger"
+      },
+      {
+        "key": "leave.request.self",
+        "caption": "提交本人请假",
+        "capability": "time.leave.request",
+        "api": "POST /v1/time/leave/requests",
+        "confirm": "none"
+      },
+      {
+        "key": "leave.type.create",
+        "caption": "新增假期类型",
+        "capability": "time.leave.type.manage",
+        "api": "POST /v1/time/leave/types",
+        "confirm": "none"
+      },
+      {
+        "key": "leave.type.update",
+        "caption": "编辑假期类型",
+        "capability": "time.leave.type.manage",
+        "api": "PATCH /v1/time/leave/types/{id}",
+        "confirm": "none"
+      }
+    ],
+    "uiPermKeys": [
+      "time.leave"
+    ]
+  },
+  {
+    "page": "overtime",
+    "actionCount": 6,
+    "actions": [
+      {
+        "key": "overtime.policy.create",
+        "caption": "新建加班规则版本",
+        "capability": "time.overtime.manage",
+        "api": "POST /v1/time/overtime/policies",
+        "confirm": "none"
+      },
+      {
+        "key": "overtime.policy.retire",
+        "caption": "停用加班规则版本",
+        "capability": "time.overtime.manage",
+        "api": "POST /v1/time/overtime/policies/{id}/retire",
+        "confirm": "danger"
+      },
+      {
+        "key": "overtime.request.approve",
+        "caption": "审批加班申请",
+        "capability": "time.overtime.manage",
+        "api": "POST /v1/time/overtime/requests/{id}/approve",
+        "confirm": "danger"
+      },
+      {
+        "key": "overtime.request.confirm",
+        "caption": "确认加班时长",
+        "capability": "time.overtime.confirm",
+        "api": "POST /v1/time/overtime/requests/{id}/confirm",
+        "confirm": "none"
+      },
+      {
+        "key": "overtime.request.self",
+        "caption": "提交本人加班",
+        "capability": "time.overtime.request",
+        "api": "POST /v1/time/overtime/requests",
+        "confirm": "none"
+      },
+      {
+        "key": "overtime.settlement.create",
+        "caption": "结算加班",
+        "capability": "time.overtime.settle",
+        "api": "POST /v1/overtime/records/{recordId}/settlements",
+        "confirm": "none"
+      }
+    ],
+    "uiPermKeys": [
+      "time.overtime"
+    ]
+  },
+  {
+    "page": "travel",
+    "actionCount": 6,
+    "actions": [
+      {
+        "key": "travel.expense.claim",
+        "caption": "登记出差费用",
+        "capability": "time.travel.expense.manage",
+        "api": "POST /v1/travel/expenses",
+        "confirm": "none"
+      },
+      {
+        "key": "travel.policy.publish",
+        "caption": "发布差旅政策",
+        "capability": "time.travel.policy.manage",
+        "api": "POST /v1/travel/policies",
+        "confirm": "none"
+      },
+      {
+        "key": "travel.request.approve",
+        "caption": "审批出差申请",
+        "capability": "time.travel.approve",
+        "api": "POST /v1/travel/requests/{id}/approve",
+        "confirm": "none"
+      },
+      {
+        "key": "travel.request.cancel",
+        "caption": "取消出差申请",
+        "capability": "time.travel.request",
+        "api": "POST /v1/travel/requests/{id}/cancel",
+        "confirm": "danger"
+      },
+      {
+        "key": "travel.request.change",
+        "caption": "申请出差变更",
+        "capability": "time.travel.request",
+        "api": "POST /v1/travel/requests/{id}/change",
+        "confirm": "none"
+      },
+      {
+        "key": "travel.request.create",
+        "caption": "申请出差",
+        "capability": "time.travel.request",
+        "api": "POST /v1/travel/requests",
+        "confirm": "none"
+      }
+    ],
+    "uiPermKeys": [
+      "time.travel"
+    ]
+  },
+  {
+    "page": "payroll",
+    "actionCount": 11,
+    "actions": [
+      {
+        "key": "payroll.compensation.create",
+        "caption": "新增薪资档案版本",
+        "capability": "payroll.compensation.manage",
+        "api": "POST /v1/payroll/employee-plans",
+        "confirm": "none"
+      },
+      {
+        "key": "payroll.item.create",
+        "caption": "新增薪资项目",
+        "capability": "payroll.configuration.manage",
+        "api": "POST /v1/payroll/items",
+        "confirm": "none"
+      },
+      {
+        "key": "payroll.item.retire",
+        "caption": "停用薪资项目",
+        "capability": "payroll.configuration.manage",
+        "api": "POST /v1/payroll/items/{id}/retire",
+        "confirm": "danger"
+      },
+      {
+        "key": "payroll.item.version",
+        "caption": "复制薪资项目为新版本",
+        "capability": "payroll.configuration.manage",
+        "api": "POST /v1/payroll/items/{id}/versions",
+        "confirm": "none"
+      },
+      {
+        "key": "payroll.rule-version.create",
+        "caption": "创建薪酬规则版本",
+        "capability": "payroll.configuration.manage",
+        "api": "POST /v1/payroll/scheme-items/{id}/rules",
+        "confirm": "none"
+      },
+      {
+        "key": "payroll.rule-version.publish",
+        "caption": "发布薪酬规则版本",
+        "capability": "payroll.configuration.publish",
+        "api": "POST /v1/payroll/rules/{id}/publish",
+        "confirm": "danger"
+      },
+      {
+        "key": "payroll.rule-version.retire",
+        "caption": "退役薪酬规则版本",
+        "capability": "payroll.configuration.manage",
+        "api": "POST /v1/payroll/rules/{id}/retire",
+        "confirm": "danger"
+      },
+      {
+        "key": "payroll.run.create",
+        "caption": "创建工资批次",
+        "capability": "payroll.run.prepare",
+        "api": "POST /v1/payroll/runs",
+        "confirm": "none"
+      },
+      {
+        "key": "payroll.run.publish",
+        "caption": "发布工资批次",
+        "capability": "payroll.run.publish",
+        "api": "POST /v1/payroll/runs/{id}/publish",
+        "confirm": "danger"
+      },
+      {
+        "key": "payroll.run.review",
+        "caption": "复核工资批次",
+        "capability": "payroll.run.review",
+        "api": "POST /v1/payroll/runs/{id}/review",
+        "confirm": "none"
+      },
+      {
+        "key": "payroll.scheme.create",
+        "caption": "新建薪酬方案",
+        "capability": "payroll.configuration.manage",
+        "api": "POST /v1/payroll/schemes",
+        "confirm": "none"
+      }
+    ],
+    "uiPermKeys": [
+      "payroll.run"
+    ]
+  },
+  {
+    "page": "payroll-run-detail",
+    "actionCount": 12,
+    "actions": [
+      {
+        "key": "payroll.run.detail.approve",
+        "caption": "审批工资批次",
+        "capability": "payroll.run.approve",
+        "api": "POST /v1/payroll/runs/{id}/approve",
+        "confirm": "sod"
+      },
+      {
+        "key": "payroll.run.detail.assign-member",
+        "caption": "预分配工资批次成员",
+        "capability": "payroll.run.prepare",
+        "api": "POST /v1/payroll/runs/{id}/members",
+        "confirm": "none"
+      },
+      {
+        "key": "payroll.run.detail.calculate",
+        "caption": "试算工资批次",
+        "capability": "payroll.run.prepare",
+        "api": "POST /v1/payroll/runs/{id}/calculate",
+        "confirm": "none"
+      },
+      {
+        "key": "payroll.run.detail.cancel",
+        "caption": "取消工资批次",
+        "capability": "payroll.run.prepare",
+        "api": "POST /v1/payroll/runs/{id}/cancel",
+        "confirm": "danger"
+      },
+      {
+        "key": "payroll.run.detail.close",
+        "caption": "关闭工资批次",
+        "capability": "payroll.run.close",
+        "api": "POST /v1/payroll/runs/{id}/close",
+        "confirm": "danger"
+      },
+      {
+        "key": "payroll.run.detail.correct",
+        "caption": "创建冲正批次",
+        "capability": "payroll.run.correct",
+        "api": "POST /v1/payroll/runs/{id}/corrections",
+        "confirm": "danger"
+      },
+      {
+        "key": "payroll.run.detail.lock-inputs",
+        "caption": "锁定计薪数据",
+        "capability": "payroll.run.prepare",
+        "api": "POST /v1/payroll/runs/{id}/lock-inputs",
+        "confirm": "none"
+      },
+      {
+        "key": "payroll.run.detail.mark-paid",
+        "caption": "登记工资发放",
+        "capability": "payroll.run.close",
+        "api": "POST /v1/payroll/runs/{id}/mark-paid",
+        "confirm": "danger"
+      },
+      {
+        "key": "payroll.run.detail.publish",
+        "caption": "发布工资批次",
+        "capability": "payroll.run.publish",
+        "api": "POST /v1/payroll/runs/{id}/publish",
+        "confirm": "danger"
+      },
+      {
+        "key": "payroll.run.detail.reopen",
+        "caption": "重开工资批次",
+        "capability": "payroll.run.reopen",
+        "api": "POST /v1/payroll/runs/{id}/reopen",
+        "confirm": "danger"
+      },
+      {
+        "key": "payroll.run.detail.review",
+        "caption": "复核工资批次",
+        "capability": "payroll.run.review",
+        "api": "POST /v1/payroll/runs/{id}/review",
+        "confirm": "none"
+      },
+      {
+        "key": "payroll.run.detail.void-correction",
+        "caption": "作废未支付更正",
+        "capability": "payroll.run.correct",
+        "api": "POST /v1/payroll/runs/{id}/corrections/void",
+        "confirm": "danger"
+      }
+    ],
+    "uiPermKeys": [
+      "payroll.run.detail"
+    ]
+  },
+  {
+    "page": "performance",
+    "actionCount": 5,
+    "actions": [
+      {
+        "key": "performance.appeal.create",
+        "caption": "提交绩效申诉",
+        "capability": "performance.appeal.manage",
+        "api": "POST /v1/performance/reviews/{id}/appeals",
+        "confirm": "none"
+      },
+      {
+        "key": "performance.bonus-mapping.approve",
+        "caption": "审批绩效奖金映射",
+        "capability": "performance.result.publish",
+        "api": "POST /v1/performance/bonus-mappings/{id}/approve",
+        "confirm": "none"
+      },
+      {
+        "key": "performance.bonus-mapping.create",
+        "caption": "创建绩效奖金映射",
+        "capability": "performance.result.publish",
+        "api": "POST /v1/performance/bonus-mappings",
+        "confirm": "none"
+      },
+      {
+        "key": "performance.cycle.create",
+        "caption": "新建绩效周期",
+        "capability": "performance.cycle.manage",
+        "api": "POST /v1/performance/cycles",
+        "confirm": "none"
+      },
+      {
+        "key": "performance.cycle.publish",
+        "caption": "发布绩效结果",
+        "capability": "performance.result.publish",
+        "api": "POST /v1/performance/cycles/{id}/publish",
+        "confirm": "danger"
+      }
+    ],
+    "uiPermKeys": [
+      "talent.performance"
+    ]
+  },
+  {
+    "page": "performance-cycle-detail",
+    "actionCount": 3,
+    "actions": [
+      {
+        "key": "calibratePerformanceReview",
+        "caption": "校准绩效评估",
+        "capability": "performance.calibration.manage",
+        "api": "POST /v1/performance/reviews/{id}/calibration",
+        "confirm": "none"
+      },
+      {
+        "key": "performanceReviewsStore",
+        "caption": "新增绩效评估",
+        "capability": "performance.review.manage",
+        "api": "POST /v1/performance/reviews",
+        "confirm": "none"
+      },
+      {
+        "key": "performanceReviewsSubmit",
+        "caption": "提交绩效评估",
+        "capability": "performance.review.submit",
+        "api": "POST /v1/performance/reviews/{id}/submit",
+        "confirm": "none"
+      }
+    ],
+    "uiPermKeys": []
+  },
+  {
+    "page": "recruitment-requests",
+    "actionCount": 4,
+    "actions": [
+      {
+        "key": "publishRequisitionOpening",
+        "caption": "发布招聘职位",
+        "capability": "recruitment.requisition.manage",
+        "api": "POST /v1/recruitment/requisitions/{id}/openings",
+        "confirm": "none"
+      },
+      {
+        "key": "recruitment.requisitions.close",
+        "caption": "关闭招聘需求",
+        "capability": "recruitment.requisition.manage",
+        "api": "POST /v1/recruitment/requisitions/{id}/close",
+        "confirm": "danger"
+      },
+      {
+        "key": "recruitment.requisitions.create",
+        "caption": "发起招聘需求",
+        "capability": "recruitment.requisition.manage",
+        "api": "POST /v1/recruitment/requisitions",
+        "confirm": "none"
+      },
+      {
+        "key": "recruitment.requisitions.update",
+        "caption": "修改招聘需求",
+        "capability": "recruitment.requisition.manage",
+        "api": "PATCH /v1/recruitment/requisitions/{id}",
+        "confirm": "none"
+      }
+    ],
+    "uiPermKeys": []
+  },
+  {
+    "page": "recruitment-candidates",
+    "actionCount": 7,
+    "actions": [
+      {
+        "key": "recruitment.applications.create",
+        "caption": "新增应聘申请",
+        "capability": "recruitment.candidate.manage",
+        "api": "POST /v1/recruitment/candidates/{id}/applications",
+        "confirm": "none"
+      },
+      {
+        "key": "recruitment.candidates.convert",
+        "caption": "录用转入职",
+        "capability": "recruitment.candidate.convert",
+        "api": "POST /v1/recruitment/candidates/{id}/convert",
+        "confirm": "none"
+      },
+      {
+        "key": "recruitment.candidates.import",
+        "caption": "导入候选人",
+        "capability": "recruitment.candidate.import",
+        "api": "POST /v1/recruitment/candidates/imports",
+        "confirm": "none"
+      },
+      {
+        "key": "recruitment.candidates.move.stage",
+        "caption": "推进候选人阶段",
+        "capability": "recruitment.candidate.manage",
+        "api": "PATCH /v1/recruitment/candidates/{id}/stage",
+        "confirm": "none"
+      },
+      {
+        "key": "recruitment.candidates.talent-pool",
+        "caption": "加入人才库",
+        "capability": "recruitment.talent-pool.manage",
+        "api": "POST /v1/recruitment/candidates/{id}/talent-pool",
+        "confirm": "none"
+      },
+      {
+        "key": "recruitment.offers.accept",
+        "caption": "接受录用通知",
+        "capability": "recruitment.offer.accept",
+        "api": "POST /v1/recruitment/offers/{id}/accept",
+        "confirm": "none"
+      },
+      {
+        "key": "recruitment.offers.create",
+        "caption": "创建 Offer",
+        "capability": "recruitment.offer.manage",
+        "api": "POST /v1/recruitment/offers",
+        "confirm": "none"
+      }
+    ],
+    "uiPermKeys": [
+      "talent.recruitment"
+    ]
+  },
+  {
+    "page": "recruitment-candidates-by-id",
+    "actionCount": 3,
+    "actions": [
+      {
+        "key": "recruitmentCandidateCommunicationsStore",
+        "caption": "记录候选人沟通",
+        "capability": "recruitment.communication.manage",
+        "api": "POST /v1/recruitment/candidates/{id}/communications",
+        "confirm": "none"
+      },
+      {
+        "key": "recruitmentCandidateEvaluationsStore",
+        "caption": "记录候选人评估",
+        "capability": "recruitment.evaluation.manage",
+        "api": "POST /v1/recruitment/candidates/{id}/evaluations",
+        "confirm": "none"
+      },
+      {
+        "key": "recruitmentInterviewsStore",
+        "caption": "安排候选人面试",
+        "capability": "recruitment.interview.manage",
+        "api": "POST /v1/recruitment/candidates/{id}/interviews",
+        "confirm": "none"
+      }
+    ],
+    "uiPermKeys": []
+  },
+  {
+    "page": "training",
+    "actionCount": 15,
+    "actions": [
+      {
+        "key": "training.courses.update",
+        "caption": "更新培训课程",
+        "capability": "training.course.manage",
+        "api": "PATCH /v1/training/courses/{id}",
+        "confirm": "none"
+      },
+      {
+        "key": "training.enrollments.cancel",
+        "caption": "取消培训报名",
+        "capability": "training.enrollment.manage",
+        "api": "POST /v1/training/enrollments/{id}/cancel",
+        "confirm": "danger"
+      },
+      {
+        "key": "training.exam.attempt",
+        "caption": "提交培训考试",
+        "capability": "training.exam.manage",
+        "api": "POST /v1/training/exams/{id}/attempts",
+        "confirm": "none"
+      },
+      {
+        "key": "training.program.create",
+        "caption": "新建培训项目",
+        "capability": "training.program.manage",
+        "api": "POST /v1/training/programs",
+        "confirm": "none"
+      },
+      {
+        "key": "training.programs.update",
+        "caption": "更新培训项目",
+        "capability": "training.program.manage",
+        "api": "PATCH /v1/training/programs/{id}",
+        "confirm": "none"
+      },
+      {
+        "key": "training.sessions.update",
+        "caption": "更新培训场次",
+        "capability": "training.session.manage",
+        "api": "PATCH /v1/training/sessions/{id}",
+        "confirm": "none"
+      },
+      {
+        "key": "trainingCoursesStore",
+        "caption": "新增培训课程",
+        "capability": "training.course.manage",
+        "api": "POST /v1/training/courses",
+        "confirm": "none"
+      },
+      {
+        "key": "trainingEnrollmentsComplete",
+        "caption": "完成培训报名",
+        "capability": "training.completion.manage",
+        "api": "POST /v1/training/enrollments/{id}/complete",
+        "confirm": "none"
+      },
+      {
+        "key": "trainingEnrollmentsStore",
+        "caption": "新增培训报名",
+        "capability": "training.enrollment.manage",
+        "api": "POST /v1/training/enrollments",
+        "confirm": "none"
+      },
+      {
+        "key": "trainingExamsPublish",
+        "caption": "发布培训考试",
+        "capability": "training.exam.manage",
+        "api": "POST /v1/training/exams/{id}/publish",
+        "confirm": "none"
+      },
+      {
+        "key": "trainingExamsStore",
+        "caption": "新增培训考试",
+        "capability": "training.exam.manage",
+        "api": "POST /v1/training/exams",
+        "confirm": "none"
+      },
+      {
+        "key": "trainingFeedbackStore",
+        "caption": "提交培训反馈",
+        "capability": "training.feedback.manage",
+        "api": "POST /v1/training/feedback",
+        "confirm": "none"
+      },
+      {
+        "key": "trainingPlansStore",
+        "caption": "新增培训计划",
+        "capability": "training.plan.manage",
+        "api": "POST /v1/training/plans",
+        "confirm": "none"
+      },
+      {
+        "key": "trainingSessionCheckinsStore",
+        "caption": "培训签到",
+        "capability": "training.checkin.manage",
+        "api": "POST /v1/training/sessions/{id}/checkins",
+        "confirm": "none"
+      },
+      {
+        "key": "trainingSessionsStore",
+        "caption": "新增培训场次",
+        "capability": "training.session.manage",
+        "api": "POST /v1/training/sessions",
+        "confirm": "none"
+      }
+    ],
+    "uiPermKeys": [
+      "talent.training"
+    ]
+  },
+  {
+    "page": "notices",
+    "actionCount": 17,
+    "actions": [
+      {
+        "key": "engagement.notice-templates.create",
+        "caption": "发布公告模板版本",
+        "capability": "engagement.notice.manage",
+        "api": "POST /v1/engagement/notice-templates",
+        "confirm": "none"
+      },
+      {
+        "key": "engagement.notices.archive",
+        "caption": "归档公告",
+        "capability": "engagement.notice.manage",
+        "api": "POST /v1/engagement/notices/{notice}/archive",
+        "confirm": "danger"
+      },
+      {
+        "key": "engagement.notices.audience-preview",
+        "caption": "预览公告受众",
+        "capability": "engagement.notice.manage",
+        "api": "POST /v1/engagement/notices/audience-preview",
+        "confirm": "none"
+      },
+      {
+        "key": "engagement.notices.create",
+        "caption": "保存公告草稿",
+        "capability": "engagement.notice.manage",
+        "api": "POST /v1/engagement/notices",
+        "confirm": "none"
+      },
+      {
+        "key": "engagement.notices.create-revision",
+        "caption": "创建下一版公告草稿",
+        "capability": "engagement.notice.manage",
+        "api": "POST /v1/engagement/notices/{notice}/revisions",
+        "confirm": "none"
+      },
+      {
+        "key": "engagement.notices.decide",
+        "caption": "公告审批决定",
+        "capability": "engagement.notice.publish",
+        "api": "POST /v1/engagement/notices/{notice}/decision",
+        "confirm": "none"
+      },
+      {
+        "key": "engagement.notices.publish-approved",
+        "caption": "发布已批准公告",
+        "capability": "engagement.notice.publish",
+        "api": "POST /v1/engagement/notices/{notice}/publish",
+        "confirm": "none"
+      },
+      {
+        "key": "engagement.notices.remind",
+        "caption": "催阅未读受众",
+        "capability": "engagement.notice.manage",
+        "api": "POST /v1/engagement/notices/{notice}/remind",
+        "confirm": "none"
+      },
+      {
+        "key": "engagement.notices.restore",
+        "caption": "恢复公告",
+        "capability": "engagement.notice.manage",
+        "api": "POST /v1/engagement/notices/{notice}/restore",
+        "confirm": "danger"
+      },
+      {
+        "key": "engagement.notices.restore-trash",
+        "caption": "从回收站恢复公告",
+        "capability": "engagement.notice.manage",
+        "api": "POST /v1/engagement/notices/{notice}/restore-trash",
+        "confirm": "none"
+      },
+      {
+        "key": "engagement.notices.retract",
+        "caption": "撤回公告",
+        "capability": "engagement.notice.publish",
+        "api": "POST /v1/engagement/notices/{notice}/retract",
+        "confirm": "danger"
+      },
+      {
+        "key": "engagement.notices.schedule",
+        "caption": "安排公告发布时间",
+        "capability": "engagement.notice.publish",
+        "api": "POST /v1/engagement/notices/{notice}/schedule",
+        "confirm": "none"
+      },
+      {
+        "key": "engagement.notices.schedule.cancel",
+        "caption": "取消公告定时发布",
+        "capability": "engagement.notice.publish",
+        "api": "POST /v1/engagement/notices/{notice}/schedule/cancel",
+        "confirm": "danger"
+      },
+      {
+        "key": "engagement.notices.submit",
+        "caption": "提交公告审批",
+        "capability": "engagement.notice.manage",
+        "api": "POST /v1/engagement/notices/{notice}/submit",
+        "confirm": "none"
+      },
+      {
+        "key": "engagement.notices.trash",
+        "caption": "移入回收站",
+        "capability": "engagement.notice.manage",
+        "api": "DELETE /v1/engagement/notices/{notice}",
+        "confirm": "danger"
+      },
+      {
+        "key": "engagement.notices.update",
+        "caption": "保存公告草稿",
+        "capability": "engagement.notice.manage",
+        "api": "PATCH /v1/engagement/notices/{notice}",
+        "confirm": "none"
+      },
+      {
+        "key": "engagementNoticesAcknowledge",
+        "caption": "确认公告",
+        "capability": "engagement.notice.read",
+        "api": "POST /v1/engagement/notices/{notice}/acknowledge",
+        "confirm": "none"
+      }
+    ],
+    "uiPermKeys": [
+      "platform.notice"
+    ]
+  },
+  {
+    "page": "account",
+    "actionCount": 6,
+    "actions": [
+      {
+        "key": "account.mfa.confirm",
+        "caption": "确认动态口令",
+        "capability": "iam.session.manage",
+        "api": "POST /v1/auth/mfa/totp/confirm",
+        "confirm": "none"
+      },
+      {
+        "key": "account.mfa.disable",
+        "caption": "停用双因素认证",
+        "capability": "iam.session.manage",
+        "api": "POST /v1/auth/mfa/totp/disable",
+        "confirm": "danger"
+      },
+      {
+        "key": "account.mfa.enroll",
+        "caption": "绑定动态口令",
+        "capability": "iam.session.manage",
+        "api": "POST /v1/auth/mfa/totp/enroll",
+        "confirm": "none"
+      },
+      {
+        "key": "account.password.change",
+        "caption": "修改登录密码",
+        "capability": "iam.session.manage",
+        "api": "POST /v1/auth/password",
+        "confirm": "none"
+      },
+      {
+        "key": "account.sessions.revoke",
+        "caption": "撤销会话",
+        "capability": "iam.session.manage",
+        "api": "DELETE /v1/auth/sessions/{id}",
+        "confirm": "danger"
+      },
+      {
+        "key": "account.sessions.revoke.all",
+        "caption": "退出全部会话",
+        "capability": "iam.session.manage",
+        "api": "POST /v1/auth/logout-all",
+        "confirm": "danger"
+      }
+    ],
+    "uiPermKeys": []
+  },
+  {
+    "page": "system-users",
+    "actionCount": 7,
+    "actions": [
+      {
+        "key": "system.users.assign.roles",
+        "caption": "分配角色",
+        "capability": "iam.user.assign-roles",
+        "api": "PUT /v1/users/{id}/role-bindings",
+        "confirm": "sod"
+      },
+      {
+        "key": "system.users.create",
+        "caption": "新增用户",
+        "capability": "iam.user.create",
+        "api": "POST /v1/users",
+        "confirm": "none"
+      },
+      {
+        "key": "system.users.disable",
+        "caption": "停用用户",
+        "capability": "iam.user.disable",
+        "api": "POST /v1/users/{id}/disable",
+        "confirm": "danger"
+      },
+      {
+        "key": "system.users.edit",
+        "caption": "编辑用户",
+        "capability": "iam.user.update",
+        "api": "PATCH /v1/users/{id}",
+        "confirm": "none"
+      },
+      {
+        "key": "system.users.enable",
+        "caption": "启用用户",
+        "capability": "iam.user.update",
+        "api": "POST /v1/users/{id}/enable",
+        "confirm": "none"
+      },
+      {
+        "key": "system.users.reset-password",
+        "caption": "重置密码",
+        "capability": "iam.user.reset-password",
+        "api": "POST /v1/users/{id}/reset-password",
+        "confirm": "danger"
+      },
+      {
+        "key": "system.users.revoke-sessions",
+        "caption": "撤销全部会话",
+        "capability": "iam.user.revoke-session",
+        "api": "POST /v1/users/{id}/revoke-sessions",
+        "confirm": "danger"
+      }
+    ],
+    "uiPermKeys": [
+      "platform.system-users"
+    ]
+  },
+  {
+    "page": "system-roles",
+    "actionCount": 8,
+    "actions": [
+      {
+        "key": "system.roles.activate",
+        "caption": "启用角色",
+        "capability": "iam.role.update",
+        "api": "POST /v1/roles/{id}/activate",
+        "confirm": "none"
+      },
+      {
+        "key": "system.roles.copy",
+        "caption": "复制角色",
+        "capability": "iam.role.copy",
+        "api": "POST /v1/roles/{id}/copy",
+        "confirm": "none"
+      },
+      {
+        "key": "system.roles.create",
+        "caption": "新增角色",
+        "capability": "iam.role.create",
+        "api": "POST /v1/roles",
+        "confirm": "none"
+      },
+      {
+        "key": "system.roles.delete",
+        "caption": "删除角色",
+        "capability": "iam.role.delete",
+        "api": "DELETE /v1/roles/{id}",
+        "confirm": "danger"
+      },
+      {
+        "key": "system.roles.disable",
+        "caption": "停用角色",
+        "capability": "iam.role.update",
+        "api": "POST /v1/roles/{id}/disable",
+        "confirm": "danger"
+      },
+      {
+        "key": "system.roles.members",
+        "caption": "维护角色成员",
+        "capability": "iam.user.assign-roles",
+        "api": "POST /v1/roles/{id}/member-changes",
+        "confirm": "none"
+      },
+      {
+        "key": "system.roles.rename",
+        "caption": "重命名角色",
+        "capability": "iam.role.update",
+        "api": "PATCH /v1/roles/{id}",
+        "confirm": "none"
+      },
+      {
+        "key": "system.roles.save-authorization",
+        "caption": "保存角色授权",
+        "capability": "iam.role.authorize",
+        "api": "PUT /v1/roles/{id}/authorization",
+        "confirm": "none"
+      }
+    ],
+    "uiPermKeys": [
+      "platform.system-roles"
+    ]
+  },
+  {
+    "page": "system-pages",
+    "actionCount": 8,
+    "actions": [
+      {
+        "key": "system.pages.configure-permissions",
+        "caption": "配置页面权限",
+        "capability": "iam.page.bind-permission",
+        "api": "PUT /v1/system/pages/{pageCode}/permissions",
+        "confirm": "none"
+      },
+      {
+        "key": "system.pages.create",
+        "caption": "新增页面节点",
+        "capability": "iam.page.create",
+        "api": "POST /v1/system/pages",
+        "confirm": "none"
+      },
+      {
+        "key": "system.pages.delete",
+        "caption": "删除或退役页面",
+        "capability": "iam.page.delete",
+        "api": "DELETE /v1/system/pages/{pageCode}",
+        "confirm": "danger"
+      },
+      {
+        "key": "system.pages.disable",
+        "caption": "停用页面",
+        "capability": "iam.page.disable",
+        "api": "POST /v1/system/pages/{pageCode}/disable",
+        "confirm": "danger"
+      },
+      {
+        "key": "system.pages.publish",
+        "caption": "发布页面",
+        "capability": "iam.page.publish",
+        "api": "POST /v1/system/pages/{pageCode}/publish",
+        "confirm": "none"
+      },
+      {
+        "key": "system.pages.sync",
+        "caption": "同步页面资源",
+        "capability": "iam.page.sync",
+        "api": "POST /v1/system/pages/sync",
+        "confirm": "danger"
+      },
+      {
+        "key": "system.pages.ui-permissions.manage",
+        "caption": "维护页面业务权限",
+        "capability": "iam.page.bind-permission",
+        "api": "PUT /v1/system/pages/{pageCode}/ui-permissions",
+        "confirm": "none"
+      },
+      {
+        "key": "system.pages.update",
+        "caption": "编辑页面元数据",
+        "capability": "iam.page.update",
+        "api": "PATCH /v1/system/pages/{pageCode}",
+        "confirm": "none"
+      }
+    ],
+    "uiPermKeys": [
+      "platform.system-pages",
+      "platform.page-ui-permissions"
+    ]
+  },
+  {
+    "page": "system-permissions",
+    "actionCount": 6,
+    "actions": [
+      {
+        "key": "deleteAdminPermissionDraft",
+        "caption": "删除权限草稿",
+        "capability": "iam.permission.retire",
+        "api": "DELETE /v1/system/permissions/{code}",
+        "confirm": "danger"
+      },
+      {
+        "key": "system.permissions.activate",
+        "caption": "恢复权限资源",
+        "capability": "iam.permission.activate",
+        "api": "POST /v1/system/permissions/{code}/activate",
+        "confirm": "none"
+      },
+      {
+        "key": "system.permissions.bind-page",
+        "caption": "关联页面权限",
+        "capability": "iam.page.bind-permission",
+        "api": "PUT /v1/system/pages/{pageCode}/permissions",
+        "confirm": "none"
+      },
+      {
+        "key": "system.permissions.create",
+        "caption": "新增权限资源",
+        "capability": "iam.permission.create",
+        "api": "POST /v1/system/permissions",
+        "confirm": "none"
+      },
+      {
+        "key": "system.permissions.retire",
+        "caption": "停用权限资源",
+        "capability": "iam.permission.retire",
+        "api": "POST /v1/system/permissions/{code}/retire",
+        "confirm": "danger"
+      },
+      {
+        "key": "system.permissions.update",
+        "caption": "编辑权限元数据",
+        "capability": "iam.permission.update",
+        "api": "PATCH /v1/system/permissions/{code}",
+        "confirm": "none"
+      }
+    ],
+    "uiPermKeys": [
+      "platform.system-permissions"
+    ]
+  },
+  {
+    "page": "workflow",
+    "actionCount": 4,
+    "actions": [
+      {
+        "key": "workflow.case.decide",
+        "caption": "处理审批决定",
+        "capability": "workflow.case.decide",
+        "api": "POST /v1/cases/{caseId}/decisions",
+        "confirm": "none"
+      },
+      {
+        "key": "workflow.case.withdraw",
+        "caption": "撤回审批事项",
+        "capability": "workflow.case.create",
+        "api": "POST /v1/cases/{id}/withdraw",
+        "confirm": "none"
+      },
+      {
+        "key": "workflow.effect.retry",
+        "caption": "重试失效效果",
+        "capability": "workflow.case.admin",
+        "api": "POST /v1/effects/{id}/retry",
+        "confirm": "danger"
+      },
+      {
+        "key": "workflow.template.version.create",
+        "caption": "新建流程模板版本",
+        "capability": "workflow.template.manage",
+        "api": "POST /v1/workflow/templates",
+        "confirm": "none"
+      }
+    ],
+    "uiPermKeys": [
+      "platform.workflow"
+    ]
+  },
+  {
+    "page": "workflow-case-detail",
+    "actionCount": 0,
+    "actions": [],
+    "uiPermKeys": []
+  },
+  {
+    "page": "benefits",
+    "actionCount": 5,
+    "actions": [
+      {
+        "key": "benefit.enrollment.create",
+        "caption": "新增参保登记",
+        "capability": "benefit.manage",
+        "api": "POST /v1/benefits/enrollments",
+        "confirm": "none"
+      },
+      {
+        "key": "benefit.plan.create",
+        "caption": "创建福利方案版本",
+        "capability": "benefit.manage",
+        "api": "POST /v1/benefits/plans",
+        "confirm": "none"
+      },
+      {
+        "key": "benefit.transaction.record",
+        "caption": "登记福利发放",
+        "capability": "benefit.manage",
+        "api": "POST /v1/benefits/transactions",
+        "confirm": "none"
+      },
+      {
+        "key": "benefit.transaction.reverse",
+        "caption": "冲销福利缴款",
+        "capability": "benefit.manage",
+        "api": "POST /v1/benefits/transactions/{id}/reverse",
+        "confirm": "danger"
+      },
+      {
+        "key": "payrollv1_payroll_statutory_parameters_post",
+        "caption": "新增法定参数版本",
+        "capability": "payroll.parameters.manage",
+        "api": "POST /v1/payroll/statutory-parameters",
+        "confirm": "none"
+      }
+    ],
+    "uiPermKeys": [
+      "benefits.plan"
+    ]
+  },
+  {
+    "page": "system-settings",
+    "actionCount": 5,
+    "actions": [
+      {
+        "key": "system.settings.calendar.publish",
+        "caption": "发布工作日历",
+        "capability": "time.calendar.manage",
+        "api": "POST /v1/system/calendars/publish",
+        "confirm": "danger"
+      },
+      {
+        "key": "system.settings.company-profile.save",
+        "caption": "保存公司资料",
+        "capability": "system.settings.manage",
+        "api": "PATCH /v1/system/company-profile",
+        "confirm": "none"
+      },
+      {
+        "key": "system.settings.dictionary.update",
+        "caption": "保存字典项",
+        "capability": "system.dictionary.manage",
+        "api": "PATCH /v1/system/dictionaries/{id}",
+        "confirm": "none"
+      },
+      {
+        "key": "system.settings.feature.update",
+        "caption": "变更功能开关",
+        "capability": "platform.feature.manage",
+        "api": "PUT /v1/platform/features/{flag}",
+        "confirm": "danger"
+      },
+      {
+        "key": "system.settings.parameter.update",
+        "caption": "保存系统参数",
+        "capability": "system.parameter.manage",
+        "api": "PUT /v1/system/parameters",
+        "confirm": "none"
+      }
+    ],
+    "uiPermKeys": []
+  },
+  {
+    "page": "notifications",
+    "actionCount": 2,
+    "actions": [
+      {
+        "key": "engagementNotificationsRead",
+        "caption": "标记通知已读",
+        "capability": "notification.read",
+        "api": "POST /v1/engagement/notifications/{notification}/read",
+        "confirm": "none"
+      },
+      {
+        "key": "notifications.delivery.retry",
+        "caption": "重试消息投递",
+        "capability": "notification.delivery.manage",
+        "api": "POST /v1/notifications/deliveries/{id}/retry",
+        "confirm": "none"
+      }
+    ],
+    "uiPermKeys": []
+  },
+  {
+    "page": "system-audit",
+    "actionCount": 5,
+    "actions": [
+      {
+        "key": "platform.imports.commit",
+        "caption": "提交导入",
+        "capability": "platform.import.job.manage",
+        "api": "POST /v1/imports/jobs/{id}/commit",
+        "confirm": "none"
+      },
+      {
+        "key": "platform.imports.retry",
+        "caption": "重试失败行",
+        "capability": "platform.import.job.manage",
+        "api": "POST /v1/imports/jobs/{id}/retry-failed",
+        "confirm": "none"
+      },
+      {
+        "key": "platform.imports.upload",
+        "caption": "上传导入文件",
+        "capability": "platform.import.job.manage",
+        "api": "POST /v1/imports/jobs",
+        "confirm": "none"
+      },
+      {
+        "key": "platform.imports.validate",
+        "caption": "校验导入文件",
+        "capability": "platform.import.job.manage",
+        "api": "POST /v1/imports/jobs/{id}/validate",
+        "confirm": "none"
+      },
+      {
+        "key": "system.audit.export",
+        "caption": "导出安全审计",
+        "capability": "iam.audit.read",
+        "api": "POST /v1/audit/events/export",
+        "confirm": "danger"
+      }
+    ],
+    "uiPermKeys": [
+      "platform.audit"
+    ]
+  }
+]

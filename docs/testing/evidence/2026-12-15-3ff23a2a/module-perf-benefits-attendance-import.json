@@ -1,0 +1,230 @@
+{
+  "generatedAt": "2026-12-15T03:32:35.726Z",
+  "results": [
+    {
+      "id": "PERF2-CAL1",
+      "name": "绩效校准（补齐 calibrated_rating/reason）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"calibration_id\":1,\"review_id\":1,\"cycle_id\":1,\"previous_rating\":null,\"calibrated_rating\":\"A\",\"self_rating\":null,\"manager_rating\":null,\"reason\":\"AI审计测试校准评级为A\"}",
+        "reason": "AI审计测试校准评级为A"
+      }
+    },
+    {
+      "id": "PERF2-PUB1",
+      "name": "发布绩效周期",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"cycle_id\":1,\"name\":\"AI测试绩效周期_AI_TEST_20261215\",\"period_from\":\"2026-12-01\",\"period_to\":\"2026-12-31\",\"status\":\"PUBLISHED\",\"review_count\":1,\"published_at\":\"2026-12-15T03:32:34Z\",\"published_by\":1,\"results\":[{\"review_id\":1,\"cycle_id\":1,\"employment_id\":1013,\"self_"
+      }
+    },
+    {
+      "id": "PERF2-APPEAL1",
+      "name": "发布后发起绩效申诉",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"appeal_id\":1,\"review_id\":1,\"case_id\":12,\"status\":\"OPEN\",\"review_status\":\"APPEALED\",\"review_immutable\":true}"
+      }
+    },
+    {
+      "id": "PERF2-FB1",
+      "name": "创建同周期绩效反馈",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "feedback_type": [
+            "所选的 feedback type 无效。"
+          ]
+        },
+        "data": "{\"fields\":{\"feedback_type\":[\"所选的 feedback type 无效。\"]}}"
+      }
+    },
+    {
+      "id": "SYS2-DICT-U1",
+      "name": "编辑字典项（带幂等键）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"id\":1,\"type\":\"AI_AUDIT_AI_TEST_20261215\",\"code\":\"TEST_ITEM\",\"label\":\"AI测试字典项_已编辑\",\"sort_order\":1,\"active\":false}"
+      }
+    },
+    {
+      "id": "IAM2-ROLE-DEL1",
+      "name": "删除未使用角色（带幂等键）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "AUDIT2-E1",
+      "name": "审计日志按字段导出",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "fields": [
+          "occurred_at",
+          "event_type",
+          "result"
+        ],
+        "data": "{\"fields\":[\"occurred_at\",\"event_type\",\"result\"],\"rows\":[{\"event_type\":\"login.succeeded\",\"result\":\"SUCCESS\",\"occurred_at\":\"2026-12-15T03:32:34Z\"},{\"event_type\":\"login.succeeded\",\"result\":\"SUCCESS\",\"occurred_at\":\"2026-12-15T03:31:12Z\"},{\"event_type\":\"login.succe"
+      }
+    },
+    {
+      "id": "BEN-PLAN-C1",
+      "name": "创建福利方案",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "employer_rate": [
+            "Rates must be plain decimal strings between 0 and 1 with at least six decimal places."
+          ]
+        },
+        "data": "{\"fields\":{\"employer_rate\":[\"Rates must be plain decimal strings between 0 and 1 with at least six decimal places.\"]},\"reason\":\"BENEFIT_RATE_SCALE\"}",
+        "reason": "BENEFIT_RATE_SCALE"
+      }
+    },
+    {
+      "id": "ATT-SHIFT-C1",
+      "name": "创建考勤班次",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "start_local_time": [
+            "start local time 字段是必填项。"
+          ],
+          "end_local_time": [
+            "end local time 字段是必填项。"
+          ],
+          "valid_from": [
+            "生效日期 字段是必填项。"
+          ]
+        },
+        "data": "{\"fields\":{\"start_local_time\":[\"start local time 字段是必填项。\"],\"end_local_time\":[\"end local time 字段是必填项。\"],\"valid_from\":[\"生效日期 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "ATT-RULE-C1",
+      "name": "创建考勤规则版本",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "version": [
+            "version 字段是必填项。"
+          ],
+          "config": [
+            "config 字段是必填项。"
+          ]
+        },
+        "data": "{\"fields\":{\"version\":[\"version 字段是必填项。\"],\"config\":[\"config 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "OT-REQ-C1",
+      "name": "提交加班申请",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "declared_minutes": [
+            "declared minutes 字段是必填项。"
+          ]
+        },
+        "data": "{\"fields\":{\"declared_minutes\":[\"declared minutes 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "OT-REQ-R1",
+      "name": "加班申请列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "TRAV-REQ-C1",
+      "name": "提交出差申请",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\":\"WORKFLOW_ASSIGNEE_UNRESOLVED\"}",
+        "reason": "WORKFLOW_ASSIGNEE_UNRESOLVED"
+      }
+    },
+    {
+      "id": "TRAV-REQ-R1",
+      "name": "出差申请列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "IMP-TYPES-R1",
+      "name": "导入类型列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 9,
+        "types": [
+          "departments",
+          "positions",
+          "employees",
+          "contracts",
+          "punches"
+        ]
+      }
+    },
+    {
+      "id": "IMP-TPL-R1",
+      "name": "导入模板下载",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "len": 6058
+      }
+    },
+    {
+      "id": "IMP-TPL-R2",
+      "name": "CSV 导入模板下载",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "contentType": "text/csv; charset=UTF-8",
+        "preview": "﻿员工编号,姓名,部门编码,岗位编码,入职日期,雇佣类型,工作地点,基本工资(分),币种,邮箱,手机号\n"
+      }
+    },
+    {
+      "id": "IMP-UP-C1",
+      "name": "上传员工导入文件生成任务（零业务写入）",
+      "status": "FAIL",
+      "detail": {
+        "status": 419,
+        "code": "CSRF_FAILED",
+        "data": "{\"reason\":\"CSRF_FAILED\"}"
+      }
+    }
+  ]
+}

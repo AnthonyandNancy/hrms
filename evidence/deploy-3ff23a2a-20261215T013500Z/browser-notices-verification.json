@@ -1,0 +1,16 @@
+### Result
+{
+  "url": "http://localhost:5180/notices",
+  "title": "公告列表 · HRMS",
+  "company": true,
+  "sha": true,
+  "has_notice_section": true,
+  "table_or_empty": true
+}
+### Ran Playwright code
+```js
+await page.evaluate('() => ({url: location.href, title: document.title, company: document.body.innerText.includes(\'锦禾人事管理系统\'), sha: document.body.innerText.includes(\'3ff23a2add51184289dbf9bcc6b84a045d123497\'), has_notice_section: document.body.innerText.includes(\'公告\'), table_or_empty: !!document.querySelector(\'table\') || document.body.innerText.includes(\'暂无\') || document.body.innerText.includes(\'没有\')})');
+```
+### Page
+- Page URL: http://localhost:5180/notices
+- Page Title: 公告列表 · HRMS

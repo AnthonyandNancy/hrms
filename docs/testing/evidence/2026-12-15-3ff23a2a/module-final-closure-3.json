@@ -1,0 +1,354 @@
+{
+  "generatedAt": "2026-12-15T04:53:48.306Z",
+  "requestIds": {
+    "paramWrite": "01M9W0SD38DTCCTF1FJZ7QPYKV",
+    "cancel2": "01M9W0SBZJXM56J4MH6Y52EX3C",
+    "run5Id": 4
+  },
+  "results": [
+    {
+      "id": "IAM7-ROLE-C",
+      "name": "创建临时角色",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "IAM7-AUTHZ-STALE",
+      "name": "陈旧版本原子授权被 409 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "reason": "ROLE_AUTHORIZATION_VERSION_CONFLICT"
+      }
+    },
+    {
+      "id": "IAM7-AUTHZ-SAVE",
+      "name": "原子保存角色授权成功且版本递增",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "roleVersion": 2,
+        "pages": [
+          "dashboard",
+          "notifications"
+        ],
+        "chosen": [
+          {
+            "code": "dashboard",
+            "req": "reporting.dashboard.read"
+          },
+          {
+            "code": "notifications",
+            "req": "notification.read"
+          }
+        ]
+      }
+    },
+    {
+      "id": "IAM7-AUTHZ-REPLAY",
+      "name": "同幂等键重放返回已存储响应",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "IAM7-AUTHZ-BADPAGE",
+      "name": "未知页面被 422 拒绝且不写入",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "reason": "UNKNOWN_PAGE_CODE",
+        "fields": {
+          "pages.0": [
+            "Unknown or unpublished page code."
+          ]
+        }
+      }
+    },
+    {
+      "id": "IAM7-ROLE-DEL",
+      "name": "删除临时角色",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "LC7-CASE-11",
+      "name": "demo.hr（HR_ADMIN 指派人）审批 Case #11（Offer入职）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "app": "APPROVED",
+        "effect": "APPLIED",
+        "effects": [
+          {
+            "effect_id": 14,
+            "effect_type": "lifecycle.onboarding",
+            "status": "APPLIED",
+            "attempts": 1,
+            "requires_escalation": false,
+            "failure_summary": null,
+            "failed_at": null,
+            "reversal_of_id": null,
+            "reversal_reason": null,
+            "effective_on": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "LC7-CASE-22",
+      "name": "demo.hr（HR_ADMIN 指派人）审批 Case #22（合同续签）",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "LC7-CASE-23",
+      "name": "demo.hr（HR_ADMIN 指派人）审批 Case #23（离职）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "app": "APPROVED",
+        "effect": "APPLIED",
+        "effects": [
+          {
+            "effect_id": 15,
+            "effect_type": "lifecycle.offboard",
+            "status": "APPLIED",
+            "attempts": 1,
+            "requires_escalation": false,
+            "failure_summary": null,
+            "failed_at": null,
+            "reversal_of_id": null,
+            "reversal_reason": null,
+            "effective_on": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "LC7-OFFER-EMP",
+      "name": "Offer 入职审批后生成员工 #新",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "item": null
+      }
+    },
+    {
+      "id": "LC7-OFF-1013",
+      "name": "离职审批后员工 1013 状态 TERMINATED",
+      "status": "FAIL",
+      "detail": {
+        "status": 404
+      }
+    },
+    {
+      "id": "LC7-REHIRE-C",
+      "name": "离职后提交再入职 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 24,
+        "app": "SUBMITTED"
+      }
+    },
+    {
+      "id": "LC7-REHIRE-APP",
+      "name": "HR 审批再入职并生成新员工",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "LC7-REHIRE-EMP",
+      "name": "再入职生成员工记录",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "item": null
+      }
+    },
+    {
+      "id": "PAY7-RUN2-PROJ",
+      "name": "run2 CALCULATED_WITH_BLOCKERS 的 allowed_actions 未含 cancel",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "runStatus": "CALCULATED_WITH_BLOCKERS",
+        "allowed": [
+          "payroll.run.detail.assign-member",
+          "payroll.run.detail.void-correction"
+        ],
+        "blocked": [
+          {
+            "emp": 4,
+            "reason": "CLOSED_TIME_FACT_MISSING: The payroll period has Time evidence but no closed Time fact version."
+          }
+        ]
+      }
+    },
+    {
+      "id": "PAY7-RUN2-CANCEL",
+      "name": "阻断批次 API 实际允许取消（与 allowed_actions 投影不一致）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "runStatus": "CANCELLED"
+      }
+    },
+    {
+      "id": "PAY7-RUN-C",
+      "name": "取消旧批次后重建 2026-12 批次",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "runId": 4
+      }
+    },
+    {
+      "id": "PAY7-BLOCK-DETAIL",
+      "name": "2026-12 批次因员工4撤销假期阻断且 allowed_actions 缺 cancel",
+      "status": "PASS",
+      "detail": {
+        "lock": 200,
+        "calc": 200,
+        "runId": 4,
+        "runStatus": "CALCULATED_WITH_BLOCKERS",
+        "blocked": [
+          {
+            "emp": 4,
+            "reason": "CLOSED_TIME_FACT_MISSING: The payroll period has Time evidence but no closed Time fact version."
+          }
+        ],
+        "allowed": [
+          "payroll.run.detail.assign-member",
+          "payroll.run.detail.void-correction"
+        ]
+      }
+    },
+    {
+      "id": "LEAVE7-BAL-1",
+      "name": "查询 demo员工1 假期余额",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "count": 0,
+        "summary": []
+      }
+    },
+    {
+      "id": "LEAVE7-BAL-4",
+      "name": "查询 demo员工4 假期余额",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "count": 0,
+        "summary": []
+      }
+    },
+    {
+      "id": "LEAVE7-BAL-1001",
+      "name": "查询 迁移员工1001 假期余额",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "count": 0,
+        "summary": []
+      }
+    },
+    {
+      "id": "LEAVE7-BAL-1002",
+      "name": "查询 迁移员工1002 假期余额",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "count": 0,
+        "summary": []
+      }
+    },
+    {
+      "id": "TRAV7-ONLYEMP",
+      "name": "管理员仅传 employment_id 返回 0 条（默认 view=my 且 self=0）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "drilldown": {
+          "resource": "business_trip_records",
+          "filters": {
+            "view": "my",
+            "status": null,
+            "from": null,
+            "to": null,
+            "employment_id": 4,
+            "department_id": null
+          }
+        }
+      }
+    },
+    {
+      "id": "TRAV7-TEAM",
+      "name": "管理员传 view=team&employment_id=4 返回该员工行程",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "item": {
+          "travel_id": 1,
+          "employment_id": 4,
+          "from_date": "2026-11-18",
+          "to_date": "2026-11-19",
+          "destination": "AI审计测试出差地",
+          "purpose": "AI审计测试出差申请",
+          "status": "APPROVED",
+          "case_id": 18,
+          "case_no": "CASE-20261215-000013",
+          "application_status": "APPROVED",
+          "change": null,
+          "attendance_link": {
+            "id": 1,
+            "travel_id": 1,
+            "employment_id": 4,
+            "from_date": "2026-11-18",
+            "to_date": "2026-11-19",
+            "source_case_id": 18,
+            "status": "ACTIVE",
+            "retired_at": null,
+            "retire_reason": null
+          }
+        }
+      }
+    },
+    {
+      "id": "AUD7-PARAM-WRITE",
+      "name": "系统参数写入成功并采集 X-Request-Id",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "reqId": "01M9W0SD38DTCCTF1FJZ7QPYKV",
+        "code": "OK",
+        "key": "ai.audit.actor.check_1797310428254"
+      }
+    }
+  ]
+}

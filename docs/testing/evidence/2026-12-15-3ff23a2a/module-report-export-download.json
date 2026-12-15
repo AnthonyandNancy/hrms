@@ -1,0 +1,105 @@
+{
+  "generatedAt": "2026-12-15T03:19:30.104Z",
+  "results": [
+    {
+      "id": "REPORT-EXP-C3",
+      "name": "创建导出任务并返回下载地址",
+      "status": "PASS",
+      "detail": {
+        "status": 202,
+        "jobId": "2",
+        "hasUrl": true,
+        "statusField": "QUEUED",
+        "data": "{\"id\":\"2\",\"reportCode\":\"CONTRACT_EXPIRY\",\"reportName\":\"合同到期报表\",\"status\":\"QUEUED\",\"purpose\":\"AUDIT\",\"fields\":[\"employee\",\"org_path\",\"end_date\"],\"fieldWhitelist\":[\"employee\",\"org_path\",\"end_date\"],\"rowCount\":0,\"source_hash\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"auditTrail"
+      }
+    },
+    {
+      "id": "REPORT-EXP-READY1",
+      "name": "异步导出任务完成 COMPLETED",
+      "status": "PASS",
+      "detail": {
+        "job": {
+          "id": "2",
+          "reportCode": "CONTRACT_EXPIRY",
+          "reportName": "合同到期报表",
+          "status": "COMPLETED",
+          "purpose": "AUDIT",
+          "fields": [
+            "employee",
+            "org_path",
+            "end_date"
+          ],
+          "fieldWhitelist": [
+            "employee",
+            "org_path",
+            "end_date"
+          ],
+          "rowCount": 0,
+          "source_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "auditTrail": [
+            {
+              "at": "2026-12-15T03:19:27Z",
+              "action": "reporting.export.requested",
+              "auth_version": 3,
+              "actor_user_id": 1,
+              "scope_fingerprint": "d5d196b08b9c2d7b31625f375a2133faeecf6ab58e6c99d617e7737044af0bdd"
+            },
+            {
+              "action": "reporting.export.lease",
+              "acquired_at": "2026-12-15T03:19:28Z",
+              "worker_token": "[REDACTED]",
+              "lease_expires_at": "2026-12-15T03:21:58Z",
+              "recovered_expired": false
+            },
+            {
+              "at": "2026-12-15T03:19:28Z",
+              "action": "reporting.export.candidate",
+              "worker_token": "[REDACTED]",
+              "file_object_id": 2
+            },
+            {
+              "at": "2026-12-15T03:19:28Z",
+              "action": "reporting.export.completed",
+              "worker_token": "[REDACTED]",
+              "file_object_id": 2
+            }
+          ],
+          "createdAt": "2026-12-15T03:19:27Z",
+          "expiresAt": "2026-12-16T03:19:27Z",
+          "downloadCount": 0,
+          "maxDownloads": 5,
+          "watermark": "1 · 2026-12-15T03:19:27Z · AUDIT",
+          "fileName": "contract_expiry-2.csv",
+          "downloadUrl": "http://localhost:5180/v1/reporting/exports/2/download?<signed-query-redacted>"
+        }
+      }
+    },
+    {
+      "id": "REPORT-EXP-DL2",
+      "name": "签名 URL 下载导出 CSV",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "contentType": "text/csv; charset=UTF-8",
+        "len": 21,
+        "preview": "﻿员工,组织,到期日,watermark\n"
+      }
+    },
+    {
+      "id": "REPORT-EXP-SEC1",
+      "name": "无 token 下载被拒绝（404）",
+      "status": "PASS",
+      "detail": {
+        "status": 404
+      }
+    },
+    {
+      "id": "REPORT-EXP-DL3",
+      "name": "二次签名下载保持可用并记录次数",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    }
+  ]
+}

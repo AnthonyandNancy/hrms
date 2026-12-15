@@ -1,0 +1,194 @@
+{
+  "generatedAt": "2026-12-15T02:46:07.790Z",
+  "results": [
+    {
+      "id": "ORG-DEPT-U2R",
+      "name": "带幂等键部门名称编辑成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "body": {
+          "id": 108,
+          "parent_id": 1,
+          "code": "AI_TEST_DEPT_AI_TEST_20261215",
+          "name": "AI测试部门_已编辑_AI_TEST_20261215",
+          "type": "DEPARTMENT",
+          "status": "ACTIVE",
+          "manager_employment_id": null,
+          "headcount_limit": null,
+          "headcount": null,
+          "direct_headcount": null,
+          "valid_from": "2026-12-15",
+          "valid_to": "9999-12-31"
+        }
+      }
+    },
+    {
+      "id": "ORG-DEPT-Q3R",
+      "name": "编辑后按新名称可检索",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "ORG-POS-U2R",
+      "name": "带幂等键岗位编辑成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": {
+          "id": 1,
+          "org_unit_id": 108,
+          "code": "AI_TEST_POS_AI_TEST_20261215",
+          "title": "AI测试岗位_已编辑_AI_TEST_20261215",
+          "grade": null,
+          "headcount_limit": 3,
+          "occupancy": 0,
+          "vacancies": 3,
+          "status": "DISABLED",
+          "valid_from": "2026-12-15",
+          "valid_to": "9999-12-31"
+        }
+      }
+    },
+    {
+      "id": "ORG-POS-Q3R",
+      "name": "岗位状态筛选 DISABLED 包含已停用岗位",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "ORG-POS-U3R",
+      "name": "岗位重新启用 ACTIVE",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "IAM-USER-Q1",
+      "name": "已创建合成用户可按用户名检索",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "item": {
+          "id": 8,
+          "username": "ai_test_user_ai_test_20261215",
+          "display_name": "重复用户",
+          "email": "dup_ai_test_user_ai_test_20261215@example.test",
+          "status": "ACTIVE",
+          "is_privileged": false,
+          "mfa_enrolled": false,
+          "auth_version": 1,
+          "last_login_at": null,
+          "roles": [],
+          "employment_binding": null
+        }
+      }
+    },
+    {
+      "id": "IAM-USER-U2",
+      "name": "用户显示名称编辑成功",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "reason": [
+            "原因 字段是必填项。"
+          ]
+        },
+        "data": {
+          "fields": {
+            "reason": [
+              "原因 字段是必填项。"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "IAM-USER-U1R",
+      "name": "重复用户名创建被拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "username": [
+            "The username has already been taken."
+          ]
+        }
+      }
+    },
+    {
+      "id": "IAM-USER-S1",
+      "name": "用户停用成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": {
+          "id": 8,
+          "status": "DISABLED",
+          "auth_version": 1,
+          "sessions_revoked": 0
+        }
+      }
+    },
+    {
+      "id": "IAM-USER-S2",
+      "name": "停用后列表状态为 DISABLED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "rowStatus": "DISABLED"
+      }
+    },
+    {
+      "id": "IAM-USER-S3",
+      "name": "用户重新启用成功",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "reason": [
+            "原因 字段是必填项。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "IAM-USER-P1",
+      "name": "重置用户密码成功",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "reason": [
+            "原因 字段是必填项。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "IAM-USER-L1",
+      "name": "重置密码后新密码登录成功",
+      "status": "FAIL",
+      "detail": {
+        "status": 401,
+        "code": "UNAUTHENTICATED"
+      }
+    }
+  ]
+}

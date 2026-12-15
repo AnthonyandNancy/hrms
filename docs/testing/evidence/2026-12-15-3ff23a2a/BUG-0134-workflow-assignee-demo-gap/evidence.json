@@ -1,0 +1,37 @@
+{
+  "bug_id": "BUG-0134",
+  "severity": "P2",
+  "module": "Time / Workflow / Demo seed",
+  "title": "demo 主管任职未绑定 IAM 账号，MANAGER_OF_SUBJECT 无法解析导致请假/加班/出差提交 409 WORKFLOW_ASSIGNEE_UNRESOLVED（数据/初始化缺口）",
+  "observed": "主体员工 E001/E002 等（迁移员工 1001/1002 等）的有余额请假或加班/出差提交返回 409 CONFLICT reason=WORKFLOW_ASSIGNEE_UNRESOLVED；合同行为与 docs/06-workflows.md 的 assignee 未解析拒绝并回滚契约一致。",
+  "db_evidence": {
+    "employment_user_links_only_4": [
+      {"user_id": 1, "employment_id": 5},
+      {"user_id": 2, "employment_id": 4},
+      {"user_id": 3, "employment_id": 1},
+      {"user_id": 4, "employment_id": 2}
+    ],
+    "demo_accounts_links": "demo.admin(5), demo.hr(4), demo.manager(1), demo.employee(2), demo.payroll(无绑定)",
+    "assignments_sample": [
+      {"id": 9, "employment_id": 1001, "manager_assignment_id": null},
+      {"id": 10, "employment_id": 1002, "manager_assignment_id": 9}
+    ]
+  },
+  "root_cause": {
+    "files": [
+      "backend/app/Modules/IAM/Console/Commands/SeedDemoCommand.php:74-120",
+      "backend/app/Modules/Workflow/Services/CaseService.php:350-375 (resolveAssignees/MANAGER_OF_SUBJECT)",
+      "docs/06-workflows.md:65-77"
+    ],
+    "mechanism": "demo 种子仅把 5 个演示账号映射到 5 个员工号（E001–E005）；迁移员工 1001–1012 的任职未关联 IAM 账号。审批人解析需要主管任职对应的有效账号，解析不到时按既有契约抛出 409 WORKFLOW_ASSIGNEE_UNRESOLVED 并回滚，不生成脏 Case；因此不是工作流算法缺陷，而是演示/初始化账号覆盖缺口。"
+  },
+  "evidence_files": [
+    "module-leave-workflow2.json (LEAVE-REQ-C1 409)",
+    "module-time-notif-sub-wf.json (OT2-REQ-C1, TRAV2-REQ-C1 409)",
+    "module-final-closure-1.json (ATT5-CORR-C 409)",
+    "BUG-0134-workflow-assignee-demo-gap/evidence.json"
+  ],
+  "impact": "演示环境里多数迁移员工/主管主体无法发起需主管审批的请假、加班、出差、考勤校正流程；提交失败且不产生脏数据。生产环境需运营配置账号关联。",
+  "disposition": "记录为 P2 数据/初始化缺口；建议部署与演示文档明确需要为审批链主管配置账号关联，或由受控的运营配置命令补齐；不改动工作流拒绝契约。",
+  "acceptance": "演示数据中的主管任职均具备有效账号关联；员工提交请假/加班/出差时能解析到主管账号并生成 PENDING 任务；未解析时仍按契约 409 且零业务写入。"
+}

@@ -1,0 +1,33 @@
+
+422 /v1/leave/ledger/1
+{"code":"VALIDATION_FAILED","message":"The given data was invalid.","data":{"fields":{"leave_type":["A leave type code or id is required."]}},"request_id":"01M9VS2R6ZD4BZS5NKJ8JD6JW2"}
+
+422 /v1/org-units/1/impact
+{"code":"VALIDATION_FAILED","message":"The given data was invalid.","data":{"fields":{"new_parent_id":["The new parent id field must be present."]}},"request_id":"01M9VS2R8G66SWZGD08AC00M9F"}
+
+422 /v1/payroll/rules
+{"code":"VALIDATION_FAILED","message":"The given data was invalid.","data":{"fields":{"scheme_item_id":["scheme item id 字段是必填项。"]}},"request_id":"01M9VS2R9SC7M0HGYE3CZFKMA6"}
+
+422 /v1/time/attendance/records?employment_id=1
+{"code":"VALIDATION_FAILED","message":"The given data was invalid.","data":{"fields":{"from":["from 字段是必填项。"],"to":["to 字段是必填项。"]}},"request_id":"01M9VS2RB07QGDP6BC28HJJQEJ"}
+
+422 /v1/time/calendars
+{"code":"VALIDATION_FAILED","message":"The given data was invalid.","data":{"fields":{"year":["A four-digit calendar year is required."]}},"request_id":"01M9VS2RCMNDWQAJ9JYQX3XW2M"}
+
+422 /v1/time/leave/reports/summary
+{"code":"VALIDATION_FAILED","message":"The given data was invalid.","data":{"fields":{"from":["from 字段是必填项。"],"to":["to 字段是必填项。"]}},"request_id":"01M9VS2REDP62CW5GS3750WY95"}
+
+422 /v1/time/punches?employment_id=1
+{"code":"VALIDATION_FAILED","message":"The given data was invalid.","data":{"fields":{"from":["from 字段是必填项。"],"to":["to 字段是必填项。"]}},"request_id":"01M9VS2RG2K21T66CVNZ8CVNPC"}
+
+422 /v1/training/records/export
+{"code":"VALIDATION_FAILED","message":"The given data was invalid.","data":{"fields":{"fields":["At least one export field is required."]},"reason":"EXPORT_FIELDS_REQUIRED"},"request_id":"01M9VS2RHN8RRNN7WFVSN9VDK7"}
+
+422 /v1/travel/reports/summary
+{"code":"VALIDATION_FAILED","message":"The given data was invalid.","data":{"fields":{"from":["from 字段是必填项。"],"to":["to 字段是必填项。"]}},"request_id":"01M9VS2RJN7NNXPN9CBJWDMZHH"}
+
+422 /v1/travel/requests
+{"code":"VALIDATION_FAILED","message":"An explicit employee subject or team view is required for management travel reads.","data":{"fields":{"employment_id":["An explicit employee subject or team view is required for management travel reads."]},"reason":"SUBJECT_REQUIRED"},"request_id":"01M9VS2RMMMA8QQH6S9D0DYVB2"}
+
+422 /v1/time/leave/ledger?employment_id=1
+{"code":"VALIDATION_FAILED","message":"The given data was invalid.","data":{"fields":{"leave_type":["A leave type code or id is required."]}},"request_id":"01M9VS2RP62H8T3YDN62YG9CWR"}

@@ -1,0 +1,386 @@
+{
+  "generatedAt": "2026-12-15T03:19:10.371Z",
+  "results": [
+    {
+      "id": "NOTICE2-R1",
+      "name": "待审批公告详情可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "statusField": "PENDING_APPROVAL"
+      }
+    },
+    {
+      "id": "NOTICE2-D1",
+      "name": "HR 审批他人公告不触发自审批",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": {
+          "id": 1,
+          "title": "AI测试公告_已编辑_AI_TEST_20261215",
+          "summary": "AI审计测试公告正文_已编辑_AI_TEST_20261215",
+          "body": [
+            "AI审计测试公告正文_已编辑_AI_TEST_20261215"
+          ],
+          "status": "APPROVED",
+          "storedStatus": "APPROVED",
+          "trashed": false,
+          "audience": "ALL",
+          "audienceLabel": "全体员工",
+          "orgUnitIds": [],
+          "roleCodes": [],
+          "publishedAt": null,
+          "scheduledAt": null,
+          "retractedAt": null,
+          "authorName": "demo.admin",
+          "requiresAck": true,
+          "acknowledged": false,
+          "allowed": {
+            "acknowledge": false,
+            "history": true
+          },
+          "acknowledgementCount": 0,
+          "audienceCount": 7,
+          "approvalCaseId": 5,
+          "approval_case_id": 5,
+          "approvedAt": "2026-12-15T03:19:08Z",
+          "archivedAt": null,
+          "templateCode": null,
+          "templateVersion": null,
+          "aggregate_id": 1,
+          "logicalId": 1,
+          "revision_no": 1,
+          "previous_revision_id": null,
+          "is_current": true,
+          "notice_status": "APPROVED",
+          "application_status": "APPROVED",
+          "case_id": 5
+        }
+      }
+    },
+    {
+      "id": "NOTICE2-R2",
+      "name": "审批后公告状态为已批准/待发布",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "statusField": "APPROVED"
+      }
+    },
+    {
+      "id": "NOTICE2-P1",
+      "name": "公告发布成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "statusField": "PUBLISHED",
+        "data": {
+          "id": 1,
+          "title": "AI测试公告_已编辑_AI_TEST_20261215",
+          "summary": "AI审计测试公告正文_已编辑_AI_TEST_20261215",
+          "body": [
+            "AI审计测试公告正文_已编辑_AI_TEST_20261215"
+          ],
+          "status": "PUBLISHED",
+          "storedStatus": "PUBLISHED",
+          "trashed": false,
+          "audience": "ALL",
+          "audienceLabel": "全体员工",
+          "orgUnitIds": [],
+          "roleCodes": [],
+          "publishedAt": "2026-12-15T03:19:08Z",
+          "scheduledAt": null,
+          "retractedAt": null,
+          "authorName": "demo.admin",
+          "requiresAck": true,
+          "acknowledged": false,
+          "allowed": {
+            "acknowledge": true,
+            "history": true
+          },
+          "acknowledgementCount": 0,
+          "audienceCount": 7,
+          "approvalCaseId": 5,
+          "approval_case_id": 5,
+          "approvedAt": "2026-12-15T03:19:08Z",
+          "archivedAt": null,
+          "templateCode": null,
+          "templateVersion": null,
+          "aggregate_id": 1,
+          "logicalId": 1,
+          "revision_no": 1,
+          "previous_revision_id": null,
+          "is_current": true
+        }
+      }
+    },
+    {
+      "id": "NOTICE2-L1",
+      "name": "已发布公告列表包含该公告",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "NOTICE2-DASH1",
+      "name": "看板最近公告联动展示该公告",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "recent": [
+          {
+            "id": 1,
+            "title": "AI测试公告_已编辑_AI_TEST_20261215",
+            "publishedAt": "2026-12-15T03:19:08Z",
+            "scheduledAt": null,
+            "requiresAck": true,
+            "acknowledged": false,
+            "authorName": "demo.admin"
+          }
+        ]
+      }
+    },
+    {
+      "id": "NOTICE2-ACK1",
+      "name": "HR 确认阅读已发布公告",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": {
+          "id": 1,
+          "title": "AI测试公告_已编辑_AI_TEST_20261215",
+          "summary": "AI审计测试公告正文_已编辑_AI_TEST_20261215",
+          "body": [
+            "AI审计测试公告正文_已编辑_AI_TEST_20261215"
+          ],
+          "status": "PUBLISHED",
+          "application_status": "APPROVED",
+          "effect_status": "PUBLISHED",
+          "storedStatus": "PUBLISHED",
+          "trashed": false,
+          "audience": "ALL",
+          "audienceLabel": "全体员工",
+          "orgUnitIds": [],
+          "roleCodes": [],
+          "publishedAt": "2026-12-15T03:19:08Z",
+          "scheduledAt": null,
+          "retractedAt": null,
+          "expiresAt": null,
+          "authorName": "demo.admin",
+          "requiresAck": true,
+          "acknowledged": true,
+          "allowed": {
+            "acknowledge": false,
+            "history": true
+          },
+          "acknowledgementCount": 1,
+          "audienceCount": 7,
+          "approvalCaseId": 5,
+          "approval_case_id": 5,
+          "approvedAt": "2026-12-15T03:19:08Z",
+          "archivedAt": null,
+          "templateCode": null,
+          "templateVersion": null,
+          "aggregate_id": 1,
+          "logicalId": 1,
+          "revision_no": 1,
+          "previous_revision_id": null,
+          "is_current": true
+        }
+      }
+    },
+    {
+      "id": "NOTICE2-READS1",
+      "name": "阅读记录含 HR 确认",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "read_user_ids": [
+          2
+        ],
+        "total": 1
+      }
+    },
+    {
+      "id": "NOTICE2-PERM1",
+      "name": "经理可读已发布公告列表",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "NOTICE2-RET1",
+      "name": "公告撤回成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": {
+          "id": 1,
+          "title": "AI测试公告_已编辑_AI_TEST_20261215",
+          "summary": "AI审计测试公告正文_已编辑_AI_TEST_20261215",
+          "body": [
+            "AI审计测试公告正文_已编辑_AI_TEST_20261215"
+          ],
+          "status": "RETRACTED",
+          "application_status": "APPROVED",
+          "effect_status": "RETRACTED",
+          "storedStatus": "RETRACTED",
+          "trashed": false,
+          "audience": "ALL",
+          "audienceLabel": "全体员工",
+          "orgUnitIds": [],
+          "roleCodes": [],
+          "publishedAt": "2026-12-15T03:19:08Z",
+          "scheduledAt": null,
+          "retractedAt": "2026-12-15T03:19:09Z",
+          "expiresAt": null,
+          "authorName": "demo.admin",
+          "requiresAck": true,
+          "acknowledged": false,
+          "allowed": {
+            "acknowledge": false,
+            "history": true
+          },
+          "acknowledgementCount": 1,
+          "audienceCount": 7,
+          "approvalCaseId": 5,
+          "approval_case_id": 5,
+          "approvedAt": "2026-12-15T03:19:08Z",
+          "archivedAt": null,
+          "templateCode": null,
+          "templateVersion": null,
+          "aggregate_id": 1,
+          "logicalId": 1,
+          "revision_no": 1,
+          "previous_revision_id": null,
+          "is_current": true
+        }
+      }
+    },
+    {
+      "id": "NOTICE2-R3",
+      "name": "撤回后状态为 RETRACTED/对应状态",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "statusField": "RETRACTED"
+      }
+    },
+    {
+      "id": "REPORT2-RUN1",
+      "name": "报表运行返回列定义",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "CONTRACT_EXPIRY",
+        "columns": [
+          {
+            "key": "employee",
+            "label": "员工",
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "key": "org_path",
+            "label": "组织",
+            "profile": "P0_PUBLIC"
+          },
+          {
+            "key": "end_date",
+            "label": "到期日",
+            "profile": "P0_PUBLIC"
+          },
+          {
+            "key": "days_remaining",
+            "label": "剩余天数",
+            "profile": "P0_PUBLIC"
+          },
+          {
+            "key": "status",
+            "label": "合同状态",
+            "profile": "P0_PUBLIC"
+          }
+        ],
+        "rows": 0,
+        "total": 0
+      }
+    },
+    {
+      "id": "REPORT2-EXP1",
+      "name": "报表导出任务创建成功",
+      "status": "PASS",
+      "detail": {
+        "status": 202,
+        "code": "ACCEPTED",
+        "data": {
+          "id": "1",
+          "reportCode": "CONTRACT_EXPIRY",
+          "reportName": "合同到期报表",
+          "status": "QUEUED",
+          "purpose": "BUSINESS_OPERATION",
+          "fields": [
+            "employee",
+            "org_path",
+            "end_date"
+          ],
+          "fieldWhitelist": [
+            "employee",
+            "org_path",
+            "end_date"
+          ],
+          "rowCount": 0,
+          "source_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "auditTrail": [
+            {
+              "at": "2026-12-15T03:19:10Z",
+              "action": "reporting.export.requested",
+              "auth_version": 3,
+              "actor_user_id": 1,
+              "scope_fingerprint": "d5d196b08b9c2d7b31625f375a2133faeecf6ab58e6c99d617e7737044af0bdd"
+            }
+          ],
+          "createdAt": "2026-12-15T03:19:10Z",
+          "expiresAt": "2026-12-16T03:19:10Z",
+          "downloadCount": 0,
+          "maxDownloads": 5,
+          "watermark": "1 · 2026-12-15T03:19:10Z · BUSINESS_OPERATION",
+          "fileName": "contract_expiry-1.csv",
+          "downloadUrl": "http://localhost:5180/v1/reporting/exports/1/download?<signed-query-redacted>",
+          "downloadToken": "[REDACTED]"        },
+        "fields": [
+          "employee",
+          "org_path",
+          "end_date"
+        ]
+      }
+    },
+    {
+      "id": "REPORT2-H1",
+      "name": "导出任务历史可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "REPORT2-D1",
+      "name": "报表导出下载 CSV 内容",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "contentType": "application/json",
+        "len": 122,
+        "preview": "{\"code\":\"NOT_FOUND\",\"message\":\"The requested resource was not found.\",\"data\":[],\"request_id\":\"01M9VVC4890V5X4YFJ686DQGW4"
+      }
+    }
+  ]
+}

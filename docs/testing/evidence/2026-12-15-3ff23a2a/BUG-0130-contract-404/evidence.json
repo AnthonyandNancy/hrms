@@ -1,0 +1,47 @@
+{
+  "bug_id": "BUG-0130",
+  "severity": "P1",
+  "module": "People / Contract / IAM",
+  "title": "多角色管理员合同台账/详情/创建/导出 404，且创建接口 404 但 DB 已写入合同",
+  "request_ids": [
+    "01M9VS... (module-contracts.json 记录)"
+  ],
+  "failing_endpoints": [
+    "GET /v1/employments/contracts",
+    "GET /v1/employments/{employmentId}/contracts",
+    "GET /v1/employments/{employmentId}/contracts/{id}",
+    "POST /v1/employments/1013/contracts",
+    "GET /v1/employments/contracts/export"
+  ],
+  "observed": "demo.admin 多角色（HR_ADMIN COMPANY + HR_SPECIALIST ORG_UNIT=1）调用以上接口均 404；demo.hr（仅 HR_ADMIN）同一台账 200、创建 201。POST /v1/employments/1013/contracts 返回 404 但只读 DB 确认 employment_contracts #2 已写入（AI_TEST_CONTRACT_AI_TEST_20261215, employment_id=1013, DRAFT）。",
+  "root_cause": {
+    "files": [
+      "backend/app/Modules/IAM/Authorization/EloquentPrincipalAuthorityReader.php:26-60",
+      "backend/app/Modules/People/Contracts/ContractFieldPolicy.php:78-86"
+    ],
+    "mechanism": "EloquentPrincipalAuthorityReader::grants() 以 capability 字符串为键赋值 $grants[capability] = row，按 anchor_type/anchor_id 排序后 ORG_UNIT=1 的绑定覆盖了 COMPANY 绑定；ContractFieldPolicy::effectiveProfile() 只取与目标员工 org_unit 匹配的授权，得到 null 后在 line 84-86 抛 NotFoundOrForbiddenException；合同写入在异常前已提交造成'报错但落库'。"
+  },
+  "source_lines": {
+    "reader": "foreach ($rows as $binding) { $grants[(string) $binding->capability_code] = $this->row($binding); }",
+    "field_policy": "if ($profile === null) { throw new NotFoundOrForbiddenException; }"
+  },
+  "db_evidence": {
+    "employment_contracts": [
+      {"id": 1, "contract_no": "AI_EMP_AI_TEST_20261215-C1", "employment_id": 1013, "status": "DRAFT"},
+      {"id": 2, "contract_no": "AI_TEST_CONTRACT_AI_TEST_20261215", "employment_id": 1013, "status": "DRAFT"},
+      {"id": 3, "contract_no": "AI_HR_CONTRACT_AI_TEST_20261215", "employment_id": 1013, "status": "DRAFT"}
+    ],
+    "admin_bindings": "auth_version=3: people.contract.read COMPANY(NULL) 与 ORG_UNIT(1) 同时存在"
+  },
+  "evidence_files": [
+    "BUG-0130-contract-404/tests.json",
+    "BUG-0130-contract-404/screenshot.png",
+    "BUG-0130-multi-role-contract-404.png",
+    "admin-contracts-404.png",
+    "hr-contracts-readonly.png",
+    "module-contracts.json"
+  ],
+  "impact": "多角色管理员无法使用合同台账/详情/创建/导出；创建合同报错但数据写入导致调用方误判与重复提交风险。",
+  "fix_suggestion": "PrincipalAuthorityReader 应返回同一 capability 的全部绑定集合（或由 Authorizer 遍历所有匹配绑定），不得以 capability 为键覆盖；ContractFieldPolicy 应在所有绑定中取满足目标员工 org scope 的最大字段级别。",
+  "acceptance": "多角色管理员合同台账/详情/导出/创建返回 200/201 与正确数据；同能力多绑定的最大权限/字段级别按设计合并；创建接口失败时不产生半写入。"
+}

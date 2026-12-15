@@ -1,0 +1,20 @@
+import pkg from './imports.cjs'; const { chromium } = pkg; import fs from 'node:fs';
+const BASE='http://localhost:5180', OUT='docs/testing/evidence/2026-12-15-3ff23a2a';
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+const ctx=await browser.newContext({extraHTTPHeaders:{Accept:'application/json'}});
+const lr=await ctx.request.post(BASE+'/v1/auth/login',{data:{username:'demo.admin',password:process.env.ADMIN_PASSWORD}}); const lj=await lr.json(); if(lr.status()!==200){console.log('login',lr.status());process.exit(1)} const t=lj.data.csrf_token;
+const raw=async(m,u,d,k)=>{const h={Accept:'application/json','X-CSRF-Token':t};if(d!==undefined)h['Content-Type']='application/json';if(k)h['Idempotency-Key']=k;const r=await ctx.request.fetch(BASE+u,{method:m,headers:h,data:d!==undefined?JSON.stringify(d):undefined});let b=null;try{b=await r.json()}catch{}return{status:r.status(),body:b}};
+const get=async(u)=>{const r=await ctx.request.get(BASE+u,{headers:{Accept:'application/json'}});return{status:r.status(),body:await r.json().catch(()=>null)}};
+const caps=await get('/v1/me/capabilities');
+const list=caps.body?.data?.items??caps.body?.data?.capabilities??caps.body?.data??[];
+const codes=Array.isArray(list)?list.map(x=>typeof x==='string'?x:x.capability??x.code):[];
+const want=['time.shift.schedule.manage','time.shift.schedule.read','time.attendance.manage','time.attendance.reopen','time.attendance.rule.manage','time.punch.import','time.overtime.manage','time.travel.approve','iam.role.authorize','iam.permission.create','iam.page.bind-permission','platform.feature.manage','system.parameter.manage','performance.appeal.manage'];
+console.log('caps total',codes.length,'has',Object.fromEntries(want.map(w=>[w,codes.includes(w)])));
+const shifts=await get('/v1/time/shifts');
+console.log('shifts',shifts.status,JSON.stringify(shifts.body?.data).slice(0,500));
+const jobs=await get('/v1/time/attendance/recalculate');
+console.log('recalc GET?',jobs.status);
+// Try schedule Dec 1 for employment 1 using shift 1
+const sched=await raw('POST','/v1/time/shift-schedules',{employment_id:1,business_date:'2026-12-01',shift_template_id:1},`probe-sched-1`);
+console.log('sched emp1',sched.status,sched.body?.code,JSON.stringify(sched.body?.data).slice(0,300));
+await browser.close();

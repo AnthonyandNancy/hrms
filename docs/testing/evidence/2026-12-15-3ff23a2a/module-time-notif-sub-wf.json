@@ -1,0 +1,195 @@
+{
+  "generatedAt": "2026-12-15T03:34:14.531Z",
+  "results": [
+    {
+      "id": "BEN2-PLAN-C1",
+      "name": "创建福利方案（费率0.05/0.02）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "OK",
+        "id": 1,
+        "data": "{\"id\":1,\"code\":\"AI_BEN_AI_TEST_20261215\",\"name\":\"AI测试福利方案_AI_TEST_20261215\",\"employer_rate\":\"0.050000\",\"employee_rate\":\"0.020000\",\"effective_from\":\"2026-12-01\",\"effective_to\":null,\"version\":1}"
+      }
+    },
+    {
+      "id": "BEN2-ENR-C1",
+      "name": "创建福利参保记录",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "base_amount_cents": [
+            "base amount cents 字段是必填项。"
+          ]
+        },
+        "data": "{\"fields\":{\"base_amount_cents\":[\"base amount cents 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "ATT2-SHIFT-C1",
+      "name": "创建考勤班次",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 2,
+        "data": "{\"id\":2,\"code\":\"AI_SHIFT_AI_TEST_20261215\",\"name\":\"AI测试班次_AI_TEST_20261215\",\"start_local_time\":\"09:00\",\"end_local_time\":\"18:00\",\"crosses_midnight\":false,\"break_minutes\":60,\"late_grace_minutes\":0,\"early_grace_minutes\":0,\"standard_hours_decimal\":\"8.000000\",\"version\":1,\"valid_from\":"
+      }
+    },
+    {
+      "id": "ATT2-RULE-C1",
+      "name": "发布考勤规则版本",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "config": [
+            "Unknown attendance rule keys: late_grace_minutes, early_leave_grace_minutes, standard_day_minutes."
+          ]
+        },
+        "data": "{\"fields\":{\"config\":[\"Unknown attendance rule keys: late_grace_minutes, early_leave_grace_minutes, standard_day_minutes.\"]},\"reason\":\"RULE_CONFIG_UNKNOWN_KEY\"}"
+      }
+    },
+    {
+      "id": "ATT2-SCHED-C1",
+      "name": "为员工排班",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "business_date": [
+            "business date 字段是必填项。"
+          ]
+        },
+        "data": "{\"fields\":{\"business_date\":[\"business date 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "OT2-REQ-C1",
+      "name": "提交加班申请（declared_minutes=120）",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\":\"WORKFLOW_ASSIGNEE_UNRESOLVED\"}"
+      }
+    },
+    {
+      "id": "TRAV2-REQ-C1",
+      "name": "提交出差申请",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\":\"WORKFLOW_ASSIGNEE_UNRESOLVED\"}",
+        "reason": "WORKFLOW_ASSIGNEE_UNRESOLVED"
+      }
+    },
+    {
+      "id": "NOTIF-TPL-C1",
+      "name": "创建通知模板",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "data": "{\"id\":1,\"code\":\"AI_NT_AI_TEST_20261215\",\"channel\":\"IN_APP\",\"subject\":\"AI测试通知_AI_TEST_20261215\",\"body\":\"AI审计测试通知正文\",\"version\":1,\"active\":true}"
+      }
+    },
+    {
+      "id": "NOTIF-TPL-R1",
+      "name": "通知模板列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "NOTIF-DISP-C1",
+      "name": "投递站内通知",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"id\":8,\"delivery_id\":8,\"template_code\":\"AI_NT_AI_TEST_20261215\",\"recipient_user_id\":2,\"channel\":\"IN_APP\",\"status\":\"FAILED\",\"attempts\":1,\"provider_message_id\":null,\"last_error\":\"NO_PROVIDER_CONFIGURED\",\"sent_at\":null}"
+      }
+    },
+    {
+      "id": "NOTIF-DELIV-R1",
+      "name": "通知投递记录可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 8
+      }
+    },
+    {
+      "id": "SUB-C1",
+      "name": "创建报表订阅",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "data": "{\"id\":1,\"definitionCode\":\"CONTRACT_EXPIRY\",\"recipientUserId\":2,\"frequency\":\"DAILY\",\"filters\":[],\"active\":true,\"lastRunAt\":null,\"nextRunAt\":\"2026-12-16T03:34:14Z\",\"createdAt\":\"2026-12-15T03:34:14Z\"}"
+      }
+    },
+    {
+      "id": "SUB-U1",
+      "name": "编辑报表订阅频率/状态",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"id\":1,\"definitionCode\":\"CONTRACT_EXPIRY\",\"recipientUserId\":2,\"frequency\":\"WEEKLY\",\"filters\":[],\"active\":false,\"lastRunAt\":null,\"nextRunAt\":\"2026-12-22T03:34:14Z\",\"createdAt\":\"2026-12-15T03:34:14Z\"}"
+      }
+    },
+    {
+      "id": "SUB-R1",
+      "name": "报表订阅列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "SUB-D1",
+      "name": "删除报表订阅",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"id\":1,\"deleted\":true}"
+      }
+    },
+    {
+      "id": "WF-TPL-C1",
+      "name": "创建自定义审批模板",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"id\":23,\"code\":\"ai.audit.template.ai_test_20261215\",\"name\":\"AI测试审批模板_AI_TEST_20261215\",\"version\":1,\"status\":\"DRAFT\",\"created_at\":\"2026-12-15T03:34:14Z\"}"
+      }
+    },
+    {
+      "id": "WF-TPL-V1",
+      "name": "空节点审批模板被校验拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "definition": [
+            "A workflow definition needs at least one node."
+          ]
+        }
+      }
+    }
+  ]
+}

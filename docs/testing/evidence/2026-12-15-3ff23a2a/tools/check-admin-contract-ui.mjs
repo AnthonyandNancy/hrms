@@ -1,0 +1,15 @@
+import pkg from './imports.cjs'; const { chromium } = pkg;
+const BASE='http://localhost:5180';
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+const ctx=await browser.newContext({locale:'zh-CN',timezoneId:'Asia/Shanghai',viewport:{width:1440,height:900}});
+const page=await ctx.newPage();
+const lr=await ctx.request.post(BASE+'/v1/auth/login',{data:{username:'demo.admin',password:process.env.ADMIN_PASSWORD},headers:{Accept:'application/json'}});
+console.log('login',lr.status());
+const errors=[];page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200))});
+await page.goto(BASE+'/hr/contracts',{waitUntil:'networkidle'});
+await page.waitForTimeout(500);
+const out=await page.evaluate(()=>({url:location.href,title:document.title,text:(document.querySelector('main')?.innerText||'').replace(/\s+/g,' ').slice(0,600),buttons:[...document.querySelectorAll('button')].map(b=>(b.innerText||'').trim()).filter(Boolean),rows:document.querySelectorAll('.el-table__body tbody tr').length}));
+console.log(JSON.stringify(out));
+console.log('console',JSON.stringify(errors));
+await page.screenshot({path:'docs/testing/evidence/2026-12-15-3ff23a2a/admin-contracts-404.png'});
+await browser.close();

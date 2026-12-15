@@ -1,0 +1,153 @@
+{
+  "generatedAt": "2026-12-15T03:23:04.239Z",
+  "results": [
+    {
+      "id": "PAY2-PLAN-C1",
+      "name": "为员工1013建立 2026-12-15 起生效薪酬方案",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\":\"COMPENSATION_EFFECTIVE_DATE_EXISTS\"}"
+      }
+    },
+    {
+      "id": "PAY2-PLAN-V1",
+      "name": "早于入职生效日的薪酬方案被拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "PAY2-RUN0",
+      "name": "批次当前状态为 DRAFT",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "runStatus": "DRAFT",
+        "allowedActions": [
+          "payroll.run.detail.assign-member",
+          "payroll.run.detail.cancel",
+          "payroll.run.detail.lock-inputs",
+          "payroll.run.detail.void-correction"
+        ]
+      }
+    },
+    {
+      "id": "PAY2-LOCK1",
+      "name": "法定参数就绪后锁定输入生成快照",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "runStatus": "INPUT_LOCKED",
+        "employees": 0
+      }
+    },
+    {
+      "id": "PAY2-CALC1",
+      "name": "计算工资批次",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "runStatus": "CALCULATED_WITH_BLOCKERS",
+        "employees": 19,
+        "sample": {
+          "employment_id": 1,
+          "status": "CALCULATED",
+          "failure_reason": null,
+          "gross_cents": 2600000,
+          "taxable_cents": 1710000,
+          "deductions_cents": 491000,
+          "net_cents": 2109000,
+          "employer_cost_cents": 3198000
+        }
+      }
+    },
+    {
+      "id": "PAY2-REVIEW1",
+      "name": "非制表人执行薪资复核（SoD）",
+      "status": "FAIL",
+      "detail": {
+        "by": "demo.payroll.approver",
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "INVALID_RUN_TRANSITION"
+      }
+    },
+    {
+      "id": "PAY2-APPROVE1",
+      "name": "独立审批人审批工资批次",
+      "status": "FAIL",
+      "detail": {
+        "by": "demo.payroll.approver",
+        "status": 409,
+        "code": "CONFLICT",
+        "runStatus": "CALCULATED_WITH_BLOCKERS",
+        "reason": "RUN_NOT_APPROVABLE"
+      }
+    },
+    {
+      "id": "PAY2-PUBLISH1",
+      "name": "发布工资批次",
+      "status": "FAIL",
+      "detail": {
+        "by": null,
+        "status": 409,
+        "code": "CONFLICT",
+        "runStatus": "CALCULATED_WITH_BLOCKERS",
+        "reason": "RUN_NOT_PUBLISHABLE"
+      }
+    },
+    {
+      "id": "PAY2-RUN-R1",
+      "name": "批次详情反映最终状态",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "runStatus": "CALCULATED_WITH_BLOCKERS",
+        "employees": 19,
+        "allowedActions": [
+          "payroll.run.detail.assign-member",
+          "payroll.run.detail.void-correction"
+        ]
+      }
+    },
+    {
+      "id": "PAY2-PAYSLIP1",
+      "name": "管理端工资条列表返回数据",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "PAY2-RECON1",
+      "name": "对账结果通过且无差异",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "passed": true,
+        "differences": []
+      }
+    },
+    {
+      "id": "PAY2-EXPORT1",
+      "name": "银行/税务导出接口返回文件内容",
+      "status": "PASS",
+      "detail": {
+        "bank": 409,
+        "bankCode": "CONFLICT",
+        "bankReason": "RUN_NOT_EXPORTABLE",
+        "bankBytes": 67,
+        "tax": 409,
+        "taxCode": "CONFLICT",
+        "taxReason": "RUN_NOT_EXPORTABLE"
+      }
+    }
+  ]
+}

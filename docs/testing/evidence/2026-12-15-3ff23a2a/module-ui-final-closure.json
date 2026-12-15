@@ -1,0 +1,51 @@
+{
+  "generatedAt": "2026-12-15T05:04:30.300Z",
+  "results": [
+    {
+      "id": "BUG0140-UI-RUN4",
+      "name": "阻断批次详情页不展示“取消批次”按钮（allowed_actions 缺 cancel）",
+      "status": "PASS",
+      "detail": {
+        "url": "http://localhost:5180/payroll/runs/4",
+        "cancelVisible": 0,
+        "hasMore": 1,
+        "bodyHasBlocked": true,
+        "apiStatus": "CALCULATED_WITH_BLOCKERS",
+        "allowedActions": [
+          "payroll.run.detail.assign-member",
+          "payroll.run.detail.void-correction"
+        ],
+        "bodyHead": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n招聘需求\n候选人\n培训管理\n公告通知\n薪资管理\n/\n薪资概览\n/\n薪资批次详情\nDE\ndemo.admin\n薪资批次详情\n← 返回薪资工作台\n2026 年 12 月 工资批次\n\n常规批次 · 批次 #4 · 发放日 2026年12月31日\n\n已提交\n计算有阻断\n期间\n2026-12（2026 年 12 月）\n发放日\n2026年12月31日"
+      }
+    },
+    {
+      "id": "UI-RUN3-CLOSED",
+      "name": "已关闭批次 #3 详情页可渲染",
+      "status": "PASS",
+      "detail": {
+        "url": "http://localhost:5180/payroll/runs/3",
+        "text": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n招聘需求\n候选人\n培训管理\n公告通知\n薪资管理\n/\n薪资概览\n/\n薪资批次详情\nDE\ndemo.admin\n薪资批次详情\n← 返回薪资工作台\n2026 年 11 月 工资批次\n\n常规批次 · 批次 #3 · 发放日 20"
+      }
+    },
+    {
+      "id": "LC9-EMP1014-ASOF",
+      "name": "Offer 入职员工 #1014 在 as_of=2027-01-15 可读",
+      "status": "FAIL",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "BUG0132-UI-REPRO",
+      "name": "HR_ADMIN 员工详情页仍渲染编辑/发起异动/归档写按钮（BUG-0132）",
+      "status": "PASS",
+      "detail": {
+        "listWriteButtons": 0,
+        "detailHasEdit": true,
+        "detailHasMove": true,
+        "detailHasArchive": true,
+        "detailHead": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n待我处理 3\n招聘需求\n候选人\n培训管理\n公告通知\n员工档案\n/\n员工列表\n/\n员工档案详情\nDE\ndemo.hr\n员工档案详情\nAI测试员工_AI_TEST_20261215 · AI_EMP_AI_TEST_20261215\n\n同一员工对象、同一任务范围的员工详情工作区；不混入薪资、考勤或绩效页签。\n\n返回员工列表\n\n员工档案 · 同"
+      }
+    }
+  ]
+}

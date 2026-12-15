@@ -1,0 +1,49 @@
+{
+  "bug_id": "BUG-0139",
+  "severity": "P1",
+  "module": "Workflow / Lifecycle",
+  "title": "HR_ADMIN 指派人审批合同续签/再入职 Case 返回 403 CAPABILITY_DENIED（模板白名单缺失 lifecycle.contract_renew / lifecycle.rehire）",
+  "repro_steps": [
+    "由管理员提交合同续签 Case #22 (CONTRACT_RENEW) 与再入职 Case #24 (REHIRE)，workflow_tasks 生成 assignee_user_id=2 (demo.hr) 的 PENDING hr_review 任务",
+    "demo.hr 登录后调用 POST /v1/cases/22/decisions {action:APPROVE} → 403 FORBIDDEN CAPABILITY_DENIED",
+    "demo.hr 调用 POST /v1/cases/24/decisions {action:APPROVE} → 403 FORBIDDEN CAPABILITY_DENIED",
+    "对照：同一 demo.hr 审批 Case #11 (lifecycle.onboarding)、Case #23 (lifecycle.offboard) 均 200 且 effect APPLIED"
+  ],
+  "request_ids": [
+    "01M9W0SBEV43CK1YDR2PPMZWB1 (Case #22, 403)",
+    "01M9W0SBS3WCPP96V8RXCFP5JW (Case #24, 403)",
+    "01M9W10M1QW538SQJS3W40YZAK (Case #22 retry, 403)",
+    "01M9W10M6XW69CN62YR0D6K3RW (Case #24 retry, 403)"
+  ],
+  "db_evidence": {
+    "workflow_tasks": [
+      {"id": 17, "case_id": 22, "node_key": "hr_review", "assignee_user_id": 2, "status": "PENDING"},
+      {"id": 19, "case_id": 24, "node_key": "hr_review", "assignee_user_id": 2, "status": "PENDING"}
+    ],
+    "cases": [
+      {"id": 22, "type": "CONTRACT_RENEW", "status": "SUBMITTED", "effect_status": "NONE", "requester_user_id": 1},
+      {"id": 24, "type": "REHIRE", "status": "SUBMITTED", "effect_status": "NONE", "requester_user_id": 1}
+    ],
+    "templates": [
+      {"id": 16, "code": "lifecycle.contract_renew", "node": "hr_review APPROVAL ROLE HR_ADMIN"},
+      {"id": 17, "code": "lifecycle.rehire", "node": "hr_review APPROVAL ROLE HR_ADMIN"}
+    ],
+    "hr_role_capabilities": ["workflow.case.create COMPANY", "workflow.case.decide CASE DYNAMIC assigned_case", "workflow.case.read COMPANY", "workflow.template.manage COMPANY"]
+  },
+  "root_cause": {
+    "files": [
+      "backend/app/Modules/Workflow/Domain/AssignedApprovalNode.php:11-45",
+      "backend/app/Modules/Workflow/Authorization/EloquentCaseMembershipDirectory.php:21-46",
+      "backend/app/Modules/IAM/Authorization/AssignedCaseAuthority.php:138-171"
+    ],
+    "mechanism": "AssignedApprovalNode::matches() 对 ROLE/HR_ADMIN 节点的模板白名单只包含 lifecycle.onboarding、lifecycle.probation_confirm、talent.requisition、notice.approval、talent.offer、talent.performance_appeal、employee.profile.change（以及 MANAGER_OF_SUBJECT 与 assignment_change/terms_change/offboard 分支），缺少 lifecycle.contract_renew 和 lifecycle.rehire。EloquentCaseMembershipDirectory::assignedApprovalCaseIds() 因此不为这两个 Case 展开 CASE 授权锚点；AssignedCaseAuthority 无法生成 workflow.case.decide 的 CASE binding，RequireCapability 返回 403 CAPABILITY_DENIED，尽管 workflow_tasks 已把任务指派给 demo.hr。"
+  },
+  "evidence_files": [
+    "module-final-closure-3.json (LC7-CASE-22, LC7-REHIRE-APP 403)",
+    "module-final-closure-4.json (LC8-HR-403-CASE-22, LC8-HR-403-CASE-24)",
+    "BUG-0139-contract-renew-rehire-403/evidence.json"
+  ],
+  "impact": "合同续签与再入职两个生命周期流程在被指派的 HR_ADMIN 处无法审批，流程永久停在 SUBMITTED；管理员作为申请人又受 SELF_APPROVAL_FORBIDDEN 约束不能自批，演示环境无其他可用 HR 审批人，业务闭环被阻断。同根因也影响任何使用相同 templates + HR_ADMIN ROLE 节点的 Case。",
+  "fix_suggestion": "将 lifecycle.contract_renew 与 lifecycle.rehire 纳入 AssignedApprovalNode::matches() 的 ROLE/HR_ADMIN 白名单（或改为基于模板节点定义的数据驱动校验），并补测试覆盖模板指派任务→CASE 动态授权展开→审批 effect。",
+  "acceptance": "demo.hr 可成功审批 Case #22 与 Case #24（200），effect 按 contract renew / rehire 规则应用或返回可解释的业务冲突；其他模板授权范围不变；未获指派的用户仍 403。"
+}

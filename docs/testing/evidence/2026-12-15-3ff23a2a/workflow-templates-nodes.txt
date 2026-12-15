@@ -1,0 +1,24 @@
+id	code	name	status	version
+1	leave.request	????	PUBLISHED	2
+2	attendance.correction	??????	PUBLISHED	2
+3	travel.request	????	PUBLISHED	2
+4	overtime.request	????	PUBLISHED	2
+5	transfer.request	????	PUBLISHED	1
+6	contract.renewal	??????	PUBLISHED	1
+7	onboarding.request	????	PUBLISHED	1
+8	offboarding.request	????	PUBLISHED	1
+9	payroll.approval	????	PUBLISHED	2
+10	generic.approval	????	PUBLISHED	1
+11	lifecycle.onboarding	????	PUBLISHED	1
+12	lifecycle.probation_confirm	?????	PUBLISHED	1
+13	lifecycle.assignment_change	????	PUBLISHED	1
+14	lifecycle.terms_change	??????	PUBLISHED	1
+15	lifecycle.offboard	????	PUBLISHED	1
+16	lifecycle.contract_renew	????	PUBLISHED	1
+17	lifecycle.rehire	????	PUBLISHED	1
+18	employee.profile.change	??????	PUBLISHED	1
+19	notice.approval	????	PUBLISHED	1
+20	talent.requisition	??????	PUBLISHED	1
+21	talent.offer	????	PUBLISHED	1
+22	talent.performance_appeal	????	PUBLISHED	1
+ERROR 1054 (42S22) at line 1: Unknown column 'node_type' in 'field list'

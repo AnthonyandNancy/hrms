@@ -1,0 +1,281 @@
+{
+  "dashboard": [],
+  "employee-detail": [
+    "createEmployeeCertificates",
+    "createEmployeeChangeRequests",
+    "createEmployeeContacts",
+    "createEmployeeEducation",
+    "createEmployeeExperiences",
+    "deleteDocument",
+    "employee.change.submit",
+    "employee.detail.archive",
+    "employee.detail.assign",
+    "employee.detail.restore",
+    "employee.profile.certificates.retire",
+    "employee.profile.contacts.retire",
+    "employee.profile.education.retire",
+    "employee.profile.experiences.retire",
+    "updateEmployeeCertificates",
+    "updateEmployeeChangeRequests",
+    "updateEmployeeContacts",
+    "updateEmployeeEducation",
+    "updateEmployeeExperiences",
+    "uploadEmploymentDocumentFile"
+  ],
+  "forbidden": [],
+  "reports": [
+    "reportingExportsStore",
+    "reportingRun"
+  ],
+  "hr-contracts-by-id": [
+    "people.contract.detail.activate",
+    "people.contract.detail.amend",
+    "people.contract.detail.terminate"
+  ],
+  "hr-movements-by-id": [],
+  "login": [],
+  "hr-employees": [
+    "hr.employees.contract.create",
+    "hr.employees.create.employment",
+    "people.employee.import.upload",
+    "people.employee.onboard"
+  ],
+  "not-found": [],
+  "payroll-run-detail": [
+    "payroll.run.detail.approve",
+    "payroll.run.detail.assign-member",
+    "payroll.run.detail.calculate",
+    "payroll.run.detail.cancel",
+    "payroll.run.detail.close",
+    "payroll.run.detail.correct",
+    "payroll.run.detail.lock-inputs",
+    "payroll.run.detail.mark-paid",
+    "payroll.run.detail.publish",
+    "payroll.run.detail.reopen",
+    "payroll.run.detail.review",
+    "payroll.run.detail.void-correction"
+  ],
+  "performance-cycle-detail": [
+    "calibratePerformanceReview",
+    "performanceReviewsStore",
+    "performanceReviewsSubmit"
+  ],
+  "recruitment-candidates-by-id": [
+    "recruitmentCandidateCommunicationsStore",
+    "recruitmentCandidateEvaluationsStore",
+    "recruitmentInterviewsStore"
+  ],
+  "hr-departments": [
+    "addDepartmentMember",
+    "org.departments.create",
+    "org.departments.move",
+    "org.departments.remove.member"
+  ],
+  "hr-positions": [
+    "org.positions.create",
+    "org.positions.edit",
+    "org.positions.grade.upsert",
+    "org.positions.requirements.version"
+  ],
+  "workflow-case-detail": [],
+  "workspace": [],
+  "hr-movements": [
+    "lifecycle.checklist.update",
+    "lifecycle.offboarding.create",
+    "lifecycle.onboarding.create",
+    "lifecycle.probation.create",
+    "lifecycle.salary-change.create",
+    "lifecycle.secondment.create",
+    "lifecycle.transfer.create"
+  ],
+  "hr-contracts": [
+    "createContractTemplate",
+    "people.contracts.create",
+    "publishContractTemplate"
+  ],
+  "attendance": [
+    "attendance.close",
+    "attendance.correction.request",
+    "attendance.recalculate",
+    "attendance.recalculation.retry",
+    "attendance.reopen",
+    "attendance.rule.publish",
+    "attendance.schedule.create",
+    "attendance.shift.create",
+    "attendance.shift.disable",
+    "attendance.shift.version"
+  ],
+  "leave": [
+    "leave.policy.create",
+    "leave.policy.retire",
+    "leave.request.cancel",
+    "leave.request.on-behalf",
+    "leave.request.revoke",
+    "leave.request.self",
+    "leave.type.create",
+    "leave.type.update"
+  ],
+  "overtime": [
+    "overtime.policy.create",
+    "overtime.policy.retire",
+    "overtime.request.approve",
+    "overtime.request.confirm",
+    "overtime.request.self",
+    "overtime.settlement.create"
+  ],
+  "travel": [
+    "travel.expense.claim",
+    "travel.policy.publish",
+    "travel.request.approve",
+    "travel.request.cancel",
+    "travel.request.change",
+    "travel.request.create"
+  ],
+  "payroll": [
+    "payroll.compensation.create",
+    "payroll.item.create",
+    "payroll.item.retire",
+    "payroll.item.version",
+    "payroll.rule-version.create",
+    "payroll.rule-version.publish",
+    "payroll.rule-version.retire",
+    "payroll.run.create",
+    "payroll.run.publish",
+    "payroll.run.review",
+    "payroll.scheme.create"
+  ],
+  "performance": [
+    "performance.appeal.create",
+    "performance.bonus-mapping.approve",
+    "performance.bonus-mapping.create",
+    "performance.cycle.create",
+    "performance.cycle.publish"
+  ],
+  "account": [
+    "account.mfa.confirm",
+    "account.mfa.disable",
+    "account.mfa.enroll",
+    "account.password.change",
+    "account.sessions.revoke",
+    "account.sessions.revoke.all"
+  ],
+  "system-users": [
+    "system.users.assign.roles",
+    "system.users.create",
+    "system.users.disable",
+    "system.users.edit",
+    "system.users.enable",
+    "system.users.reset-password",
+    "system.users.revoke-sessions"
+  ],
+  "system-roles": [
+    "system.roles.activate",
+    "system.roles.copy",
+    "system.roles.create",
+    "system.roles.delete",
+    "system.roles.disable",
+    "system.roles.members",
+    "system.roles.rename",
+    "system.roles.save-authorization"
+  ],
+  "system-pages": [
+    "system.pages.configure-permissions",
+    "system.pages.create",
+    "system.pages.delete",
+    "system.pages.disable",
+    "system.pages.publish",
+    "system.pages.sync",
+    "system.pages.ui-permissions.manage",
+    "system.pages.update"
+  ],
+  "system-permissions": [
+    "deleteAdminPermissionDraft",
+    "system.permissions.activate",
+    "system.permissions.bind-page",
+    "system.permissions.create",
+    "system.permissions.retire",
+    "system.permissions.update"
+  ],
+  "recruitment-requests": [
+    "publishRequisitionOpening",
+    "recruitment.requisitions.close",
+    "recruitment.requisitions.create",
+    "recruitment.requisitions.update"
+  ],
+  "workflow": [
+    "workflow.case.decide",
+    "workflow.case.withdraw",
+    "workflow.effect.retry",
+    "workflow.template.version.create"
+  ],
+  "benefits": [
+    "benefit.enrollment.create",
+    "benefit.plan.create",
+    "benefit.transaction.record",
+    "benefit.transaction.reverse",
+    "payrollv1_payroll_statutory_parameters_post"
+  ],
+  "system-settings": [
+    "system.settings.calendar.publish",
+    "system.settings.company-profile.save",
+    "system.settings.dictionary.update",
+    "system.settings.feature.update",
+    "system.settings.parameter.update"
+  ],
+  "notifications": [
+    "engagementNotificationsRead",
+    "notifications.delivery.retry"
+  ],
+  "system-audit": [
+    "platform.imports.commit",
+    "platform.imports.retry",
+    "platform.imports.upload",
+    "platform.imports.validate",
+    "system.audit.export"
+  ],
+  "recruitment-candidates": [
+    "recruitment.applications.create",
+    "recruitment.candidates.convert",
+    "recruitment.candidates.import",
+    "recruitment.candidates.move.stage",
+    "recruitment.candidates.talent-pool",
+    "recruitment.offers.accept",
+    "recruitment.offers.create"
+  ],
+  "training": [
+    "training.courses.update",
+    "training.enrollments.cancel",
+    "training.exam.attempt",
+    "training.program.create",
+    "training.programs.update",
+    "training.sessions.update",
+    "trainingCoursesStore",
+    "trainingEnrollmentsComplete",
+    "trainingEnrollmentsStore",
+    "trainingExamsPublish",
+    "trainingExamsStore",
+    "trainingFeedbackStore",
+    "trainingPlansStore",
+    "trainingSessionCheckinsStore",
+    "trainingSessionsStore"
+  ],
+  "notices": [
+    "engagement.notice-templates.create",
+    "engagement.notices.archive",
+    "engagement.notices.audience-preview",
+    "engagement.notices.create",
+    "engagement.notices.create-revision",
+    "engagement.notices.decide",
+    "engagement.notices.publish-approved",
+    "engagement.notices.remind",
+    "engagement.notices.restore",
+    "engagement.notices.restore-trash",
+    "engagement.notices.retract",
+    "engagement.notices.schedule",
+    "engagement.notices.schedule.cancel",
+    "engagement.notices.submit",
+    "engagement.notices.trash",
+    "engagement.notices.update",
+    "engagementNoticesAcknowledge"
+  ]
+}

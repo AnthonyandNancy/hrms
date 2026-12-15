@@ -1,0 +1,56 @@
+Deployment: factoryhr
+Verified: 2026-12-15T01:45:48Z
+URL: http://localhost:5180
+
+Code
+- Branch: main
+- Git HEAD: 3ff23a2add51184289dbf9bcc6b84a045d123497
+- Git subject: fix(people): shift archive expiration when start date moves earlier
+- Release tag: main-3ff23a2a-20261215T013500Z-cn-deploy
+- Commits since previous deployment 054cf234:
+  - 3ff23a2a fix(people): shift archive expiration when start date moves earlier
+- New migrations: recruitment owner employment FK, notice planned publish time, notice publication intents.
+- Seed scripts and fixtures unchanged.
+
+Database reset
+- All factoryhr containers, network and project volumes removed.
+- Fresh database gate: FRESH_EMPTY.
+- 130 migrations, all batch 1; 189 tables.
+- Company: 锦禾人事管理系统 | CN | Asia/Shanghai | CNY.
+- Root org: FACTORYHR-HQ | 锦禾人事管理系统总部 | INSTALL.
+
+Seed data
+- iam:seed-demo, people:seed-demo, talent:seed-demo succeeded.
+- demo:seed --live: 6 domains APPLIED, deferred=[].
+- users=7 persons=18 employments=18 org_units=8 assignments=20
+- employment_terms=18 leave_accounts=12 leave_ledger_entries=12
+- stg_leave_openings=12 payroll_ytd=12 employment_user_links=4
+- iam_ui_permissions=141 payroll_runs=0 cases=0 archive_periods=0
+- notice_publication_intents=0; notices.planned_publish_at and recruitment_requisitions.owner_employment_id present.
+- multi_link_employments=0.
+
+Verification
+- 7/7 Compose services healthy.
+- /v1/health: db/cache/storage true.
+- /v1/meta commit and spa_build_sha: 3ff23a2add51184289dbf9bcc6b84a045d123497.
+- smoke.sh: 7/7 PASS.
+- demo.admin login 200, /v1/me 200, /v1/system/pages 200.
+- Backend changed suites: 138 tests / 7883 assertions PASS.
+- Frontend typecheck: PASS.
+- capability:audit: OK; arch:test: Module boundaries OK (7 non-blocking warnings).
+- Browser: dashboard 7/7 metrics, notices page loaded, company and build SHA correct.
+- Frontend full unit suite: 151 files / 1570 tests -> 148 passed, 3 failed (4 failed tests).
+
+Frontend unit failures on main
+- openapiGeneration.spec.ts: frontend/src/generated/api.ts is stale vs docs/openapi/openapi.yaml (notice schedule endpoints missing).
+- employeeOnboardingManager.spec.ts: manager choices loaded twice after assignment valid_from change (expected once).
+- LeaveWorkspace.spec.ts (2 cases): selecting standalone subject immediately calls GET /v1/employees/3 instead of waiting for explicit query.
+
+Artifacts
+- DB backup: backups/deploy/factoryhr-pre-3ff23a2a-20261215T013500Z.sql.gz
+- DB backup SHA-256: c91dbd6473e597ff851331f99d3dee71678dca7a00ef4e1a176c7c6a40cc5cf1
+- Env backup: backups/deploy/compose.env.pre-3ff23a2a-20261215T013500Z.bak
+- Evidence: evidence/deploy-3ff23a2a-20261215T013500Z/
+
+Known issues
+- demo:verify: 15 PASS / 1 FAIL (organizations reconciles count -1). All 8 org units exist; installer root is reused while reconciliation counts only MIGRATION-source rows.

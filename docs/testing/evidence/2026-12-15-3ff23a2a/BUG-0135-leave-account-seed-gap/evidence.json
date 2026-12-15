@@ -1,0 +1,28 @@
+{
+  "bug_id": "BUG-0135",
+  "severity": "P3",
+  "module": "Time / Leave / Demo seed",
+  "title": "demo 员工 1–6 缺少假期账户/余额（仅员工4 有 PERSONAL 账户），迁移员工 1001–1012 覆盖年假账户（数据/初始化缺口）",
+  "observed": "GET /v1/time/leave/balances?employment_id=1|2 返回 0 条；employment_id=4 返回 1 条 PERSONAL 余额 0；1001/1002 返回 ANNUAL 4800 分钟（10 天），1012 返回 0 条。leave_accounts 共 13 行：1001–1012 各 1 行年假、员工4 1 行事假。",
+  "db_evidence": {
+    "leave_accounts_total": 13,
+    "by_employment": {"4": 1, "1001": 1, "1002": 1, "1003": 1, "1004": 1, "1005": 1, "1006": 1, "1007": 1, "1008": 1, "1009": 1, "1010": 1, "1011": 1, "1012": 1},
+    "leave_openings_domain": "DemoSeeder::BUSINESS_DOMAINS 含 leave_openings，但只同步迁移数据集 1001–1012 的期初余额；demo 员工 1–6 没有对应期初账户"
+  },
+  "root_cause": {
+    "files": [
+      "backend/app/Modules/Platform/Demo/Services/DemoSeeder.php:28-45, 60-80",
+      "backend/app/Modules/Time/Services/LeaveAccountService.php (ensureAccount 仅在显式开户流程调用)",
+      "README.md Optional demo dataset 章节（仍将 demo:seed 描述为 SHADOW 模式，与实际 --live 导入不一致）"
+    ],
+    "mechanism": "demo 种子对 1001–1012 导入 leave_openings（年假 10 天），而未为 demo 员工 1–6 批量开户；余额读取接口只读现有账户，不自动开户。有账户的 1001/1002 查询余额正常，说明余额查询与账本本身工作正常。"
+  },
+  "evidence_files": [
+    "module-final-closure-3.json (LEAVE7-BAL-* 因错误路径 404 的旧探针不采用)",
+    "module-final-closure-4.json (LEAVE8-BAL-1/2/4/1001/1002/1012, LEAVE8-BAL-SINGLE, LEAVE8-BAL-SINGLE-DEMO)",
+    "BUG-0135-leave-account-seed-gap/evidence.json"
+  ],
+  "impact": "演示账号对应的 1–6 员工无法直接展示年假余额或发起有余额的请假；日/时余额接口对无账户返回空数组而非错误。迁移员工和有开户的员工正常。",
+  "disposition": "记录为 P3 演示数据缺口，不计为业务算法缺陷。建议明确“开户/期初导入”为独立运营步骤，并在 demo 文档/种子中为演示员工补齐年假期初账户，修正 README 的 SHADOW 描述。",
+  "acceptance": "演示员工与迁移员工均具备预期的期初假期账户；余额查询返回正确天数/分钟；无账户员工仍按现有契约返回空集且不静默开户。"
+}

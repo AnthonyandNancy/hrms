@@ -1,0 +1,49 @@
+Deployment preflight
+Started: 2026-12-15T01:34:38Z
+Git branch: main
+Git HEAD: 3ff23a2add51184289dbf9bcc6b84a045d123497
+Git subject: fix(people): shift archive expiration when start date moves earlier
+Release tag: main-3ff23a2a-20261215T013500Z-cn-deploy
+Host URL: http://localhost:5180
+Docker version 29.9.2, build a82e528
+Existing containers:
+factoryhr-nginx-1|Exited (0) 18 hours ago|factoryhr/frontend:main-054cf234-20261209T065200Z-cn-deploy
+factoryhr-php-scheduler-1|Exited (0) 18 hours ago|factoryhr/php-app:main-054cf234-20261209T065200Z-cn-deploy
+factoryhr-php-worker-1|Exited (0) 18 hours ago|factoryhr/php-app:main-054cf234-20261209T065200Z-cn-deploy
+factoryhr-php-app-1|Exited (0) 18 hours ago|factoryhr/php-app:main-054cf234-20261209T065200Z-cn-deploy
+factoryhr-redis-1|Exited (0) 18 hours ago|redis:7-alpine
+factoryhr-minio-1|Exited (0) 18 hours ago|minio/minio:latest
+factoryhr-mysql-1|Exited (0) 18 hours ago|mysql:8.4
+factoryhr-pw-db-96912dfd-4d245c1b|Exited (0) 9 days ago|mysql:8.4.13
+factoryhr-pw-api-96912dfd-4d245c1b|Exited (137) 9 days ago|factoryhr/v27-mysql84-runner:416259dd7349c78bee040c48
+factoryhr-v27accept-baseline-suite-api|Exited (255) 8 days ago|factoryhr/php-app:v27-main-ee5924b0-20261204100721
+factoryhr-v27accept-seeded-suite-api|Exited (255) 8 days ago|factoryhr/php-app:v27-main-ee5924b0-20261204100721
+factoryhr-v27accept-seeded-api|Exited (1) 10 days ago|factoryhr/php-app:v27-main-ee5924b0-20261204100721
+factoryhr-v27accept-empty-api|Exited (255) 8 days ago|factoryhr/php-app:v27-main-ee5924b0-20261204100721
+factoryhr-v27accept-api|Exited (255) 8 days ago|factoryhr/php-app:v27-main-ee5924b0-20261204100721
+factoryhr-v27accept-mysql|Exited (0) 10 days ago|mysql:8.4
+factoryhr-v27accept-redis|Exited (0) 10 days ago|redis:7-alpine
+factoryhr-v25-clean-nginx-1|Exited (0) 2 weeks ago|factoryhr/frontend:v25-head-f2d1de5e
+factoryhr-v25-clean-php-worker-1|Exited (0) 2 weeks ago|factoryhr/php-app:v25-head-f2d1de5e
+factoryhr-v25-clean-php-scheduler-1|Exited (0) 2 weeks ago|factoryhr/php-app:v25-head-f2d1de5e
+factoryhr-v25-clean-php-app-1|Exited (0) 2 weeks ago|factoryhr/php-app:v25-head-f2d1de5e
+factoryhr-v25-upgrade-nginx-1|Exited (0) 2 weeks ago|factoryhr/frontend:v25-head-f2d1de5e
+factoryhr-v25-upgrade-php-worker-1|Exited (0) 2 weeks ago|factoryhr/php-app:v25-head-f2d1de5e
+factoryhr-v25-upgrade-php-scheduler-1|Exited (0) 2 weeks ago|factoryhr/php-app:v25-head-f2d1de5e
+factoryhr-v25-upgrade-php-app-1|Exited (0) 2 weeks ago|factoryhr/php-app:v25-head-f2d1de5e
+factoryhr-v25-clean-mysql-1|Exited (0) 2 weeks ago|baa82cf16f5e
+factoryhr-v25-upgrade-minio-init-1|Exited (0) 2 weeks ago|minio/mc:latest
+factoryhr-v25-upgrade-mysql-1|Exited (0) 2 weeks ago|baa82cf16f5e
+factoryhr-v25-upgrade-minio-1|Exited (0) 2 weeks ago|minio/minio:latest
+factoryhr-v25-upgrade-redis-1|Exited (0) 2 weeks ago|redis:7-alpine
+factoryhr-v25-clean-minio-init-1|Exited (0) 2 weeks ago|minio/mc:latest
+factoryhr-v25-clean-redis-1|Exited (0) 2 weeks ago|redis:7-alpine
+factoryhr-v25-clean-minio-1|Exited (0) 2 weeks ago|minio/minio:latest
+factoryhr-t19-php-worker-1|Exited (0) 2 weeks ago|factoryhr/php-app:v24-t19k
+factoryhr-t19-php-scheduler-1|Exited (0) 2 weeks ago|factoryhr/php-app:v24-t19k
+factoryhr-t19-php-app-1|Exited (0) 2 weeks ago|factoryhr/php-app:v24-t19k
+factoryhr-t19-nginx-1|Exited (0) 2 weeks ago|factoryhr/frontend:v24-t19i
+factoryhr-t19-minio-init-1|Exited (0) 2 weeks ago|minio/mc:latest
+factoryhr-t19-minio-1|Exited (0) 2 weeks ago|minio/minio:latest
+factoryhr-t19-redis-1|Exited (0) 2 weeks ago|redis:7-alpine
+factoryhr-t19-mysql-1|Exited (0) 2 weeks ago|baa82cf16f5e

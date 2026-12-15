@@ -1,0 +1,24 @@
+id	username	display_name	status	roles
+1	demo.admin	?????	ACTIVE	HR_ADMIN,HR_SPECIALIST,SUPER_ADMIN,SYSTEM_ADMIN
+2	demo.hr	?????	ACTIVE	HR_ADMIN
+3	demo.manager	????	ACTIVE	LINE_MANAGER
+4	demo.employee	????	ACTIVE	NULL
+5	demo.payroll	????	ACTIVE	PAYROLL_SPECIALIST
+6	demo.payroll.approver	?????	ACTIVE	PAYROLL_APPROVER
+7	demo.payroll.publisher	?????	ACTIVE	PAYROLL_APPROVER
+code	name	kind	status
+ATTENDANCE_SPECIALIST	????	NORMAL	ACTIVE
+AUDITOR	???	NORMAL	ACTIVE
+BENEFITS_ADMIN	?????	NORMAL	ACTIVE
+HR_ADMIN	???????	NORMAL	ACTIVE
+HR_SPECIALIST	????	NORMAL	ACTIVE
+LINE_MANAGER	????	NORMAL	ACTIVE
+ONBOARDING_CLERK	?????	NORMAL	ACTIVE
+PAYROLL_APPROVER	?????	NORMAL	ACTIVE
+PAYROLL_SPECIALIST	????	NORMAL	ACTIVE
+RECRUITER	????	NORMAL	ACTIVE
+REPORT_VIEWER	?????	NORMAL	ACTIVE
+SUPER_ADMIN	?????	PROTECTED	ACTIVE
+SYSTEM_ADMIN	?????	NORMAL	ACTIVE
+TRAINING_ADMIN	?????	NORMAL	ACTIVE
+ERROR 1064 (42000) at line 1: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near '"' at line 1

@@ -1,0 +1,114 @@
+{
+  "generatedAt": "2026-12-15T03:12:00.277Z",
+  "results": [
+    {
+      "id": "LEAVE-TYPE-R1",
+      "name": "假期类型列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 3
+      }
+    },
+    {
+      "id": "LEAVE-POL-R1",
+      "name": "假期政策列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 3
+      }
+    },
+    {
+      "id": "LEAVE-BAL-R1",
+      "name": "员工1假期余额可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 0
+      }
+    },
+    {
+      "id": "LEAVE-REQ-R0",
+      "name": "假期申请管理列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "LEAVE-PREV-1",
+      "name": "HR 预览年假申请",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": {
+          "workingDays": 2,
+          "requestedDays": 2,
+          "availableBefore": 0,
+          "availableAfter": -2,
+          "unit": "DAY",
+          "conflicts": [
+            {
+              "code": "INSUFFICIENT_BALANCE",
+              "severity": "BLOCKING",
+              "message": "The requested leave exceeds the available balance."
+            }
+          ],
+          "note": "The request cannot be submitted until the highlighted issues are adjusted.",
+          "leaveTypeCode": "ANNUAL",
+          "requestedMinutes": 960,
+          "availableBeforeMinutes": 0,
+          "availableAfterMinutes": -960,
+          "standardDayMinutes": 480,
+          "policyVersion": 1,
+          "policyVersionId": 1
+        }
+      }
+    },
+    {
+      "id": "LEAVE-PREV-V1",
+      "name": "结束日期早于开始日期被校验拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "to_date": [
+            "The end date must not precede the start date."
+          ]
+        }
+      }
+    },
+    {
+      "id": "LEAVE-REQ-C1",
+      "name": "HR 代申请年假成功并创建审批 Case",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "NEGATIVE_LEAVE_BALANCE"
+      }
+    },
+    {
+      "id": "LEAVE-PERM-1",
+      "name": "经理无代申请权限被拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "id": "LEAVE-PERM-2",
+      "name": "经理假期请求范围列表可读或拒绝符合权限",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "total": 0
+      }
+    }
+  ]
+}

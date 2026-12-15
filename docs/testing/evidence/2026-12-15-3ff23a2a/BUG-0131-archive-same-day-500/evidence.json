@@ -1,0 +1,38 @@
+{
+  "bug_id": "BUG-0131",
+  "severity": "P2",
+  "module": "People / Lifecycle",
+  "title": "同一员工同日归档→恢复→再归档触发 employment_archive_periods 唯一键 1062，接口 500",
+  "request_ids": [
+    "01M9VTMT6YNXCNVQRP332X365A",
+    "01M9VTMT97FZHGXWVTEQ0NK9TT",
+    "01M9VTQQJEJ1EXSV64ZHM312XM"
+  ],
+  "repro_steps": [
+    "HR 或管理员对员工 1013 执行归档（DELETE /v1/employees/1013），成功并生成 employment_archive_periods(1013, archived_from=2026-12-15, archived_to=NULL)",
+    "执行恢复（POST /v1/employees/1013/restore），旧区间 archived_to=2026-12-15",
+    "同日再次归档（DELETE /v1/employees/1013），插入 (1013, 2026-12-15) 与唯一索引冲突"
+  ],
+  "observed": "归档接口 500 INTERNAL；MySQL 1062 Duplicate entry '1013-2026-12-15' for key 'employment_archive_periods.employment_archive_period_unique_idx'；恢复动作和归档标志在事务中回滚。同一问题在员工 2 复现（Duplicate entry '2-2026-12-15'）。",
+  "root_cause": {
+    "files": [
+      "backend/app/Modules/People/Services/EloquentEmploymentArchiveDirectory.php:16-36",
+      "backend/database/migrations/2026_12_09_000100_create_employment_archive_periods.php:25"
+    ],
+    "mechanism": "open() 只检查 whereNull('archived_to') 是否已有打开区间；恢复后区间关闭 (archived_to 非空)，open() 认为没有打开区间，直接插入相同 (employment_id, archived_from) 新行；唯一索引禁止同日重复。"
+  },
+  "db_evidence": {
+    "employment_archive_periods_rows": [
+      {"id": 1, "employment_id": 1013, "archived_from": "2026-12-15", "archived_to": "2026-12-15", "archived_by": 2, "restored_by": 1},
+      {"id": 4, "employment_id": 2, "archived_from": "2026-12-15", "archived_to": "2026-12-15", "archived_by": 2, "restored_by": 2}
+    ],
+    "unique_index": "employment_archive_period_unique_idx (employment_id, archived_from)"
+  },
+  "evidence_files": [
+    "BUG-0131-archive-same-day-500/backend-log-lines.txt",
+    "module-employee-archive-profile.json (EMP-ARC-5)"
+  ],
+  "impact": "同一天内恢复后无法再次归档；归档/恢复审计链与实际状态可能不一致；接口返回 500 而非可解释冲突。",
+  "fix_suggestion": "对于同日重新归档，若已存在唯一 (employment_id, archived_from) 的已关闭区间，应重新打开该区间（archived_to=NULL，更新 restored_by/restore_reason）或允许同日多区间（移除/放宽唯一索引为仅打开区间唯一），并以明确 200/409 响应替代 1062。",
+  "acceptance": "同一员工同日归档→恢复→再归档成功且只保留正确区间/历史；不会返回 500；不同日期归档历史保持完整。"
+}

@@ -1,0 +1,18 @@
+PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: D:\code\ai\factoryHR\backend\phpunit.xml
+
+...............................................................  63 / 138 ( 45%)
+............................................................... 126 / 138 ( 91%)
+
+OpenApiSchemaContractTest: 0 success-schema violations across 452 operations
+.
+OpenApiSchemaContractTest: 0 error-set violations across 452 operations
+.
+OpenApiSchemaContractTest: 0 capability violations across 452 operations
+..........                                                    138 / 138 (100%)
+
+Time: 01:29.705, Memory: 102.00 MB
+
+OK (138 tests, 7883 assertions)

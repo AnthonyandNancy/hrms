@@ -1,0 +1,349 @@
+{
+  "generatedAt": "2026-12-15T03:17:41.841Z",
+  "results": [
+    {
+      "id": "NOTICE-R0",
+      "name": "公告列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "NOTICE-C1",
+      "name": "创建公告草稿",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "OK",
+        "id": 1,
+        "statusField": "DRAFT",
+        "data": {
+          "id": 1,
+          "title": "AI测试公告_AI_TEST_20261215",
+          "summary": "AI审计测试公告正文_AI_TEST_20261215",
+          "body": [
+            "AI审计测试公告正文_AI_TEST_20261215"
+          ],
+          "status": "DRAFT",
+          "application_status": null,
+          "effect_status": "NONE",
+          "storedStatus": "DRAFT",
+          "trashed": false,
+          "audience": "ALL",
+          "audienceLabel": "全体员工",
+          "orgUnitIds": [],
+          "roleCodes": [],
+          "publishedAt": null,
+          "scheduledAt": null,
+          "retractedAt": null,
+          "expiresAt": null,
+          "authorName": "demo.admin",
+          "requiresAck": true,
+          "acknowledged": false,
+          "allowed": {
+            "acknowledge": false,
+            "history": true
+          },
+          "acknowledgementCount": 0,
+          "audienceCount": 7,
+          "approvalCaseId": null,
+          "approval_case_id": null,
+          "approvedAt": null,
+          "archivedAt": null,
+          "templateCode": null,
+          "templateVersion": null,
+          "aggregate_id": 1,
+          "logicalId": 1,
+          "revision_no": 1,
+          "previous_revision_id": null,
+          "is_current": true
+        }
+      }
+    },
+    {
+      "id": "NOTICE-V1",
+      "name": "公告空标题被校验拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "title": [
+            "标题 字段是必填项。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "NOTICE-R1",
+      "name": "公告详情可读且标题正文正确",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "title": "AI测试公告_AI_TEST_20261215",
+        "statusField": "DRAFT"
+      }
+    },
+    {
+      "id": "NOTICE-U1",
+      "name": "公告草稿编辑成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "title": "AI测试公告_已编辑_AI_TEST_20261215"
+      }
+    },
+    {
+      "id": "NOTICE-S1",
+      "name": "公告提交审批",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "OK",
+        "data": {
+          "id": 1,
+          "title": "AI测试公告_已编辑_AI_TEST_20261215",
+          "summary": "AI审计测试公告正文_已编辑_AI_TEST_20261215",
+          "body": [
+            "AI审计测试公告正文_已编辑_AI_TEST_20261215"
+          ],
+          "status": "PENDING_APPROVAL",
+          "storedStatus": "PENDING_APPROVAL",
+          "trashed": false,
+          "audience": "ALL",
+          "audienceLabel": "全体员工",
+          "orgUnitIds": [],
+          "roleCodes": [],
+          "publishedAt": null,
+          "scheduledAt": null,
+          "retractedAt": null,
+          "authorName": "demo.admin",
+          "requiresAck": true,
+          "acknowledged": false,
+          "allowed": {
+            "acknowledge": false,
+            "history": true
+          },
+          "acknowledgementCount": 0,
+          "audienceCount": 7,
+          "approvalCaseId": 5,
+          "approval_case_id": 5,
+          "approvedAt": null,
+          "archivedAt": null,
+          "templateCode": null,
+          "templateVersion": null,
+          "aggregate_id": 1,
+          "logicalId": 1,
+          "revision_no": 1,
+          "previous_revision_id": null,
+          "is_current": true
+        }
+      }
+    },
+    {
+      "id": "NOTICE-D1",
+      "name": "公告审批通过",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": {
+          "fields": {
+            "reason": [
+              "An admin override requires a reason of at least 10 characters."
+            ]
+          }
+        },
+        "fields": {
+          "reason": [
+            "An admin override requires a reason of at least 10 characters."
+          ]
+        }
+      }
+    },
+    {
+      "id": "NOTICE-P1",
+      "name": "公告发布成功",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": {
+          "reason": "NOTICE_NOT_APPROVED",
+          "notice_status": "PENDING_APPROVAL",
+          "case_status": "SUBMITTED"
+        }
+      }
+    },
+    {
+      "id": "NOTICE-L1",
+      "name": "已发布公告列表包含新公告",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "NOTICE-DASH1",
+      "name": "看板最近公告联动展示",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "recent": []
+      }
+    },
+    {
+      "id": "NOTICE-HR-R1",
+      "name": "HR 可读已发布公告",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "statusField": "PENDING_APPROVAL"
+      }
+    },
+    {
+      "id": "NOTICE-ACK1",
+      "name": "HR 确认已读公告",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND",
+        "data": []
+      }
+    },
+    {
+      "id": "NOTICE-READS1",
+      "name": "公告阅读记录可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": {
+          "read_user_ids": [],
+          "unread_user_ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "read_count": 0,
+          "unread_count": 7,
+          "items": [],
+          "page": 1,
+          "page_size": 20,
+          "total": 0,
+          "as_of": "2026-12-15",
+          "freshness": "LIVE",
+          "source_hash": "",
+          "partial": false,
+          "partial_reason": null,
+          "drilldown": {
+            "resource": "notice_acknowledgements"
+          }
+        }
+      }
+    },
+    {
+      "id": "NOTICE-RET1",
+      "name": "公告撤回成功",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": {
+          "reason": "NOTICE_NOT_RETRACTABLE",
+          "status": "PENDING_APPROVAL"
+        }
+      }
+    },
+    {
+      "id": "REPORT-R0",
+      "name": "报表定义目录可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 7,
+        "codes": [
+          "CONTRACT_EXPIRY",
+          "LEAVE_LIABILITY",
+          "PAYROLL_COST",
+          "PENDING_APPROVALS",
+          "RECRUITMENT_FUNNEL",
+          "TURNOVER",
+          "WORKFORCE_HEADCOUNT"
+        ]
+      }
+    },
+    {
+      "id": "REPORT-RUN1",
+      "name": "报表运行返回真实数据",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "columns": 5,
+        "rows": 0,
+        "total": 0
+      }
+    },
+    {
+      "id": "REPORT-EXP-V1",
+      "name": "报表导出空字段被拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "fields": [
+            "导出字段 字段是必填项。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "REPORT-EXP1",
+      "name": "报表导出任务创建成功",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": {
+          "fields": {
+            "purpose": [
+              "Purpose is not an allowed export purpose."
+            ]
+          },
+          "reason": "INVALID_EXPORT_PURPOSE"
+        },
+        "fields": {
+          "purpose": [
+            "Purpose is not an allowed export purpose."
+          ]
+        }
+      }
+    },
+    {
+      "id": "REPORT-PERM1",
+      "name": "经理看板仅返回授权范围数据",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "headcount": 4
+      }
+    },
+    {
+      "id": "REPORT-PERM2",
+      "name": "经理报表目录可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 7
+      }
+    }
+  ]
+}

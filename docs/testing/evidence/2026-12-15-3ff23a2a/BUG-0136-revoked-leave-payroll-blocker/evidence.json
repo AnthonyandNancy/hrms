@@ -1,0 +1,35 @@
+{
+  "bug_id": "BUG-0136",
+  "severity": "P2",
+  "module": "Time / Payroll",
+  "title": "已撤销请假（REVOKED）仍被计为 Time 证据，导致薪资批次被 CLOSED_TIME_FACT_MISSING 错误阻断",
+  "observed": "员工4 的 2026-12-16 事假 Case #4 经理批准后管理员撤销，leave_request_projections.state='REVOKED'，ledger 净额为 0（RESERVE -480 / RELEASE +480 / CONSUME -480 / REVERSE +480）。薪资批次 #1/#2/#4 中员工4 均为 BLOCKED，failure_reason='CLOSED_TIME_FACT_MISSING: The payroll period has Time evidence but no closed Time fact version.'；而 2026-12 期间没有任何有效请假事实。",
+  "db_evidence": {
+    "leave_request_projection": {"id": 1, "case_id": 4, "state": "REVOKED", "from_date": "2026-12-16", "to_date": "2026-12-16"},
+    "leave_ledger_entries": [
+      {"account": "RESERVE", "quantity_minutes": -480, "effective_on": "2026-12-15", "source_type": "LEAVE_REQUEST"},
+      {"account": "RELEASE", "quantity_minutes": 480, "effective_on": "2026-12-16", "source_type": "LEAVE_REQUEST"},
+      {"account": "CONSUME", "quantity_minutes": -480, "effective_on": "2026-12-16", "source_type": "LEAVE_REQUEST"},
+      {"account": "REVERSE", "quantity_minutes": 480, "effective_on": "2026-12-15", "source_type": "LEAVE_REVOKE"}
+    ],
+    "payroll_run_4": {"run_id": 4, "period": "2026-12", "employee_id": 4, "status": "BLOCKED", "failure_reason": "CLOSED_TIME_FACT_MISSING: The payroll period has Time evidence but no closed Time fact version."},
+    "time_fact_versions_2026_12": 0
+  },
+  "root_cause": {
+    "files": [
+      "backend/app/Modules/Time/Services/PayrollInputDirectoryService.php:323-343 (hasRecordedAttendance)",
+      "backend/app/Modules/Time/Services/TimeFactVersionService.php:1063-1069 (assertEligibleFacts)",
+      "backend/app/Modules/Payroll/Services/SnapshotService.php:372-387 (buildPayload)"
+    ],
+    "mechanism": "hasRecordedAttendance() 只要存在任意 CONSUME 流水（或 AttendanceDay）就返回 true，不扣除/不排除被 REVERSE 冲销的撤销流水；SnapshotService 在无 closed fact 时据此报 CLOSED_TIME_FACT_MISSING。同时 assertEligibleFacts() 的排除列表为 ['REJECTED','WITHDRAWN','RETURNED','CANCELLED','RELEASED']，未包含 'REVOKED'，已撤销请假仍被投影为需生成 Time fact 的证据。"
+  },
+  "evidence_files": [
+    "module-payroll3.json",
+    "module-final-closure-3.json",
+    "module-final-closure-4.json (PAY8-RUN4)",
+    "BUG-0136-revoked-leave-payroll-blocker/evidence.json"
+  ],
+  "impact": "员工已撤销的请假仍造成其薪资参与人被永久阻断为 CALCULATED_WITH_BLOCKERS，无法完成复核/审批/发布/支付/关账；撤销操作对薪资输入不生效。",
+  "fix_suggestion": "将已撤销/已冲销的请假排除出 Time 证据：hasRecordedAttendance() 对该 case 计算净消费（CONSUME + REVERSE，必要时结合 projection.state）并在净额为 0 或 state=REVOKED 时返回 false；assertEligibleFacts() 的排除列表加入 'REVOKED'。保持已批准有效请假仍要求 closed fact 的既有规则。",
+  "acceptance": "员工仅有的请假已 REVOKED 且 ledger 净额为 0 时，2026-12 批次不因该员工产生 CLOSED_TIME_FACT_MISSING；无其他 Time 事实的员工可正常 CALCULATED；有效请假/考勤的员工仍被要求 closed fact。"
+}

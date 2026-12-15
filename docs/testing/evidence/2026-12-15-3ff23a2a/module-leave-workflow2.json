@@ -1,0 +1,38 @@
+{
+  "generatedAt": "2026-12-15T03:13:31.946Z",
+  "results": [
+    {
+      "id": "LEAVE-BAL-1",
+      "name": "有账户员工年假余额可读且大于0",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "available": 10,
+        "leaveTypeCode": "ANNUAL"
+      }
+    },
+    {
+      "id": "LEAVE-PREV-1",
+      "name": "HR 预览有余额员工年假申请",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "workingDays": 2,
+        "requestedDays": 2,
+        "availableBefore": 10,
+        "availableAfter": 8,
+        "conflicts": []
+      }
+    },
+    {
+      "id": "LEAVE-REQ-C1",
+      "name": "HR 代申请年假成功且创建审批 Case",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "WORKFLOW_ASSIGNEE_UNRESOLVED"
+      }
+    }
+  ]
+}

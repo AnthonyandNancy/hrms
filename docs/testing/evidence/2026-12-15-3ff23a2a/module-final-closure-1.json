@@ -1,0 +1,580 @@
+{
+  "generatedAt": "2026-12-15T04:42:10.168Z",
+  "flagWriteReqId": "01M9W0438T1SDSE6438MFZ3DKP",
+  "results": [
+    {
+      "id": "IAM5-ROLE-C",
+      "name": "创建临时角色用于原子授权测试",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "expires_at": [
+            "Temporary roles require an expiry date."
+          ]
+        }
+      }
+    },
+    {
+      "id": "IAM5-AUTHZ-R",
+      "name": "读取角色授权快照",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "pages": 0,
+        "grants": 0
+      }
+    },
+    {
+      "id": "IAM5-AUTHZ-STALE",
+      "name": "陈旧角色版本授权保存被 409 拒绝且不写入",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND",
+        "reason": []
+      }
+    },
+    {
+      "id": "IAM5-AUTHZ-STALECHK",
+      "name": "冲突后授权保持原样未部分写入",
+      "status": "FAIL",
+      "detail": {
+        "grants": []
+      }
+    },
+    {
+      "id": "IAM5-AUTHZ-SAVE1",
+      "name": "原子保存角色页面/能力授权成功且版本递增",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "IAM5-AUTHZ-REPLAY",
+      "name": "同幂等键重放返回存储响应",
+      "status": "FAIL",
+      "detail": {
+        "status": 404
+      }
+    },
+    {
+      "id": "IAM5-AUTHZ-BADPAGE",
+      "name": "未知页面授权被 422 拒绝",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "IAM5-ROLE-DIS",
+      "name": "停用临时角色",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "IAM5-ROLE-ACT",
+      "name": "启用临时角色",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "IAM5-ROLE-DEL",
+      "name": "删除临时角色（带幂等键）",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "BEN5-ENR-C",
+      "name": "创建福利参保（base_amount_cents 必填）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "OK",
+        "id": 1
+      }
+    },
+    {
+      "id": "BEN5-TXN-C",
+      "name": "按参保生成福利交易（员工 2% / 雇主 5%）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "employee": 16000,
+        "employer": 40000,
+        "total": 56000
+      }
+    },
+    {
+      "id": "BEN5-TXN-REV",
+      "name": "冲销福利交易生成反向分录",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "OK",
+        "id": 2,
+        "entryType": "REVERSAL",
+        "reversalOf": 1
+      }
+    },
+    {
+      "id": "BEN5-TXN-R",
+      "name": "福利交易列表可读且含原交易与冲销",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 2,
+        "items": 2
+      }
+    },
+    {
+      "id": "OT5-POL-C",
+      "name": "创建加班政策版本",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1
+      }
+    },
+    {
+      "id": "OT5-REQ-C",
+      "name": "为员工4提交加班申请（生成 Case）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "caseId": 17,
+        "statusField": "SUBMITTED",
+        "reason": "AI审计测试加班申请"
+      }
+    },
+    {
+      "id": "OT5-MGR-DECIDE",
+      "name": "经理通过 Case 决策审批加班申请",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "app": "APPROVED",
+        "effect": "APPLIED",
+        "effects": [
+          {
+            "effect_id": 11,
+            "effect_type": "time.overtime.apply",
+            "status": "APPLIED",
+            "attempts": 1,
+            "requires_escalation": false,
+            "failure_summary": null,
+            "failed_at": null,
+            "reversal_of_id": null,
+            "reversal_reason": null,
+            "effective_on": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "OT5-REQ-R",
+      "name": "加班申请状态更新为 APPROVED 且 effect APPLIED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "row": {
+          "id": 1,
+          "employment_id": 4,
+          "employee_no": "DEMO-0005",
+          "employee_name": null,
+          "business_date": "2026-11-20",
+          "declared_minutes": 120,
+          "confirmed_minutes": null,
+          "status": "APPROVED",
+          "reason": "AI审计测试加班申请",
+          "case_id": 17,
+          "overtime_record_id": null,
+          "policy_version_id": null,
+          "policy_snapshot": null,
+          "settlement_method": null,
+          "settlement_id": null,
+          "attendance_status": null,
+          "attendance_worked_minutes": null,
+          "attendance_overtime_minutes": null,
+          "payroll_period_frozen": true,
+          "recorded_at": "2026-12-15T04:41:50+00:00",
+          "allowed_actions": []
+        }
+      }
+    },
+    {
+      "id": "OT5-CONFIRM",
+      "name": "HR 确认加班分钟并生成加班记录",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "id": 1,
+        "statusField": "CONFIRMED",
+        "recordId": 1,
+        "confirmed": 120
+      }
+    },
+    {
+      "id": "OT5-SETTLE",
+      "name": "加班记录结算为调休并生成时间余额",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "method": "TIMEOFF",
+        "minutes": 120
+      }
+    },
+    {
+      "id": "OT5-TIMEOFF-READ",
+      "name": "调休余额接口可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "available": 120,
+        "count": 1
+      }
+    },
+    {
+      "id": "OT5-SETTLE-R",
+      "name": "加班结算列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "TRAV5-POL-C",
+      "name": "创建出差费用政策",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1
+      }
+    },
+    {
+      "id": "TRAV5-REQ-C",
+      "name": "为员工4提交出差申请",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "caseId": 18,
+        "statusField": "PENDING_APPROVAL"
+      }
+    },
+    {
+      "id": "TRAV5-MGR-APPROVE",
+      "name": "经理审批出差申请",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "statusField": "APPROVED",
+        "caseId": 18
+      }
+    },
+    {
+      "id": "TRAV5-EXPENSE-C",
+      "name": "为已审批出差登记费用",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1
+      }
+    },
+    {
+      "id": "TRAV5-EXPENSE-R",
+      "name": "出差费用列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "TRAV5-REPORT",
+      "name": "出差汇总报表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "rows",
+          "total",
+          "as_of",
+          "source_hash"
+        ]
+      }
+    },
+    {
+      "id": "TRAV5-SHOW",
+      "name": "出差申请详情可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "statusField": "APPROVED"
+      }
+    },
+    {
+      "id": "TRAV5-LIST",
+      "name": "出差申请列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "ATT5-SCHED-C",
+      "name": "为员工1创建 2026-11-02 排班",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "ATT5-PUNCH-C",
+      "name": "员工1 2026-11-02 打卡导入（2 条）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "created": 2,
+        "replayed": 0
+      }
+    },
+    {
+      "id": "ATT5-RECALC-C",
+      "name": "发起 2026-11 考勤重算任务",
+      "status": "PASS",
+      "detail": {
+        "status": 202,
+        "id": 2,
+        "jobStatus": "QUEUED"
+      }
+    },
+    {
+      "id": "ATT5-RECALC-R",
+      "name": "轮询重算任务至完成",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "jobStatus": "BLOCKED"
+      }
+    },
+    {
+      "id": "ATT5-MONTH-R",
+      "name": "2026-11 月度考勤可读且 11-02 有结果",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "summary": {
+          "expectedDays": 21,
+          "presentDays": 0,
+          "lateCount": 0,
+          "absentCount": 21,
+          "leaveDays": 0,
+          "remoteDays": 0
+        },
+        "day": {
+          "date": "2026-11-02",
+          "weekday": "星期一",
+          "status": "ABSENT",
+          "scheduledStart": null,
+          "scheduledEnd": null,
+          "firstIn": null,
+          "lastOut": null,
+          "workedMinutes": 0,
+          "exceptionLabel": null,
+          "scheduled_minutes": 0
+        }
+      }
+    },
+    {
+      "id": "ATT5-DAYS-R",
+      "name": "按员工日期区间查询考勤日结果",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 0
+      }
+    },
+    {
+      "id": "ATT5-RECORDS-R",
+      "name": "考勤记录投影可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "ATT5-EXPORT-R",
+      "name": "考勤记录 CSV 导出可下载",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": null
+      }
+    },
+    {
+      "id": "ATT5-CORR-C",
+      "name": "提交考勤校正申请（形成 Case）",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "WORKFLOW_ASSIGNEE_UNRESOLVED"
+      }
+    },
+    {
+      "id": "ATT5-CLOSE",
+      "name": "2026-11 考勤关账预检（记录实际阻断）",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "TIME_FACT_PRECHECK_FAILED",
+        "blockers": 17,
+        "sample": [
+          {
+            "code": "NO_ELIGIBLE_TIME_FACTS",
+            "message": "员工 2 在 2026-11 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+            "employment_id": 2,
+            "business_date": "2026-11-01",
+            "source_id": null
+          },
+          {
+            "code": "NO_ELIGIBLE_TIME_FACTS",
+            "message": "员工 3 在 2026-11 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+            "employment_id": 3,
+            "business_date": "2026-11-01",
+            "source_id": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "IMP5-UP-C",
+      "name": "上传员工导入 CSV（带 CSRF 与幂等键）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1
+      }
+    },
+    {
+      "id": "IMP5-VALIDATE",
+      "name": "导入预览校验：1 有效 1 无效，预览零业务写入",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "jobStatus": "INVALID",
+        "valid": 1,
+        "invalid": 1,
+        "previewHash": "6008192bff7127103b539b72339fb1a78a675d00c5e8ee81668d10a8f058c384"
+      }
+    },
+    {
+      "id": "IMP5-ERRORS",
+      "name": "错误行接口返回 1 条字段级错误",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "item": {
+          "source_row": 3,
+          "external_key": null,
+          "validation_status": "INVALID",
+          "action": null,
+          "error_code": "REQUIRED_FIELD",
+          "error_field": "employee_no",
+          "error_message": "员工编号为必填项。",
+          "entity_type": null,
+          "entity_id": null,
+          "result_status": null,
+          "retryable": true,
+          "preview": null
+        }
+      }
+    },
+    {
+      "id": "IMP5-ERRORCSV",
+      "name": "错误行 CSV 可下载",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "IMP5-COMMIT",
+      "name": "提交有效行，状态 SUCCEEDED",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "IMPORT_JOB_STATE_CONFLICT"
+      }
+    },
+    {
+      "id": "IMP5-COMMIT-ROW",
+      "name": "导入提交仅生成入职 Case（不创建 IAM 账号）",
+      "status": "FAIL",
+      "detail": {
+        "rows": []
+      }
+    },
+    {
+      "id": "AUD5-FLAG-WRITE",
+      "name": "功能开关写入并采集 X-Request-Id",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "reqId": "01M9W0438T1SDSE6438MFZ3DKP",
+        "enabled": false
+      }
+    },
+    {
+      "id": "AUD5-SECURITY-R",
+      "name": "/v1/audit/events 返回安全事件（IAM auth_events）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 125,
+        "sample": {
+          "id": 125,
+          "user_id": 3,
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "request_id": "01M9W03EZQT88Y8T5JRPYNG5E3",
+          "occurred_at": "2026-12-15T04:41:49Z"
+        }
+      }
+    }
+  ]
+}

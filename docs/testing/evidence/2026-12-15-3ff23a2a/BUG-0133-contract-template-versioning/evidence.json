@@ -1,0 +1,21 @@
+{
+  "bug_id": "BUG-0133",
+  "severity": "P4",
+  "module": "People / Contract",
+  "title": "同编码合同模板再次创建返回 201 并递增 version（设计确认，非缺陷）",
+  "observed": "合同模板编码 AI_TEST_TPL_AI_TEST_20261215 首次创建 v1 DRAFT，同编码再次创建返回 201 并生成 v2 DRAFT；随后发布 v2 使 v1 ARCHIVED、v2 PUBLISHED。",
+  "root_cause": {
+    "file": "backend/app/Modules/People/Services/ContractLifecycleService.php:692-722",
+    "mechanism": "createTemplate() 按 code 查询最新 version，显式写入 version=latest+1 的 DRAFT，发布时归档旧版本；属于合同模板版本化的显式设计。"
+  },
+  "tests_supporting_design": [
+    "backend/tests/Feature/People/ContractLifecycleTest.php:126-159 test_contract_templates_are_versioned_and_publish_supersedes_the_previous_version",
+    "backend/tests/Feature/People/EmploymentContractApiTest.php:438-452 createTemplate helper"
+  ],
+  "evidence_files": [
+    "module-contracts.json (CON-TPL-C1, CON-TPL-U1, CON-TPL-P1)",
+    "module-employee-archive-profile.json",
+    "BUG-0133-contract-template-versioning/evidence.json"
+  ],
+  "disposition": "设计确认；登记为 P4 观察项，不计入功能缺陷，不要求修改业务逻辑。OpenAPI/后续文档如未明确同编码递增版本语义，可补充说明。"
+}

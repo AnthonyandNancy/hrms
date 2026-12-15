@@ -1,0 +1,32 @@
+{
+  "bug_id": "BUG-0141",
+  "severity": "P3",
+  "module": "Time / Travel API",
+  "title": "管理端差旅列表仅传 employment_id 且未传 view 时默认 view=my 并强制 selfEmploymentId，返回 0 条",
+  "observed": "管理员调用 GET /v1/travel/requests?employment_id=4 返回 200 total=0；同一数据 GET /v1/travel/requests?view=team&employment_id=4 返回 total=1（员工4 2026-11-18~19 APPROVED 出差 #1，含 active attendance_link）。批量脚本中 TRAV5-LIST、TRAV6-FILTER-ONLYEMP、TRAV7-ONLYEMP 均复现；drilldown filters 显示 view='my' 且 employment_id=4。",
+  "db_evidence": {
+    "business_trip_records": {"id": 1, "employment_id": 4, "from_date": "2026-11-18", "to_date": "2026-11-19", "status": "APPROVED"}
+  },
+  "contract": {
+    "openapi": "docs/openapi/openapi.yaml /v1/travel/requests GET summary: 'List authorized travel requests for an explicit employee subject'（未声明 view 默认值）",
+    "frontend": "TravelRequestsPanel.vue:148 管理台账固定传 view: 'team'，因此 UI 管理台账不受影响；直接 API 调用受契约歧义影响",
+    "test": "backend/tests/Feature/Time/TravelRequestFilterTest.php:67-84 仅断言 MANAGED 角色 view=my 无 subject 返回 422、view=team&employment_id=2 返回 1，未覆盖 '显式 employment_id + 缺省 view'"
+  },
+  "root_cause": {
+    "files": [
+      "backend/app/Modules/Time/Http/Controllers/TravelController.php:41-124 (lines 45-46 default view='my'; 52-54 selfEmploymentId 仅在 SELF 取值)",
+      "backend/app/Modules/Time/Services/TravelService.php:802-845 (requestQuery lines 809-813: view=my 强制 where employment_id=selfEmploymentId)"
+    ],
+    "mechanism": "Controller 在管理端未传 view 时默认 'my'，此时 $employmentId 因 actor scope !== SELF 保持 0；随后 Service 对 view='my' 追加 where employment_id=0，再与显式 employment_id=4 取交集，必然为空。控制器本已有“管理端必须有显式 subject 或 team view”的校验，但显式 subject 与默认 my 组合没有被映射为 team/explicit subject 读取。"
+  },
+  "evidence_files": [
+    "module-final-closure-1.json (TRAV5-LIST)",
+    "module-final-closure-2.json (TRAV6-FILTER-ONLYEMP, TRAV6-FILTER-TEAM)",
+    "module-final-closure-3.json (TRAV7-ONLYEMP, TRAV7-TEAM)",
+    "module-final-closure-4.json",
+    "BUG-0141-travel-default-view/evidence.json"
+  ],
+  "impact": "API 调用方按 OpenAPI 'explicit employee subject' 只传 employment_id 时得到空集而非该员工行程；管理端差旅台账若未显式传 view=team 会出现“有数据但列表为空”。UI 固定传 team，因此影响面限于 API 契约与直接集成。",
+  "fix_suggestion": "在 TravelController 中对非 SELF 且提供 employment_id 但未传 view 的请求规范化 view 为 team（或显式 subject 模式，不再应用 selfEmploymentId 过滤）；在 OpenAPI 明确 view 默认值与显式 subject 语义，并补对应契约/特征测试。",
+  "acceptance": "管理员 GET /v1/travel/requests?employment_id=4 返回该员工行程（total>=1）；view=my 仅对 SELF 生效；MANAGED 无 subject 且非 team/my_approvals 仍 422；前端管理台账行为不变。"
+}

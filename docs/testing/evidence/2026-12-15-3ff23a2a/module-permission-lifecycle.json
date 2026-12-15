@@ -1,0 +1,145 @@
+{
+  "generatedAt": "2026-12-15T02:48:51.159Z",
+  "uid": 8,
+  "results": [
+    {
+      "id": "IAM-RB-1",
+      "name": "带版本为用户绑定 AUDITOR",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": {
+          "user_id": 8,
+          "auth_version": 5,
+          "row_version": 2,
+          "catalog_version": 2,
+          "bindings": [
+            {
+              "binding_id": "01M9VSJQ61Z64E4W8J8FJ14Y1J",
+              "auth_version": 5,
+              "role_code": "AUDITOR",
+              "role_name": "审计员",
+              "state": "ACTIVE",
+              "scope": {
+                "mode": "FIXED",
+                "anchors": [
+                  {
+                    "anchor_type": "COMPANY",
+                    "anchor_id": null,
+                    "label": "COMPANY"
+                  },
+                  {
+                    "anchor_type": "COMPANY",
+                    "anchor_id": null,
+                    "label": "COMPANY"
+                  },
+                  {
+                    "anchor_type": "SELF",
+                    "anchor_id": null,
+                    "label": "SELF"
+                  },
+                  {
+                    "anchor_type": "COMPANY",
+                    "anchor_id": null,
+                    "label": "COMPANY"
+                  },
+                  {
+                    "anchor_type": "COMPANY",
+                    "anchor_id": null,
+                    "label": "COMPANY"
+                  },
+                  {
+                    "anchor_type": "COMPANY",
+                    "anchor_id": null,
+                    "label": "COMPANY"
+                  },
+                  {
+                    "anchor_type": "COMPANY",
+                    "anchor_id": null,
+                    "label": "COMPANY"
+                  },
+                  {
+                    "anchor_type": "COMPANY",
+                    "anchor_id": null,
+                    "label": "COMPANY"
+                  }
+                ]
+              },
+              "valid_from": "2026-12-15",
+              "valid_to": "2027-01-14",
+              "granted_by": 1,
+              "reason": "AI审计测试角色绑定",
+              "source": "USER_ROLE",
+              "row_version": 1
+            }
+          ],
+          "warnings": []
+        }
+      }
+    },
+    {
+      "id": "IAM-RB-2",
+      "name": "绑定角色后用户登录成功且页面投影非空",
+      "status": "PASS",
+      "detail": {
+        "code": "OK",
+        "status": 200
+      }
+    },
+    {
+      "id": "IAM-RB-3",
+      "name": "绑定 AUDITOR 后权限投影包含页面",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "pages": [
+          "dashboard",
+          "reports",
+          "workspace",
+          "account",
+          "system-pages",
+          "workflow",
+          "notifications",
+          "system-audit"
+        ],
+        "actions": 8
+      }
+    },
+    {
+      "id": "IAM-RB-4",
+      "name": "撤销用户角色绑定",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "IAM-RB-5",
+      "name": "撤销权限后已有会话立即失效/投影归零",
+      "status": "FAIL",
+      "detail": {
+        "status": 401,
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "IAM-RB-6",
+      "name": "撤销权限后已有会话业务接口被拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 401
+      }
+    },
+    {
+      "id": "IAM-DIS-1",
+      "name": "停用账号登录被拒绝",
+      "status": "PASS",
+      "detail": {
+        "dis": 200,
+        "login": 401
+      }
+    }
+  ]
+}

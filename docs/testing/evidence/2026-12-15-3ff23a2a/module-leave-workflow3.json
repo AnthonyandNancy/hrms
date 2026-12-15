@@ -1,0 +1,211 @@
+{
+  "generatedAt": "2026-12-15T03:14:22.892Z",
+  "results": [
+    {
+      "id": "LEAVE-BAL-1",
+      "name": "员工1002年假余额可读且可用10天",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "item": {
+          "leaveTypeId": 1,
+          "leaveTypeCode": "ANNUAL",
+          "leaveTypeName": "年假",
+          "unit": "DAY",
+          "granted": 10,
+          "used": 0,
+          "pending": 0,
+          "available": 10,
+          "asOf": "2026-12-15",
+          "standardDayMinutes": 480,
+          "grantedMinutes": 4800,
+          "consumedMinutes": 0,
+          "reservedMinutes": 0,
+          "availableMinutes": 4800,
+          "balanceMinutes": 4800,
+          "balanceDays": "10.00"
+        }
+      }
+    },
+    {
+      "id": "LEAVE-PREV-2",
+      "name": "HR 预览员工4事假（允许负余额）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "workingDays": 1,
+        "availableBefore": 0,
+        "availableAfter": -1,
+        "conflicts": []
+      }
+    },
+    {
+      "id": "LEAVE-REQ-C2",
+      "name": "HR 代申请员工4事假成功并创建 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "caseId": 4,
+        "data": {
+          "case_id": 4,
+          "case_no": "CASE-20261215-000002",
+          "application_status": "SUBMITTED",
+          "effect_status": "NONE",
+          "leave_type_id": 3,
+          "leave_type_code": "PERSONAL",
+          "policy_version_id": 3,
+          "requested_minutes": 480,
+          "actor_user_id": 2,
+          "subject_employment_id": 4,
+          "projection_id": 1,
+          "replayed": false
+        }
+      }
+    },
+    {
+      "id": "LEAVE-TASK-2",
+      "name": "经理待办包含该请假审批任务",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "myTask": {
+          "task_id": 3,
+          "case_id": 4,
+          "case_no": "CASE-20261215-000002",
+          "title": "HR leave request",
+          "node_key": "approval",
+          "application_status": "SUBMITTED",
+          "effect_status": "NONE",
+          "due_at": "2026-12-16T03:14:22Z",
+          "sla_state": "ON_TRACK"
+        }
+      }
+    },
+    {
+      "id": "LEAVE-APPROVE-2",
+      "name": "经理审批按当前待办授权通过请假 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": {
+          "case_id": 4,
+          "application_status": "APPROVED",
+          "effect_status": "APPLIED",
+          "effects": [
+            {
+              "effect_id": 2,
+              "effect_type": "time.leave.apply",
+              "status": "APPLIED",
+              "attempts": 1,
+              "requires_escalation": false,
+              "failure_summary": null,
+              "failed_at": null,
+              "reversal_of_id": null,
+              "reversal_reason": null,
+              "effective_on": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "LEAVE-LIST-2",
+      "name": "请假管理列表包含新事假申请",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "items": [
+          {
+            "id": 1,
+            "caseId": 4,
+            "caseNo": "CASE-20261215-000002",
+            "title": "HR leave request",
+            "applicationStatus": "APPROVED",
+            "effectStatus": "APPLIED",
+            "currentNode": "approval",
+            "dueAt": null,
+            "employment_id": 4,
+            "actor_user_id": 2,
+            "subject_employment_id": 4,
+            "org_unit_id": 3,
+            "leaveTypeId": 3,
+            "leave_policy_version_id": 3,
+            "fromDate": "2026-12-16",
+            "toDate": "2026-12-16",
+            "minutes": 480,
+            "state": "APPROVED",
+            "employeeNo": "DEMO-0005",
+            "departmentName": "平台组"
+          }
+        ]
+      }
+    },
+    {
+      "id": "LEAVE-BAL-3",
+      "name": "审批后员工4假期余额/台账联动可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": [
+          {
+            "leaveTypeId": 3,
+            "leaveTypeCode": "PERSONAL",
+            "leaveTypeName": "事假",
+            "unit": "DAY",
+            "granted": 0,
+            "used": 0,
+            "pending": 1,
+            "available": -1,
+            "asOf": "2026-12-15",
+            "standardDayMinutes": 480,
+            "grantedMinutes": 0,
+            "consumedMinutes": 0,
+            "reservedMinutes": 480,
+            "availableMinutes": -480,
+            "balanceMinutes": -480,
+            "balanceDays": "-1.00"
+          }
+        ]
+      }
+    },
+    {
+      "id": "LEAVE-PERM-3",
+      "name": "经理无假勤管理权限撤销被拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "id": "LEAVE-REVOKE-2",
+      "name": "管理员撤销已批准请假请求",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": {
+          "caseId": 4,
+          "state": "REVOKED",
+          "releasedMinutes": 480,
+          "reversedMinutes": 480,
+          "replayed": false
+        }
+      }
+    },
+    {
+      "id": "LEAVE-SELF-1",
+      "name": "HR 本人提交请假请求",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    }
+  ]
+}

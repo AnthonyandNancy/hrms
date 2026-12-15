@@ -1,0 +1,242 @@
+{
+  "generatedAt": "2026-12-15T03:21:15.335Z",
+  "results": [
+    {
+      "id": "PAY-R0",
+      "name": "薪资方案列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 0
+      }
+    },
+    {
+      "id": "PAY-R1",
+      "name": "薪资项目列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 0
+      }
+    },
+    {
+      "id": "PAY-ITEM-C1",
+      "name": "创建薪资项目",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "data": "{\"id\":1,\"item_version_id\":1,\"code\":\"AI_BASE_AI_TEST_20261215\",\"version\":1,\"status\":\"ACTIVE\",\"version_status\":\"ACTIVE\",\"name\":\"AI测试基本工资_AI_TEST_20261215\",\"type\":\"EARNING\",\"taxable\":true,\"insurable\":true,\"calculation\":\"FIXED\",\"formula_json\":null,\"sort_"
+      }
+    },
+    {
+      "id": "PAY-ITEM-V1",
+      "name": "非法薪资项目被校验拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "code": [
+            "编码 格式无效。"
+          ],
+          "name": [
+            "名称 字段是必填项。"
+          ],
+          "type": [
+            "所选的 类型 无效。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "PAY-SCHEME-C1",
+      "name": "创建薪资方案（含基本工资项）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "data": {
+          "id": 1,
+          "code": "AI_SCHEME_AI_TEST_20261215",
+          "name": "AI测试薪酬方案_AI_TEST_20261215",
+          "currency": "CNY",
+          "version": 1,
+          "base_salary_cents": 0
+        }
+      }
+    },
+    {
+      "id": "PAY-PLAN-C1",
+      "name": "为员工1013建立生效薪酬方案",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND",
+        "data": "[]"
+      }
+    },
+    {
+      "id": "PAY-RUN-C1",
+      "name": "创建 2026-12 工资批次",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "runId": 1,
+        "statusField": "DRAFT"
+      }
+    },
+    {
+      "id": "PAY-RUN-U1",
+      "name": "同期间重复创建工资批次被拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "PAYROLL_RUN_ALREADY_EXISTS"
+      }
+    },
+    {
+      "id": "PAY-MEM-1",
+      "name": "分配批次复核/审批/发布成员",
+      "status": "PASS",
+      "detail": {
+        "m1": {
+          "s": 201,
+          "c": "CREATED",
+          "r": "AI审计测试指派复核人"
+        },
+        "m2": {
+          "s": 201,
+          "c": "CREATED"
+        },
+        "m3": {
+          "s": 201,
+          "c": "CREATED"
+        }
+      }
+    },
+    {
+      "id": "PAY-LOCK-1",
+      "name": "锁定批次输入生成输入快照",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "STATUTORY_PARAMETERS_MISSING"
+      }
+    },
+    {
+      "id": "PAY-CALC-1",
+      "name": "计算工资批次",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "runStatus": "DRAFT",
+        "reason": "RUN_NOT_CALCULABLE"
+      }
+    },
+    {
+      "id": "PAY-REVIEW-1",
+      "name": "复核工资批次",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "SOD_CONFLICT"
+      }
+    },
+    {
+      "id": "PAY-APPROVE-1",
+      "name": "独立审批人审批工资批次",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "statusField": "DRAFT",
+        "reason": "RUN_NOT_APPROVABLE"
+      }
+    },
+    {
+      "id": "PAY-PUBLISH-1",
+      "name": "发布工资批次",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "SOD_CONFLICT"
+      }
+    },
+    {
+      "id": "PAY-RUN-R1",
+      "name": "批次详情可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "runStatus": "DRAFT",
+        "employeeCount": 0,
+        "allowedActions": [
+          "payroll.run.detail.assign-member",
+          "payroll.run.detail.cancel",
+          "payroll.run.detail.lock-inputs",
+          "payroll.run.detail.void-correction"
+        ]
+      }
+    },
+    {
+      "id": "PAY-RUN-EMP1",
+      "name": "批次员工计算明细可读",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "PAY-PAYSLIP-1",
+      "name": "管理端工资条列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "PAY-RECON-1",
+      "name": "批次对账可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "passed": true,
+        "differences": []
+      }
+    },
+    {
+      "id": "PAY-EXPORT-1",
+      "name": "银行/税务导出接口可调用",
+      "status": "PASS",
+      "detail": {
+        "bank": 409,
+        "bankCode": "CONFLICT",
+        "bankReason": "RUN_NOT_EXPORTABLE",
+        "tax": 409,
+        "taxCode": "CONFLICT",
+        "taxReason": "RUN_NOT_EXPORTABLE"
+      }
+    },
+    {
+      "id": "PAY-PERM-1",
+      "name": "薪资专员越权审批被拒绝或非成员被拒",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    }
+  ]
+}

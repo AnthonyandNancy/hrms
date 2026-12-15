@@ -1,0 +1,248 @@
+{
+  "generatedAt": "2026-12-15T04:57:46.411Z",
+  "results": [
+    {
+      "id": "LC8-HR-403-CASE-22",
+      "name": "demo.hr（被指派 HR_ADMIN）审批 Case #22 返回 403（AssignedApprovalNode 白名单缺口）",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED",
+        "reqId": "01M9W10M1QW538SQJS3W40YZAK"
+      }
+    },
+    {
+      "id": "LC8-ADMIN-APP-CASE-22",
+      "name": "管理员覆核 Case #22（合同续签）成功并应用 effect",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "SELF_APPROVAL_FORBIDDEN",
+        "reqId": "01M9W10M3YKVR7VFZ7Q5PD4ZM2"
+      }
+    },
+    {
+      "id": "LC8-HR-403-CASE-24",
+      "name": "demo.hr（被指派 HR_ADMIN）审批 Case #24 返回 403（AssignedApprovalNode 白名单缺口）",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED",
+        "reqId": "01M9W10M6XW69CN62YR0D6K3RW"
+      }
+    },
+    {
+      "id": "LC8-ADMIN-APP-CASE-24",
+      "name": "管理员覆核 Case #24（再入职）成功并应用 effect",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "SELF_APPROVAL_FORBIDDEN",
+        "reqId": "01M9W10M95N0891HHK05G05VW7"
+      }
+    },
+    {
+      "id": "LC8-OFFER-EMP-1014",
+      "name": "Offer 入职新员工 #1014 可读（PROBATION）",
+      "status": "FAIL",
+      "detail": {
+        "status": 404
+      }
+    },
+    {
+      "id": "LC8-REHIRE-EMP",
+      "name": "再入职新员工记录已生成",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "item": null
+      }
+    },
+    {
+      "id": "LC8-OFF-1013",
+      "name": "离职后员工 1013 为 TERMINATED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "items": [
+          {
+            "id": 1013,
+            "status": "TERMINATED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "LEAVE8-BAL-1",
+      "name": "查询 demo员工1 假期余额（/v1/time/leave/balances）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 0,
+        "items": [],
+        "reqId": "01M9W10MMT0V9043PDKFM67ZP1"
+      }
+    },
+    {
+      "id": "LEAVE8-BAL-2",
+      "name": "查询 demo员工2 假期余额（/v1/time/leave/balances）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 0,
+        "items": [],
+        "reqId": "01M9W10MQMR927GR4P76DVJN3C"
+      }
+    },
+    {
+      "id": "LEAVE8-BAL-4",
+      "name": "查询 demo员工4 假期余额（/v1/time/leave/balances）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 1,
+        "items": [
+          {
+            "code": "PERSONAL",
+            "availableMinutes": 0,
+            "available": 0,
+            "granted": 0
+          }
+        ],
+        "reqId": "01M9W10MSY9B1QXMDKK0JZRT73"
+      }
+    },
+    {
+      "id": "LEAVE8-BAL-1001",
+      "name": "查询 迁移员工1001 假期余额（/v1/time/leave/balances）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 1,
+        "items": [
+          {
+            "code": "ANNUAL",
+            "availableMinutes": 4800,
+            "available": 10,
+            "granted": 10
+          }
+        ],
+        "reqId": "01M9W10MYR8SHYRZJWJSW885BE"
+      }
+    },
+    {
+      "id": "LEAVE8-BAL-1002",
+      "name": "查询 迁移员工1002 假期余额（/v1/time/leave/balances）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 1,
+        "items": [
+          {
+            "code": "ANNUAL",
+            "availableMinutes": 4800,
+            "available": 10,
+            "granted": 10
+          }
+        ],
+        "reqId": "01M9W10N0T99GB8NK6HCAAE0BA"
+      }
+    },
+    {
+      "id": "LEAVE8-BAL-1012",
+      "name": "查询 迁移员工1012 假期余额（/v1/time/leave/balances）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 0,
+        "items": [],
+        "reqId": "01M9W10N2Z45ZBEVTKRAN1FHYT"
+      }
+    },
+    {
+      "id": "LEAVE8-BAL-SINGLE",
+      "name": "单员工假期余额接口 /v1/leave/balances/{id} 可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": [
+          {
+            "leaveTypeId": 1,
+            "leaveTypeCode": "ANNUAL",
+            "leaveTypeName": "年假",
+            "unit": "DAY",
+            "granted": 10,
+            "used": 0,
+            "pending": 0,
+            "available": 10,
+            "asOf": "2026-12-15",
+            "standardDayMinutes": 480,
+            "grantedMinutes": 4800,
+            "consumedMinutes": 0,
+            "reservedMinutes": 0,
+            "availableMinutes": 4800,
+            "balanceMinutes": 4800,
+            "balanceDays": "10.00"
+          }
+        ]
+      }
+    },
+    {
+      "id": "LEAVE8-BAL-SINGLE-DEMO",
+      "name": "demo 员工1 无假期账户时返回空数组（数据缺口）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": []
+      }
+    },
+    {
+      "id": "PAY8-RUN4",
+      "name": "run4 CALCULATED_WITH_BLOCKERS 且 allowed_actions 缺 cancel",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "runStatus": "CALCULATED_WITH_BLOCKERS",
+        "allowed": [
+          "payroll.run.detail.assign-member",
+          "payroll.run.detail.void-correction"
+        ],
+        "blocked": [
+          {
+            "employment_id": 4,
+            "status": "BLOCKED",
+            "failure_reason": "CLOSED_TIME_FACT_MISSING: The payroll period has Time evidence but no closed Time fact version.",
+            "gross_cents": 0,
+            "taxable_cents": 0,
+            "deductions_cents": 0,
+            "net_cents": 0,
+            "employer_cost_cents": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "PAY8-RUN2-CANCELLED",
+      "name": "run2 已通过 API 取消（CANCELLED）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "runStatus": "CANCELLED"
+      }
+    },
+    {
+      "id": "SYS8-PARAM-R",
+      "name": "系统参数列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 5
+      }
+    }
+  ]
+}
