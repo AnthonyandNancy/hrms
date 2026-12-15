@@ -6,6 +6,7 @@ namespace App\Modules\People\Services;
 
 use App\Modules\Organization\Contracts\CompanyProfileReader;
 use App\Modules\People\Contracts\EmploymentContractView;
+use App\Modules\People\Contracts\EmploymentHistoryLock;
 use App\Modules\People\Models\ContractTemplate;
 use App\Modules\People\Models\Employment;
 use App\Modules\People\Models\EmploymentContract;
@@ -31,6 +32,7 @@ final class EmploymentContractService
         private readonly AuditRecorder $audit,
         private readonly CompanyBusinessDate $businessDates,
         private readonly CompanyProfileReader $companyProfiles,
+        private readonly EmploymentHistoryLock $employmentHistory,
     ) {}
 
     /**
@@ -72,11 +74,12 @@ final class EmploymentContractService
     public function open(int $employmentId, array $data, int $actorUserId, ?callable $afterOpen = null): array
     {
         return DB::transaction(function () use ($employmentId, $data, $actorUserId, $afterOpen): array {
+            $this->employmentHistory->lock($employmentId);
             // A contract is a real employment relationship. The invariant is
             // enforced here, not only in the HTTP controller, so imports and
             // future callers cannot create a contract before the employment
             // exists or after it has been archived.
-            $employment = Employment::query()->whereKey($employmentId)->first();
+            $employment = Employment::query()->whereKey($employmentId)->lockForUpdate()->first();
 
             // Archived employments remain readable for history, but they are
             // not operational subjects for a new contract. The HTTP surface
@@ -141,9 +144,10 @@ final class EmploymentContractService
                     ->where(function ($query) use ($newStart): void {
                         $query->whereNull('end_date')->orWhere('end_date', '>=', $newStart);
                     })
-                    ->exists();
+                    ->lockForUpdate()
+                    ->first();
 
-                if ($overlap) {
+                if ($overlap !== null) {
                     throw new ConflictException('The contract period overlaps another effective contract.', [
                         'reason' => 'CONTRACT_PERIOD_OVERLAP',
                     ]);

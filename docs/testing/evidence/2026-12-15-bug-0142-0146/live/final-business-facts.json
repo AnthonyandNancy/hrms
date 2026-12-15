@@ -1,0 +1,26 @@
+{
+    "users": 9,
+    "renewal32_decisions": 1,
+    "renewal32_ledger": 1,
+    "renewal32_effects": 1,
+    "ot25_decisions": 1,
+    "notice30_approvals": 1,
+    "payroll_runs": [
+        {
+            "id": 2,
+            "status": "CALCULATED",
+            "employee_rows": 19,
+            "calculated_rows": 19,
+            "gross_cents": 20660000,
+            "net_cents": 17317070
+        },
+        {
+            "id": 3,
+            "status": "CALCULATED",
+            "employee_rows": 19,
+            "calculated_rows": 19,
+            "gross_cents": 20390000,
+            "net_cents": 17094455
+        }
+    ]
+}

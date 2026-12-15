@@ -1,0 +1,11 @@
+{
+  "notice_id": 7,
+  "case_id": 30,
+  "approval_decisions": 1,
+  "immutable_snapshot_reason_matches": true,
+  "audit_reason_matches": true,
+  "admin_override": true,
+  "api_status": 200,
+  "request_id": "01M9XFMD2NZ8BQMS0CQG664T63",
+  "short_reason_decision_requests": 0
+}

@@ -10,6 +10,7 @@ import OvertimeTravelRequestDrawer from '@/modules/time/overtime/components/Trav
 import TimeTravelRequestDrawer from '@/modules/time/travel/components/TravelRequestDrawer.vue'
 import TravelExpensePanel from '@/modules/time/overtime/components/TravelExpensePanel.vue'
 import {
+  approveOvertimeRequest,
   formatMinorUnits,
   type OvertimePolicy,
   type TravelExpense,
@@ -197,6 +198,19 @@ beforeEach(() => {
 })
 
 describe('Overtime request drawer', () => {
+  it('forwards optional administrator evidence through the dedicated Case decision facade', async () => {
+    resource.post.mockResolvedValue(overtimeRequestRaw())
+    const reason = 'Synthetic independent administrator review reason.'
+
+    await approveOvertimeRequest(5, 'APPROVE', 'Synthetic approval.', 'overtime-approval-key', reason)
+
+    expect(resource.post).toHaveBeenCalledWith(
+      '/v1/time/overtime/requests/5/approve',
+      { decision: 'APPROVE', comment: 'Synthetic approval.', reason },
+      { idempotencyKey: 'overtime-approval-key' },
+    )
+  })
+
   it('shows the applicable policy and submits planned time as integer declared minutes', async () => {
     resource.post.mockResolvedValue(overtimeRequestRaw())
     const wrapper = mountComponent(OvertimeRequestDrawer, { modelValue: true, policy: POLICY })

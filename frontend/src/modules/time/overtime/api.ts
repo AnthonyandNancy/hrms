@@ -1,5 +1,6 @@
 import { ApiError } from '@/api/errors'
 import { resourceGet, resourcePost } from '@/api/resourceClient'
+import type { operations } from '@/generated/api'
 
 /**
  * Overtime and business-travel API boundary.
@@ -186,6 +187,8 @@ export type OvertimeConfirmationInput = {
   requestId: number
   confirmedMinutes: number
 }
+
+export type OvertimeApprovalInput = operations['timeOvertimeRequestsApprove']['requestBody']['content']['application/json']
 
 export type OvertimeSettlementInput = {
   recordId: number
@@ -916,13 +919,15 @@ export async function submitOvertimeRequest(
 
 export async function approveOvertimeRequest(
   requestId: number,
-  decision: 'APPROVE' | 'REJECT',
+  decision: OvertimeApprovalInput['decision'],
   comment: string,
   idempotencyKey: string,
+  reason?: OvertimeApprovalInput['reason'],
 ): Promise<OvertimeRequest> {
+  const body: OvertimeApprovalInput = { decision, comment, ...(reason !== undefined ? { reason } : {}) }
   const raw = await resourcePost<RawRecord>(
     `/v1/time/overtime/requests/${requestId}/approve`,
-    { decision, comment },
+    body,
     { idempotencyKey },
   )
   return normaliseOvertimeRequest(raw)

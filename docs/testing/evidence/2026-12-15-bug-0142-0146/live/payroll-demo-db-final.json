@@ -1,0 +1,608 @@
+{
+    "run": {
+        "id": 3,
+        "period": "2027-05",
+        "status": "CALCULATED",
+        "cutoff_at": "2026-12-15T19:33:03.000000Z",
+        "gross_cents": 20390000,
+        "net_cents": 17094455
+    },
+    "employees": [
+        {
+            "employment_id": 1,
+            "status": "CALCULATED",
+            "gross_cents": 1800000,
+            "net_cents": 1497000,
+            "failure_reason": null
+        },
+        {
+            "employment_id": 2,
+            "status": "CALCULATED",
+            "gross_cents": 950000,
+            "net_cents": 798275,
+            "failure_reason": null
+        },
+        {
+            "employment_id": 3,
+            "status": "CALCULATED",
+            "gross_cents": 1200000,
+            "net_cents": 1004400,
+            "failure_reason": null
+        },
+        {
+            "employment_id": 4,
+            "status": "CALCULATED",
+            "gross_cents": 1300000,
+            "net_cents": 1086850,
+            "failure_reason": null
+        },
+        {
+            "employment_id": 5,
+            "status": "CALCULATED",
+            "gross_cents": 890000,
+            "net_cents": 748805,
+            "failure_reason": null
+        },
+        {
+            "employment_id": 6,
+            "status": "CALCULATED",
+            "gross_cents": 930000,
+            "net_cents": 781785,
+            "failure_reason": null
+        },
+        {
+            "employment_id": 1001,
+            "status": "CALCULATED",
+            "gross_cents": 1200000,
+            "net_cents": 1004400,
+            "failure_reason": null
+        },
+        {
+            "employment_id": 1002,
+            "status": "CALCULATED",
+            "gross_cents": 900000,
+            "net_cents": 757050,
+            "failure_reason": null
+        },
+        {
+            "employment_id": 1003,
+            "status": "CALCULATED",
+            "gross_cents": 1100000,
+            "net_cents": 921950,
+            "failure_reason": null
+        },
+        {
+            "employment_id": 1004,
+            "status": "CALCULATED",
+            "gross_cents": 1500000,
+            "net_cents": 1251750,
+            "failure_reason": null
+        },
+        {
+            "employment_id": 1005,
+            "status": "CALCULATED",
+            "gross_cents": 1000000,
+            "net_cents": 839500,
+            "failure_reason": null
+        },
+        {
+            "employment_id": 1006,
+            "status": "CALCULATED",
+            "gross_cents": 800000,
+            "net_cents": 674600,
+            "failure_reason": null
+        },
+        {
+            "employment_id": 1007,
+            "status": "CALCULATED",
+            "gross_cents": 950000,
+            "net_cents": 798275,
+            "failure_reason": null
+        },
+        {
+            "employment_id": 1008,
+            "status": "CALCULATED",
+            "gross_cents": 1050000,
+            "net_cents": 880725,
+            "failure_reason": null
+        },
+        {
+            "employment_id": 1009,
+            "status": "CALCULATED",
+            "gross_cents": 880000,
+            "net_cents": 740560,
+            "failure_reason": null
+        },
+        {
+            "employment_id": 1010,
+            "status": "CALCULATED",
+            "gross_cents": 1300000,
+            "net_cents": 1086850,
+            "failure_reason": null
+        },
+        {
+            "employment_id": 1011,
+            "status": "CALCULATED",
+            "gross_cents": 980000,
+            "net_cents": 823010,
+            "failure_reason": null
+        },
+        {
+            "employment_id": 1012,
+            "status": "CALCULATED",
+            "gross_cents": 760000,
+            "net_cents": 641620,
+            "failure_reason": null
+        },
+        {
+            "employment_id": 1014,
+            "status": "CALCULATED",
+            "gross_cents": 900000,
+            "net_cents": 757050,
+            "failure_reason": null
+        }
+    ],
+    "snapshots": [
+        {
+            "id": 38,
+            "employment_id": 1,
+            "tax": "DEMO-2026-V1",
+            "si": "DEMO-2026-V1",
+            "hf": "DEMO-2026-V1",
+            "source_hash": "3857241d29d1f3538a6037398652ee6225f93ca876b2faae0d4038185e3b773a"
+        },
+        {
+            "id": 39,
+            "employment_id": 2,
+            "tax": "DEMO-2026-V1",
+            "si": "DEMO-2026-V1",
+            "hf": "DEMO-2026-V1",
+            "source_hash": "d51dc18fe6d34d21d7440638041ffbce3eb1a1e8c6a776567b7c33eb3db6a0e9"
+        },
+        {
+            "id": 40,
+            "employment_id": 3,
+            "tax": "DEMO-2026-V1",
+            "si": "DEMO-2026-V1",
+            "hf": "DEMO-2026-V1",
+            "source_hash": "6cc56c3ad998c08f0647b931b0b6baaf54a48a37ccc26fdf6e76a90a60106f53"
+        },
+        {
+            "id": 41,
+            "employment_id": 4,
+            "tax": "DEMO-2026-V1",
+            "si": "DEMO-2026-V1",
+            "hf": "DEMO-2026-V1",
+            "source_hash": "d6b8a1df128c4a21e7bb2c917da0af280e27becbf3ec62842e70b6124902ee23"
+        },
+        {
+            "id": 42,
+            "employment_id": 5,
+            "tax": "DEMO-2026-V1",
+            "si": "DEMO-2026-V1",
+            "hf": "DEMO-2026-V1",
+            "source_hash": "f0e96bfdcae0d20a04f7d13254ed7ea305b26d65ef0707eedf5e9c10128bddd4"
+        },
+        {
+            "id": 43,
+            "employment_id": 6,
+            "tax": "DEMO-2026-V1",
+            "si": "DEMO-2026-V1",
+            "hf": "DEMO-2026-V1",
+            "source_hash": "efbaa9ea41da82d0686cbf034a681e5be313b306eea3385c8ea9834945fbdbd6"
+        },
+        {
+            "id": 44,
+            "employment_id": 1001,
+            "tax": "DEMO-2026-V1",
+            "si": "DEMO-2026-V1",
+            "hf": "DEMO-2026-V1",
+            "source_hash": "8aeb956451267d7c57f423b3cd1fa9000d79b246aef3d23415cfd492ed7d56ee"
+        },
+        {
+            "id": 45,
+            "employment_id": 1002,
+            "tax": "DEMO-2026-V1",
+            "si": "DEMO-2026-V1",
+            "hf": "DEMO-2026-V1",
+            "source_hash": "fad41ed5a9c8a448308436378ff2b20a46e4c43d622f46f165f7c819ad0010b7"
+        },
+        {
+            "id": 46,
+            "employment_id": 1003,
+            "tax": "DEMO-2026-V1",
+            "si": "DEMO-2026-V1",
+            "hf": "DEMO-2026-V1",
+            "source_hash": "eb088eee0dcc9b3c70105c0932aee8f92236b51135e60db8f82c907140d6190c"
+        },
+        {
+            "id": 47,
+            "employment_id": 1004,
+            "tax": "DEMO-2026-V1",
+            "si": "DEMO-2026-V1",
+            "hf": "DEMO-2026-V1",
+            "source_hash": "27977442d36bd77b5b20a3e0b0a718038c0569fc7ee3ef1baf73e8a2ebea1090"
+        },
+        {
+            "id": 48,
+            "employment_id": 1005,
+            "tax": "DEMO-2026-V1",
+            "si": "DEMO-2026-V1",
+            "hf": "DEMO-2026-V1",
+            "source_hash": "280011394efced56fc526d4e75e92fe178b2da68ec5f5a40b911d893eba5d638"
+        },
+        {
+            "id": 49,
+            "employment_id": 1006,
+            "tax": "DEMO-2026-V1",
+            "si": "DEMO-2026-V1",
+            "hf": "DEMO-2026-V1",
+            "source_hash": "ea55823cdfb296a976ac14e2ac5f33eaf533f058e6dc09c8b51de6195238e9f7"
+        },
+        {
+            "id": 50,
+            "employment_id": 1007,
+            "tax": "DEMO-2026-V1",
+            "si": "DEMO-2026-V1",
+            "hf": "DEMO-2026-V1",
+            "source_hash": "6228fbf982828613b9ba57bc02537b3a9dbb19c4e68d2c69a1e5ba6ad76bbd3f"
+        },
+        {
+            "id": 51,
+            "employment_id": 1008,
+            "tax": "DEMO-2026-V1",
+            "si": "DEMO-2026-V1",
+            "hf": "DEMO-2026-V1",
+            "source_hash": "1c16b6ea7f16d34ecb542d436094af4078a9dc38c2b47941da32a976dd2b81bc"
+        },
+        {
+            "id": 52,
+            "employment_id": 1009,
+            "tax": "DEMO-2026-V1",
+            "si": "DEMO-2026-V1",
+            "hf": "DEMO-2026-V1",
+            "source_hash": "161f1cc377a8c6a99b6ae379b27d4853518db1d9a0a28e427272b80e88bc1148"
+        },
+        {
+            "id": 53,
+            "employment_id": 1010,
+            "tax": "DEMO-2026-V1",
+            "si": "DEMO-2026-V1",
+            "hf": "DEMO-2026-V1",
+            "source_hash": "348f4419b4f0fd5933cbccbad98f41992d4b6912dd5a3c79ee43188b73d5b2c3"
+        },
+        {
+            "id": 54,
+            "employment_id": 1011,
+            "tax": "DEMO-2026-V1",
+            "si": "DEMO-2026-V1",
+            "hf": "DEMO-2026-V1",
+            "source_hash": "ab85baa0825b78e1b8cffeef592d1a14baa22f7399861a7bd3614e47e0495e00"
+        },
+        {
+            "id": 55,
+            "employment_id": 1012,
+            "tax": "DEMO-2026-V1",
+            "si": "DEMO-2026-V1",
+            "hf": "DEMO-2026-V1",
+            "source_hash": "b6e4d88b34a4af5d03ac6c5917acda1e538a270129679604e8b07bd2e966f799"
+        },
+        {
+            "id": 56,
+            "employment_id": 1014,
+            "tax": "DEMO-2026-V1",
+            "si": "DEMO-2026-V1",
+            "hf": "DEMO-2026-V1",
+            "source_hash": "8bdd6ac7287e2af7eebf3c29cc22aff8c00501fb584f5cc00c939e416dc2e3f6"
+        }
+    ],
+    "live2026": [
+        {
+            "id": 1,
+            "parameter_set": "TAX",
+            "code": "THRESHOLD_CENTS",
+            "value_decimal": null,
+            "value_int": 500000,
+            "effective_from": "2026-01-01",
+            "effective_to": "2026-12-31",
+            "version": "LIVE-2026-V1",
+            "approved_by": 1,
+            "approved_at": "2026-12-15T12:58:14.000000Z",
+            "evidence_ref": "AI_LIVE_SYNTHETIC_NOT_LEGAL_ADVICE",
+            "is_demo": true,
+            "created_at": "2026-12-15T12:58:14.000000Z",
+            "updated_at": "2026-12-15T12:58:14.000000Z"
+        },
+        {
+            "id": 2,
+            "parameter_set": "SOCIAL_INSURANCE",
+            "code": "MIN_BASE_CENTS",
+            "value_decimal": null,
+            "value_int": 400000,
+            "effective_from": "2026-01-01",
+            "effective_to": "2026-12-31",
+            "version": "LIVE-2026-V1",
+            "approved_by": 1,
+            "approved_at": "2026-12-15T12:58:14.000000Z",
+            "evidence_ref": "AI_LIVE_SYNTHETIC_NOT_LEGAL_ADVICE",
+            "is_demo": true,
+            "created_at": "2026-12-15T12:58:14.000000Z",
+            "updated_at": "2026-12-15T12:58:14.000000Z"
+        },
+        {
+            "id": 3,
+            "parameter_set": "SOCIAL_INSURANCE",
+            "code": "MAX_BASE_CENTS",
+            "value_decimal": null,
+            "value_int": 3000000,
+            "effective_from": "2026-01-01",
+            "effective_to": "2026-12-31",
+            "version": "LIVE-2026-V1",
+            "approved_by": 1,
+            "approved_at": "2026-12-15T12:58:14.000000Z",
+            "evidence_ref": "AI_LIVE_SYNTHETIC_NOT_LEGAL_ADVICE",
+            "is_demo": true,
+            "created_at": "2026-12-15T12:58:14.000000Z",
+            "updated_at": "2026-12-15T12:58:14.000000Z"
+        },
+        {
+            "id": 4,
+            "parameter_set": "SOCIAL_INSURANCE",
+            "code": "EMPLOYEE_RATE",
+            "value_decimal": "8.000000",
+            "value_int": null,
+            "effective_from": "2026-01-01",
+            "effective_to": "2026-12-31",
+            "version": "LIVE-2026-V1",
+            "approved_by": 1,
+            "approved_at": "2026-12-15T12:58:14.000000Z",
+            "evidence_ref": "AI_LIVE_SYNTHETIC_NOT_LEGAL_ADVICE",
+            "is_demo": true,
+            "created_at": "2026-12-15T12:58:14.000000Z",
+            "updated_at": "2026-12-15T12:58:14.000000Z"
+        },
+        {
+            "id": 5,
+            "parameter_set": "SOCIAL_INSURANCE",
+            "code": "EMPLOYER_RATE",
+            "value_decimal": "16.000000",
+            "value_int": null,
+            "effective_from": "2026-01-01",
+            "effective_to": "2026-12-31",
+            "version": "LIVE-2026-V1",
+            "approved_by": 1,
+            "approved_at": "2026-12-15T12:58:14.000000Z",
+            "evidence_ref": "AI_LIVE_SYNTHETIC_NOT_LEGAL_ADVICE",
+            "is_demo": true,
+            "created_at": "2026-12-15T12:58:14.000000Z",
+            "updated_at": "2026-12-15T12:58:14.000000Z"
+        },
+        {
+            "id": 6,
+            "parameter_set": "HOUSING_FUND",
+            "code": "MIN_BASE_CENTS",
+            "value_decimal": null,
+            "value_int": 400000,
+            "effective_from": "2026-01-01",
+            "effective_to": "2026-12-31",
+            "version": "LIVE-2026-V1",
+            "approved_by": 1,
+            "approved_at": "2026-12-15T12:58:14.000000Z",
+            "evidence_ref": "AI_LIVE_SYNTHETIC_NOT_LEGAL_ADVICE",
+            "is_demo": true,
+            "created_at": "2026-12-15T12:58:14.000000Z",
+            "updated_at": "2026-12-15T12:58:14.000000Z"
+        },
+        {
+            "id": 7,
+            "parameter_set": "HOUSING_FUND",
+            "code": "MAX_BASE_CENTS",
+            "value_decimal": null,
+            "value_int": 3000000,
+            "effective_from": "2026-01-01",
+            "effective_to": "2026-12-31",
+            "version": "LIVE-2026-V1",
+            "approved_by": 1,
+            "approved_at": "2026-12-15T12:58:14.000000Z",
+            "evidence_ref": "AI_LIVE_SYNTHETIC_NOT_LEGAL_ADVICE",
+            "is_demo": true,
+            "created_at": "2026-12-15T12:58:14.000000Z",
+            "updated_at": "2026-12-15T12:58:14.000000Z"
+        },
+        {
+            "id": 8,
+            "parameter_set": "HOUSING_FUND",
+            "code": "EMPLOYEE_RATE",
+            "value_decimal": "7.000000",
+            "value_int": null,
+            "effective_from": "2026-01-01",
+            "effective_to": "2026-12-31",
+            "version": "LIVE-2026-V1",
+            "approved_by": 1,
+            "approved_at": "2026-12-15T12:58:14.000000Z",
+            "evidence_ref": "AI_LIVE_SYNTHETIC_NOT_LEGAL_ADVICE",
+            "is_demo": true,
+            "created_at": "2026-12-15T12:58:14.000000Z",
+            "updated_at": "2026-12-15T12:58:14.000000Z"
+        },
+        {
+            "id": 9,
+            "parameter_set": "HOUSING_FUND",
+            "code": "EMPLOYER_RATE",
+            "value_decimal": "7.000000",
+            "value_int": null,
+            "effective_from": "2026-01-01",
+            "effective_to": "2026-12-31",
+            "version": "LIVE-2026-V1",
+            "approved_by": 1,
+            "approved_at": "2026-12-15T12:58:14.000000Z",
+            "evidence_ref": "AI_LIVE_SYNTHETIC_NOT_LEGAL_ADVICE",
+            "is_demo": true,
+            "created_at": "2026-12-15T12:58:14.000000Z",
+            "updated_at": "2026-12-15T12:58:14.000000Z"
+        },
+        {
+            "id": 10,
+            "parameter_set": "ROUNDING",
+            "code": "MODE",
+            "value_decimal": "HALF_UP",
+            "value_int": null,
+            "effective_from": "2026-01-01",
+            "effective_to": "2026-12-31",
+            "version": "LIVE-2026-V1",
+            "approved_by": 1,
+            "approved_at": "2026-12-15T12:58:14.000000Z",
+            "evidence_ref": "AI_LIVE_SYNTHETIC_NOT_LEGAL_ADVICE",
+            "is_demo": true,
+            "created_at": "2026-12-15T12:58:14.000000Z",
+            "updated_at": "2026-12-15T12:58:14.000000Z"
+        }
+    ],
+    "demo2027": [
+        {
+            "id": 11,
+            "parameter_set": "TAX",
+            "code": "THRESHOLD_CENTS",
+            "value_decimal": null,
+            "value_int": 500000,
+            "effective_from": "2027-01-01",
+            "effective_to": "2028-01-01",
+            "version": "DEMO-2027-V1",
+            "approved_by": 1,
+            "approved_at": "2026-12-15T18:26:55.000000Z",
+            "evidence_ref": "DEMO-SYNTHETIC-NOT-LEGAL-ADVICE",
+            "is_demo": true,
+            "created_at": "2026-12-15T18:26:55.000000Z",
+            "updated_at": "2026-12-15T18:26:55.000000Z"
+        },
+        {
+            "id": 12,
+            "parameter_set": "SOCIAL_INSURANCE",
+            "code": "MIN_BASE_CENTS",
+            "value_decimal": null,
+            "value_int": 400000,
+            "effective_from": "2027-01-01",
+            "effective_to": "2028-01-01",
+            "version": "DEMO-2027-V1",
+            "approved_by": 1,
+            "approved_at": "2026-12-15T18:26:55.000000Z",
+            "evidence_ref": "DEMO-SYNTHETIC-NOT-LEGAL-ADVICE",
+            "is_demo": true,
+            "created_at": "2026-12-15T18:26:55.000000Z",
+            "updated_at": "2026-12-15T18:26:55.000000Z"
+        },
+        {
+            "id": 13,
+            "parameter_set": "SOCIAL_INSURANCE",
+            "code": "MAX_BASE_CENTS",
+            "value_decimal": null,
+            "value_int": 3000000,
+            "effective_from": "2027-01-01",
+            "effective_to": "2028-01-01",
+            "version": "DEMO-2027-V1",
+            "approved_by": 1,
+            "approved_at": "2026-12-15T18:26:55.000000Z",
+            "evidence_ref": "DEMO-SYNTHETIC-NOT-LEGAL-ADVICE",
+            "is_demo": true,
+            "created_at": "2026-12-15T18:26:55.000000Z",
+            "updated_at": "2026-12-15T18:26:55.000000Z"
+        },
+        {
+            "id": 14,
+            "parameter_set": "SOCIAL_INSURANCE",
+            "code": "EMPLOYEE_RATE",
+            "value_decimal": "8.000000",
+            "value_int": null,
+            "effective_from": "2027-01-01",
+            "effective_to": "2028-01-01",
+            "version": "DEMO-2027-V1",
+            "approved_by": 1,
+            "approved_at": "2026-12-15T18:26:55.000000Z",
+            "evidence_ref": "DEMO-SYNTHETIC-NOT-LEGAL-ADVICE",
+            "is_demo": true,
+            "created_at": "2026-12-15T18:26:55.000000Z",
+            "updated_at": "2026-12-15T18:26:55.000000Z"
+        },
+        {
+            "id": 15,
+            "parameter_set": "SOCIAL_INSURANCE",
+            "code": "EMPLOYER_RATE",
+            "value_decimal": "16.000000",
+            "value_int": null,
+            "effective_from": "2027-01-01",
+            "effective_to": "2028-01-01",
+            "version": "DEMO-2027-V1",
+            "approved_by": 1,
+            "approved_at": "2026-12-15T18:26:55.000000Z",
+            "evidence_ref": "DEMO-SYNTHETIC-NOT-LEGAL-ADVICE",
+            "is_demo": true,
+            "created_at": "2026-12-15T18:26:55.000000Z",
+            "updated_at": "2026-12-15T18:26:55.000000Z"
+        },
+        {
+            "id": 16,
+            "parameter_set": "HOUSING_FUND",
+            "code": "MIN_BASE_CENTS",
+            "value_decimal": null,
+            "value_int": 400000,
+            "effective_from": "2027-01-01",
+            "effective_to": "2028-01-01",
+            "version": "DEMO-2027-V1",
+            "approved_by": 1,
+            "approved_at": "2026-12-15T18:26:55.000000Z",
+            "evidence_ref": "DEMO-SYNTHETIC-NOT-LEGAL-ADVICE",
+            "is_demo": true,
+            "created_at": "2026-12-15T18:26:55.000000Z",
+            "updated_at": "2026-12-15T18:26:55.000000Z"
+        },
+        {
+            "id": 17,
+            "parameter_set": "HOUSING_FUND",
+            "code": "MAX_BASE_CENTS",
+            "value_decimal": null,
+            "value_int": 3000000,
+            "effective_from": "2027-01-01",
+            "effective_to": "2028-01-01",
+            "version": "DEMO-2027-V1",
+            "approved_by": 1,
+            "approved_at": "2026-12-15T18:26:55.000000Z",
+            "evidence_ref": "DEMO-SYNTHETIC-NOT-LEGAL-ADVICE",
+            "is_demo": true,
+            "created_at": "2026-12-15T18:26:55.000000Z",
+            "updated_at": "2026-12-15T18:26:55.000000Z"
+        },
+        {
+            "id": 18,
+            "parameter_set": "HOUSING_FUND",
+            "code": "EMPLOYEE_RATE",
+            "value_decimal": "7.000000",
+            "value_int": null,
+            "effective_from": "2027-01-01",
+            "effective_to": "2028-01-01",
+            "version": "DEMO-2027-V1",
+            "approved_by": 1,
+            "approved_at": "2026-12-15T18:26:55.000000Z",
+            "evidence_ref": "DEMO-SYNTHETIC-NOT-LEGAL-ADVICE",
+            "is_demo": true,
+            "created_at": "2026-12-15T18:26:55.000000Z",
+            "updated_at": "2026-12-15T18:26:55.000000Z"
+        },
+        {
+            "id": 19,
+            "parameter_set": "HOUSING_FUND",
+            "code": "EMPLOYER_RATE",
+            "value_decimal": "7.000000",
+            "value_int": null,
+            "effective_from": "2027-01-01",
+            "effective_to": "2028-01-01",
+            "version": "DEMO-2027-V1",
+            "approved_by": 1,
+            "approved_at": "2026-12-15T18:26:55.000000Z",
+            "evidence_ref": "DEMO-SYNTHETIC-NOT-LEGAL-ADVICE",
+            "is_demo": true,
+            "created_at": "2026-12-15T18:26:55.000000Z",
+            "updated_at": "2026-12-15T18:26:55.000000Z"
+        }
+    ],
+    "demo2026count": 9
+}

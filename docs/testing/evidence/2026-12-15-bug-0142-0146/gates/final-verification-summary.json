@@ -1,0 +1,30 @@
+{
+  "status": "PASS",
+  "backend_tests": 219,
+  "backend_assertions": 2015,
+  "expected_sqlite_skips": 1,
+  "pre_delivery_tests": 37,
+  "pre_delivery_assertions": 362,
+  "mysql_real_test": 1,
+  "mysql_assertions": 32,
+  "renewal_case32": "APPLIED",
+  "canonical_salary_minor": 930000,
+  "payroll_run3_calculated": 19,
+  "payroll_run3_failed": 0,
+  "payroll_run3_blocked": 0,
+  "payroll_frozen_versions": "DEMO-2026-V1",
+  "notice_snapshot_and_audit_match": true,
+  "source_hashes_unchanged": 72,
+  "historical_report_bytes_unchanged": 1532164,
+  "unrun": [
+    "gate:all",
+    "E01-E32",
+    "full frontend matrix",
+    "452 real-browser route matrix",
+    "activation-amendment concurrency",
+    "production real execution"
+  ],
+  "review_minor_static_only": "REVIEW-P3-001 approver-first identity link purpose; not reproduced or fixed",
+  "commit_created": false,
+  "push_done": false
+}

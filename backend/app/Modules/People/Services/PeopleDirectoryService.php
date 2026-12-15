@@ -38,6 +38,7 @@ final class PeopleDirectoryService implements PeopleDirectory
 
         $employmentId = EmploymentUserLink::query()
             ->where('user_id', $userId)
+            ->identity()
             ->tap(fn ($query) => AsOfQuery::whereValidOn($query, $on))
             ->orderByDesc('valid_from')
             ->value('employment_id');

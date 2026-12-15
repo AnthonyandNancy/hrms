@@ -13,9 +13,11 @@ use App\Modules\Workflow\Models\Decision;
 use App\Modules\Workflow\Models\Effect;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\ValidationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use PDOException;
 use Tests\Support\ProbeEffectHandler;
 use Tests\Support\WorkflowTestHelpers;
 use Tests\TestCase;
@@ -285,6 +287,39 @@ class ApprovedNotEffectiveTest extends TestCase
         $effect = Effect::query()->where('case_id', $case->id)->firstOrFail();
 
         $this->assertSame('EMPLOYMENT_NOT_IN_PROBATION', $effect->failure_reason);
+    }
+
+    public function test_known_terms_date_failure_is_persisted_as_a_stable_code(): void
+    {
+        $exception = new ConflictException('Private terms failure synthetic.person@example.invalid', [
+            'reason' => 'TERMS_EFFECTIVE_DATE_NOT_MONOTONIC',
+            'effective_from' => '2026-01-01',
+            'employee_id' => 'FAKE-ID-8192',
+        ]);
+        $case = $this->createCaseWithFailure('failure.terms.date', $exception, 'terms-date-failure-key');
+        $effect = Effect::query()->where('case_id', $case->id)->firstOrFail();
+
+        $this->assertSame('TERMS_EFFECTIVE_DATE_NOT_MONOTONIC', $effect->failure_reason);
+        $this->assertStringNotContainsString('Private terms failure', (string) $effect->failure_reason);
+        $this->assertStringNotContainsString('FAKE-ID-8192', (string) $effect->failure_reason);
+    }
+
+    public function test_unique_constraint_failure_is_persisted_as_a_stable_sanitized_code(): void
+    {
+        $privateSql = 'insert into employment_contract_versions (employee_id, email) values (8192, synthetic.person@example.invalid)';
+        $exception = new QueryException(
+            'sqlite',
+            $privateSql,
+            [8192, 'synthetic.person@example.invalid'],
+            new PDOException('SQLSTATE[23000]: Integrity constraint violation: UNIQUE constraint failed: employment_contract_versions.employment_id, employment_contract_versions.terms_version', 23000),
+        );
+        $case = $this->createCaseWithFailure('failure.unique', $exception, 'unique-failure-key');
+        $effect = Effect::query()->where('case_id', $case->id)->firstOrFail();
+
+        $this->assertSame('EFFECT_UNIQUE_CONSTRAINT_CONFLICT', $effect->failure_reason);
+        $this->assertStringNotContainsString('employment_contract_versions', (string) $effect->failure_reason);
+        $this->assertStringNotContainsString('synthetic.person@example.invalid', (string) $effect->failure_reason);
+        $this->assertStringNotContainsString('8192', (string) $effect->failure_reason);
     }
 
     public function test_untrusted_fields_and_messages_never_become_failure_text(): void

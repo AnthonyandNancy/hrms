@@ -125,6 +125,7 @@ final class SeedDemoApproversCommand extends Command
                     'valid_to' => '9999-12-31',
                     'recorded_at' => $clock->now(),
                     'source_type' => 'DEMO_APPROVER_SEED',
+                    'link_purpose' => EmploymentUserLink::PURPOSE_WORKFLOW_APPROVER,
                 ],
             );
             $linked++;

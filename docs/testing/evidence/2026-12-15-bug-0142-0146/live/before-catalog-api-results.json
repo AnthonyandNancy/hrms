@@ -1,0 +1,157 @@
+{
+  "run": "BUGFIX-20261215T182235Z",
+  "records": [
+    {
+      "check": "LOGIN_ADMIN",
+      "status": 200,
+      "code": "OK",
+      "request_id": "01M9XF2AHRBG82RWKPBHJPWXFY"
+    },
+    {
+      "check": "LOGIN_HR",
+      "status": 200,
+      "code": "OK",
+      "request_id": "01M9XF2B64E3GW37ZJG1GR25ZW"
+    },
+    {
+      "check": "LOGIN_MANAGER",
+      "status": 200,
+      "code": "OK",
+      "request_id": "01M9XF2BKAM62MZZF1H1KYCDMY"
+    },
+    {
+      "check": "LOGIN_PAYROLL",
+      "status": 200,
+      "code": "OK",
+      "request_id": "01M9XF2C0STHQ4X0JHE4DYA29D"
+    },
+    {
+      "check": "BUG-0143_IDENTITY_AND_REVERSE",
+      "identity": [
+        1
+      ],
+      "reverse_manager": [
+        3
+      ],
+      "links": [
+        {
+          "employment_id": 1,
+          "link_purpose": "IDENTITY"
+        },
+        {
+          "employment_id": 1001,
+          "link_purpose": "WORKFLOW_APPROVER"
+        },
+        {
+          "employment_id": 1004,
+          "link_purpose": "WORKFLOW_APPROVER"
+        },
+        {
+          "employment_id": 1005,
+          "link_purpose": "WORKFLOW_APPROVER"
+        }
+      ]
+    },
+    {
+      "check": "BUG-0143_MANAGED_LIST",
+      "actor": "manager",
+      "method": "GET",
+      "path": "/v1/employees?page_size=100",
+      "status": 200,
+      "code": "OK",
+      "request_id": "01M9XF2CYYTKB4BX9BD90DYSW1",
+      "replayed": null
+    },
+    {
+      "check": "BUG-0143_LIST_IDS",
+      "employment_ids": [
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "check": "BUG-0143_UNRELATED_404",
+      "actor": "manager",
+      "method": "GET",
+      "path": "/v1/employees/1005",
+      "status": 404,
+      "code": "NOT_FOUND",
+      "request_id": "01M9XF2D986X139FWEVAH98GSN",
+      "replayed": null,
+      "details": [],
+      "message": "The requested resource was not found."
+    },
+    {
+      "check": "BUG-0144_CREATE",
+      "actor": "hr",
+      "method": "POST",
+      "path": "/v1/recruitment/requisitions",
+      "status": 201,
+      "code": "CREATED",
+      "request_id": "01M9XF2DEJYR34NBMVF260W4T8",
+      "replayed": null
+    },
+    {
+      "check": "BUG-0144_FRESH_KEY_DUPLICATE",
+      "actor": "hr",
+      "method": "POST",
+      "path": "/v1/recruitment/requisitions",
+      "status": 409,
+      "code": "CONFLICT",
+      "request_id": "01M9XF2F9HZVMMPQHXNPS8NPFT",
+      "replayed": null,
+      "details": {
+        "reason": "REQUISITION_DUPLICATE"
+      },
+      "message": "A requisition with this number already exists."
+    },
+    {
+      "check": "BUG-0144_ZERO_DUPLICATE_WRITES",
+      "before": {
+        "requisitions": 3,
+        "cases": 25,
+        "audit": 4,
+        "outbox": 34
+      },
+      "after": {
+        "requisitions": 3,
+        "cases": 25,
+        "audit": 4,
+        "outbox": 34
+      },
+      "equal": true
+    },
+    {
+      "check": "BUG-0145_UNASSIGNED_NEGATIVE",
+      "actor": "hr",
+      "method": "POST",
+      "path": "/v1/time/overtime/requests/2/approve",
+      "status": 403,
+      "code": "FORBIDDEN",
+      "request_id": "01M9XF2G78Z5ESPGK16M6ZHHX2",
+      "replayed": null,
+      "details": {
+        "reason": "ACTION_NOT_ACTIVE",
+        "capability": "workflow.case.decide"
+      },
+      "message": "You are not allowed to perform this action."
+    },
+    {
+      "check": "BUG-0145_ASSIGNED_APPROVE",
+      "actor": "manager",
+      "method": "POST",
+      "path": "/v1/time/overtime/requests/2/approve",
+      "status": 403,
+      "code": "FORBIDDEN",
+      "request_id": "01M9XF2G9P72ZN87QBMV7PND5X",
+      "replayed": null,
+      "details": {
+        "reason": "ACTION_NOT_ACTIVE",
+        "capability": "workflow.case.decide"
+      },
+      "message": "You are not allowed to perform this action."
+    }
+  ]
+}

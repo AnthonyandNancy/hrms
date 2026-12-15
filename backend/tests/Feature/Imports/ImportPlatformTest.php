@@ -375,6 +375,11 @@ final class ImportPlatformTest extends PeopleTestCase
                 return [20];
             }
 
+            public function independentAdministratorIds(int $caseId, int $requesterUserId, string $businessDate): array
+            {
+                return [];
+            }
+
             /** @return list<int> */
             public function reassignmentCandidates(int $caseId, int $currentAssigneeId, string $businessDate): array
             {

@@ -26,6 +26,14 @@ interface AssigneeDirectory
     public function userIdsWithRole(string $roleCode, string $businessDate, ?int $assignedApprovalCaseId = null): array;
 
     /**
+     * Already-authorized, independent administrators for a code-owned review
+     * node whose primary role has no non-requester candidate.
+     *
+     * @return list<int>
+     */
+    public function independentAdministratorIds(int $caseId, int $requesterUserId, string $businessDate): array;
+
+    /**
      * Candidate users for reassignment in priority order: new manager,
      * skip-level, HR admin. Implementations must not include ineligible users.
      *

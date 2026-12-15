@@ -78,7 +78,7 @@ final class FakeWorkflowCasePort implements WorkflowCasePort
         );
     }
 
-    public function decide(int $caseId, string $action, string $comment): void
+    public function decide(int $caseId, string $action, string $comment, ?string $reason = null): void
     {
         $status = match (strtoupper($action)) {
             'APPROVE' => 'APPROVED',

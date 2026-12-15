@@ -1,0 +1,94 @@
+{
+  "run": "BUGFIX-20261215T183018Z",
+  "records": [
+    {
+      "check": "LOGIN_ADMIN",
+      "status": 200,
+      "code": "OK",
+      "request_id": "01M9XFGF5C227B3TDEAH6A8JR2"
+    },
+    {
+      "check": "LOGIN_HR",
+      "status": 200,
+      "code": "OK",
+      "request_id": "01M9XFGFDB5XR9PBD6JM7DV336"
+    },
+    {
+      "check": "LOGIN_MANAGER",
+      "status": 200,
+      "code": "OK",
+      "request_id": "01M9XFGFNAVHDX67SBZYQSDJ33"
+    },
+    {
+      "check": "LOGIN_PAYROLL",
+      "status": 200,
+      "code": "OK",
+      "request_id": "01M9XFGFX5W8PCM534C4JH3ES1"
+    },
+    {
+      "check": "BUG-0108_DISTINCT_HR_HOLDERS",
+      "user_ids": [
+        2
+      ],
+      "count": 1
+    },
+    {
+      "check": "BUG-0108_SELF_APPROVAL_NEGATIVE",
+      "actor": "hr",
+      "method": "POST",
+      "path": "/v1/engagement/notices/7/decision",
+      "status": 404,
+      "code": "NOT_FOUND",
+      "request_id": "01M9XFGGGW8RWC0GD8VJAPJNCG",
+      "replayed": null,
+      "details": [],
+      "message": "The requested resource was not found."
+    },
+    {
+      "check": "BUG-0146_STANDARD_DELEGATE",
+      "actor": "admin",
+      "method": "POST",
+      "path": "/v1/cases/30/decisions",
+      "status": 200,
+      "code": "OK",
+      "request_id": "01M9XFGGPG6WVKGV0FGX7C0PWG",
+      "replayed": null
+    },
+    {
+      "check": "BUG-0146_SHORT_REASON_NEGATIVE",
+      "actor": "admin",
+      "method": "POST",
+      "path": "/v1/engagement/notices/7/decision",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "request_id": "01M9XFGGTBM4V11E489C7M560M",
+      "replayed": null,
+      "details": {
+        "fields": {
+          "reason": [
+            "An admin override requires a reason of at least 10 characters."
+          ]
+        }
+      },
+      "message": "An admin override requires a reason of at least 10 characters."
+    },
+    {
+      "check": "BUG-0146_PENDING_UI",
+      "notice_id": 7,
+      "case_id": 30,
+      "state": "PENDING_APPROVAL",
+      "pending_assignee": 3,
+      "administrator": 1
+    },
+    {
+      "check": "BUG-0116_RETRY_OLD_FAILURE",
+      "actor": "admin",
+      "method": "POST",
+      "path": "/v1/effects/14/retry",
+      "status": 202,
+      "code": "ACCEPTED",
+      "request_id": "01M9XFGH6QDW2KS3P9NK93W056",
+      "replayed": null
+    }
+  ]
+}

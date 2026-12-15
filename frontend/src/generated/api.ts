@@ -2219,7 +2219,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Record an APPROVE or REJECT decision on the notice case */
+        /**
+         * Record an APPROVE or REJECT decision on the notice case
+         * @description Records the decision through the Workflow Case. An assigned task
+         *     approver may omit `reason`; an independent administrator override must
+         *     provide at least 10 trimmed characters. The reason is retained in the
+         *     immutable decision and audit evidence. Notice status is projected from
+         *     the Case and is never written directly by this endpoint.
+         */
         post: operations["engagementNoticesDecision"];
         delete?: never;
         options?: never;
@@ -5926,7 +5933,19 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Approve or reject a submitted overtime workflow case */
+        /**
+         * Approve or reject a submitted overtime workflow case
+         * @description Requires `workflow.case.decide` for the Case derived from this overtime
+         *     request. `time.overtime.manage` is not approval authority. The Case type,
+         *     employment subject and payload must match the owning request. An assigned
+         *     pending-task approver or valid delegate does not need an override reason;
+         *     an independent workflow administrator must supply a trimmed reason of at
+         *     least 10 characters. Requesters cannot approve their own Case.
+         *     Records the immutable Workflow Decision and runs only the declared Time
+         *     effect; confirmation and settlement remain separate. Further approval
+         *     nodes, deferred or failed effects may leave the request SUBMITTED after
+         *     the decision was recorded.
+         */
         post: operations["timeOvertimeRequestsApprove"];
         delete?: never;
         options?: never;
@@ -16621,6 +16640,8 @@ export interface operations {
                     /** @enum {string} */
                     action: "APPROVE" | "REJECT";
                     comment?: string;
+                    /** @description Optional for the assigned task; required with at least 10 trimmed characters for an administrator override. */
+                    reason?: string | null;
                     /** Format: date */
                     business_date?: string;
                 };
@@ -24932,12 +24953,14 @@ export interface operations {
                 "application/json": {
                     /** @enum {string} */
                     decision: "APPROVE" | "REJECT";
-                    comment?: string;
+                    comment?: string | null;
+                    /** @description Optional for task/delegated decisions; required with at least 10 trimmed characters for administrator override. */
+                    reason?: string | null;
                 };
             };
         };
         responses: {
-            /** @description Decided overtime request */
+            /** @description Overtime request projection after the Case decision; approved minutes and settlements are not created here. An identical Idempotency-Key replays this projection. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -24951,7 +24974,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["WorkflowSubmissionConflict"];
+            409: components["responses"]["Conflict"];
             419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];

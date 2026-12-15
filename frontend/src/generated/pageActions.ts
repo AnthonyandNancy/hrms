@@ -1537,15 +1537,14 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "pageCode": "overtime",
       "key": "overtime.request.approve",
       "label": "审批加班申请",
-      "capability": "time.overtime.manage",
+      "capability": "workflow.case.decide",
       "api": "POST /v1/time/overtime/requests/{id}/approve",
       "ui": "primary",
       "confirm": "danger",
       "disposition": "PAGE_ACTION",
       "anchorTypes": [
-        "ORG_UNIT",
-        "ORG_SUBTREE",
-        "COMPANY"
+        "CASE",
+        "MANAGED"
       ],
       "fieldProfileMax": "P1_INTERNAL"
     },

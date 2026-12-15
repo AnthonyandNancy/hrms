@@ -17,6 +17,7 @@ use App\Shared\Exceptions\NotFoundException;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Observability\OutboxRecorder;
 use App\Shared\Time\Clock;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -154,9 +155,9 @@ final class EffectExecutor
 
     private function recordFailure(Effect $effect, Throwable $exception, \Carbon\CarbonImmutable $now): void
     {
-        $failureReason = 'Effect execution failed.';
+        $failureReason = $this->normalizeFailureReason($exception);
 
-        if ($exception instanceof \App\Shared\Exceptions\DomainException) {
+        if ($failureReason === 'Effect execution failed.' && $exception instanceof \App\Shared\Exceptions\DomainException) {
             try {
                 $details = $exception->details();
                 $reason = $details['reason'] ?? null;
@@ -166,6 +167,7 @@ final class EffectExecutor
                     'EMPLOYMENT_NOT_IN_PROBATION',
                     'MANAGER_NOT_ACTIVE',
                     'PROBATION_MAX_EXCEEDED',
+                    'TERMS_EFFECTIVE_DATE_NOT_MONOTONIC',
                 ];
                 if (is_string($reason) && in_array($reason, $allowedReasons, true)) {
                     $parts[] = $reason;
@@ -240,6 +242,31 @@ final class EffectExecutor
             ],
             'occurred_at' => $now,
         ]);
+    }
+
+    private function normalizeFailureReason(Throwable $exception): string
+    {
+        if ($this->isUniqueConstraintViolation($exception)) {
+            return 'EFFECT_UNIQUE_CONSTRAINT_CONFLICT';
+        }
+
+        return 'Effect execution failed.';
+    }
+
+    private function isUniqueConstraintViolation(Throwable $exception): bool
+    {
+        if (! $exception instanceof QueryException) {
+            return false;
+        }
+
+        $code = (string) $exception->getCode();
+        if (! in_array($code, ['1062', '23000', '23505'], true)) {
+            return false;
+        }
+
+        $message = strtolower($exception->getMessage());
+
+        return str_contains($message, 'unique') || str_contains($message, 'duplicate');
     }
 
     private function publishOutboxFor(Effect $effect, EffectResult $result): void

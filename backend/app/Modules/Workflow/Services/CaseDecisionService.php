@@ -37,6 +37,7 @@ final class CaseDecisionService implements CaseDecisionPort
         string $action,
         string $comment,
         string $businessDate,
+        ?string $reason = null,
     ): array {
         $principal = $this->principals->resolve();
 
@@ -71,7 +72,7 @@ final class CaseDecisionService implements CaseDecisionPort
             action: $decision,
             comment: $comment,
             targetUserId: null,
-            reason: null,
+            reason: $reason,
         );
 
         return [

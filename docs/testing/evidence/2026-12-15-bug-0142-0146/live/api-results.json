@@ -1,0 +1,231 @@
+{
+  "run": "BUGFIX-20261215T182550Z",
+  "records": [
+    {
+      "check": "LOGIN_ADMIN",
+      "status": 200,
+      "code": "OK",
+      "request_id": "01M9XF897437HBKTA10MP9F9SQ"
+    },
+    {
+      "check": "LOGIN_HR",
+      "status": 200,
+      "code": "OK",
+      "request_id": "01M9XF89ERQMGC14QJBY8BQC82"
+    },
+    {
+      "check": "LOGIN_MANAGER",
+      "status": 200,
+      "code": "OK",
+      "request_id": "01M9XF89Q4S4X18PBK08RSZRJQ"
+    },
+    {
+      "check": "LOGIN_PAYROLL",
+      "status": 200,
+      "code": "OK",
+      "request_id": "01M9XF8A00VRATB4W2QCHKWVZX"
+    },
+    {
+      "check": "BUG-0143_IDENTITY_AND_REVERSE",
+      "identity": [
+        1
+      ],
+      "reverse_manager": [
+        3
+      ],
+      "links": [
+        {
+          "employment_id": 1,
+          "link_purpose": "IDENTITY"
+        },
+        {
+          "employment_id": 1001,
+          "link_purpose": "WORKFLOW_APPROVER"
+        },
+        {
+          "employment_id": 1004,
+          "link_purpose": "WORKFLOW_APPROVER"
+        },
+        {
+          "employment_id": 1005,
+          "link_purpose": "WORKFLOW_APPROVER"
+        }
+      ]
+    },
+    {
+      "check": "BUG-0143_MANAGED_LIST",
+      "actor": "manager",
+      "method": "GET",
+      "path": "/v1/employees?page_size=100",
+      "status": 200,
+      "code": "OK",
+      "request_id": "01M9XF8AKXDP942MNR2XHYNQ04",
+      "replayed": null
+    },
+    {
+      "check": "BUG-0143_LIST_IDS",
+      "employment_ids": [
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "check": "BUG-0143_UNRELATED_404",
+      "actor": "manager",
+      "method": "GET",
+      "path": "/v1/employees/1005",
+      "status": 404,
+      "code": "NOT_FOUND",
+      "request_id": "01M9XF8APSWH1HBYQC5RMDHFY5",
+      "replayed": null,
+      "details": [],
+      "message": "The requested resource was not found."
+    },
+    {
+      "check": "BUG-0144_CREATE",
+      "actor": "hr",
+      "method": "POST",
+      "path": "/v1/recruitment/requisitions",
+      "status": 201,
+      "code": "CREATED",
+      "request_id": "01M9XF8ATY5BCFS2ECPS7G6P7E",
+      "replayed": null
+    },
+    {
+      "check": "BUG-0144_FRESH_KEY_DUPLICATE",
+      "actor": "hr",
+      "method": "POST",
+      "path": "/v1/recruitment/requisitions",
+      "status": 409,
+      "code": "CONFLICT",
+      "request_id": "01M9XF8BK7E6S0G0KNKEVKCYR1",
+      "replayed": null,
+      "details": {
+        "reason": "REQUISITION_DUPLICATE"
+      },
+      "message": "A requisition with this number already exists."
+    },
+    {
+      "check": "BUG-0144_ZERO_DUPLICATE_WRITES",
+      "before": {
+        "requisitions": 4,
+        "cases": 26,
+        "audit": 5,
+        "outbox": 34
+      },
+      "after": {
+        "requisitions": 4,
+        "cases": 26,
+        "audit": 5,
+        "outbox": 34
+      },
+      "equal": true
+    },
+    {
+      "check": "BUG-0145_UNASSIGNED_NEGATIVE",
+      "actor": "hr",
+      "method": "POST",
+      "path": "/v1/time/overtime/requests/2/approve",
+      "status": 404,
+      "code": "NOT_FOUND",
+      "request_id": "01M9XF8C15REWFSK99NSVYQZNP",
+      "replayed": null,
+      "details": [],
+      "message": "The requested resource was not found."
+    },
+    {
+      "check": "BUG-0145_ASSIGNED_APPROVE",
+      "actor": "manager",
+      "method": "POST",
+      "path": "/v1/time/overtime/requests/2/approve",
+      "status": 200,
+      "code": "OK",
+      "request_id": "01M9XF8C5TCFXCX3Z76SQFW3CX",
+      "replayed": null
+    },
+    {
+      "check": "BUG-0145_IDEMPOTENT_REPLAY",
+      "actor": "manager",
+      "method": "POST",
+      "path": "/v1/time/overtime/requests/2/approve",
+      "status": 200,
+      "code": "OK",
+      "request_id": "01M9XF8CFJ4XRXTY8NY3DZPVN5",
+      "replayed": "true"
+    },
+    {
+      "check": "BUG-0145_UNAUTHORIZED_REPLAY",
+      "actor": "hr",
+      "method": "POST",
+      "path": "/v1/time/overtime/requests/2/approve",
+      "status": 404,
+      "code": "NOT_FOUND",
+      "request_id": "01M9XF8CJ3J75TFEC4R1DQ1TCZ",
+      "replayed": null,
+      "details": [],
+      "message": "The requested resource was not found."
+    },
+    {
+      "check": "BUG-0145_DATABASE",
+      "request": {
+        "id": 2,
+        "case_id": 25,
+        "status": "APPROVED",
+        "overtime_record_id": null
+      },
+      "case": {
+        "id": 25,
+        "status": "APPROVED",
+        "effect_status": "APPLIED"
+      },
+      "decisions": [
+        {
+          "id": 20,
+          "actor_user_id": 3,
+          "action": "APPROVE"
+        }
+      ],
+      "effects": [
+        {
+          "effect_type": "time.overtime.apply",
+          "status": "APPLIED"
+        }
+      ]
+    },
+    {
+      "check": "BUG-0108_CREATE_HR_NOTICE",
+      "actor": "hr",
+      "method": "POST",
+      "path": "/v1/engagement/notices",
+      "status": 201,
+      "code": "OK",
+      "request_id": "01M9XF8CZ9J8VP6F6M7GA3YXZP",
+      "replayed": null
+    },
+    {
+      "check": "BUG-0108_SUBMIT_SINGLE_HR",
+      "actor": "hr",
+      "method": "POST",
+      "path": "/v1/engagement/notices/7/submit",
+      "status": 201,
+      "code": "OK",
+      "request_id": "01M9XF8D2SHQCS0BC3M72F235N",
+      "replayed": null
+    },
+    {
+      "check": "BUG-0108_TASKS",
+      "notice_id": 7,
+      "case_id": 30,
+      "tasks": [
+        {
+          "assignee_user_id": 1,
+          "status": "PENDING"
+        }
+      ],
+      "fallback_events": 1,
+      "hr_holders": 2
+    }
+  ]
+}

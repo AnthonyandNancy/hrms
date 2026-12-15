@@ -38,6 +38,7 @@ final class EloquentNoticeAudienceDirectory implements NoticeAudienceDirectory
 
         return EmploymentUserLink::query()
             ->whereIn('employment_id', $employmentIds)
+            ->identity()
             ->tap(fn ($query) => AsOfQuery::whereValidOn($query, $on))
             ->orderBy('user_id')
             ->pluck('user_id')

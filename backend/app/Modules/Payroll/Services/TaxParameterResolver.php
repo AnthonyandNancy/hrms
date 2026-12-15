@@ -14,6 +14,7 @@ use App\Shared\Exceptions\ValidationException;
 use App\Shared\Money\Percentage;
 use App\Shared\Time\BusinessDate;
 use App\Shared\Time\Clock;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -32,7 +33,7 @@ final class TaxParameterResolver
     public function versionFor(string $parameterSet, string $on): string
     {
         $date = substr($on, 0, 10);
-        $row = StatutoryParameter::query()
+        $row = $this->resolvableParameters()
             ->where('parameter_set', $parameterSet)
             ->where('effective_from', '<=', $date)
             ->where('effective_to', '>', $date)
@@ -57,7 +58,7 @@ final class TaxParameterResolver
         $threshold = $this->parameter(PayrollParameterSet::TAX, 'THRESHOLD_CENTS', $date);
         $version = (string) $threshold->version;
 
-        $setRows = StatutoryParameter::query()
+        $setRows = $this->resolvableParameters()
             ->where('parameter_set', PayrollParameterSet::TAX->value)
             ->where('version', $version)
             ->where('effective_from', '<=', $date)
@@ -128,7 +129,7 @@ final class TaxParameterResolver
 
     private function parameter(PayrollParameterSet $set, string $code, string $date): StatutoryParameter
     {
-        $row = StatutoryParameter::query()
+        $row = $this->resolvableParameters()
             ->where('parameter_set', $set->value)
             ->where('code', $code)
             ->where('effective_from', '<=', $date)
@@ -150,6 +151,20 @@ final class TaxParameterResolver
     }
 
     /**
+     * @return Builder<StatutoryParameter>
+     */
+    private function resolvableParameters(): Builder
+    {
+        $query = StatutoryParameter::query();
+
+        if (app()->environment('production')) {
+            $query->where('is_demo', false);
+        }
+
+        return $query;
+    }
+
+    /**
      * Persist a complete, approved parameter version and its brackets. Input
      * rates are decimal strings; bps conversion is exact (percentage * 100).
      *
@@ -158,6 +173,12 @@ final class TaxParameterResolver
      */
     public function createVersion(array $data, int $approvedBy, bool $isDemo = false, ?string $evidenceRef = null): array
     {
+        if ($isDemo && app()->environment('production')) {
+            throw new ConflictException('DEMO statutory parameters are disabled in production.', [
+                'reason' => 'DEMO_PARAMETERS_DISABLED_IN_PRODUCTION',
+            ]);
+        }
+
         $set = PayrollParameterSet::from((string) $data['parameter_set']);
         $version = (string) $data['version'];
         $from = BusinessDate::from((string) $data['effective_from'])->value();

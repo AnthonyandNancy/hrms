@@ -280,7 +280,7 @@ final class OvertimeRequestTest extends TimeTestCase
         $this->assertDatabaseCount('overtime_requests', 1);
     }
 
-    public function test_manager_receives_object_approve_action_and_confirm_after_approval(): void
+    public function test_requester_is_not_offered_approval_and_confirmation_is_available_after_a_case_decision(): void
     {
         $this->actingAsOvertimeManager();
 
@@ -291,7 +291,7 @@ final class OvertimeRequestTest extends TimeTestCase
             'reason' => 'Synthetic manager object action.',
         ], ['Idempotency-Key' => 'ot-manager-actions-create'])->assertCreated()
             ->assertJsonPath('data.status', OvertimeRequest::STATUS_SUBMITTED);
-        $this->assertContains('overtime.request.approve', (array) $created->json('data.allowed_actions'));
+        $this->assertNotContains('overtime.request.approve', (array) $created->json('data.allowed_actions'));
         $this->actingAsOvertimeManager(userId: 30);
 
         $id = (int) $created->json('data.id');

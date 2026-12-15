@@ -283,6 +283,22 @@ final class CaseService
     {
         $assignees = $this->resolveAssignees($case, $node);
         $now = $this->clock->now();
+        if ($assignees === []
+            && AssignedApprovalNode::matches($case->template_snapshot_json['code'] ?? null, $node)
+            && ($node['assignee_rule']['type'] ?? null) === 'ROLE'
+            && ($node['assignee_rule']['role_code'] ?? null) === 'HR_ADMIN') {
+            $assignees = $this->assignees->independentAdministratorIds(
+                (int) $case->id, (int) $case->requester_user_id, (string) $case->business_date,
+            );
+            if ($assignees !== []) {
+                $this->event($case, 'ASSIGNEE_FALLBACK', null, [
+                    'node_key' => (string) $node['key'],
+                    'primary_role' => 'HR_ADMIN',
+                    'strategy' => 'INDEPENDENT_AUTHORIZED_ADMINISTRATOR',
+                    'assignee_user_ids' => $assignees,
+                ], $now);
+            }
+        }
         $dueAt = isset($node['sla_hours']) && is_numeric($node['sla_hours'])
             ? $now->addHours((int) $node['sla_hours'])
             : null;

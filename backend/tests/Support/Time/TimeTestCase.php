@@ -233,6 +233,7 @@ abstract class TimeTestCase extends TestCase
         'time.overtime.confirm',
         'time.overtime.settle',
         'time.timeoff.read',
+        'workflow.case.decide',
     ]): static
     {
         $this->app->instance(\App\Shared\Authorization\Authorizer::class, new TimeTestAuthorizer($this->actors));

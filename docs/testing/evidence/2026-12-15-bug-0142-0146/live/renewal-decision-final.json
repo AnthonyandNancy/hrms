@@ -1,0 +1,42 @@
+[
+  {
+    "label": "first",
+    "status": 200,
+    "request_id": "01M9XGPBHSC63P8PVNTE4X8B4T",
+    "code": "OK",
+    "data": {
+      "case_id": 32,
+      "application_status": "APPROVED",
+      "effect_status": "APPLIED",
+      "effects": [
+        {
+          "effect_id": 21,
+          "effect_type": "lifecycle.contract_renew",
+          "status": "APPLIED",
+          "attempts": 1,
+          "requires_escalation": false,
+          "failure_summary": null,
+          "failed_at": null,
+          "reversal_of_id": null,
+          "reversal_reason": null,
+          "effective_on": null
+        }
+      ]
+    },
+    "details": null,
+    "replayed": null
+  },
+  {
+    "label": "replay",
+    "status": 403,
+    "request_id": "01M9XGPBRT3WH13Q6DGF1X1K4Q",
+    "code": "FORBIDDEN",
+    "data": {
+      "reason": "CAPABILITY_DENIED",
+      "capability": "workflow.case.decide",
+      "anchor_type": "CASE"
+    },
+    "details": null,
+    "replayed": null
+  }
+]

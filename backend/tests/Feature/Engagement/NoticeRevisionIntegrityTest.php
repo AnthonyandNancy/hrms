@@ -76,7 +76,7 @@ final class NoticeRevisionIntegrityTest extends PeopleTestCase
                 return ['case_id' => 7001, 'case_no' => 'CASE-7001', 'status' => 'SUBMITTED'];
             }
 
-            public function decide(\App\Modules\Workflow\Contracts\WorkflowPrincipal $principal, int $noticeId, int $caseId, string $action, string $comment, string $businessDate): array
+            public function decide(\App\Modules\Workflow\Contracts\WorkflowPrincipal $principal, int $noticeId, int $caseId, string $action, string $comment, string $businessDate, ?string $reason = null): array
             {
                 return ['case_id' => 7001, 'case_status' => 'APPROVED', 'effect_status' => 'NONE'];
             }

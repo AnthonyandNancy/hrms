@@ -49,6 +49,8 @@ final class IamAssigneeDirectory implements AssigneeDirectory
             return [];
         }
 
+        // Role membership and capability validity are evaluated at the current
+        // authorization instant, not at a case's possibly future business date.
         $date = $this->clock->now()->utc()->toDateString();
         $dynamicIds = $assignedApproval ? $this->assignedCases->candidateIds($caseId, $date) : [];
         $eligible = [];
@@ -96,6 +98,37 @@ final class IamAssigneeDirectory implements AssigneeDirectory
         }
 
         return $roleMembers;
+    }
+
+    public function independentAdministratorIds(int $caseId, int $requesterUserId, string $businessDate): array
+    {
+        $date = $this->clock->now()->utc()->toDateString();
+
+        $ids = [];
+        foreach ($this->users->activeUserIds() as $userId) {
+            if ($userId === $requesterUserId || ! $this->subjects->isEnabled($userId)) {
+                continue;
+            }
+            $version = $this->subjects->currentAuthVersion($userId);
+            if ($version < 1) {
+                continue;
+            }
+            $principal = new AuthenticatedPrincipal($userId, null, $version, false, false);
+            $case = new AnchorRef(AnchorType::CASE, $caseId);
+            // Dynamic CASE role declarations are only scope shape. The
+            // authorizer must resolve concrete membership for this case;
+            // candidateIds() alone would authorize every holder of a dynamic
+            // declaration on every case.
+            $hasDecisionAuthority = $this->authorizer->allows($principal, 'workflow.case.decide', $case, $date);
+            $hasAdministrationAuthority = $this->authorizer->allows($principal, 'workflow.case.admin', $case, $date)
+                || $this->authorizer->allows($principal, 'workflow.case.admin', AnchorRef::company(), $date);
+
+            if ($hasDecisionAuthority && $hasAdministrationAuthority) {
+                $ids[] = $userId;
+            }
+        }
+
+        return $ids;
     }
 
     /**

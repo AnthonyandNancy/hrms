@@ -38,6 +38,8 @@ import FormDialog from '@/shared/ui/FormDialog.vue'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import SearchField from '@/shared/ui/SearchField.vue'
 import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
 
 type NoticeFilter = 'all' | 'unread' | 'acknowledged' | 'managed' | 'trash'
 type NoticeSearchState = { filter: NoticeFilter; status: NoticeLifecycleStatus | ''; query: string }
@@ -71,6 +73,10 @@ const roleOptions = ref<RoleOption[]>([])
 const rolesUnavailable = ref(false)
 const activeTab = ref<NoticeDetailTab>(initialTab())
 const assignedCaseId = ref<number | null>(null)
+const overrideCaseId = ref<number | null>(null)
+const overrideDecision = ref<{ notice: Notice; action: 'APPROVE' | 'REJECT' } | null>(null)
+const overrideReason = ref('')
+const overrideError = ref('')
 const templatesView = ref(false)
 const revisions = ref<Notice[]>([])
 const revisionsLoading = ref(false)
@@ -152,6 +158,16 @@ const trashDialogOpen = computed({
     }
   },
 })
+const overrideDialogOpen = computed({
+  get: () => overrideDecision.value !== null,
+  set: (open: boolean) => {
+    if (!open) {
+      overrideDecision.value = null
+      overrideReason.value = ''
+      overrideError.value = ''
+    }
+  },
+})
 
 function initialTab(): NoticeDetailTab {
   const query = route?.query ?? {}
@@ -211,6 +227,7 @@ function invalidateSelection(): number {
   detailError.value = ''
   detailRequestId.value = null
   assignedCaseId.value = null
+  overrideCaseId.value = null
   revisions.value = []
   revisionsLoading.value = false
   revisionsError.value = ''
@@ -220,6 +237,7 @@ function invalidateSelection(): number {
 async function loadAssignedCase(caseId: number | null, generation = selectionGeneration): Promise<void> {
   const request = ++assignedCaseRequest
   assignedCaseId.value = null
+  overrideCaseId.value = null
   if (caseId === null) return
   try {
     const raw = await resourceGet<unknown>(`/v1/cases/${caseId}`)
@@ -230,10 +248,15 @@ async function loadAssignedCase(caseId: number | null, generation = selectionGen
     const context = row.decision_context !== null && typeof row.decision_context === 'object' && !Array.isArray(row.decision_context)
       ? row.decision_context as Record<string, unknown>
       : {}
-    assignedCaseId.value = context.can_decide !== false
-      && (row.is_awaiting_me === true || context.is_awaiting_me === true) ? caseId : null
+    const awaiting = row.is_awaiting_me === true || context.is_awaiting_me === true
+    const override = context.can_admin_override === true
+    assignedCaseId.value = context.can_decide !== false && (awaiting || override) ? caseId : null
+    overrideCaseId.value = !awaiting && override && context.requires_reason === true ? caseId : null
   } catch {
-    if (generation === selectionGeneration && request === assignedCaseRequest) assignedCaseId.value = null
+    if (generation === selectionGeneration && request === assignedCaseRequest) {
+      assignedCaseId.value = null
+      overrideCaseId.value = null
+    }
   }
 }
 
@@ -432,12 +455,19 @@ async function submitApproval(notice: Notice): Promise<void> {
   }
 }
 
-async function decide(notice: Notice, action: 'APPROVE' | 'REJECT'): Promise<void> {
+async function decide(notice: Notice, action: 'APPROVE' | 'REJECT', reason?: string): Promise<void> {
   if (actionBusy.value) return
+  if (overrideCaseId.value !== null && overrideCaseId.value === notice.approvalCaseId && reason === undefined) {
+    overrideDecision.value = { notice, action }
+    overrideReason.value = ''
+    overrideError.value = ''
+    return
+  }
   actionBusy.value = true
   actionError.value = ''
   try {
-    const result = await decideNotice(notice.id, action, action === 'APPROVE' ? '公告审批通过' : '公告审批驳回')
+    const result = await decideNotice(notice.id, action, action === 'APPROVE' ? '公告审批通过' : '公告审批驳回', reason)
+    overrideDialogOpen.value = false
     replaceNotice(result.notice)
     actionMessage.value = action === 'APPROVE' ? '公告审批已通过。' : '公告审批已驳回。'
     await loadAssignedCase(null)
@@ -445,9 +475,21 @@ async function decide(notice: Notice, action: 'APPROVE' | 'REJECT'): Promise<voi
     await load()
   } catch (reason) {
     actionError.value = actionCopy(reason, '审批决定未完成')
+    if (overrideDecision.value !== null) overrideError.value = actionError.value
   } finally {
     actionBusy.value = false
   }
+}
+
+async function confirmOverride(): Promise<void> {
+  const target = overrideDecision.value
+  if (target === null || actionBusy.value) return
+  const reason = overrideReason.value.trim()
+  if ([...reason].length < 10) {
+    overrideError.value = '请输入至少10个字符的管理员覆核依据。'
+    return
+  }
+  await decide(target.notice, target.action, reason)
 }
 
 async function publishApproved(notice: Notice): Promise<void> {
@@ -987,6 +1029,25 @@ watch(
       @published="onComposerPublished"
       @closed="closeComposer"
     />
+
+    <FormDialog
+      v-model="overrideDialogOpen"
+      title="管理员覆核公告"
+      :close-on-click-modal="false"
+      :confirm-loading="actionBusy"
+      data-testid="notice-override-dialog"
+    >
+      <p>此决定将由管理员以独立覆核方式记录，请填写可追溯的依据。</p>
+      <BusinessForm :model="{ reason: overrideReason }" :columns="1">
+        <BusinessField label="覆核依据" prop="reason" required :error="overrideError" help="至少10个字符，提交后写入审批审计记录。">
+          <el-input v-model="overrideReason" type="textarea" :rows="3" :maxlength="2000" show-word-limit data-testid="notice-override-reason" />
+        </BusinessField>
+      </BusinessForm>
+      <template #footer>
+        <el-button :disabled="actionBusy" @click="overrideDialogOpen = false">取消</el-button>
+        <el-button type="primary" :loading="actionBusy" data-testid="notice-override-confirm" @click="confirmOverride">确认覆核</el-button>
+      </template>
+    </FormDialog>
 
     <FormDialog
       v-model="archiveDialogOpen"

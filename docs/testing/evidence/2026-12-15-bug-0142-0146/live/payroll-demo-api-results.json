@@ -1,0 +1,363 @@
+{
+  "run_id": 3,
+  "transport": "real HTTP API session",
+  "login_status": 200,
+  "calculated": 19,
+  "failed": 0,
+  "blocked": 0,
+  "records": [
+    {
+      "path": "/v1/payroll/runs",
+      "status": 201,
+      "code": "CREATED",
+      "request_id": "01M9XK3C5T22BRA1J68SJGR1FQ",
+      "data": {
+        "id": 3,
+        "period": "2027-05",
+        "run_type": "REGULAR",
+        "status": "DRAFT",
+        "correction_of_run_id": null,
+        "correction_baseline_run_id": null,
+        "correction_sequence": 1,
+        "correction_status": "OPEN",
+        "correction_voided_at": null,
+        "correction_void_reason": null,
+        "prior_correction_ids": [],
+        "correction_target_net_cents": null,
+        "correction_baseline_net_cents": null,
+        "correction_delta_net_cents": null,
+        "correction_cumulative_net_cents": null,
+        "pay_date": "2027-05-31",
+        "employee_count": 0,
+        "created_at": "2026-12-15T19:33:03Z",
+        "gross_cents": 0,
+        "deductions_cents": 0,
+        "net_cents": 0,
+        "employer_cost_cents": 0,
+        "scheme_id": 1,
+        "earning_period_start": "2027-05-01",
+        "earning_period_end": "2027-05-31",
+        "posting_period": "2027-05",
+        "cutoff_at": "2026-12-15T19:33:03Z",
+        "prepared_by": 1,
+        "reviewed_by": null,
+        "approved_by": null,
+        "published_by": null,
+        "input_hash": null,
+        "snapshot_version": 1,
+        "reopen_count": 0,
+        "members": [
+          {
+            "user_id": 1,
+            "member_role": "PREPARER",
+            "assigned_by": 1,
+            "reason": "Run creator"
+          }
+        ],
+        "employees": []
+      }
+    },
+    {
+      "path": "/v1/payroll/runs/3/lock-inputs",
+      "status": 200,
+      "code": "OK",
+      "request_id": "01M9XK3C9NW62RF7M1S90ZBPRW",
+      "data": {
+        "id": 3,
+        "period": "2027-05",
+        "run_type": "REGULAR",
+        "status": "INPUT_LOCKED",
+        "correction_of_run_id": null,
+        "correction_baseline_run_id": null,
+        "correction_sequence": 1,
+        "correction_status": "OPEN",
+        "correction_voided_at": null,
+        "correction_void_reason": null,
+        "prior_correction_ids": [],
+        "correction_target_net_cents": null,
+        "correction_baseline_net_cents": null,
+        "correction_delta_net_cents": null,
+        "correction_cumulative_net_cents": null,
+        "pay_date": "2027-05-31",
+        "employee_count": 0,
+        "created_at": "2026-12-15T19:33:03Z",
+        "gross_cents": 0,
+        "deductions_cents": 0,
+        "net_cents": 0,
+        "employer_cost_cents": 0,
+        "scheme_id": 1,
+        "earning_period_start": "2027-05-01",
+        "earning_period_end": "2027-05-31",
+        "posting_period": "2027-05",
+        "cutoff_at": "2026-12-15T19:33:03Z",
+        "prepared_by": 1,
+        "reviewed_by": null,
+        "approved_by": null,
+        "published_by": null,
+        "input_hash": "5cfac87cf9c16f49f666baf24943fbc568405f72f54aa6ecf21a1c94953c7ea2",
+        "snapshot_version": 1,
+        "reopen_count": 0,
+        "members": [
+          {
+            "user_id": 1,
+            "member_role": "PREPARER",
+            "assigned_by": 1,
+            "reason": "Run creator"
+          }
+        ],
+        "employees": []
+      }
+    },
+    {
+      "path": "/v1/payroll/runs/3/calculate",
+      "status": 200,
+      "code": "OK",
+      "request_id": "01M9XK3CRDP0425YW3JBKR3384",
+      "data": {
+        "calculated": 19,
+        "failed": 0,
+        "blocked": 0,
+        "gross_cents": 20390000,
+        "deductions_cents": 3295545,
+        "net_cents": 17094455,
+        "employer_cost_cents": 25079700,
+        "run": {
+          "id": 3,
+          "period": "2027-05",
+          "run_type": "REGULAR",
+          "status": "CALCULATED",
+          "correction_of_run_id": null,
+          "correction_baseline_run_id": null,
+          "correction_sequence": 1,
+          "correction_status": "OPEN",
+          "correction_voided_at": null,
+          "correction_void_reason": null,
+          "prior_correction_ids": [],
+          "correction_target_net_cents": null,
+          "correction_baseline_net_cents": null,
+          "correction_delta_net_cents": null,
+          "correction_cumulative_net_cents": null,
+          "pay_date": "2027-05-31",
+          "employee_count": 19,
+          "created_at": "2026-12-15T19:33:03Z",
+          "gross_cents": 20390000,
+          "deductions_cents": 3295545,
+          "net_cents": 17094455,
+          "employer_cost_cents": 25079700,
+          "scheme_id": 1,
+          "earning_period_start": "2027-05-01",
+          "earning_period_end": "2027-05-31",
+          "posting_period": "2027-05",
+          "cutoff_at": "2026-12-15T19:33:03Z",
+          "prepared_by": 1,
+          "reviewed_by": null,
+          "approved_by": null,
+          "published_by": null,
+          "input_hash": "5cfac87cf9c16f49f666baf24943fbc568405f72f54aa6ecf21a1c94953c7ea2",
+          "snapshot_version": 1,
+          "reopen_count": 0,
+          "members": [
+            {
+              "user_id": 1,
+              "member_role": "PREPARER",
+              "assigned_by": 1,
+              "reason": "Run creator"
+            }
+          ],
+          "employees": [
+            {
+              "employment_id": 1,
+              "status": "CALCULATED",
+              "failure_reason": null,
+              "gross_cents": 1800000,
+              "taxable_cents": 1030000,
+              "deductions_cents": 303000,
+              "net_cents": 1497000,
+              "employer_cost_cents": 2214000
+            },
+            {
+              "employment_id": 2,
+              "status": "CALCULATED",
+              "failure_reason": null,
+              "gross_cents": 950000,
+              "taxable_cents": 307500,
+              "deductions_cents": 151725,
+              "net_cents": 798275,
+              "employer_cost_cents": 1168500
+            },
+            {
+              "employment_id": 3,
+              "status": "CALCULATED",
+              "failure_reason": null,
+              "gross_cents": 1200000,
+              "taxable_cents": 520000,
+              "deductions_cents": 195600,
+              "net_cents": 1004400,
+              "employer_cost_cents": 1476000
+            },
+            {
+              "employment_id": 4,
+              "status": "CALCULATED",
+              "failure_reason": null,
+              "gross_cents": 1300000,
+              "taxable_cents": 605000,
+              "deductions_cents": 213150,
+              "net_cents": 1086850,
+              "employer_cost_cents": 1599000
+            },
+            {
+              "employment_id": 5,
+              "status": "CALCULATED",
+              "failure_reason": null,
+              "gross_cents": 890000,
+              "taxable_cents": 256500,
+              "deductions_cents": 141195,
+              "net_cents": 748805,
+              "employer_cost_cents": 1094700
+            },
+            {
+              "employment_id": 6,
+              "status": "CALCULATED",
+              "failure_reason": null,
+              "gross_cents": 930000,
+              "taxable_cents": 290500,
+              "deductions_cents": 148215,
+              "net_cents": 781785,
+              "employer_cost_cents": 1143900
+            },
+            {
+              "employment_id": 1001,
+              "status": "CALCULATED",
+              "failure_reason": null,
+              "gross_cents": 1200000,
+              "taxable_cents": 520000,
+              "deductions_cents": 195600,
+              "net_cents": 1004400,
+              "employer_cost_cents": 1476000
+            },
+            {
+              "employment_id": 1002,
+              "status": "CALCULATED",
+              "failure_reason": null,
+              "gross_cents": 900000,
+              "taxable_cents": 265000,
+              "deductions_cents": 142950,
+              "net_cents": 757050,
+              "employer_cost_cents": 1107000
+            },
+            {
+              "employment_id": 1003,
+              "status": "CALCULATED",
+              "failure_reason": null,
+              "gross_cents": 1100000,
+              "taxable_cents": 435000,
+              "deductions_cents": 178050,
+              "net_cents": 921950,
+              "employer_cost_cents": 1353000
+            },
+            {
+              "employment_id": 1004,
+              "status": "CALCULATED",
+              "failure_reason": null,
+              "gross_cents": 1500000,
+              "taxable_cents": 775000,
+              "deductions_cents": 248250,
+              "net_cents": 1251750,
+              "employer_cost_cents": 1845000
+            },
+            {
+              "employment_id": 1005,
+              "status": "CALCULATED",
+              "failure_reason": null,
+              "gross_cents": 1000000,
+              "taxable_cents": 350000,
+              "deductions_cents": 160500,
+              "net_cents": 839500,
+              "employer_cost_cents": 1230000
+            },
+            {
+              "employment_id": 1006,
+              "status": "CALCULATED",
+              "failure_reason": null,
+              "gross_cents": 800000,
+              "taxable_cents": 180000,
+              "deductions_cents": 125400,
+              "net_cents": 674600,
+              "employer_cost_cents": 984000
+            },
+            {
+              "employment_id": 1007,
+              "status": "CALCULATED",
+              "failure_reason": null,
+              "gross_cents": 950000,
+              "taxable_cents": 307500,
+              "deductions_cents": 151725,
+              "net_cents": 798275,
+              "employer_cost_cents": 1168500
+            },
+            {
+              "employment_id": 1008,
+              "status": "CALCULATED",
+              "failure_reason": null,
+              "gross_cents": 1050000,
+              "taxable_cents": 392500,
+              "deductions_cents": 169275,
+              "net_cents": 880725,
+              "employer_cost_cents": 1291500
+            },
+            {
+              "employment_id": 1009,
+              "status": "CALCULATED",
+              "failure_reason": null,
+              "gross_cents": 880000,
+              "taxable_cents": 248000,
+              "deductions_cents": 139440,
+              "net_cents": 740560,
+              "employer_cost_cents": 1082400
+            },
+            {
+              "employment_id": 1010,
+              "status": "CALCULATED",
+              "failure_reason": null,
+              "gross_cents": 1300000,
+              "taxable_cents": 605000,
+              "deductions_cents": 213150,
+              "net_cents": 1086850,
+              "employer_cost_cents": 1599000
+            },
+            {
+              "employment_id": 1011,
+              "status": "CALCULATED",
+              "failure_reason": null,
+              "gross_cents": 980000,
+              "taxable_cents": 333000,
+              "deductions_cents": 156990,
+              "net_cents": 823010,
+              "employer_cost_cents": 1205400
+            },
+            {
+              "employment_id": 1012,
+              "status": "CALCULATED",
+              "failure_reason": null,
+              "gross_cents": 760000,
+              "taxable_cents": 146000,
+              "deductions_cents": 118380,
+              "net_cents": 641620,
+              "employer_cost_cents": 934800
+            },
+            {
+              "employment_id": 1014,
+              "status": "CALCULATED",
+              "failure_reason": null,
+              "gross_cents": 900000,
+              "taxable_cents": 265000,
+              "deductions_cents": 142950,
+              "net_cents": 757050,
+              "employer_cost_cents": 1107000
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

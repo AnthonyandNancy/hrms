@@ -45,6 +45,10 @@ final class EloquentEmploymentManagerDirectory implements EmploymentManagerDirec
 
         return EmploymentUserLink::query()
             ->where('employment_id', (int) $managerEmploymentId)
+            ->whereIn('link_purpose', [
+                EmploymentUserLink::PURPOSE_IDENTITY,
+                EmploymentUserLink::PURPOSE_WORKFLOW_APPROVER,
+            ])
             ->tap(fn ($query) => AsOfQuery::whereValidOn($query, $businessDate))
             ->orderBy('user_id')
             ->distinct()

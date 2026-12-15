@@ -551,8 +551,9 @@ export async function decideNotice(
   id: number,
   action: 'APPROVE' | 'REJECT',
   comment: string,
+  reason?: string,
 ): Promise<NoticeApprovalResult> {
-  return approvalWith(`/v1/engagement/notices/${id}/decision`, { action, comment })
+  return approvalWith(`/v1/engagement/notices/${id}/decision`, { action, comment, ...(reason !== undefined ? { reason } : {}) })
 }
 
 export async function publishApprovedNotice(id: number): Promise<Notice> {

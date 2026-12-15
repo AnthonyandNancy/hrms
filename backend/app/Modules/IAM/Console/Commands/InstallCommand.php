@@ -117,7 +117,11 @@ final class InstallCommand extends Command
                 '--holidays-file' => $this->option('holidays-file'),
             ], static fn ($value): bool => $value !== null && $value !== ''));
 
-            if ($this->option('approved-by') !== null && $this->option('payroll-year') !== null) {
+            if (app()->environment('production')) {
+                $detail = 'Synthetic DEMO values are disabled in production. Record and approve official parameters through the Payroll API before running real payroll.';
+                $report->record('payroll_parameters', InstallStep::STATUS_SKIPPED, $detail);
+                $this->warn('Statutory payroll parameters SKIPPED: '.$detail);
+            } elseif ($this->option('approved-by') !== null && $this->option('payroll-year') !== null) {
                 $this->runStep($report, 'payroll_parameters', 'payroll:seed-parameters', [
                     '--year' => (int) $this->option('payroll-year'),
                     '--approved-by' => (int) $this->option('approved-by'),

@@ -80,10 +80,12 @@ final class NoticeGovernanceController
         $data = $request->validate([
             'action' => ['required', 'string', Rule::in(['APPROVE', 'REJECT'])],
             'comment' => ['nullable', 'string', 'max:4000'],
+            'reason' => ['nullable', 'string', 'max:2000'],
             'business_date' => ['nullable', new BusinessDateRule],
         ]);
         $action = (string) $data['action'];
         $comment = (string) ($data['comment'] ?? '');
+        $reason = isset($data['reason']) ? (string) $data['reason'] : null;
         $businessDate = (string) ($data['business_date'] ?? '');
         $result = $this->commands->run(
             new CommandDefinition(
@@ -95,14 +97,15 @@ final class NoticeGovernanceController
                 effect: null,
                 auditAction: 'engagement.notice.decision',
             ),
-            ['notice_id' => $notice, 'action' => $action, 'comment' => $comment, 'business_date' => $businessDate],
-            function () use ($notice, $action, $comment, $businessDate): array {
+            ['notice_id' => $notice, 'action' => $action, 'comment' => $comment, 'business_date' => $businessDate, 'reason' => $reason],
+            function () use ($notice, $action, $comment, $businessDate, $reason): array {
                 $payload = $this->notices->decide(
                     $this->principals->resolve(),
                     $notice,
                     $action,
                     $comment,
                     $businessDate,
+                    $reason,
                 );
 
                 return [

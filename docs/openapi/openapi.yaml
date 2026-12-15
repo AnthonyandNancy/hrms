@@ -16320,6 +16320,12 @@ paths:
       tags:
         - Engagement
       summary: Record an APPROVE or REJECT decision on the notice case
+      description: |
+        Records the decision through the Workflow Case. An assigned task
+        approver may omit `reason`; an independent administrator override must
+        provide at least 10 trimmed characters. The reason is retained in the
+        immutable decision and audit evidence. Notice status is projected from
+        the Case and is never written directly by this endpoint.
       parameters:
         - name: notice
           in: path
@@ -16345,6 +16351,10 @@ paths:
                 comment:
                   type: string
                   maxLength: 4000
+                reason:
+                  type: [string, 'null']
+                  maxLength: 2000
+                  description: Optional for the assigned task; required with at least 10 trimmed characters for an administrator override.
                 business_date:
                   type: string
                   format: date
@@ -26684,6 +26694,17 @@ paths:
       tags:
         - Time
       summary: Approve or reject a submitted overtime workflow case
+      description: |
+        Requires `workflow.case.decide` for the Case derived from this overtime
+        request. `time.overtime.manage` is not approval authority. The Case type,
+        employment subject and payload must match the owning request. An assigned
+        pending-task approver or valid delegate does not need an override reason;
+        an independent workflow administrator must supply a trimmed reason of at
+        least 10 characters. Requesters cannot approve their own Case.
+        Records the immutable Workflow Decision and runs only the declared Time
+        effect; confirmation and settlement remain separate. Further approval
+        nodes, deferred or failed effects may leave the request SUBMITTED after
+        the decision was recorded.
       parameters:
         - name: id
           in: path
@@ -26699,10 +26720,14 @@ paths:
               required: [decision]
               properties:
                 decision: { type: string, enum: [APPROVE, REJECT] }
-                comment: { type: string, maxLength: 500 }
+                comment: { type: [string, 'null'], maxLength: 500 }
+                reason:
+                  type: [string, 'null']
+                  maxLength: 2000
+                  description: Optional for task/delegated decisions; required with at least 10 trimmed characters for administrator override.
       responses:
         "200":
-          description: Decided overtime request
+          description: Overtime request projection after the Case decision; approved minutes and settlements are not created here. An identical Idempotency-Key replays this projection.
           content:
             application/json:
               schema:
@@ -26719,13 +26744,13 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
-          $ref: "#/components/responses/WorkflowSubmissionConflict"
+          $ref: "#/components/responses/Conflict"
         '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
           $ref: "#/components/responses/InternalError"
-      x-capability: time.overtime.manage
+      x-capability: workflow.case.decide
       x-action-label: 审批加班申请
   /v1/time/overtime/timeoff-balances:
     get:

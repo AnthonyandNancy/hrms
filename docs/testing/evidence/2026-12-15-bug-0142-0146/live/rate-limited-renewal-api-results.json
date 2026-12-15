@@ -1,0 +1,17 @@
+{
+  "run": "BUGFIX-20261215T183059Z",
+  "records": [
+    {
+      "check": "LOGIN_ADMIN",
+      "status": 200,
+      "code": "OK",
+      "request_id": "01M9XFHQ4EV67BHVCQYHR8M17M"
+    },
+    {
+      "check": "LOGIN_HR",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "request_id": "01M9XFHQCJC3M5A67BQH6VS6G2"
+    }
+  ]
+}

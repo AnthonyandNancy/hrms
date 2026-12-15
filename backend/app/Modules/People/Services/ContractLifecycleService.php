@@ -7,6 +7,7 @@ namespace App\Modules\People\Services;
 use App\Modules\IAM\Contracts\Principal;
 use App\Modules\Lifecycle\Contracts\EmploymentContractVersionLedger;
 use App\Modules\People\Contracts\EmploymentContractView;
+use App\Modules\People\Contracts\EmploymentHistoryLock;
 use App\Modules\People\Models\Assignment;
 use App\Modules\People\Models\ContractTemplate;
 use App\Modules\People\Models\Employment;
@@ -44,6 +45,7 @@ final class ContractLifecycleService
         private readonly AuditRecorder $audit,
         private readonly EmploymentContractVersionLedger $versions,
         private readonly CompanyBusinessDate $businessDates,
+        private readonly EmploymentHistoryLock $employmentHistory,
     ) {}
 
     /**
@@ -180,15 +182,7 @@ final class ContractLifecycleService
     public function activate(int $contractId, array $data, int $actorUserId): array
     {
         return DB::transaction(function () use ($contractId, $data, $actorUserId): array {
-            /** @var EmploymentContract $contract */
-            $contract = EmploymentContract::query()
-                ->whereKey($contractId)
-                ->lockForUpdate()
-                ->first();
-
-            if ($contract === null) {
-                throw new NotFoundOrForbiddenException;
-            }
+            $contract = $this->lockContractHistory($contractId);
 
             if (! in_array((string) $contract->status, ['DRAFT', 'PENDING_EFFECTIVE'], true)) {
                 throw new ConflictException('Only a draft or pending contract can be activated.', [
@@ -256,9 +250,10 @@ final class ContractLifecycleService
             ->where(function ($query) use ($effectiveFrom): void {
                 $query->whereNull('end_date')->orWhere('end_date', '>=', $effectiveFrom);
             })
-            ->exists();
+            ->lockForUpdate()
+            ->first();
 
-        if ($overlap) {
+        if ($overlap !== null) {
             throw new ConflictException('The contract period overlaps another effective contract.', [
                 'reason' => 'CONTRACT_PERIOD_OVERLAP',
             ]);
@@ -271,7 +266,7 @@ final class ContractLifecycleService
      */
     private function agreedTerms(int $contractId, array $data = []): array
     {
-        $history = $this->versions->history($contractId);
+        $history = $this->versions->history($contractId, currentRead: true);
         $latest = $history !== [] ? $history[count($history) - 1] : [];
         $salary = $data['agreed_salary_cents'] ?? ($latest['agreed_salary_minor'] ?? null);
         $currency = $data['agreed_currency'] ?? ($latest['agreed_currency'] ?? null);
@@ -307,15 +302,7 @@ final class ContractLifecycleService
     public function amendDraft(int $contractId, array $changes, string $reason, int $actorUserId): array
     {
         return DB::transaction(function () use ($contractId, $changes, $reason, $actorUserId): array {
-            /** @var EmploymentContract $contract */
-            $contract = EmploymentContract::query()
-                ->whereKey($contractId)
-                ->lockForUpdate()
-                ->first();
-
-            if ($contract === null) {
-                throw new NotFoundOrForbiddenException;
-            }
+            $contract = $this->lockContractHistory($contractId);
 
             if ((string) $contract->status !== 'DRAFT') {
                 throw new ConflictException('Only a draft contract can be amended through import.', [
@@ -403,15 +390,7 @@ final class ContractLifecycleService
     public function amend(int $contractId, array $data, int $actorUserId): array
     {
         return DB::transaction(function () use ($contractId, $data, $actorUserId): array {
-            /** @var EmploymentContract $contract */
-            $contract = EmploymentContract::query()
-                ->whereKey($contractId)
-                ->lockForUpdate()
-                ->first();
-
-            if ($contract === null) {
-                throw new NotFoundOrForbiddenException;
-            }
+            $contract = $this->lockContractHistory($contractId);
 
             if (! in_array((string) $contract->status, EmploymentContract::OPERATIONAL_STATUSES, true)) {
                 throw new ConflictException('Only an active contract can be amended.', ['reason' => 'CONTRACT_NOT_AMENDABLE']);
@@ -510,15 +489,7 @@ final class ContractLifecycleService
     public function terminate(int $contractId, array $data, int $actorUserId): array
     {
         return DB::transaction(function () use ($contractId, $data, $actorUserId): array {
-            /** @var EmploymentContract $contract */
-            $contract = EmploymentContract::query()
-                ->whereKey($contractId)
-                ->lockForUpdate()
-                ->first();
-
-            if ($contract === null) {
-                throw new NotFoundOrForbiddenException;
-            }
+            $contract = $this->lockContractHistory($contractId);
 
             if (! in_array((string) $contract->status, EmploymentContract::OPERATIONAL_STATUSES, true)) {
                 throw new ConflictException('Only an active contract can be terminated.', ['reason' => 'CONTRACT_NOT_TERMINABLE']);
@@ -571,6 +542,28 @@ final class ContractLifecycleService
 
             return ['contract' => $after, 'version' => $version];
         });
+    }
+
+    private function lockContractHistory(int $contractId): EmploymentContract
+    {
+        $employmentId = EmploymentContract::query()->whereKey($contractId)->value('employment_id');
+
+        if ($employmentId === null) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        $this->employmentHistory->lock((int) $employmentId);
+        $contract = EmploymentContract::query()
+            ->whereKey($contractId)
+            ->where('employment_id', (int) $employmentId)
+            ->lockForUpdate()
+            ->first();
+
+        if ($contract === null) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        return $contract;
     }
 
     /**

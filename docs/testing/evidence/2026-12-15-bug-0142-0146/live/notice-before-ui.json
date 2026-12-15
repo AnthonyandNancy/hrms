@@ -1,0 +1,29 @@
+{
+    "safe_failure": {
+        "id": 14,
+        "case_id": 19,
+        "failure_reason": "TERMS_EFFECTIVE_DATE_NOT_MONOTONIC",
+        "status": "FAILED",
+        "attempts": 2
+    },
+    "hr_user_ids": [
+        2
+    ],
+    "decisions": [
+        {
+            "id": 21,
+            "action": "DELEGATE",
+            "actor_user_id": 1
+        }
+    ],
+    "tasks": [
+        {
+            "assignee_user_id": 1,
+            "status": "DELEGATED"
+        },
+        {
+            "assignee_user_id": 3,
+            "status": "PENDING"
+        }
+    ]
+}

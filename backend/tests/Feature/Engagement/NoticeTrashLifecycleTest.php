@@ -59,7 +59,7 @@ final class NoticeTrashLifecycleTest extends PeopleTestCase
                 return ['case_id' => 6001, 'case_no' => 'CASE-6001', 'status' => 'SUBMITTED'];
             }
 
-            public function decide(\App\Modules\Workflow\Contracts\WorkflowPrincipal $principal, int $noticeId, int $caseId, string $action, string $comment, string $businessDate): array
+            public function decide(\App\Modules\Workflow\Contracts\WorkflowPrincipal $principal, int $noticeId, int $caseId, string $action, string $comment, string $businessDate, ?string $reason = null): array
             {
                 return ['case_id' => 6001, 'case_status' => 'APPROVED', 'effect_status' => 'NONE'];
             }

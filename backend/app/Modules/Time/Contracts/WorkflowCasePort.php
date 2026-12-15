@@ -26,7 +26,7 @@ interface WorkflowCasePort
      * Record an approval decision through Workflow. The decision action is
      * APPROVE or REJECT; status is never written by the business module.
      */
-    public function decide(int $caseId, string $action, string $comment): void;
+    public function decide(int $caseId, string $action, string $comment, ?string $reason = null): void;
 
     public function case(int $caseId): ?WorkflowCaseSnapshot;
 

@@ -5,7 +5,7 @@ declare(strict_types=1);
 // @generated. Do not edit by hand.
 
 return [
-    'registry_digest' => 'cbb2df568782deea6f4d9af40d30e0e85937c06ef9f2401607e1fd22ed3c5f95',
+    'registry_digest' => '4950a3d921f7b91bcd1c4e35cee81ecfe4eb71dc0afb2a56282539c983714187',
     'pages' => [
         'account' => [
             'page_code' => 'account',
@@ -1082,7 +1082,7 @@ return [
                 ],
                 [
                     'action_key' => 'overtime.request.approve',
-                    'capability_code' => 'time.overtime.manage',
+                    'capability_code' => 'workflow.case.decide',
                     'api' => 'POST /v1/time/overtime/requests/{id}/approve',
                     'label' => '审批加班申请',
                 ],
@@ -4852,7 +4852,7 @@ return [
         [
             'api' => 'POST /v1/time/overtime/requests/{id}/approve',
             'capability_codes' => [
-                'time.overtime.manage',
+                'workflow.case.decide',
             ],
         ],
         [

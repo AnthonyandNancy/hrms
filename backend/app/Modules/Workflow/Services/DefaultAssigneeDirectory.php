@@ -42,6 +42,11 @@ final class DefaultAssigneeDirectory implements AssigneeDirectory
         return [];
     }
 
+    public function independentAdministratorIds(int $caseId, int $requesterUserId, string $businessDate): array
+    {
+        return [];
+    }
+
     /**
      * @return list<int>
      */

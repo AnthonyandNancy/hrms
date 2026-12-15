@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Talent;
 
 use App\Modules\Platform\Models\AuditEvent;
+use App\Modules\Platform\Models\OutboxEvent;
 use App\Modules\Talent\Models\Requisition;
+use App\Modules\Workflow\Models\CaseModel;
 use Tests\Support\TalentTestCase;
 
 final class RequisitionCreateResponseTest extends TalentTestCase
@@ -66,7 +68,38 @@ final class RequisitionCreateResponseTest extends TalentTestCase
 
         $this->assertSame(1, Requisition::query()->whereKey($requisitionId)->count());
         $this->assertSame(1, Requisition::query()->count());
-        $this->assertSame(1, \App\Modules\Workflow\Models\CaseModel::query()->count());
+        $this->assertSame(1, CaseModel::query()->count());
         $this->assertSame(1, AuditEvent::query()->where('action', 'talent.requisition.created')->count());
+    }
+
+    public function test_duplicate_requisition_number_returns_conflict_without_side_effects(): void
+    {
+        $org = $this->peopleScenario->orgUnit('DUPLICATE-REQ-ORG');
+        $payload = [
+            'org_unit_id' => (int) $org->id,
+            'requisition_no' => 'REQ-DUPLICATE-0001',
+            'title' => '合成重复编号岗位',
+            'headcount' => 1,
+        ];
+
+        $this->postJson('/v1/recruitment/requisitions', $payload, ['Idempotency-Key' => 'duplicate-requisition-first'])
+            ->assertCreated();
+
+        $before = [
+            'requisitions' => Requisition::query()->count(),
+            'cases' => CaseModel::query()->count(),
+            'audit_events' => AuditEvent::query()->count(),
+            'outbox_events' => OutboxEvent::query()->count(),
+        ];
+
+        $this->postJson('/v1/recruitment/requisitions', $payload, ['Idempotency-Key' => 'duplicate-requisition-second'])
+            ->assertConflict()
+            ->assertJsonPath('data.reason', 'REQUISITION_DUPLICATE')
+            ->assertJsonStructure(['request_id']);
+
+        $this->assertSame($before['requisitions'], Requisition::query()->count());
+        $this->assertSame($before['cases'], CaseModel::query()->count());
+        $this->assertSame($before['audit_events'], AuditEvent::query()->count());
+        $this->assertSame($before['outbox_events'], OutboxEvent::query()->count());
     }
 }

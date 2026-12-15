@@ -86,6 +86,7 @@ final class NoticeApprovalWorkflowAdapter implements NoticeApprovalPort
         string $action,
         string $comment,
         string $businessDate,
+        ?string $reason = null,
     ): array {
         // Validate ownership before recording evidence. A case for a different
         // notice must fail closed with the same not-found response as unknown.
@@ -103,6 +104,7 @@ final class NoticeApprovalWorkflowAdapter implements NoticeApprovalPort
             action: $action,
             comment: $comment,
             businessDate: $businessDate,
+            reason: $reason,
         );
 
         return [

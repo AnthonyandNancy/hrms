@@ -169,6 +169,7 @@ final class OvertimePolicyVersionTest extends TimeHttpTestCase
             'declared_minutes' => 120,
             'reason' => 'Synthetic support',
         ], ['Idempotency-Key' => 'ot-snap'])->assertCreated()->json('data.id');
+        $this->actingAsOvertimeManager(userId: 30);
         $this->postJson("/v1/time/overtime/requests/{$requestId}/approve", [
             'decision' => 'APPROVE',
             'comment' => 'Synthetic snapshot approval.',

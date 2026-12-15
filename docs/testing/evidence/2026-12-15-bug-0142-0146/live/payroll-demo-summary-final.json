@@ -1,0 +1,27 @@
+{
+  "run_id": 3,
+  "period": "2027-05",
+  "cutoff_at": "2026-12-15T19:33:03.000000Z",
+  "transport": "real API",
+  "calculated": 19,
+  "failed": 0,
+  "blocked": 0,
+  "frozen_parameter_versions": {
+    "TAX": "DEMO-2026-V1",
+    "SOCIAL_INSURANCE": "DEMO-2026-V1",
+    "HOUSING_FUND": "DEMO-2026-V1"
+  },
+  "demo_rows": 9,
+  "tax_brackets": 3,
+  "complete_only_replay_unchanged": true,
+  "live2026_immutable": true,
+  "demo2027_immutable": true,
+  "run2_actual_version": "LIVE-2026-V1",
+  "resolver2027_actual_version": "DEMO-2027-V1",
+  "parameter_selection_semantics": "existing run cutoff date, not earning period year",
+  "request_ids": [
+    "01M9XK3C5T22BRA1J68SJGR1FQ",
+    "01M9XK3C9NW62RF7M1S90ZBPRW",
+    "01M9XK3CRDP0425YW3JBKR3384"
+  ]
+}

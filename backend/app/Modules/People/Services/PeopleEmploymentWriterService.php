@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\People\Services;
 
+use App\Modules\People\Contracts\EmploymentHistoryLock;
 use App\Modules\People\Contracts\PeopleEmploymentWriter;
 use App\Modules\People\Models\Assignment;
 use App\Modules\People\Models\Document;
@@ -30,6 +31,7 @@ final class PeopleEmploymentWriterService implements PeopleEmploymentWriter
         private readonly OutboxRecorder $outbox,
         private readonly PersonService $persons,
         private readonly AssignmentTimeline $timeline,
+        private readonly EmploymentHistoryLock $employmentHistory,
     ) {}
 
     public function createPerson(array $person, ?int $actorUserId): int
@@ -175,6 +177,7 @@ final class PeopleEmploymentWriterService implements PeopleEmploymentWriter
 
     public function appendTerms(int $employmentId, array $input, ?int $actorUserId): int
     {
+        $this->employmentHistory->lock($employmentId);
         $employment = Employment::query()->whereKey($employmentId)->first();
 
         if ($employment === null) {
@@ -386,6 +389,7 @@ final class PeopleEmploymentWriterService implements PeopleEmploymentWriter
                 'valid_to' => $validTo ?? BusinessDate::OPEN_END,
                 'recorded_at' => $this->clock->now(),
                 'source_type' => 'CASE',
+                'link_purpose' => EmploymentUserLink::PURPOSE_IDENTITY,
             ],
         );
     }

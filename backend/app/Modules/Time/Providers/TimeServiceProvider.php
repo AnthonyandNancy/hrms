@@ -34,6 +34,7 @@ use App\Modules\Time\Services\LeaveRequestReaderService;
 use App\Modules\Time\Services\PayrollInputDirectoryService;
 use App\Modules\Time\Services\QueueAttendanceRecalculationDispatcher;
 use App\Modules\Workflow\Contracts\CaseCommandPort;
+use App\Modules\Workflow\Contracts\CaseDecisionPort;
 use App\Modules\Workflow\Contracts\DomainEffectHandler;
 use App\Modules\Workflow\Contracts\WorkflowPrincipalResolver;
 use Illuminate\Contracts\Foundation\Application;
@@ -75,6 +76,7 @@ final class TimeServiceProvider extends ServiceProvider
             return new WorkflowCaseAdapter(
                 $app->make(CaseCommandPort::class),
                 $app->make(WorkflowPrincipalResolver::class),
+                $app->make(CaseDecisionPort::class),
             );
         });
 

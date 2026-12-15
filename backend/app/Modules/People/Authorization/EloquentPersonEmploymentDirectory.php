@@ -22,6 +22,7 @@ final class EloquentPersonEmploymentDirectory implements PersonEmploymentDirecto
     {
         return EmploymentUserLink::query()
             ->where('user_id', $userId)
+            ->identity()
             ->tap(fn ($query) => AsOfQuery::whereValidOn($query, $businessDate))
             ->orderBy('employment_id')
             ->pluck('employment_id')
@@ -97,6 +98,7 @@ final class EloquentPersonEmploymentDirectory implements PersonEmploymentDirecto
 
         $userId = EmploymentUserLink::query()
             ->where('employment_id', $employmentId)
+            ->identity()
             ->orderByDesc('valid_from')
             ->value('user_id');
 

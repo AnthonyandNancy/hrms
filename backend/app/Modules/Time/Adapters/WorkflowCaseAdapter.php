@@ -7,6 +7,7 @@ namespace App\Modules\Time\Adapters;
 use App\Modules\Time\Contracts\WorkflowCasePort;
 use App\Modules\Time\Contracts\WorkflowCaseSnapshot;
 use App\Modules\Workflow\Contracts\CaseCommandPort;
+use App\Modules\Workflow\Contracts\CaseDecisionPort;
 use App\Modules\Workflow\Contracts\WorkflowPrincipal;
 use App\Modules\Workflow\Contracts\WorkflowPrincipalResolver;
 use App\Shared\Exceptions\ConflictException;
@@ -22,6 +23,7 @@ final class WorkflowCaseAdapter implements WorkflowCasePort
     public function __construct(
         private readonly CaseCommandPort $cases,
         private readonly WorkflowPrincipalResolver $principals,
+        private readonly CaseDecisionPort $decisions,
     ) {}
 
     public function createCase(
@@ -71,7 +73,7 @@ final class WorkflowCaseAdapter implements WorkflowCasePort
         );
     }
 
-    public function decide(int $caseId, string $action, string $comment): void
+    public function decide(int $caseId, string $action, string $comment, ?string $reason = null): void
     {
         $principal = $this->principals->resolve();
 
@@ -82,7 +84,19 @@ final class WorkflowCaseAdapter implements WorkflowCasePort
             );
         }
 
-        $this->cases->decide($principal, $caseId, $action, $comment);
+        $case = $this->cases->find($caseId);
+        if ($case === null) {
+            throw new ConflictException('The workflow case was not found.', ['reason' => 'CASE_NOT_FOUND']);
+        }
+
+        $this->decisions->decide(
+            userId: $principal->userId,
+            caseId: $caseId,
+            action: $action,
+            comment: $comment,
+            businessDate: $case['business_date'],
+            reason: $reason,
+        );
     }
 
     public function requestCancel(

@@ -834,7 +834,7 @@ Route::prefix('time')->middleware(['auth.session', 'csrf.header'])->group(functi
         ->name('time.overtime.requests.confirm');
     Route::post('/overtime/requests/{id}/approve', [OvertimeRequestController::class, 'approve'])
         ->whereNumber('id')
-        ->middleware('capability:time.overtime.manage')
+        ->middleware('capability:workflow.case.decide')
         ->name('time.overtime.requests.approve');
     Route::get('/overtime/timeoff-balances', [OvertimeRequestController::class, 'timeoffBalances'])
         ->middleware('capability:time.timeoff.read')

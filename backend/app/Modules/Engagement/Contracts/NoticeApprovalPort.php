@@ -45,6 +45,7 @@ interface NoticeApprovalPort
         string $action,
         string $comment,
         string $businessDate,
+        ?string $reason = null,
     ): array;
 
     /**

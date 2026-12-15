@@ -592,8 +592,9 @@ final class RecordingNoticeApprovalPort implements NoticeApprovalPort
         string $action,
         string $comment,
         string $businessDate,
+        ?string $reason = null,
     ): array {
-        return ['case_id' => $caseId, 'case_status' => 'APPROVED', 'effect_status' => 'NONE'];
+        return ['case_id' => 70001, 'case_status' => 'APPROVED', 'effect_status' => 'NONE'];
     }
 
     public function find(int $caseId): array

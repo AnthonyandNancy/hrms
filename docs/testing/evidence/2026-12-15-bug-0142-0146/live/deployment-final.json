@@ -1,0 +1,123 @@
+{
+  "meta_status": 200,
+  "meta": {
+    "code": "OK",
+    "message": "OK",
+    "data": {
+      "version": "1.0.0",
+      "environment": "local",
+      "server_time": "2026-12-15T18:49:24Z",
+      "supported_timezones": [
+        "UTC",
+        "Asia/Shanghai",
+        "Asia/Singapore",
+        "Asia/Hong_Kong",
+        "Asia/Tokyo"
+      ],
+      "api_version": "v1",
+      "commit": "b5a1e73ddae389039e23d0c54082a178614f1537-dirty",
+      "build_time": "2026-12-15T18:41:15Z",
+      "spa_build_sha": "b5a1e73ddae389039e23d0c54082a178614f1537-dirty"
+    },
+    "request_id": "01M9XGKDSHYP9P74FM1ZN86XRJ"
+  },
+  "ready_status": 200,
+  "ready": {
+    "code": "OK",
+    "message": "OK",
+    "data": {
+      "status": "ready",
+      "version": "1.0.0",
+      "checks": {
+        "db": true,
+        "cache": true,
+        "storage": true,
+        "migrations": true,
+        "installation": true,
+        "administrator": true
+      },
+      "workflow_assignees": "configured",
+      "time": "2026-12-15T18:49:24Z"
+    },
+    "request_id": "01M9XGKDT6ZVMEJNBMG3WHH7Q8"
+  },
+  "release": {
+    "head": "b5a1e73ddae389039e23d0c54082a178614f1537",
+    "git_sha": "b5a1e73ddae389039e23d0c54082a178614f1537-dirty",
+    "build_time": "2026-12-15T18:41:15Z",
+    "release_tag": "local-20261216-bugs-0142-0146"
+  },
+  "parity": [
+    {
+      "file": "backend/app/Modules/Lifecycle/Services/EmploymentContractVersionLedgerService.php",
+      "local": "68122d62977b7670e926f97683c45c4691989d9400dc6c2658885c08bbcbc9ca",
+      "container": "68122d62977b7670e926f97683c45c4691989d9400dc6c2658885c08bbcbc9ca",
+      "match": true
+    },
+    {
+      "file": "backend/app/Modules/Lifecycle/EffectHandlers/TermsChangeEffectHandler.php",
+      "local": "490276e19214f29116f4337c554d20325b19751302013da1df54381fd90ac99c",
+      "container": "490276e19214f29116f4337c554d20325b19751302013da1df54381fd90ac99c",
+      "match": true
+    },
+    {
+      "file": "backend/app/Modules/People/Services/ContractLifecycleService.php",
+      "local": "023ca87dba70702972b771922b63f17d5db250225d0564df25605495d5160894",
+      "container": "023ca87dba70702972b771922b63f17d5db250225d0564df25605495d5160894",
+      "match": true
+    },
+    {
+      "file": "backend/app/Modules/People/Services/EmploymentHistoryLockService.php",
+      "local": "017e9481db00eb36c97c06e305e6537e3e99dfe91fbf0aa3113f362a70afef4e",
+      "container": "017e9481db00eb36c97c06e305e6537e3e99dfe91fbf0aa3113f362a70afef4e",
+      "match": true
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Services/TaxParameterResolver.php",
+      "local": "1eee73602e5d69efdf09536b0cfe6802828c7f1b0ad28c72cb3451d8b2f88ad0",
+      "container": "1eee73602e5d69efdf09536b0cfe6802828c7f1b0ad28c72cb3451d8b2f88ad0",
+      "match": true
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Console/SeedPayrollParametersCommand.php",
+      "local": "6911a0498d74d6395b185885bbf815210cb6a74156bb35a0217232eb399e5b22",
+      "container": "6911a0498d74d6395b185885bbf815210cb6a74156bb35a0217232eb399e5b22",
+      "match": true
+    },
+    {
+      "file": "backend/app/Modules/Time/Http/Controllers/OvertimeRequestController.php",
+      "local": "4e4b536795b0fb17db71336345535a8ad5681f1c853a38a992c3ed24260a6268",
+      "container": "4e4b536795b0fb17db71336345535a8ad5681f1c853a38a992c3ed24260a6268",
+      "match": true
+    },
+    {
+      "file": "backend/app/Modules/IAM/Services/IamAssigneeDirectory.php",
+      "local": "01fd5c2c75c5cfc86ddacfd3ea163eb6d6c586ca1dd4492619e6b355cfea88a4",
+      "container": "01fd5c2c75c5cfc86ddacfd3ea163eb6d6c586ca1dd4492619e6b355cfea88a4",
+      "match": true
+    }
+  ],
+  "time_utc": "2026-12-15T18:49:24.256601+00:00",
+  "images": [
+    {
+      "name": "/factoryhr-php-app-1",
+      "image": "sha256:6ec7a4285ff14a9e32fbbf5b1ad185e756535f177432a63894a18749bab5ccc6",
+      "health": "healthy"
+    },
+    {
+      "name": "/factoryhr-php-worker-1",
+      "image": "sha256:6ec7a4285ff14a9e32fbbf5b1ad185e756535f177432a63894a18749bab5ccc6",
+      "health": "healthy"
+    },
+    {
+      "name": "/factoryhr-php-scheduler-1",
+      "image": "sha256:6ec7a4285ff14a9e32fbbf5b1ad185e756535f177432a63894a18749bab5ccc6",
+      "health": "healthy"
+    },
+    {
+      "name": "/factoryhr-nginx-1",
+      "image": "sha256:530d5ffc84a0201e7bd75610d0a3840b205e77630db0cb2b98b8dd057e48d693",
+      "health": "healthy"
+    }
+  ]
+}

@@ -146,13 +146,20 @@ php artisan hrms:install   --company-code=ACME-CN --company-name="Acme China"   
 ```
 
 Statutory payroll parameters are **not** fabricated by a production install.
-Either pass both `--approved-by` and `--payroll-year` (the reference Compose
-deploy reads `APPROVED_BY` and `PAYROLL_YEAR` from the deployment environment;
-see `deploy/compose/.env.example`) to seed a versioned parameter set during
-installation, or leave them unset and run `php artisan payroll:seed-parameters
---year=<year> --approved-by=<approved-user-id>` after the legal schedule has
-been approved. When neither is supplied the installer records
-`payroll_parameters=SKIPPED` and warns instead of inventing values.
+In `APP_ENV=production`, the installer always records
+`payroll_parameters=SKIPPED`, even when `--approved-by` and `--payroll-year` are
+supplied. An authorized payroll administrator must record official, legally
+approved schedules through `POST /v1/payroll/statutory-parameters` using the
+existing Payroll API; do not use DEMO values for real payroll.
+
+The `payroll:seed-parameters` command is restricted to `local`, `development`
+and `testing`. For synthetic demonstrations only, pass both `--approved-by`
+and `--payroll-year` to the installer, or run
+`php artisan payroll:seed-parameters --year=<year> --approved-by=<user-id>`.
+The reference Compose deploy reads `APPROVED_BY` and `PAYROLL_YEAR` from the
+deployment environment (see `deploy/compose/.env.example`). These options do
+not enable DEMO seeding in production. Without both options, installation
+records `payroll_parameters=SKIPPED` and warns instead of inventing values.
 
 安装后，在用户管理中为指定审批账号分配人事管理员角色并选择「按当前待办授权」。就绪探针的 `data.workflow_assignees` 报告配置状态。
 

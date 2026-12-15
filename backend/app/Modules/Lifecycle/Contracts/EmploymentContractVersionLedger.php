@@ -20,7 +20,7 @@ interface EmploymentContractVersionLedger
      * @return array<string, mixed>
      */
     public function append(
-        int $contractId,
+        ?int $contractId,
         int $employmentId,
         string $changeType,
         string $effectiveFrom,
@@ -28,12 +28,19 @@ interface EmploymentContractVersionLedger
         ?string $reason,
         array $snapshot,
         ?int $actorUserId,
+        ?string $sourceType = null,
+        ?int $sourceId = null,
+        ?int $fileObjectId = null,
+        ?string $expiresAt = null,
     ): array;
 
     /**
+     * Mutation callers may request a current read only after acquiring the
+     * employment history anchor; public queries remain nonlocking by default.
+     *
      * @return list<array<string, mixed>>
      */
-    public function history(int $contractId): array;
+    public function history(int $contractId, bool $currentRead = false): array;
 
     /**
      * Resolve one immutable version for a payroll compensation link.

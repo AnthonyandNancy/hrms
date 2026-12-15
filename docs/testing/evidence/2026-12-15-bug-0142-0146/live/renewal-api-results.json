@@ -1,0 +1,125 @@
+{
+  "run": "BUGFIX-20261215T183153Z",
+  "records": [
+    {
+      "check": "LOGIN_ADMIN",
+      "status": 200,
+      "code": "OK",
+      "request_id": "01M9XFKBG5BSEWD7Q3CN48E0KZ"
+    },
+    {
+      "check": "LOGIN_HR",
+      "status": 200,
+      "code": "OK",
+      "request_id": "01M9XFKBQTK9WHFRN24BJN20JK"
+    },
+    {
+      "check": "BUG-0116_SAFE_DIAGNOSTIC",
+      "id": 14,
+      "status": "FAILED",
+      "failure_reason": "TERMS_EFFECTIVE_DATE_NOT_MONOTONIC",
+      "attempts": 2
+    },
+    {
+      "check": "BUG-0142_BASELINE",
+      "employment": {
+        "id": 5,
+        "status": "ACTIVE"
+      },
+      "contracts": [],
+      "terms": [
+        {
+          "id": 5,
+          "version": 1,
+          "effective_from": "2026-01-01",
+          "effective_to": "9999-12-31"
+        }
+      ]
+    },
+    {
+      "check": "BUG-0142_CREATE_DRAFT",
+      "actor": "hr",
+      "method": "POST",
+      "path": "/v1/employments/5/contracts",
+      "status": 201,
+      "code": "CREATED",
+      "request_id": "01M9XFKCP2ZNP79YBMQTGBDSHE",
+      "replayed": null
+    },
+    {
+      "check": "BUG-0142_ACTIVATE",
+      "actor": "hr",
+      "method": "POST",
+      "path": "/v1/employment-contracts/4/activate",
+      "status": 200,
+      "code": "OK",
+      "request_id": "01M9XFKCV6BFPWNSGF4ZZ7S1MV",
+      "replayed": null
+    },
+    {
+      "check": "BUG-0142_AMEND_HISTORY",
+      "actor": "hr",
+      "method": "POST",
+      "path": "/v1/employment-contracts/4/amendments",
+      "status": 201,
+      "code": "CREATED",
+      "request_id": "01M9XFKD06T29997A0FZ4QB63P",
+      "replayed": null
+    },
+    {
+      "check": "BUG-0142_RENEWAL_CASE",
+      "actor": "hr",
+      "method": "POST",
+      "path": "/v1/lifecycle/contract-renewals",
+      "status": 201,
+      "code": "CREATED",
+      "request_id": "01M9XFKDEJ2KNRQ56Q714TCB0E",
+      "replayed": null
+    },
+    {
+      "check": "BUG-0142_SELF_APPROVAL_NEGATIVE",
+      "actor": "hr",
+      "method": "POST",
+      "path": "/v1/cases/31/decisions",
+      "status": 403,
+      "code": "FORBIDDEN",
+      "request_id": "01M9XFKDQWMRPQMMJDB0VWZVJD",
+      "replayed": null,
+      "details": {
+        "reason": "CAPABILITY_DENIED",
+        "capability": "workflow.case.decide",
+        "anchor_type": "CASE"
+      },
+      "message": "You are not allowed to perform this action."
+    },
+    {
+      "check": "BUG-0142_APPROVE_RENEWAL",
+      "actor": "admin",
+      "method": "POST",
+      "path": "/v1/cases/31/decisions",
+      "status": 200,
+      "code": "OK",
+      "request_id": "01M9XFKDVXQ7JH41P7AV8D5PC9",
+      "replayed": null
+    },
+    {
+      "check": "BUG-0142_APPEND_ONLY_LEDGER",
+      "case_id": 31,
+      "contract_id": 4,
+      "count_before": 3,
+      "count_after": 4,
+      "history_hash_before": "0cce6cf4d139ca199655b26fa9f45498bc177e8c8bb6f83c640ac0f8667fc59a",
+      "original_hash_after": "0cce6cf4d139ca199655b26fa9f45498bc177e8c8bb6f83c640ac0f8667fc59a",
+      "new_version": {
+        "contract_id": null,
+        "employment_id": 5,
+        "terms_version": 4,
+        "document_version": 4,
+        "agreed_salary_minor": null,
+        "source_type": "CONTRACT_RENEW",
+        "source_id": 31,
+        "expires_at": "2027-12-31"
+      }
+    }
+  ]
+}

@@ -116,6 +116,7 @@ async function mountNotices(capabilities: string[], path = '/notices?notice=7&ta
         'engagementNoticesAcknowledge',
         'engagement.notices.update',
         'engagement.notices.submit',
+        'engagement.notices.decide',
         'engagement.notices.publish-approved',
         'engagement.notices.archive',
         'engagement.notices.restore',
@@ -151,6 +152,37 @@ beforeEach(() => {
 })
 
 describe('notice detail five tabs', () => {
+  it('requires a separate reason for a server-authorized administrator override and submits it', async () => {
+    const pending = notice({ status: 'PENDING_APPROVAL', applicationStatus: 'SUBMITTED', approvalCaseId: 31 })
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/engagement/notices') return Promise.resolve({ items: [pending], total: 1, partial: false, partial_reason: null })
+      if (path === '/v1/engagement/notices/7') return Promise.resolve(pending)
+      if (path === '/v1/engagement/notices/7/revisions') return Promise.resolve({ items: [pending], total: 1 })
+      if (path === '/v1/cases/31') return Promise.resolve({ id: 31, is_awaiting_me: false, decision_context: { can_decide: true, can_admin_override: true, requires_reason: true } })
+      if (path === '/v1/org-units/tree') return Promise.resolve({ items: [] })
+      return Promise.resolve({ items: [], roles: [] })
+    })
+    resource.post.mockResolvedValue({ ...pending, status: 'APPROVED', applicationStatus: 'APPROVED', noticeStatus: 'APPROVED', caseId: 31 })
+
+    const wrapper = await mountNotices(['engagement.notice.read', 'engagement.notice.publish', 'workflow.case.admin'], '/notices?notice=7&tab=approval')
+    await flushPromises()
+    await wrapper.get('[data-testid="notice-decision-approve"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="notice-override-reason"]').exists()).toBe(true)
+    expect(resource.post).not.toHaveBeenCalled()
+    await wrapper.get('[data-testid="notice-override-confirm"]').trigger('click')
+    expect(resource.post).not.toHaveBeenCalled()
+    const reasonField = wrapper.get('[data-testid="notice-override-reason"]')
+    await reasonField.setValue('合成公告独立管理员覆核依据')
+    await wrapper.get('[data-testid="notice-override-confirm"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledWith('/v1/engagement/notices/7/decision', {
+      action: 'APPROVE', comment: '公告审批通过', reason: '合成公告独立管理员覆核依据',
+    }, expect.any(Object))
+  })
+
   it('submits a draft and links its workflow case', async () => {
     resource.get.mockImplementation((path: string) => {
       if (path === '/v1/engagement/notices') return Promise.resolve({ items: [notice()], total: 1, partial: false, partial_reason: null })

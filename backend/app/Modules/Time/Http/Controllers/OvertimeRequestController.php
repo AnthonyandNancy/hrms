@@ -8,8 +8,11 @@ use App\Modules\IAM\Contracts\AllowedActionResolver;
 use App\Modules\Time\Contracts\TimeActor;
 use App\Modules\Time\Http\TimeRequestScope;
 use App\Modules\Time\Services\OvertimeRequestService;
+use App\Modules\Workflow\Contracts\WorkflowCaseGateway;
 use App\Shared\ApiResponse;
+use App\Shared\Authorization\AnchorRef;
 use App\Shared\Authorization\AnchorType;
+use App\Shared\Authorization\Authorizer;
 use App\Shared\Authorization\PrincipalResolver;
 use App\Shared\Commands\CommandDefinition;
 use App\Shared\Commands\CommandResult;
@@ -18,6 +21,7 @@ use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Projections\ProjectionResponder;
 use App\Shared\Projections\ProjectionResult;
+use App\Shared\Time\Clock;
 use App\Shared\Validation\BusinessDateRule;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -31,6 +35,9 @@ final class OvertimeRequestController
         private readonly ProjectionResponder $projections,
         private readonly PrincipalResolver $principals,
         private readonly AllowedActionResolver $allowedActions,
+        private readonly Authorizer $authorizer,
+        private readonly Clock $clock,
+        private readonly WorkflowCaseGateway $workflow,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -166,22 +173,32 @@ final class OvertimeRequestController
         $data = $request->validate([
             'decision' => ['required', 'string', 'in:APPROVE,REJECT'],
             'comment' => ['nullable', 'string', 'max:500'],
+            'reason' => ['nullable', 'string', 'max:2000'],
         ]);
         $existing = $this->requests->find($id);
         if ($existing === null) {
             throw new NotFoundOrForbiddenException;
         }
-        $this->scope->employment($actor, (int) $existing->employment_id, $existing->business_date->format('Y-m-d'));
+        if ($existing->case_id === null || ! $this->authorizer->allows(
+            $this->principals->resolve(),
+            'workflow.case.decide',
+            AnchorRef::case((int) $existing->case_id),
+            $this->clock->now()->utc()->toDateString(),
+        )) {
+            throw new NotFoundOrForbiddenException;
+        }
+        $this->requests->caseForRequest($existing);
         $payload = [
             'overtime_request_id' => $id,
             'decision' => (string) $data['decision'],
             'comment' => (string) ($data['comment'] ?? ''),
+            'reason' => isset($data['reason']) ? (string) $data['reason'] : null,
         ];
         $result = $this->commands->run(
             new CommandDefinition(
                 name: 'time.overtime.request.approve',
-                capability: 'time.overtime.manage',
-                anchor: AnchorType::MANAGED,
+                capability: 'workflow.case.decide',
+                anchor: AnchorType::CASE,
                 idempotent: true,
                 invariants: [],
                 effect: null,
@@ -194,6 +211,7 @@ final class OvertimeRequestController
                     decision: (string) $payload['decision'],
                     comment: (string) $payload['comment'],
                     actorUserId: $actor->userId,
+                    reason: $payload['reason'],
                 );
 
                 return [
@@ -303,8 +321,9 @@ final class OvertimeRequestController
      */
     private function withAllowedActions(array $item): array
     {
+        $principal = $this->principals->resolve();
         $item['allowed_actions'] = $this->allowedActions->for(
-            $this->principals->resolve(),
+            $principal,
             'overtime_request',
             (int) ($item['id'] ?? 0),
             [
@@ -312,8 +331,17 @@ final class OvertimeRequestController
                 'subject_employment_id' => (int) ($item['employment_id'] ?? 0),
                 'case_id' => isset($item['case_id']) ? (int) $item['case_id'] : null,
             ],
-            (string) ($item['business_date'] ?? $this->scope->today()->value()),
+            $this->clock->now()->utc()->toDateString(),
         );
+
+        if (in_array('overtime.request.approve', $item['allowed_actions'], true)) {
+            $case = isset($item['case_id']) ? $this->workflow->projection((int) $item['case_id'], $principal) : null;
+            if ($case === null || $case['type'] !== 'OVERTIME_REQUEST' || $case['subject_type'] !== 'employment'
+                || (int) ($case['subject_id'] ?? 0) !== (int) ($item['employment_id'] ?? 0)
+                || ($case['decision_context']['can_decide'] ?? false) !== true) {
+                $item['allowed_actions'] = array_values(array_diff($item['allowed_actions'], ['overtime.request.approve']));
+            }
+        }
 
         return $item;
     }
@@ -323,20 +351,7 @@ final class OvertimeRequestController
      */
     private function payloadWithActions(\App\Modules\Time\Models\OvertimeRequest $request): array
     {
-        $payload = $this->requests->payload($request);
-        $payload['allowed_actions'] = $this->allowedActions->for(
-            $this->principals->resolve(),
-            'overtime_request',
-            (int) $request->id,
-            [
-                'status' => (string) $request->status,
-                'subject_employment_id' => (int) $request->employment_id,
-                'case_id' => $request->case_id,
-            ],
-            $request->business_date->format('Y-m-d'),
-        );
-
-        return $payload;
+        return $this->withAllowedActions($this->requests->payload($request));
     }
 
     /**

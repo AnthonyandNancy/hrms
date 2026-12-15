@@ -139,6 +139,7 @@ final class EmploymentLifecycleDirectoryService implements EmploymentLifecycleDi
     {
         return EmploymentUserLink::query()
             ->where('employment_id', $employmentId)
+            ->identity()
             ->where('valid_from', '<=', $on)
             ->where('valid_to', '>', $on)
             ->pluck('user_id')

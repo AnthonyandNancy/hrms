@@ -48,20 +48,26 @@ final class RecruitmentService
     public function createRequisition(int $actorUserId, array $input, string $businessDate): array
     {
         return DB::transaction(function () use ($actorUserId, $input, $businessDate): array {
-            $requisition = Requisition::query()->create([
-                'org_unit_id' => (int) $input['org_unit_id'],
-                'owner_employment_id' => array_key_exists('owner_employment_id', $input)
-                    ? ($input['owner_employment_id'] === null ? null : (int) $input['owner_employment_id'])
-                    : null,
-                'requisition_no' => (string) $input['requisition_no'],
-                'title' => (string) $input['title'],
-                'status' => 'PENDING_APPROVAL',
-                'headcount' => (int) $input['headcount'],
-                'budget_minor' => isset($input['budget_minor']) ? (int) $input['budget_minor'] : null,
-                'budget_currency' => isset($input['budget_currency']) ? mb_strtoupper((string) $input['budget_currency']) : null,
-                'target_start_date' => $input['target_start_date'] ?? null,
-                'recorded_at' => $this->clock->now(),
-            ]);
+            try {
+                $requisition = Requisition::query()->create([
+                    'org_unit_id' => (int) $input['org_unit_id'],
+                    'owner_employment_id' => array_key_exists('owner_employment_id', $input)
+                        ? ($input['owner_employment_id'] === null ? null : (int) $input['owner_employment_id'])
+                        : null,
+                    'requisition_no' => (string) $input['requisition_no'],
+                    'title' => (string) $input['title'],
+                    'status' => 'PENDING_APPROVAL',
+                    'headcount' => (int) $input['headcount'],
+                    'budget_minor' => isset($input['budget_minor']) ? (int) $input['budget_minor'] : null,
+                    'budget_currency' => isset($input['budget_currency']) ? mb_strtoupper((string) $input['budget_currency']) : null,
+                    'target_start_date' => $input['target_start_date'] ?? null,
+                    'recorded_at' => $this->clock->now(),
+                ]);
+            } catch (UniqueConstraintViolationException) {
+                throw new ConflictException('A requisition with this number already exists.', [
+                    'reason' => 'REQUISITION_DUPLICATE',
+                ]);
+            }
 
             $this->ensureRecruitmentTemplates();
             $case = $this->workflow->createCase(

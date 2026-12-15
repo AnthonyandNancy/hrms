@@ -6,7 +6,12 @@ namespace Tests\Feature\People;
 
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\User;
+use App\Modules\People\Authorization\EloquentEmploymentManagerDirectory;
+use App\Modules\People\Authorization\EloquentPersonEmploymentDirectory;
+use App\Modules\People\Contracts\PeopleDirectory;
 use App\Modules\People\Models\EmploymentUserLink;
+use App\Modules\People\Services\EloquentNoticeAudienceDirectory;
+use App\Modules\People\Services\EmploymentLifecycleDirectoryService;
 use App\Modules\Workflow\Contracts\WorkflowPrincipal;
 use App\Modules\Workflow\Models\CaseModel;
 use App\Modules\Workflow\Models\WorkflowTemplate;
@@ -106,6 +111,27 @@ final class SeedDemoApproversCommandTest extends PeopleTestCase
             'valid_to' => '9999-12-31',
             'source_type' => 'DEMO_APPROVER_SEED',
         ]);
+
+        $link = EmploymentUserLink::query()
+            ->where('user_id', (int) $managerUser->id)
+            ->where('employment_id', (int) $managerEmployment->id)
+            ->firstOrFail();
+        $this->assertSame('WORKFLOW_APPROVER', $link->getAttribute('link_purpose'));
+
+        $personDirectory = app(EloquentPersonEmploymentDirectory::class);
+        $this->assertSame([], $personDirectory->employmentIdsForUser((int) $managerUser->id, '2026-11-23'));
+        $this->assertSame([], $personDirectory->managerEmploymentIds((int) $managerUser->id, '2026-11-23'));
+        $this->assertNull($personDirectory->findEmployment((int) $managerEmployment->id)?->userId);
+        $this->assertNull(app(PeopleDirectory::class)->employmentForUser((int) $managerUser->id));
+        $this->assertSame([], app(EmploymentLifecycleDirectoryService::class)
+            ->linkedUserIds((int) $managerEmployment->id, '2026-11-23'));
+        $this->assertSame([], app(EloquentNoticeAudienceDirectory::class)
+            ->userIdsForEmployments([(int) $managerEmployment->id], '2026-11-23'));
+        $this->assertSame(
+            [(int) $managerUser->id],
+            app(EloquentEmploymentManagerDirectory::class)
+                ->managerUserIdsForEmployment((int) $employeeEmployment->id, '2026-11-23'),
+        );
 
         $case = app(CaseService::class)->create(
             principal: $principal,

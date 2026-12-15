@@ -34,6 +34,7 @@ use App\Shared\Time\FrozenClock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Artisan;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\AuthenticatesRequests;
 use Tests\TestCase;
 
@@ -173,6 +174,29 @@ final class InstallCommandTest extends TestCase
         $this->assertGreaterThanOrEqual(1, $params->where('parameter_set', 'SOCIAL_INSURANCE')->count());
         $this->assertGreaterThanOrEqual(1, $params->where('parameter_set', 'HOUSING_FUND')->count());
         $this->assertSame(1, (int) $params->first()->approved_by);
+    }
+
+    /** @param array<string, string> $flags */
+    #[DataProvider('productionPayrollFlags')]
+    public function test_production_payroll_parameters_are_skipped_even_with_demo_flags(array $flags): void
+    {
+        $this->app['env'] = 'production';
+        $this->artisan('hrms:install', [...$this->installOptions(), ...$flags])
+            ->expectsOutputToContain('Statutory payroll parameters SKIPPED')
+            ->expectsOutputToContain('Payroll API')
+            ->assertSuccessful();
+
+        $this->assertSame(0, StatutoryParameter::query()->count());
+        $this->assertDatabaseHas('platform_installation_states', ['instance_key' => 'primary', 'status' => 'COMPLETED']);
+    }
+
+    /** @return iterable<string, array{array<string, string>}> */
+    public static function productionPayrollFlags(): iterable
+    {
+        yield 'no flags' => [[]];
+        yield 'approver only' => [['--approved-by' => '1']];
+        yield 'year only' => [['--payroll-year' => '2026']];
+        yield 'both flags' => [['--approved-by' => '1', '--payroll-year' => '2026']];
     }
 
     public function test_it_is_idempotent(): void

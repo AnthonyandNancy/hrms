@@ -7,6 +7,7 @@ namespace App\Modules\Time\Services;
 use App\Modules\Time\Contracts\EmploymentDirectory;
 use App\Modules\Time\Contracts\PayrollPeriodLockReader;
 use App\Modules\Time\Contracts\WorkflowCasePort;
+use App\Modules\Time\Contracts\WorkflowCaseSnapshot;
 use App\Modules\Time\Models\AttendanceDay;
 use App\Modules\Time\Models\OvertimePolicyVersion;
 use App\Modules\Time\Models\OvertimeRecord;
@@ -140,14 +141,14 @@ final class OvertimeRequestService
      * Workflow's case/effect locks; the handler alone applies the outcome and
      * period guard. Confirmation and settlement remain separate commands.
      */
-    public function approve(int $overtimeRequestId, string $decision, string $comment, int $actorUserId): OvertimeRequest
+    public function approve(int $overtimeRequestId, string $decision, string $comment, int $actorUserId, ?string $reason = null): OvertimeRequest
     {
         $action = strtoupper($decision);
         if (! in_array($action, ['APPROVE', 'REJECT'], true)) {
             throw new ValidationException(['decision' => ['The decision must be APPROVE or REJECT.']]);
         }
 
-        return DB::transaction(function () use ($overtimeRequestId, $action, $comment): OvertimeRequest {
+        return DB::transaction(function () use ($overtimeRequestId, $action, $comment, $reason): OvertimeRequest {
             $request = OvertimeRequest::query()->whereKey($overtimeRequestId)->first();
             if ($request === null) {
                 throw new NotFoundOrForbiddenException;
@@ -159,24 +160,18 @@ final class OvertimeRequestService
                 ]);
             }
 
-            $case = $this->workflow->case((int) $request->case_id);
-            if ($case === null) {
-                throw new ConflictException('The overtime workflow case was not found.', [
-                    'reason' => 'OVERTIME_CASE_MISSING',
-                    'case_id' => (int) $request->case_id,
-                ]);
-            }
-            if (in_array($case->status, ['APPROVED', 'REJECTED', 'WITHDRAWN', 'CANCELLED'], true)) {
+            $case = $this->caseForRequest($request);
+            if (! in_array($case->status, ['SUBMITTED', 'IN_REVIEW'], true)) {
                 throw new ConflictException('The overtime workflow case has already been decided.', [
                     'reason' => 'OVERTIME_CASE_ALREADY_DECIDED',
                     'status' => $case->status,
                 ]);
             }
 
-            $this->workflow->decide((int) $request->case_id, $action, $comment);
+            $this->workflow->decide((int) $request->case_id, $action, $comment, $reason);
             $decided = $this->workflow->case((int) $request->case_id);
-            $expected = $action === 'APPROVE' ? 'APPROVED' : 'REJECTED';
-            if ($decided === null || $decided->status !== $expected) {
+            $expected = $action === 'APPROVE' ? ['IN_REVIEW', 'APPROVED'] : ['REJECTED'];
+            if ($decided === null || ! in_array($decided->status, $expected, true)) {
                 throw new ConflictException('The overtime workflow decision did not reach the expected state.', [
                     'reason' => 'OVERTIME_CASE_DECISION_FAILED',
                     'case_id' => (int) $request->case_id,
@@ -185,6 +180,25 @@ final class OvertimeRequestService
 
             return $request->refresh();
         });
+    }
+
+    public function caseForRequest(OvertimeRequest $request): WorkflowCaseSnapshot
+    {
+        $case = $request->case_id !== null ? $this->workflow->case((int) $request->case_id) : null;
+        if ($case === null) {
+            throw new ConflictException('The overtime workflow case was not found.', [
+                'reason' => 'OVERTIME_CASE_MISSING', 'case_id' => $request->case_id,
+            ]);
+        }
+        if ($case->id !== (int) $request->case_id || $case->type !== 'OVERTIME_REQUEST'
+            || $case->subjectType !== 'employment' || $case->subjectId !== (int) $request->employment_id
+            || (int) ($case->payload['employment_id'] ?? 0) !== (int) $request->employment_id) {
+            throw new ConflictException('The overtime case does not match its owning request.', [
+                'reason' => 'OVERTIME_CASE_SUBJECT_MISMATCH', 'case_id' => (int) $request->case_id,
+            ]);
+        }
+
+        return $case;
     }
 
     /**

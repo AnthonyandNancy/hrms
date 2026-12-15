@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Lifecycle\EffectHandlers;
 
+use App\Modules\Lifecycle\Contracts\EmploymentContractVersionLedger;
 use App\Modules\Lifecycle\Domain\LifecycleCaseType;
 use App\Modules\Lifecycle\Services\LifecycleEffectSupport;
 use App\Modules\People\Contracts\EmploymentLifecycleDirectory;
+use App\Modules\People\Contracts\EmploymentTermsSnapshot;
 use App\Modules\People\Contracts\PeopleEmploymentWriter;
 use App\Modules\Workflow\Contracts\DomainEffectCommand;
 use App\Modules\Workflow\Contracts\DomainEffectHandler;
@@ -21,6 +23,7 @@ final class TermsChangeEffectHandler implements DomainEffectHandler
         private readonly LifecycleEffectSupport $support,
         private readonly PeopleEmploymentWriter $people,
         private readonly EmploymentLifecycleDirectory $employments,
+        private readonly EmploymentContractVersionLedger $contractVersions,
     ) {}
 
     public function supports(string $effectType): bool
@@ -101,29 +104,55 @@ final class TermsChangeEffectHandler implements DomainEffectHandler
             $contractVersionId = null;
 
             if ($command->effectType === LifecycleCaseType::CONTRACT_RENEW->effectType()) {
-                $previousContractVersion = (int) \App\Modules\Lifecycle\Models\EmploymentContractVersion::query()
-                    ->where('employment_id', $employmentId)
-                    ->max('document_version');
-
-                $contractVersion = \App\Modules\Lifecycle\Models\EmploymentContractVersion::query()->create([
+                $termsSnapshot = $terms instanceof EmploymentTermsSnapshot
+                    ? $this->termsPayload($terms)
+                    : null;
+                $contractId = isset($payload['contract_id']) && (int) $payload['contract_id'] > 0
+                    ? (int) $payload['contract_id']
+                    : null;
+                $fileObjectId = isset($payload['file_object_id']) && (int) $payload['file_object_id'] > 0
+                    ? (int) $payload['file_object_id']
+                    : null;
+                $expiresAt = isset($payload['expires_at']) && is_string($payload['expires_at'])
+                    ? $payload['expires_at']
+                    : null;
+                $renewalSnapshot = [
                     'employment_id' => $employmentId,
-                    'terms_version' => $terms instanceof \App\Modules\People\Contracts\EmploymentTermsSnapshot ? $terms->version : 1,
-                    'document_version' => $previousContractVersion + 1,
-                    'file_object_id' => $payload['file_object_id'] ?? null,
+                    'case_id' => $command->caseId,
+                    'terms_id' => $termsSnapshot['terms_id'] ?? null,
+                    'terms_version' => $termsSnapshot['version'] ?? null,
+                    'before' => $this->termsPayload($before),
+                    'terms' => $termsSnapshot,
                     'effective_from' => $effectiveDate,
                     'effective_to' => (string) ($payload['effective_to'] ?? $employment->validTo),
-                    'expires_at' => $payload['expires_at'] ?? null,
-                    'recorded_at' => now('UTC'),
-                    'source_type' => 'CONTRACT_RENEW',
-                    'source_id' => $command->caseId,
-                ]);
-                $contractVersionId = (int) $contractVersion->id;
+                    'base_salary_minor' => (int) ($payload['base_salary_minor'] ?? $before->baseSalaryMinor),
+                    'salary_currency' => (string) ($payload['salary_currency'] ?? $before->salaryCurrency),
+                    'agreed_salary_minor' => $termsSnapshot['base_salary_minor']
+                        ?? (isset($payload['base_salary_minor']) ? (int) $payload['base_salary_minor'] : $before->baseSalaryMinor),
+                    'agreed_currency' => $termsSnapshot['salary_currency']
+                        ?? (string) ($payload['salary_currency'] ?? $before->salaryCurrency),
+                ];
+                $contractVersion = $this->contractVersions->append(
+                    contractId: $contractId,
+                    employmentId: $employmentId,
+                    changeType: 'RENEWAL',
+                    effectiveFrom: $effectiveDate,
+                    effectiveTo: (string) ($payload['effective_to'] ?? $employment->validTo),
+                    reason: isset($payload['reason']) && is_string($payload['reason']) ? $payload['reason'] : null,
+                    snapshot: $renewalSnapshot,
+                    actorUserId: null,
+                    sourceType: 'CONTRACT_RENEW',
+                    sourceId: $command->caseId,
+                    fileObjectId: $fileObjectId,
+                    expiresAt: $expiresAt,
+                );
+                $contractVersionId = (int) $contractVersion['id'];
             }
 
             $after = [
                 'employment_id' => $employmentId,
                 'terms_id' => $termsId,
-                'terms_version' => $terms instanceof \App\Modules\People\Contracts\EmploymentTermsSnapshot ? $terms->version : null,
+                'terms_version' => $terms instanceof EmploymentTermsSnapshot ? $terms->version : null,
                 'effective_from' => $effectiveDate,
                 'base_salary_minor' => (int) ($payload['base_salary_minor'] ?? $before->baseSalaryMinor),
                 'salary_currency' => (string) ($payload['salary_currency'] ?? $before->salaryCurrency),
@@ -152,7 +181,7 @@ final class TermsChangeEffectHandler implements DomainEffectHandler
     /**
      * @return array<string, mixed>
      */
-    private function termsPayload(\App\Modules\People\Contracts\EmploymentTermsSnapshot $terms): array
+    private function termsPayload(EmploymentTermsSnapshot $terms): array
     {
         return [
             'terms_id' => $terms->id,

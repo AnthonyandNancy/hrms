@@ -1,0 +1,12 @@
+{
+  "old_history_unchanged": true,
+  "demo_rows": 9,
+  "tax_brackets": 3,
+  "dates": [
+    [
+      "2027-01-01",
+      "2028-01-01"
+    ]
+  ],
+  "all_synthetic": true
+}

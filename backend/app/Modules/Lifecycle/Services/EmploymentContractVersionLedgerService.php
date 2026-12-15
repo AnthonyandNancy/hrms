@@ -6,6 +6,8 @@ namespace App\Modules\Lifecycle\Services;
 
 use App\Modules\Lifecycle\Contracts\EmploymentContractVersionLedger;
 use App\Modules\Lifecycle\Models\EmploymentContractVersion;
+use App\Modules\People\Contracts\EmploymentHistoryLock;
+use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
 use Illuminate\Support\Facades\DB;
@@ -20,10 +22,11 @@ final class EmploymentContractVersionLedgerService implements EmploymentContract
     public function __construct(
         private readonly Clock $clock,
         private readonly AuditRecorder $audit,
+        private readonly EmploymentHistoryLock $employmentHistory,
     ) {}
 
     public function append(
-        int $contractId,
+        ?int $contractId,
         int $employmentId,
         string $changeType,
         string $effectiveFrom,
@@ -31,14 +34,52 @@ final class EmploymentContractVersionLedgerService implements EmploymentContract
         ?string $reason,
         array $snapshot,
         ?int $actorUserId,
+        ?string $sourceType = null,
+        ?int $sourceId = null,
+        ?int $fileObjectId = null,
+        ?string $expiresAt = null,
     ): array {
-        return DB::transaction(function () use ($contractId, $employmentId, $changeType, $effectiveFrom, $effectiveTo, $reason, $snapshot, $actorUserId): array {
-            $termsVersion = (int) (EmploymentContractVersion::query()
+        if (($sourceId !== null && $sourceId <= 0)
+            || ($sourceType === 'CONTRACT_RENEW' && $sourceId === null)
+            || ($sourceId !== null && ($sourceType === null || trim($sourceType) === ''))) {
+            throw new ValidationException(['source_id' => ['A source ID must be positive and have a source type; contract renewal requires a case source ID.']])
+                ->withReason('CONTRACT_VERSION_SOURCE_INVALID');
+        }
+
+        return DB::transaction(function () use ($contractId, $employmentId, $changeType, $effectiveFrom, $effectiveTo, $reason, $snapshot, $actorUserId, $sourceType, $sourceId, $fileObjectId, $expiresAt): array {
+            $this->employmentHistory->lock($employmentId);
+            $storedSourceType = $sourceType ?? 'API';
+
+            if ($sourceType !== null && $sourceId !== null) {
+                $existing = EmploymentContractVersion::query()
+                    ->where('employment_id', $employmentId)
+                    ->where('source_type', $sourceType)
+                    ->where('source_id', $sourceId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($existing instanceof EmploymentContractVersion) {
+                    return $this->payload($existing);
+                }
+            }
+
+            $latestTerms = EmploymentContractVersion::query()
                 ->where('employment_id', $employmentId)
-                ->max('terms_version') ?? 0) + 1;
-            $documentVersion = (int) (EmploymentContractVersion::query()
-                ->where('contract_id', $contractId)
-                ->max('document_version') ?? 0) + 1;
+                ->orderByDesc('terms_version')
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->first();
+            $termsVersion = $latestTerms !== null ? (int) $latestTerms->terms_version + 1 : 1;
+            $documentQuery = EmploymentContractVersion::query();
+
+            if ($contractId !== null) {
+                $documentQuery->where('contract_id', $contractId);
+            } else {
+                $documentQuery->where('employment_id', $employmentId);
+            }
+
+            $latestDocument = $documentQuery->orderByDesc('document_version')->orderByDesc('id')->lockForUpdate()->first();
+            $documentVersion = $latestDocument !== null ? (int) $latestDocument->document_version + 1 : 1;
             $agreedSalary = $snapshot['agreed_salary_cents']
                 ?? $snapshot['agreed_salary_minor']
                 ?? null;
@@ -57,7 +98,7 @@ final class EmploymentContractVersionLedgerService implements EmploymentContract
                 'change_type' => $changeType,
                 'terms_version' => $termsVersion,
                 'document_version' => $documentVersion,
-                'file_object_id' => null,
+                'file_object_id' => $fileObjectId,
                 'effective_from' => $effectiveFrom,
                 'effective_to' => $effectiveTo,
                 'agreed_salary_minor' => $agreedSalary !== null ? (int) $agreedSalary : null,
@@ -66,24 +107,26 @@ final class EmploymentContractVersionLedgerService implements EmploymentContract
                 'status' => 'RECORDED',
                 'activated_at' => $changeType === 'ACTIVATION' ? $this->clock->now() : null,
                 'activated_by' => $changeType === 'ACTIVATION' ? $actorUserId : null,
-                'expires_at' => null,
+                'expires_at' => $expiresAt,
                 'reason' => $reason,
                 'snapshot_json' => $snapshot,
                 'recorded_at' => $this->clock->now(),
-                'source_type' => 'API',
-                'source_id' => null,
+                'source_type' => $storedSourceType,
+                'source_id' => $sourceId,
             ]);
 
             $this->audit->record(
                 actorUserId: $actorUserId,
                 action: 'people.contract.version.appended',
-                aggregateType: 'employment_contract',
-                aggregateId: $contractId,
+                aggregateType: $contractId !== null ? 'employment_contract' : 'employment_contract_version',
+                aggregateId: $contractId !== null ? $contractId : (int) $row->id,
                 after: [
                     'contract_id' => $contractId,
                     'version_id' => (int) $row->id,
                     'change_type' => $changeType,
                     'effective_from' => $effectiveFrom,
+                    'source_type' => $storedSourceType,
+                    'source_id' => $sourceId,
                 ],
             );
 
@@ -91,14 +134,19 @@ final class EmploymentContractVersionLedgerService implements EmploymentContract
         });
     }
 
-    public function history(int $contractId): array
+    public function history(int $contractId, bool $currentRead = false): array
     {
-        return EmploymentContractVersion::query()
+        $query = EmploymentContractVersion::query()
             ->where('contract_id', $contractId)
             ->orderBy('effective_from')
             ->orderBy('document_version')
-            ->orderBy('id')
-            ->get()
+            ->orderBy('id');
+
+        if ($currentRead) {
+            $query->lockForUpdate();
+        }
+
+        return $query->get()
             ->map(fn (EmploymentContractVersion $row): array => $this->payload($row))
             ->all();
     }
@@ -117,7 +165,7 @@ final class EmploymentContractVersionLedgerService implements EmploymentContract
     {
         return [
             'id' => (int) $row->id,
-            'contract_id' => (int) $row->contract_id,
+            'contract_id' => $row->contract_id !== null ? (int) $row->contract_id : null,
             'employment_id' => (int) $row->employment_id,
             'change_type' => (string) $row->change_type,
             'terms_version' => (int) $row->terms_version,
@@ -132,6 +180,10 @@ final class EmploymentContractVersionLedgerService implements EmploymentContract
             'activated_by' => $row->activated_by !== null ? (int) $row->activated_by : null,
             'reason' => $row->reason,
             'snapshot' => $row->snapshot_json ?? [],
+            'file_object_id' => $row->file_object_id !== null ? (int) $row->file_object_id : null,
+            'expires_at' => $row->expires_at !== null ? (string) $row->expires_at : null,
+            'source_type' => $row->source_type !== null ? (string) $row->source_type : null,
+            'source_id' => $row->source_id !== null ? (int) $row->source_id : null,
             'recorded_at' => $row->recorded_at?->toIso8601ZuluString(),
         ];
     }

@@ -219,11 +219,11 @@ final class NoticeGovernanceService
     /**
      * @return array<string, mixed>
      */
-    public function decide(Principal $principal, int $noticeId, string $action, string $comment, string $businessDate): array
+    public function decide(Principal $principal, int $noticeId, string $action, string $comment, string $businessDate, ?string $reason = null): array
     {
         $today = $this->businessDates->resolve($businessDate !== '' ? $businessDate : null)->value();
 
-        return DB::transaction(function () use ($principal, $noticeId, $action, $comment, $today): array {
+        return DB::transaction(function () use ($principal, $noticeId, $action, $comment, $today, $reason): array {
             $notice = Notice::query()
                 ->whereKey($noticeId)
                 ->lockForUpdate()
@@ -249,6 +249,7 @@ final class NoticeGovernanceService
                 action: $action,
                 comment: $comment,
                 businessDate: $today,
+                reason: $reason,
             );
 
             $caseStatus = strtoupper($decision['case_status']);
