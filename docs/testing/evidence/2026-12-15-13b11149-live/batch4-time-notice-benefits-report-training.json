@@ -1,0 +1,632 @@
+{
+  "generatedAt": "2026-12-15T13:04:35.221Z",
+  "results": [
+    {
+      "id": "LEAVE-PREVIEW",
+      "bug": "",
+      "name": "请假预览计算工作日/余额/冲突",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "workingDays": 1,
+        "requestedMinutes": 480,
+        "availableBeforeMinutes": 7200,
+        "availableAfterMinutes": 6720,
+        "conflicts": []
+      }
+    },
+    {
+      "id": "LEAVE-REQ-C1",
+      "bug": "",
+      "name": "管理员代员工提交请假申请（201，生成 Case）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "caseId": 8,
+        "applicationStatus": "SUBMITTED",
+        "projectionId": 1,
+        "requestedMinutes": 480
+      }
+    },
+    {
+      "id": "LEAVE-REQ-DB1",
+      "bug": "",
+      "name": "请假投影 RESERVE 落库且占用余额",
+      "status": "FAIL",
+      "detail": {
+        "projDb": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT CONCAT(employment_id,':',state,':',requested_minutes,':',reserved_mi"
+      }
+    },
+    {
+      "id": "LEAVE-APP1",
+      "bug": "",
+      "name": "经理审批请假通过并应用 effect",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "app": "APPROVED",
+        "effect": "APPLIED",
+        "effects": [
+          {
+            "effect_id": 8,
+            "effect_type": "time.leave.apply",
+            "status": "APPLIED",
+            "attempts": 1,
+            "requires_escalation": false,
+            "failure_summary": null,
+            "failed_at": null,
+            "reversal_of_id": null,
+            "reversal_reason": null,
+            "effective_on": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "LEAVE-BAL-AFTER",
+      "bug": "",
+      "name": "请假审批后余额扣减可读（余额 6,240 分钟=原 7,600-480-已占?）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "[{\"leaveTypeId\":1,\"leaveTypeCode\":\"ANNUAL\",\"leaveTypeName\":\"年假\",\"unit\":\"DAY\",\"granted\":15,\"used\":0,\"pending\":1,\"available\":14,\"asOf\":\"2026-12-15\",\"standardDayMinutes\":480,\"grantedMinutes\":7200,\"consumedMinutes\":0,\"reservedMinutes\":480,\"availableMinutes\":6720,\"balanceMinutes\":6720,\"balanceDays\":\"14.00\"}]"
+      }
+    },
+    {
+      "id": "LEAVE-REVOKE",
+      "bug": "",
+      "name": "管理员撤销已批准请假（200）并释放余额/转终态",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"caseId\":8,\"state\":\"REVOKED\",\"releasedMinutes\":480,\"reversedMinutes\":480,\"replayed\":false}"
+      }
+    },
+    {
+      "id": "LEAVE-REVOKE-DB",
+      "bug": "",
+      "name": "撤销后请假投影终态 REVOKED/CANCELLED 且无残留占用",
+      "status": "FAIL",
+      "detail": {
+        "projAfter": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT CONCAT(state,':',reserved_minutes,':',consumed_minutes) FROM leave_r",
+        "ledger": ""
+      }
+    },
+    {
+      "id": "LEAVE-VALIDATION",
+      "bug": "",
+      "name": "请假非法日期 422 与无任职账号越权 403/404 拒绝",
+      "status": "PASS",
+      "detail": {
+        "badRange": 422,
+        "badFields": {
+          "to_date": [
+            "The end date must not precede the start date."
+          ]
+        },
+        "empForbidden": 403,
+        "empReason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "OT-REQ-C1",
+      "bug": "",
+      "name": "提交加班申请 201 生成审批",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "data": "{\"id\":1,\"employment_id\":2,\"employee_no\":\"DEMO-0002\",\"employee_name\":null,\"business_date\":\"2026-12-14\",\"declared_minutes\":120,\"confirmed_minutes\":null,\"status\":\"SUBMITTED\",\"reason\":\"AI全量测试加班申请\",\"case_id\":9,\"overtime_record_id\":null,\"policy_version_id\":null,\"policy_snapshot\":null,\"settlement_method\":null,\"settlement_id\":",
+        "reason": "AI全量测试加班申请"
+      }
+    },
+    {
+      "id": "OT-APP1",
+      "bug": "",
+      "name": "经理审批加班通过（200）",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "data": "{\"reason\":\"CAPABILITY_DENIED\",\"capability\":\"time.overtime.manage\",\"anchor_type\":\"SELF\"}"
+      }
+    },
+    {
+      "id": "OT-CONFIRM1",
+      "bug": "",
+      "name": "经理确认加班时长（200）生成 timeoff 结算",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\":\"OVERTIME_REQUEST_NOT_APPROVED\",\"status\":\"SUBMITTED\"}",
+        "reason": "OVERTIME_REQUEST_NOT_APPROVED"
+      }
+    },
+    {
+      "id": "OT-DB1",
+      "bug": "",
+      "name": "加班单 DB 状态 CONFIRMED 且确认时长落库",
+      "status": "FAIL",
+      "detail": {
+        "db": "SUBMITTED:120:NULL",
+        "settlements": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT COUNT(*) FROM overtime_settlements WHERE overtime_request_id=1;\nERRO",
+        "timeoff": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT COUNT(*) FROM overtime_timeoff_ledger_entries WHERE overtime_request"
+      }
+    },
+    {
+      "id": "OT-PERM",
+      "bug": "",
+      "name": "无权限账号确认加班被 403 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "OT-V1",
+      "bug": "",
+      "name": "加班非法分钟/短原因被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "declared_minutes": [
+            "declared minutes 不能小于 1。"
+          ],
+          "reason": [
+            "原因 必须至少有 3 个字符。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "TRAVEL-REQ-C1",
+      "bug": "",
+      "name": "提交出差申请（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "data": "{\"travel_id\":1,\"employment_id\":4,\"from_date\":\"2026-12-16\",\"to_date\":\"2026-12-17\",\"destination\":\"AI全量测试出差地\",\"purpose\":\"AI全量测试出差业务目的\",\"status\":\"PENDING_APPROVAL\",\"case_id\":10,\"case_no\":\"CASE-20261215-000010\",\"application_status\":\"SUBMITTED\",\"change\":null,\"attendance_link\":null}"
+      }
+    },
+    {
+      "id": "TRAVEL-APP1",
+      "bug": "",
+      "name": "经理审批出差通过（200）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"travel_id\":1,\"employment_id\":4,\"from_date\":\"2026-12-16\",\"to_date\":\"2026-12-17\",\"destination\":\"AI全量测试出差地\",\"purpose\":\"AI全量测试出差业务目的\",\"status\":\"APPROVED\",\"case_id\":10,\"case_no\":\"CASE-20261215-000010\",\"application_status\":\"APPROVED\",\"change\":null,\"attendance_link\":{\"id\":1,\"travel_id\":1,\"employment_id\":4,\"from_date\":\"2026-"
+      }
+    },
+    {
+      "id": "TRAVEL-EXP-C1",
+      "bug": "",
+      "name": "登记差旅费用 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"id\":1,\"travel_id\":1,\"employment_id\":4,\"category\":\"TRANSPORT\",\"amount_cents\":50000,\"currency\":\"CNY\",\"receipt_file_id\":null,\"status\":\"CLAIMED\",\"payment_status\":\"CLAIM_ONLY\",\"note\":\"AI全量测试交通费\",\"claimed_at\":\"2026-12-15T13:04:31Z\"}"
+      }
+    },
+    {
+      "id": "TRAVEL-DETAIL",
+      "bug": "",
+      "name": "出差详情包含费用与审批状态",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "travel_id",
+          "employment_id",
+          "from_date",
+          "to_date",
+          "destination",
+          "purpose",
+          "status",
+          "case_id",
+          "case_no",
+          "application_status",
+          "change",
+          "attendance_link"
+        ],
+        "statusField": "APPROVED",
+        "expenses": "null"
+      }
+    },
+    {
+      "id": "TRAVEL-DB",
+      "bug": "",
+      "name": "出差记录 DB 状态/日期/目的地落库",
+      "status": "PASS",
+      "detail": {
+        "db": "APPROVED:2026-12-16:2026-12-17:AI???????",
+        "expenseDb": "1:50000:TRANSPORT:CLAIMED"
+      }
+    },
+    {
+      "id": "TRAVEL-REPORT",
+      "bug": "",
+      "name": "出差汇总报表可读并包含 2026-12 数据",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "sample": "{\"rows\":[{\"month\":\"2026-12\",\"department_id\":3,\"employment_count\":1,\"approved_trips\":1,\"pending_trips\":0,\"rejected_trips\":0,\"cancelled_trips\":0,\"completed_trips\":0,\"approved_days\":2,\"pending_days\":0,\"expense_cents\":50000,\"travel_ids\":[1],\"detail_path\":\"/travel?"
+      }
+    },
+    {
+      "id": "TRAVEL-V1",
+      "bug": "",
+      "name": "出差结束早于开始/短目的被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "to_date": [
+            "结束日期 必须是一个在 开始日期 之后或等于 开始日期 的日期。"
+          ],
+          "purpose": [
+            "事由 必须至少有 3 个字符。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "FIX-0141-TRAVEL",
+      "bug": "BUG-0141",
+      "name": "管理端出差查询无主体 422、my 视图 422、team 视图 200（不再默认全量）",
+      "status": "PASS",
+      "detail": {
+        "noSubject": 422,
+        "my": 422,
+        "team": 200,
+        "noSubjectReason": "SUBJECT_REQUIRED",
+        "myReason": "VIEW_NOT_ALLOWED",
+        "teamTotal": 1
+      }
+    },
+    {
+      "id": "NOTICE-C1",
+      "bug": "",
+      "name": "创建公告（201，需审批+回执）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "OK",
+        "id": 1,
+        "data": "{\"id\":1,\"title\":\"AI全量测试公告_20261215LIVE2\",\"summary\":\"AI全量测试公告正文，不包含任何真实业务信息。\",\"body\":[\"AI全量测试公告正文，不包含任何真实业务信息。\"],\"status\":\"DRAFT\",\"application_status\":null,\"effect_status\":\"NONE\",\"storedStatus\":\"DRAFT\",\"trashed\":false,\"audience\":\"ALL\",\"audienceLabel\":\"All employees\",\"orgUnitIds\":[],\"roleCodes\":[],\"publishedAt\":null,\"sch"
+      }
+    },
+    {
+      "id": "NOTICE-SUBMIT",
+      "bug": "",
+      "name": "提交公告审批（200/201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "OK",
+        "data": "{\"id\":1,\"title\":\"AI全量测试公告_20261215LIVE2\",\"summary\":\"AI全量测试公告正文，不包含任何真实业务信息。\",\"body\":[\"AI全量测试公告正文，不包含任何真实业务信息。\"],\"status\":\"PENDING_APPROVAL\",\"storedStatus\":\"PENDING_APPROVAL\",\"trashed\":false,\"audience\":\"ALL\",\"audienceLabel\":\"All employees\",\"orgUnitIds\":[],\"roleCodes\":[],\"published"
+      }
+    },
+    {
+      "id": "NOTICE-APPROVE",
+      "bug": "",
+      "name": "审批公告通过",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": "{\"fields\":{\"reason\":[\"An admin override requires a reason of at least 10 characters.\"]}}"
+      }
+    },
+    {
+      "id": "NOTICE-PUBLISH",
+      "bug": "",
+      "name": "发布公告（200，进入 PUBLISHED）",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\":\"NOTICE_NOT_APPROVED\",\"notice_status\":\"PENDING_APPROVAL\",\"case_status\":\"SUBMITTED\"}"
+      }
+    },
+    {
+      "id": "NOTICE-DB",
+      "bug": "",
+      "name": "公告 DB 状态 PUBLISHED 且已记录发布时间",
+      "status": "FAIL",
+      "detail": {
+        "db": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT CONCAT(status,':',published_at IS NOT NULL,':',requires_ack) FROM no",
+        "audience": "0",
+        "delivery": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT COUNT(*) FROM notification_deliveries WHERE source_type='NOTICE' AND"
+      }
+    },
+    {
+      "id": "NOTICE-EMP-VISIBLE",
+      "bug": "",
+      "name": "员工账号公告列表可见已发布公告",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "seen": false
+      }
+    },
+    {
+      "id": "NOTICE-ACK",
+      "bug": "",
+      "name": "员工确认回执（200）并写入 ack 记录",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "data": "{\"reason\":\"CAPABILITY_DENIED\",\"capability\":\"engagement.notice.read\",\"anchor_type\":\"SELF\"}",
+        "ackDb": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT COUNT(*) FROM notice_read_receipts WHERE notice_id=1;\nERROR 1146 (42"
+      }
+    },
+    {
+      "id": "NOTICE-READS",
+      "bug": "",
+      "name": "管理端回执明细可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "sample": "null"
+      }
+    },
+    {
+      "id": "NOTICE-RETRACT",
+      "bug": "",
+      "name": "撤回公告（200）且 DB 状态 RETRACTED",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\":\"NOTICE_NOT_RETRACTABLE\",\"status\":\"PENDING_APPROVAL\"}",
+        "db": "PENDING_APPROVAL"
+      }
+    },
+    {
+      "id": "NOTICE-RETRACT-VIS",
+      "bug": "",
+      "name": "撤回后员工可见列表不再包含该公告",
+      "status": "PASS",
+      "detail": {
+        "ids": []
+      }
+    },
+    {
+      "id": "NOTICE-PERM-VAL",
+      "bug": "",
+      "name": "公告非法输入 422 与无权限创建 403",
+      "status": "PASS",
+      "detail": {
+        "bad": 422,
+        "fields": {
+          "title": [
+            "标题 字段是必填项。"
+          ],
+          "body": [
+            "body 字段是必填项。"
+          ],
+          "audience": [
+            "所选的 audience 无效。"
+          ]
+        },
+        "empCreate": 403
+      }
+    },
+    {
+      "id": "BEN-PLAN-C1",
+      "bug": "",
+      "name": "创建福利方案（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "OK",
+        "id": 1,
+        "data": "{\"id\":1,\"code\":\"AI_BEN_20261215LIVE2\",\"name\":\"AI测试福利方案_20261215LIVE2\",\"employer_rate\":\"0.050000\",\"employee_rate\":\"0.020000\",\"effective_from\":\"2026-12-15\",\"effective_to\":null,\"version\":1}"
+      }
+    },
+    {
+      "id": "BEN-ENROLL-C1",
+      "bug": "",
+      "name": "员工参保登记（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "OK",
+        "id": 1,
+        "data": "{\"id\":1,\"plan_id\":1,\"employment_id\":2,\"base_amount_cents\":100000,\"employee_rate\":\"0.020000\",\"employer_rate\":\"0.050000\",\"employee_contribution_cents\":2000,\"employer_contribution_cents\":5000,\"effective_from\":\"2026-12-15\",\"effective_to\":null,\"version\":1}"
+      }
+    },
+    {
+      "id": "BEN-TX-C1",
+      "bug": "",
+      "name": "登记缴费交易（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "OK",
+        "id": 1,
+        "data": "{\"id\":1,\"enrollment_id\":1,\"employment_id\":2,\"period\":\"2026-12\",\"base_amount_cents\":100000,\"employee_amount_cents\":2000,\"employer_amount_cents\":5000,\"total_amount_cents\":7000,\"payroll_run_id\":null,\"entry_type\":\"RECORD\",\"reversal_of_id\":null,\"reversed_by_id\":null,\"reason\":null,\"source_hash\":\"3df30081611eaa96b897bb2e15171"
+      }
+    },
+    {
+      "id": "BEN-TX-REV",
+      "bug": "",
+      "name": "冲销缴费交易生成反向记录",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "OK",
+        "data": "{\"id\":2,\"enrollment_id\":1,\"employment_id\":2,\"period\":\"2026-12\",\"base_amount_cents\":100000,\"employee_amount_cents\":2000,\"employer_amount_cents\":5000,\"total_amount_cents\":7000,\"payroll_run_id\":null,\"entry_type\":\"REVERSAL\",\"reversal_of_id\":1,\"reversed_by_id\":null,\"reason\":\"AI全量测试冲销福利缴费交易\",\"source_hash\":\"0e3425bf4d7a1f91c3",
+        "reasonField": "AI全量测试冲销福利缴费交易"
+      }
+    },
+    {
+      "id": "BEN-TX-DB",
+      "bug": "",
+      "name": "福利交易库中保留原记录与冲销记录",
+      "status": "PASS",
+      "detail": {
+        "txDb": "2",
+        "rows": "1:2026-12:2000:5000:RECORDED\n2:2026-12:2000:5000:REVERSAL"
+      }
+    },
+    {
+      "id": "BEN-V1",
+      "bug": "",
+      "name": "福利方案非法输入被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "code": [
+            "编码 格式无效。"
+          ],
+          "name": [
+            "名称 字段是必填项。"
+          ],
+          "employer_rate": [
+            "employer rate 字段是必填项。"
+          ],
+          "employee_rate": [
+            "employee rate 字段是必填项。"
+          ],
+          "effective_from": [
+            "The 生效日期 must be a real calendar date in YYYY-MM-DD format."
+          ]
+        }
+      }
+    },
+    {
+      "id": "BEN-PERM",
+      "bug": "",
+      "name": "无权限账号创建福利方案被 403 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "REPORT-DEF-C1",
+      "bug": "",
+      "name": "创建报表定义（201）",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": "{\"fields\":{\"source_projection\":[\"Unknown report source projection.\"]},\"reason\":\"UNKNOWN_REPORT_SOURCE\"}",
+        "fields": {
+          "source_projection": [
+            "Unknown report source projection."
+          ]
+        }
+      }
+    },
+    {
+      "id": "REPORT-DEF-R1",
+      "bug": "",
+      "name": "报表定义列表可读且包含新建定义",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "total": 7
+      }
+    },
+    {
+      "id": "REPORT-RUN",
+      "bug": "",
+      "name": "运行报表返回真实数据或明确契约错误",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": "{\"fields\":{\"definition_code\":[\"Unknown report definition.\"]},\"reason\":\"UNKNOWN_REPORT_DEFINITION\"}",
+        "reason": "UNKNOWN_REPORT_DEFINITION"
+      }
+    },
+    {
+      "id": "REPORT-EXPORT-C1",
+      "bug": "",
+      "name": "创建报表导出任务",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": "{\"fields\":{\"purpose\":[\"Purpose is not an allowed export purpose.\"]},\"reason\":\"INVALID_EXPORT_PURPOSE\"}",
+        "fields": {
+          "purpose": [
+            "Purpose is not an allowed export purpose."
+          ]
+        },
+        "reason": "INVALID_EXPORT_PURPOSE"
+      }
+    },
+    {
+      "id": "REPORT-V1",
+      "bug": "",
+      "name": "非法导出格式/空字段被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "fields": [
+            "导出字段 字段是必填项。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "REPORT-PERM",
+      "bug": "",
+      "name": "无权限账号读取报表定义被 403 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "TRN-COURSE-C1",
+      "bug": "",
+      "name": "创建培训课程（201）",
+      "status": "FAIL",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"course_id\":1,\"plan_id\":null,\"code\":\"AI_TRN_20261215LIVE2\",\"title\":\"AI测试培训课程_20261215LIVE2\",\"instructor\":null,\"delivery_mode\":\"ONLINE\",\"duration_minutes\":90,\"cost_cents\":0,\"currency\":\"CNY\",\"materials\":null,\"status\":\"ACTIVE\",\"recorded_at\":\"2026-12-15T13:04:35Z"
+      }
+    },
+    {
+      "id": "TRN-PROG-C1",
+      "bug": "",
+      "name": "创建培养项目",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "TRN-U1",
+      "bug": "",
+      "name": "重复课程编码被拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT"
+      }
+    }
+  ]
+}

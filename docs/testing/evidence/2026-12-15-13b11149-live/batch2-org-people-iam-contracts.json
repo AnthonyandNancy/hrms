@@ -1,0 +1,1342 @@
+{
+  "generatedAt": "2026-12-15T12:51:25.493Z",
+  "base": "http://localhost:5180",
+  "stamp": "20261215125108",
+  "total": 101,
+  "pass": 89,
+  "fail": 12,
+  "results": [
+    {
+      "id": "ORG-DEPT-C1",
+      "bug": "",
+      "name": "创建合成部门（201 且字段回显）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 108,
+        "data": "{\"id\":108,\"parent_id\":1,\"code\":\"AI_LIVE_DEPT_20261215125108\",\"name\":\"AI测试部门_20261215125108\",\"type\":\"DEPARTMENT\",\"status\":\"ACTIVE\",\"manager_employment_id\":null,\"headcount_limit\":null,\"headcount\":null,\"direct_headcount\":null,\"valid_from\":\"2026-12-15\",\"valid_to\":\"9999-12-31\"}"
+      }
+    },
+    {
+      "id": "ORG-DEPT-DB1",
+      "bug": "",
+      "name": "数据库存在新建部门且 parent_id=1",
+      "status": "PASS",
+      "detail": {
+        "row": "108:AI_LIVE_DEPT_20261215125108:1:ACTIVE"
+      }
+    },
+    {
+      "id": "ORG-DEPT-U1",
+      "bug": "",
+      "name": "重复部门编码被拒绝（409/422）",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "ORG_UNIT_CODE_DUPLICATE"
+      }
+    },
+    {
+      "id": "ORG-DEPT-V1",
+      "bug": "",
+      "name": "部门非法输入被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "code": [
+            "编码 字段是必填项。"
+          ],
+          "name": [
+            "名称 字段是必填项。"
+          ],
+          "type": [
+            "所选的 类型 无效。"
+          ],
+          "valid_from": [
+            "The 生效日期 must be a real calendar date in YYYY-MM-DD format."
+          ]
+        }
+      }
+    },
+    {
+      "id": "ORG-DEPT-Q1",
+      "bug": "",
+      "name": "部门名称关键词查询命中新建部门",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "count": 1
+      }
+    },
+    {
+      "id": "ORG-DEPT-Q2",
+      "bug": "",
+      "name": "部门无匹配查询返回空集 total=0",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "ORG-DEPT-U2",
+      "bug": "",
+      "name": "部门名称编辑成功并回显",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": "{\"fields\":{\"idempotency_key\":[\"A valid Idempotency-Key header is required (1-128 characters).\"]},\"reason\":\"IDEMPOTENCY_KEY_REQUIRED\"}",
+        "fields": {
+          "idempotency_key": [
+            "A valid Idempotency-Key header is required (1-128 characters)."
+          ]
+        }
+      }
+    },
+    {
+      "id": "ORG-DEPT-V2",
+      "bug": "",
+      "name": "部门空 PATCH 被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "code": [
+            "At least one department field is required."
+          ]
+        }
+      }
+    },
+    {
+      "id": "ORG-DEPT-IMP1",
+      "bug": "",
+      "name": "组织迁移影响预览接口可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"affected_employee_count\":0,\"affected_manager_count\":0,\"payroll_cost_center_count\":0,\"cross_entity_warning\":false,\"cycle_refused\":false,\"authorization_warning\":null}"
+      }
+    },
+    {
+      "id": "ORG-DEPT-CYCLE",
+      "bug": "",
+      "name": "组织移动成环被拒绝（422/409）",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "reason": "ORG_CYCLE",
+        "fields": {
+          "new_parent_id": [
+            "The move would create an organization cycle."
+          ]
+        }
+      }
+    },
+    {
+      "id": "ORG-DEPT-PERM1",
+      "bug": "",
+      "name": "无权限账号创建部门被 403 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "id": "ORG-POS-C1",
+      "bug": "",
+      "name": "创建岗位 201 且编码/部门/编制回显",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "data": "{\"id\":1,\"org_unit_id\":108,\"code\":\"AI_LIVE_POS_20261215125108\",\"title\":\"AI测试岗位_20261215125108\",\"grade\":null,\"headcount_limit\":2,\"occupancy\":0,\"vacancies\":2,\"status\":\"ACTIVE\",\"valid_from\":\"2026-12-15\",\"valid_to\":\"9999-12-31\"}"
+      }
+    },
+    {
+      "id": "ORG-POS-U1",
+      "bug": "",
+      "name": "重复岗位编码被拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT"
+      }
+    },
+    {
+      "id": "ORG-POS-V1",
+      "bug": "",
+      "name": "岗位非法输入被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "code": [
+            "编码 字段是必填项。"
+          ],
+          "title": [
+            "标题 字段是必填项。"
+          ],
+          "headcount_limit": [
+            "headcount limit 不能小于 0。"
+          ],
+          "valid_from": [
+            "The 生效日期 must be a real calendar date in YYYY-MM-DD format."
+          ]
+        }
+      }
+    },
+    {
+      "id": "ORG-POS-Q1",
+      "bug": "",
+      "name": "岗位关键词查询命中新建岗位",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "ORG-POS-Q2",
+      "bug": "",
+      "name": "岗位按部门筛选命中",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "ORG-POS-R1",
+      "bug": "",
+      "name": "岗位详情可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "ORG-POS-V2",
+      "bug": "",
+      "name": "岗位编码修改被明确 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "code": [
+            "Position code cannot be changed."
+          ]
+        }
+      }
+    },
+    {
+      "id": "ORG-POS-U2",
+      "bug": "",
+      "name": "岗位标题/状态/编制上限编辑成功",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "data": "{\"fields\":{\"idempotency_key\":[\"A valid Idempotency-Key header is required (1-128 characters).\"]},\"reason\":\"IDEMPOTENCY_KEY_REQUIRED\"}",
+        "fields": {
+          "idempotency_key": [
+            "A valid Idempotency-Key header is required (1-128 characters)."
+          ]
+        }
+      }
+    },
+    {
+      "id": "ORG-POS-Q3",
+      "bug": "",
+      "name": "岗位状态筛选 DISABLED 命中",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "ORG-POS-E1",
+      "bug": "",
+      "name": "岗位目录 CSV 导出可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "contentType": "text/csv; charset=UTF-8",
+        "len": 127
+      }
+    },
+    {
+      "id": "ORG-POS-U3",
+      "bug": "",
+      "name": "岗位重新启用 ACTIVE",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "data": "{\"fields\":{\"idempotency_key\":[\"A valid Idempotency-Key header is required (1-128 characters).\"]},\"reason\":\"IDEMPOTENCY_KEY_REQUIRED\"}"
+      }
+    },
+    {
+      "id": "IAM-USER-C1",
+      "bug": "",
+      "name": "创建合成用户并关联员工任职（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 8,
+        "data": {
+          "id": 8,
+          "username": "ai_live_user_20261215125108",
+          "display_name": "AI测试账号_20261215125108",
+          "status": "ACTIVE",
+          "employment_id": 1
+        }
+      }
+    },
+    {
+      "id": "IAM-USER-U1",
+      "bug": "",
+      "name": "重复用户名被拒绝（422/409）",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "username": [
+            "The username has already been taken."
+          ]
+        }
+      }
+    },
+    {
+      "id": "IAM-USER-V1",
+      "bug": "",
+      "name": "用户非法输入被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "username": [
+            "username 格式无效。"
+          ],
+          "email": [
+            "邮箱 必须是有效的邮箱地址。"
+          ],
+          "password": [
+            "密码 必须至少有 12 个字符。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "IAM-USER-DB1",
+      "bug": "",
+      "name": "users/employment_user_links 数据库记录一致",
+      "status": "PASS",
+      "detail": {
+        "userRow": "8:ai_live_user_20261215125108:ACTIVE",
+        "links": "8:1:CASE"
+      }
+    },
+    {
+      "id": "IAM-USER-Q1",
+      "bug": "",
+      "name": "用户搜索命中新建账号",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "IAM-USER-U2",
+      "bug": "",
+      "name": "带原因编辑用户显示名成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": {
+          "id": 8,
+          "username": "ai_live_user_20261215125108",
+          "display_name": "AI测试账号_已编辑_20261215125108",
+          "email": "ai_live_user_20261215125108@example.test",
+          "auth_version": 1,
+          "row_version": 1
+        }
+      }
+    },
+    {
+      "id": "IAM-USER-RB1",
+      "bug": "",
+      "name": "读取新用户角色绑定快照",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "user",
+          "expected_version",
+          "catalog_version",
+          "current",
+          "history",
+          "validity_limits"
+        ],
+        "catalogVersion": 1,
+        "expectedVersion": 1
+      }
+    },
+    {
+      "id": "IAM-USER-BIND1",
+      "bug": "",
+      "name": "绑定 AUDITOR 角色成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"user_id\":8,\"auth_version\":2,\"row_version\":2,\"catalog_version\":1,\"bindings\":[{\"binding_id\":\"01M9WW3JD1N1WW0WH1DXGD8PF9\",\"auth_version\":2,\"role_code\":\"AUDITOR\",\"role_name\":\"审计员\",\"state\":\"ACTIVE\",\"scope\":{\"mode\":\"FIXED\",\"anchors\":[{\"anchor_type\":\"COMPANY\",\"anch"
+      }
+    },
+    {
+      "id": "IAM-USER-LOGIN1",
+      "bug": "",
+      "name": "新用户绑定角色后登录获得授权页面投影",
+      "status": "PASS",
+      "detail": {
+        "login": 200,
+        "pages": [
+          "dashboard",
+          "reports",
+          "workspace",
+          "account",
+          "system-pages",
+          "workflow",
+          "notifications",
+          "system-audit"
+        ],
+        "pageCount": 8,
+        "roles": [
+          "AUDITOR"
+        ]
+      }
+    },
+    {
+      "id": "IAM-USER-REVOKE1",
+      "bug": "",
+      "name": "撤销角色后现有会话权限即时失效（401/页面归零）",
+      "status": "PASS",
+      "detail": {
+        "revoke": 200,
+        "afterStatus": 401,
+        "pagesAfter": []
+      }
+    },
+    {
+      "id": "IAM-USER-RESET1",
+      "bug": "",
+      "name": "管理员重置用户密码成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "IAM-USER-RESET2",
+      "bug": "",
+      "name": "重置密码后旧密码登录被 401 拒绝",
+      "status": "FAIL",
+      "detail": {
+        "status": 429
+      }
+    },
+    {
+      "id": "IAM-USER-RESET3",
+      "bug": "",
+      "name": "重置密码后新密码登录成功（无角色无页面）",
+      "status": "FAIL",
+      "detail": {
+        "status": 429
+      }
+    },
+    {
+      "id": "IAM-USER-DISABLE1",
+      "bug": "",
+      "name": "停用用户后登录被 401 拒绝",
+      "status": "FAIL",
+      "detail": {
+        "disable": 200,
+        "login": 429,
+        "db": "DISABLED"
+      }
+    },
+    {
+      "id": "IAM-USER-ENABLE1",
+      "bug": "",
+      "name": "重新启用用户成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "db": "ACTIVE"
+      }
+    },
+    {
+      "id": "LC-ONBOARD-C1",
+      "bug": "",
+      "name": "提交入职申请生成审批 Case（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "caseId": 1,
+        "app": "SUBMITTED",
+        "data": "{\"case_id\":1,\"case_no\":\"CASE-20261215-000001\",\"case_type\":\"ONBOARDING\",\"application_status\":\"SUBMITTED\",\"effect_status\":\"NONE\",\"onboarding_draft_id\":1,\"draft_employment_intent\":{\"person_id\":null,\"employee_no\":\"AI_LIVE_EMP_20261215125108\",\"hire_date\":\"2026-12-15\"}}"
+      }
+    },
+    {
+      "id": "LC-ONBOARD-R1",
+      "bug": "",
+      "name": "入职 Case 详情为 SUBMITTED/IN_REVIEW 且待办已生成",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "app": "SUBMITTED",
+        "dbTasks": "hr_review:2:PENDING"
+      }
+    },
+    {
+      "id": "LC-ONBOARD-APP1",
+      "bug": "",
+      "name": "HR 审批入职 Case 且 effect APPLIED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "app": "APPROVED",
+        "effect": "APPLIED",
+        "effects": [
+          {
+            "effect_id": 1,
+            "effect_type": "lifecycle.onboarding",
+            "status": "APPLIED",
+            "attempts": 1,
+            "requires_escalation": false,
+            "failure_summary": null,
+            "failed_at": null,
+            "reversal_of_id": null,
+            "reversal_reason": null,
+            "effective_on": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "LC-ONBOARD-EMP1",
+      "bug": "",
+      "name": "审批通过后员工出现在列表（PROBATION）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "row": {
+          "employment_id": 1013,
+          "person_id": 19,
+          "person_name": "AI测试员工_20261215125108",
+          "employee_no": "AI_LIVE_EMP_20261215125108",
+          "status": "PROBATION",
+          "employment_type": "FULL_TIME",
+          "hire_date": "2026-12-15",
+          "valid_from": "2026-12-15",
+          "valid_to": "9999-12-31",
+          "archived_at": null,
+          "archived_by": null,
+          "archive_reason": null,
+          "org_unit_name": "AI测试部门_20261215125108",
+          "position_title": "AI测试岗位_20261215125108",
+          "current_assignment": {
+            "id": 21,
+            "org_unit_id": 108,
+            "org_unit_name": "AI测试部门_20261215125108",
+            "position_id": 1,
+            "position_title": "AI测试岗位_20261215125108",
+            "assignment_type": "PRIMARY",
+            "is_primary": true,
+            "valid_from": "2026-12-15",
+            "valid_to": "9999-12-31"
+          },
+          "manager_employment_id": null
+        }
+      }
+    },
+    {
+      "id": "LC-ONBOARD-DB1",
+      "bug": "",
+      "name": "数据库 employments/assignments/terms 一致落库",
+      "status": "PASS",
+      "detail": {
+        "dbEmp": "1013:AI_LIVE_EMP_20261215125108:PROBATION:2026-12-15",
+        "assignments": "108:PRIMARY:2026-12-15",
+        "terms": "1"
+      }
+    },
+    {
+      "id": "LC-ONBOARD-U1",
+      "bug": "",
+      "name": "重复员工编号入职被拒绝（409/422）",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "reason": "EMPLOYEE_NO_DUPLICATE",
+        "fields": {
+          "employee_no": [
+            "Employee number already exists."
+          ]
+        }
+      }
+    },
+    {
+      "id": "LC-ONBOARD-V1",
+      "bug": "",
+      "name": "入职非法组织/非法日期被拒绝",
+      "status": "PASS",
+      "detail": {
+        "badOrg": 422,
+        "badDate": 422,
+        "orgCode": "VALIDATION_FAILED",
+        "dateFields": {
+          "hire_date": [
+            "The hire date must be a real calendar date in YYYY-MM-DD format."
+          ]
+        }
+      }
+    },
+    {
+      "id": "FIX-0129-DETAIL",
+      "bug": "BUG-0129",
+      "name": "多角色管理员员工详情/时间线/档案子资源 200（原 500）",
+      "status": "PASS",
+      "detail": {
+        "detail": 200,
+        "timeline": 200,
+        "profile": 200,
+        "employeeNo": "AI_LIVE_EMP_20261215125108",
+        "dbg": "OK"
+      }
+    },
+    {
+      "id": "FIX-0129-MANAGER404",
+      "bug": "BUG-0129",
+      "name": "经理读取非下属新员工仍 404 不泄露",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "LC-ONBOARD-HR1",
+      "bug": "",
+      "name": "HR 可读取新员工详情",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "employee_no": "AI_LIVE_EMP_20261215125108"
+      }
+    },
+    {
+      "id": "EMP-PROF-EDU-C",
+      "bug": "",
+      "name": "新增教育经历（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "data": "{\"id\":1,\"employment_id\":1013,\"recorded_at\":\"2026-12-15T12:51:16Z\",\"superseded_at\":null,\"school\":\"AI测试大学\",\"degree\":\"BACHELOR\",\"major\":\"计算机\",\"start_date\":\"2018-09-01\",\"end_date\":\"2022-06-30\",\"notes\":null}"
+      }
+    },
+    {
+      "id": "EMP-PROF-EDU-U",
+      "bug": "",
+      "name": "编辑教育经历成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"id\":2,\"employment_id\":1013,\"recorded_at\":\"2026-12-15T12:51:16Z\",\"superseded_at\":null,\"school\":\"AI测试大学_已编辑\",\"degree\":\"BACHELOR\",\"major\":\"计算机\",\"start_date\":\"2018-09-01\",\"end_date\":\"2022-06-30\",\"notes\""
+      }
+    },
+    {
+      "id": "EMP-PROF-EDU-D",
+      "bug": "",
+      "name": "删除教育经历成功（软删/退役）",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "db": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT COUNT(*) FROM employee_education WHERE employment_id=1013;\nERROR 1146 (42S02) at line 1: Table 'factoryhr.employee_education' doesn't exist\n"
+      }
+    },
+    {
+      "id": "EMP-PROF-EXP-C",
+      "bug": "",
+      "name": "新增工作经历（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1
+      }
+    },
+    {
+      "id": "EMP-PROF-CON-C",
+      "bug": "",
+      "name": "新增紧急联系人（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "data": "{\"id\":1,\"employment_id\":1013,\"recorded_at\":\"2026-12-15T12:51:16Z\",\"superseded_at\":null,\"name\":\"AI测试联系人\",\"relationship\":\"朋友\",\"phone\":{\"display\":null,\"masked\":true,\"profile\":\"P2_SENSITIVE\",\"revealable\":"
+      }
+    },
+    {
+      "id": "EMP-PROF-CERT-C",
+      "bug": "",
+      "name": "新增员工证照（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1
+      }
+    },
+    {
+      "id": "FIX-0131-SAMEDAY",
+      "bug": "BUG-0131",
+      "name": "员工同日归档→恢复→再归档→再恢复全部成功（无 1062/500）",
+      "status": "PASS",
+      "detail": {
+        "a1": 200,
+        "r1": 200,
+        "a2": 200,
+        "r2": 200,
+        "dbPeriods": "1:2026-12-15:2026-12-15"
+      }
+    },
+    {
+      "id": "FIX-0132-HR-UI",
+      "bug": "BUG-0132",
+      "name": "HR_ADMIN 员工详情页不渲染编辑/发起异动/归档/恢复写按钮（UI×能力交集）",
+      "status": "PASS",
+      "detail": {
+        "url": "http://localhost:5180/hr/employees/1013?as_of=2026-12-15",
+        "title": "员工档案详情 · HRMS",
+        "writeButtons": [],
+        "allButtons": [
+          "收起侧边栏",
+          "仪表盘",
+          "报表中心",
+          "员工档案",
+          "部门管理",
+          "岗位管理",
+          "劳动合同",
+          "考勤打卡",
+          "请假管理",
+          "加班管理",
+          "出差管理",
+          "薪资管理",
+          "绩效考核",
+          "系统管理",
+          "招聘需求",
+          "候选人",
+          "培训管理",
+          "公告通知",
+          "打开主导航",
+          "DE\ndemo.hr",
+          "员工档案详情",
+          "刷新当前页签",
+          "返回员工列表",
+          "基本信息",
+          "任职与异动",
+          "合同",
+          "证照与附件",
+          "教育经历",
+          "工作经历",
+          "联系方式",
+          "变更申请"
+        ],
+        "alert": null,
+        "heading": "AI测试员工_20261215125108 · AI_LIVE_EMP_20261215125108",
+        "textLen": 519
+      }
+    },
+    {
+      "id": "EMP-LIST-PAGE",
+      "bug": "",
+      "name": "员工列表分页总人数 19、页间不重叠",
+      "status": "PASS",
+      "detail": {
+        "total": 19,
+        "p1": 10,
+        "p2": 9,
+        "ids1": [
+          1,
+          2,
+          3
+        ],
+        "ids2": [
+          1005,
+          1006,
+          1007
+        ]
+      }
+    },
+    {
+      "id": "EMP-EXPORT",
+      "bug": "",
+      "name": "员工导出按条件返回 CSV 含新员工",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "contentType": "text/csv; charset=UTF-8",
+        "rows": 2
+      }
+    },
+    {
+      "id": "CON-TPL-C1",
+      "bug": "",
+      "name": "创建合同模板（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "data": "{\"id\":1,\"code\":\"AI_LIVE_TPL_20261215125108\",\"name\":\"AI测试合同模板_20261215125108\",\"version\":1,\"status\":\"DRAFT\",\"body\":\"AI全量测试合同模板正文 {{employee_no}}\",\"published_at\":null}"
+      }
+    },
+    {
+      "id": "CON-TPL-P1",
+      "bug": "",
+      "name": "发布合同模板成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"id\":1,\"code\":\"AI_LIVE_TPL_20261215125108\",\"name\":\"AI测试合同模板_20261215125108\",\"version\":1,\"status\":\"PUBLISHED\",\"body\":\"AI全量测试合同模板正文 {{employee_no}}\",\"published_at\":\"2026-12-15T12:51:20Z\"}"
+      }
+    },
+    {
+      "id": "FIX-0130-CREATE",
+      "bug": "BUG-0130",
+      "name": "多角色管理员为员工创建合同 201 且返回 id（不再 404 却落库）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 2,
+        "data": "{\"id\":2,\"employment_id\":1013,\"employee_no\":\"AI_LIVE_EMP_20261215125108\",\"employee_name\":\"AI测试员工_20261215125108\",\"contract_no\":\"AI_LIVE_CON_20261215125108\",\"contract_type\":\"FIXED_TERM\",\"start_date\":\"2026-12-15\",\"end_date\":\"2027-12-14\",\"signed_on\":\"2026-12-15\",\"terminated_on\":null,\"status\":\"DRAFT\",\"di"
+      }
+    },
+    {
+      "id": "FIX-0130-DB1",
+      "bug": "BUG-0130",
+      "name": "合同 DB 单条落库且 template_id 实际保存",
+      "status": "PASS",
+      "detail": {
+        "query": "AI_LIVE_CON_20261215125108:1013:DRAFT:1:1",
+        "count": "1"
+      }
+    },
+    {
+      "id": "FIX-0130-LEDGER",
+      "bug": "BUG-0130",
+      "name": "管理员合同台账查询命中新建合同",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "count": 1
+      }
+    },
+    {
+      "id": "FIX-0130-DETAIL",
+      "bug": "BUG-0130",
+      "name": "管理员合同详情 200 且合同编号一致",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "contract_no": "AI_LIVE_CON_20261215125108",
+        "code": "OK"
+      }
+    },
+    {
+      "id": "CON-V1",
+      "bug": "",
+      "name": "合同截止早于开始/试用期越界被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "badDate": 422,
+        "badProb": 422,
+        "fields": {
+          "end_date": [
+            "The end date must be after the start date."
+          ]
+        }
+      }
+    },
+    {
+      "id": "CON-U1",
+      "bug": "",
+      "name": "重复合同编号被拒绝（409/422）",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT"
+      }
+    },
+    {
+      "id": "CON-A1",
+      "bug": "",
+      "name": "合同修订追加修订记录",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\":\"CONTRACT_NOT_AMENDABLE\"}"
+      }
+    },
+    {
+      "id": "CON-A2",
+      "bug": "",
+      "name": "合同启用成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"contract\":{\"id\":2,\"employment_id\":1013,\"employee_no\":null,\"employee_name\":null,\"contract_no\":\"AI_LIVE_CON_20261215125108\",\"contract_type\":\"FIXED_TERM\",\"start_date\":\"2026-12-15\",\"end_date\":\"2027-12-14\",\"signed_on\":\"2026-12-15\",\"terminated_on\":null,\"status\":\"A",
+        "db": "ACTIVE"
+      }
+    },
+    {
+      "id": "FIX-0130-EXPORT",
+      "bug": "BUG-0130",
+      "name": "管理员合同导出 CSV 含员工与合同列",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "contentType": "text/csv; charset=UTF-8",
+        "len": 272,
+        "preview": "﻿合同编号,员工编号,员工姓名,合同类型,状态,起始日,截止日,签署日\nAI_LIVE_CON_20261215125108,AI_LIVE_EMP_20261215125108,AI测试员工_20261215125108,FIXED_TERM,ACTIVE,2026-12-15,2027-12-14,2026-12-"
+      }
+    },
+    {
+      "id": "CON-A3",
+      "bug": "",
+      "name": "合同终止成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "db": "TERMINATED:2027-01-02"
+      }
+    },
+    {
+      "id": "CON-PERM",
+      "bug": "",
+      "name": "HR 可读合同详情、经理无合同权限 403",
+      "status": "PASS",
+      "detail": {
+        "hr": 200,
+        "mgr": 403
+      }
+    },
+    {
+      "id": "LC-RENEW-C1",
+      "bug": "",
+      "name": "提交合同续签 Case（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 2,
+        "app": "SUBMITTED"
+      }
+    },
+    {
+      "id": "FIX-0139-RENEW",
+      "bug": "BUG-0139",
+      "name": "HR 审批合同续签 Case 不再 403（200 且 effect APPLIED）",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "app": "APPROVED",
+        "effect": "FAILED"
+      }
+    },
+    {
+      "id": "LC-OFF-C1",
+      "bug": "",
+      "name": "提交离职 Case（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 3
+      }
+    },
+    {
+      "id": "LC-OFF-APP1",
+      "bug": "",
+      "name": "HR 审批离职 Case 且员工终止",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "effect": "APPLIED",
+        "db": "TERMINATED:2027-02-28",
+        "effects": [
+          {
+            "effect_id": 3,
+            "effect_type": "lifecycle.offboard",
+            "status": "APPLIED",
+            "attempts": 1,
+            "requires_escalation": false,
+            "failure_summary": null,
+            "failed_at": null,
+            "reversal_of_id": null,
+            "reversal_reason": null,
+            "effective_on": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "LC-REHIRE-C1",
+      "bug": "",
+      "name": "提交再入职 Case（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 4
+      }
+    },
+    {
+      "id": "FIX-0139-REHIRE",
+      "bug": "BUG-0139",
+      "name": "HR 审批再入职 Case 不再 403（200 且 effect APPLIED）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "effect": "APPLIED"
+      }
+    },
+    {
+      "id": "LC-REHIRE-EMP",
+      "bug": "",
+      "name": "再入职生成新员工记录",
+      "status": "FAIL",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "LC-SECOND-C1",
+      "bug": "",
+      "name": "创建借调并行指派（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 23,
+        "data": "{\"assignment_id\":23,\"employment_id\":4,\"employee_no\":\"DEMO-0005\",\"person_name\":\"陈静\",\"host_org_unit_id\":4,\"position_id\":null,\"assignment_type\":\"SECONDMENT\",\"is_primary\":false,\"valid_from\":\"2027-01-01\",\"valid_to\":\"2027-02-28\"}"
+      }
+    },
+    {
+      "id": "LC-SECOND-R1",
+      "bug": "",
+      "name": "借调列表可读且含新记录",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 2
+      }
+    },
+    {
+      "id": "SYS-PROFILE-R",
+      "bug": "",
+      "name": "公司资料可读（数据库真实值）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "name": "锦禾人事管理系统",
+        "timezone": "Asia/Shanghai",
+        "currency": "CNY"
+      }
+    },
+    {
+      "id": "SYS-PROFILE-SAVE",
+      "bug": "",
+      "name": "公司资料原值保存成功（不改变现有配置）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"name\":\"锦禾人事管理系统\",\"country_code\":\"CN\",\"timezone\":\"Asia/Shanghai\",\"currency_code\":\"CNY\",\"calendar_policy\":null}"
+      }
+    },
+    {
+      "id": "SYS-DICT-C1",
+      "bug": "",
+      "name": "创建字典项（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "data": "{\"id\":1,\"type\":\"AI_LIVE_20261215125108\",\"code\":\"ITEM_ONE\",\"label\":\"AI测试字典项\",\"sort_order\":1,\"active\":true}"
+      }
+    },
+    {
+      "id": "SYS-DICT-U1",
+      "bug": "",
+      "name": "重复字典项被拒绝（409/422）",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "DICTIONARY_ENTRY_EXISTS"
+      }
+    },
+    {
+      "id": "SYS-DICT-U2",
+      "bug": "",
+      "name": "字典项编辑并停用成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "db": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT CONCAT(label,':',active) FROM system_dictionaries WHERE id=1;\nERROR 1146 (42S02) at line 1: Table 'factoryhr.system_dictionaries' doesn't exist\n"
+      }
+    },
+    {
+      "id": "SYS-DICT-R1",
+      "bug": "",
+      "name": "字典项按类型查询命中",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "SYS-PARAM-S1",
+      "bug": "",
+      "name": "写入非敏感系统参数成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"id\":1,\"key\":\"ai.live.20261215125108.param\",\"scope\":\"COMPANY\",\"value\":\"AI_LIVE_PARAM_VALUE\",\"sensitive\":false,\"masked\":false}"
+      }
+    },
+    {
+      "id": "SYS-PARAM-S2",
+      "bug": "",
+      "name": "写入敏感系统参数响应脱敏",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "leaked": false,
+        "data": "{\"code\":\"OK\",\"message\":\"OK\",\"data\":{\"id\":2,\"key\":\"ai.live.20261215125108.secret\",\"scope\":\"COMPANY\",\"value\":null,\"sensitive\":true,\"masked\":true},\"request_id\":\"01M9WW3WWYT8MJ46CPE56PHGQ3\"}"
+      }
+    },
+    {
+      "id": "SYS-PARAM-R1",
+      "bug": "",
+      "name": "系统参数列表可读且敏感值不回显",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 2,
+        "leaked": false
+      }
+    },
+    {
+      "id": "SYS-PARAM-V1",
+      "bug": "",
+      "name": "非法系统参数形状被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "value": [
+            "Parameters must be stored as a JSON object containing exactly one value key."
+          ]
+        },
+        "reason": "INVALID_PARAMETER_SHAPE"
+      }
+    },
+    {
+      "id": "SYS-PARAM-V2",
+      "bug": "",
+      "name": "非法系统参数形状被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "value": [
+            "Parameters cannot carry predicates or executable conditions."
+          ]
+        },
+        "reason": "INVALID_PARAMETER_SHAPE"
+      }
+    },
+    {
+      "id": "SYS-PARAM-V3",
+      "bug": "",
+      "name": "非法系统参数形状被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "scope": [
+            "Parameter scope must be COMPANY."
+          ]
+        },
+        "reason": "INVALID_PARAMETER_SCOPE"
+      }
+    },
+    {
+      "id": "FF-TOGGLE-RESTORE",
+      "bug": "",
+      "name": "功能开关真实切换并恢复原值",
+      "status": "PASS",
+      "detail": {
+        "beforeFlag": false,
+        "on": 200,
+        "off": 200,
+        "onReqId": "01M9WW3X5Q88BY1TPYDQSV3NTZ",
+        "offReqId": "01M9WW3X7SAJE5NYY0B8NV01CE"
+      }
+    },
+    {
+      "id": "FIX-0137-FF-AUDIT",
+      "bug": "BUG-0137",
+      "name": "功能开关审计 actor_user_id=1/actor_type=USER/request_id 一致",
+      "status": "PASS",
+      "detail": {
+        "rows": [
+          "90:1:USER:feature_flag.changed:01M9WW3X5Q88BY1TPYDQSV3NTZ",
+          "91:1:USER:feature_flag.changed:01M9WW3X7SAJE5NYY0B8NV01CE"
+        ]
+      }
+    },
+    {
+      "id": "FIX-0137-PARAM-AUDIT",
+      "bug": "BUG-0137",
+      "name": "系统参数审计 actor_user_id=1/actor_type=USER/request_id 一致",
+      "status": "PASS",
+      "detail": {
+        "rows": [
+          "88:1:USER:system.parameter.updated:01M9WW3WTK3Q2BAG0SB150DZZQ"
+        ],
+        "reqId": "01M9WW3WTK3Q2BAG0SB150DZZQ"
+      }
+    },
+    {
+      "id": "AUDIT-R1",
+      "bug": "",
+      "name": "/v1/audit/events 可读（返回 IAM 安全事件列表）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 28,
+        "sample": "{\"id\":28,\"user_id\":1,\"event_type\":\"user.enabled\",\"result\":\"SUCCESS\",\"request_id\":\"01M9WW3KPVP9HWACE6HVZ851GQ\",\"occurred_at\":\"2026-12-15T12:51:14Z\"}"
+      }
+    },
+    {
+      "id": "AUDIT-E1",
+      "bug": "",
+      "name": "审计导出接口带合法 fields 返回成功/文件任务",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"fields\":[\"occurred_at\",\"event_type\",\"result\"],\"rows\":[{\"event_type\":\"user.enabled\",\"result\":\"SUCCESS\",\"occurred_at\":\"2026-12-15T12:51:14Z\"},{\"event_type\":\"user.disabled\",\"result\":\"SUCCESS\",\"occurred_at\":\"2026-12-15T12:51:14Z\"},{\"event_type\":\"user.password.re"
+      }
+    },
+    {
+      "id": "FIX-0137-HTTP-LOG",
+      "bug": "BUG-0137",
+      "name": "后端 http.request 日志包含 request_id 且 user_id=1",
+      "status": "PASS",
+      "detail": {
+        "log": "[2026-12-15 12:51:23] local.INFO: http.request {\"request_id\":\"01M9WW3WTK3Q2BAG0SB150DZZQ\",\"user_id\":1,\"route\":\"system.parameters.update\",\"method\":\"PUT\",\"path\":\"v1/system/parameters\",\"status\":200,\"duration_ms\":61.62}"
+      }
+    },
+    {
+      "id": "PERM-EMPLOYEE-DENY",
+      "bug": "",
+      "name": "无角色账号访问员工/用户/角色/合同/审计均 403",
+      "status": "PASS",
+      "detail": {
+        "employees": 403,
+        "empDetail": 403,
+        "users": 403,
+        "roles": 403,
+        "contracts": 403,
+        "audit": 403
+      }
+    },
+    {
+      "id": "PERM-MANAGER-SCOPE",
+      "bug": "",
+      "name": "经理员工列表仅包含下属范围（不包含新员工）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 15,
+        "ids": [
+          2,
+          3,
+          4,
+          5,
+          1002,
+          1003,
+          1004,
+          1005,
+          1006,
+          1007,
+          1008,
+          1009,
+          1010,
+          1011,
+          1012
+        ]
+      }
+    },
+    {
+      "id": "PERM-HR-DENY",
+      "bug": "",
+      "name": "HR 管理员创建用户/角色被 403 拒绝",
+      "status": "FAIL",
+      "detail": {
+        "users": 201,
+        "roles": 403
+      }
+    },
+    {
+      "id": "IAM-ROLE-AUTH-STALE",
+      "bug": "",
+      "name": "角色授权陈旧版本被 409 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "ROLE_AUTHORIZATION_VERSION_CONFLICT"
+      }
+    }
+  ]
+}

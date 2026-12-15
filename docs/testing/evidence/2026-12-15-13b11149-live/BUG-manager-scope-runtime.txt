@@ -1,0 +1,15 @@
+class=App\Modules\People\Authorization\EloquentPersonEmploymentDirectory
+user3_employment_links=[1,1001,1004,1005]
+user3_managed=[2,3,4,5,1002,1003,1004,1005,1006,1007,1008,1009,1010,1011,1012]
+direct_subordinates_of_1=[]
+3:1:DEMO_SEED
+3:1001:DEMO_APPROVER_SEED
+3:1004:DEMO_APPROVER_SEED
+3:1005:DEMO_APPROVER_SEED
+4
+21:    public function employmentIdsForUser(int $userId, string $businessDate): array
+37:        $employmentIds = $this->employmentIdsForUser($userId, $businessDate);
+43:        $managerAssignmentIds = Assignment::query()
+49:        if ($managerAssignmentIds === []) {
+54:            ->whereIn('manager_assignment_id', $managerAssignmentIds)
+127:                    'source_type' => 'DEMO_APPROVER_SEED',

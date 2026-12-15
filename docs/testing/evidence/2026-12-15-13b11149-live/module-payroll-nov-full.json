@@ -1,0 +1,390 @@
+{
+  "generatedAt": "2026-12-15T13:01:03.341Z",
+  "runId": 1,
+  "results": [
+    {
+      "id": "PAY-PARAM-R0",
+      "bug": "",
+      "name": "法定薪资参数 API 可读（4 参数集 10 行 DEMO）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 10,
+        "sets": [
+          "HOUSING_FUND",
+          "ROUNDING",
+          "SOCIAL_INSURANCE",
+          "TAX"
+        ]
+      }
+    },
+    {
+      "id": "PAY-SCHEME-R0",
+      "bug": "",
+      "name": "薪资方案可读（ACTIVE）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "scheme": {
+          "id": 1,
+          "code": "LIVE_SCHEME_2026",
+          "version": 1,
+          "currency": "CNY"
+        }
+      }
+    },
+    {
+      "id": "PAY-PERM-EMP",
+      "bug": "",
+      "name": "无权限账号创建薪资批次被 403 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "id": "PAY-RUN-C1",
+      "bug": "",
+      "name": "创建 2026-11 薪资批次（DRAFT）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "data": "{\"id\":1,\"period\":\"2026-11\",\"run_type\":\"REGULAR\",\"status\":\"DRAFT\",\"correction_of_run_id\":null,\"correction_baseline_run_id\":null,\"correction_sequence\":1,\"correction_status\":\"OPEN\",\"correction_voided_at\":null,\"correction_void_reason\":null,\"prior_correction_ids\":[],\"correction_target_net_cents\":null,\"co"
+      }
+    },
+    {
+      "id": "PAY-RUN-U1",
+      "bug": "",
+      "name": "同期间同类型重复批次被 409 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "PAYROLL_RUN_ALREADY_EXISTS",
+        "runId": 1
+      }
+    },
+    {
+      "id": "PAY-MEM-REVIEWER",
+      "bug": "",
+      "name": "分配批次成员 REVIEWER（user 5）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"run_id\":1,\"user_id\":5,\"member_role\":\"REVIEWER\",\"assigned_by\":1,\"reason\":\"AI全量测试指派REVIEWER\",\"valid_from\":\"2026-12-15T13:00:54Z\"}"
+      }
+    },
+    {
+      "id": "PAY-MEM-APPROVER",
+      "bug": "",
+      "name": "分配批次成员 APPROVER（user 6）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"run_id\":1,\"user_id\":6,\"member_role\":\"APPROVER\",\"assigned_by\":1,\"reason\":\"AI全量测试指派APPROVER\",\"valid_from\":\"2026-12-15T13:00:54Z\"}"
+      }
+    },
+    {
+      "id": "PAY-MEM-PUBLISHER",
+      "bug": "",
+      "name": "分配批次成员 PUBLISHER（user 7）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"run_id\":1,\"user_id\":7,\"member_role\":\"PUBLISHER\",\"assigned_by\":1,\"reason\":\"AI全量测试指派PUBLISHER\",\"valid_from\":\"2026-12-15T13:00:54Z\"}"
+      }
+    },
+    {
+      "id": "PAY-LOCK-1",
+      "bug": "",
+      "name": "锁定输入生成 18 人不可变快照并进入 INPUT_LOCKED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "runStatus": "INPUT_LOCKED",
+        "employees": 0,
+        "snapshotsDb": "18"
+      }
+    },
+    {
+      "id": "PAY-LOCK-2",
+      "bug": "",
+      "name": "重复锁定幂等（200 不重复生成快照）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "snapshots": "18"
+      }
+    },
+    {
+      "id": "PAY-CALC-1",
+      "bug": "",
+      "name": "计算 2026-11 批次（无阻断、生成工资明细）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "runStatus": "CALCULATED",
+        "calculated": 18,
+        "failed": 0,
+        "blocked": 0,
+        "gross": 20220000,
+        "deductions": 3473880,
+        "net": 16746120,
+        "employerCost": 24870600
+      }
+    },
+    {
+      "id": "PAY-CALC-DB",
+      "bug": "",
+      "name": "数据库批次状态/金额/计算时间落库",
+      "status": "PASS",
+      "detail": {
+        "runDb": "CALCULATED:20220000:16746120:24870600:2026-12-15 13:00:55.000000"
+      }
+    },
+    {
+      "id": "PAY-SOD-REVIEW",
+      "bug": "",
+      "name": "制表人自复核被 SoD 409 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": {
+          "reason": "SOD_CONFLICT",
+          "step": "review",
+          "conflicts_with": [
+            "preparer"
+          ]
+        }
+      }
+    },
+    {
+      "id": "PAY-REVIEW-1",
+      "bug": "",
+      "name": "独立复核人（demo.payroll）复核批次 200 -> REVIEWED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "runStatus": "REVIEWED"
+      }
+    },
+    {
+      "id": "PAY-SOD-APPROVE",
+      "bug": "",
+      "name": "复核人越权审批被 SoD 409 拒绝",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "data": {
+          "reason": "CAPABILITY_DENIED",
+          "capability": "payroll.run.approve",
+          "anchor_type": "PAYROLL_RUN"
+        }
+      }
+    },
+    {
+      "id": "PAY-APPROVE-1",
+      "bug": "",
+      "name": "独立审批人（demo.payroll.approver）审批 200 -> APPROVED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "runStatus": "APPROVED"
+      }
+    },
+    {
+      "id": "PAY-APPROVE-CASE",
+      "bug": "",
+      "name": "审批生成 Workflow Case 且 effect APPLIED",
+      "status": "FAIL",
+      "detail": {
+        "caseDb": ""
+      }
+    },
+    {
+      "id": "PAY-PUBLISH-1",
+      "bug": "",
+      "name": "独立发布人发布批次 200 -> PUBLISHED、payslip_status=PUBLISHED",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "runStatus": "PUBLISHED"
+      }
+    },
+    {
+      "id": "PAY-PAYSLIP-LIST",
+      "bug": "",
+      "name": "管理端工资条列表返回 18 条且已发布",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 18,
+        "count": 18,
+        "sample": {
+          "id": 18,
+          "employment_id": 1012,
+          "gross": 760000,
+          "net": 638620
+        }
+      }
+    },
+    {
+      "id": "PAY-PAYSLIP-DETAIL",
+      "bug": "",
+      "name": "工资条详情可读且含明细行与正确合计",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "id",
+          "run_id",
+          "employment_id",
+          "version",
+          "period",
+          "pay_date",
+          "published_at",
+          "gross_cents",
+          "deductions_cents",
+          "net_cents",
+          "lines"
+        ],
+        "lines": 6,
+        "lineSample": [
+          {
+            "code": "BASE_SALARY",
+            "amount": 1800000
+          },
+          {
+            "code": "SOCIAL_INSURANCE_EMPLOYEE",
+            "amount": 144000
+          },
+          {
+            "code": "HOUSING_FUND_EMPLOYEE",
+            "amount": 126000
+          },
+          {
+            "code": "INDIVIDUAL_INCOME_TAX",
+            "amount": 33000
+          }
+        ]
+      }
+    },
+    {
+      "id": "PAY-RECON-1",
+      "bug": "",
+      "name": "发布后对账 passed=true 无差异",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "passed": true,
+        "differences": []
+      }
+    },
+    {
+      "id": "PAY-EXPORT-1",
+      "bug": "",
+      "name": "银行/税务导出接口返回 200 文件内容",
+      "status": "PASS",
+      "detail": {
+        "bank": 200,
+        "bankSummary": "{\"filename\":\"payroll-bank-2026-11-run-1.csv\",\"content\":\"﻿# BANK PAYMENT INSTRUCTION - CSV ADAPTER ONLY; NOT A BANK FILE OR CLEARING INSTRUCTION\\nemployee_id,period,currency,net_cents,pay_date,reference\\n1,2026-11,CNY,1497000,2026-11-30,PAYROLL-1-1\\n2,2026-11,C",
+        "tax": 200,
+        "taxSummary": "{\"filename\":\"payroll-tax-2026-11-run-1.csv\",\"content\":\"﻿# TAX RETURN PREPARATION - CSV ADAPTER ONLY; NOT A TAX FILING AND NOT LEGALLY CERTIFIED\\nemployee_id,period,taxable_cents,tax_withheld_cents,gross_cents,currency,demo_disclaimer\\n1,2026-11,1030000,33000,1"
+      }
+    },
+    {
+      "id": "PAY-EXPORT-PERM",
+      "bug": "",
+      "name": "无权限账号导出银行文件被 403 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "PAY-PAID-1",
+      "bug": "",
+      "name": "登记支付回执 200 -> PAID 且 disbursement_status=REGISTERED",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "runStatus": "PAID"
+      }
+    },
+    {
+      "id": "PAY-CANCEL-PERM",
+      "bug": "",
+      "name": "无权限账号取消批次被 403，已发布批次不可取消",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "PAY-CLOSE-1",
+      "bug": "",
+      "name": "关账 200 -> CLOSED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "runStatus": "CLOSED"
+      }
+    },
+    {
+      "id": "PAY-FINAL-DB",
+      "bug": "",
+      "name": "数据库最终状态 CLOSED/PUBLISHED/REGISTERED 与金额落库",
+      "status": "PASS",
+      "detail": {
+        "finalDb": "CLOSED:PUBLISHED:REGISTERED:20220000:16746120:24870600",
+        "payslipsDb": "18",
+        "ytdRows": "18"
+      }
+    },
+    {
+      "id": "PAY-CLOSED-GUARD",
+      "bug": "",
+      "name": "已关闭批次拒绝取消（409）",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "RUN_SEALED"
+      }
+    },
+    {
+      "id": "PAY-UI-CLOSED",
+      "bug": "",
+      "name": "浏览器批次详情页正常渲染已关闭批次",
+      "status": "PASS",
+      "detail": {
+        "title": "薪资批次详情 · HRMS",
+        "url": "http://localhost:5180/payroll/runs/1",
+        "body": "← 返回薪资工作台 2026 年 11 月 工资批次 常规批次 · 批次 #1 · 发放日 2026年11月30日 已发布 已关闭 该批次已发布，为只读状态：财务数据与计薪输入为只读；服务器授权的关闭或发放登记仍可执行，导出仍可用，如需修正请新建更正批次。 期间 2026-11（2026 年 11 月） 发放日 2026年11月30日 人数 18 人 应发合计 ¥202,200.00 扣款合计 ¥34,738.80 实发合计 ¥167,461.20 输入锁定时间 2026-12-15 21:00 快照版本 v1 批次操作 每个动作独立授权；按钮禁用时会说明原因，服务端仍会再次校验状态与职责分离。 其他批次操作 按钮由服务端返回的可用动作列表控制。 创建更正 计薪输入 复核 发放登记 工资条 导出 计薪输入证据 来自 /v1/payroll/runs/{id}/inputs 的不可变输入快照；金额键只有具备工资条字段权限时才返回。 18 条快照 共 18 条记录，第 1 页，共 1 页 员工关系 快照类型 版本 来源摘要 记录时间 员工 #1 INPUT v1 635eed8d9e38d",
+        "cancelBtn": 0
+      }
+    },
+    {
+      "id": "PAY-PERM-MANAGER",
+      "bug": "",
+      "name": "经理访问薪资批次列表 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    }
+  ]
+}

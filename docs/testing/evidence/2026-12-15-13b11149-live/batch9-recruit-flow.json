@@ -1,0 +1,103 @@
+{
+  "generatedAt": "2026-12-15T13:15:04.492Z",
+  "results": [
+    {
+      "id": "REC3-REQ-APPROVE",
+      "name": "HR 审批招聘需求 Case #16 成功且需求 APPROVED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "app": "APPROVED",
+        "effect": "APPLIED",
+        "effects": [
+          {
+            "effect_id": 17,
+            "effect_type": "talent.requisition.approve",
+            "status": "APPLIED",
+            "attempts": 1,
+            "requires_escalation": false,
+            "failure_summary": null,
+            "failed_at": null,
+            "reversal_of_id": null,
+            "reversal_reason": null,
+            "effective_on": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "REC3-OPEN",
+      "name": "发布招聘开口 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"opening_id\":1,\"requisition_id\":1,\"channel\":\"INTERNAL\",\"status\":\"OPEN\",\"published_at\":\"2026-12-15T13:15:03Z\",\"replayed\":false}"
+      }
+    },
+    {
+      "id": "REC3-APP",
+      "name": "候选人投递申请 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"application_id\":1,\"candidate_id\":1,\"requisition_id\":1,\"opening_id\":null,\"stage\":\"NEW\",\"status\":\"ACTIVE\",\"source\":null,\"recorded_at\":\"2026-12-15T13:15:03Z\",\"requisition_no\":\"AI_REQ_20261215LIVE3\",\"requisition_title\":\"AI测试招聘需求_20261215LIVE3\",\"requisition_statu"
+      }
+    },
+    {
+      "id": "REC3-INTERVIEW",
+      "name": "安排面试 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"interview_id\":1,\"candidate_id\":1,\"requisition_id\":1,\"status\":\"SCHEDULED\",\"application_id\":1}"
+      }
+    },
+    {
+      "id": "REC3-OFFER",
+      "name": "创建 Offer 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"offer_id\":1,\"version\":1,\"status\":\"PENDING_APPROVAL\",\"case_id\":23,\"application_id\":1}"
+      }
+    },
+    {
+      "id": "REC3-OFFER-APPROVE",
+      "name": "HR 审批 Offer Case 成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "effect": "APPLIED",
+        "effects": [
+          {
+            "effect_id": 18,
+            "effect_type": "talent.offer.approve",
+            "status": "APPLIED",
+            "attempts": 1,
+            "requires_escalation": false,
+            "failure_summary": null,
+            "failed_at": null,
+            "reversal_of_id": null,
+            "reversal_reason": null,
+            "effective_on": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "REC3-ACCEPT",
+      "name": "接受 Offer 成功并生成入职草稿/Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"offer_id\":1,\"offer_status\":\"ACCEPTED\",\"status\":\"ACCEPTED\",\"onboarding_case_id\":24,\"replayed\":false}"
+      }
+    }
+  ]
+}

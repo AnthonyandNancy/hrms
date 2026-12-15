@@ -1,0 +1,159 @@
+{
+  "generatedAt": "2026-12-15T13:37:34.452Z",
+  "results": [
+    {
+      "id": "N11-CREATE",
+      "bug": "",
+      "name": "公告创建 201 DRAFT",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "requestId": "01M9WYRBDA4TAQV854WS95JZHV",
+        "id": 5,
+        "noticeStatus": "DRAFT"
+      }
+    },
+    {
+      "id": "N11-SUBMIT",
+      "bug": "",
+      "name": "管理员提交公告审批 201 PENDING_APPROVAL",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "requestId": "01M9WYRBH9GJ5WE09EB4S1YXZT",
+        "noticeStatus": "PENDING_APPROVAL"
+      }
+    },
+    {
+      "id": "N11-CASE",
+      "bug": "",
+      "name": "提交生成公告审批 Case",
+      "status": "PASS",
+      "detail": {
+        "caseId": 26,
+        "caseRow": "26:NOTICE_APPROVAL:SUBMITTED:NONE",
+        "task": "23:hr_review:2:PENDING"
+      }
+    },
+    {
+      "id": "N11-ADMIN-OVERRIDE",
+      "bug": "BUG-0146",
+      "name": "管理员非指派人调用公告决策：接口契约没有 reason 字段，强制 reason 校验导致 422",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "requestId": "01M9WYRC7GXD2PYFVS9NGB0EFM",
+        "body": {
+          "code": "VALIDATION_FAILED",
+          "message": "An admin override requires a reason of at least 10 characters.",
+          "data": {
+            "fields": {
+              "reason": [
+                "An admin override requires a reason of at least 10 characters."
+              ]
+            }
+          },
+          "request_id": "01M9WYRC7GXD2PYFVS9NGB0EFM"
+        }
+      }
+    },
+    {
+      "id": "N11-HR-DECISION",
+      "bug": "",
+      "name": "HR 审批公告 200 APPROVED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "requestId": "01M9WYRCAGE3XG5Y8PRA4RPHCW",
+        "notice_status": "APPROVED",
+        "application_status": "APPROVED",
+        "body": "{\"id\":5,\"title\":\"AI全量测试公告闭环_20261215LIVE11\",\"summary\":\"AI全量测试公告正文，用于审批发布回执撤回闭环，不含真实业务信息。\",\"body\":[\"AI全量测试公告正文，用于审批发布回执撤回闭环，不含真实业务信息。\"],\"status\":\"APPROVED\",\"storedStatus\":\"APPROVED\",\"trashed\":false,\"au"
+      }
+    },
+    {
+      "id": "N11-PUBLISH",
+      "bug": "",
+      "name": "HR 发布已批准公告 200 PUBLISHED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "requestId": "01M9WYRCJKJ8DZNSJRTGE1R145",
+        "notice_status": "PUBLISHED"
+      }
+    },
+    {
+      "id": "N11-PUBLISHED-DB",
+      "bug": "",
+      "name": "公告 DB PUBLISHED + published_at",
+      "status": "FAIL",
+      "detail": {
+        "row": "SQL_ERROR",
+        "audience": "9"
+      }
+    },
+    {
+      "id": "N11-MGR-VISIBLE",
+      "bug": "",
+      "name": "经理公告列表可见已发布公告",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "N11-ACK",
+      "bug": "",
+      "name": "经理确认公告回执 200 并写入 DB",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "requestId": "01M9WYRDK094FPY60Q04NMSBZG",
+        "ackRows": "3:1",
+        "body": "{\"id\":5,\"title\":\"AI全量测试公告闭环_20261215LIVE11\",\"summary\":\"AI全量测试公告正文，用于审批发布回执撤回闭环，不含真实业务信息。\",\"body\":[\"AI全量测试公告正文，用于审批发布回执撤回闭环，不含真实业务信息。\"],\"status\":\"PUBLISHED\",\"application_status\":\"AP"
+      }
+    },
+    {
+      "id": "N11-RETRACT",
+      "bug": "",
+      "name": "HR 撤回已发布公告 200 RETRACTED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "requestId": "01M9WYRE1Q94RBK4HDDKQ28W0E",
+        "row": "RETRACTED:1"
+      }
+    },
+    {
+      "id": "N11-HR-SELF-CREATE",
+      "bug": "",
+      "name": "HR 创建公告 201 DRAFT",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "requestId": "01M9WYREBR0NZND1GHNWZT9X73",
+        "id": 6,
+        "title": "AI全量测试HR自建公告_20261215LIVE11"
+      }
+    },
+    {
+      "id": "N11-HR-SELF-SUBMIT",
+      "bug": "BUG-0147",
+      "name": "唯一 HR_ADMIN 提交自己创建的公告应可进入审批，实际 409 WORKFLOW_ASSIGNEE_UNRESOLVED",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "requestId": "01M9WYREFJ1T6JQHPZVE8C7HQB",
+        "body": {
+          "code": "CONFLICT",
+          "message": "Approval node has no eligible assignee.",
+          "data": {
+            "reason": "WORKFLOW_ASSIGNEE_UNRESOLVED"
+          },
+          "request_id": "01M9WYREFJ1T6JQHPZVE8C7HQB"
+        },
+        "row": "DRAFT:NULL"
+      }
+    }
+  ]
+}

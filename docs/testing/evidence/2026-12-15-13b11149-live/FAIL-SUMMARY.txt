@@ -1,0 +1,101 @@
+
+=== batch10-imports-docs-notif-attendance-iam-ui.json (6 FAIL / 31) ===
+- IMP-UPLOAD | 上传岗位 CSV 创建导入任务（201） |  | {"status": 422, "code": "VALIDATION_FAILED", "data": "{\"reason\":\"IDEMPOTENCY_KEY_REQUIRED\",\"fields\":{\"Idempotency-Key\":[\"A valid Idempotency-Key header is required (1-128 characters).\"]}}", "fields": {"Idempotency-Key": ["A valid Idempotency-Key header is required (1-12
+- DOC-UPLOAD | 员工附件上传（201） |  | {"status": 422, "code": "VALIDATION_FAILED", "data": "{\"reason\":\"IDEMPOTENCY_KEY_REQUIRED\",\"fields\":{\"Idempotency-Key\":[\"A valid Idempotency-Key header is required (1-128 characters).\"]}}", "fields": {"Idempotency-Key": ["A valid Idempotency-Key header is required (1-12
+- DOC-V1 | 非法文档类别被 422 拒绝 |  | {"status": 419}
+- ATT-RULE-C1 | 发布考勤规则版本（201） |  | {"status": 422, "code": "VALIDATION_FAILED", "data": "{\"fields\":{\"config\":[\"Unknown attendance rule keys: late_grace_minutes, early_grace_minutes, standard_day_minutes.\"]},\"reason\":\"RULE_CONFIG_UNKNOWN_KEY\"}", "fields": {"config": ["Unknown attendance rule keys: late_gr
+- ATT-SCHED-U1 | 同日重复排班被 409 拒绝 |  | {"status": 201, "code": "CREATED"}
+- ATT-PUNCH-DB | 打卡数据写入 attendance_punches/attendance_days |  | {"punches": "SQL_ERROR: Error: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT COUNT(*) FROM attenda", "days": "0"}
+
+=== batch11-final-retests.json (3 FAIL / 11) ===
+- IMP2-VAL | 校验导入任务 1 有效 1 无效 |  | {"status": 200, "total": 2, "valid": 0, "invalid": 2, "phPresent": true, "rows": [{"n": 2, "st": "INVALID", "code": "ORG_UNIT_NOT_FOUND", "msg": "部门编码不存在或在该业务日期无效。"}, {"n": 3, "st": "INVALID", "code": "REQUIRED_FIELD", "msg": "岗位编码为必填项。"}]}
+- IMP2-COMMIT | 提交导入任务并写入 1 个岗位 |  | {"status": 409, "reason": "IMPORT_JOB_STATE_CONFLICT", "db": ""}
+- DOC2-UPLOAD | 带幂等键上传员工附件 201 |  | {"status": 422, "code": "VALIDATION_FAILED", "data": "{\"fields\":{\"file_object_id\":[\"file object id 字段是必填项。\"]}}", "fields": {"file_object_id": ["file object id 字段是必填项。"]}}
+
+=== batch12-final-fix.json (2 FAIL / 4) ===
+- IMP3-COMMIT | 提交导入写入 1 个岗位 |  | {"status": 409, "db": "", "reason": "IMPORT_JOB_STATE_CONFLICT"}
+- DOC3-UPLOAD | 员工附件上传（标准 multipart file） |  | {"status": 422, "code": "VALIDATION_FAILED", "fields": {"file_object_id": ["file object id 字段是必填项。"]}, "data": {"fields": {"file_object_id": ["file object id 字段是必填项。"]}}}
+
+=== batch13-valid-import-doc.json (1 FAIL / 11) ===
+- DOC4-CONTENT | 附件内容与上传原文一致 |  | {"status": 403, "ct": "application/json", "len": 128}
+
+=== batch2-org-people-iam-contracts.json (12 FAIL / 101) ===
+- ORG-DEPT-U2 | 部门名称编辑成功并回显 |  | {"status": 422, "code": "VALIDATION_FAILED", "data": "{\"fields\":{\"idempotency_key\":[\"A valid Idempotency-Key header is required (1-128 characters).\"]},\"reason\":\"IDEMPOTENCY_KEY_REQUIRED\"}", "fields": {"idempotency_key": ["A valid Idempotency-Key header is required (1-12
+- ORG-POS-U2 | 岗位标题/状态/编制上限编辑成功 |  | {"status": 422, "data": "{\"fields\":{\"idempotency_key\":[\"A valid Idempotency-Key header is required (1-128 characters).\"]},\"reason\":\"IDEMPOTENCY_KEY_REQUIRED\"}", "fields": {"idempotency_key": ["A valid Idempotency-Key header is required (1-128 characters)."]}}
+- ORG-POS-Q3 | 岗位状态筛选 DISABLED 命中 |  | {"status": 200, "total": 0}
+- ORG-POS-U3 | 岗位重新启用 ACTIVE |  | {"status": 422, "data": "{\"fields\":{\"idempotency_key\":[\"A valid Idempotency-Key header is required (1-128 characters).\"]},\"reason\":\"IDEMPOTENCY_KEY_REQUIRED\"}"}
+- IAM-USER-RESET2 | 重置密码后旧密码登录被 401 拒绝 |  | {"status": 429}
+- IAM-USER-RESET3 | 重置密码后新密码登录成功（无角色无页面） |  | {"status": 429}
+- IAM-USER-DISABLE1 | 停用用户后登录被 401 拒绝 |  | {"disable": 200, "login": 429, "db": "DISABLED"}
+- EMP-PROF-EDU-D | 删除教育经历成功（软删/退役） |  | {"status": 422, "db": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT COUNT(*) FROM employee_education WHERE employment_id=1013;\nERROR 1146 (42S02) at line 1: Table 'factoryhr.emp
+- CON-A1 | 合同修订追加修订记录 |  | {"status": 409, "code": "CONFLICT", "data": "{\"reason\":\"CONTRACT_NOT_AMENDABLE\"}"}
+- FIX-0139-RENEW | HR 审批合同续签 Case 不再 403（200 且 effect APPLIED） | BUG-0139 | {"status": 200, "code": "OK", "app": "APPROVED", "effect": "FAILED"}
+- LC-REHIRE-EMP | 再入职生成新员工记录 |  | {"status": 403}
+- PERM-HR-DENY | HR 管理员创建用户/角色被 403 拒绝 |  | {"users": 201, "roles": 403}
+
+=== batch3-retest.json (4 FAIL / 7) ===
+- ORG-POS-U2-R | 岗位编辑（带幂等键）成功 |  | {"status": 409, "code": "CONFLICT", "data": "{\"reason\":\"POSITION_STAFFED\",\"position_id\":1}"}
+- ORG-POS-Q3-R | 岗位 DISABLED 状态筛选命中 |  | {"status": 200, "total": 0}
+- CON-A2-R | 员工1014合同激活 ACTIVE |  | {"status": 404, "data": "[]"}
+- CON-A1-R | ACTIVE 合同修订成功（状态机正确） |  | {"status": 409, "code": "CONFLICT", "data": "{\"reason\":\"CONTRACT_NOT_AMENDABLE\"}"}
+
+=== batch4-time-notice-benefits-report-training.json (15 FAIL / 49) ===
+- LEAVE-REQ-DB1 | 请假投影 RESERVE 落库且占用余额 |  | {"projDb": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT CONCAT(employment_id,':',state,':',requested_minutes,':',reserved_mi"}
+- LEAVE-REVOKE-DB | 撤销后请假投影终态 REVOKED/CANCELLED 且无残留占用 |  | {"projAfter": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT CONCAT(state,':',reserved_minutes,':',consumed_minutes) FROM leave_r", "ledger": ""}
+- OT-APP1 | 经理审批加班通过（200） |  | {"status": 403, "code": "FORBIDDEN", "data": "{\"reason\":\"CAPABILITY_DENIED\",\"capability\":\"time.overtime.manage\",\"anchor_type\":\"SELF\"}"}
+- OT-CONFIRM1 | 经理确认加班时长（200）生成 timeoff 结算 |  | {"status": 409, "code": "CONFLICT", "data": "{\"reason\":\"OVERTIME_REQUEST_NOT_APPROVED\",\"status\":\"SUBMITTED\"}", "reason": "OVERTIME_REQUEST_NOT_APPROVED"}
+- OT-DB1 | 加班单 DB 状态 CONFIRMED 且确认时长落库 |  | {"db": "SUBMITTED:120:NULL", "settlements": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT COUNT(*) FROM overtime_settlements WHERE overtime_request_id=1;\nERRO", "timeoff": "SQL_
+- NOTICE-APPROVE | 审批公告通过 |  | {"status": 422, "code": "VALIDATION_FAILED", "data": "{\"fields\":{\"reason\":[\"An admin override requires a reason of at least 10 characters.\"]}}"}
+- NOTICE-PUBLISH | 发布公告（200，进入 PUBLISHED） |  | {"status": 409, "code": "CONFLICT", "data": "{\"reason\":\"NOTICE_NOT_APPROVED\",\"notice_status\":\"PENDING_APPROVAL\",\"case_status\":\"SUBMITTED\"}"}
+- NOTICE-DB | 公告 DB 状态 PUBLISHED 且已记录发布时间 |  | {"db": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT CONCAT(status,':',published_at IS NOT NULL,':',requires_ack) FROM no", "audience": "0", "delivery": "SQL_ERROR: Command faile
+- NOTICE-EMP-VISIBLE | 员工账号公告列表可见已发布公告 |  | {"status": 403, "seen": false}
+- NOTICE-ACK | 员工确认回执（200）并写入 ack 记录 |  | {"status": 403, "code": "FORBIDDEN", "data": "{\"reason\":\"CAPABILITY_DENIED\",\"capability\":\"engagement.notice.read\",\"anchor_type\":\"SELF\"}", "ackDb": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr
+- NOTICE-RETRACT | 撤回公告（200）且 DB 状态 RETRACTED |  | {"status": 409, "code": "CONFLICT", "data": "{\"reason\":\"NOTICE_NOT_RETRACTABLE\",\"status\":\"PENDING_APPROVAL\"}", "db": "PENDING_APPROVAL"}
+- REPORT-DEF-C1 | 创建报表定义（201） |  | {"status": 422, "code": "VALIDATION_FAILED", "data": "{\"fields\":{\"source_projection\":[\"Unknown report source projection.\"]},\"reason\":\"UNKNOWN_REPORT_SOURCE\"}", "fields": {"source_projection": ["Unknown report source projection."]}}
+- REPORT-DEF-R1 | 报表定义列表可读且包含新建定义 |  | {"status": 200, "total": 7}
+- REPORT-EXPORT-C1 | 创建报表导出任务 |  | {"status": 422, "code": "VALIDATION_FAILED", "data": "{\"fields\":{\"purpose\":[\"Purpose is not an allowed export purpose.\"]},\"reason\":\"INVALID_EXPORT_PURPOSE\"}", "fields": {"purpose": ["Purpose is not an allowed export purpose."]}, "reason": "INVALID_EXPORT_PURPOSE"}
+- TRN-COURSE-C1 | 创建培训课程（201） |  | {"status": 201, "code": "CREATED", "data": "{\"course_id\":1,\"plan_id\":null,\"code\":\"AI_TRN_20261215LIVE2\",\"title\":\"AI测试培训课程_20261215LIVE2\",\"instructor\":null,\"delivery_mode\":\"ONLINE\",\"duration_minutes\":90,\"cost_cents\":0,\"currency\":\"CNY\",\"materials\":null,\
+
+=== batch5-retest-extra.json (10 FAIL / 19) ===
+- NOTICE2-DEC | 审批公告通过（comment 字段） |  | {"status": 422, "code": "VALIDATION_FAILED", "data": "{\"fields\":{\"reason\":[\"An admin override requires a reason of at least 10 characters.\"]}}", "fields": {"reason": ["An admin override requires a reason of at least 10 characters."]}}
+- NOTICE2-PUB | 发布公告成功 -> PUBLISHED |  | {"status": 409, "code": "CONFLICT", "data": "{\"reason\":\"NOTICE_NOT_APPROVED\",\"notice_status\":\"PENDING_APPROVAL\",\"case_status\":\"SUBMITTED\"}", "reason": "NOTICE_NOT_APPROVED"}
+- NOTICE2-HR-VIS | HR 管理列表可见已发布公告 |  | {"status": 200, "total": 0, "hrSeen": false}
+- NOTICE2-ACK | 有权限用户确认公告回执 200（或明确原因） |  | {"status": 404, "code": "NOT_FOUND", "data": "[]"}
+- NOTICE2-RET | 撤回已发布公告 200 |  | {"status": 409, "code": "CONFLICT", "statusField": "PENDING_APPROVAL", "data": "{\"reason\":\"NOTICE_NOT_RETRACTABLE\",\"status\":\"PENDING_APPROVAL\"}", "reason": "NOTICE_NOT_RETRACTABLE"}
+- NOTICE2-DB | 公告 DB 最终状态 RETRACTED/ARCHIVED 且 retract_at 有值 |  | {"db": "SQL_ERROR: ReferenceError: require is not defined"}
+- OT2-LIST | 待审批加班申请列表可读 |  | {"status": 422, "ids": []}
+- RPT2-DEF | 创建报表定义（source_projection=workforce）201 |  | {"status": 422, "code": "VALIDATION_FAILED", "data": "{\"fields\":{\"fields\":[\"Field person_name is not in the approved whitelist for workforce.\"]},\"reason\":\"UNKNOWN_REPORT_FIELD\"}", "fields": {"fields": ["Field person_name is not in the approved whitelist for workforce."]
+- RPT2-RUN | 运行报表返回真实行数据 |  | {"status": 422, "code": "VALIDATION_FAILED", "data": "{\"fields\":{\"definition_code\":[\"Unknown report definition.\"]},\"reason\":\"UNKNOWN_REPORT_DEFINITION\"}", "fields": {"definition_code": ["Unknown report definition."]}, "reason": "UNKNOWN_REPORT_DEFINITION"}
+- RPT2-EXPORT | 创建导出任务（purpose=AUDIT）成功 |  | {"status": 422, "code": "VALIDATION_FAILED", "data": "{\"fields\":{\"definition_code\":[\"Unknown report definition.\"]},\"reason\":\"UNKNOWN_REPORT_DEFINITION\"}", "fields": {"definition_code": ["Unknown report definition."]}, "reason": "UNKNOWN_REPORT_DEFINITION"}
+
+=== batch6-retest-hr-notice-ot-report.json (6 FAIL / 14) ===
+- NOTICE3-SUB | HR 提交公告审批 201 PENDING_APPROVAL |  | {"status": 409, "code": "CONFLICT"}
+- NOTICE3-CASE | 提交后生成公告审批 Case（notice.approval） |  | {"nrow": "DRAFT:NULL", "cid": null}
+- OT3-APPROVE | HR 审批加班 200 -> APPROVED |  | {"status": 404, "code": "NOT_FOUND"}
+- OT3-CONFIRM | 经理确认加班 200 -> CONFIRMED |  | {"status": 409, "code": "CONFLICT", "data": "{\"reason\":\"OVERTIME_REQUEST_NOT_APPROVED\",\"status\":\"SUBMITTED\"}", "reason": "OVERTIME_REQUEST_NOT_APPROVED"}
+- OT3-DB | 加班 DB CONFIRMED + confirmed_minutes + overtime_record_id |  | {"db": "SUBMITTED:120:NULL:NULL", "records": "0", "settlements": "0", "timeoff": "0"}
+- RPT3-DL | 导出下载 CSV 非空且 200 |  | {"status": 404, "ct": "application/json", "len": 122, "preview": "{\"code\":\"NOT_FOUND\",\"message\":\"The requested resource was not found.\",\"data\":[],\"request_id\":\"01M9WX12TSZZPVC6AZ0S2VE67E\"}"}
+
+=== batch7-ot-recruit-perf-lifecycle.json (7 FAIL / 36) ===
+- REC-OPEN-C1 | 发布招聘开口 channel=INTERNAL 201 |  | {"status": 409, "code": "CONFLICT", "data": "{\"reason\":\"REQUISITION_NOT_APPROVED\",\"status\":\"PENDING_APPROVAL\"}", "reason": "REQUISITION_NOT_APPROVED"}
+- REC-APP-C1 | 候选人投递需求生成申请（201） |  | {"status": 409, "code": "CONFLICT", "data": "{\"reason\":\"REQUISITION_NOT_APPROVED\",\"status\":\"PENDING_APPROVAL\"}", "reason": "REQUISITION_NOT_APPROVED"}
+- REC-INTER-C1 | 安排面试（201） |  | {"status": 422, "code": "VALIDATION_FAILED", "fields": {"requisition_id": ["Interviews require an approved requisition."]}, "data": "{\"fields\":{\"requisition_id\":[\"Interviews require an approved requisition.\"]}}"}
+- REC-OFFER-C1 | 创建 Offer（201，可能触发审批） |  | {"status": 409, "code": "CONFLICT", "data": "{\"reason\":\"REQUISITION_NOT_APPROVED\",\"status\":\"PENDING_APPROVAL\"}", "reason": "REQUISITION_NOT_APPROVED"}
+- REC-REQ-U1 | 重复招聘需求编号被 409/422 拒绝 |  | {"status": 500, "code": "INTERNAL"}
+- LC-PROB-APP1 | HR 审批转正 200 且 effect APPLIED、员工 ACTIVE |  | {"status": 200, "code": "OK", "app": "APPROVED", "effect": "FAILED", "effects": [{"effect_id": 12, "effect_type": "lifecycle.probation_confirm", "status": "FAILED", "attempts": 1, "requires_escalation": false, "failure_summary": "PROBATION_MAX_EXCEEDED; effective_date: Probation 
+- LC-SAL-APP1 | HR 审批调薪 200 且 effect APPLIED、terms v2 落库 |  | {"status": 200, "code": "OK", "app": "APPROVED", "effect": "FAILED", "effects": [{"effect_id": 14, "effect_type": "lifecycle.terms_change", "status": "FAILED", "attempts": 1, "requires_escalation": false, "failure_summary": "Effect execution failed.", "failed_at": "2026-12-15T13:
+
+=== batch8-retest-recruit-prob-salary.json (7 FAIL / 11) ===
+- REC2-REQ-APPROVE | HR 审批招聘需求 Case #14 |  | {"status": 403, "code": "FORBIDDEN", "app": null, "effect": null, "effects": null, "reason": "CAPABILITY_DENIED"}
+- REC2-REQ-DB | 招聘需求 DB APPROVED |  | {"db": "1\tPENDING_APPROVAL\t16"}
+- REC2-OPEN | 发布招聘开口 201 |  | {"status": 409, "code": "CONFLICT", "data": "{\"reason\": \"REQUISITION_NOT_APPROVED\", \"status\": \"PENDING_APPROVAL\"}", "reason": "REQUISITION_NOT_APPROVED"}
+- REC2-APP | 候选人投递申请 201 |  | {"status": 409, "code": "CONFLICT", "data": "{\"reason\": \"REQUISITION_NOT_APPROVED\", \"status\": \"PENDING_APPROVAL\"}", "reason": "REQUISITION_NOT_APPROVED"}
+- REC2-INTERVIEW | 安排面试 201 |  | {"status": 422, "code": "VALIDATION_FAILED", "data": "{\"fields\": {\"requisition_id\": [\"Interviews require an approved requisition.\"]}}", "reason": null}
+- REC2-OFFER | 创建 Offer 201（生成审批 Case） |  | {"status": 409, "code": "CONFLICT", "offerId": null, "data": "{\"reason\": \"REQUISITION_NOT_APPROVED\", \"status\": \"PENDING_APPROVAL\"}", "reason": "REQUISITION_NOT_APPROVED"}
+- REC2-DUP-500 | 重复招聘需求编号应 409/422 而实际 500 |  | {"first": 201, "second": 500, "body": "{\"code\":\"INTERNAL\",\"message\":\"An unexpected error occurred.\",\"data\":[],\"request_id\":\"01M9WXBNC8K98K8N4QGTXAFSVN\"}"}
+
+=== module-payroll-nov-full.json (4 FAIL / 30) ===
+- PAY-SOD-APPROVE | 复核人越权审批被 SoD 409 拒绝 |  | {"status": 403, "data": {"reason": "CAPABILITY_DENIED", "capability": "payroll.run.approve", "anchor_type": "PAYROLL_RUN"}}
+- PAY-APPROVE-CASE | 审批生成 Workflow Case 且 effect APPLIED |  | {"caseDb": ""}
+- PAY-PUBLISH-1 | 独立发布人发布批次 200 -> PUBLISHED、payslip_status=PUBLISHED |  | {"status": 200, "code": "OK", "runStatus": "PUBLISHED"}
+- PAY-PAID-1 | 登记支付回执 200 -> PAID 且 disbursement_status=REGISTERED |  | {"status": 200, "runStatus": "PAID"}

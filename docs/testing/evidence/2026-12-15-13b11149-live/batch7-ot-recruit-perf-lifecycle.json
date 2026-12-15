@@ -1,0 +1,483 @@
+{
+  "generatedAt": "2026-12-15T13:11:52.218Z",
+  "results": [
+    {
+      "id": "OT-POLICY-C1",
+      "bug": "",
+      "name": "创建公司加班政策版本（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "data": "{\"id\":1,\"version\":1,\"status\":\"PUBLISHED\",\"effective_from\":\"2026-12-01\",\"effective_to\":\"2026-12-31\",\"time_unit_minutes\":30,\"multiplier\":\"1.500000\",\"statutory_holiday_multiplier\":\"3.000000\",\"allow_pay\":true,\"allow_timeoff\":true,\"allocation\":\"EMPLOYEE_CHOICE\",\"ro"
+      }
+    },
+    {
+      "id": "OT-CONFIRM2",
+      "bug": "",
+      "name": "配置政策后经理确认加班 200 -> CONFIRMED 并生成记录",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"id\":1,\"employment_id\":2,\"employee_no\":\"DEMO-0002\",\"employee_name\":null,\"business_date\":\"2026-12-14\",\"declared_minutes\":120,\"confirmed_minutes\":120,\"status\":\"CONFIRMED\",\"reason\":\"AI全量测试加班申请\",\"case_id\":9,\"overtime_record_id\":1,\"policy_version_id\":1,\"policy_snapshot\":{\"version\":1,\"rounding\":\"HALF_UP\",\"allow_pay\":true,\"allocation\":\"EMPLOYEE",
+        "reason": "AI全量测试加班申请"
+      }
+    },
+    {
+      "id": "OT-CONFIRM-DB",
+      "bug": "",
+      "name": "加班单 DB CONFIRMED、confirmed_minutes=120、overtime_record_id 非空",
+      "status": "PASS",
+      "detail": {
+        "db": "CONFIRMED:120:120:1",
+        "records": "1"
+      }
+    },
+    {
+      "id": "OT-SETTLE1",
+      "bug": "",
+      "name": "加班记录结算 TIMEOFF",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"settlement_id\":1,\"overtime_record_id\":1,\"employment_id\":2,\"method\":\"TIMEOFF\",\"minutes\":120,\"timeoff_ledger_entry_id\":1,\"replayed\":false}"
+      }
+    },
+    {
+      "id": "OT-SETTLE-GUARD",
+      "bug": "",
+      "name": "同记录改用 PAY 结算被 409 ALREADY_SETTLED 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "ALREADY_SETTLED"
+      }
+    },
+    {
+      "id": "OT-SETTLE-DB",
+      "bug": "",
+      "name": "overtime_settlements 落库 1 条 TIMEOFF",
+      "status": "PASS",
+      "detail": {
+        "db": "1:TIMEOFF:120:AI??????????"
+      }
+    },
+    {
+      "id": "OT-POLICY-V1",
+      "bug": "",
+      "name": "非法加班政策被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "time_unit_minutes": [
+            "所选的 time unit minutes 无效。"
+          ],
+          "multiplier": [
+            "multiplier 格式无效。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "REC-REQ-C1",
+      "bug": "",
+      "name": "创建招聘需求（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "data": "{\"requisition_id\":1,\"requisition_no\":\"AI_REQ_20261215LIVE3\",\"title\":\"AI测试招聘需求_20261215LIVE3\",\"org_unit_id\":3,\"owner_employment_id\":null,\"org_unit_name\":\"平台组\",\"status\":\"PENDING_APPROVAL\",\"headcount\":1,\"budget_minor\":900000,\"budget_currency\":\"CNY\",\"target_start_date\":\"2027-01-04\",\""
+      }
+    },
+    {
+      "id": "REC-OPEN-C1",
+      "bug": "",
+      "name": "发布招聘开口 channel=INTERNAL 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\":\"REQUISITION_NOT_APPROVED\",\"status\":\"PENDING_APPROVAL\"}",
+        "reason": "REQUISITION_NOT_APPROVED"
+      }
+    },
+    {
+      "id": "REC-REQ-EXP",
+      "bug": "",
+      "name": "招聘需求导出 CSV 含新建需求",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "len": 128,
+        "preview": "﻿ID,需求编号,需求名称,组织ID,状态,招聘人数,预算分,币种,目标到岗日\n,AI_REQ_20261215LIVE3,AI测试招聘需求_20261215LIVE3,3,PENDING_APPROVAL,1,900000,CNY,2027-01-04\n"
+      }
+    },
+    {
+      "id": "REC-CAND-C1",
+      "bug": "",
+      "name": "创建候选人（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "data": "{\"candidate_id\":1,\"display_name\":\"AI测试候选人_20261215LIVE3\",\"status\":\"NEW\"}"
+      }
+    },
+    {
+      "id": "REC-CAND-R1",
+      "bug": "",
+      "name": "候选人列表可读且含新候选人",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "REC-APP-C1",
+      "bug": "",
+      "name": "候选人投递需求生成申请（201）",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\":\"REQUISITION_NOT_APPROVED\",\"status\":\"PENDING_APPROVAL\"}",
+        "reason": "REQUISITION_NOT_APPROVED"
+      }
+    },
+    {
+      "id": "REC-INTER-C1",
+      "bug": "",
+      "name": "安排面试（201）",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "requisition_id": [
+            "Interviews require an approved requisition."
+          ]
+        },
+        "data": "{\"fields\":{\"requisition_id\":[\"Interviews require an approved requisition.\"]}}"
+      }
+    },
+    {
+      "id": "REC-OFFER-C1",
+      "bug": "",
+      "name": "创建 Offer（201，可能触发审批）",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\":\"REQUISITION_NOT_APPROVED\",\"status\":\"PENDING_APPROVAL\"}",
+        "reason": "REQUISITION_NOT_APPROVED"
+      }
+    },
+    {
+      "id": "REC-REQ-U1",
+      "bug": "",
+      "name": "重复招聘需求编号被 409/422 拒绝",
+      "status": "FAIL",
+      "detail": {
+        "status": 500,
+        "code": "INTERNAL"
+      }
+    },
+    {
+      "id": "REC-REQ-V1",
+      "bug": "",
+      "name": "招聘需求非法输入被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "org_unit_id": [
+            "组织部门 不能小于 1。"
+          ],
+          "requisition_no": [
+            "招聘编号 字段是必填项。"
+          ],
+          "title": [
+            "标题 字段是必填项。"
+          ],
+          "headcount": [
+            "招聘人数 不能小于 1。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "REC-PERM",
+      "bug": "",
+      "name": "无权限账号访问招聘需求被 403 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "PERF-IND-C1",
+      "bug": "",
+      "name": "创建绩效指标（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "PERF-CYCLE-C1",
+      "bug": "",
+      "name": "创建绩效周期（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "data": "{\"cycle_id\":1,\"name\":\"AI测试绩效周期_20261215LIVE3\",\"period_from\":\"2026-01-01\",\"period_to\":\"2026-12-31\",\"status\":\"ACTIVE\"}"
+      }
+    },
+    {
+      "id": "PERF-REVIEW-C1",
+      "bug": "",
+      "name": "为员工创建绩效评价（201，含目标权重合计 100）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "data": "{\"review_id\":1,\"cycle_id\":1,\"employment_id\":2,\"manager_employment_id\":1,\"goals_text\":null,\"goals\":[{\"goal_id\":1,\"title\":\"AI测试目标一\",\"target_value\":\"100%\",\"weight\":60,\"self_score\":null,\"manager_score\":null,\"status\":\"DRAFT\"},{\"goal_id\":2,\"title\":\"AI测试目标二\",\"target_value\":\"95%\",\"weight\":40,\"self_score\":nu"
+      }
+    },
+    {
+      "id": "PERF-SUBMIT",
+      "bug": "",
+      "name": "提交绩效评价",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"review_id\":1,\"cycle_id\":1,\"employment_id\":2,\"goals_text\":\"[{\\\"title\\\":\\\"AI\\\\u6d4b\\\\u8bd5\\\\u76ee\\\\u6807\\\\u4e00\\\",\\\"target_value\\\":\\\"100%\\\",\\\"weight\\\":60,\\\"self_score\\\":null,\\\"manager_score\\\":null,\\\"status\\\":\\\"DRAFT\\\"},{\\\"title\\\":\\\"AI\\\\u6d4b\\\\u8bd5\\\\u76ee\\\\u6807\\\\u4e8c\\\",\\\"target_value\\\":\\\"95%\\\",\\\"w"
+      }
+    },
+    {
+      "id": "PERF-REVIEW-R1",
+      "bug": "",
+      "name": "绩效评价列表可读且含新评价",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "sample": "{\"review_id\":1,\"cycle_id\":1,\"employment_id\":2,\"manager_employment_id\":1,\"goals_text\":\"[{\\\"title\\\":\\\"AI\\\\u6d4b\\\\u8bd5\\\\u76ee\\\\u6807\\\\u4e00\\\",\\\"target_value\\\":\\\"100%\\\",\\\"weight\\\":60,\\\"self_score\\\":null,\\\"manager_score\\\":null,\\\"status\\\":\\\"DRAF"
+      }
+    },
+    {
+      "id": "PERF-APPEAL-V1",
+      "bug": "",
+      "name": "绩效申诉短原因被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "reason": [
+            "原因 必须至少有 10 个字符。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "PERF-APPEAL-C1",
+      "bug": "",
+      "name": "提交绩效申诉（200/201 或明确状态冲突）",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\":\"APPEAL_REQUIRES_PUBLISHED_RESULT\",\"cycle_status\":\"ACTIVE\"}",
+        "reason": "APPEAL_REQUIRES_PUBLISHED_RESULT"
+      }
+    },
+    {
+      "id": "PERF-CYCLE-PUB",
+      "bug": "",
+      "name": "发布绩效周期",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"cycle_id\":1,\"name\":\"AI测试绩效周期_20261215LIVE3\",\"period_from\":\"2026-01-01\",\"period_to\":\"2026-12-31\",\"status\":\"PUBLISHED\",\"review_count\":1,\"published_at\":\"2026-12-15T13:11:50Z\",\"published_by\":1,\"results\":[{\"review_id\":1,\"cycle_id\":1,\"employment_id\":2,\"self_rating\":null,\"manager_rati"
+      }
+    },
+    {
+      "id": "PERF-CYCLE-R1",
+      "bug": "",
+      "name": "绩效周期列表可读且含新周期",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"items\":[{\"cycle_id\":1,\"name\":\"AI测试绩效周期_20261215LIVE3\",\"period_from\":\"2026-01-01\",\"period_to\":\"2026-12-31\",\"status\":\"PUBLISHED\",\"participant_count\":1,\"submitted_count\":1,\"draft_count\":0,\"progress\":100,\"published_at\":\"2026-12-15T13:11:50Z\",\"published_by\":1}],\""
+      }
+    },
+    {
+      "id": "PERF-REVIEW-V1",
+      "bug": "",
+      "name": "绩效自审/权重>100/非法周期被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "goals.0.weight": [
+            "goals.0.weight 不能大于 100。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "PERF-PERM",
+      "bug": "",
+      "name": "无权限账号读取绩效评价被 403 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "LC-PROB-C1",
+      "bug": "",
+      "name": "发起试用期转正 Case（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "caseId": 17,
+        "data": "{\"case_id\":17,\"case_no\":\"CASE-20261215-000015\",\"case_type\":\"PROBATION_CONFIRM\",\"application_status\":\"SUBMITTED\",\"effect_status\":\"NONE\",\"onboarding_draft_id\":null,\"draft_employment_intent\":{\"person_id\":null,\"employee_no\":null,\"hire_date\":null}}"
+      }
+    },
+    {
+      "id": "LC-PROB-APP1",
+      "bug": "",
+      "name": "HR 审批转正 200 且 effect APPLIED、员工 ACTIVE",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "app": "APPROVED",
+        "effect": "FAILED",
+        "effects": [
+          {
+            "effect_id": 12,
+            "effect_type": "lifecycle.probation_confirm",
+            "status": "FAILED",
+            "attempts": 1,
+            "requires_escalation": false,
+            "failure_summary": "PROBATION_MAX_EXCEEDED; effective_date: Probation confirmation exceeds the configured maximum.",
+            "failed_at": "2026-12-15T13:11:51Z",
+            "reversal_of_id": null,
+            "reversal_reason": null,
+            "effective_on": null
+          }
+        ],
+        "db": "PROBATION"
+      }
+    },
+    {
+      "id": "LC-TRANS-C1",
+      "bug": "",
+      "name": "发起调岗 Case（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "caseId": 18
+      }
+    },
+    {
+      "id": "LC-TRANS-APP1",
+      "bug": "",
+      "name": "HR 审批调岗 200 且 effect APPLIED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "app": "APPROVED",
+        "effect": "APPLIED",
+        "effects": [
+          {
+            "effect_id": 13,
+            "effect_type": "lifecycle.assignment_change",
+            "status": "APPLIED",
+            "attempts": 1,
+            "requires_escalation": false,
+            "failure_summary": null,
+            "failed_at": null,
+            "reversal_of_id": null,
+            "reversal_reason": null,
+            "effective_on": null
+          }
+        ],
+        "db": "4:2026-12-18"
+      }
+    },
+    {
+      "id": "LC-SAL-C1",
+      "bug": "",
+      "name": "发起调薪 Case（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "caseId": 19
+      }
+    },
+    {
+      "id": "LC-SAL-APP1",
+      "bug": "",
+      "name": "HR 审批调薪 200 且 effect APPLIED、terms v2 落库",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "app": "APPROVED",
+        "effect": "FAILED",
+        "effects": [
+          {
+            "effect_id": 14,
+            "effect_type": "lifecycle.terms_change",
+            "status": "FAILED",
+            "attempts": 1,
+            "requires_escalation": false,
+            "failure_summary": "Effect execution failed.",
+            "failed_at": "2026-12-15T13:11:51Z",
+            "reversal_of_id": null,
+            "reversal_reason": null,
+            "effective_on": null
+          }
+        ],
+        "db": "2:2027-01-01:950000"
+      }
+    },
+    {
+      "id": "LC-PROB-V1",
+      "bug": "",
+      "name": "不存在员工转正被拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "employment_id": [
+            "The employment does not exist."
+          ]
+        },
+        "reason": "EMPLOYMENT_NOT_FOUND"
+      }
+    }
+  ]
+}

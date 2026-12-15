@@ -1,0 +1,40 @@
+{
+  "generatedAt": "2026-12-15T13:36:20.523Z",
+  "bug": "BUG-0142",
+  "severity": "P1",
+  "module": "Lifecycle/Contract",
+  "caseRows": "2\tCASE-20261215-000002\tCONTRACT_RENEW\tAPPROVED\tFAILED\t1013\t\"2027-12-31\"\n5\tCASE-20261215-000005\tCONTRACT_RENEW\tAPPROVED\tAPPLIED\t2\t\"2027-12-31\"\n6\tCASE-20261215-000006\tCONTRACT_RENEW\tAPPROVED\tAPPLIED\t1014\t\"2028-03-31\"",
+  "effects": "2\t2\tlifecycle.contract_renew\tFAILED\t2\tEffect execution failed.\n5\t5\tlifecycle.contract_renew\tAPPLIED\t1\tNULL\n6\t6\tlifecycle.contract_renew\tAPPLIED\t1\tNULL",
+  "employmentTerms1013": "19\t1013\t1\t2026-12-15\t9999-12-31\t800000\tCASE",
+  "contractVersions1013": "1\t1013\t1\t1\t1\t2026-12-15\t9999-12-31\tAPI\tNULL\n2\t1013\t2\t2\t1\t2026-12-15\t2027-12-14\tAPI\tNULL\n3\t1013\t2\t3\t2\t2026-12-15\t2027-12-14\tAPI\tNULL\n4\t1013\t2\t4\t3\t2027-01-02\t2027-01-02\tAPI\tNULL",
+  "uniqueIndex": "employment_contract_versions\t0\tcontract_terms_version_unique\t1\temployment_id\tA\t3\tNULL\tNULL\t\tBTREE\t\t\tYES\tNULL\nemployment_contract_versions\t0\tcontract_terms_version_unique\t2\tterms_version\tA\t7\tNULL\tNULL\t\tBTREE\t\t\tYES\tNULL",
+  "runtimeFailure": "Case #2 APPROVED; effect #2 lifecycle.contract_renew FAILED attempts=2 after idempotent retry; failure_summary=Effect execution failed.; lifecycle_intents remains DRAFT; no new terms/contract version committed.",
+  "positiveControls": "Case #5 (employment 2, no contract version history) APPLIED; Case #6 (employment 1014, only CREATION terms_version=1) APPLIED.",
+  "rootCause": "Contract renewal calls People appendTerms (creates employment_terms version 2 for employment 1013) and then TermsChangeEffectHandler writes employment_contract_versions with terms_version=$terms->version (2). Employment 1013 already has employment_contract_versions rows with terms_version 2/3/4, so unique key contract_terms_version_unique (employment_id, terms_version) raises SQLSTATE 23000 Integrity constraint violation; transaction rolls back and effect is FAILED. EffectExecutor::recordFailure discards the underlying exception detail and stores only Effect execution failed.",
+  "sourceRefs": [
+    "backend/app/Modules/Lifecycle/EffectHandlers/TermsChangeEffectHandler.php:103-120 contract renewal creates employment_contract_versions with terms_version = new terms version",
+    "backend/database/migrations/2026_11_23_200100_create_lifecycle_tables.php:82 unique(employment_id, terms_version) contract_terms_version_unique",
+    "backend/app/Modules/People/Services/PeopleEmploymentWriterService.php:203-210 appendTerms allocates version = latest version + 1",
+    "backend/app/Modules/Workflow/Services/EffectExecutor.php:155-157 recordFailure generic message"
+  ],
+  "evidenceFiles": [
+    "BUG-0142-renewal-effect-failure.json",
+    "BUG-0142-renewal-positive-control.json"
+  ],
+  "requestIds": {
+    "decision": "01M9WW3VG8KR5ND2VVK99XA1M3",
+    "failedRetryRequests": [
+      "01M9WW8HJV7PSN85W2C2C3P79Q",
+      "01M9WW9287S6ETJ1MA5AJD35H3"
+    ],
+    "retryAccepted": "01M9WW9N289P5YV7JDNZMXE34J",
+    "auditDecision": 61
+  },
+  "sourceLineRefs": {
+    "TermsChangeEffectHandler": "backend/app/Modules/Lifecycle/EffectHandlers/TermsChangeEffectHandler.php:103-120",
+    "TermsChangeEffectHandler_terms_version": "line 110 terms_version => $terms->version (new terms v2)",
+    "TermsChangeEffectHandler_document_version": "line 111 document_version => previous max+1",
+    "uniqueIndexMigration": "backend/database/migrations/2026_11_23_200100_create_lifecycle_tables.php:82 contract_terms_version_unique",
+    "EffectExecutor": "backend/app/Modules/Workflow/Services/EffectExecutor.php:155-157 recordFailure"
+  }
+}

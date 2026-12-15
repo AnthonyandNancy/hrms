@@ -1,0 +1,71 @@
+{
+  "generatedAt": "2026-12-15T13:36:21.486Z",
+  "meta": {
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "version": "1.0.0",
+        "environment": "local",
+        "server_time": "2026-12-15T13:36:21Z",
+        "supported_timezones": [
+          "UTC",
+          "Asia/Shanghai",
+          "Asia/Singapore",
+          "Asia/Hong_Kong",
+          "Asia/Tokyo"
+        ],
+        "api_version": "v1",
+        "commit": "13b11149f346641d8af32e6c28c3342264592c99",
+        "build_time": "2026-12-15T12:11:22Z",
+        "spa_build_sha": "13b11149f346641d8af32e6c28c3342264592c99"
+      },
+      "request_id": "01M9WYP7FTVYF1K10CTAQ6T0EW"
+    },
+    "requestId": "01M9WYP7FTVYF1K10CTAQ6T0EW"
+  },
+  "counts": {
+    "users": "9",
+    "roles": "14",
+    "capabilities": "206",
+    "employments": "20",
+    "persons": "19",
+    "cases": "23",
+    "payrollRuns": "1",
+    "payslips": "18",
+    "leaveProjections": "1",
+    "overtimeRequests": "2",
+    "overtimeRecords": "1",
+    "overtimeSettlements": "1",
+    "businessTripRecords": "1",
+    "requisitions": "2",
+    "offers": "1",
+    "documents": "0",
+    "auditEvents": "262",
+    "notices": "4",
+    "importJobs": "3"
+  },
+  "keyRows": {
+    "cases": "2:CONTRACT_RENEW:APPROVED:FAILED\n5:CONTRACT_RENEW:APPROVED:APPLIED\n6:CONTRACT_RENEW:APPROVED:APPLIED\n9:OVERTIME_REQUEST:APPROVED:APPLIED\n16:REQUISITION_APPROVAL:APPROVED:APPLIED\n17:PROBATION_CONFIRM:APPROVED:FAILED\n18:ASSIGNMENT_CHANGE:APPROVED:APPLIED\n19:TERMS_CHANGE:APPROVED:FAILED\n20:PROBATION_CONFIRM:APPROVED:APPLIED\n21:TERMS_CHANGE:APPROVED:APPLIED\n23:OFFER_APPROVAL:APPROVED:APPLIED\n24:ONBOARDING:DRAFT:NONE\n25:OVERTIME_REQUEST:SUBMITTED:NONE",
+    "overtimeRequests": "1:CONFIRMED:120:1\n2:SUBMITTED:NULL:NULL",
+    "payrollRuns": "1:2026-11:CLOSED",
+    "requisitions": "1:AI_REQ_20261215LIVE3:APPROVED:16\n3:AI_DUP_RETEST_20261215:PENDING_APPROVAL:22",
+    "offers": "1:ACCEPTED:23:24",
+    "notices": "1:PENDING_APPROVAL:11\n2:PENDING_APPROVAL:12\n3:DRAFT:NULL\n4:RETRACTED:15",
+    "recentAuditActors": "267:time.overtime.requested:USER:1\n266:people.document.deleted:USER:1\n265:people.document.download_signed:USER:1\n264:people.document.attached:USER:1\n263:people.document.deleted:USER:1\n262:people.document.download_signed:USER:1\n261:people.document.attached:USER:1\n260:people.document.deleted:USER:1"
+  },
+  "regression": [
+    "BUG-0129 employee detail/timeline/archive returns 200 PASS",
+    "BUG-0130 contract create/ledger/detail/export works PASS",
+    "BUG-0131 same-day archive/recover/re-archive/recover works PASS",
+    "BUG-0132 HR detail no longer renders write buttons PASS",
+    "BUG-0137 sampled audit_events have actor_type=USER and actor_user_id=1 PASS",
+    "BUG-0139 HR renewal approval no longer 403 (returns 200), but effect fails under BUG-0142",
+    "BUG-0141 travel default view semantics retested PASS"
+  ],
+  "notes": [
+    "Some prior defects not re-verified in this refresh are marked UNVERIFIED, not PASS.",
+    "No business code, schema or authorization logic was changed during testing; only docs/testing evidence was created."
+  ]
+}

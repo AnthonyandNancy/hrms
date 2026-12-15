@@ -1,0 +1,123 @@
+{
+  "generatedAt": "2026-12-15T13:23:49.371Z",
+  "results": [
+    {
+      "id": "IMP4-UPLOAD",
+      "name": "上传全有效岗位 CSV 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 3
+      }
+    },
+    {
+      "id": "IMP4-VAL",
+      "name": "校验全有效：status=READY valid=1 invalid=0",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "jobStatus": "READY",
+        "valid": 1,
+        "invalid": 0,
+        "total": 1,
+        "ph": true
+      }
+    },
+    {
+      "id": "IMP4-COMMIT",
+      "name": "提交导入：job SUCCEEDED committed_rows=1",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "jobStatus": "SUCCEEDED",
+        "committed": 1,
+        "failed": 0,
+        "rows": [
+          {
+            "n": 2,
+            "st": "VALID",
+            "result": "SUCCEEDED"
+          }
+        ],
+        "db": "AI_IMP4_20261215LIVE7:AI????4:3:2"
+      }
+    },
+    {
+      "id": "IMP4-ERRORS",
+      "name": "成功导入任务错误列表为空",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "DOC4-UPLOAD",
+      "name": "POST /document-files 上传员工附件 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "data": "{\"id\":1,\"version\":1}"
+      }
+    },
+    {
+      "id": "DOC4-LIST",
+      "name": "附件列表包含新文档",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"employment_id\":1014,\"items\":[{\"id\":1,\"employment_id\":1014,\"category\":\"OTHER\",\"version\":1,\"original_name\":\"AI_DOC_20261215LIVE7.txt\",\"mime\":\"text/plain\",\"size_bytes\":41,\"sha256\":\"9105da656b741c06b44cb61946b04b8ccecb4e3a"
+      }
+    },
+    {
+      "id": "DOC4-CONTENT",
+      "name": "附件内容与上传原文一致",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "ct": "application/json",
+        "len": 128
+      }
+    },
+    {
+      "id": "DOC4-SIGNED",
+      "name": "签名下载端点返回可解释结果",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"document_id\":1,\"url\":\"http://localhost:5180/v1/documents/1/content?expires=1797341328&signature=bea72187f232bb2214d2c21bbe81d599c35100d893ce8925c35ff546ea3c77d7\",\"expires_in_minutes\":5}"
+      }
+    },
+    {
+      "id": "DOC4-DOWNLOAD",
+      "name": "下载信息端点返回受控元数据",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"document_id\":1,\"download_requires_signed_url\":true,\"storage_key\":null}"
+      }
+    },
+    {
+      "id": "DOC4-PERM",
+      "name": "无业务角色员工读取附件被 403 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "DOC4-DELETE",
+      "name": "删除附件成功且 DB 有记录",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "dbDocuments": "0",
+        "dbFiles": "0"
+      }
+    }
+  ]
+}

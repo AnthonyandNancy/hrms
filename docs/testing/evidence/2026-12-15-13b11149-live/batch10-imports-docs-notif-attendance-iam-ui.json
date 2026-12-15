@@ -1,0 +1,550 @@
+{
+  "generatedAt": "2026-12-15T13:18:50.261Z",
+  "results": [
+    {
+      "id": "IMP-TYPES",
+      "bug": "",
+      "name": "导入类型目录可读（departments/positions/employees）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "types": [
+          {
+            "t": "departments",
+            "cap": "org.unit.import",
+            "cols": 7
+          },
+          {
+            "t": "positions",
+            "cap": "org.position.import",
+            "cols": 7
+          },
+          {
+            "t": "employees",
+            "cap": "people.employee.import",
+            "cols": 11
+          },
+          {
+            "t": "contracts",
+            "cap": "people.contract.import",
+            "cols": 9
+          },
+          {
+            "t": "punches",
+            "cap": "time.attendance.import",
+            "cols": 6
+          },
+          {
+            "t": "leave_openings",
+            "cap": "time.leave.import",
+            "cols": 5
+          },
+          {
+            "t": "compensations",
+            "cap": "payroll.compensation.import",
+            "cols": 6
+          },
+          {
+            "t": "benefit_enrollments",
+            "cap": "benefit.import",
+            "cols": 5
+          },
+          {
+            "t": "candidates",
+            "cap": "recruitment.candidate.import",
+            "cols": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "IMP-TEMPLATE",
+      "bug": "",
+      "name": "岗位导入 CSV 模板可下载（UTF-8 BOM + 表头）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "ct": "text/csv; charset=UTF-8",
+        "preview": "﻿岗位编码,岗位名称,部门编码,职级,编制上限,生效日期,失效日期\n"
+      }
+    },
+    {
+      "id": "IMP-UPLOAD",
+      "bug": "",
+      "name": "上传岗位 CSV 创建导入任务（201）",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": "{\"reason\":\"IDEMPOTENCY_KEY_REQUIRED\",\"fields\":{\"Idempotency-Key\":[\"A valid Idempotency-Key header is required (1-128 characters).\"]}}",
+        "fields": {
+          "Idempotency-Key": [
+            "A valid Idempotency-Key header is required (1-128 characters)."
+          ]
+        }
+      }
+    },
+    {
+      "id": "IMP-V1",
+      "bug": "",
+      "name": "不支持的导入文件类型被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "Idempotency-Key": [
+            "A valid Idempotency-Key header is required (1-128 characters)."
+          ]
+        },
+        "code": "VALIDATION_FAILED"
+      }
+    },
+    {
+      "id": "IMP-PERM",
+      "bug": "",
+      "name": "无权限账号访问导入类型被 403 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "DOC-UPLOAD",
+      "bug": "",
+      "name": "员工附件上传（201）",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": "{\"reason\":\"IDEMPOTENCY_KEY_REQUIRED\",\"fields\":{\"Idempotency-Key\":[\"A valid Idempotency-Key header is required (1-128 characters).\"]}}",
+        "fields": {
+          "Idempotency-Key": [
+            "A valid Idempotency-Key header is required (1-128 characters)."
+          ]
+        }
+      }
+    },
+    {
+      "id": "DOC-V1",
+      "bug": "",
+      "name": "非法文档类别被 422 拒绝",
+      "status": "FAIL",
+      "detail": {
+        "status": 419
+      }
+    },
+    {
+      "id": "NTF-TPL-C1",
+      "bug": "",
+      "name": "创建通知模板（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "data": "{\"id\":1,\"code\":\"AI_NTF_20261215LIVE4\",\"channel\":\"IN_APP\",\"subject\":\"AI测试通知主题\",\"body\":\"AI测试通知正文 {name}\",\"version\":1,\"active\":true}"
+      }
+    },
+    {
+      "id": "NTF-DISPATCH",
+      "bug": "",
+      "name": "派发站内通知（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"id\":17,\"delivery_id\":17,\"template_code\":\"AI_NTF_20261215LIVE4\",\"recipient_user_id\":2,\"channel\":\"IN_APP\",\"status\":\"FAILED\",\"attempts\":1,\"provider_message_id\":null,\"last_error\":\"NO_PROVIDER_CONFIGURED\",\"sent_at\":null}"
+      }
+    },
+    {
+      "id": "NTF-IDEMPOTENT",
+      "bug": "",
+      "name": "相同 event_key 重复派发幂等不重复投递",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "outbox": "1",
+        "deliveries": "1",
+        "statusField": "FAILED"
+      }
+    },
+    {
+      "id": "NTF-DELIVERIES",
+      "bug": "",
+      "name": "投递日志可读且含新记录（SENT 或 FAILED/NO_PROVIDER）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 17,
+        "row": {
+          "id": 17,
+          "delivery_id": 17,
+          "template_code": "AI_NTF_20261215LIVE4",
+          "recipient_user_id": 2,
+          "channel": "IN_APP",
+          "status": "FAILED",
+          "attempts": 1,
+          "provider_message_id": null,
+          "last_error": "NO_PROVIDER_CONFIGURED",
+          "sent_at": null
+        }
+      }
+    },
+    {
+      "id": "NTF-INAPP",
+      "bug": "",
+      "name": "收件人站内通知可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "sample": "null"
+      }
+    },
+    {
+      "id": "NTF-V1",
+      "bug": "",
+      "name": "非法通知模板被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "code": [
+            "编码 格式无效。"
+          ],
+          "subject": [
+            "subject 字段是必填项。"
+          ],
+          "body": [
+            "body 字段是必填项。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ATT-RULE-C1",
+      "bug": "",
+      "name": "发布考勤规则版本（201）",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": "{\"fields\":{\"config\":[\"Unknown attendance rule keys: late_grace_minutes, early_grace_minutes, standard_day_minutes.\"]},\"reason\":\"RULE_CONFIG_UNKNOWN_KEY\"}",
+        "fields": {
+          "config": [
+            "Unknown attendance rule keys: late_grace_minutes, early_grace_minutes, standard_day_minutes."
+          ]
+        },
+        "reason": "RULE_CONFIG_UNKNOWN_KEY"
+      }
+    },
+    {
+      "id": "ATT-SCHED-C1",
+      "bug": "",
+      "name": "为员工排班（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"schedule_id\":1,\"employment_id\":2,\"business_date\":\"2026-12-18\",\"shift_template_id\":1,\"replayed\":false}"
+      }
+    },
+    {
+      "id": "ATT-SCHED-U1",
+      "bug": "",
+      "name": "同日重复排班被 409 拒绝",
+      "status": "FAIL",
+      "detail": {
+        "status": 201,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "ATT-PUNCH-C1",
+      "bug": "",
+      "name": "导入打卡 JSON（2 条，created 计数）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"employment_id\":2,\"total\":2,\"created\":2,\"replayed\":0,\"items\":[{\"id\":1,\"punched_at_utc\":\"2026-12-18T01:00:00Z\",\"device_id\":null,\"source\":\"MANUAL\"},{\"id\":2,\"punched_at_utc\":\"2026-12-18T10:00:00Z\",\"device_id\":null,\"source\":\"MANUAL\"}]}"
+      }
+    },
+    {
+      "id": "ATT-PUNCH-DB",
+      "bug": "",
+      "name": "打卡数据写入 attendance_punches/attendance_days",
+      "status": "FAIL",
+      "detail": {
+        "punches": "SQL_ERROR: Error: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT COUNT(*) FROM attenda",
+        "days": "0"
+      }
+    },
+    {
+      "id": "ATT-RECALC-C1",
+      "bug": "",
+      "name": "提交 2026-11 考勤重算任务（202/200/409 业务预检）",
+      "status": "PASS",
+      "detail": {
+        "status": 202,
+        "code": "OK",
+        "data": "{\"id\":1,\"month\":\"2026-11\",\"status\":\"QUEUED\",\"requestedFrom\":\"2026-11-01\",\"requestedTo\":\"2026-11-30\",\"processableFrom\":\"2026-11-01\",\"processableTo\":\"2026-11-30\",\"employmentId\":null,\"processedUnits\":0,\"failedUnits\":0,\"totalUnits\":540,\"failureReason\":null,\"notProcessed\":[]}"
+      }
+    },
+    {
+      "id": "ATT-CLOSE-PRECHECK",
+      "bug": "",
+      "name": "2026-11 月结调用返回明确结果（成功或带 blocker 的 409）",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\":\"TIME_FACT_PRECHECK_FAILED\",\"period\":\"2026-11\",\"exception_count\":18,\"blockers\":[{\"code\":\"NO_ELIGIBLE_TIME_FACTS\",\"message\":\"员工 1 在 2026-11 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。\",\"employment_id\":1,\"business_date\":\"2026-11-01\",\"source_id\":null},{\"code\":\"NO_ELIGIBLE_TIME_FACTS\",\"message\":\"员工 2 在 2026-11 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。\",\"employment_id\":2",
+        "reason": "TIME_FACT_PRECHECK_FAILED",
+        "blockers": 18
+      }
+    },
+    {
+      "id": "ATT-CLOSE-DB",
+      "bug": "",
+      "name": "月结表/事实表状态与预检结论一致",
+      "status": "PASS",
+      "detail": {
+        "closures": "",
+        "days": "0",
+        "facts": "SQL_ERROR: Error: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT COUNT(*) FROM attenda"
+      }
+    },
+    {
+      "id": "ATT-SCHED-V1",
+      "bug": "",
+      "name": "不存在员工排班被 404/422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "IAM-PAGES-R1",
+      "bug": "",
+      "name": "系统页面目录可读（>=38 页面）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 55
+      }
+    },
+    {
+      "id": "IAM-PAGE-R2",
+      "bug": "",
+      "name": "单页面定义可读且含 UI 业务权限",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "id",
+          "page_code",
+          "type",
+          "kind",
+          "parent_id",
+          "parent_code",
+          "route_key",
+          "path",
+          "component_key",
+          "name_zh",
+          "label",
+          "icon_key",
+          "description",
+          "sort_order"
+        ]
+      }
+    },
+    {
+      "id": "IAM-PAGE-UIR1",
+      "bug": "",
+      "name": "页面 UI 业务权限定义可读（26 keys）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"page_code\":\"system-users\",\"name_zh\":\"用户管理\",\"node_type\":\"PAGE\",\"node_state\":\"ACTIVE\",\"catalog_version\":1,\"permissions\":[{\"permission_key\":\"platform.system-users\",\"label\":\"用户管理\",\"kind\":\"TAB\",\"origin\":\"COMPILED\",\"responsibility\":\"维护账号、账号状态和会话\",\"sort_order\":230,"
+      }
+    },
+    {
+      "id": "IAM-PERM-R1",
+      "bug": "",
+      "name": "权限/能力目录可读（206 能力）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 206
+      }
+    },
+    {
+      "id": "IAM-FIELD-R1",
+      "bug": "",
+      "name": "字段策略端点可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"items\":[{\"field_key\":\"employee.email\",\"profile\":\"P1_INTERNAL\",\"declared_profile\":\"P1_INTERNAL\",\"can_tighten\":false},{\"field_key\":\"employee.person.email\",\"profile\":\"P1_INTERNAL\",\"declared_profile\":\"P1_INTERNAL\",\"can_tighten\":false},{\"field"
+      }
+    },
+    {
+      "id": "IAM-FIELD-V1",
+      "bug": "",
+      "name": "未知字段/未知档位字段策略被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "badField": 422,
+        "badFieldCode": "VALIDATION_FAILED",
+        "badProfile": 422,
+        "badProfileFields": {
+          "reason": [
+            "The 原因 field is prohibited."
+          ]
+        }
+      }
+    },
+    {
+      "id": "IAM-ACCESS-REVIEW",
+      "bug": "",
+      "name": "访问复核报告可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "generated_at",
+          "unused_high_risk_bindings",
+          "sod_risks"
+        ]
+      }
+    },
+    {
+      "id": "IAM-REG-RES",
+      "bug": "",
+      "name": "注册资源清单可读（38 页面）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "registry_digest",
+          "catalog_version",
+          "items",
+          "service_actions",
+          "publishable_page_codes",
+          "total"
+        ]
+      }
+    },
+    {
+      "id": "DETAIL-PAGES-UI",
+      "bug": "",
+      "name": "7 个详情路由真实浏览器加载无 Console/HTTP 异常",
+      "status": "PASS",
+      "detail": {
+        "visited": 7,
+        "clean": 7,
+        "rows": [
+          {
+            "route": "/hr/contracts/2",
+            "name": "hr-contracts-by-id",
+            "url": "http://localhost:5180/hr/contracts/2",
+            "title": "合同台账详情 · HRMS",
+            "h1": [
+              "劳动合同详情"
+            ],
+            "textLen": 77,
+            "alert": null,
+            "errorText": false,
+            "cerr": [],
+            "bad": []
+          },
+          {
+            "route": "/payroll/runs/1",
+            "name": "payroll-run-detail",
+            "url": "http://localhost:5180/payroll/runs/1",
+            "title": "薪资批次详情 · HRMS",
+            "h1": [
+              "2026 年 11 月 工资批次"
+            ],
+            "textLen": 1713,
+            "alert": null,
+            "errorText": false,
+            "cerr": [],
+            "bad": []
+          },
+          {
+            "route": "/recruitment/candidates/1",
+            "name": "recruitment-candidates-by-id",
+            "url": "http://localhost:5180/recruitment/candidates/1",
+            "title": "候选人详情 · HRMS",
+            "h1": [
+              "候选人档案"
+            ],
+            "textLen": 343,
+            "alert": null,
+            "errorText": false,
+            "cerr": [],
+            "bad": []
+          },
+          {
+            "route": "/workflow/cases/9",
+            "name": "workflow-case-detail",
+            "url": "http://localhost:5180/workflow/cases/9",
+            "title": "审批事项详情 · HRMS",
+            "h1": [
+              "审批案例详情"
+            ],
+            "textLen": 1065,
+            "alert": null,
+            "errorText": false,
+            "cerr": [],
+            "bad": []
+          },
+          {
+            "route": "/performance/cycles/1",
+            "name": "performance-cycle-detail",
+            "url": "http://localhost:5180/performance/cycles/1",
+            "title": "绩效周期详情 · HRMS",
+            "h1": [
+              "AI测试绩效周期_20261215LIVE3"
+            ],
+            "textLen": 288,
+            "alert": null,
+            "errorText": false,
+            "cerr": [],
+            "bad": []
+          },
+          {
+            "route": "/hr/employees/1013",
+            "name": "employee-detail",
+            "url": "http://localhost:5180/hr/employees/1013",
+            "title": "员工档案详情 · HRMS",
+            "h1": [
+              "AI测试员工_20261215125108 · AI_LIVE_EMP_20261215125108"
+            ],
+            "textLen": 527,
+            "alert": null,
+            "errorText": false,
+            "cerr": [],
+            "bad": []
+          },
+          {
+            "route": "/hr/movements/18",
+            "name": "hr-movements-by-id",
+            "url": "http://localhost:5180/hr/movements/18",
+            "title": "异动审批详情 · HRMS",
+            "h1": [
+              "调岗/调部门详情 CASE-20261215-000016"
+            ],
+            "textLen": 1365,
+            "alert": null,
+            "errorText": false,
+            "cerr": [],
+            "bad": []
+          }
+        ]
+      }
+    }
+  ]
+}

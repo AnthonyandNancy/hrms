@@ -1,0 +1,68 @@
+{
+  "generatedAt": "2026-12-15T13:20:38.894Z",
+  "results": [
+    {
+      "id": "IMP3-UPLOAD",
+      "name": "上传合法部门编码岗位 CSV 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2
+      }
+    },
+    {
+      "id": "IMP3-VAL",
+      "name": "校验 1 有效 1 无效行",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "valid": 1,
+        "invalid": 1,
+        "total": 2,
+        "rows": [
+          {
+            "n": 2,
+            "st": "VALID",
+            "code": null
+          },
+          {
+            "n": 3,
+            "st": "INVALID",
+            "code": "REQUIRED_FIELD"
+          }
+        ]
+      }
+    },
+    {
+      "id": "IMP3-COMMIT",
+      "name": "提交导入写入 1 个岗位",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "db": "",
+        "reason": "IMPORT_JOB_STATE_CONFLICT"
+      }
+    },
+    {
+      "id": "DOC3-UPLOAD",
+      "name": "员工附件上传（标准 multipart file）",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "file_object_id": [
+            "file object id 字段是必填项。"
+          ]
+        },
+        "data": {
+          "fields": {
+            "file_object_id": [
+              "file object id 字段是必填项。"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

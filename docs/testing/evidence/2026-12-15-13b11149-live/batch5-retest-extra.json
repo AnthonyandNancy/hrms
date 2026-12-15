@@ -1,0 +1,236 @@
+{
+  "generatedAt": "2026-12-15T13:05:56.232Z",
+  "results": [
+    {
+      "id": "NOTICE2-C",
+      "bug": "",
+      "name": "创建公告（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "NOTICE2-SUB",
+      "bug": "",
+      "name": "提交公告审批 201 -> PENDING_APPROVAL",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "st": "PENDING_APPROVAL",
+        "code": "OK",
+        "data": "{\"id\":2,\"title\":\"AI复测公告_20261215R\",\"summary\":\"AI复测公告正文，仅合成内容。\",\"body\":[\"AI复测公告正文，仅合成内容。\"],\"status\":\"PENDING_APPROVAL\",\"storedStatus\":\"PENDING_APPROVAL\",\"trashed\":false,\"audience\":\"ALL\",\"audienceLabel\""
+      }
+    },
+    {
+      "id": "NOTICE2-DEC",
+      "bug": "",
+      "name": "审批公告通过（comment 字段）",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": "{\"fields\":{\"reason\":[\"An admin override requires a reason of at least 10 characters.\"]}}",
+        "fields": {
+          "reason": [
+            "An admin override requires a reason of at least 10 characters."
+          ]
+        }
+      }
+    },
+    {
+      "id": "NOTICE2-PUB",
+      "bug": "",
+      "name": "发布公告成功 -> PUBLISHED",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\":\"NOTICE_NOT_APPROVED\",\"notice_status\":\"PENDING_APPROVAL\",\"case_status\":\"SUBMITTED\"}",
+        "reason": "NOTICE_NOT_APPROVED"
+      }
+    },
+    {
+      "id": "NOTICE2-EMP-DENY",
+      "bug": "",
+      "name": "无业务角色账号读取公告 403（应使用有角色账号验证可见性）",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "id": "NOTICE2-HR-VIS",
+      "bug": "",
+      "name": "HR 管理列表可见已发布公告",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "hrSeen": false
+      }
+    },
+    {
+      "id": "NOTICE2-ACK",
+      "bug": "",
+      "name": "有权限用户确认公告回执 200（或明确原因）",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND",
+        "data": "[]"
+      }
+    },
+    {
+      "id": "NOTICE2-RET",
+      "bug": "",
+      "name": "撤回已发布公告 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "statusField": "PENDING_APPROVAL",
+        "data": "{\"reason\":\"NOTICE_NOT_RETRACTABLE\",\"status\":\"PENDING_APPROVAL\"}",
+        "reason": "NOTICE_NOT_RETRACTABLE"
+      }
+    },
+    {
+      "id": "NOTICE2-DB",
+      "bug": "",
+      "name": "公告 DB 最终状态 RETRACTED/ARCHIVED 且 retract_at 有值",
+      "status": "FAIL",
+      "detail": {
+        "db": "SQL_ERROR: ReferenceError: require is not defined"
+      }
+    },
+    {
+      "id": "OT2-LIST",
+      "bug": "",
+      "name": "待审批加班申请列表可读",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "ids": []
+      }
+    },
+    {
+      "id": "RPT2-DEF",
+      "bug": "",
+      "name": "创建报表定义（source_projection=workforce）201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": "{\"fields\":{\"fields\":[\"Field person_name is not in the approved whitelist for workforce.\"]},\"reason\":\"UNKNOWN_REPORT_FIELD\"}",
+        "fields": {
+          "fields": [
+            "Field person_name is not in the approved whitelist for workforce."
+          ]
+        }
+      }
+    },
+    {
+      "id": "RPT2-RUN",
+      "bug": "",
+      "name": "运行报表返回真实行数据",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": "{\"fields\":{\"definition_code\":[\"Unknown report definition.\"]},\"reason\":\"UNKNOWN_REPORT_DEFINITION\"}",
+        "fields": {
+          "definition_code": [
+            "Unknown report definition."
+          ]
+        },
+        "reason": "UNKNOWN_REPORT_DEFINITION"
+      }
+    },
+    {
+      "id": "RPT2-EXPORT",
+      "bug": "",
+      "name": "创建导出任务（purpose=AUDIT）成功",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": "{\"fields\":{\"definition_code\":[\"Unknown report definition.\"]},\"reason\":\"UNKNOWN_REPORT_DEFINITION\"}",
+        "fields": {
+          "definition_code": [
+            "Unknown report definition."
+          ]
+        },
+        "reason": "UNKNOWN_REPORT_DEFINITION"
+      }
+    },
+    {
+      "id": "TRN2-COURSE",
+      "bug": "",
+      "name": "创建培训课程 201（course_id）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 2
+      }
+    },
+    {
+      "id": "TRN2-PROGRAM",
+      "bug": "",
+      "name": "创建培养项目 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 3
+      }
+    },
+    {
+      "id": "TRN2-SESSION",
+      "bug": "",
+      "name": "创建培训场次 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "data": "{\"session_id\":1,\"program_id\":3,\"plan_id\":null,\"course_id\":2,\"starts_on\":\"2026-12-18\",\"ends_on\":\"2026-12-18\",\"starts_at\":\"2026-12-18T02:00:00Z\",\"ends_at\":\"2026-12-18T03:30:00Z\",\"capacity\":20,\"location\":null,\"status\":\"SCHEDULED\",\"recorded_at\":\"2026-12-15T13:05:55Z\"}"
+      }
+    },
+    {
+      "id": "TRN2-ENROLL",
+      "bug": "",
+      "name": "员工报名培训 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "data": "{\"enrollment_id\":1,\"session_id\":1,\"employment_id\":2,\"status\":\"ENROLLED\",\"attended\":false,\"completion_result\":null,\"score\":null,\"completed_at\":null,\"latest_exam_attempt_id\":null,\"latest_exam_attempt_score\":null}"
+      }
+    },
+    {
+      "id": "TRN2-COMPLETE",
+      "bug": "",
+      "name": "登记培训完成 200 并写入完成结果",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"enrollment_id\":1,\"session_id\":1,\"employment_id\":2,\"status\":\"COMPLETED\",\"attended\":true,\"completion_result\":\"PASS\",\"score\":95,\"completed_at\":\"2026-12-15T13:05:55Z\",\"latest_exam_attempt_id\":null,\"latest_exam_attempt_score\":null}"
+      }
+    },
+    {
+      "id": "TRN2-DB",
+      "bug": "",
+      "name": "培训报名 DB 状态 COMPLETED/PASS/95",
+      "status": "PASS",
+      "detail": {
+        "db": "COMPLETED:PASS:95"
+      }
+    }
+  ]
+}

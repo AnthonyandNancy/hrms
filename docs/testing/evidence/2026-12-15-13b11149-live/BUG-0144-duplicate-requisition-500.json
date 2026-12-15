@@ -1,0 +1,31 @@
+{
+  "generatedAt": "2026-12-15T13:32:03.334Z",
+  "bug": "BUG-0144",
+  "severity": "P2",
+  "module": "Talent/Recruitment",
+  "endpoint": "POST /v1/recruitment/requisitions",
+  "requestId": "01M9WYEBA75TENHYXF1M547BEW",
+  "status": 500,
+  "responseBody": {
+    "code": "INTERNAL",
+    "message": "An unexpected error occurred.",
+    "data": [],
+    "request_id": "01M9WYEBA75TENHYXF1M547BEW"
+  },
+  "existingRow": {
+    "requisitionNo": "AI_DUP_RETEST_20261215",
+    "count": "1",
+    "db": "3:PENDING_APPROVAL:22"
+  },
+  "otherObservedRequestIds": [
+    "01M9WXASBV2GYVHJZZTQXM08V",
+    "01M9WXBNC8K98K8N4QGTXAFSVN"
+  ],
+  "dbIndex": "recruitment_requisitions\t0\trecruitment_requisitions_requisition_no_unique\t1\trequisition_no\tA\t1\tNULL\tNULL\t\tBTREE\t\t\tYES\tNULL",
+  "sourceRefs": [
+    "backend/app/Modules/Talent/Services/RecruitmentService.php:47-72 createRequisition() inserts requisition without catching UniqueConstraintViolationException",
+    "docs/openapi/openapi.yaml POST /v1/recruitment/requisitions lists 409 business response"
+  ],
+  "expected": "409/422 business conflict for duplicate requisition_no",
+  "actual": "500 INTERNAL An unexpected error occurred; no duplicate row persisted."
+}

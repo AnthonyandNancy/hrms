@@ -1,0 +1,94 @@
+{
+  "generatedAt": "2026-12-15T13:33:21.394Z",
+  "bug": "BUG-0145",
+  "severity": "P2",
+  "module": "Time/Overtime",
+  "endpoint": "POST /v1/time/overtime/requests/{id}/approve",
+  "created": {
+    "status": 201,
+    "requestId": "01M9WYGPZ935MEZ7AEW1CVVS5V",
+    "overtimeRequestId": 2,
+    "caseId": 25,
+    "body": {
+      "code": "CREATED",
+      "message": "Created",
+      "data": {
+        "id": 2,
+        "employment_id": 2,
+        "employee_no": "DEMO-0002",
+        "employee_name": null,
+        "business_date": "2026-12-21",
+        "declared_minutes": 90,
+        "confirmed_minutes": null,
+        "status": "SUBMITTED",
+        "reason": "AI证据复测加班专用审批入口",
+        "case_id": 25,
+        "overtime_record_id": null,
+        "policy_version_id": null,
+        "policy_snapshot": null,
+        "settlement_method": null,
+        "settlement_id": null,
+        "attendance_status": null,
+        "attendance_worked_minutes": null,
+        "attendance_overtime_minutes": null,
+        "payroll_period_frozen": false,
+        "recorded_at": "2026-12-15T13:33:20+00:00",
+        "allowed_actions": [
+          "overtime.request.approve",
+          "overtime.settlement.create"
+        ]
+      },
+      "request_id": "01M9WYGPZ935MEZ7AEW1CVVS5V"
+    }
+  },
+  "responses": {
+    "hr": {
+      "status": 404,
+      "requestId": "01M9WYGQ8JP4KF1FAJG3FCG2R1",
+      "body": {
+        "code": "NOT_FOUND",
+        "message": "The requested resource was not found.",
+        "data": [],
+        "request_id": "01M9WYGQ8JP4KF1FAJG3FCG2R1"
+      }
+    },
+    "manager": {
+      "status": 403,
+      "requestId": "01M9WYGQBNG6B7TQ89MTDKZVD1",
+      "body": {
+        "code": "FORBIDDEN",
+        "message": "You are not allowed to perform this action.",
+        "data": {
+          "reason": "CAPABILITY_DENIED",
+          "capability": "time.overtime.manage",
+          "anchor_type": "SELF"
+        },
+        "request_id": "01M9WYGQBNG6B7TQ89MTDKZVD1"
+      }
+    },
+    "admin": {
+      "status": 422,
+      "requestId": "01M9WYGQD6YRK1N6X67MSP21PQ",
+      "body": {
+        "code": "VALIDATION_FAILED",
+        "message": "An admin override requires a reason of at least 10 characters.",
+        "data": {
+          "fields": {
+            "reason": [
+              "An admin override requires a reason of at least 10 characters."
+            ]
+          }
+        },
+        "request_id": "01M9WYGQD6YRK1N6X67MSP21PQ"
+      }
+    }
+  },
+  "dbBefore": "2:SUBMITTED:NULL:NULL",
+  "dbAfter": "2:SUBMITTED:NULL:NULL",
+  "caseRow": "25:OVERTIME_REQUEST:SUBMITTED:NONE",
+  "sourceRefs": [
+    "backend/routes/api.php:835-838",
+    "backend/app/Modules/Time/Http/Controllers/OvertimeRequestController.php:163-190",
+    "docs/openapi/openapi.yaml timeOvertimeRequestsApprove requestBody decision/comment only"
+  ]
+}

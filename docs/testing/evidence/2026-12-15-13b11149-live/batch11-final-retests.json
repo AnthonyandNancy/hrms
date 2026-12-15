@@ -1,0 +1,144 @@
+{
+  "generatedAt": "2026-12-15T13:20:21.723Z",
+  "results": [
+    {
+      "id": "IMP2-UPLOAD",
+      "name": "带幂等键上传岗位 CSV 创建导入任务 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "data": "{\"id\":1,\"type\":\"positions\",\"mode\":\"create\",\"schema_version\":\"v1\",\"format\":\"csv\",\"status\":\"UPLOADED\",\"original_name\":\"AI_IMP_20261215LIVE5.csv\",\"file_hash\":\"af8d029fc93d58a52a638d8d0e8046e70421d367cd0fd3291ca80455c3afa9b1"
+      }
+    },
+    {
+      "id": "IMP2-VAL",
+      "name": "校验导入任务 1 有效 1 无效",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "total": 2,
+        "valid": 0,
+        "invalid": 2,
+        "phPresent": true,
+        "rows": [
+          {
+            "n": 2,
+            "st": "INVALID",
+            "code": "ORG_UNIT_NOT_FOUND",
+            "msg": "部门编码不存在或在该业务日期无效。"
+          },
+          {
+            "n": 3,
+            "st": "INVALID",
+            "code": "REQUIRED_FIELD",
+            "msg": "岗位编码为必填项。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "IMP2-COMMIT",
+      "name": "提交导入任务并写入 1 个岗位",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "reason": "IMPORT_JOB_STATE_CONFLICT",
+        "db": ""
+      }
+    },
+    {
+      "id": "IMP2-FORMAT",
+      "name": "不支持文件格式被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "file": [
+            "仅支持 .xlsx 或 UTF-8 CSV 文件。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "DOC2-UPLOAD",
+      "name": "带幂等键上传员工附件 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": "{\"fields\":{\"file_object_id\":[\"file object id 字段是必填项。\"]}}",
+        "fields": {
+          "file_object_id": [
+            "file object id 字段是必填项。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ATT2-RULE",
+      "name": "发布合法考勤规则版本 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"id\":1,\"version\":\"AI_ATT2_20261215LIVE5\",\"effective_from\":\"2026-12-01\",\"checksum\":\"9baab05c74cf854e5ea3907319297db05b53c0f0e78f2d544ba7605d3fb1589b\",\"config\":{\"late_grace_source\":\"SHIFT\",\"count_break\":true,\"overtime_after_scheduled\":true,\"incomplete_threshold"
+      }
+    },
+    {
+      "id": "ATT2-SHIFT",
+      "name": "创建新班次模板 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "ATT2-SCHED-CONFLICT",
+      "name": "同日不同班次排班返回 409 SCHEDULE_CONFLICT",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "SCHEDULE_CONFLICT"
+      }
+    },
+    {
+      "id": "ATT2-PUNCH-DB",
+      "name": "打卡记录写入 punch_records 表",
+      "status": "PASS",
+      "detail": {
+        "count": "2"
+      }
+    },
+    {
+      "id": "IAM2-FIELD-BAD",
+      "name": "合法字段+未知档位被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "reason": [
+            "The 原因 field is prohibited."
+          ]
+        }
+      }
+    },
+    {
+      "id": "ATT2-CLOSE-DEC",
+      "name": "2026-12 关账返回明确预检结果（含阻断明细）",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "TIME_FACT_PRECHECK_FAILED",
+        "blockerCount": 17,
+        "data": "{\"reason\":\"TIME_FACT_PRECHECK_FAILED\",\"period\":\"2026-12\",\"exception_count\":17,\"blockers\":[{\"code\":\"NO_ELIGIBLE_TIME_FACTS\",\"message\":\"员工 1 在 2026-12 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。\",\"employment_id\":1,\"business_date\":\"2026-12-01\",\"source_i"
+      }
+    }
+  ]
+}

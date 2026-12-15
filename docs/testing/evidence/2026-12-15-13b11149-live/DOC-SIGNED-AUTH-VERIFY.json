@@ -1,0 +1,10 @@
+{
+  "generatedAt": "2026-12-15T13:24:41.691Z",
+  "id": 3,
+  "signStatus": 200,
+  "signedAuthStatus": 200,
+  "contentMatch": true,
+  "bodyLen": 25,
+  "noSigStatus": 403,
+  "deleteStatus": 200
+}

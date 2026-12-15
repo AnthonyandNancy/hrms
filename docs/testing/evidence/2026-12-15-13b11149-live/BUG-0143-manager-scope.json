@@ -1,0 +1,72 @@
+{
+  "generatedAt": "2026-12-15T13:36:20.068Z",
+  "bug": "BUG-0143",
+  "severity": "P1",
+  "module": "IAM/People",
+  "capability": "people.employee.read (anchor MANAGED)",
+  "requestIds": {
+    "managerList": "01M9WYP5HB4Z7T4GNDC0J0HXEX",
+    "detail1002": "01M9WYP5M24YQ3AH541AVRV87E",
+    "detail1012": "01M9WYP5PARWBEHHRT73AK8SEA"
+  },
+  "managerList": {
+    "status": 200,
+    "total": 15,
+    "returnedIds": [
+      2,
+      3,
+      4,
+      5,
+      1002,
+      1003,
+      1004,
+      1005,
+      1006,
+      1007,
+      1008,
+      1009,
+      1010,
+      1011,
+      1012
+    ],
+    "nonSubordinateIdsPresent": [
+      1002,
+      1003,
+      1004,
+      1005,
+      1006,
+      1007,
+      1008,
+      1009,
+      1010,
+      1011,
+      1012
+    ]
+  },
+  "directDetail": {
+    "employee1002": {
+      "status": 200,
+      "employeeNo": "E002"
+    },
+    "employee1012": {
+      "status": 200,
+      "employeeNo": "E012"
+    }
+  },
+  "db": {
+    "employmentUserLinksUser3": "3\t1\tDEMO_SEED\t2026-01-01\t9999-12-31\n3\t1001\tDEMO_APPROVER_SEED\t2026-01-01\t9999-12-31\n3\t1004\tDEMO_APPROVER_SEED\t2026-01-01\t9999-12-31\n3\t1005\tDEMO_APPROVER_SEED\t2026-01-01\t9999-12-31",
+    "employeeCount": "20",
+    "assignmentsOrgLink": "1001\tE001\t9\tNULL\t1\t2020-01-01\t9999-12-31\n1002\tE002\t10\t9\t102\t2020-02-01\t9999-12-31\n1003\tE003\t11\t9\t103\t2020-03-01\t9999-12-31\n1004\tE004\t12\t9\t2\t2020-04-01\t9999-12-31\n1005\tE005\t13\t12\t3\t2021-01-01\t9999-12-31\n1006\tE006\t14\t13\t107\t2021-06-01\t9999-12-31\n1007\tE007\t15\t13\t107\t2022-01-01\t9999-12-31\n1008\tE008\t16\t9\t4\t2022-03-01\t9999-12-31\n1009\tE009\t17\t9\t4\t2022-07-01\t9999-12-31\n1010\tE010\t18\t9\t106\t2023-01-01\t9999-12-31\n1011\tE011\t19\t9\t106\t2023-06-01\t9999-12-31\n1012\tE012\t20\t13\t3\t2025-09-01\t9999-12-31"
+  },
+  "runtimeTinker": "{\"links\":[1,1001,1004,1005],\"managed\":[2,3,4,5,1002,1003,1004,1005,1006,1007,1008,1009,1010,1011,1012],\"by_emp\":[1,9,12,13]}",
+  "expected": "demo.manager should only read employees in their MANAGED scope (direct reports and their team as defined by the MANAGED contract), not arbitrary employees from other organizations.",
+  "actual": "GET /v1/employees returns 15 employees including non-subordinates 1002-1012; GET /v1/employees/1002 and /1012 return 200; browser /hr/employees shows 15 rows and direct links /hr/employees/1002..1012.",
+  "sourceRefs": [
+    "backend/app/Modules/People/Authorization/EloquentPersonEmploymentDirectory.php:35-62 managerEmploymentIds() unions subordinate assignments over all linked employments",
+    "backend/app/Modules/People/Commands/SeedDemoApproversCommand.php:127 inserts DEMO_APPROVER_SEED employment_user_links for user 3 (employments 1001/1004/1005)",
+    "backend/app/Modules/IAM/Auth/CapabilityAuthorizer.php:542 constrainForGrant uses MANAGED employment set as row scope"
+  ],
+  "impact": "Data isolation fail: a line manager account can enumerate and open employee profiles outside their reporting line/org scope. P1 privacy/authorization boundary.",
+  "runtimeCommand": "docker exec factoryhr-php-app-1 sh -lc \"cd /var/www/html/backend && php artisan tinker --execute=...\" (EloquentPersonEmploymentDirectory::managerEmploymentIds(3, 2026-12-15))",
+  "runtimeCapturedAt": "2026-12-15T13:34:00Z"
+}

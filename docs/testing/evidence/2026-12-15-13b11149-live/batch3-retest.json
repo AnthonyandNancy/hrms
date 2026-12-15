@@ -1,0 +1,72 @@
+{
+  "generatedAt": "2026-12-15T12:56:12.822Z",
+  "results": [
+    {
+      "id": "ORG-DEPT-U2-R",
+      "name": "部门名称编辑（带幂等键）成功并回显",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"moved\":false,\"old_org_unit_id\":null,\"org_unit\":{\"id\":108,\"parent_id\":1,\"code\":\"AI_LIVE_DEPT_20261215125108\",\"name\":\"AI测试部门_已编辑_retest\",\"type\":\"DEPARTMENT\",\"status\":\"ACTIVE\",\"manager_employment_id\":null,\"headcount_limit\":null,\"headcount\":null,\"direc"
+      }
+    },
+    {
+      "id": "ORG-POS-U2-R",
+      "name": "岗位编辑（带幂等键）成功",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\":\"POSITION_STAFFED\",\"position_id\":1}"
+      }
+    },
+    {
+      "id": "ORG-POS-Q3-R",
+      "name": "岗位 DISABLED 状态筛选命中",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "ORG-POS-U3-R",
+      "name": "岗位重新启用 ACTIVE",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "CON-A2-R",
+      "name": "员工1014合同激活 ACTIVE",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "data": "[]"
+      }
+    },
+    {
+      "id": "CON-A1-R",
+      "name": "ACTIVE 合同修订成功（状态机正确）",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\":\"CONTRACT_NOT_AMENDABLE\"}"
+      }
+    },
+    {
+      "id": "LC-REHIRE-EMP-R",
+      "name": "HR 在授权窗口 2027-03-01（HR 绑定至 2027-12-15）可读取再入职员工",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "item": 1014
+      }
+    }
+  ]
+}

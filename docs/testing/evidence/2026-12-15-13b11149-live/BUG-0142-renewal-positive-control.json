@@ -1,0 +1,44 @@
+[
+  {
+    "emp": 2,
+    "label": "无任何合同版本员工2",
+    "caseId": 5,
+    "decideStatus": 200,
+    "effect_status": "APPLIED",
+    "effects": [
+      {
+        "effect_id": 5,
+        "effect_type": "lifecycle.contract_renew",
+        "status": "APPLIED",
+        "attempts": 1,
+        "requires_escalation": false,
+        "failure_summary": null,
+        "failed_at": null,
+        "reversal_of_id": null,
+        "reversal_reason": null,
+        "effective_on": null
+      }
+    ]
+  },
+  {
+    "emp": 1014,
+    "label": "仅 CREATION terms_version=1 员工1014",
+    "caseId": 6,
+    "decideStatus": 200,
+    "effect_status": "APPLIED",
+    "effects": [
+      {
+        "effect_id": 6,
+        "effect_type": "lifecycle.contract_renew",
+        "status": "APPLIED",
+        "attempts": 1,
+        "requires_escalation": false,
+        "failure_summary": null,
+        "failed_at": null,
+        "reversal_of_id": null,
+        "reversal_reason": null,
+        "effective_on": null
+      }
+    ]
+  }
+]

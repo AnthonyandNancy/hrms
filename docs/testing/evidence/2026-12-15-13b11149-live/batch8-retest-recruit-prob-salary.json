@@ -1,0 +1,150 @@
+{
+  "generatedAt": "2026-12-15T13:13:06Z",
+  "results": [
+    {
+      "id": "REC2-REQ-APPROVE",
+      "name": "HR 审批招聘需求 Case #14",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "app": null,
+        "effect": null,
+        "effects": null,
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "REC2-REQ-DB",
+      "name": "招聘需求 DB APPROVED",
+      "status": "FAIL",
+      "detail": {
+        "db": "1\tPENDING_APPROVAL\t16"
+      }
+    },
+    {
+      "id": "REC2-OPEN",
+      "name": "发布招聘开口 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\": \"REQUISITION_NOT_APPROVED\", \"status\": \"PENDING_APPROVAL\"}",
+        "reason": "REQUISITION_NOT_APPROVED"
+      }
+    },
+    {
+      "id": "REC2-APP",
+      "name": "候选人投递申请 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\": \"REQUISITION_NOT_APPROVED\", \"status\": \"PENDING_APPROVAL\"}",
+        "reason": "REQUISITION_NOT_APPROVED"
+      }
+    },
+    {
+      "id": "REC2-INTERVIEW",
+      "name": "安排面试 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": "{\"fields\": {\"requisition_id\": [\"Interviews require an approved requisition.\"]}}",
+        "reason": null
+      }
+    },
+    {
+      "id": "REC2-OFFER",
+      "name": "创建 Offer 201（生成审批 Case）",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "offerId": null,
+        "data": "{\"reason\": \"REQUISITION_NOT_APPROVED\", \"status\": \"PENDING_APPROVAL\"}",
+        "reason": "REQUISITION_NOT_APPROVED"
+      }
+    },
+    {
+      "id": "LC2-PROB-CREATE",
+      "name": "发起合法日期转正 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 20,
+        "code": null,
+        "data": "{\"case_id\": 20, \"case_no\": \"CASE-20261215-000018\", \"case_type\": \"PROBATION_CONFIRM\", \"application_status\": \"SUBMITTED\", \"effect_status\": \"NONE\", \"onboarding_draft_id\": null, \"draft_employment_intent\": {\"person_id\": null, \"employee_no\": null"
+      }
+    },
+    {
+      "id": "LC2-PROB-APPROVE",
+      "name": "HR 审批转正 effect APPLIED 且员工 ACTIVE",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "effect": "APPLIED",
+        "effects": [
+          {
+            "effect_id": 15,
+            "effect_type": "lifecycle.probation_confirm",
+            "status": "APPLIED",
+            "attempts": 1,
+            "requires_escalation": false,
+            "failure_summary": null,
+            "failed_at": null,
+            "reversal_of_id": null,
+            "reversal_reason": null,
+            "effective_on": null
+          }
+        ],
+        "db": "ACTIVE"
+      }
+    },
+    {
+      "id": "LC2-SAL-CREATE",
+      "name": "发起员工3调薪 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 21,
+        "data": "{\"case_id\": 21, \"case_no\": \"CASE-20261215-000019\", \"case_type\": \"TERMS_CHANGE\", \"application_status\": \"SUBMITTED\", \"effect_status\": \"NONE\", \"onboarding_draft_id\": null, \"draft_employment_intent\": {\"person_id\": null, \"employee_no\": null, \"hi"
+      }
+    },
+    {
+      "id": "LC2-SAL-APPROVE",
+      "name": "HR 审批调薪 effect APPLIED 且 terms v2 落库",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "effect": "APPLIED",
+        "effects": [
+          {
+            "effect_id": 16,
+            "effect_type": "lifecycle.terms_change",
+            "status": "APPLIED",
+            "attempts": 1,
+            "requires_escalation": false,
+            "failure_summary": null,
+            "failed_at": null,
+            "reversal_of_id": null,
+            "reversal_reason": null,
+            "effective_on": null
+          }
+        ],
+        "db": "2:2027-02-01:1200000"
+      }
+    },
+    {
+      "id": "REC2-DUP-500",
+      "name": "重复招聘需求编号应 409/422 而实际 500",
+      "status": "FAIL",
+      "detail": {
+        "first": 201,
+        "second": 500,
+        "body": "{\"code\":\"INTERNAL\",\"message\":\"An unexpected error occurred.\",\"data\":[],\"request_id\":\"01M9WXBNC8K98K8N4QGTXAFSVN\"}"
+      }
+    }
+  ]
+}

@@ -1,0 +1,194 @@
+{
+  "generatedAt": "2026-12-15T13:07:20.538Z",
+  "results": [
+    {
+      "id": "NOTICE3-C",
+      "bug": "",
+      "name": "HR 创建公告 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 3,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "NOTICE3-SUB",
+      "bug": "",
+      "name": "HR 提交公告审批 201 PENDING_APPROVAL",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT"
+      }
+    },
+    {
+      "id": "NOTICE3-CASE",
+      "bug": "",
+      "name": "提交后生成公告审批 Case（notice.approval）",
+      "status": "FAIL",
+      "detail": {
+        "nrow": "DRAFT:NULL",
+        "cid": null
+      }
+    },
+    {
+      "id": "OT3-LIST",
+      "bug": "",
+      "name": "加班列表显式 employment_id=2 可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "items": [
+          {
+            "id": 1,
+            "st": "SUBMITTED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "OT3-APPROVE",
+      "bug": "",
+      "name": "HR 审批加班 200 -> APPROVED",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "OT3-CONFIRM",
+      "bug": "",
+      "name": "经理确认加班 200 -> CONFIRMED",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\":\"OVERTIME_REQUEST_NOT_APPROVED\",\"status\":\"SUBMITTED\"}",
+        "reason": "OVERTIME_REQUEST_NOT_APPROVED"
+      }
+    },
+    {
+      "id": "OT3-DB",
+      "bug": "",
+      "name": "加班 DB CONFIRMED + confirmed_minutes + overtime_record_id",
+      "status": "FAIL",
+      "detail": {
+        "db": "SUBMITTED:120:NULL:NULL",
+        "records": "0",
+        "settlements": "0",
+        "timeoff": "0"
+      }
+    },
+    {
+      "id": "OT3-IDEMPOTENT",
+      "bug": "",
+      "name": "已确认加班重复确认返回 409/200 幂等不重复记账",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "OVERTIME_REQUEST_NOT_APPROVED"
+      }
+    },
+    {
+      "id": "RPT3-DEF",
+      "bug": "",
+      "name": "创建 workforce 报表定义 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 8,
+        "code": "CREATED",
+        "fields": [
+          {
+            "key": "employee",
+            "label": "员工",
+            "profile": "P1_INTERNAL",
+            "exportable": true
+          },
+          {
+            "key": "employee_no",
+            "label": "工号",
+            "profile": "P0_PUBLIC",
+            "exportable": true
+          },
+          {
+            "key": "org_path",
+            "label": "组织",
+            "profile": "P0_PUBLIC",
+            "exportable": true
+          },
+          {
+            "key": "status",
+            "label": "合同状态",
+            "profile": "P0_PUBLIC",
+            "exportable": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "RPT3-RUN",
+      "bug": "",
+      "name": "运行新建 workforce 报表 200 返回真实行",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"runId\":1,\"definitionCode\":\"AI_RPT_20261215R3\",\"title\":\"AI复测报表3\",\"subtitle\":\"AI复测报表定义\",\"columns\":[{\"key\":\"employee\",\"label\":\"员工\",\"profile\":\"P1_INTERNAL\"},{\"key\":\"employee_no\",\"label\":\"工号\",\"profile\":\"P0_PUBLIC\"},{\"key\":\"org_path\",\"label\":\"组织\",\"profile\":\"P0_PUBLIC\"},{\"key\":\"status\",\"label\":\"合同状态\",\"profile\":\"P0_PUBLIC\"}],\"chart\":[{\"label\":\"张伟\",\"value\":1},{\"lab"
+      }
+    },
+    {
+      "id": "RPT3-EXPORT",
+      "bug": "",
+      "name": "创建导出任务（AUDIT）成功",
+      "status": "PASS",
+      "detail": {
+        "status": 202,
+        "jobId": "1",
+        "code": "ACCEPTED",
+        "data": "{\"id\":\"1\",\"reportCode\":\"AI_RPT_20261215R3\",\"reportName\":\"AI复测报表3\",\"status\":\"QUEUED\",\"purpose\":\"AUDIT\",\"fields\":[\"employee\",\"employee_no\",\"org_path\",\"status\"],\"fieldWhitelist\":[\"employee\",\"employee_no\",\"org_path\",\"status\"],\"rowCount\":0,\"source_hash\":\"ba09be9c17962ccdbb66fa7ece6c0ede75834d4f05f9357af4"
+      }
+    },
+    {
+      "id": "RPT3-DL",
+      "bug": "",
+      "name": "导出下载 CSV 非空且 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "ct": "application/json",
+        "len": 122,
+        "preview": "{\"code\":\"NOT_FOUND\",\"message\":\"The requested resource was not found.\",\"data\":[],\"request_id\":\"01M9WX12TSZZPVC6AZ0S2VE67E\"}"
+      }
+    },
+    {
+      "id": "RPT3-JOB-DB",
+      "bug": "",
+      "name": "导出任务 DB 记录状态/用途/行数",
+      "status": "PASS",
+      "detail": {
+        "tables": "export_jobs\npayroll_export_artifacts"
+      }
+    },
+    {
+      "id": "RPT3-WHITELIST",
+      "bug": "",
+      "name": "白名单外字段被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "fields": [
+            "Field password_hash is not in the approved whitelist for workforce."
+          ]
+        },
+        "reason": "UNKNOWN_REPORT_FIELD"
+      }
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "case2": {
+    "id": 2,
+    "case_no": "CASE-20261215-000002",
+    "type": "CONTRACT_RENEW",
+    "subject_type": "employment",
+    "subject_id": 1013,
+    "title": "办理合同续签 · 1013",
+    "payload": {
+      "title": null,
+      "reason": null,
+      "destination": null,
+      "purpose": null,
+      "from_date": null,
+      "to_date": null,
+      "leave_type_code": null,
+      "minutes": null,
+      "half_day": null,
+      "notice_id": null,
+      "audience_count": null,
+      "employment_id": 1013,
+      "employee_no": null,
+      "onboarding_draft_id": null,
+      "effective_from": null,
+      "effective_to": "2027-12-31",
+      "valid_from": null,
+      "valid_to": null,
+      "amount_minor": null,
+      "total_amount_minor": null,
+      "base_salary_cents": null,
+      "currency_code": null
+    },
+    "application_status": "APPROVED",
+    "effect_status": "FAILED",
+    "requester_user_id": 1,
+    "requester_display_name": "demo.admin",
+    "current_assignee_user_id": null,
+    "current_assignee_display_name": null,
+    "decided_by_user_id": 2,
+    "decided_by_display_name": "demo.hr",
+    "template_id": 16,
+    "template_version": 1,
+    "business_date": "2026-12-15",
+    "submitted_at": "2026-12-15T12:51:22Z",
+    "closed_at": "2026-12-15T12:51:22Z",
+    "current_node_key": "hr_review",
+    "is_mine": true,
+    "is_awaiting_me": false,
+    "decision_context": {
+      "is_awaiting_me": false,
+      "can_decide": false,
+      "can_admin_override": false,
+      "requires_reason": false
+    },
+    "effects": [
+      {
+        "effect_id": 2,
+        "effect_type": "lifecycle.contract_renew",
+        "status": "FAILED",
+        "attempts": 2,
+        "requires_escalation": false,
+        "failure_summary": "Effect execution failed.",
+        "failed_at": "2026-12-15T12:54:32Z",
+        "reversal_of_id": null,
+        "reversal_reason": null,
+        "effective_on": null
+      }
+    ]
+  },
+  "retryStatus": 200,
+  "timelineEffects": [
+    {
+      "type": "EFFECT",
+      "effect_id": 2,
+      "effect_type": "lifecycle.contract_renew",
+      "status": "FAILED",
+      "attempts": 2,
+      "requires_escalation": false,
+      "failure_summary": "Effect execution failed.",
+      "failed_at": "2026-12-15T12:54:32Z",
+      "reversal_of_id": null,
+      "reversal_reason": null,
+      "effective_on": null,
+      "scheduled_for": null,
+      "occurred_at": "2026-12-15T12:54:32Z"
+    }
+  ]
+}

@@ -1,0 +1,1220 @@
+{
+  "generatedAt": "2026-12-15T12:46:50.966Z",
+  "base": "http://localhost:5180",
+  "stamp": "20261215124519",
+  "roles": [
+    {
+      "username": "demo.admin",
+      "loginStatus": 200,
+      "me": {
+        "id": 1,
+        "username": "demo.admin",
+        "roles": [
+          "SUPER_ADMIN",
+          "SYSTEM_ADMIN"
+        ],
+        "is_privileged": true
+      },
+      "pages": [
+        "account",
+        "attendance",
+        "benefits",
+        "dashboard",
+        "employee-detail",
+        "forbidden",
+        "hr-contracts",
+        "hr-contracts-by-id",
+        "hr-departments",
+        "hr-employees",
+        "hr-movements",
+        "hr-movements-by-id",
+        "hr-positions",
+        "leave",
+        "login",
+        "not-found",
+        "notices",
+        "notifications",
+        "overtime",
+        "payroll",
+        "payroll-run-detail",
+        "performance",
+        "performance-cycle-detail",
+        "recruitment-candidates",
+        "recruitment-candidates-by-id",
+        "recruitment-requests",
+        "reports",
+        "system-audit",
+        "system-pages",
+        "system-permissions",
+        "system-roles",
+        "system-settings",
+        "system-users",
+        "training",
+        "travel",
+        "workflow",
+        "workflow-case-detail",
+        "workspace"
+      ],
+      "pageCount": 38,
+      "actionCount": 206,
+      "pageActionTotal": 210,
+      "uiPermissionKeys": 26,
+      "grants": 455,
+      "wildcard": true,
+      "probes": {
+        "dashboard": {
+          "status": 200,
+          "code": "OK"
+        },
+        "users": {
+          "status": 200,
+          "code": "OK"
+        },
+        "roles": {
+          "status": 200,
+          "code": "OK"
+        },
+        "rolesAuth": {
+          "status": 200,
+          "code": "OK"
+        },
+        "employees": {
+          "status": 200,
+          "code": "OK"
+        },
+        "contracts": {
+          "status": 200,
+          "code": "OK"
+        },
+        "payrollRuns": {
+          "status": 200,
+          "code": "OK"
+        },
+        "leave": {
+          "status": 200,
+          "code": "OK"
+        },
+        "attendance": {
+          "status": 200,
+          "code": "OK"
+        },
+        "notices": {
+          "status": 200,
+          "code": "OK"
+        },
+        "audit": {
+          "status": 200,
+          "code": "OK"
+        },
+        "settings": {
+          "status": 200,
+          "code": "OK"
+        },
+        "features": {
+          "status": 200,
+          "code": "OK"
+        }
+      },
+      "ui": {
+        "url": "http://localhost:5180/dashboard",
+        "title": "首页看板 · HRMS",
+        "navLinks": [
+          "/dashboard"
+        ],
+        "heading": "人力仪表盘",
+        "forbidden": false
+      },
+      "consoleErrors": [],
+      "badResponses": []
+    },
+    {
+      "username": "demo.hr",
+      "loginStatus": 200,
+      "me": {
+        "id": 2,
+        "username": "demo.hr",
+        "roles": [
+          "HR_ADMIN"
+        ],
+        "is_privileged": false
+      },
+      "pages": [
+        "account",
+        "attendance",
+        "benefits",
+        "dashboard",
+        "employee-detail",
+        "hr-contracts",
+        "hr-contracts-by-id",
+        "hr-departments",
+        "hr-employees",
+        "hr-movements",
+        "hr-movements-by-id",
+        "hr-positions",
+        "leave",
+        "notices",
+        "notifications",
+        "overtime",
+        "payroll",
+        "payroll-run-detail",
+        "performance",
+        "performance-cycle-detail",
+        "recruitment-candidates",
+        "recruitment-candidates-by-id",
+        "recruitment-requests",
+        "reports",
+        "system-settings",
+        "training",
+        "travel",
+        "workflow",
+        "workflow-case-detail",
+        "workspace"
+      ],
+      "pageCount": 30,
+      "actionCount": 137,
+      "pageActionTotal": 130,
+      "uiPermissionKeys": 20,
+      "grants": 138,
+      "wildcard": false,
+      "probes": {
+        "dashboard": {
+          "status": 200,
+          "code": "OK"
+        },
+        "users": {
+          "status": 200,
+          "code": "OK"
+        },
+        "roles": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "rolesAuth": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "employees": {
+          "status": 200,
+          "code": "OK"
+        },
+        "contracts": {
+          "status": 200,
+          "code": "OK"
+        },
+        "payrollRuns": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "leave": {
+          "status": 200,
+          "code": "OK"
+        },
+        "attendance": {
+          "status": 200,
+          "code": "OK"
+        },
+        "notices": {
+          "status": 200,
+          "code": "OK"
+        },
+        "audit": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "settings": {
+          "status": 200,
+          "code": "OK"
+        },
+        "features": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        }
+      },
+      "ui": {
+        "url": "http://localhost:5180/dashboard",
+        "title": "首页看板 · HRMS",
+        "navLinks": [
+          "/dashboard"
+        ],
+        "heading": "人力仪表盘",
+        "forbidden": false
+      },
+      "consoleErrors": [],
+      "badResponses": []
+    },
+    {
+      "username": "demo.manager",
+      "loginStatus": 200,
+      "me": {
+        "id": 3,
+        "username": "demo.manager",
+        "roles": [
+          "LINE_MANAGER"
+        ],
+        "is_privileged": false
+      },
+      "pages": [
+        "account",
+        "attendance",
+        "dashboard",
+        "employee-detail",
+        "hr-employees",
+        "leave",
+        "notices",
+        "notifications",
+        "overtime",
+        "performance",
+        "performance-cycle-detail",
+        "reports",
+        "travel",
+        "workflow",
+        "workflow-case-detail",
+        "workspace"
+      ],
+      "pageCount": 16,
+      "actionCount": 34,
+      "pageActionTotal": 19,
+      "uiPermissionKeys": 9,
+      "grants": 34,
+      "wildcard": false,
+      "probes": {
+        "dashboard": {
+          "status": 200,
+          "code": "OK"
+        },
+        "users": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "roles": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "rolesAuth": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "employees": {
+          "status": 200,
+          "code": "OK"
+        },
+        "contracts": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "payrollRuns": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "leave": {
+          "status": 404,
+          "code": "NOT_FOUND"
+        },
+        "attendance": {
+          "status": 404,
+          "code": "NOT_FOUND"
+        },
+        "notices": {
+          "status": 200,
+          "code": "OK"
+        },
+        "audit": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "settings": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "features": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        }
+      },
+      "ui": {
+        "url": "http://localhost:5180/dashboard",
+        "title": "首页看板 · HRMS",
+        "navLinks": [
+          "/dashboard"
+        ],
+        "heading": "人力仪表盘",
+        "forbidden": false
+      },
+      "consoleErrors": [],
+      "badResponses": []
+    },
+    {
+      "username": "demo.employee",
+      "loginStatus": 200,
+      "me": {
+        "id": 4,
+        "username": "demo.employee",
+        "roles": [],
+        "is_privileged": false
+      },
+      "pages": [],
+      "pageCount": 0,
+      "actionCount": 0,
+      "pageActionTotal": 0,
+      "uiPermissionKeys": 0,
+      "grants": 0,
+      "wildcard": false,
+      "probes": {
+        "dashboard": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "users": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "roles": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "rolesAuth": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "employees": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "contracts": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "payrollRuns": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "leave": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "attendance": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "notices": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "audit": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "settings": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "features": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        }
+      },
+      "ui": {
+        "url": "http://localhost:5180/forbidden?from=/dashboard&reason=PAGE_NOT_GRANTED",
+        "title": "无权访问 · HRMS",
+        "navLinks": [],
+        "heading": "你没有访问此页面的权限",
+        "forbidden": true
+      },
+      "consoleErrors": [],
+      "badResponses": []
+    },
+    {
+      "username": "demo.payroll",
+      "loginStatus": 200,
+      "me": {
+        "id": 5,
+        "username": "demo.payroll",
+        "roles": [
+          "PAYROLL_SPECIALIST"
+        ],
+        "is_privileged": false
+      },
+      "pages": [
+        "account",
+        "dashboard",
+        "notifications",
+        "payroll",
+        "payroll-run-detail",
+        "reports",
+        "workspace"
+      ],
+      "pageCount": 7,
+      "actionCount": 21,
+      "pageActionTotal": 22,
+      "uiPermissionKeys": 3,
+      "grants": 21,
+      "wildcard": false,
+      "probes": {
+        "dashboard": {
+          "status": 200,
+          "code": "OK"
+        },
+        "users": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "roles": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "rolesAuth": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "employees": {
+          "status": 200,
+          "code": "OK"
+        },
+        "contracts": {
+          "status": 200,
+          "code": "OK"
+        },
+        "payrollRuns": {
+          "status": 200,
+          "code": "OK"
+        },
+        "leave": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "attendance": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "notices": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "audit": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "settings": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "features": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        }
+      },
+      "ui": {
+        "url": "http://localhost:5180/dashboard",
+        "title": "首页看板 · HRMS",
+        "navLinks": [
+          "/dashboard"
+        ],
+        "heading": "人力仪表盘",
+        "forbidden": false
+      },
+      "consoleErrors": [],
+      "badResponses": []
+    },
+    {
+      "username": "demo.payroll.approver",
+      "loginStatus": 200,
+      "me": {
+        "id": 6,
+        "username": "demo.payroll.approver",
+        "roles": [
+          "PAYROLL_APPROVER"
+        ],
+        "is_privileged": false
+      },
+      "pages": [
+        "account",
+        "dashboard",
+        "notifications",
+        "payroll",
+        "payroll-run-detail",
+        "reports",
+        "workspace"
+      ],
+      "pageCount": 7,
+      "actionCount": 15,
+      "pageActionTotal": 16,
+      "uiPermissionKeys": 3,
+      "grants": 15,
+      "wildcard": false,
+      "probes": {
+        "dashboard": {
+          "status": 200,
+          "code": "OK"
+        },
+        "users": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "roles": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "rolesAuth": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "employees": {
+          "status": 200,
+          "code": "OK"
+        },
+        "contracts": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "payrollRuns": {
+          "status": 200,
+          "code": "OK"
+        },
+        "leave": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "attendance": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "notices": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "audit": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "settings": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "features": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        }
+      },
+      "ui": {
+        "url": "http://localhost:5180/dashboard",
+        "title": "首页看板 · HRMS",
+        "navLinks": [
+          "/dashboard"
+        ],
+        "heading": "人力仪表盘",
+        "forbidden": false
+      },
+      "consoleErrors": [],
+      "badResponses": []
+    },
+    {
+      "username": "demo.payroll.publisher",
+      "loginStatus": 200,
+      "me": {
+        "id": 7,
+        "username": "demo.payroll.publisher",
+        "roles": [
+          "PAYROLL_APPROVER"
+        ],
+        "is_privileged": false
+      },
+      "pages": [
+        "account",
+        "dashboard",
+        "notifications",
+        "payroll",
+        "payroll-run-detail",
+        "reports",
+        "workspace"
+      ],
+      "pageCount": 7,
+      "actionCount": 15,
+      "pageActionTotal": 16,
+      "uiPermissionKeys": 3,
+      "grants": 15,
+      "wildcard": false,
+      "probes": {
+        "dashboard": {
+          "status": 200,
+          "code": "OK"
+        },
+        "users": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "roles": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "rolesAuth": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "employees": {
+          "status": 200,
+          "code": "OK"
+        },
+        "contracts": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "payrollRuns": {
+          "status": 200,
+          "code": "OK"
+        },
+        "leave": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "attendance": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "notices": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "audit": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "settings": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "features": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        }
+      },
+      "ui": {
+        "url": "http://localhost:5180/dashboard",
+        "title": "首页看板 · HRMS",
+        "navLinks": [
+          "/dashboard"
+        ],
+        "heading": "人力仪表盘",
+        "forbidden": false
+      },
+      "consoleErrors": [],
+      "badResponses": []
+    }
+  ],
+  "results": [
+    {
+      "id": "AUTH-ANON-GET",
+      "name": "未登录 GET 路由矩阵全部按公开白名单返回",
+      "status": "PASS",
+      "detail": {
+        "totalGet": 196,
+        "parameterless": 128,
+        "parameterized": 68,
+        "publicOk": 4,
+        "unauthOk": 124,
+        "leaked": 0,
+        "other": 68,
+        "nonUnauthSample": [],
+        "paramNon401": [
+          {
+            "uri": "v1/benefits/references/enrollments/{id}",
+            "url": "/v1/benefits/references/enrollments/1",
+            "status": 404,
+            "code": "NOT_FOUND"
+          },
+          {
+            "uri": "v1/cases/{id}",
+            "url": "/v1/cases/1",
+            "status": 404,
+            "code": "NOT_FOUND"
+          },
+          {
+            "uri": "v1/cases/{id}/timeline",
+            "url": "/v1/cases/1/timeline",
+            "status": 404,
+            "code": "NOT_FOUND"
+          },
+          {
+            "uri": "v1/departments/{id}/members",
+            "url": "/v1/departments/1/members",
+            "status": 404,
+            "code": "NOT_FOUND"
+          },
+          {
+            "uri": "v1/documents/{document_id}/content",
+            "url": "/v1/documents/{document_id}/content",
+            "status": 404,
+            "code": "NOT_FOUND"
+          },
+          {
+            "uri": "v1/documents/{document_id}/download",
+            "url": "/v1/documents/{document_id}/download",
+            "status": 404,
+            "code": "NOT_FOUND"
+          },
+          {
+            "uri": "v1/documents/{document_id}/signed-download",
+            "url": "/v1/documents/{document_id}/signed-download",
+            "status": 404,
+            "code": "NOT_FOUND"
+          },
+          {
+            "uri": "v1/employees/{employmentId}/certificates",
+            "url": "/v1/employees/1/certificates",
+            "status": 404,
+            "code": "NOT_FOUND"
+          },
+          {
+            "uri": "v1/employees/{employmentId}/change_requests",
+            "url": "/v1/employees/1/change_requests",
+            "status": 404,
+            "code": "NOT_FOUND"
+          },
+          {
+            "uri": "v1/employees/{employmentId}/contacts",
+            "url": "/v1/employees/1/contacts",
+            "status": 404,
+            "code": "NOT_FOUND"
+          }
+        ]
+      }
+    },
+    {
+      "id": "AUTH-ANON-WRITE",
+      "name": "未登录写路由抽样 80 条均被拒（401/路由约束 404）无越权成功",
+      "status": "PASS",
+      "detail": {
+        "sampled": 80,
+        "write401": 78,
+        "writeLeak": 0,
+        "non401": [],
+        "write404Sample": [
+          {
+            "uri": "v1/auth/sessions/{id}",
+            "method": "DELETE",
+            "status": 404,
+            "code": "NOT_FOUND"
+          },
+          {
+            "uri": "v1/documents/{document_id}",
+            "method": "DELETE",
+            "status": 404,
+            "code": "NOT_FOUND"
+          }
+        ]
+      }
+    },
+    {
+      "id": "AUTH-LOGIN-PAGE",
+      "name": "登录页无有效会话时加载（401 /v1/me 为预期探测）",
+      "status": "PASS",
+      "detail": {
+        "note": "verified with Playwright MCP; see console log"
+      }
+    },
+    {
+      "id": "AUTH-BAD-CRED",
+      "name": "错误密码登录被 401 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 401,
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTH-EMPTY-CRED",
+      "name": "空账号/空密码登录被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED"
+      }
+    },
+    {
+      "id": "AUTH-NO-SESSION-ME",
+      "name": "无会话读取 /v1/me 返回 401",
+      "status": "PASS",
+      "detail": {
+        "status": 401
+      }
+    },
+    {
+      "id": "AUTH-CSRF-REQUIRED",
+      "name": "写请求缺失 CSRF 头被 403/419 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 419
+      }
+    },
+    {
+      "id": "AUTH-COOKIE-ATTR",
+      "name": "会话 Cookie 具备 HttpOnly 与 SameSite",
+      "status": "PASS",
+      "detail": {
+        "cookies": [
+          {
+            "name": "hrms_session",
+            "httpOnly": true,
+            "secure": false,
+            "sameSite": "Lax",
+            "path": "/",
+            "expires": -1
+          }
+        ]
+      }
+    },
+    {
+      "id": "AUTH-LOGOUT",
+      "name": "退出登录后旧会话 /v1/me 返回 401",
+      "status": "PASS",
+      "detail": {
+        "logout": 200,
+        "me": 401
+      }
+    },
+    {
+      "id": "ROLE-ACCOUNTS-LOGIN",
+      "name": "7 个演示账号均独立登录成功",
+      "status": "PASS",
+      "detail": {
+        "accounts": [
+          {
+            "u": "demo.admin",
+            "login": 200,
+            "roles": [
+              "SUPER_ADMIN",
+              "SYSTEM_ADMIN"
+            ],
+            "pages": 38
+          },
+          {
+            "u": "demo.hr",
+            "login": 200,
+            "roles": [
+              "HR_ADMIN"
+            ],
+            "pages": 30
+          },
+          {
+            "u": "demo.manager",
+            "login": 200,
+            "roles": [
+              "LINE_MANAGER"
+            ],
+            "pages": 16
+          },
+          {
+            "u": "demo.employee",
+            "login": 200,
+            "roles": [],
+            "pages": 0
+          },
+          {
+            "u": "demo.payroll",
+            "login": 200,
+            "roles": [
+              "PAYROLL_SPECIALIST"
+            ],
+            "pages": 7
+          },
+          {
+            "u": "demo.payroll.approver",
+            "login": 200,
+            "roles": [
+              "PAYROLL_APPROVER"
+            ],
+            "pages": 7
+          },
+          {
+            "u": "demo.payroll.publisher",
+            "login": 200,
+            "roles": [
+              "PAYROLL_APPROVER"
+            ],
+            "pages": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "ROLE-ADMIN-ALL-PAGES",
+      "name": "demo.admin 拥有 38 页面/210 页面动作/26 UI 权限键",
+      "status": "PASS",
+      "detail": {
+        "pages": 38,
+        "actions": 210,
+        "uiKeys": 26,
+        "wildcard": true
+      }
+    },
+    {
+      "id": "ROLE-EMPLOYEE-FAIL-CLOSED",
+      "name": "无角色 demo.employee 页面/动作归零且业务接口 403",
+      "status": "PASS",
+      "detail": {
+        "username": "demo.employee",
+        "loginStatus": 200,
+        "me": {
+          "id": 4,
+          "username": "demo.employee",
+          "roles": [],
+          "is_privileged": false
+        },
+        "pages": [],
+        "pageCount": 0,
+        "actionCount": 0,
+        "pageActionTotal": 0,
+        "uiPermissionKeys": 0,
+        "grants": 0,
+        "wildcard": false,
+        "probes": {
+          "dashboard": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          "users": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          "roles": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          "rolesAuth": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          "employees": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          "contracts": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          "payrollRuns": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          "leave": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          "attendance": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          "notices": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          "audit": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          "settings": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          "features": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          }
+        },
+        "ui": {
+          "url": "http://localhost:5180/forbidden?from=/dashboard&reason=PAGE_NOT_GRANTED",
+          "title": "无权访问 · HRMS",
+          "navLinks": [],
+          "heading": "你没有访问此页面的权限",
+          "forbidden": true
+        },
+        "consoleErrors": [],
+        "badResponses": []
+      }
+    },
+    {
+      "id": "ROLE-PAYROLL-DENY-IAM",
+      "name": "薪资角色无用户/角色/审计管理权限（403）",
+      "status": "PASS",
+      "detail": [
+        {
+          "u": "demo.payroll",
+          "users": 403,
+          "roles": 403,
+          "audit": 403
+        },
+        {
+          "u": "demo.payroll.approver",
+          "users": 403,
+          "roles": 403,
+          "audit": 403
+        },
+        {
+          "u": "demo.payroll.publisher",
+          "users": 403,
+          "roles": 403,
+          "audit": 403
+        }
+      ]
+    },
+    {
+      "id": "ROLE-MANAGER-SCOPE",
+      "name": "经理员工列表仅返回下属范围且无用户/薪资管理权限",
+      "status": "PASS",
+      "detail": {
+        "dashboard": {
+          "status": 200,
+          "code": "OK"
+        },
+        "users": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "roles": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "rolesAuth": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "employees": {
+          "status": 200,
+          "code": "OK"
+        },
+        "contracts": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "payrollRuns": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "leave": {
+          "status": 404,
+          "code": "NOT_FOUND"
+        },
+        "attendance": {
+          "status": 404,
+          "code": "NOT_FOUND"
+        },
+        "notices": {
+          "status": 200,
+          "code": "OK"
+        },
+        "audit": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "settings": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "features": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        }
+      }
+    },
+    {
+      "id": "ROLE-HR-SCOPE",
+      "name": "HR 可读员工/合同/请假/公告，无角色管理与审计权限",
+      "status": "PASS",
+      "detail": {
+        "dashboard": {
+          "status": 200,
+          "code": "OK"
+        },
+        "users": {
+          "status": 200,
+          "code": "OK"
+        },
+        "roles": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "rolesAuth": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "employees": {
+          "status": 200,
+          "code": "OK"
+        },
+        "contracts": {
+          "status": 200,
+          "code": "OK"
+        },
+        "payrollRuns": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "leave": {
+          "status": 200,
+          "code": "OK"
+        },
+        "attendance": {
+          "status": 200,
+          "code": "OK"
+        },
+        "notices": {
+          "status": 200,
+          "code": "OK"
+        },
+        "audit": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "settings": {
+          "status": 200,
+          "code": "OK"
+        },
+        "features": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        }
+      }
+    },
+    {
+      "id": "ROLE-UI-NO-CONSOLE-ERR",
+      "name": "7 角色登录与落地页面无 console 错误/非预期 4xx",
+      "status": "PASS",
+      "detail": [
+        {
+          "u": "demo.admin",
+          "console": 0,
+          "bad": []
+        },
+        {
+          "u": "demo.hr",
+          "console": 0,
+          "bad": []
+        },
+        {
+          "u": "demo.manager",
+          "console": 0,
+          "bad": []
+        },
+        {
+          "u": "demo.employee",
+          "console": 0,
+          "bad": []
+        },
+        {
+          "u": "demo.payroll",
+          "console": 0,
+          "bad": []
+        },
+        {
+          "u": "demo.payroll.approver",
+          "console": 0,
+          "bad": []
+        },
+        {
+          "u": "demo.payroll.publisher",
+          "console": 0,
+          "bad": []
+        }
+      ]
+    }
+  ]
+}
