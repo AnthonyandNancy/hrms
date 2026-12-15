@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import BusinessField from '@/shared/ui/BusinessField.vue'
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { errorCopy } from '@/api/errors'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -17,6 +17,7 @@ import { useSessionStore } from '@/stores/session'
 import { formatBusinessDate, formatMoney, parseYuanToCents, todayBusinessDate } from '@/utils/format'
 import { requestIdFromError } from '@/utils/renderErrors'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import PayrollRunPicker from '@/shared/ui/pickers/PayrollRunPicker.vue'
 import StatutoryParametersPanel from '../components/StatutoryParametersPanel.vue'
 import {
   createBenefitEnrollment,
@@ -99,6 +100,10 @@ const transactionsForbidden = ref(false)
 const plans = ref<BenefitPlan[]>([])
 const enrollments = ref<BenefitEnrollment[]>([])
 const transactions = ref<BenefitTransaction[]>([])
+const plansAsOf = ref<string | null>(null)
+const enrollmentsAsOf = ref<string | null>(null)
+const transactionsAsOf = ref<string | null>(null)
+const enrollmentReferenceAsOf = computed(() => enrollmentsAsOf.value ?? plansAsOf.value ?? todayBusinessDate())
 const enrollmentCounts = ref<Record<number, number>>({})
 const enrollmentCountsTruncated = ref(false)
 const enrollmentTotal = ref(0)
@@ -138,13 +143,28 @@ const enrollmentForm = reactive({
 const transactionForm = reactive({
   enrollmentId: null as number | null,
   period: todayBusinessDate().slice(0, 7),
-  payrollRunId: '',
+  payrollRunId: null as number | null,
 })
 
 const enrollmentOptionsLoading = ref(false)
 const enrollmentOptionsError = ref('')
+const planOptionsLoading = ref(false)
+const planOptionsError = ref('')
 const planOptionsForEmployee = ref<BenefitPlanOption[]>([])
 const enrollmentOptions = ref<BenefitEnrollmentOption[]>([])
+let enrollmentReferenceSequence = 0
+let transactionReferenceSequence = 0
+
+function canBenefitOperation(operation: 'create' | 'update' | 'delete'): boolean {
+  return canManage.value && session.uiCan('benefits.plan', operation)
+}
+
+function effectiveStatus(effectiveFrom: string, effectiveTo: string | null, asOf: string | null): string {
+  if (asOf === null) return '日期待确认'
+  if (asOf < effectiveFrom) return '待生效'
+  if (effectiveTo !== null && asOf >= effectiveTo) return '已终止'
+  return '有效版本'
+}
 
 const transactionSaving = ref(false)
 const transactionSavingId = ref<number | null>(null)
@@ -196,7 +216,7 @@ const enrollmentRows = computed(() =>
     employerContributionLabel: enrollment.employerContributionCents === undefined ? '金额受限' : formatMoney(enrollment.employerContributionCents),
     effectiveFromLabel: formatBusinessDate(enrollment.effectiveFrom),
     effectiveToLabel: enrollment.effectiveTo === null ? '长期有效' : formatBusinessDate(enrollment.effectiveTo),
-    statusLabel: '有效版本',
+    statusLabel: effectiveStatus(enrollment.effectiveFrom, enrollment.effectiveTo, enrollmentsAsOf.value),
   })),
 )
 
@@ -339,6 +359,7 @@ async function loadPlans(): Promise<void> {
   try {
     const result = await listBenefitPlans()
     plans.value = result.items
+    plansAsOf.value = result.asOf
   } catch (error) {
     plans.value = []
     if (isForbidden(error)) plansForbidden.value = true
@@ -355,6 +376,7 @@ async function loadEnrollments(includeCounts = false): Promise<void> {
   try {
     const result = await listBenefitEnrollments({ page: 1, pageSize: 100 })
     enrollments.value = result.items
+    enrollmentsAsOf.value = result.asOf
     enrollmentTotal.value = result.total
     if (includeCounts) {
       const aggregate = aggregateEnrollmentCounts(result.items)
@@ -378,6 +400,7 @@ async function loadTransactions(): Promise<void> {
   try {
     const result = await listBenefitTransactions()
     transactions.value = result.items
+    transactionsAsOf.value = result.asOf
     transactionTotal.value = result.total
   } catch (error) {
     transactions.value = []
@@ -408,6 +431,7 @@ async function loadTab(tab: BenefitsTab): Promise<void> {
 
     if (planResult.ok) {
       plans.value = planResult.value.items
+      plansAsOf.value = planResult.value.asOf
     } else {
       plans.value = []
       if (isForbidden(planResult.error)) plansForbidden.value = true
@@ -416,6 +440,7 @@ async function loadTab(tab: BenefitsTab): Promise<void> {
 
     if (enrollmentResult.ok) {
       enrollments.value = enrollmentResult.value.items
+      enrollmentsAsOf.value = enrollmentResult.value.asOf
       enrollmentTotal.value = enrollmentResult.value.total
       const aggregate = aggregateEnrollmentCounts(enrollmentResult.value.items)
       enrollmentCounts.value = aggregate.counts
@@ -464,53 +489,62 @@ function resetEnrollmentForm(): void {
   enrollmentForm.planId = null
   enrollmentForm.employmentId = null
   enrollmentForm.baseYuan = ''
-  enrollmentForm.effectiveFrom = todayBusinessDate()
+  enrollmentForm.effectiveFrom = enrollmentsAsOf.value ?? plansAsOf.value ?? todayBusinessDate()
   enrollmentForm.effectiveTo = ''
 }
 
 const transactionEmployeeId = ref<number | null>(null)
 
 watch(() => transactionEmployeeId.value, async (employmentId) => {
+  const requestId = ++transactionReferenceSequence
   transactionForm.enrollmentId = null
   enrollmentOptions.value = []
+  enrollmentOptionsLoading.value = false
+  enrollmentOptionsError.value = ''
   if (employmentId === null) return
   enrollmentOptionsLoading.value = true
-  enrollmentOptionsError.value = ''
   try {
-    enrollmentOptions.value = await listBenefitEnrollmentOptions(employmentId)
+    const options = await listBenefitEnrollmentOptions(employmentId)
+    if (requestId !== transactionReferenceSequence) return
+    enrollmentOptions.value = options
   } catch (error) {
+    if (requestId !== transactionReferenceSequence) return
     enrollmentOptionsError.value = errorCopy(error)
   } finally {
-    enrollmentOptionsLoading.value = false
+    if (requestId === transactionReferenceSequence) enrollmentOptionsLoading.value = false
   }
 })
 
-watch(() => enrollmentForm.employmentId, async (employmentId) => {
+watch(() => [enrollmentForm.employmentId, enrollmentForm.effectiveFrom] as const, async ([employmentId, effectiveFrom]) => {
+  const requestId = ++enrollmentReferenceSequence
   enrollmentForm.planId = null
   planOptionsForEmployee.value = []
-  enrollmentOptions.value = []
+  planOptionsLoading.value = false
+  planOptionsError.value = ''
   if (employmentId === null) return
-  enrollmentOptionsLoading.value = true
-  enrollmentOptionsError.value = ''
+  planOptionsLoading.value = true
   try {
-    const [plans, enrollments] = await Promise.all([
-      listBenefitPlanOptions(employmentId),
-      listBenefitEnrollmentOptions(employmentId),
-    ])
-    planOptionsForEmployee.value = plans
-    enrollmentOptions.value = enrollments
+    const plans = await listBenefitPlanOptions(employmentId, effectiveFrom)
+    if (requestId !== enrollmentReferenceSequence) return
+    planOptionsForEmployee.value = plans.items
   } catch (error) {
-    enrollmentOptionsError.value = errorCopy(error)
+    if (requestId !== enrollmentReferenceSequence) return
+    planOptionsError.value = errorCopy(error)
   } finally {
-    enrollmentOptionsLoading.value = false
+    if (requestId === enrollmentReferenceSequence) planOptionsLoading.value = false
   }
+})
+
+onBeforeUnmount(() => {
+  enrollmentReferenceSequence += 1
+  transactionReferenceSequence += 1
 })
 
 async function submitEnrollment(): Promise<void> {
   enrollmentError.value = ''
   enrollmentMessage.value = ''
 
-  if (!canManage.value) {
+  if (!canBenefitOperation('update')) {
     enrollmentError.value = '当前账号没有参保维护权限。'
     return
   }
@@ -574,7 +608,7 @@ function enrollmentErrorCopy(error: unknown): string {
 function resetTransactionForm(): void {
   transactionForm.enrollmentId = null
   transactionForm.period = todayBusinessDate().slice(0, 7)
-  transactionForm.payrollRunId = ''
+  transactionForm.payrollRunId = null
 }
 
 function asBenefitTransactionRow(row: Record<string, unknown>): BenefitTransaction {
@@ -582,7 +616,7 @@ function asBenefitTransactionRow(row: Record<string, unknown>): BenefitTransacti
 }
 
 async function reverseTransactionRow(row: BenefitTransaction): Promise<void> {
-  if (!canManage.value || row.entryType !== 'RECORD' || reversedRecordIds.value.has(row.id)) {
+  if (!canBenefitOperation('delete') || row.entryType !== 'RECORD' || reversedRecordIds.value.has(row.id)) {
     return
   }
 
@@ -603,6 +637,7 @@ async function reverseTransactionRow(row: BenefitTransaction): Promise<void> {
     )
     const reason = (result.value ?? '').trim()
     if (reason.length < 10) return
+    if (!canBenefitOperation('delete')) return
 
     transactionSavingId.value = row.id
     await reverseBenefitTransaction(row.id, reason, nextIdempotencyKey('benefit-transaction-reverse'))
@@ -622,7 +657,7 @@ async function submitTransaction(): Promise<void> {
   transactionError.value = ''
   transactionMessage.value = ''
 
-  if (!canManage.value) {
+  if (!canBenefitOperation('update')) {
     transactionError.value = '当前账号没有缴费台账登记权限。'
     return
   }
@@ -635,9 +670,8 @@ async function submitTransaction(): Promise<void> {
     transactionError.value = '计费期间必须使用 YYYY-MM 格式。'
     return
   }
-  const payrollText = transactionForm.payrollRunId.trim()
-  if (payrollText !== '' && (!/^\d+$/.test(payrollText) || Number(payrollText) < 1)) {
-    transactionError.value = '工资批次编号必须是正整数，或留空表示暂不关联。'
+  if (transactionForm.payrollRunId !== null && (!Number.isSafeInteger(transactionForm.payrollRunId) || transactionForm.payrollRunId < 1)) {
+    transactionError.value = '请选择有效的工资批次，或留空表示暂不关联。'
     return
   }
 
@@ -646,7 +680,7 @@ async function submitTransaction(): Promise<void> {
     await createBenefitTransaction({
       enrollmentId: Number(transactionForm.enrollmentId),
       period: transactionForm.period.trim(),
-      payrollRunId: payrollText === '' ? null : Number(payrollText),
+      payrollRunId: transactionForm.payrollRunId,
     }, nextIdempotencyKey('benefit-transaction'))
     transactionEditorOpen.value = false
     transactionMessage.value = '缴费台账已登记，并已写入审计记录。'
@@ -679,7 +713,7 @@ async function submitPlan(): Promise<void> {
   actionError.value = ''
   actionMessage.value = ''
 
-  if (!canManage.value) {
+  if (!canBenefitOperation('create')) {
     actionError.value = '当前账号没有福利方案写入权限。'
     return
   }
@@ -907,7 +941,7 @@ onMounted(() => {
                 </p>
               </section>
 
-              <div v-if="session.uiCan('benefits.plan', 'create') && canManage" class="benefit-editor-entry">
+              <div v-if="canBenefitOperation('create')" class="benefit-editor-entry">
                 <el-button type="primary" data-testid="benefit-plan-create" @click="planEditorOpen = true">新增方案版本</el-button>
               </div>
             </template>
@@ -984,7 +1018,7 @@ onMounted(() => {
                   empty-title="当前没有参保版本"
                 />
               </section>
-              <div v-if="canManage" class="benefit-editor-entry">
+              <div v-if="canBenefitOperation('update')" class="benefit-editor-entry">
                 <el-button type="primary" data-testid="benefit-enrollment-create" @click="enrollmentEditorOpen = true">登记参保版本</el-button>
               </div>
             </template>
@@ -1042,7 +1076,7 @@ onMounted(() => {
                 >
                   <template #cell-actions="{ row }">
                     <el-button
-                      v-if="canManage && row.reverseAvailable"
+                      v-if="canBenefitOperation('delete') && row.reverseAvailable"
                       type="danger"
                       link
                       :loading="transactionSavingId === Number(row.id)"
@@ -1061,7 +1095,7 @@ onMounted(() => {
                   已发布、已发放或已关闭的工资批次处于冻结状态；登记新台账时会由服务端拒绝并提示联系工资管理员通过更正批次处理。
                 </p>
               </section>
-              <div v-if="canManage" class="benefit-editor-entry">
+              <div v-if="canBenefitOperation('update')" class="benefit-editor-entry">
                 <el-button type="primary" data-testid="benefit-transaction-create" @click="transactionEditorOpen = true">登记缴费台账</el-button>
               </div>
             </template>
@@ -1120,7 +1154,7 @@ onMounted(() => {
               v-model="enrollmentForm.planId"
               data-testid="benefit-enrollment-plan"
               aria-label="福利方案"
-              :loading="enrollmentOptionsLoading"
+              :loading="planOptionsLoading"
               placeholder="请选择适用于该员工的方案"
             >
               <el-option
@@ -1131,7 +1165,7 @@ onMounted(() => {
               />
             </el-select>
           </BusinessField>
-          <p v-if="enrollmentOptionsError" class="inline-error" role="alert">{{ enrollmentOptionsError }}</p>
+          <p v-if="planOptionsError" class="inline-error" role="alert">{{ planOptionsError }}</p>
           <BusinessField label="参保基数（元）" prop="baseYuan">
             <el-input v-model="enrollmentForm.baseYuan" data-testid="benefit-enrollment-base" inputmode="decimal" placeholder="0.00" />
           </BusinessField>
@@ -1160,7 +1194,7 @@ onMounted(() => {
           <BusinessField label="员工" prop="employmentId">
             <EmployeePicker
               v-model="transactionEmployeeId"
-              :as-of="todayBusinessDate()"
+              :as-of="transactionsAsOf ?? enrollmentReferenceAsOf"
               data-testid="benefit-transaction-employment"
               label="选择台账员工"
             />
@@ -1183,8 +1217,8 @@ onMounted(() => {
           <BusinessField label="计费期间" prop="period">
             <el-input v-model="transactionForm.period" data-testid="benefit-transaction-period" placeholder="YYYY-MM" maxlength="7" />
           </BusinessField>
-          <BusinessField label="工资批次编号（可选）" prop="payrollRunId">
-            <el-input v-model="transactionForm.payrollRunId" data-testid="benefit-transaction-payroll-run" inputmode="numeric" />
+          <BusinessField label="工资批次（可选）" prop="payrollRunId">
+            <PayrollRunPicker v-model="transactionForm.payrollRunId" data-testid="benefit-transaction-payroll-run" />
           </BusinessField>
         </BusinessForm>
         <template #footer="{ cancel, loading: confirmLoading }">

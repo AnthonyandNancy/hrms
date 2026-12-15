@@ -1,0 +1,408 @@
+{
+  "record_type": "real-browser onboarding approval and local effect verification",
+  "case_id": "LIVE-UI-ONBOARDING-APPROVAL-EFFECT-GOAL37",
+  "recorded_at": "2026-12-10T02:40:28Z",
+  "deployment": {
+    "target": "http://localhost:5180",
+    "head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http": 200,
+    "meta_request_id": "01M9EWYQHH81FKQQH5TW4N31KG",
+    "meta_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_server_time": "2026-12-10T02:36:40Z",
+    "commit_matches": true,
+    "spa_matches": true
+  },
+  "session": {
+    "browser_session": "lead-goal37-onboarding-hr",
+    "actor": "demo.hr",
+    "me_http": 200,
+    "me_request_id": "01M9EWYQJ07CKJK507ZC87TS6J",
+    "user_id": 2,
+    "roles": ["HR_ADMIN", "LINE_MANAGER"],
+    "tenant_timezone": "Asia/Shanghai",
+    "permissions_http": 200,
+    "permissions_request_id": "01M9EWYQKFH42YDN46G276W1MZ",
+    "workflow_case_decide_capability": true,
+    "people_movement_ui_operations": ["read"]
+  },
+  "target": {
+    "case_id": 12,
+    "case_no": "CASE-20261210-000003",
+    "case_type": "ONBOARDING",
+    "synthetic_employee_no": "AUDIT_G36_ONBOARD_20261210",
+    "synthetic_person_id": 19,
+    "synthetic_employment_id": 1013,
+    "synthetic_assignment_id": 21,
+    "synthetic_contract_id": 3,
+    "synthetic_contract_version_id": 7,
+    "onboarding_draft_id": 2,
+    "workflow_task_id": 11,
+    "workflow_instance_id": 11,
+    "requester_user_id": 1,
+    "company_business_date": "2026-12-10",
+    "hire_date": "2026-12-16",
+    "hire_date_is_future_on_approval_day": true
+  },
+  "preflight": {
+    "case_before": "SUBMITTED",
+    "effect_before": "NONE",
+    "task_before": {
+      "id": 11,
+      "node_key": "hr_review",
+      "assignee_user_id": 2,
+      "status": "PENDING",
+      "acted_at": null,
+      "due_at": "2026-12-12T02:27:57Z"
+    },
+    "intent_before": {
+      "id": 3,
+      "status": "DRAFT",
+      "planned_effective_on": "2026-12-16",
+      "employment_id": null,
+      "result_employment_id": null,
+      "effective_at": null
+    },
+    "draft_before": {
+      "id": 2,
+      "status": "PENDING",
+      "consumed_at": null
+    },
+    "decisions_before": 0,
+    "effects_before": 0,
+    "downstream_before": {
+      "g36_person": 0,
+      "g36_employment": 0,
+      "g36_iam_user": 0,
+      "g36_employment_user_link": 0
+    },
+    "role_assignment": "demo.hr user_id 2 has active HR_ADMIN membership 2026-12-09 through 2027-12-09.",
+    "preflight_conclusion": "The real authenticated demo.hr session was the direct pending hr_review assignee; the synthetic target, source, future hire date and zero downstream baseline were all confirmed before the approval."
+  },
+  "source_review": {
+    "effect_handler": "backend/app/Modules/Lifecycle/EffectHandlers/OnboardingEffectHandler.php",
+    "approval_flow": "backend/app/Modules/Workflow/Services/DecisionService.php",
+    "effect_execution": "backend/app/Modules/Workflow/Services/EffectService.php",
+    "contract_writer": "backend/app/Modules/People/Services/OnboardingContractDraftService.php",
+    "findings": [
+      "The onboarding template uses one LOCAL approval effect after the single hr_review node.",
+      "The onboarding effect creates a Person, Employment, primary Assignment, Terms, a DRAFT employment contract plus CREATION version, consumes the pending onboarding draft, optionally links an already existing person-linked IAM user, and creates five lifecycle checklist tasks.",
+      "Compensation is created only when base_salary_minor is supplied. This fixture supplied no compensation, so the expected result is an explicit compensation_status PENDING and no employee_compensations row.",
+      "No onboarding effect code creates an IAM user, password, role or authorization. No external notification call was found in the approval/effect path reviewed."
+    ]
+  },
+  "ui_path": [
+    "/login",
+    "/dashboard",
+    "系统管理 → 审批流程中心",
+    "/workflow",
+    "my approvals row CASE-20261210-000003",
+    "查看详情",
+    "/workflow/cases/12",
+    "审批意见 form",
+    "同意",
+    "提交同意"
+  ],
+  "empty_form_observation": {
+    "approve_button_enabled": true,
+    "final_submit_button_enabled": false,
+    "comment_value": "",
+    "empty_final_submit_clicked": false,
+    "note": "Only observed button state. No empty-value final submission was sent."
+  },
+  "approval": {
+    "method": "POST",
+    "path": "/v1/cases/12/decisions",
+    "http": 200,
+    "request_id": "01M9EX1PF7N28VXDS8H1AG5VTC",
+    "request_body": {
+      "action": "APPROVE",
+      "comment": "AUDIT-G37 合成审批通过：仅验证本地入职生效前置，无真人/无账号创建。"
+    },
+    "response": {
+      "case_id": 12,
+      "application_status": "APPROVED",
+      "effect_status": "APPLIED",
+      "effects": [
+        {
+          "effect_id": 9,
+          "effect_type": "lifecycle.onboarding",
+          "status": "APPLIED",
+          "attempts": 1,
+          "requires_escalation": false,
+          "failure_summary": null,
+          "failed_at": null
+        }
+      ]
+    },
+    "channel": "normal workflow detail form: select 同意 then click 提交同意 once",
+    "admin_override": false
+  },
+  "reads": [
+    {
+      "method": "GET",
+      "path": "/v1/cases?page=1&page_size=20&view=my_approvals",
+      "http": 200,
+      "request_id": "01M9EWZCQ7KWSH4N27F26Q7NH4",
+      "total": 1,
+      "note": "The real assigned case #12 was is_awaiting_me=true and can_decide=true for demo.hr."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/tasks/my",
+      "http": 200,
+      "request_id": "01M9EWZCVVR4R4Q638PAPEX44M",
+      "total": 1,
+      "note": "Task 11 for case 12 was the only task assigned to this actor; due_at 2026-12-12T02:27:57Z."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/cases/12",
+      "http": 200,
+      "request_id": "01M9EWZW8Y84FBXBC0MCF22E15",
+      "note": "Pre-approval detail: SUBMITTED/NONE, current assignee user 2, hr_review, can_decide=true."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/cases/12/timeline",
+      "http": 200,
+      "request_id": "01M9EWZWECCRH5P2BYF7BQ8HM2",
+      "count": 2,
+      "note": "Pre-approval timeline contained only case.created and case.submitted."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/cases/12",
+      "http": 200,
+      "request_id": "01M9EX1QCZ36CQ1PZVJXHXAFBT",
+      "note": "Post-approval: APPROVED/APPLIED, decided_by user 2, effect 9 APPLIED, current assignee cleared."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/cases/12/timeline",
+      "http": 200,
+      "request_id": "01M9EX1QKXFDHM9GSRY3FBR41R",
+      "count": 8,
+      "note": "Recorded case.created, case.submitted, APPROVE decision 9, effect 9 APPLIED, case.approved, effect.created, effect.status_changed, effect.applied and decision.recorded."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/tasks/my",
+      "http": 200,
+      "request_id": "01M9EX431C50C0F04XNWKW0YHV",
+      "total": 0,
+      "note": "The pending task disappeared from the real assignee queue after approval."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/lifecycle/cases/12",
+      "http": 200,
+      "request_id": "01M9EX49C8GYNZHM1J0BMWMWTW",
+      "note": "Lifecycle projection: APPROVED/APPLIED, employment 1013, assignment 21, contract draft 3/version 7, compensation PENDING and compensation_draft null, five pending checklist tasks."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/employees?as_of=2026-12-10&page=1&page_size=100&include_archived=0",
+      "http": 200,
+      "request_id": "01M9EX3X5X0XPQEWV6RS0F2D4J",
+      "total": 18,
+      "note": "On approval business day before hire date, synthetic employment 1013 is absent from the effective employee projection."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/employees?as_of=2026-12-16&page=1&page_size=100&include_archived=0",
+      "http": 200,
+      "request_id": "01M9EX3XB35R14MYVP9F0BA449",
+      "total": 19,
+      "note": "On the explicit hire date, employment 1013 appears with PROBATION, hire_date and valid_from 2026-12-16."
+    }
+  ],
+  "database_reconciliation": {
+    "access": "Read-only SELECT queries against the live factoryhr MySQL container. No write, migration or direct database mutation.",
+    "case_after": {
+      "id": 12,
+      "status": "APPROVED",
+      "effect_status": "APPLIED",
+      "closed_at": "2026-12-10T02:38:18Z"
+    },
+    "workflow_instance_after": {
+      "id": 11,
+      "current_node_key": "hr_review",
+      "status": "COMPLETED",
+      "completed_at": "2026-12-10T02:38:18Z"
+    },
+    "workflow_task_after": {
+      "id": 11,
+      "assignee_user_id": 2,
+      "status": "APPROVED",
+      "acted_at": "2026-12-10T02:38:18Z"
+    },
+    "decision": {
+      "id": 9,
+      "case_id": 12,
+      "node_key": "hr_review",
+      "actor_user_id": 2,
+      "action": "APPROVE",
+      "comment_recorded": true,
+      "decided_at": "2026-12-10T02:38:18Z",
+      "request_id": "01M9EX1PF7N28VXDS8H1AG5VTC"
+    },
+    "effect": {
+      "id": 9,
+      "case_id": 12,
+      "decision_id": 9,
+      "effect_type": "lifecycle.onboarding",
+      "status": "APPLIED",
+      "attempts": 1,
+      "applied_at": "2026-12-10T02:38:18Z",
+      "failed_at": null,
+      "failure_reason": null,
+      "scheduled_for": null
+    },
+    "lifecycle_intent_after": {
+      "id": 3,
+      "case_id": 12,
+      "status": "EFFECTIVE",
+      "employment_id": 1013,
+      "result_employment_id": 1013,
+      "effective_at": "2026-12-10T02:38:18Z",
+      "planned_effective_on": "2026-12-16",
+      "before_json": {
+        "person_id": 19,
+        "employment_id": null,
+        "previous_employment_id": null
+      },
+      "effect_result": {
+        "employment_id": 1013,
+        "person_id": 19,
+        "assignment_id": 21,
+        "hire_date": "2026-12-16",
+        "contract_draft_id": 3,
+        "contract_version_id": 7,
+        "compensation_draft_id": null,
+        "compensation_status": "PENDING"
+      }
+    },
+    "onboarding_draft_after": {
+      "id": 2,
+      "status": "CONSUMED",
+      "consumed_at": "2026-12-10T02:38:18Z"
+    },
+    "synthetic_people_rows": {
+      "person_id": 19,
+      "employment_id": 1013,
+      "employee_no": "AUDIT_G36_ONBOARD_20261210",
+      "employment_status": "PROBATION",
+      "employment_valid_from": "2026-12-16",
+      "employment_valid_to": "9999-12-31",
+      "assignment_id": 21,
+      "assignment_org_unit_id": 3,
+      "assignment_type": "PRIMARY",
+      "assignment_valid_from": "2026-12-16",
+      "terms_effective_from": "2026-12-16",
+      "work_location": "synthetic G36 site",
+      "work_schedule": "STANDARD",
+      "contract_id": 3,
+      "contract_status": "DRAFT",
+      "contract_start_date": "2026-12-16",
+      "contract_version_id": 7,
+      "contract_version_change_type": "CREATION"
+    },
+    "checklist": [
+      {"id": 1, "task_code": "ACCOUNT_PROVISION", "assignee_role": "IT", "required": true, "status": "PENDING"},
+      {"id": 2, "task_code": "CONTRACT_SIGNATURE", "assignee_role": "HR", "required": true, "status": "PENDING"},
+      {"id": 3, "task_code": "EQUIPMENT", "assignee_role": "IT", "required": false, "status": "PENDING"},
+      {"id": 4, "task_code": "PAYROLL_ENROLLMENT", "assignee_role": "PAYROLL", "required": true, "status": "PENDING"},
+      {"id": 5, "task_code": "PROBATION_END_DATE", "assignee_role": "HR", "required": true, "status": "PENDING"}
+    ],
+    "compensation": {
+      "employee_compensations_rows": 0,
+      "lifecycle_compensation_draft_id": null,
+      "compensation_status": "PENDING",
+      "note": "No zero-salary compensation was fabricated."
+    },
+    "iam": {
+      "users_before": 7,
+      "users_after": 7,
+      "new_g36_user": 0,
+      "g36_employment_user_link": 0,
+      "note": "The effect did not create an IAM account, password or role assignment and did not create an employment-user link because no existing person-linked account existed."
+    },
+    "business_audit_for_approval_request": {
+      "request_id": "01M9EX1PF7N28VXDS8H1AG5VTC",
+      "rows": [
+        {"id": 798, "action": "people.person.created", "aggregate_type": "person", "aggregate_id": 19},
+        {"id": 799, "action": "lifecycle.effect.before_frozen", "aggregate_type": "lifecycle_intent", "aggregate_id": 3},
+        {"id": 800, "action": "people.employment.created", "aggregate_type": "employment", "aggregate_id": 1013},
+        {"id": 801, "action": "people.assignment.created", "aggregate_type": "assignment", "aggregate_id": 21},
+        {"id": 802, "action": "people.terms.versioned", "aggregate_type": "employment", "aggregate_id": 1013},
+        {"id": 803, "action": "people.contract.created", "aggregate_type": "employment_contract", "aggregate_id": 3},
+        {"id": 804, "action": "people.contract.version.appended", "aggregate_type": "employment_contract", "aggregate_id": 3},
+        {"id": 805, "action": "lifecycle.checklist.created", "aggregate_type": "lifecycle_task", "aggregate_id": 1},
+        {"id": 806, "action": "lifecycle.checklist.created", "aggregate_type": "lifecycle_task", "aggregate_id": 2},
+        {"id": 807, "action": "lifecycle.checklist.created", "aggregate_type": "lifecycle_task", "aggregate_id": 3},
+        {"id": 808, "action": "lifecycle.checklist.created", "aggregate_type": "lifecycle_task", "aggregate_id": 4},
+        {"id": 809, "action": "lifecycle.checklist.created", "aggregate_type": "lifecycle_task", "aggregate_id": 5},
+        {"id": 810, "action": "lifecycle.effect.applied", "aggregate_type": "lifecycle_intent", "aggregate_id": 3},
+        {"id": 811, "action": "workflow.decision.recorded", "aggregate_type": "case", "aggregate_id": 12}
+      ]
+    },
+    "outbox": {
+      "employment_created_v1_for_employment": "01m9ex1pr7ax25v4c0t85vkzdf",
+      "assignment_changed_v1_for_employment": "01m9ex1ps91gghtft0vs09pxe3",
+      "terms_changed_v1_for_employment": "01m9ex1psknqjng6chc4yns3ff",
+      "employment_created_v1_for_case": "01m9ex1q88gtmhhw2qahwmeevf",
+      "all_published_at_null": true,
+      "attempts_all_zero": true,
+      "note": "Only these domain outbox events were found for case 12/employment 1013; none is a notification event."
+    },
+    "notification_check": {
+      "notifications_matching_fixture": 0,
+      "notification_outbox_matching_fixture": 0,
+      "notification_deliveries_matching_fixture": 0,
+      "external_notification_outbox_for_fixture": 0,
+      "assertion": "No lifecycle notification rows or notification outbox/delivery rows were found for this fixture in the live database. This is a fixture-specific observation, not proof that notices cannot otherwise be generated."
+    }
+  },
+  "temporal_semantics": {
+    "approval_business_date": "2026-12-10",
+    "planned_hire_date": "2026-12-16",
+    "effect_applied_at": "2026-12-10T02:38:18Z",
+    "employee_visible_as_of_2026_12_10": false,
+    "employee_visible_as_of_2026_12_16": true,
+    "assertion": "The effect persisted future-dated employment, assignment and terms facts starting 2026-12-16. The records exist and are effective-dated, but the employee is not in the business-day effective headcount before the hire date. APPLIED must not be read as 'already employed today'."
+  },
+  "assertion": {
+    "status": "PASS_ONBOARDING_APPROVAL_LOCAL_EFFECT",
+    "new_distinct_assertion": "A real assigned HR_ADMIN approves synthetic onboarding case #12 once through the normal workflow UI. The single LOCAL lifecycle.onboarding effect applies without retry and creates exactly one future-dated synthetic Person/Employment/Primary Assignment/Terms/DRAFT contract with a Consumed onboarding draft and five PENDING lifecycle checklist tasks, while creating no compensation row, no IAM account or link, and no lifecycle notification-outbox row. Case/task/decision/effect/audit/outbox all reconcile under the same approval request ID.",
+    "r83_relation": "R83 only exercised case #8 through SUBMITTED and WITHDRAWN; it did not approve an onboarding case or apply the effect. This round is the first positive approval/effect observation for this fixture and does not reuse the #8 terminal result.",
+    "limits": [
+      "Only one synthetic approval case and one assigned HR_ADMIN actor were used.",
+      "The contract is a DRAFT, compensation is explicitly PENDING, and the five checklist tasks remain PENDING; those are not separately claimed as completed lifecycle events.",
+      "No rejection, return, delegation, administrator override or concurrent approval path was tested.",
+      "The future-dated employment is visible only from 2026-12-16; actual passing of the wall-clock date was not simulated.",
+      "Absence of a notification row is direct fixture/database evidence only; no external delivery channel or notification worker was tested."
+    ]
+  },
+  "safety": {
+    "business_writes_performed": 1,
+    "business_write_path": "POST /v1/cases/12/decisions",
+    "write_count": 1,
+    "approval_action": "APPROVE",
+    "admin_override": false,
+    "retry_performed": false,
+    "draft_recreated": false,
+    "authorization_changed": false,
+    "field_policy_changed": false,
+    "source_openapi_report_or_index_changed": false,
+    "credentials_or_tokens_recorded": false
+  },
+  "cleanup": {
+    "logout_http": 200,
+    "logout_request_id": "01M9EX5860SDTVCCM3A0F8AYXV",
+    "post_logout_me_http": 401,
+    "post_logout_me_request_id": "01M9EX5CF9EXENQMR79AKWZP80",
+    "browser_session_closed": true,
+    "temporary_snapshots_removed": true
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "record_type": "Real-browser read-only employee object-scope differential; sanitized",
+  "case_id": "LIVE-IAM-EMPLOYEE-SCOPE-R48",
+  "observed_at_utc": {
+    "start": "2026-12-09T13:40:56Z",
+    "end": "2026-12-09T13:43:59Z"
+  },
+  "source": "Isolated Playwright CLI session lead-employee-scope-r48; normal UI login as demo.manager; same-origin GET requests only. Expected scope was derived from manager employment links and active manager assignments using aggregate/read-only database inspection.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http_status": 200,
+    "meta_request_id": "01M9DGJB0KG8B2P9BK1DQSTKYT"
+  },
+  "actor": {
+    "username": "demo.manager",
+    "roles": ["LINE_MANAGER"],
+    "is_privileged": false,
+    "identity_http_status": 200,
+    "identity_request_id": "01M9DGJYEH71WVHSWVV0H3HA42",
+    "authentication": "Normal UI form login; credential omitted."
+  },
+  "scope_expectation": {
+    "business_date": "2026-12-09",
+    "method": "Read-only database relationship derivation outside the browser test; only aggregate counts and candidate classes retained.",
+    "manager_employment_link_count": 1,
+    "active_manager_assignment_count": 1,
+    "active_managed_subject_count": 4,
+    "active_employments_with_assignment_count": 18,
+    "outside_manager_set_count": 13,
+    "selected_in_scope_candidate": "derived_direct_report",
+    "selected_out_of_scope_candidate": "derived_not_in_manager_set",
+    "employee_ids_or_names_retained": false
+  },
+  "ui": {
+    "page": "/hr/employees",
+    "title": "员工列表 · HRMS",
+    "visible_total": 4,
+    "visible_page": 1,
+    "visible_pages": 1,
+    "visible_total_matches_derived_managed_subject_count": true,
+    "employee_values_or_identifiers_retained": false
+  },
+  "observations": [
+    {
+      "method": "GET",
+      "path_class": "derived_direct_report",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DGK2EZQ15WNS2N347YFAAY",
+      "root_field_names_only": [
+        "active_contracts",
+        "archive_reason",
+        "archived_at",
+        "archived_by",
+        "current_assignment",
+        "employee_no",
+        "employment_id",
+        "employment_type",
+        "hire_date",
+        "manager_employment_id",
+        "org_unit_name",
+        "person",
+        "person_id",
+        "person_name",
+        "position_title",
+        "status",
+        "terms",
+        "valid_from",
+        "valid_to"
+      ],
+      "employee_values_or_identifiers_retained": false
+    },
+    {
+      "method": "GET",
+      "path_class": "derived_not_in_manager_set",
+      "http_status": 404,
+      "business_code": "NOT_FOUND",
+      "request_id": "01M9DGK2HB575VYW2M09DMZ5A2",
+      "response_body_values_retained": false
+    }
+  ],
+  "assessment": {
+    "result": "PASS_LIMITED_OBJECT_SCOPE_DIFFERENTIAL",
+    "claim": "For one LINE_MANAGER actor, the employee list showed 4 rows, matching the independently derived 4 direct-report employments. The selected direct-report detail request returned HTTP 200, while a selected active employment outside the manager set returned HTTP 404 NOT_FOUND.",
+    "not_claimed": [
+      "Only one in-scope and one out-of-scope candidate were checked; this is not an exhaustive proof of every row-scope predicate.",
+      "The 404 is the expected fail-closed response for an out-of-scope detail but does not independently distinguish absence from concealment.",
+      "List total cardinality matching the derived manager set is corroborating rather than a complete scope oracle; archived and filter-matrix behavior were not exhaustively tested.",
+      "This does not establish field-ceiling enforcement, other roles, export scope, or the full API behavior sweep."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "employee_values_or_identifiers_retained": false,
+    "session": "Normal UI account-menu logout returned to /login; isolated browser closed.",
+    "console": {
+      "errors_observed": 1,
+      "warnings_observed": 0,
+      "details": "One unattributed console error was reported; no zero-error claim."
+    }
+  }
+}

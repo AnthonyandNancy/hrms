@@ -1,0 +1,138 @@
+{
+  "case_id": "LIVE-API-EXPORT-QUOTA-ENFORCED-R154",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "user": "demo.admin",
+    "user_id": 1,
+    "auth": "normal_form_login",
+    "privileged": true
+  },
+  "channel": "真实浏览器（已认证会话内直接请求 API）+只读DB",
+  "page": "/v1/reporting/exports（历史）→ /v1/reporting/exports/{id}/download",
+  "purpose": "补验 R82 系列 FAIL 中反复标注「未实测」的关键分支：导出下载次数上限（max_downloads）是否真正在服务端强制。",
+  "precondition": {
+    "export_jobs_before": [
+      {
+        "id": 1,
+        "report_code": "WORKFORCE_HEADCOUNT",
+        "status": "COMPLETED",
+        "download_count": 5,
+        "max_downloads": 5
+      },
+      {
+        "id": 2,
+        "report_code": "CONTRACT_EXPIRY",
+        "status": "COMPLETED",
+        "download_count": 0,
+        "max_downloads": 5
+      },
+      {
+        "id": 3,
+        "report_code": "CONTRACT_EXPIRY",
+        "status": "COMPLETED",
+        "download_count": 1,
+        "max_downloads": 5
+      }
+    ],
+    "note": "job #1 已用尽配额（5/5），job #2 完全未下载（0/5），构成天然对照"
+  },
+  "native_steps": [
+    "demo.admin 打开 /v1/reporting/exports 读取历史（含每条的短效签名 downloadUrl）",
+    "请求 job #1 的 downloadUrl（配额 5/5 已用尽）",
+    "请求 job #2 的 downloadUrl（配额 0/5）"
+  ],
+  "executed": [
+    {
+      "step": "超配额下载",
+      "method": "GET",
+      "path": "/v1/reporting/exports/1/download",
+      "status": 409,
+      "code": "CONFLICT",
+      "reason": "EXPORT_DOWNLOAD_LIMIT_REACHED",
+      "message": "The export download limit has been reached.",
+      "request_id": "01M9FPV1KBWY2B5VK12XJT81EG"
+    },
+    {
+      "step": "配额内下载",
+      "method": "GET",
+      "path": "/v1/reporting/exports/2/download",
+      "status": 200,
+      "note": "该请求浏览器记录为第 36 条 GET 200；响应体为 CSV 附件，未保留单独 requestID 头，故此处不虚构 ID",
+      "request_id": null,
+      "request_id_note": "浏览器请求列表显示该 GET 返回 200，但未捕获响应头 x-request-id；不虚构 requestID"
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T10:11:30Z",
+    "export_jobs": [
+      {
+        "id": 1,
+        "download_count": 5,
+        "max_downloads": 5,
+        "unchanged": true
+      },
+      {
+        "id": 2,
+        "download_count": 1,
+        "max_downloads": 5,
+        "delta": "0→1"
+      },
+      {
+        "id": 3,
+        "download_count": 1,
+        "max_downloads": 5,
+        "unchanged": true
+      }
+    ],
+    "audit_rows": [
+      {
+        "id": 1112,
+        "action": "reporting.export.downloaded",
+        "aggregate_id": "2"
+      }
+    ],
+    "note": "超配额请求未产生新的 downloaded 审计；#2 的下载产生 1 条审计"
+  },
+  "quota_enforcement_observed": {
+    "over_quota": "409 EXPORT_DOWNLOAD_LIMIT_REACHED（服务端拒绝，未返回文件）",
+    "within_quota": "200，download_count 0→1",
+    "conclusion": "下载次数上限在服务端强制，且计数与审计一致"
+  },
+  "write_scope": {
+    "non_get_requests": [],
+    "business_writes": 0,
+    "download_reads": 2,
+    "quota_bypass": false,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "job #1 仍 5/5（未因超限请求而增加），job #2 现为 1/5",
+    "note": "未尝试并行下载竞态、未构造新导出任务、未修改配额值"
+  },
+  "session": {
+    "login": "normal_form_login",
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "status": 200,
+      "request_id": "01M9FPW0XV1S8M8QF926Z8G6Z3"
+    },
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "PASS",
+  "assertion_limit": "仅判：job #1（5/5 已用尽）再下载返回 409 EXPORT_DOWNLOAD_LIMIT_REACHED 且 download_count 不变、无新审计；job #2（0/5）下载返回 200 且 download_count 0→1、产生 1 条 reporting.export.downloaded 审计（#1112）。未验证：短效签名过期后的拒绝、并行/竞态下载、达到上限的精确边界（第 5 次与第 6 次）、其他账号或跨用户下载他人导出。",
+  "artifacts": {
+    "screenshot": {
+      "path": "output/playwright/r148-export-downloaded-flag-off.png",
+      "bytes": 76845,
+      "sha256": "c2d5786256048652e8b07dfe1a4aca7ef9b374d9d79f22ad89b97379bf026f61",
+      "note": "本轮未新增截图；该图为 R148 导出下载成功态（job #3），仅作导出下载面参考。配额 409 的判定以 HTTP 状态、响应体与 DB 计数为准。"
+    }
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

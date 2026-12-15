@@ -132,8 +132,9 @@ final class TrainingLifecycleService
 
     /**
      * Check-in is idempotent per (session, employment). The first call creates
-     * the clock evidence; any later call returns the same row without moving
-     * the recorded times. Study minutes are calculated on read.
+     * the clock evidence. A later call may fill a null checkout once; original
+     * check-in evidence and completed checkout times never move. Study minutes
+     * are calculated on read.
      *
      * @param  array<string, mixed>  $input
      * @return array{created: bool, data: array<string, mixed>}
@@ -163,17 +164,20 @@ final class TrainingLifecycleService
             $existing = TrainingCheckin::query()
                 ->where('session_id', $sessionId)
                 ->where('employment_id', $employmentId)
+                ->lockForUpdate()
                 ->first();
 
             if ($existing !== null) {
-                return ['created' => false, 'data' => $this->checkinData($existing)];
+                return $this->checkout($actorUserId, $existing, $input);
             }
 
             $checkedInAt = $this->parseInstant($input['checked_in_at'] ?? null, 'checked_in_at') ?? $this->clock->now();
             $checkedOutAt = $this->parseInstant($input['checked_out_at'] ?? null, 'checked_out_at');
 
             if ($checkedOutAt !== null && $checkedOutAt->lessThan($checkedInAt)) {
-                throw new ValidationException(['checked_out_at' => ['The check-out time must not precede check-in.']]);
+                throw new ValidationException(['checked_out_at' => ['The check-out time must not precede check-in.']], 'The given data was invalid.', [
+                    'reason' => 'TRAINING_CHECKOUT_TIME_INVALID',
+                ]);
             }
 
             try {
@@ -189,7 +193,10 @@ final class TrainingLifecycleService
                 $checkin = TrainingCheckin::query()
                     ->where('session_id', $sessionId)
                     ->where('employment_id', $employmentId)
+                    ->lockForUpdate()
                     ->firstOrFail();
+
+                return $this->checkout($actorUserId, $checkin, $input);
             }
 
             $this->audit->record($actorUserId, 'talent.training_checkin.recorded', 'training_checkin', (int) $checkin->id, after: [
@@ -199,6 +206,46 @@ final class TrainingLifecycleService
 
             return ['created' => true, 'data' => $this->checkinData($checkin)];
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array{created: bool, data: array<string, mixed>}
+     */
+    private function checkout(int $actorUserId, TrainingCheckin $checkin, array $input): array
+    {
+        $checkedOutAt = $this->parseInstant($input['checked_out_at'] ?? null, 'checked_out_at');
+
+        if ($checkedOutAt === null) {
+            return ['created' => false, 'data' => $this->checkinData($checkin)];
+        }
+
+        $checkedOutAt = CarbonImmutable::parse($checkin->fromDateTime($checkedOutAt), 'UTC');
+
+        if ($checkedOutAt->lessThan($checkin->checked_in_at)) {
+            throw new ValidationException(['checked_out_at' => ['The check-out time must not precede check-in.']], 'The given data was invalid.', [
+                'reason' => 'TRAINING_CHECKOUT_TIME_INVALID',
+            ]);
+        }
+
+        if ($checkin->checked_out_at !== null) {
+            if (! $checkedOutAt->equalTo($checkin->checked_out_at)) {
+                throw new ConflictException('A different check-out time has already been recorded.', [
+                    'reason' => 'TRAINING_CHECKOUT_CONFLICT',
+                    'checkin_id' => (int) $checkin->id,
+                ]);
+            }
+
+            return ['created' => false, 'data' => $this->checkinData($checkin)];
+        }
+
+        $before = $this->checkinData($checkin);
+        $checkin->fill(['checked_out_at' => $checkedOutAt])->save();
+        $after = $this->checkinData($checkin);
+
+        $this->audit->record($actorUserId, 'talent.training_checkin.checked_out', 'training_checkin', (int) $checkin->id, before: $before, after: $after);
+
+        return ['created' => false, 'data' => $after];
     }
 
     /**

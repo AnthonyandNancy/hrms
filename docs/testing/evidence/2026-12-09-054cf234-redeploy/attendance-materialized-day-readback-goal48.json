@@ -1,0 +1,245 @@
+{
+  "round": "G48",
+  "title": "Attendance materialized historical day and raw punch read-back reconciliation",
+  "generated_at_utc": "2026-12-10T04:48:00Z",
+  "scope": "Read-only reconciliation of an existing materialized attendance day versus its raw punches for one verified synthetic employment, through the native attendance workspace (calendar + detail tabs, business-month and employee filters). Zero business writes.",
+  "environment": {
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "local_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http": 200,
+    "meta_request_id": "01M9F482VGAWPE1N8ABKYJ8JX9",
+    "origin": "http://localhost:5180",
+    "business_date": "2026-12-10",
+    "timezone": "Asia/Shanghai"
+  },
+  "actor": {
+    "username": "demo.admin",
+    "wildcard": true,
+    "me_http": 200,
+    "me_request_id": "01M9F482VG40S4M1CWE174B2V8",
+    "permissions_http": 200,
+    "permissions_request_id": "01M9F482VKMCRJJY5SY9ZJC5YE"
+  },
+  "deduplication": {
+    "result": "NO_PRIOR_EQUIVALENT_ASSERTION_FOUND",
+    "checked": [
+      "docs/testing/evidence/2026-12-09-054cf234-redeploy/live-case-index-054cf234.tsv (R102 shift creation, R103 schedule creation, G47 future ABSENT calendar projection only)",
+      "docs/testing/后台管理系统全量测试与缺陷审计报告.md attendance sections",
+      "grep for 2026-11-02 / 2026-11-03 across docs/testing/evidence"
+    ],
+    "finding": "Prior rounds read the schedule ledger and the future no-fact calendar projection; no round reconciled a materialized attendance day against its raw punch events through the native detail UI. This round performs that assertion and additionally executes the native detail date-range page-2 read."
+  },
+  "subject": {
+    "employment_id": 2,
+    "employee_no": "DEMO-0002",
+    "source_type": "DEMO_SEED",
+    "synthetic_demo_seed_verified": true,
+    "status": "ACTIVE",
+    "selected_via": "native EmployeePicker search DEMO-0002 + option click"
+  },
+  "native_navigation": {
+    "entry": "主导航 考勤打卡 → 员工考勤 (menu link, not a typed URL)",
+    "page": "/attendance",
+    "filters": {
+      "business_month": "2026-11 (typed into the native 业务月份 control)",
+      "employee": "DEMO-0002 via native picker",
+      "query_button": "查询"
+    },
+    "tabs_used": ["员工考勤 (calendar)", "明细"],
+    "month_projection_request": {
+      "method": "GET",
+      "path": "/v1/time/attendance?month=2026-11&employment_id=2",
+      "http": 200,
+      "request_id": "01M9F49RNG2CBAB43JFMMHTHTY"
+    }
+  },
+  "calendar_readback": {
+    "month": "2026-11",
+    "timezone": "Asia/Shanghai",
+    "day_count": 30,
+    "target_days": [
+      {
+        "business_date": "2026-11-02",
+        "ui_cell_label": "2026-11-02 出勤",
+        "ui_status": "出勤",
+        "ui_day_detail": {
+          "first_in": "——",
+          "last_out": "——",
+          "worked_minutes_label": "8 小时",
+          "scheduled_minutes_label": "8 小时",
+          "late_early_label": "0 分钟 / 0 分钟"
+        }
+      },
+      {
+        "business_date": "2026-11-03",
+        "ui_cell_label": "2026-11-03 出勤",
+        "ui_status": "出勤"
+      }
+    ],
+    "boundary_note": "The calendar month projection intentionally exposes status and minutes but writes firstIn/lastOut as null (backend/app/Modules/Time/Http/Controllers/AttendanceController.php:112-124); the day dialog therefore shows —— for in/out while the detail tab and raw punch records do carry timestamps. Per instruction this is recorded as a design boundary, not a registered defect."
+  },
+  "detail_readback": {
+    "records_request_page1": {
+      "method": "GET",
+      "path": "/v1/time/attendance/records?from=2026-11-01&to=2026-11-30&employment_id=2&page=1&page_size=20",
+      "http": 200,
+      "request_id": "01M9F4AN8TRYKVWVJMXXHYYFBC",
+      "total": 30,
+      "pages": 2
+    },
+    "punches_request_page1": {
+      "method": "GET",
+      "path": "/v1/time/punches?from=2026-11-01&to=2026-11-30&employment_id=2&page=1&page_size=20",
+      "http": 200,
+      "request_id": "01M9F4AN8S575YK0AFGMSENF6N",
+      "total": 4
+    },
+    "records_request_page2": {
+      "method": "GET",
+      "path": "/v1/time/attendance/records?from=2026-11-01&to=2026-11-30&employment_id=2&page=2&page_size=20",
+      "http": 200,
+      "request_id": "01M9F4BG5T1HGTP0E6SF39BH2J"
+    },
+    "punches_request_page2": {
+      "method": "GET",
+      "path": "/v1/time/punches?from=2026-11-01&to=2026-11-30&employment_id=2&page=2&page_size=20",
+      "http": 200,
+      "request_id": "01M9F4BG5TJRVY5JAM5426QWBF"
+    },
+    "fresh_records_projection_request_id": "01M9F4B13BKTKQ6JT71NBAJ35K",
+    "ui_rows_for_target_days": [
+      {
+        "employee_no_cell": "DEMO-0002",
+        "name_cell": "未提供姓名",
+        "business_date": "2026-11-02",
+        "status": "出勤",
+        "first_in": "2026-11-02T01:00:00Z",
+        "last_out": "2026-11-02T10:00:00Z",
+        "source": "人工",
+        "late_early_absence": "0 / 0 / 0 分钟",
+        "exception": "——"
+      },
+      {
+        "employee_no_cell": "DEMO-0002",
+        "name_cell": "未提供姓名",
+        "business_date": "2026-11-03",
+        "status": "出勤",
+        "first_in": "2026-11-03T01:00:00Z",
+        "last_out": "2026-11-03T10:00:00Z",
+        "source": "人工",
+        "late_early_absence": "0 / 0 / 0 分钟",
+        "exception": "——"
+      }
+    ],
+    "pagination_verified": true,
+    "pagination_note": "Native 下一页 moved 第 1 页/共 2 页 to 第 2 页/共 2 页 and re-issued both records and punches GETs with page=2."
+  },
+  "db_reconciliation": {
+    "evidence": "output/playwright/g48-db-final.json",
+    "observed_at_utc": "2026-12-10T04:46:13Z",
+    "attendance_days": [
+      {
+        "business_date": "2026-11-02",
+        "status": "NORMAL",
+        "shift_template_id": 2,
+        "scheduled_minutes": 480,
+        "worked_minutes": 480,
+        "overtime_minutes": 0,
+        "late_minutes": 0,
+        "early_leave_minutes": 0,
+        "absence_minutes": 0,
+        "rule_version": "TIME-RULES-2026.1",
+        "source_hash_prefix": "a63f0c1a1558",
+        "calculated_at": "2026-12-09T14:42:32Z"
+      },
+      {
+        "business_date": "2026-11-03",
+        "status": "NORMAL",
+        "shift_template_id": 2,
+        "scheduled_minutes": 480,
+        "worked_minutes": 480,
+        "overtime_minutes": 0,
+        "late_minutes": 0,
+        "early_leave_minutes": 0,
+        "absence_minutes": 0,
+        "rule_version": "TIME-RULES-2026.1",
+        "source_hash_prefix": "83951f30e113",
+        "calculated_at": "2026-12-09T14:42:33Z"
+      }
+    ],
+    "raw_punches": [
+      { "business_date": "2026-11-02", "record_id": 39, "punched_at_utc": "2026-11-02T01:00:00Z", "source": "MANUAL", "device_id": null },
+      { "business_date": "2026-11-02", "record_id": 40, "punched_at_utc": "2026-11-02T10:00:00Z", "source": "MANUAL", "device_id": null },
+      { "business_date": "2026-11-03", "record_id": 41, "punched_at_utc": "2026-11-03T01:00:00Z", "source": "MANUAL", "device_id": null },
+      { "business_date": "2026-11-03", "record_id": 42, "punched_at_utc": "2026-11-03T10:00:00Z", "source": "MANUAL", "device_id": null }
+    ],
+    "punches_per_day": { "2026-11-02": 2, "2026-11-03": 2 },
+    "schedule_rows": [
+      { "id": 20, "employment_id": 2, "business_date": "2026-11-02", "shift_template_id": 2 },
+      { "id": 21, "employment_id": 2, "business_date": "2026-11-03", "shift_template_id": 2 }
+    ],
+    "shift_template": {
+      "id": 2,
+      "code": "AUDIT8H",
+      "version": 1,
+      "start_local_time": "09:00:00",
+      "end_local_time": "18:00:00",
+      "crosses_midnight": false,
+      "superseded_at": null
+    },
+    "period_closure": { "id": 1, "month": "2026-11", "status": "CLOSED" },
+    "counts": { "attendance_days": 540, "punch_records": 106, "schedule_rows": 54 }
+  },
+  "reconciliation_conclusion": {
+    "three_concepts_separated": true,
+    "schedule": "shift_schedules rows 20/21 (employment 2 → shift template 2) on 2026-11-02/03",
+    "attendance_day": "attendance_days rows with status NORMAL, scheduled 480, worked 480, shift_template_id 2, rule TIME-RULES-2026.1",
+    "punch_event": "two MANUAL punch_record rows per business date (01:00Z in, 10:00Z out), device_id null",
+    "consistency": "UI calendar status, detail-tab status/first-in/last-out/source, HTTP records and punches projections, and read-only DB rows all agree for both dates. Attendance month 2026-11 is CLOSED and all reads remained read-only.",
+    "algorithm_not_inferred": "The 480-minute worked value is reported as stored/projected state only; no claim is made about correctness of the attendance calculation, break deduction or overtime formula."
+  },
+  "writes": {
+    "business_writes": 0,
+    "non_get_requests": [],
+    "punch_created": false,
+    "attendance_recalculated": false,
+    "correction_submitted": false,
+    "leave_or_period_or_payroll_touched": false,
+    "export_or_download_executed": false
+  },
+  "not_verified": [
+    "Correctness of the attendance calculation algorithm, break deduction or overtime formula (state read-back only)",
+    "Whether the calendar day dialog is expected to show first-in/last-out (recorded as a design boundary, not a defect)",
+    "Other employees, other months, or non-CLOSED periods",
+    "Night-shift or cross-midnight materialized days"
+  ],
+  "cleanup": {
+    "logout_method": "POST",
+    "logout_path": "/v1/auth/logout",
+    "logout_http": 200,
+    "logout_request_id": "01M9F4CR9E5GCCC4PSWN0CW2CE",
+    "browser_closed": true,
+    "session_remaining": false
+  },
+  "whitelist_evidence_files": [
+    {
+      "path": "output/playwright/g48-find.json",
+      "observed_at_utc": "2026-12-10T04:43:13Z",
+      "purpose": "locate the synthetic subject's materialized days with punch overlap and their shift/schedule context",
+      "sha256": "c027206c49c14e4de6ff1be34dc256bd862cab2e3fc508cab755d2e0b9b38de0"
+    },
+    {
+      "path": "output/playwright/g48-db.json",
+      "observed_at_utc": "2026-12-10T04:43:40Z",
+      "purpose": "day rows, punch events, schedule rows, closure and counts before UI read-back",
+      "sha256": "ca45f3e7f10fd770218bd2993a724033be1ad978260a8313836e2dc1bfa61651"
+    },
+    {
+      "path": "output/playwright/g48-db-final.json",
+      "observed_at_utc": "2026-12-10T04:46:13Z",
+      "purpose": "post-navigation read-only confirmation that day/punch/schedule/closure state and counts were unchanged",
+      "sha256": "91791693f9f75431c413d5c402811a5eba9e8312752ae7f7bee02015f8de7e2c"
+    }
+  ]
+}

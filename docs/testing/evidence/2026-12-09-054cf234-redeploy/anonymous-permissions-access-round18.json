@@ -1,0 +1,45 @@
+{
+  "record_type": "Real-browser anonymous authorization guard check; sanitized",
+  "case_id": "LIVE-IAM-054-ANON-PERMISSIONS-ROUND18",
+  "observed_at_utc": "2026-12-09T10:08:20Z to 2026-12-09T10:09:04Z",
+  "source": "Current real browser page at http://localhost:5180, unauthenticated context; browser MCP navigation and same-origin fetch; no credentials entered",
+  "deployment": {
+    "environment": "local",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_request": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http_status": 200,
+      "request_id": "01M9D4EQ3AW2J4D951QE83G6YN"
+    }
+  },
+  "steps": [
+    "Opened /login in the browser without authenticating.",
+    "Sent same-origin GET /v1/system/permissions?page=1&page_size=20 with credentials omitted.",
+    "Navigated directly to /system/permissions and observed SPA redirect to /login?redirect=/system/permissions."
+  ],
+  "api_observation": {
+    "method": "GET",
+    "path": "/v1/system/permissions?page=1&page_size=20",
+    "credentials": "omit",
+    "http_status": 401,
+    "code": "UNAUTHENTICATED",
+    "reason": "UNAUTHENTICATED",
+    "request_id": "01M9D4E34DSQ259CF0SJ26NG4J",
+    "permission_items_returned": false
+  },
+  "ui_observation": {
+    "direct_navigation": "/system/permissions",
+    "final_url": "http://localhost:5180/login?redirect=/system/permissions",
+    "result": "Unauthenticated route redirected to login; this does not establish behavior for an authenticated non-admin actor."
+  },
+  "result": "PASS only for the anonymous GET denial and unauthenticated SPA redirect on this page; not a role-based/non-admin authorization result.",
+  "boundaries": [
+    "No authenticated non-admin session was established; role-specific authorization remains NOT_TESTED.",
+    "No backend logs or database state were queried.",
+    "No business writes, credential entry, or credential-containing snapshots occurred.",
+    "Console contained expected unauthorized-resource logging; no zero-console-error claim is made."
+  ],
+  "cleanup": "Browser remains unauthenticated on the login redirect; no logout applicable."
+}

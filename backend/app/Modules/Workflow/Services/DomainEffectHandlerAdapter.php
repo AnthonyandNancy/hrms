@@ -10,6 +10,7 @@ use App\Modules\Workflow\Contracts\DomainEffectResult;
 use App\Modules\Workflow\Contracts\EffectHandler;
 use App\Modules\Workflow\Domain\EffectResult;
 use App\Modules\Workflow\Enums\EffectStatus;
+use App\Modules\Workflow\Models\Decision;
 use App\Modules\Workflow\Models\Effect;
 
 /**
@@ -70,7 +71,19 @@ final class DomainEffectHandlerAdapter implements EffectHandler
             aggregateId: (string) $effect->aggregate_id,
             effectSeq: (int) $effect->effect_seq,
             payload: (array) ($effect->payload_json ?? []),
+            decisionAction: $this->decisionAction($effect),
         );
+    }
+
+    private function decisionAction(Effect $effect): ?string
+    {
+        if ($effect->decision_id === null) {
+            return null;
+        }
+
+        $action = Decision::query()->whereKey((int) $effect->decision_id)->value('action');
+
+        return $action instanceof \BackedEnum ? (string) $action->value : (is_string($action) ? $action : null);
     }
 
     private function status(string $status): EffectStatus

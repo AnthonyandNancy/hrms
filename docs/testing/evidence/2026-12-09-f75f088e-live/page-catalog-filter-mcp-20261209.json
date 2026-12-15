@@ -1,0 +1,151 @@
+{
+  "case_ids": ["LIVE-ADM-023"],
+  "source": "Playwright MCP real browser, normal UI login as demo.admin, read-only filters",
+  "deployment": {
+    "environment": "local",
+    "backend_commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+    "spa_build": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+    "footerBuildLabel": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+    "note": "Working tree HEAD differs from the deployed SHA; conclusions apply to the deployed SHA only."
+  },
+  "page_template": "/system/pages",
+  "scope": "Left pane 页面目录 (page catalog) search panel only: name, type, state, menu_visible and parent. The right pane 权限目录 was covered separately by LIVE-ADM-022. No create/edit/publish/disable/sync action was submitted.",
+  "baseline": {
+    "total": 55,
+    "pageSize": 20,
+    "pages": 3,
+    "requestId": "01M9CRMM4G4A7DQX4K6XYE93PE"
+  },
+  "requests": [
+    {
+      "networkIndex": 881,
+      "step": "name positive",
+      "query": {"name": "薪资管理"},
+      "http": 200,
+      "code": "OK",
+      "total": 1,
+      "requestId": "01M9CRMXJCTVGNKWXJCZKKDQSF",
+      "observation": "The only hit is the DIRECTORY node menu-group-81a6855ccf0025ef (name_zh 薪资管理). The UI rendered 1 row with type cell 目录, so the directory match is displayed honestly rather than being mislabeled as a page.",
+      "boundary": "A DIRECTORY matching the page-name filter is expected contract behaviour (name_zh is matched), not a defect."
+    },
+    {
+      "networkIndex": 882,
+      "step": "name no-match",
+      "query": {"name": "AI_AUDIT_NO_MATCH_PAGE_20261209"},
+      "http": 200,
+      "code": "OK",
+      "total": 0,
+      "requestId": "01M9CRNPDSG6AA7S636BEEYA94",
+      "uiEmptyState": "暂无页面 / 当前筛选条件下没有页面。可以调整筛选，或新增目录/页面。"
+    },
+    {
+      "networkIndex": 883,
+      "step": "reset after name no-match",
+      "query": {"page": "1", "page_size": "20", "sort": "sort_order", "direction": "asc"},
+      "http": 200,
+      "code": "OK",
+      "total": 55,
+      "requestId": "01M9CRP07Z1PN3EF9VFQ172GF3",
+      "uiEffect": "Name input cleared to empty and the table header returned to 共 55 条记录, 第 1 页, 共 3 页."
+    },
+    {
+      "networkIndex": 884,
+      "step": "type PAGE",
+      "query": {"type": "PAGE"},
+      "http": 200,
+      "code": "OK",
+      "total": 27,
+      "requestId": "01M9CRPKDEVBKJK40300ZBK9V7",
+      "observation": "Server-side enum filter; every returned item had type=PAGE. 55 total minus 27 pages leaves 28 directories/detail/system nodes, consistent with the unfiltered tree."
+    },
+    {
+      "networkIndex": 885,
+      "step": "type PAGE + state DISABLED",
+      "query": {"type": "PAGE", "state": "DISABLED"},
+      "http": 200,
+      "code": "OK",
+      "total": 0,
+      "requestId": "01M9CRQ5ADWT1Z08JV8Q2JTG18",
+      "boundary": "No disabled page exists in this environment, so this combination only proves parameter transmission and server AND semantics, not a positive disabled-state rendering."
+    },
+    {
+      "networkIndex": 887,
+      "step": "menu_visible false",
+      "query": {"menu_visible": "false"},
+      "http": 200,
+      "code": "OK",
+      "total": 11,
+      "requestId": "01M9CRQTF7X91Z0ZQYCAY5R2AE",
+      "observation": "All 11 returned rows have menu_visible=false (detail and system pages such as employee-detail, hr-contracts-by-id, payroll-run-detail, performance-cycle-detail, recruitment-candidates-by-id, workflow-case-detail, login, forbidden, not-found, workspace)."
+    },
+    {
+      "networkIndex": 889,
+      "step": "parent typed as directory display name",
+      "query": {"parent": "员工档案"},
+      "http": 200,
+      "code": "OK",
+      "total": 0,
+      "requestId": "01M9CRR8GNHF57Y5ZE0598HR45",
+      "observation": "Typing the directory display name 员工档案 returned zero rows."
+    },
+    {
+      "networkIndex": 890,
+      "step": "parent typed as internal page code",
+      "query": {"parent": "menu-group-f60282c6d68918d5"},
+      "http": 200,
+      "code": "OK",
+      "total": 2,
+      "requestId": "01M9CRVSZ9N8Q93C81AYBF47FA",
+      "observation": "Typing the internal page_code of the same directory returned its two child pages (hr-employees, hr-movements), both with parent_name_zh=员工档案."
+    }
+  ],
+  "finding": {
+    "id": "BUG-0037",
+    "title": "页面目录“所属目录”筛选为原始外键文本输入，只接受内部 page_code 或 id，不接受目录显示名称",
+    "severity": "P3",
+    "category": "F04 表单/查询可用性",
+    "evidence_level": "deployed browser UI + API parameter observation + source and OpenAPI reading",
+    "reproduction": [
+      "Sign in as demo.admin and open /system/pages.",
+      "Type 员工档案 into the 所属目录 field and click 查询: GET /v1/system/pages?parent=员工档案 returns total=0.",
+      "Replace the value with menu-group-f60282c6d68918d5 and click 查询: total=2, the two child pages of that directory."
+    ],
+    "root_cause_evidence": {
+      "frontend": "frontend/src/modules/platform/pages/SystemPagesPage.vue:667-669 renders 所属目录 as a free-text el-input bound directly to filters.parent (data-testid system-pages-filter-parent); no picker and no directory options are provided.",
+      "openapi": "docs/openapi/iam.yaml:1657-1662 documents parent as 'Parent id or parent page code' with maxLength 160.",
+      "backend": "backend/app/Modules/Iam/Http/Controllers/PageAdminController.php:59 validates parent as a plain string; backend/app/Modules/Iam/Services/PageAdminService.php:1652-1661 matches ctype_digit(input) against parent_id, otherwise requires exact equality with parent_code."
+    },
+    "impact": "An administrator cannot filter by the directory name that the table itself displays (所属目录 column shows 员工档案). The control silently returns an empty result instead of rejecting or offering choices, and requires knowing an internal code that the UI never displays (the technical-details toggle did not reveal it during this run).",
+    "related_rule": "AGENTS.md rule 14 forbids raw foreign-key text entry and requires object references to use compact lazy pickers.",
+    "fix_acceptance": "Replace the free-text input with a directory picker that submits parent_id or parent_code; verify a display-name selection returns the directory's children, verify clearing restores 55, and keep the whitelisted parent parameter and its contract."
+  },
+  "assertions": [
+    "Name filter is a server-side parameter and matched the directory 薪资管理 with total=1, honestly rendered as type 目录.",
+    "Name no-match returns 200/total=0 with the dedicated 暂无页面 empty state.",
+    "Reset after the name filter cleared the input and restored the unfiltered 55 rows with an unfiltered request.",
+    "Type filter is server-side (type=PAGE) and returned 27 PAGE rows.",
+    "Type+state combine server-side as AND (type=PAGE&state=DISABLED) and returned 0 because no disabled page exists.",
+    "menu_visible=false is server-side and returned 11 hidden detail/system rows.",
+    "The parent parameter is server-side and exact-match; a directory display name yields 0 while its internal page_code yields that directory's 2 children."
+  ],
+  "not_verified": [
+    "The 模块/权限编码 technical filter was never rendered: the 显示管理员技术详情 checkbox remained unchecked after a click attempt, and data-testid system-pages-filter-module was absent.",
+    "Sorting and pagination on the page catalog were not exercised.",
+    "No positive DISABLED/RETIRED page or draft sample exists, so those state branches were not positively rendered.",
+    "No detail page, edit dialog, permission binding, publish, disable, retire or sync action was opened or submitted.",
+    "The parent filter was not tested with a numeric parent id.",
+    "Authorization negatives and non-admin roles were not tested.",
+    "No backend log or direct MySQL query was performed."
+  ],
+  "status": "FAIL for BUG-0037 (parent filter usability); the other filters listed above passed their stated assertions only",
+  "console": {
+    "errors": 0,
+    "warnings": 0
+  },
+  "cleanup": {
+    "logout": {"method": "POST", "path": "/v1/auth/logout", "http": 200, "networkIndex": 891},
+    "finalPath": "/login",
+    "unexpectedWrites": []
+  },
+  "credentials": "demo.admin password intentionally omitted from this evidence file."
+}

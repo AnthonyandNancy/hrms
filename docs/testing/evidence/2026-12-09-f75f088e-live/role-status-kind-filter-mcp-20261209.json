@@ -1,0 +1,103 @@
+{
+  "record_type": "Playwright MCP real-browser role directory status/type filter test; summarized and sanitized",
+  "case_id": "LIVE-IAM-011",
+  "observed_at": {
+    "local": "2026-12-09 13:52–13:54 Asia/Singapore",
+    "utc": "2026-12-09T05:52Z–05:54Z"
+  },
+  "deployment": {
+    "environment": "local",
+    "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+    "spa_build_sha": "f75f088e43251a6ac4fbe4cf64c8c599081c5391"
+  },
+  "role": "demo.admin (credential omitted)",
+  "scope": "Read-only role directory status/type combination filtering and reset; no role mutation.",
+  "source_expectation": [
+    {
+      "file": "frontend/src/modules/platform/pages/SystemRolesPage.vue",
+      "lines": "64-70,88-96,276-280,283-286",
+      "behavior": "The mounted page loads the role directory once; text, status, and kind filters are applied to the loaded list in the UI; reset clears all filter controls."
+    },
+    {
+      "file": "backend/routes/api.php",
+      "lines": "192-206",
+      "behavior": "GET /v1/roles is protected by MFA enrollment and capability iam.role.read at COMPANY scope."
+    }
+  ],
+  "precondition": "Normal demo.admin browser login; no authorization changes or data mutations.",
+  "steps": [
+    "Sign in through /login and open /system/roles.",
+    "Confirm the initially loaded UI lists 14 roles.",
+    "Select status ACTIVE and kind PROTECTED; submit query.",
+    "Confirm exactly one row remains and it is SUPER_ADMIN / 超级管理员, marked 启用 and 保护角色.",
+    "Keep kind PROTECTED, select status DISABLED, submit query.",
+    "Confirm 0 matching roles and the empty state.",
+    "Reset all filters and confirm the list returns to 14.",
+    "Inspect /v1/roles network request and cumulative console errors, then use the UI logout confirmation."
+  ],
+  "expected": "The ACTIVE + PROTECTED intersection returns the single protected SUPER_ADMIN role; the DISABLED + PROTECTED intersection returns no row because the observed SUPER_ADMIN status is ACTIVE; reset restores the full 14-role list. Filters should not mutate roles.",
+  "actual": {
+    "page": {
+      "route": "/system/roles",
+      "title": "角色管理 · HRMS",
+      "initial_count": 14
+    },
+    "observations": [
+      {
+        "filters": {
+          "status": "ACTIVE",
+          "kind": "PROTECTED"
+        },
+        "ui_count": 1,
+        "matched_code": "SUPER_ADMIN",
+        "name": "超级管理员",
+        "display_status": "启用",
+        "display_kind": "保护角色"
+      },
+      {
+        "filters": {
+          "status": "DISABLED",
+          "kind": "PROTECTED"
+        },
+        "ui_count": 0,
+        "empty_state": "没有匹配的记录"
+      },
+      {
+        "operation": "Reset",
+        "filters_cleared": true,
+        "ui_count": 14
+      }
+    ],
+    "api": {
+      "request": "GET /v1/roles",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9CNR6EKX8S0RW24T660MSFG",
+      "role_count": 14,
+      "super_admin": {
+        "kind": "PROTECTED",
+        "status": "ACTIVE",
+        "protected": true,
+        "page_count": 38,
+        "member_count": 1,
+        "actions": {
+          "edit": false,
+          "copy": true,
+          "disable": false,
+          "activate": false,
+          "delete": false,
+          "assign_users": false
+        }
+      },
+      "filter_behavior": "No additional filtering query was sent; status and kind selection filtered the already-loaded list locally."
+    },
+    "console": "Cumulative observation remained five resource HTTP errors from earlier anonymous /v1/me 401 and prior /v1/users 422; none was newly associated with this role-page test. No new JavaScript/runtime error was observed.",
+    "logout": {
+      "request": "POST /v1/auth/logout",
+      "http_status": 200,
+      "browser_location": "/login"
+    }
+  },
+  "result": "PASS for the tested ACTIVE+PROTECTED positive combination, DISABLED+PROTECTED empty result, and reset only. This is UI-local filtering evidence, not server-side filtering. Other status/type combinations, role details, authorization writes, backend negative access, and DB state remain untested.",
+  "evidence_limit": "Browser snapshots were emitted outside the repository; no screenshot or trace was copied. Backend logs and database were not queried."
+}

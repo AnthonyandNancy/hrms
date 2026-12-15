@@ -61,7 +61,7 @@ watch(
 )
 
 watch(
-  () => tabKeyFor(route),
+  () => route.fullPath,
   () => {
     if (session.isAuthenticated) tabs.openTab(route)
   },
@@ -301,19 +301,7 @@ function closeMobileNav(): void {
 function activateTab(key: string): void {
   const tab = tabs.tabs.find((candidate) => candidate.key === key)
   if (tab === undefined || tab.key === tabs.activeKey) return
-  void router.push({ name: tab.routeName, params: paramsOf(tab.key) })
-}
-
-function paramsOf(key: string): Record<string, string> {
-  const tab = tabs.tabs.find((candidate) => candidate.key === key)
-  if (tab === undefined) return {}
-  const params: Record<string, string> = {}
-  const suffix = tab.key.startsWith(`${tab.routeName}:`) ? tab.key.slice(tab.routeName.length + 1) : ''
-  for (const part of suffix.split(',')) {
-    const [name, value] = part.split('=')
-    if (name !== undefined && value !== undefined && name !== '') params[name] = value
-  }
-  return params
+  void router.push(tab.path)
 }
 
 function closeTab(key: string): void {
@@ -321,7 +309,7 @@ function closeTab(key: string): void {
   const nextKey = tabs.closeTab(key)
   if (nextKey === null || activeBefore !== key) return
   const next = tabs.tabs.find((candidate) => candidate.key === nextKey)
-  if (next !== undefined) void router.push({ name: next.routeName, params: paramsOf(next.key) })
+  if (next !== undefined) void router.push(next.path)
 }
 
 function refreshActiveTab(): void {

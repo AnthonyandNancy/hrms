@@ -13,6 +13,7 @@ use App\Shared\Authorization\PrincipalResolver;
 use App\Shared\Commands\CommandDefinition;
 use App\Shared\Commands\CommandResult;
 use App\Shared\Commands\CommandRunner;
+use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\CompanyBusinessDate;
 use App\Shared\Validation\BusinessDateRule;
@@ -181,12 +182,20 @@ final class PositionController
         $principal = $this->principals->resolve();
         $this->assertPermits($principal, 'org.position.manage');
 
+        if (array_key_exists('code', $request->all())) {
+            throw new ValidationException(['code' => ['Position code cannot be changed.']]);
+        }
+
         $data = $request->validate([
             'title' => ['sometimes', 'string', 'max:160'],
             'grade' => ['sometimes', 'nullable', 'string', 'max:32'],
             'headcount_limit' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'status' => ['sometimes', 'string', 'in:ACTIVE,DISABLED'],
         ]);
+
+        if ($data === []) {
+            throw new ValidationException(['title' => ['At least one mutable position field is required.']]);
+        }
 
         $this->catalog->assertActiveGrade(isset($data['grade']) ? (string) $data['grade'] : null);
 

@@ -1,0 +1,112 @@
+{
+  "record_type": "Real-browser read-only leave workspace readiness check; sanitized",
+  "case_id": "LIVE-LEAVE-READINESS-R36",
+  "observed_at_utc": {
+    "start": "2026-12-09T12:35:09Z",
+    "end": "2026-12-09T12:36:32Z"
+  },
+  "source": "Independent Playwright CLI session lead-leave-read-r36; normal UI login; no MCP tab selection.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "meta_http": 200,
+    "meta_request_id": "01M9DCSXM209SA4H4YR9KKMMKM",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "actor": {
+    "username": "demo.hr",
+    "roles": ["HR_ADMIN", "LINE_MANAGER"],
+    "is_privileged": false,
+    "identity_http": 200,
+    "identity_request_id": "01M9DCTFVZG1BXS2CMM8B4KN0Q",
+    "authentication": "Normal UI login; credential sourced from container environment and not retained."
+  },
+  "method": {
+    "page": "/leave",
+    "page_title": "请假管理 · HRMS",
+    "ui_action": "Loaded leave workspace; inspected visible leave-ledger counts and opened the balances tab. Read-only GETs only.",
+    "captured_data": "Aggregate counts, status names, response envelopes, and request IDs only. No employee names, application numbers, dates, durations, leave reasons, balances, or ledger amounts retained."
+  },
+  "observations": {
+    "leave_request_list": {
+      "method": "GET",
+      "path": "/v1/time/leave/requests?scope=all&page_size=100",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DCVC02ZQ1B07BENN4T8JPE",
+      "total": 1,
+      "status_counts": {
+        "REVOKED": 1
+      },
+      "ui_counts": {
+        "all": 1,
+        "pending": 0,
+        "approved": 0,
+        "rejected": 0
+      },
+      "ui_status_label": "已撤回",
+      "note": "The UI label for the sole record is 已撤回; the API projection's normalized status was REVOKED."
+    },
+    "leave_types": {
+      "method": "GET",
+      "path": "/v1/time/leave/types",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DCVC2PSYBW9MC92MPGSMT8",
+      "total": 3,
+      "status_counts": {
+        "ACTIVE": 3
+      }
+    },
+    "leave_policies": {
+      "method": "GET",
+      "path": "/v1/time/leave/policies",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DCVC4SA75N3V5TDVPVSGBN",
+      "total": 3,
+      "status_counts": {
+        "PUBLISHED": 3
+      }
+    },
+    "my_approval_tasks": {
+      "method": "GET",
+      "path": "/v1/tasks/my",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DCVC6XFET9P6P6VDQBR5EK",
+      "total": 0,
+      "item_count": 0
+    },
+    "balances_tab": {
+      "ui_state": "服务端未返回假期余额。若已入职，请联系人力资源确认假期账户。",
+      "interpretation": "This page state was observed with no selected employment subject; no claim about any employee's balance or account configuration."
+    },
+    "logout": {
+      "method": "Normal UI account menu",
+      "result": "Returned to /login",
+      "completed": true
+    },
+    "console": {
+      "errors_observed": 1,
+      "warnings_observed": 0,
+      "details": "One un-attributed console error was shown at login/page open; no zero-error claim."
+    }
+  },
+  "assessment": {
+    "result": "PASS_LIMITED",
+    "claim": "This real-browser read-only check confirmed the leave workspace and its management request list, type and policy catalogs, and current actor task list were reachable; the only listed leave record was revoked, there were no pending/approved/rejected rows, and the actor had no current approval tasks.",
+    "not_claimed": [
+      "This does not test leave request submission, approval, balance mutation, ledger correctness, or audit persistence.",
+      "An existing revoked request is not a positive or pending approval candidate.",
+      "No eligible fresh leave request/approval closed loop was executed; LIVE-PAY-LEAVE-054-CLOSED-001 remains BLOCKED.",
+      "No actual balance values or employee-level balance scope were inspected."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "personal_or_request_detail_values_retained": false,
+    "session": "Normal UI logout completed; browser closed."
+  }
+}

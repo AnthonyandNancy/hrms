@@ -13,6 +13,7 @@ use App\Modules\People\Contracts\PeopleDirectory;
 use App\Shared\Authorization\AnchorRef;
 use App\Shared\Authorization\Authorizer;
 use App\Shared\Time\Clock;
+use App\Shared\Time\CompanyBusinessDate;
 
 final class NoticeAccessPolicy
 {
@@ -22,6 +23,7 @@ final class NoticeAccessPolicy
         private readonly NoticeAudienceDirectory $audience,
         private readonly UserAudienceDirectory $users,
         private readonly Clock $clock,
+        private readonly CompanyBusinessDate $businessDates,
     ) {}
 
     public function canManage(Principal $principal, Notice $notice, string $businessDate): bool
@@ -94,36 +96,61 @@ final class NoticeAccessPolicy
     public function canPublishAudience(Principal $principal, array $audience, string $businessDate): bool
     {
         $iamDate = $this->iamAuthorizationDate();
-        $employmentId = $principal->employmentId()
-            ?? $this->people->employmentForUser($principal->userId());
+
+        foreach ($this->publishAuthorizationAnchors($principal, $audience, $businessDate) as $anchor) {
+            if ($this->authorizer->allows($principal, 'engagement.notice.publish', $anchor, $iamDate)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Resolve the concrete object anchors used by publish authorization. This
+     * is shared with scheduled publication so the scheduler cannot fall back
+     * to the notice creator shortcut.
+     *
+     * @param  array<string, mixed>  $audience
+     * @return list<AnchorRef>
+     */
+    public function publishAuthorizationAnchors(Principal $principal, array $audience, string $businessDate): array
+    {
+        return $this->publishAuthorizationAnchorsForUser($principal->userId(), $principal->employmentId(), $audience, $businessDate);
+    }
+
+    /**
+     * @param  array<string, mixed>  $audience
+     * @return list<AnchorRef>
+     */
+    public function publishAuthorizationAnchorsForUser(int $userId, ?int $employmentId, array $audience, string $businessDate): array
+    {
+        $employmentId ??= $this->people->employmentForUser($userId);
         $snapshot = $employmentId !== null
             ? $this->people->employmentSnapshot($employmentId, $businessDate)
             : null;
+        $anchors = [];
 
-        if ($snapshot !== null
-            && $this->authorizer->allows($principal, 'engagement.notice.publish', AnchorRef::company(), $iamDate)) {
-            return true;
+        if ($snapshot !== null) {
+            $anchors[] = AnchorRef::company();
         }
 
         $orgIds = array_map(static fn (mixed $id): int => (int) $id, (array) ($audience['org_unit_ids'] ?? []));
 
         foreach (array_values(array_unique($orgIds)) as $orgId) {
-            if ($orgId <= 0) {
-                continue;
-            }
-
-            if ($this->authorizer->allows($principal, 'engagement.notice.publish', AnchorRef::orgUnit($orgId), $iamDate)
-                || $this->authorizer->allows($principal, 'engagement.notice.publish', AnchorRef::orgSubtree($orgId), $iamDate)) {
-                return true;
+            if ($orgId > 0) {
+                $anchors[] = AnchorRef::orgUnit($orgId);
+                $anchors[] = AnchorRef::orgSubtree($orgId);
             }
         }
 
-        if ($snapshot?->orgUnitId !== null
-            && $this->authorizer->allows($principal, 'engagement.notice.publish', AnchorRef::orgUnit((int) $snapshot->orgUnitId), $iamDate)) {
-            return true;
+        if ($snapshot?->orgUnitId !== null) {
+            $anchors[] = AnchorRef::orgUnit((int) $snapshot->orgUnitId);
         }
 
-        return $this->authorizer->allows($principal, 'engagement.notice.publish', AnchorRef::self(), $iamDate);
+        $anchors[] = AnchorRef::self();
+
+        return $anchors;
     }
 
     /**
@@ -168,7 +195,7 @@ final class NoticeAccessPolicy
 
     private function iamAuthorizationDate(): string
     {
-        return $this->clock->now()->utc()->toDateString();
+        return $this->businessDates->today()->value();
     }
 
     public function isExpired(Notice $notice): bool
@@ -186,6 +213,43 @@ final class NoticeAccessPolicy
             && ! $this->isExpired($notice)
             && $notice->publish_at <= $this->clock->now()
             && $this->isTarget($principal, $notice, $businessDate);
+    }
+
+    public function canReadHistory(Principal $principal, Notice $notice, string $businessDate): bool
+    {
+        $iamDate = $this->iamAuthorizationDate();
+
+        return $this->authorizer->permits($principal, 'engagement.notice.read', $iamDate)
+            && $this->authorizer->permits($principal, 'engagement.notice.manage', $iamDate)
+            && $this->canManage($principal, $notice, $businessDate);
+    }
+
+    public function canAcknowledge(Principal $principal, Notice $notice, string $businessDate): bool
+    {
+        if (! $this->authorizer->permits($principal, 'engagement.notice.read', $this->iamAuthorizationDate())
+            || $notice->status !== Notice::STATUS_PUBLISHED
+            || $this->isExpired($notice)
+            || $notice->publish_at > $this->clock->now()) {
+            return false;
+        }
+
+        if (! $notice->relationLoaded('aggregate')) {
+            $notice->load('aggregate');
+        }
+
+        return $notice->aggregate !== null
+            && ! $notice->aggregate->isTrashed()
+            && (int) $notice->aggregate->current_revision_id === (int) $notice->id
+            && $this->isTarget($principal, $notice, $businessDate);
+    }
+
+    /** @return array{acknowledge: bool, history: bool} */
+    public function allowed(Principal $principal, Notice $notice, string $businessDate, bool $acknowledged): array
+    {
+        return [
+            'acknowledge' => $notice->requires_ack && ! $acknowledged && $this->canAcknowledge($principal, $notice, $businessDate),
+            'history' => $this->canReadHistory($principal, $notice, $businessDate),
+        ];
     }
 
     /**

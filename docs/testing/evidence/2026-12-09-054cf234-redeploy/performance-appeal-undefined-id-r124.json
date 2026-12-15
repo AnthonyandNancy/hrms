@@ -1,0 +1,65 @@
+{
+  "case_id": "LIVE-UI-PERFORMANCE-APPEAL-UNDEFINED-ID-R124",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+API读回+只读DB",
+  "precondition": "周期 #1 已由 R124 发布（PUBLISHED，1 条结果快照），因此结果页出现原生“申诉”按钮。",
+  "native_steps": [
+    "在已发布结果页点原生行级“申诉”，打开“发起绩效申诉”对话框（提示：申诉将创建审批案例，原评估保持只读）",
+    "填写合规申诉原因（≥10 字符）",
+    "原生“提交申诉”单击一次"
+  ],
+  "executed_request": {
+    "method": "POST",
+    "path": "/v1/performance/reviews/undefined/appeals",
+    "status": 404,
+    "code": "NOT_FOUND",
+    "request_id": "01M9FD7PKWFMQXCZXF0P356AQ2",
+    "note": "URL 中的 reviewId 段为字符串 undefined，而非 result.review_id=1"
+  },
+  "ui_feedback": "对话框内 alert“未找到该记录，可能已被撤回、移出你的数据范围，或链接有误。”；对话框未关闭；无成功提示",
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T07:22:23Z",
+    "appeal_cases": [],
+    "appeal_case_count": 0,
+    "case_count": 14,
+    "review": {"id": 1, "status": "SUBMITTED", "updated_at": "2026-12-10T03:46:29Z"},
+    "audits_for_request": [],
+    "note": "无申诉案例创建、无对应审计；周期与结果快照状态未被本操作改变"
+  },
+  "data_contract_facts": {
+    "results_api_response": {
+      "method": "GET",
+      "path": "/v1/performance/results",
+      "status": 200,
+      "request_id": "01M9FD6QPVVAJA9S2D678JEH4X",
+      "items_field_names": ["review_id", "cycle_id", "employment_id", "cycle_status", "status", "self_rating", "manager_rating", "calibrated_rating", "final_rating", "snapshot", "published_at", "published_by", "submitted_at"],
+      "review_id_value": 1,
+      "has_id_field": false
+    },
+    "frontend_normalizer": "frontend/src/modules/talent/performance/api.ts normaliseResult() 将 review_id 映射为驼峰 reviewId（PerformanceResultRow 无 id 字段）",
+    "frontend_handler": "frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue confirmAppeal() 调用 appealPerformanceReview(target.id, ...)，而 view 传给 openAppeal 的是结果行对象（只有 reviewId），因此 target.id 为 undefined，最终请求 URL 为 /reviews/undefined/appeals",
+    "contrast": "同一页面 results 表格的申诉按钮 v-if 使用 row.reviewId 判断（第 726 行），说明行内确有 reviewId；确认提交时才误用了 .id，属字段名不一致的逻辑缺陷",
+    "changed_source": false
+  },
+  "defect": {
+    "id": "BUG-0096",
+    "severity": "P2",
+    "field_class": "F11",
+    "title": "已发布绩效结果页面“申诉”提交请求使用 undefined 作为 reviewId，导致 404，申诉无法创建",
+    "reproducible": true,
+    "impact": "绩效申诉功能在原生入口不可用：即使周期已发布、按钮可见、原因合规，提交仍必然 404",
+    "not_claimed": "未修改源码、未用 API 直接调用 /reviews/1/appeals 绕过；未验证修复后行为、申诉审批链或其他角色"
+  },
+  "write_scope": {"non_get_requests": 1, "breakdown": [{"method": "POST", "path": "/v1/performance/reviews/undefined/appeals", "status": 404, "purpose": "原生申诉提交（被拒）"}], "business_writes": 0, "appeal_created": false, "permission_changed": false, "api_or_db_bypass": false, "retry": false},
+  "session": {"login": "normal_form_login", "logout": "NOT_RECORDED", "browser_closed": true, "session_lifecycle": "该会话后来通过原生 /account 页面撤销（DELETE /v1/auth/sessions/01M9FD5RY0ZA9QKJ1FTBVTP107 => 200）并由后续清理会话确认 revoked_at 已填充"},
+  "result": "FAIL",
+  "assertion_limit": "仅判：在已发布结果页执行一次原生申诉提交时，实际请求路径为 /v1/performance/reviews/undefined/appeals 并返回 404 NOT_FOUND，未创建申诉案例、无审计，UI 报“未找到该记录”。根因以实测 URL、API 字段名 review_id、前端 normaliseResult→reviewId 映射与 confirmAppeal 使用 target.id 的源码对照解释，未修改源码。未验证修复后行为、申诉审批、驳回或撤回、其他评估/周期/角色。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r124-performance-appeal-undefined.png", "bytes": 74356, "sha256": "519b22f7a99f212eef56b59be3d796270fd6f3d6239ee0c13734a8846196193a"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

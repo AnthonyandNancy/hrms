@@ -1,0 +1,45 @@
+{
+  "record_type": "Public SPA not-found and return-home UI.",
+  "case_id": "LIVE-UI-NOT-FOUND-R75",
+  "result": "PASS",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_request_id": "01M9E63CASAES4WV6ZX87H6RF1"
+  },
+  "source": "lead-functional-r75, fresh in-memory context then normal admin sign-in in the same session.",
+  "observed_start_utc": "2026-12-09T19:52:13Z",
+  "checks": [
+    {
+      "actor": "anonymous",
+      "requested_path": "/audit-r75-missing-page",
+      "path_after_router": "/not-found",
+      "document_title": "页面不存在 · HRMS",
+      "displayed_status_label": "404",
+      "heading": "页面不存在",
+      "ui_action": "返回首页",
+      "resulting_path": "/login?redirect=/"
+    },
+    {
+      "actor": "demo.admin",
+      "requested_path": "/audit-r75-missing-page/nested",
+      "path_after_router": "/not-found",
+      "document_title": "页面不存在 · HRMS",
+      "displayed_status_label": "404",
+      "heading": "页面不存在",
+      "ui_action": "返回首页",
+      "resulting_path": "/dashboard"
+    }
+  ],
+  "limits": [
+    "404 is the rendered SPA label, not an asserted HTTP status. No missing-business-object assertion."
+  ],
+  "cleanup": {
+    "business_mutations_performed": 0,
+    "normal_access_audit_side_effects_possible": true,
+    "ui_logout_http": 200,
+    "landing_after_logout": "/login",
+    "session_closed": true
+  }
+}

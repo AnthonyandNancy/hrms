@@ -1,0 +1,57 @@
+{
+  "case_id": "LIVE-UI-COMPANY-PROFILE-SAVE-R127",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/system/settings → 公司",
+  "native_steps": [
+    "正常登录后进入公司设置，原生“公司”页签",
+    "只读确认表单值：公司名称 锦禾人事管理系统、国家代码 CN、时区 中国标准时间（上海）、币种 CNY",
+    "不做任何字段修改，直接点原生“保存公司资料”一次（提交与原值完全相同的负载）"
+  ],
+  "executed": {
+    "method": "PATCH",
+    "path": "/v1/system/company-profile",
+    "status": 200,
+    "request_id": "01M9FE60GJKX220VKG2SHQXS30",
+    "request_body": {"name": "锦禾人事管理系统", "country_code": "CN", "timezone": "Asia/Shanghai", "currency_code": "CNY"},
+    "response": {"name": "锦禾人事管理系统", "country_code": "CN", "timezone": "Asia/Shanghai", "currency_code": "CNY", "calendar_policy": null},
+    "ui_feedback": "公司资料已保存，并已写入审计记录。"
+  },
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T07:37:58Z",
+    "profile_rows": [
+      {"id": 1, "name": "锦禾人事管理系统", "country_code": "CN", "timezone": "Asia/Shanghai", "currency_code": "CNY", "calendar_policy_json": null, "created_at": "2026-12-09T06:58:01Z", "updated_at": "2026-12-09T06:59:16Z"}
+    ],
+    "profile_row_count": 1,
+    "values_unchanged": true,
+    "updated_at_unchanged": true,
+    "updated_at_note": "提交负载与原值完全相同，Eloquent 判定无脏字段故不写 updated_at；这是既有的“无变更不触碰时间戳”行为，仅记录不判缺陷",
+    "audit_rows": [
+      {"id": 982, "action": "system.company_profile.updated", "aggregate_type": "company_profile", "aggregate_id": "1", "request_id": "01M9FE60GJKX220VKG2SHQXS30"}
+    ]
+  },
+  "write_scope": {
+    "non_get_requests": 1,
+    "patch_path": "/v1/system/company-profile",
+    "business_writes": 1,
+    "value_changes": 0,
+    "audit_rows_written": 1,
+    "profile_row_created_or_deleted": false,
+    "timezone_changed": false,
+    "currency_changed": false,
+    "permission_changed": false,
+    "api_or_db_bypass": false,
+    "retry": false
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FE7BCSFSWFZQ630TP03DBS"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：一次原生“保存公司资料”负载与原值完全相同的 PATCH 返回 200、响应值与表单一致、单行公司资料未被复制或删除、写入 1 条 system.company_profile.updated 审计（#982）且 requestID 对账。**未验证任何字段值真实变更**（尤其未改时区，避免影响全局业务日期语义）、必填/格式/非法时区校验、并发编辑、幂等重放、单公司唯一性冲突、审计前后值比较或其他角色。updated_at 未变属于“无变更不写时间戳”的既有行为，仅记录不判缺陷。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r127-company-profile-saved.png", "bytes": 56995, "sha256": "c21370dae4b9661a1aef2874587cf3130e91c84497ad46aca489b062ea735d56"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

@@ -130,7 +130,13 @@ function requirementVersion(version: number, requirements: Record<string, unknow
 }
 
 let positionRows: PositionWire[] = [...POSITIONS]
-let requirementRows = [requirementVersion(2, { skills: 'PHP', qualifications: 'PMP' })]
+let requirementRows = [requirementVersion(2, {
+  skills: 'PHP',
+  qualifications: 'PMP',
+  metadata: { source: 'legacy', rank: 2 },
+  tags: ['core', 'verified'],
+  required: true,
+})]
 let positionPageOverrides: Record<string, unknown> = {}
 
 function installWorkspaceGet(): void {
@@ -252,7 +258,13 @@ async function fillCreateFields(
 
 beforeEach(() => {
   positionRows = [...POSITIONS]
-  requirementRows = [requirementVersion(2, { skills: 'PHP', qualifications: 'PMP' })]
+  requirementRows = [requirementVersion(2, {
+    skills: 'PHP',
+    qualifications: 'PMP',
+    metadata: { source: 'legacy', rank: 2 },
+    tags: ['core', 'verified'],
+    required: true,
+  })]
   positionPageOverrides = {}
   resource.get.mockReset()
   resource.post.mockReset()
@@ -487,7 +499,7 @@ describe('PositionWorkspacePage', () => {
     expect(body).not.toHaveProperty('valid_to')
   })
 
-  it('submits only changed requirement rows and refetches the requirement versions', async () => {
+  it('submits a complete requirement snapshot and refetches the requirement versions', async () => {
     const wrapper = await mountWorkspace()
     await flushPromises()
     await selectPosition(wrapper, 1)
@@ -505,7 +517,22 @@ describe('PositionWorkspacePage', () => {
         .value,
     ).toBe('PMP')
 
-    requirementRows = [requirementVersion(3, { skills: 'TypeScript', qualifications: 'PMP' })]
+    requirementRows = [
+      requirementVersion(3, {
+        skills: 'TypeScript',
+        qualifications: 'PMP',
+        metadata: { source: 'legacy', rank: 2 },
+        tags: ['core', 'verified'],
+        required: true,
+      }),
+      requirementVersion(2, {
+        skills: 'PHP',
+        qualifications: 'PMP',
+        metadata: { source: 'legacy', rank: 2 },
+        tags: ['core', 'verified'],
+        required: true,
+      }),
+    ]
     await wrapper.get('input[data-testid="requirement-input-skills"]').setValue('TypeScript')
     wrapper.getComponent({ name: 'BusinessDatePicker' }).vm.$emit('update:modelValue', '2026-12-01')
     await flushPromises()
@@ -515,7 +542,13 @@ describe('PositionWorkspacePage', () => {
     expect(resource.post).toHaveBeenCalledWith(
       '/v1/positions/1/requirements',
       {
-        requirements: { skills: 'TypeScript' },
+        requirements: {
+          skills: 'TypeScript',
+          qualifications: 'PMP',
+          metadata: { source: 'legacy', rank: 2 },
+          tags: ['core', 'verified'],
+          required: true,
+        },
         effective_from: '2026-12-01',
       },
       expect.objectContaining({ idempotencyKey: expect.any(String) }),

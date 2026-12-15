@@ -1,0 +1,194 @@
+{
+  "case_id": "LIVE-UI-ATTENDANCE-CLOSING-IDEMPOTENT-REPLAY-R107",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "user": "demo.admin",
+    "user_id": 1,
+    "auth": "normal_form_login",
+    "privileged": true
+  },
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/attendance?tab=closing",
+  "native_actions": [
+    "正常登录后经原生菜单进入考勤打卡，切到“月结”页签",
+    "原生“考勤月”选择器打开月份面板并点十一月（2026-11）",
+    "原生“关账”按钮单击一次",
+    "原生行级“重开原因”输入框在空值时点“重开”（前端本地拦截）",
+    "原生行级“重开原因”输入框输入 4 个字符 ABCD 后点“重开”（前端本地拦截）"
+  ],
+  "precondition": {
+    "closure_id": 1,
+    "month": "2026-11",
+    "status": "CLOSED",
+    "closed_by": 1,
+    "closed_at": "2026-12-09T14:43:17Z",
+    "current_fact_version_id": 5,
+    "fact_version": 1,
+    "source_hash": "2e6a7397b2f7f30ade6c63f250a72c60d74a7d9599125ca602db767e50158520",
+    "exception_count": 342,
+    "reopened_by": null,
+    "reopened_at": null,
+    "reopen_reason": null,
+    "closures_total": 1,
+    "fact_versions_total": 1,
+    "attendance_audits_total": 4,
+    "closings_http": {
+      "method": "GET",
+      "path": "/v1/time/attendance/closings",
+      "query": "page=1&page_size=20",
+      "status": 200,
+      "request_id": "01M9F78HHF3DT5JV35D1D1FP5G",
+      "total": 1
+    }
+  },
+  "local_guards_observed": [
+    {
+      "input": "empty",
+      "native_click": "重开",
+      "alert_text": "重开原因至少需要 5 个字符，并会记录到审计日志。",
+      "http_requests": 0
+    },
+    {
+      "input": "ABCD",
+      "length": 4,
+      "native_click": "重开",
+      "alert_text": "重开原因至少需要 5 个字符，并会记录到审计日志。",
+      "http_requests": 0
+    }
+  ],
+  "executed_command": {
+    "method": "POST",
+    "path": "/v1/time/attendance/closings",
+    "request_body": {
+      "month": "2026-11"
+    },
+    "status": 201,
+    "request_id": "01M9F7A03P6W4KFZPB9GZX05KW",
+    "response": {
+      "closure_id": 1,
+      "month": "2026-11",
+      "status": "CLOSED",
+      "replayed": true,
+      "fact_version": 1,
+      "fact_version_id": 5,
+      "source_hash": "2e6a7397b2f7f30ade6c63f250a72c60d74a7d9599125ca602db767e50158520",
+      "exception_count": 342
+    },
+    "ui_feedback": "2026-11 已关账（幂等重放）"
+  },
+  "post_readback": {
+    "closings_http": {
+      "method": "GET",
+      "path": "/v1/time/attendance/closings",
+      "query": "page=1&page_size=20",
+      "status": 200,
+      "request_id": "01M9F7A0AJZ8NM83K1RBMTMA8Z",
+      "total": 1,
+      "item_unchanged": true
+    }
+  },
+  "read_only_db": {
+    "source": "output/playwright/r107-closing-db.php via docker exec php (read-only)",
+    "observed_at_utc": "2026-12-10T05:37:56Z",
+    "closure_count": 1,
+    "closure_row": {
+      "id": 1,
+      "month": "2026-11",
+      "status": "CLOSED",
+      "closed_by": 1,
+      "closed_at": "2026-12-09T14:43:17Z",
+      "reopened_by": null,
+      "reopened_at": null,
+      "reopen_reason": null,
+      "current_fact_version_id": 5
+    },
+    "fact_versions": [
+      {
+        "id": 5,
+        "period": "2026-11",
+        "version": 1,
+        "status": "CLOSED",
+        "source_hash": "2e6a7397b2f7f30ade6c63f250a72c60d74a7d9599125ca602db767e50158520",
+        "exception_count": 342,
+        "generated_at": "2026-12-09T14:43:16Z"
+      }
+    ],
+    "attendance_audit_rows": [
+      {
+        "id": 129,
+        "action": "time.attendance.fact_version.closed",
+        "request_id": "01M9DM4E39MVC5D91HWBB96GYK",
+        "occurred_at": "2026-12-09T14:43:17Z"
+      },
+      {
+        "id": 130,
+        "action": "time.attendance.closed",
+        "request_id": "01M9DM4E39MVC5D91HWBB96GYK",
+        "occurred_at": "2026-12-09T14:43:17Z"
+      },
+      {
+        "id": 413,
+        "action": "time.attendance.exported",
+        "request_id": "01M9E609HYJWKHFYK4RS8X4SFM",
+        "occurred_at": "2026-12-09T19:55:34Z"
+      },
+      {
+        "id": 417,
+        "action": "time.attendance.exported",
+        "request_id": "01M9E63CWG1QWM6S1FEFDZMH64",
+        "occurred_at": "2026-12-09T19:57:16Z"
+      }
+    ],
+    "counts": {
+      "closures": 1,
+      "fact_versions": 1,
+      "attendance_audits": 4
+    },
+    "delta_before_to_after": {
+      "closures": "1→1",
+      "fact_versions": "1→1",
+      "attendance_audits": "4→4",
+      "new_audit_rows": 0,
+      "new_fact_versions": 0
+    }
+  },
+  "write_scope": {
+    "single_post_requests": 1,
+    "post_path": "/v1/time/attendance/closings",
+    "business_state_changes": 0,
+    "replayed": true,
+    "reopen_performed": false,
+    "recalculation_performed": false,
+    "payroll_write": false,
+    "export_requested": false
+  },
+  "session": {
+    "login": "normal_form_login",
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "status": 200,
+      "request_id": "01M9F7AXR48QBCEWW4Q650NNR8"
+    },
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "PASS",
+  "assertion_limit": "仅判：对已 CLOSED 的 2026-11 月结记录执行一次原生“关账”时，服务端以 HTTP 201 返回 replayed=true 的同一闭包/同一事实版本，且闭包行、事实版本行与既有 time.attendance.* 审计行在前后均未变化；并观察空原因与 4 字符原因的重开均被前端本地拦截、零 HTTP。未验证：真实重开/重算/重新关账、并发关账、幂等键重放与缓存、跨月/跨年、其他角色/租户、关账对薪资与工资条的实际影响、342 个异常的正确性。",
+  "artifacts": {
+    "screenshot": {
+      "path": "output/playwright/r107-attendance-closing-replay.png",
+      "bytes": 64488,
+      "sha256": "8de4b8edd2d57115a35a0ff3f9cb3bdf821a02988c05125f01e3bfa60a7f0c48"
+    },
+    "db_output": {
+      "path": "output/playwright/r107-closing-db.json",
+      "bytes": 1453,
+      "sha256": "a6efb5242d49b63e0410e1e8a78d1408da9c8112224cdf111ac628d50a31772f"
+    }
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

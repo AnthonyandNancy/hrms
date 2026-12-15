@@ -1,0 +1,79 @@
+{
+  "case_id": "LIVE-UI-LEAVE-APPROVED-REVOKE-REVERSAL-R143",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/leave → 请假台账 → 已通过 → 销假",
+  "precondition": {
+    "case_2": "CASE-20261209-000002，LEAVE_REQUEST，APPROVED/APPLIED，事假 2026-12-15 全天 480 分钟",
+    "balance_before": {"employment_id": 2, "leave_type_id": 3, "reserved": 960, "consumed": 480, "released": 960, "reversed": 0, "balance": -480, "as_of": "2026-12-15"},
+    "projection_before": {"id": 2, "case_id": 2, "state": "APPROVED", "minutes": 480}
+  },
+  "native_steps": [
+    "demo.admin 打开请假台账，筛选“已通过 1”，定位 CASE-20261209-000002",
+    "点行级“销假”，对话框提示“将被销假，已结算额度将冲正返还”，填写撤回原因 AUDIT-R143 合成销假冲正验证",
+    "原生“确认销假”一次"
+  ],
+  "executed": {
+    "method": "POST",
+    "path": "/v1/time/leave/requests/2/revoke",
+    "status": 200,
+    "request_id": "01M9FK9YBQDYQCJFG75GEG42GX",
+    "response": {"caseId": 2, "state": "REVOKED", "releasedMinutes": 480, "reversedMinutes": 480, "replayed": false},
+    "ui_feedback": "请假申请已销假：CASE-20261209-000002"
+  },
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T09:07:20Z",
+    "projection_2": {"id": 2, "case_id": 2, "state": "REVOKED", "minutes": 480, "updated_at": "2026-12-10T09:07:17Z"},
+    "balance_after": {"employment_id": 2, "leave_type_id": 3, "as_of": "2026-12-10", "reserved": 960, "consumed": 0, "released": 480, "reversed": 480, "balance": 0, "updated_at": "2026-12-10T09:07:17Z"},
+    "case_2": {"status": "APPROVED", "effect_status": "REVERSED", "closed_at": "2026-12-09T14:33:07Z"},
+    "effects": [
+      {"id": 2, "effect_type": "time.leave.apply", "status": "REVERSED"},
+      {"id": 14, "effect_type": "time.leave.reverse", "status": "REVERSED", "reversal_of_id": 2, "applied_at": "2026-12-10T09:07:17Z"}
+    ],
+    "ledger_for_case_2": [
+      {"id": 15, "account": "RESERVE", "quantity_minutes": -480, "business_date": "2026-12-09", "source_type": "LEAVE_REQUEST"},
+      {"id": 16, "account": "RELEASE", "quantity_minutes": 480, "business_date": "2026-12-15", "source_type": "LEAVE_REQUEST"},
+      {"id": 17, "account": "CONSUME", "quantity_minutes": -480, "business_date": "2026-12-15", "source_type": "LEAVE_REQUEST"},
+      {"id": 18, "account": "REVERSE", "quantity_minutes": 480, "business_date": "2026-12-10", "source_type": "LEAVE_REVOKE"}
+    ],
+    "audit_rows": [
+      {"id": 1024, "action": "time.leave.request.revoked", "aggregate_type": "leave_request", "aggregate_id": "2"},
+      {"id": 1025, "action": "workflow.effect.reversed", "aggregate_type": "workflow_effect", "aggregate_id": "14"},
+      {"id": 1026, "action": "time.leave.request.revoked", "aggregate_type": "leave_request", "aggregate_id": "2"}
+    ]
+  },
+  "balance_delta": {
+    "consumed": "480 → 0",
+    "reversed": "0 → 480",
+    "released": "960 → 480",
+    "balance": "-480 → 0",
+    "conclusion": "已批准请假的额度被以 REVERSE 账本条目冲正返还，余额回到 0"
+  },
+  "write_scope": {
+    "non_get_requests": 1,
+    "breakdown": [{"method": "POST", "path": "/v1/time/leave/requests/2/revoke", "status": 200, "purpose": "销假并冲正已结算额度"}],
+    "business_writes": 1,
+    "projection_state_changed": true,
+    "ledger_entries_appended": 1,
+    "balance_changed": true,
+    "case_or_effect_rows_deleted": false,
+    "permission_changed": false,
+    "api_or_db_bypass": false,
+    "retry": false
+  },
+  "residual_state": {
+    "fact": "CASE-20261209-000002 已 REVOKED，effect_status=REVERSED；该员工 2 的事假余额回到 0（原为 -480）",
+    "note": "销假为不可逆的冲正动作，未再次申请或回滚；本用例未创建新请假申请"
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FKB2MJZCJQCDMWMD237NY6"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：已批准请假可经原生“销假”冲正（200），投影 state APPROVED→REVOKED、余额 consumed 480→0/reversed 0→480/balance -480→0、追加 1 条 REVERSE 账本条目、effect #2 REVERSED 且新增 effect #14 time.leave.reverse(status REVERSED, reversal_of_id=2)、写 3 条审计（#1024/#1025/#1026），无历史行被删除。未验证：销假与工资冻结的交互、重复销假幂等、已驳回/待审批请假的撤回、跨月或多日请假冲正、其他员工/假期类型/角色。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r143-leave-revoked.png", "bytes": 72270, "sha256": "c574e39dda49698662f0a2536c382a58379f07c0952953d7e0ae3bb4cf57aee9"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

@@ -510,6 +510,53 @@ describe('performance cycle detail and score drawer', () => {
     expect(options.idempotencyKey).toMatch(/^performance-appeal-/)
   })
 
+  it('uses the result normalizer reviewId for result appeals instead of the result id', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/performance/cycles') {
+        return Promise.resolve(page([cycleRaw({ status: 'PUBLISHED', submitted_count: 3, progress: 100 })]))
+      }
+      if (path === '/v1/performance/reviews') {
+        return Promise.resolve(page([reviewRaw({ status: 'SUBMITTED', manager_rating: '88', snapshot: true })]))
+      }
+      if (path === '/v1/performance/results') {
+        return Promise.resolve({
+          items: [{
+            id: 999,
+            review_id: 31,
+            cycle_id: 9,
+            employment_id: 21,
+            cycle_status: 'PUBLISHED',
+            status: 'PUBLISHED',
+            self_rating: '85',
+            manager_rating: '88',
+            calibrated_rating: '88',
+            final_rating: '88',
+            snapshot: true,
+            published_at: '2026-11-27T08:00:00Z',
+            published_by: 10,
+          }],
+          total: 1,
+          drilldown: { snapshot: true, pending: false },
+        })
+      }
+      return Promise.resolve(page([]))
+    })
+
+    const wrapper = await mountAt(PerformanceCycleDetailPage, '/performance/cycles/9?tab=results', [
+      'performance.cycle.read',
+      'performance.review.manage',
+      'performance.appeal.manage',
+    ])
+
+    await wrapper.get('[data-testid="performance-result-appeal-31"]').trigger('click')
+    await wrapper.get('[data-testid="performance-appeal-reason"]').setValue('The published result needs a workflow review.')
+    await wrapper.get('[data-testid="performance-appeal-submit"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledTimes(1)
+    expect(resource.post.mock.calls[0]?.[0]).toBe('/v1/performance/reviews/31/appeals')
+  })
+
   it('opens the score drawer with goal rows and enforces the 100 percent total before saving', async () => {
     const wrapper = await mountAt(PerformanceCycleDetailPage, '/performance/cycles/9?tab=reviews')
 

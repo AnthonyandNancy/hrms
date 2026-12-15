@@ -353,6 +353,22 @@ components:
           type: [integer, "null"]
           minimum: 1
           maximum: 999999
+    LeaveOnBehalfResult:
+      type: object
+      required: [case_id, case_no, application_status, effect_status, leave_type_id, leave_type_code, policy_version_id, requested_minutes, actor_user_id, subject_employment_id, projection_id, replayed]
+      properties:
+        case_id: { type: integer }
+        case_no: { type: string }
+        application_status: { type: string }
+        effect_status: { type: string }
+        leave_type_id: { type: integer }
+        leave_type_code: { type: string }
+        policy_version_id: { type: integer }
+        requested_minutes: { type: integer }
+        actor_user_id: { type: integer }
+        subject_employment_id: { type: integer }
+        projection_id: { type: integer }
+        replayed: { type: boolean, const: false }
     OvertimeRecordCatalog:
       type: object
       required: [id, employment_id, business_date, minutes, status, case_id, settlement_method, settlement_id]
@@ -430,14 +446,41 @@ components:
         settlement_count: { type: integer, minimum: 0 }
     OvertimePolicy:
       type: object
-      required: [multiplier, allow_pay, allow_timeoff, statutory_holiday_multiplier, source, note]
+      required: [items, total, as_of, source, current]
       properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/OvertimePolicyVersion" }
+        total: { type: integer }
+        as_of: { type: string, format: date }
+        source: { type: string, const: COMPANY_VERSION }
+        current:
+          anyOf:
+            - $ref: "#/components/schemas/OvertimePolicyVersion"
+            - type: "null"
+    OvertimePolicyVersion:
+      type: object
+      required: [id, version, status, effective_from, effective_to, time_unit_minutes, multiplier, statutory_holiday_multiplier, allow_pay, allow_timeoff, allocation, rounding, legal_basis, source, published_at, published_by, retired_at, retired_by, retire_reason]
+      properties:
+        id: { type: integer }
+        version: { type: integer }
+        status: { type: string }
+        effective_from: { type: string, format: date }
+        effective_to: { type: string, format: date }
+        time_unit_minutes: { type: integer }
         multiplier: { type: string }
+        statutory_holiday_multiplier: { type: string }
         allow_pay: { type: boolean }
         allow_timeoff: { type: boolean }
-        statutory_holiday_multiplier: { type: string }
-        source: { type: string }
-        note: { type: string }
+        allocation: { type: string }
+        rounding: { type: string }
+        legal_basis: { type: [string, "null"] }
+        source: { type: string, const: COMPANY_VERSION }
+        published_at: { type: string, format: date-time }
+        published_by: { type: integer }
+        retired_at: { type: [string, "null"], format: date-time }
+        retired_by: { type: [integer, "null"] }
+        retire_reason: { type: [string, "null"] }
     MyPermissionsData:
       type: object
       required: [menus, actions, ui_business_permissions, field_capabilities, scope_labels, auth_version, pages, wildcard]
@@ -2271,6 +2314,7 @@ components:
         - version
         - previous_contract_id
         - renewed_by_id
+        - template_id
         - days_to_expiry
       properties:
         id:
@@ -2311,6 +2355,11 @@ components:
           type:
             - integer
             - "null"
+        template_id:
+          type:
+            - integer
+            - "null"
+          description: Exact template-row reference selected at creation; null means no reference. The reference is retained when later template versions are published.
         days_to_expiry:
           type:
             - integer
@@ -2436,6 +2485,8 @@ components:
         change_type:
           type: string
           enum:
+            - CREATION
+            - ACTIVATION
             - AMENDMENT
             - TERMINATION
             - RENEWAL
@@ -3315,6 +3366,29 @@ components:
           type: [string, "null"]
           format: date-time
         business_replayed: {type: boolean}
+    RecruitmentRequisition:
+      type: object
+      required: [requisition_id, requisition_no, title, org_unit_id, org_unit_name, owner_employment_id, status, headcount, budget_minor, budget_currency, target_start_date, opened_at, case_id]
+      properties:
+        requisition_id: {type: integer}
+        requisition_no: {type: string}
+        title: {type: string}
+        org_unit_id: {type: integer}
+        org_unit_name: {type: [string, "null"]}
+        owner_employment_id:
+          type: [integer, "null"]
+          minimum: 1
+        status:
+          type: string
+          enum: [DRAFT, PENDING_APPROVAL, APPROVED, REJECTED, CLOSED, ON_HOLD]
+        headcount: {type: integer}
+        budget_minor:
+          type: [integer, "null"]
+          description: Integer minor units; never a float.
+        budget_currency: {type: [string, "null"]}
+        target_start_date: {type: [string, "null"], format: date}
+        opened_at: {type: [string, "null"], format: date-time}
+        case_id: {type: [integer, "null"]}
     RequisitionOpening:
       type: object
       required:
@@ -6612,6 +6686,53 @@ components:
                     type: string
                   source_id:
                     type: string
+    ManagementPayslipDetail:
+      description: >-
+        Management detail reuses the same payslip per-run P3 field decision for summary and line money.
+        When P3 money is hidden, rate_scaled and amount_cents are omitted, never null or zero;
+        all other line metadata is retained. Visible values remain persisted integers.
+      allOf:
+        - $ref: "#/components/schemas/PayslipSummary"
+        - type: object
+          required:
+            - period
+            - lines
+          properties:
+            period:
+              type:
+                - string
+                - "null"
+            lines:
+              type: array
+              items:
+                type: object
+                required:
+                  - item_code
+                  - category
+                  - quantity_scaled
+                  - unit
+                  - taxable
+                  - source_type
+                  - source_id
+                properties:
+                  item_code:
+                    type: string
+                  category:
+                    type: string
+                  quantity_scaled:
+                    type: integer
+                  unit:
+                    type: string
+                  rate_scaled:
+                    type: integer
+                  amount_cents:
+                    type: integer
+                  taxable:
+                    type: boolean
+                  source_type:
+                    type: string
+                  source_id:
+                    type: string
     StatutoryParameter:
       type: object
       required:
@@ -6714,6 +6835,7 @@ components:
         - authorName
         - requiresAck
         - acknowledged
+        - allowed
         - acknowledgementCount
         - audienceCount
       properties:
@@ -6760,13 +6882,13 @@ components:
             - string
             - "null"
           format: date-time
-          description: Actual publication instant. Null for drafts and for a future planned publication.
+          description: Actual publication evidence in UTC; null until an actual publication exists. An explicit requested future time alone is not publication evidence.
         scheduledAt:
           type:
             - string
             - "null"
           format: date-time
-          description: Planned/requested publication instant stored on the revision; never presented as actual publication.
+          description: Explicit requested/planned instant stored separately on the revision; null when no explicit plan was supplied. Never inferred from legacy publish_at or presented as actual publication. Preserved through draft edits and approval submission.
         retractedAt:
           type:
             - string
@@ -6786,6 +6908,17 @@ components:
           type: boolean
         acknowledged:
           type: boolean
+        allowed:
+          type: object
+          additionalProperties: false
+          required: [acknowledge, history]
+          properties:
+            acknowledge:
+              type: boolean
+              description: Server-authoritative allowance for this actor and current notice revision. True only when acknowledgement is required and not already recorded, the caller has engagement.notice.read, and the current published, nontrashed, unexpired revision includes the caller in both its frozen recipient set and live audience. Not a grant or management permission.
+            history:
+              type: boolean
+              description: Server-authoritative allowance to request immutable revision history. Requires engagement.notice.read and engagement.notice.manage with object coverage. False or missing client evidence must not block reading the notice body.
         acknowledgementCount:
           type: integer
         audienceCount:
@@ -6934,10 +7067,19 @@ components:
         - subtitle
         - columns
         - rows
+        - items
         - chart
         - totalRows
         - generatedAt
         - watermark
+        - page
+        - page_size
+        - total
+        - as_of
+        - freshness
+        - source_hash
+        - partial
+        - partial_reason
       properties:
         runId:
           type: integer
@@ -6947,6 +7089,7 @@ components:
           type: string
         subtitle:
           type: string
+          description: Server-owned report definition description.
         columns:
           type: array
           items:
@@ -6954,6 +7097,12 @@ components:
             additionalProperties: true
         rows:
           type: array
+          items:
+            type: object
+            additionalProperties: true
+        items:
+          type: array
+          description: Backward-compatible alias of rows.
           items:
             type: object
             additionalProperties: true
@@ -6971,6 +7120,29 @@ components:
           type:
             - string
             - "null"
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+          description: Report-specific aggregate over the authorized projection (row count for non-payroll reports; visible employer-cost minor units for PAYROLL_COST, or 0 when unavailable). totalRows is always the number of returned rows.
+        as_of:
+          type: string
+          format: date
+        freshness:
+          type: string
+          enum: [LIVE, MATERIALIZED, STALE]
+        source_hash:
+          type: string
+          pattern: "^[a-f0-9]{64}$"
+        partial:
+          type: boolean
+        partial_reason:
+          type: [string, "null"]
     ExportJobCreated:
       type: object
       required:
@@ -7529,7 +7701,7 @@ components:
         - type: object
           properties:
             data:
-              $ref: "#/components/schemas/PayslipDetail"
+              $ref: "#/components/schemas/ManagementPayslipDetail"
     ManagementPayslipExportEnvelope:
       allOf:
         - $ref: "#/components/schemas/Envelope"
@@ -7563,6 +7735,23 @@ components:
           properties:
             data:
               $ref: "#/components/schemas/Notice"
+    NoticePublicationIntentEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/Envelope"
+        - type: object
+          properties:
+            data:
+              type: object
+              required: [id, notice_id, revision_no, status]
+              properties:
+                id: { type: integer }
+                notice_id: { type: integer }
+                revision_no: { type: integer }
+                status: { type: string, enum: [SCHEDULED, CANCELLED, RUNNING, FAILED, EXECUTED] }
+                planned_publish_at: { type: [string, "null"], format: date-time }
+                authorization_valid_until: { type: [string, "null"], format: date-time }
+                cancellation_reason: { type: [string, "null"] }
+                cancelled_at: { type: [string, "null"], format: date-time }
     NoticeRevisionEnvelope:
       type: object
       required: [code, message, data, request_id]
@@ -8971,6 +9160,35 @@ components:
             items:
               type: array
               items: {}
+    BenefitReferencePlan:
+      type: object
+      required: [id, code, name, version, effective_from, effective_to]
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        name: { type: string }
+        version: { type: integer, minimum: 1 }
+        effective_from: { type: string, format: date }
+        effective_to: { type: [string, "null"], format: date }
+    BenefitReferencePlanList:
+      type: object
+      required: [items, total, page, page_size, as_of]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/BenefitReferencePlan"
+        total: { type: integer, minimum: 0 }
+        page: { type: integer, minimum: 1 }
+        page_size: { type: integer, minimum: 1 }
+        as_of: { type: string, format: date }
+    BenefitReferencePlanListEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/Envelope"
+        - type: object
+          properties:
+            data:
+              $ref: "#/components/schemas/BenefitReferencePlanList"
     NoticeAudiencePreview:
       type: object
       required:
@@ -9731,8 +9949,8 @@ paths:
                 reason: { type: string, minLength: 3, maxLength: 500 }
                 attachment_reference: { type: [string, "null"], maxLength: 255 }
       responses:
-        "200":
-          description: 代员工提交请假
+        "201":
+          description: First write creates the on-behalf leave request.
           content:
             application/json:
               schema:
@@ -9741,8 +9959,22 @@ paths:
                   - type: object
                     properties:
                       data:
-                        type: object
-                        additionalProperties: true
+                        $ref: "#/components/schemas/LeaveOnBehalfResult"
+        "200":
+          description: Same key and payload replay the original response with the same body, including replayed false.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/LeaveOnBehalfResult"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -9780,7 +10012,9 @@ paths:
           application/json:
             schema:
               type: object
-              additionalProperties: true
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 3, maxLength: 500 }
       responses:
         "200":
           description: 撤销已批假期
@@ -10003,7 +10237,7 @@ paths:
           $ref: "#/components/responses/ValidationFailed"
         "500":
           $ref: "#/components/responses/InternalError"
-      x-capability: payroll.run.prepare
+      x-capability: payroll.configuration.manage
       x-action-label: 发布薪资项目新版本
   /v1/payroll/items/{id}/retire:
     parameters:
@@ -10054,7 +10288,7 @@ paths:
           $ref: "#/components/responses/ValidationFailed"
         "500":
           $ref: "#/components/responses/InternalError"
-      x-capability: payroll.run.prepare
+      x-capability: payroll.configuration.manage
       x-action-label: 停用薪资项目
   /v1/recruitment/candidates/{id}/applications:
     parameters:
@@ -10064,6 +10298,35 @@ paths:
         schema:
           type: integer
           minimum: 1
+    get:
+      operationId: listCandidateApplications
+      tags:
+        - Platform Governance
+      summary: 查询候选人应聘申请
+      parameters:
+        - $ref: "#/components/parameters/RecruitmentCandidateId"
+      responses:
+        "200":
+          description: 候选人应聘申请分页列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/Paginated"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: recruitment.candidate.read
+      x-action-label: 查询候选人应聘申请
     post:
       operationId: createCandidateApplication
       tags:
@@ -10171,6 +10434,12 @@ paths:
       tags:
         - Platform Governance
       summary: 修改培训课程
+      description: |
+        Updates only title, instructor, duration_minutes, materials and status.
+        Supplying code, plan_id, delivery_mode, cost_cents or currency, including
+        null, an empty value or the original value, returns 422 with
+        TRAINING_COURSE_IMMUTABLE_FIELD and field validation details before any
+        catalogue, command-ledger or audit write. Omit these immutable keys.
       parameters:
         - $ref: "#/components/parameters/CsrfToken"
         - $ref: "#/components/parameters/IdempotencyKeyRequired"
@@ -10181,6 +10450,17 @@ paths:
             schema:
               type: object
               additionalProperties: true
+              properties:
+                code: false
+                plan_id: false
+                delivery_mode: false
+                cost_cents: false
+                currency: false
+                title: { type: string, maxLength: 160 }
+                instructor: { type: [string, "null"], maxLength: 120 }
+                duration_minutes: { type: integer, minimum: 0, maximum: 100000 }
+                materials: { type: [string, "null"], maxLength: 20000 }
+                status: { type: string, enum: [ACTIVE, ARCHIVED] }
       responses:
         "200":
           description: 修改培训课程
@@ -11356,7 +11636,9 @@ paths:
       tags:
         - Benefits
       summary: Authorized benefit plan options for an employee object picker
+      description: Server resolves omitted `as_of` from the company business date in the company profile timezone. Plans are effective in the half-open range `effective_from <= as_of` and (`effective_to` is null or `effective_to > as_of`). With `employment_id`, candidates are limited to that employee's enrollment plan IDs effective at the same date; an unknown or unenrolled employee returns an empty list and never falls back to all plans.
       parameters:
+        - $ref: "#/components/parameters/AsOf"
         - name: employment_id
           in: query
           schema: { type: integer, minimum: 1 }
@@ -11366,7 +11648,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/BenefitProjectionEnvelope"
+                $ref: "#/components/schemas/BenefitReferencePlanListEnvelope"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -15030,11 +15312,21 @@ paths:
                   enum:
                     - DRAFT
                     - ACTIVE
+                template_id:
+                  type:
+                    - integer
+                    - "null"
+                  minimum: 1
+                  description: Exact published template-row reference valid on the command business date. Omit or null for no reference; creation never selects the latest version or copies the template body.
                 terms_summary:
                   type:
                     - string
                     - "null"
                   maxLength: 2000
+                reason:
+                  type: [string, "null"]
+                  minLength: 3
+                  maxLength: 500
   /v1/employments/{employmentId}/contracts/{id}:
     get:
       operationId: getEmploymentContract
@@ -15624,6 +15916,7 @@ paths:
                     - string
                     - "null"
                   format: date-time
+                  description: Explicit requested/planned UTC instant only; omission or null creates a draft with no explicit plan (scheduledAt null) and does not publish or authorize or guarantee a scheduler.
                 requiresAck:
                   type: boolean
       responses:
@@ -15770,6 +16063,7 @@ paths:
                     - string
                     - "null"
                   format: date-time
+                  description: Omission preserves the stored explicit plan; explicit null clears it; a supplied date-time replaces the plan while the draft is editable. It never overwrites actual publication evidence.
                 requiresAck:
                   type: boolean
       responses:
@@ -15849,6 +16143,7 @@ paths:
       tags:
         - Engagement
       summary: List immutable revisions of a logical notice
+      description: The route keeps the read capability, while the service requires read+manage capability with object coverage. The server returns 404 when `allowed.history` is false; the notice body remains independently readable.
       parameters:
         - name: notice
           in: path
@@ -15912,6 +16207,7 @@ paths:
       tags:
         - Engagement
       summary: Idempotently acknowledge a notice
+      description: Idempotent recipient acknowledgement of the current published, nontrashed, unexpired revision. Nonrecipients, unpublished or future notices, trashed, noncurrent or expired revisions fail closed with 404. A recipient notice with requiresAck=false returns the existing ACK_NOT_REQUIRED 409. Consult `Notice.allowed.acknowledge`; false is not inferred from session or manage authority.
       parameters:
         - name: notice
           in: path
@@ -16080,6 +16376,7 @@ paths:
       tags:
         - Engagement
       summary: Publish a notice only after its Workflow Case is approved
+      description: Writes actual publication evidence at the current instant while preserving the requested explicit plan.
       parameters:
         - name: notice
           in: path
@@ -16110,6 +16407,73 @@ paths:
           $ref: "#/components/responses/InternalError"
       x-capability: engagement.notice.publish
       x-action-label: 发布已审公告
+  /v1/engagement/notices/{notice}/schedule:
+    post:
+      operationId: engagementNoticesSchedule
+      tags:
+        - Engagement
+      summary: Schedule an approved notice for its explicit planned publication time
+      parameters:
+        - name: notice
+          in: path
+          required: true
+          schema: { type: integer }
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+        - $ref: "#/components/parameters/CsrfToken"
+      responses:
+        "201":
+          description: Notice publication scheduled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoticePublicationIntentEnvelope"
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        '419': { $ref: '#/components/responses/CsrfFailed' }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "500": { $ref: "#/components/responses/InternalError" }
+      x-capability: engagement.notice.publish
+      x-action-label: 安排公告发布时间
+  /v1/engagement/notices/{notice}/schedule/cancel:
+    post:
+      operationId: engagementNoticesScheduleCancel
+      tags:
+        - Engagement
+      summary: Cancel a scheduled notice publication intent
+      parameters:
+        - name: notice
+          in: path
+          required: true
+          schema: { type: integer }
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 500 }
+      responses:
+        "200":
+          description: Notice publication schedule cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoticePublicationIntentEnvelope"
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        '419': { $ref: '#/components/responses/CsrfFailed' }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "500": { $ref: "#/components/responses/InternalError" }
+      x-capability: engagement.notice.publish
+      x-action-label: 取消公告定时发布
   /v1/engagement/notices/{notice}/reads:
     get:
       operationId: engagementNoticesReads
@@ -16316,6 +16680,7 @@ paths:
       tags:
         - Engagement
       summary: Submit a draft notice to its Workflow approval case
+      description: Submits the draft while preserving its explicit requested plan; no scheduler execution is implied.
       parameters:
         - name: notice
           in: path
@@ -18346,7 +18711,7 @@ paths:
           $ref: "#/components/responses/ValidationFailed"
         "500":
           $ref: "#/components/responses/InternalError"
-      x-capability: payroll.run.prepare
+      x-capability: payroll.configuration.manage
       x-action-label: 新增薪资项目
   /v1/payroll/management/payslips:
     get:
@@ -18355,12 +18720,17 @@ paths:
         - Payroll
       summary: List published payslips for run members
       description: >
-        Distinct from the SELF payslip route. The caller must hold
-        payroll.payslip.read and be a recorded member of each returned run.
+        Distinct from the SELF payslip route. A run_id is required; period and
+        employment_id only refine that run's results. The caller must hold
+        payroll.payslip.read for the run and be a recorded member. Published
+        payslip snapshots remain readable for PUBLISHED, PAID and CLOSED runs.
         Money keys are omitted when the field profile does not permit them.
+        A missing or invalid run anchor is rejected by the capability gate with
+        403; invalid supplemental filters are rejected with 422.
       parameters:
         - name: run_id
           in: query
+          required: true
           schema: { type: integer, minimum: 1 }
         - name: employment_id
           in: query
@@ -18564,7 +18934,7 @@ paths:
           $ref: "#/components/responses/ValidationFailed"
         "500":
           $ref: "#/components/responses/InternalError"
-      x-capability: payroll.run.prepare
+      x-capability: payroll.configuration.manage
       x-action-label: 创建薪酬规则版本
   /v1/payroll/rules/{id}/publish:
     post:
@@ -18594,7 +18964,7 @@ paths:
           $ref: "#/components/responses/ValidationFailed"
         "500":
           $ref: "#/components/responses/InternalError"
-      x-capability: payroll.run.prepare
+      x-capability: payroll.configuration.publish
       x-action-label: 发布薪酬规则版本
   /v1/payroll/rules/{id}/retire:
     post:
@@ -18633,7 +19003,7 @@ paths:
           $ref: "#/components/responses/ValidationFailed"
         "500":
           $ref: "#/components/responses/InternalError"
-      x-capability: payroll.run.prepare
+      x-capability: payroll.configuration.manage
       x-action-label: 退役薪酬规则版本
   /v1/payroll/runs:
     get:
@@ -19397,7 +19767,7 @@ paths:
           $ref: "#/components/responses/ValidationFailed"
         "500":
           $ref: "#/components/responses/InternalError"
-      x-capability: payroll.run.prepare
+      x-capability: payroll.configuration.manage
       x-action-label: 新增薪酬方案
   /v1/payroll/statutory-parameters:
     get:
@@ -19526,6 +19896,20 @@ paths:
           $ref: "#/components/responses/Conflict"
       x-capability: performance.cycle.manage
       x-action-label: 新增绩效周期
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, period_from, period_to]
+              properties:
+                name: {type: string, maxLength: 120}
+                period_from: {type: string, format: date}
+                period_to:
+                  type: string
+                  format: date
+                  description: Must be strictly after period_from.
   /v1/performance/cycles/{id}/publish:
     post:
       operationId: publishPerformanceCycle
@@ -21701,9 +22085,21 @@ paths:
                 target_start_date:
                   type: [string, "null"]
                   format: date
+                owner_employment_id:
+                  type: [integer, "null"]
+                  minimum: 1
       responses:
         "201":
-          $ref: "#/components/responses/Envelope"
+          description: Canonical persisted requisition with its approval Case
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/RecruitmentRequisition"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -21723,7 +22119,7 @@ paths:
       tags:
         - Talent
       summary: Update an open requisition
-      description: A closed requisition is immutable and returns 409.
+      description: A closed requisition is immutable and returns 409. The nullable owner employment reference may be assigned, retained by omission, or explicitly cleared; it is validated through the People directory and is never an actor, approver, or permission anchor.
       parameters:
         - name: id
           in: path
@@ -21745,6 +22141,7 @@ paths:
                 budget_minor: { type: [integer, "null"], minimum: 0 }
                 budget_currency: { type: [string, "null"], minLength: 3, maxLength: 3 }
                 target_start_date: { type: [string, "null"], format: date }
+                owner_employment_id: { type: [integer, "null"], minimum: 1 }
       responses:
         "200":
           description: Requisition updated
@@ -21773,6 +22170,7 @@ paths:
       tags:
         - Talent
       summary: Close a requisition
+      description: Closes the parent and only OPEN child openings in the same transaction, recording closed_at for each child. Applications, offers, and history remain unchanged; replay does not create new history. A closed parent rejects new applications and openings, and late approval effects fail closed.
       parameters:
         - name: id
           in: path
@@ -22127,8 +22525,12 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "410":
-          description: Export expired or download cap reached
+        "409":
+          description: Export is not ready, expired, or has reached its download limit.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "500":
           $ref: "#/components/responses/InternalError"
       x-capability: reporting.export
@@ -25391,9 +25793,17 @@ paths:
       operationId: timeLeaveLedger
       tags:
         - Time
-      summary: Append-only leave ledger drill-down for the signed-in employee
-      description: Requires capability `time.leave.ledger.read`. Entries and summary explain the balance.
+      summary: Append-only leave ledger drill-down for the selected employee
+      description: >
+        Requires capability `time.leave.ledger.read`. Management actors must explicitly select employment_id;
+        the subject never defaults to the acting account. SELF actors may omit employment_id to read their
+        existing session employment only. Out-of-scope subjects return 404. Entries and summary explain the balance.
       parameters:
+        - name: employment_id
+          in: query
+          required: false
+          description: Required for management scope; optional only for the existing SELF subject fallback.
+          schema: {type: integer, minimum: 1}
         - name: leave_type
           in: query
           required: true
@@ -26037,10 +26447,17 @@ paths:
       operationId: timeOvertimePoliciesShow
       tags:
         - Time
-      summary: Read code-owned overtime policy defaults
+      summary: Read company overtime policy versions and the date-effective current version
+      description: No configured version returns empty items, total zero and current null; no default policy is fabricated.
+      parameters:
+        - name: as_of
+          in: query
+          required: false
+          schema: { type: [string, "null"], format: date }
+          description: Business date for current; omission or null uses today in the company timezone.
       responses:
         "200":
-          description: Overtime policy defaults
+          description: Company policy versions and the current version or null for the selected date
           content:
             application/json:
               schema:
@@ -26054,6 +26471,8 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
         "500":
           $ref: "#/components/responses/InternalError"
       x-capability: time.overtime.read
@@ -27454,11 +27873,28 @@ paths:
     post:
       operationId: trainingSessionCheckinsStore
       tags: [Talent]
-      summary: Record an idempotent check-in for an enrolled employment
+      summary: Record a check-in or fill its first checkout for an enrolled employment
       description: |
-        Idempotent per (session, employment). A repeat returns the same
-        check-in row as 200; the first call returns 201. Study minutes are
-        derived from check-in/check-out and never accepted from the client.
+        Unique per (session, employment). The first call creates a check-in and
+        returns 201. For an existing row, a non-null checked_out_at fills only
+        a null checkout under a row lock and returns 200. Original checked_in_at,
+        recorded_by, recorded_at and the original check-in audit are preserved;
+        the first checkout appends its own audit evidence. An omitted or null
+        checkout returns the existing row without clearing a recorded checkout.
+
+        The existing timestamp columns persist whole seconds. Checkout inputs
+        for an existing row are normalized to UTC and canonicalized to that
+        precision before comparison and storage. The same persisted second is
+        an idempotent 200 without a row or audit rewrite; a different completed
+        second returns 409 TRAINING_CHECKOUT_CONFLICT. A canonical checkout
+        before the original check-in returns 422 TRAINING_CHECKOUT_TIME_INVALID.
+        Client-supplied checked_in_at never replaces existing check-in evidence.
+
+        Same Idempotency-Key and payload replay the original command response;
+        reusing a key with a different payload returns 409
+        IDEMPOTENCY_PAYLOAD_MISMATCH. Study minutes, records and reports remain
+        live derivations from persisted check-in/check-out evidence; no client
+        study-minute value is accepted or stored.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKeyRequired"
       requestBody:
@@ -27473,16 +27909,20 @@ paths:
                 checked_in_at:
                   type: [string, "null"]
                   format: date-time
-                  description: RFC3339 instant with an explicit UTC offset or Z; null delegates to the server clock.
-                  pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-](?:0\\d|1[0-3]):[0-5]\\d|[+-]14:00)$'
+                  description: RFC3339 instant with an explicit UTC offset or Z; omitted/null delegates to the server clock on creation and never replaces existing check-in evidence.
+                  pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-](?:0\d|1[0-3]):[0-5]\d|[+-]14:00)$'
                 checked_out_at:
                   type: [string, "null"]
                   format: date-time
-                  description: RFC3339 instant with an explicit UTC offset or Z.
-                  pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-](?:0\\d|1[0-3]):[0-5]\\d|[+-]14:00)$'
+                  description: RFC3339 instant with an explicit UTC offset or Z. For an existing row, fills a null checkout once at persisted whole-second precision; omitted/null is a no-write replay.
+                  pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-](?:0\d|1[0-3]):[0-5]\d|[+-]14:00)$'
       responses:
         "200":
-          description: Existing check-in replayed without changing times
+          description: Existing check-in returned after first checkout or an unchanged replay
+          headers:
+            Idempotency-Replayed:
+              description: True when the same command key and payload replayed the stored response.
+              schema: { type: string, const: "true" }
           content:
             application/json:
               schema:

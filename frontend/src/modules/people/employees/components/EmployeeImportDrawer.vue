@@ -159,6 +159,9 @@ watch(
         @update:page="changePage"
         @update:page-size="changePageSize"
       >
+        <template #cell-id="{ row }">
+          <RouterLink :to="`/system/audit?import=${row.id}`" class="mono">#{{ row.id }}</RouterLink>
+        </template>
         <template #cell-status="{ row }">
           <ElTag size="small" :type="statusTone(row.status)">{{ row.status }}</ElTag>
         </template>

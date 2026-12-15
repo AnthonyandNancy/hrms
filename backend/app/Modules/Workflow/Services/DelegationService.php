@@ -10,6 +10,7 @@ use App\Modules\Workflow\Enums\DecisionAction;
 use App\Modules\Workflow\Models\CaseModel;
 use App\Modules\Workflow\Models\WorkflowDelegation;
 use App\Shared\Exceptions\ValidationException;
+use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
 use Illuminate\Support\Facades\DB;
 
@@ -22,6 +23,7 @@ final class DelegationService
     public function __construct(
         private readonly Clock $clock,
         private readonly IdempotencyRunner $idempotency,
+        private readonly AuditRecorder $audit,
     ) {}
 
     /**
@@ -51,17 +53,36 @@ final class DelegationService
             throw new ValidationException(['max_amount_minor' => ['The amount limit cannot be negative.']], 'Invalid delegation.');
         }
 
-        $create = fn (): WorkflowDelegation => WorkflowDelegation::query()->create([
-            'proxy_user_id' => $proxyUserId,
-            'principal_user_id' => $principal->userId,
-            'valid_from' => $validFrom,
-            'valid_to' => $validTo,
-            'max_amount_minor' => $maxAmountMinor,
-            'scope_json' => $scope,
-            'active' => true,
-            'revoked_at' => null,
-            'created_by' => $principal->userId,
-        ]);
+        $create = function () use ($principal, $proxyUserId, $validFrom, $validTo, $maxAmountMinor, $scope): WorkflowDelegation {
+            $delegation = WorkflowDelegation::query()->create([
+                'proxy_user_id' => $proxyUserId,
+                'principal_user_id' => $principal->userId,
+                'valid_from' => $validFrom,
+                'valid_to' => $validTo,
+                'max_amount_minor' => $maxAmountMinor,
+                'scope_json' => $scope,
+                'active' => true,
+                'revoked_at' => null,
+                'created_by' => $principal->userId,
+            ]);
+
+            $this->audit->record(
+                $principal->userId,
+                'workflow.delegation.created',
+                'workflow_delegation',
+                $delegation->id,
+                after: [
+                    'proxy_user_id' => $delegation->proxy_user_id,
+                    'principal_user_id' => $delegation->principal_user_id,
+                    'valid_from' => $delegation->valid_from->toDateString(),
+                    'valid_to' => $delegation->valid_to->toDateString(),
+                    'max_amount_minor' => $delegation->max_amount_minor,
+                    'active' => $delegation->active,
+                ],
+            );
+
+            return $delegation;
+        };
 
         $idempotencyKey = trim((string) $idempotencyKey);
         if ($idempotencyKey === '') {
@@ -124,7 +145,23 @@ final class DelegationService
                 throw \App\Shared\Exceptions\NotFoundException::forResource();
             }
 
+            $firstRevoke = $delegation->revoked_at === null;
+            $before = ['active' => (bool) $delegation->active];
             $delegation->forceFill(['active' => false, 'revoked_at' => $this->clock->now()])->save();
+
+            if ($firstRevoke) {
+                $this->audit->record(
+                    $principal->userId,
+                    'workflow.delegation.revoked',
+                    'workflow_delegation',
+                    $delegation->id,
+                    before: $before,
+                    after: [
+                        'active' => false,
+                        'revoked_at' => $delegation->revoked_at?->toIso8601ZuluString(),
+                    ],
+                );
+            }
 
             return $delegation->fresh() ?? $delegation;
         });

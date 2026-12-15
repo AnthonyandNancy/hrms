@@ -1,0 +1,120 @@
+{
+  "case_ids": ["LIVE-PAY-LEAVE-054-CLOSED-001", "LIVE-CON-054-CLOSED-001", "LIVE-WRITE-054-NEGATIVE-001"],
+  "source": "Three parallel subagents (leave-loop, contract-loop, write-negatives), each on its own playwright-cli session, deployed SHA 054cf234",
+  "deployment": {
+    "environment": "local",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "cases": [
+    {
+      "case_id": "LIVE-PAY-LEAVE-054-CLOSED-001",
+      "module": "Leave request closed loop",
+      "actor": "demo.hr (HR_ADMIN + LINE_MANAGER)",
+      "result": "BLOCKED at the write step",
+      "steps": [
+        {"step": "discover employee", "path": "/v1/employees?as_of=2026-12-09&page=1&page_size=5", "http": 200, "requestId": "01M9CXEQ2XFQ6SS692F5V2WRX2", "detail": "employment_id=2 (李娜) ACTIVE, selected as subject"},
+        {"step": "discover leave types", "path": "/v1/time/leave/types", "http": 200, "requestId": "01M9CXFD0CP5B05Z3TREQ1ZQN6", "detail": "ANNUAL id=1, SICK id=2 (requires attachment), PERSONAL id=3"},
+        {"step": "baseline", "path": "/v1/time/leave/requests?scope=all&page=1&page_size=5", "http": 200, "requestId": "01M9CXF5DMAWSKWZ2WGR7BDRAQ", "detail": "total=0"},
+        {"step": "create attempt", "path": "POST /v1/time/leave/requests", "http": 403, "code": "FORBIDDEN", "requestId": "01M9CXFW62KV8XPNDCE7S7YQFF", "detail": "CAPABILITY_DENIED, capability=time.leave.request, anchor_type=SELF. Payload carried employment_id=2, leaveTypeCode ANNUAL, 2026-12-21..22, synthetic reason marker, Idempotency-Key, fresh CSRF."},
+        {"step": "verify no write", "path": "/v1/time/leave/requests?scope=all&page=1&page_size=5", "http": 200, "requestId": "01M9CXGAGABDG3BDSHN06J685C", "detail": "still total=0 - refusal happened before persistence"},
+        {"step": "logout", "http": 200, "requestId": "01M9CXH8KBHGEEWTX2AFBEZPTR"}
+      ],
+      "finding": {
+        "summary": "A management actor cannot create a leave request for another employee through POST /v1/time/leave/requests; that route is SELF-anchored, and the management path is the separate on-behalf route.",
+        "source_support": "backend/routes/api.php guards /time/leave/requests POST with capability:time.leave.request while /time/leave/requests/on-behalf is a distinct route; RoleTemplateCatalog grants HR_ADMIN time.leave.request.on-behalf rather than time.leave.request.",
+        "disposition": "NOT recorded as a defect. A SELF-anchored capability refusing an HR_ADMIN who lacks it is the designed behaviour, and a separate on-behalf route exists for the management case. The audit simply attempted the wrong route for a management write.",
+        "followup_needed": "A future round should exercise POST /v1/time/leave/requests/on-behalf to close this loop properly."
+      },
+      "not_verified": ["Leave request creation, appearance in the ledger, cancellation and post-cancel state were NOT executed because the correct management route was not used.", "Payload contract validation was never reached (authorization refused first)."]
+    },
+    {
+      "case_id": "LIVE-CON-054-CLOSED-001",
+      "module": "Employment contract draft -> activation -> soft delete",
+      "actor": "demo.hr",
+      "result": "PASS for the closed loop",
+      "steps": [
+        {"step": "schema read", "detail": "POST /v1/employments/{employmentId}/contracts requires contract_no, contract_type (FIXED_TERM|OPEN_ENDED|INTERNSHIP|CONSULTANT), start_date; optional end_date, signed_on, status, terms_summary", "source": "docs/openapi/openapi.yaml:14990-15029"},
+        {"step": "baseline", "path": "/v1/employments/2/contracts", "http": 200, "total": 0, "requestId": "01M9CXFQEXXW6J024B6T8NRYDW"},
+        {"step": "create draft", "path": "POST /v1/employments/2/contracts", "http": 201, "code": "CREATED", "requestId": "01M9CXGRQJE0JKGWWNN36HC0Q1", "detail": "contract id=1, status DRAFT, contract_no AI_AUDIT_CONTRACT_20261209-1, Idempotency-Key used once, no retry"},
+        {"step": "verify list", "path": "/v1/employments/2/contracts", "http": 200, "total": 1, "requestId": "01M9CXGY8354F60CQDRS2750AA"},
+        {"step": "verify detail+history", "path": "/v1/employments/2/contracts/1", "http": 200, "requestId": "01M9CXGYDP9R15855V91MQHT33", "detail": "state DRAFT, allowed_actions [people.contract.detail.activate], version history total=1 with change_type CREATION (history requestId 01M9CXGYQS8ZERPWBZKVP7TGA6)"},
+        {"step": "activate", "path": "POST /v1/employment-contracts/1/activate", "http": 200, "requestId": "01M9CXHC1RH6G24APPWN904H4N", "detail": "DRAFT -> ACTIVE / EFFECTIVE, version id=2 change_type ACTIVATION, effective_from 2026-12-09, no approval step required"},
+        {"step": "cleanup", "path": "DELETE /v1/employment-contracts/1", "http": 200, "requestId": "01M9CXHGZWHE505SD72RQG1VA5", "detail": "soft delete of own synthetic record only; deleted_at 2026-12-09T08:08:27Z; delete_reason carried the synthetic marker; audit table was not queried"},
+        {"step": "verify cleanup", "path": "/v1/employments/2/contracts", "http": 200, "total": 0, "requestId": "01M9CXHNABCBMSNYASPNPNNDAY", "detail": "by-id GET 404 (01M9CXHNCTRMMYXJMRYZ7M4JB5); ledger total 0 (01M9CXHNEP68PZR7JZGHGMMNFR)"},
+        {"step": "logout", "detail": "UI logout; post-logout GET /v1/auth/csrf returned 401 (01M9CXJDX66XBXAVS7DY60ZHP)"}
+      ],
+      "assertions": [
+        "A synthetic contract was created as DRAFT, verified in list and by-id detail, activated to EFFECTIVE with a second version row, then soft-deleted; the ledger and detail both returned to empty.",
+        "Version history advanced monotonically: version 1 change_type CREATION, version 2 change_type ACTIVATION.",
+        "Only the creator's own synthetic business record was deleted; whether any audit row changed was not verified because audit-table inspection was not performed."
+      ],
+      "new_findings": [
+        {
+          "id": "BUG-0039",
+          "title": "劳动合同时点版本 change_type 枚举漏声明 CREATION 与 ACTIVATION",
+          "severity": "P2",
+          "category": "F09 接口契约错误",
+          "evidence_level": "deployed API observation + contract and source reading",
+          "contract": "docs/openapi/openapi.yaml:2436-2441 declares EmploymentContractVersion.change_type enum as only AMENDMENT, TERMINATION, RENEWAL",
+          "implementation": "backend/app/Modules/People/Http/Controllers/EmploymentContractController.php:112 writes changeType 'RENEWAL' or 'CREATION'; backend/app/Modules/People/Services/ContractLifecycleService.php:222 writes 'ACTIVATION'; OnboardingContractDraftService.php:58 writes 'CREATION'",
+          "runtime": "Live responses returned change_type CREATION (version 1) and ACTIVATION (version 2), both outside the documented enum",
+          "impact": "A generated SDK or strict client validating the contract enum would reject legitimate API responses for the two most common lifecycle events (creation and activation). The contract under-describes the values the service actually emits.",
+          "fix_acceptance": "Add CREATION and ACTIVATION to the change_type enum (and any other emitted values), regenerate types, and re-run openapi:validate so no emitted value falls outside the enum."
+        },
+        {
+          "id": "BUG-0040",
+          "title": "劳动合同创建请求契约未声明 reason，但实现接受并持久化",
+          "severity": "P3",
+          "category": "F09 接口契约错误",
+          "evidence_level": "deployed API observation + contract reading",
+          "contract": "docs/openapi/openapi.yaml:14990-15029 lists contract_no, contract_type, start_date, end_date, signed_on, status, terms_summary - no reason",
+          "runtime": "The create call supplied a reason carrying the synthetic marker and the API accepted it (HTTP 201) and persisted it into the CREATION version",
+          "impact": "Undocumented accepted input: clients cannot discover the field from the contract, and contract-driven validation/auditing would not know this free-text field exists.",
+          "fix_acceptance": "Declare reason in the create request schema (or reject it), and add a contract test asserting the documented schema matches accepted input."
+        }
+      ],
+      "observation_not_defect": {
+        "what": "Soft-deleting an ACTIVE contract returned 200 and removed it from list, detail and ledger while keeping version history.",
+        "disposition": "Not recorded as a defect in this round: deletion is a soft delete that preserves audit and version rows, and the remove-from-ledger result may be the intended lifecycle. Whether an ACTIVE contract should require termination before deletion is a product-policy question that needs a written rule to judge; recording it as an open question, not a defect."
+      },
+      "not_verified": ["Idempotency replay (only one creation permitted)", "Future-dated activation / PENDING_EFFECTIVE", "Audit-row inspection", "DB-level inspection", "Contract UI form flow"]
+    },
+    {
+      "case_id": "LIVE-WRITE-054-NEGATIVE-001",
+      "module": "Write-path invalid-input rejection",
+      "actor": "demo.admin",
+      "probes": [
+        {"path": "POST /v1/users", "http": 422, "code": "VALIDATION_FAILED", "requestId": "01M9CXM6SGF1P1BFRTB889DK4J", "message": "username 必填, password 必填", "totalBefore": 7, "totalAfter": 7, "persisted": false},
+        {"path": "POST /v1/users", "http": 422, "code": "VALIDATION_FAILED", "requestId": "01M9CXMH5RCJ44JMFEGBSQFMRN", "message": "邮箱必须是有效的邮箱地址; 密码必须至少有 12 个字符", "totalBefore": 7, "totalAfter": 7, "persisted": false},
+        {"path": "POST /v1/positions", "http": 422, "code": "VALIDATION_FAILED", "requestId": "01M9CXMPFH24R6EMCRYYAC4VDW", "message": "code 必填, title 必填", "totalBefore": 0, "totalAfter": 0, "persisted": false},
+        {"path": "POST /v1/positions", "http": 422, "code": "VALIDATION_FAILED", "requestId": "01M9CXMVP0QAS7Z1DBQWD4NKAM", "message": "headcount limit 不能小于 0", "totalBefore": 0, "totalAfter": 0, "persisted": false},
+        {"path": "POST /v1/employments/1/contracts", "http": 422, "code": "VALIDATION_FAILED", "requestId": "01M9CXN1388C0K48NGMETS0E86", "message": "contract_no 必填, contract_type 必填", "totalBefore": 0, "totalAfter": 0, "persisted": false},
+        {"path": "POST /v1/performance/cycles", "http": 422, "code": "VALIDATION_FAILED", "requestId": "01M9CXN60072ZF2A57GZ4EJJ2S", "message": "name, period_from, period_to 必填", "totalBefore": 0, "totalAfter": 0, "persisted": false},
+        {"path": "POST /v1/recruitment/requisitions", "http": 422, "code": "VALIDATION_FAILED", "requestId": "01M9CXNCWG5V1DF6N3V7KWQZY2", "message": "org_unit_id, requisition_no, title 必填", "totalBefore": 0, "totalAfter": 0, "persisted": false},
+        {"path": "DELETE /v1/roles/SUPER_ADMIN", "http": 409, "code": "CONFLICT", "requestId": "01M9CXNMRTA2ZMBJJTRKER5XMV", "message": "PROTECTED_ROLE_IMMUTABLE", "totalBefore": 14, "totalAfter": 14, "persisted": false}
+      ],
+      "assertions": [
+        "Eight invalid-input probes across users, positions, contracts, performance cycles and recruitment requisitions were all rejected with 422 VALIDATION_FAILED carrying per-field Chinese messages.",
+        "The protected-role delete was refused with 409 CONFLICT / PROTECTED_ROLE_IMMUTABLE, and SUPER_ADMIN remained ACTIVE, protected=true, version=1, member_count=1, with the role catalog still at 14.",
+        "For every probe the collection total was identical before and after, so no invalid payload persisted a row.",
+        "No 5xx occurred."
+      ],
+      "result": "PASS for invalid-input rejection and no-write verification",
+      "not_verified": ["PATCH /v1/positions/{id} (positions collection is empty, so there is no real id)", "Valid-payload write success paths beyond the contract closed loop", "Every other write operation in the 254-method write surface"]
+    }
+  ],
+  "not_verified": [
+    "Leave request management write through the on-behalf route.",
+    "All remaining write operations (the write surface is 202 POST + 24 PATCH + 18 DELETE + 10 PUT).",
+    "Idempotency replay semantics.",
+    "Audit-row and DB-level verification of the synthetic contract's history."
+  ],
+  "cleanup": {
+    "leave": "nothing created; baseline remained total=0",
+    "contract": "own synthetic contract id 1 soft-deleted; list/detail/ledger all empty afterwards; audit-table state NOT_VERIFIED",
+    "write-negatives": "no row persisted; totals unchanged for every collection",
+    "logout": "all three subagents logged out (UI or API) and confirmed 401 afterwards"
+  },
+  "credentials": "Credentials intentionally omitted."
+}

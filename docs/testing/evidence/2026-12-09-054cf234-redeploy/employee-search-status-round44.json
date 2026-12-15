@@ -1,0 +1,98 @@
+{
+  "record_type": "Real-browser read-only employee-list search and status validation check; sanitized",
+  "case_id": "LIVE-API-EMPLOYEE-QUERY-R44",
+  "observed_at_utc": {
+    "start": "2026-12-09T13:19:51Z",
+    "end": "2026-12-09T13:21:27Z"
+  },
+  "source": "Isolated Playwright CLI session lead-employee-query-r44; normal UI login as demo.manager; same-origin GET requests only.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http_status": 200,
+    "meta_request_id": "01M9DFBRRP3A61ZKSNCDAG7GY7"
+  },
+  "actor": {
+    "username": "demo.manager",
+    "roles": ["LINE_MANAGER"],
+    "is_privileged": false,
+    "identity_http_status": 200,
+    "identity_request_id": "01M9DFCF5133BP1M2ZT0R7CG97",
+    "authentication": "Normal UI form login; credential omitted."
+  },
+  "ui": {
+    "page": "/hr/employees",
+    "search_term": "AI_AUDIT_NO_MATCH_R44",
+    "search_result_state": "Visible empty state 暂无员工.",
+    "query_applied": true,
+    "personal_values_or_employee_identifiers_retained": false
+  },
+  "implementation_inspection": {
+    "route": "GET /v1/employees",
+    "middleware": "capability:people.employee.read",
+    "controller_validation": {
+      "q": "string, maxLength 120",
+      "status": "one of Employment::STATUSES",
+      "page": "integer, minimum 1",
+      "page_size": "integer, minimum 1, maximum 100"
+    },
+    "source": "EmployeeController::index and Employment::STATUSES; source review does not establish all runtime behavior or object scope."
+  },
+  "observations": [
+    {
+      "method": "GET",
+      "path": "/v1/employees?status=ACTIVE&page=1&page_size=100",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DFDPG1V7C34Y4HJDEX6960",
+      "total": 4,
+      "page": 1,
+      "page_size": 100,
+      "item_count": 4,
+      "personal_values_retained": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/employees?status=INVALID&page=1&page_size=20",
+      "http_status": 422,
+      "business_code": "VALIDATION_FAILED",
+      "request_id": "01M9DFDPMNE9EC4FM0E4Q7FKGR",
+      "total": null,
+      "personal_values_retained": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/employees?q=AI_AUDIT_NO_MATCH_R44&page=1&page_size=20",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DFDPSBMT98Z2ZB1BMEZB0W",
+      "total": 0,
+      "page": 1,
+      "page_size": 20,
+      "item_count": 0,
+      "personal_values_retained": false
+    }
+  ],
+  "assessment": {
+    "result": "PASS_LIMITED",
+    "claim": "The visible search form accepted a synthetic no-match marker and showed its empty state; corroborating GET returned total=0. A recognized status=ACTIVE query returned HTTP 200 with four rows, while an invalid status value returned HTTP 422 VALIDATION_FAILED.",
+    "not_claimed": [
+      "This does not independently establish whether the four returned employee rows are exactly within the LINE_MANAGER actor's authorized object scope.",
+      "No employee response field values were retained; this is not field-ceiling validation and does not clear the existing employee field-ceiling FAILs.",
+      "The valid status result count is not a multi-status differential or comprehensive filter matrix.",
+      "The full API behavior sweep remains UNVERIFIED."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "session": "Normal UI logout returned to /login; isolated browser closed.",
+    "credentials_or_tokens_retained": false,
+    "employee_values_retained": false,
+    "console": {
+      "errors_observed": 1,
+      "warnings_observed": 0,
+      "details": "One unattributed console error was reported at browser open; no zero-error claim."
+    }
+  }
+}

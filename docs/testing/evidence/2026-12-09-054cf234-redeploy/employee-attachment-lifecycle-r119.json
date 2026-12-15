@@ -1,0 +1,60 @@
+{
+  "case_id": "LIVE-UI-EMPLOYEE-ATTACHMENT-LIFECYCLE-R119",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/hr/employees/2 → 证照与附件 → 员工附件",
+  "fixture": {
+    "file": "audit-r119-synthetic.png",
+    "bytes": 78108,
+    "sha256": "ccd44f6f41b3c0b9751c593ebb5cde96de5c30e8fca868dbc9447dd3e566c861",
+    "origin": "复用本人本轮已生成的部门编制截图作为合成附件内容，不含真实个人信息",
+    "temporary_source_deleted_after_test": true
+  },
+  "native_steps": [
+    {"step": "选择 txt 文件", "outcome": "前端拒绝：不支持该文件类型。仅允许 PDF、图片（JPG/PNG）、Word 和 Excel 文件。", "http_requests": 0, "note": "类型白名单实测生效"},
+    {"step": "改选 PNG 并点“上传”", "method": "POST", "path": "/v1/employments/2/document-files", "status": 201, "request_id": "01M9FBXE4HF1SYNME7WWMZN8TZ", "result": "document id=2, version=1；附件列表 0→1，显示 76.3 KB"},
+    {"step": "点“下载”", "method": "GET", "path": "/v1/documents/2/signed-download", "status": 200, "request_id": "01M9FBYF1A3GVM3WZB0W39EFGJ", "result": "返回 5 分钟有效签名 URL /v1/documents/2/content?expires=...&signature=..."},
+    {"step": "按签名 URL 取内容", "method": "GET", "path": "/v1/documents/2/content?expires=...&signature=...", "status": 200, "content_type": "application/octet-stream", "bytes": 78108, "sha256": "ccd44f6f41b3c0b9751c593ebb5cde96de5c30e8fca868dbc9447dd3e566c861", "note": "浏览器内 fetch 实测，SHA-256 与上传源文件一致"},
+    {"step": "点“删除”并原生确认", "method": "DELETE", "path": "/v1/documents/2", "status": 200, "request_id": "01M9FBZE2J52AH9RF78NPHQ0W2", "result": "deleted=true；附件列表 1→0"}
+  ],
+  "read_only_db": {
+    "observed_at_utc": "2026-12-10T06:59:27Z",
+    "after_upload_and_delete": {
+      "documents_count": 0,
+      "documents": [],
+      "file_object_14_exists": false,
+      "file_object_count": 12
+    },
+    "audit_rows": [
+      {"id": 974, "action": "people.document.attached", "aggregate_type": "employment", "aggregate_id": "2", "request_id": "01M9FBXE4HF1SYNME7WWMZN8TZ"},
+      {"id": 975, "action": "people.document.download_signed", "aggregate_type": "document", "aggregate_id": "2", "request_id": "01M9FBYF1A3GVM3WZB0W39EFGJ"},
+      {"id": 977, "action": "people.document.deleted", "aggregate_type": "document", "aggregate_id": "2", "request_id": "01M9FBZE2J52AH9RF78NPHQ0W2"}
+    ],
+    "signed_download_audit": "下载签名票据本身产生 people.document.download_signed 审计；实际内容读取未在审计中单列",
+    "physical_delete_note": "删除后 document 行与关联 file_object #14 均不存在，属该接口既有语义；本轮不判其保留策略合规性"
+  },
+  "contrast_with_bug_0095": "同一会话内 DELETE /v1/documents/2 返回 200 成功，而 R118 的子档案退役 DELETE 返回 419 CSRF_FAILED——说明 CSRF 注入在附件删除路径正常，BUG-0095 仅影响 EmployeeProfileSection 的 deleteWithBody 路径，不是全站 DELETE 缺陷。",
+  "write_scope": {
+    "non_get_requests": 2,
+    "breakdown": [
+      {"method": "POST", "path": "/v1/employments/2/document-files", "status": 201},
+      {"method": "DELETE", "path": "/v1/documents/2", "status": 200}
+    ],
+    "business_writes": 2,
+    "net_persistent_change": 0,
+    "permission_changed": false,
+    "api_or_db_bypass": false,
+    "retry": false
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FC0AVX03M3BMF572CXXMG7"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：一条合成 PNG 附件经原生上传（201）→ 原生签名下载（票据 200，内容字节数与 SHA-256 与源文件一致）→ 原生确认删除（200）的完整生命周期，三条审计与对应 requestID 对账，且前端文件类型白名单拒绝 txt。未验证：法律保留阻止删除、并发下载/删除、大文件与超时、其他文件类型/分类/保留类别、其他员工或角色、下载内容病毒扫描或存储加密策略。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r119-attachment-lifecycle-done.png", "bytes": 58931, "sha256": "0196a510c051a6d342730f67724ea2f94caae406f86e0316d16fe1ea3c79d9f6"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

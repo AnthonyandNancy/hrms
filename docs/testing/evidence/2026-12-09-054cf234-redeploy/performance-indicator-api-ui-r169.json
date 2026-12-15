@@ -1,0 +1,87 @@
+{
+  "case_id": "LIVE-UI-PERFORMANCE-INDICATOR-API-UI-R169",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.hr", "user_id": 2, "roles": ["HR_ADMIN", "LINE_MANAGER"], "auth": "normal_form_login"},
+  "channel": "真实浏览器（原生页面 + 会话内 fetch）+只读DB+源码核实",
+  "page": "POST/GET /v1/performance/indicators（此前零覆盖）；/performance/cycles/1 → 页签「指标库」",
+  "purpose": "覆盖绩效指标写路径与读取路径，验证创建、重复码冲突、幂等重放、审计，以及指标库页签是否真实渲染。",
+  "precondition": {"performance_indicators_count_before": 0},
+  "executed": [
+    {
+      "step": "创建指标",
+      "method": "POST",
+      "path": "/v1/performance/indicators",
+      "status": 201,
+      "request_id": "01M9FTWR0YT2XH8320VZ9BQKY8",
+      "request_body": {"code": "AUDIT_R169_IND", "name": "AUDIT-R169 合成指标", "category": "PERFORMANCE", "data_source": "MANUAL", "description": "合成测试指标", "active": true},
+      "response": {"indicator_id": 1, "code": "AUDIT_R169_IND", "active": true, "recorded_at": "2026-12-10T11:19:53Z"}
+    },
+    {
+      "step": "重复码（负向）",
+      "method": "POST",
+      "path": "/v1/performance/indicators",
+      "status": 409,
+      "request_id": "01M9FTWZCC0AXGW98HE6G8T9EG",
+      "response": {"code": "CONFLICT", "message": "An indicator with this code already exists.", "reason": "PERFORMANCE_INDICATOR_DUPLICATE"}
+    },
+    {
+      "step": "同 Idempotency-Key 重放",
+      "method": "POST",
+      "path": "/v1/performance/indicators",
+      "status": 200,
+      "request_id": "01M9FTXB7Y88D3GMQWFEP48FJ5",
+      "note": "返回同一记录，未新增行（DB count 仍 1）"
+    },
+    {
+      "step": "读取列表",
+      "method": "GET",
+      "path": "/v1/performance/indicators",
+      "status": 200,
+      "response_facts": {"total": 1, "items": [{"indicator_id": 1, "code": "AUDIT_R169_IND"}]}
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T11:20:30Z",
+    "performance_indicators_count": 1,
+    "audits": [{"id": 1145, "action": "talent.performance_indicator.created", "aggregate_id": "1"}],
+    "note": "重复码与幂等重放未新增审计行，与未产生新写入一致"
+  },
+  "ui_finding": {
+    "tab": "/performance/cycles/1 → 页签「指标库」",
+    "rendered": true,
+    "evidence": "点击页签后发出 GET /v1/performance/indicators 200，表格显示『共 1 条记录』，行内 cell 依次为 AUDIT_R169_IND / AUDIT-R169 合成指标 / PERFORMANCE / MANUAL / 启用",
+    "load_path": "frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue:514-515（tab === 'indicators' → listPerformanceIndicators()）",
+    "asymmetry": {
+      "read_available": true,
+      "create_button": "页签内**无**『新建/创建/新增』按钮（DOM 查询 createBtn=[]）；`createPerformanceIndicator` 在非 generated 代码中**无调用者**",
+      "implication": "指标可在界面查看，但无法在界面创建；创建只能走 API。"
+    }
+  },
+  "defect": null,
+  "defect_note": "API 层行为全部正确（201/409/幂等 200/审计/读取），不判缺陷。UI 存在『可读不可建』的不对称，已作为事实记录；因未确认是否为产品有意（指标由集成或初始化脚本预置）而**不登记缺陷号**。",
+  "write_scope": {
+    "non_get_requests": 3,
+    "breakdown": [
+      {"method": "POST", "path": "/v1/performance/indicators", "status": 201, "purpose": "创建指标"},
+      {"method": "POST", "path": "/v1/performance/indicators", "status": 409, "purpose": "重复码（被拒）"},
+      {"method": "POST", "path": "/v1/performance/indicators", "status": 200, "purpose": "幂等重放（无新写入）"}
+    ],
+    "business_writes": 1,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "performance_indicators 新增 1 行（AUDIT_R169_IND，active=1）",
+    "note": "未删除该指标；保留以便指标库页签后续复测"
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FTZPBEGTGJ1DVNM6T2DYMS"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：①创建指标 201（#1，审计 #1145）；②重复 code 409 PERFORMANCE_INDICATOR_DUPLICATE；③同 Idempotency-Key 重放 200 且不新增行（count 仍 1）；④列表 200 可见；⑤原生「指标库」页签真实渲染该指标（共 1 条、五个字段齐全）。据此判 PASS，不登记缺陷。**未验证**：指标与评分/奖金映射的实际计算联动、停用（active=false）后的行为、指标删除/归档、其他角色（TRAINING_ADMIN）权限、创建入口在 UI 上缺失是否为有意设计。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r169-indicator-library.png", "bytes": 63655, "sha256": "b76709228d0fbf1eca4a1260ba9e6502d4c8f0c10baea866f7aa8f301d824672", "note": "该图为绩效周期详情「指标库」页签，可见共 1 条记录与 AUDIT_R169_IND 行；创建/重复/幂等判定以三条 requestID 响应与 DB 计数为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

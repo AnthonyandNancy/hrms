@@ -1,0 +1,6 @@
+=== health ===
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true},"time":"2026-12-09T07:02:24Z"},"request_id":"01M9CSRJETGJK806WKA6C124TR"}
+=== images ===
+factoryhr/php-app:main-054cf234-20261209T065200Z-cn-deploy sha256:b022095f87dcb2300792f16e2a96d42b39fe57bbc5f0c5cc4544f7f779716ccb
+factoryhr/frontend:main-054cf234-20261209T065200Z-cn-deploy sha256:871e9389ffbed27274479e45b4ca1860957aea5447b440d81540eb348554679c
+=== php errors ===

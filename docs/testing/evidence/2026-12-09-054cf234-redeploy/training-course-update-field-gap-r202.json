@@ -1,0 +1,76 @@
+{
+  "case_id": "LIVE-API-TRAINING-COURSE-UPDATE-FIELD-GAP-R202",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "roles": ["SYSTEM_ADMIN", "SUPER_ADMIN", "AUDITOR"], "auth": "normal_form_login"},
+  "channel": "真实浏览器（会话内 fetch）+只读DB+源码核实",
+  "page": "PATCH /v1/training/courses/3（多字段静默忽略验证）",
+  "purpose": "界定 BUG-0119 的真实影响面：除 plan_id 外，updateCourse 还静默丢弃哪些创建时可用、更新时不可改的字段。",
+  "supplements": {"bug": "BUG-0119", "r201_basis": "R201 只验证了 plan_id 一个字段被静默忽略"},
+  "precondition": {
+    "course_3": {"id": 3, "code": "AUDIT-R201-COURSE", "plan_id": 2, "delivery_mode": "ONSITE", "cost_cents": 0, "currency": "CNY", "title": "AUDIT-R201 带计划的课程", "duration_minutes": 60}
+  },
+  "executed": [
+    {
+      "step": "PATCH 课程 3，传 4 个创建时可用但更新白名单之外的字段",
+      "method": "PATCH",
+      "path": "/v1/training/courses/3",
+      "status": 200,
+      "request_id": "01M9G4CY85YZF8Z1NCT6N9NG1G",
+      "request_body": {"delivery_mode": "ONLINE", "cost_cents": 12345, "currency": "USD", "code": "AUDIT-R202-CODE"},
+      "response": {"course_id": 3, "code": "AUDIT-R201-COURSE", "plan_id": 2, "delivery_mode": "ONSITE", "cost_cents": 0, "currency": "CNY", "status": "ACTIVE"},
+      "note": "**4 个字段全部未被接受**，响应回显的仍是原值；HTTP 仍为 200"
+    }
+  ],
+  "db_facts": {
+    "observed_at_utc": "2026-12-10T14:07:00Z",
+    "course_3_after": {"id": 3, "code": "AUDIT-R201-COURSE", "plan_id": 2, "delivery_mode": "ONSITE", "cost_cents": 0, "currency": "CNY"},
+    "audit_rows_for_request": 0,
+    "note": "DB 逐字段确认无变化；该请求 **零审计**（命令层未产生实际变更）"
+  },
+  "field_gap_analysis": {
+    "create_whitelist": ["plan_id", "code", "title", "instructor", "delivery_mode", "duration_minutes", "cost_cents", "currency", "materials", "status"],
+    "update_whitelist": ["title", "instructor", "duration_minutes", "materials", "status"],
+    "create_only_fields": ["plan_id", "code", "delivery_mode", "cost_cents", "currency"],
+    "count": 5,
+    "verified_silently_ignored": ["plan_id (R201)", "code", "delivery_mode", "cost_cents", "currency"],
+    "note": "create_only_fields **5 个**与实测被静默忽略的字段**完全吻合**"
+  },
+  "root_cause": {
+    "file": "backend/app/Modules/Talent/Http/Controllers/TrainingController.php",
+    "method": "updateCourse（第 100-116 行）",
+    "code_fact": "`$request->validate([...])` 白名单仅含 title / instructor / duration_minutes / materials / status；Laravel 对未列入规则的多余键直接丢弃且不报错，随后 `$data` 中不含这些字段，服务层自然无从更新",
+    "audit_absence": "由于 `$data` 仅含白名单字段且本次请求未提供任何一个，命令以空载荷执行、无实际变更，故 **audit_events 为 0**"
+  },
+  "defect": {
+    "id": "BUG-0119",
+    "severity": "P3",
+    "field_class": "F11",
+    "title": "课程 PATCH 静默忽略 5 个创建可用字段（plan_id/code/delivery_mode/cost_cents/currency）：返回 200 但字段与审计均无变化",
+    "impact": "课程创建后可修改的字段被实质性削减为 5 个（title/instructor/duration_minutes/materials/status）。若需更正课程编码、变更授课形式、调整成本或币种、或改挂培训计划，**接口会返回 200 成功但实际不生效且无审计**。调用方无法通过状态码或审计发现失败。",
+    "why_p3": "当前原生 UI 未提供这些字段的编辑控件（BUG-0118 同源缺口），故尚无用户-facing 实际损害路径；但对任何 API 集成方或将来补齐的 UI，200+无变更构成静默失败陷阱。",
+    "scope_correction": "R201 时把影响面记为『plan_id 一个字段』；本条实测证明为 **5 个字段**（与 create-only 字段集合完全吻合）。**BUG-0119 判定与 P3/F11 级别不变**，仅影响面扩大。",
+    "not_claimed": "未验证是否应支持更新这些字段（产品决定）；未验证其它控制器是否也有同类 create/update 白名单不对称（本轮仅扫描白名单宽度，未逐个实测）；未验证 PUT/POST 替代方法"
+  },
+  "write_scope": {
+    "non_get_requests": 1,
+    "breakdown": [{"method": "PATCH", "path": "/v1/training/courses/3", "status": 200, "purpose": "传 4 个非白名单字段（静默忽略）"}],
+    "business_writes": 0,
+    "business_writes_note": "**本轮业务写入为 0**——请求虽 200，但未产生任何实际变更（DB 逐字段核对无变化、零审计）",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "course#3 保持 R201 结束时的状态（code=AUDIT-R201-COURSE、delivery_mode=ONSITE、cost_cents=0、currency=CNY、plan_id=2）；未新增任何数据",
+    "note": "本轮为验证性请求，未产生变更故无需复原"
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9G4DW8F1N894FVE0YFM89GJ"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅判 BUG-0119 的影响面：①PATCH 传 `delivery_mode/cost_cents/currency/code` 四字段 → **200** 但响应全部回显原值；②DB 逐字段确认**无变化**、该 requestID **零审计**；③源码 `updateCourse` 白名单仅 5 字段（title/instructor/duration_minutes/materials/status）；④`create_whitelist` 与 `update_whitelist` 的差集恰为 **plan_id/code/delivery_mode/cost_cents/currency 五项**，与实测被忽略字段**完全吻合**。据此把 BUG-0119 影响面由『plan_id 一项』扩展为『5 项』，**判定与级别不变（P3/F11）**。**未验证**：其它控制器是否存在同类不对称、是否应支持更新这些字段、PUT/POST 替代方法。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r202-course-multi-field-silent-ignore.png", "bytes": 74085, "sha256": "5772e991c4a487129c91b4aec958357d160e4cd87a59f6952fcaac2a9b884044", "note": "培训工作台页面（与 R201 同字节，同页同状态）；静默忽略判定以 PATCH 响应 + DB 逐字段 + 零审计三重证据为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

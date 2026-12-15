@@ -1,0 +1,78 @@
+{
+  "case_id": "LIVE-IAM-NO-ROLE-USER-DENY-ALL-R185",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "audit.r184.user", "user_id": 8, "roles": [], "auth": "normal_form_login"},
+  "channel": "真实浏览器原生登录+会话内 API 探测+只读DB+源码核实",
+  "page": "/login → /forbidden；/v1/me、/v1/me/permissions 与 4 个业务端点",
+  "purpose": "补齐 R184 未验证项：未分配任何角色的账号登录后的权限下限（是否真为默认拒绝）。",
+  "precondition": {"user_8": {"id": 8, "username": "audit.r184.user", "status": "ACTIVE", "roles": [], "password_set": true, "employment_link": {"employment_id": 3}}},
+  "executed": [
+    {
+      "step": "正常表单登录",
+      "method": "POST",
+      "path": "/v1/auth/login",
+      "result": "登录成功",
+      "post_login_landing": "/forbidden",
+      "note": "无任何可访问页面，前端直接落到无权访问页"
+    },
+    {
+      "step": "自省端点探测",
+      "results": [
+        {"path": "/v1/me", "status": 200, "code": "OK"},
+        {"path": "/v1/me/permissions", "status": 200, "code": "OK"}
+      ],
+      "note": "自省类接口对已认证主体可用"
+    },
+    {
+      "step": "业务端点探测",
+      "results": [
+        {"path": "/v1/users", "status": 403, "code": "FORBIDDEN"},
+        {"path": "/v1/employees", "status": 403, "code": "FORBIDDEN"},
+        {"path": "/v1/payroll/runs", "status": 403, "code": "FORBIDDEN"},
+        {"path": "/v1/audit/events", "status": 403, "code": "FORBIDDEN"}
+      ],
+      "note": "全部业务端点默认拒绝"
+    }
+  ],
+  "read_only_db_facts": {
+    "observed_at_utc": "2026-12-10T12:42:00Z",
+    "user_8_roles": [],
+    "user_8_password_set": true
+  },
+  "permission_projection_facts": {
+    "endpoint": "/v1/me/permissions",
+    "status": 200,
+    "roles": [],
+    "action_codes_count": 0,
+    "accessible_pages_count": 0,
+    "menus_count": 0,
+    "wildcard": false
+  },
+  "self_identity_facts": {
+    "endpoint": "/v1/me",
+    "status": 200,
+    "returned_keys": ["id", "username", "email", "employment_id", "is_privileged", "has_mfa", "mfa_verified", "auth_version", "company_name", "tenant_timezone", "roles"],
+    "identity": {"id": 8, "username": "audit.r184.user", "employment_id": 3, "roles": []},
+    "note": "仅返回**自身**身份，未包含他人数据；自身 employment_id 可见属合理自省"
+  },
+  "source_fact": {
+    "file": "backend/app/Modules/People/Services/PeopleEmploymentWriterService.php",
+    "lines": "377-390",
+    "finding": "linkUser() 将 `source_type` **硬编码为 'CASE'**，即使用户由 IAM 账号创建流程触发也写成 CASE",
+    "status": "**仅记录，未定性为缺陷**——该字段当前不参与授权判定（授权走 link 存在性+有效期），且未核实其审计语义期望；不改动"
+  },
+  "defect": null,
+  "defect_note": "无角色账号默认拒绝全部业务访问、权限投影为空、自省仅暴露自身信息——行为正确，未发现缺陷。",
+  "write_scope": {"non_get_requests": [], "business_writes": 0, "note": "本轮仅登录+只读探测，未创建/修改任何业务数据或授权", "permission_changed": false, "api_or_db_bypass": false},
+  "residual_state": {"fact": "user #8 仍无角色、仍 ACTIVE、仍关联 employment 3", "note": "未为其分配任何角色，未删除账号"},
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FZMFPKNWFQM64FQ8W4QPJ4"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判权限下限：①无角色账号可正常登录，但落地 `/forbidden`；②`/v1/me` 与 `/v1/me/permissions` 200（自省）；③`/v1/users`、`/v1/employees`、`/v1/payroll/runs`、`/v1/audit/events` **全部 403 FORBIDDEN**；④权限投影为空（roles/codes/pages/menus 皆 0、wildcard=false）；⑤`/v1/me` 仅返回自身身份未泄露他人数据。据此判 PASS，不登记缺陷。**未验证**：该账号在获得角色后的即时生效（授权缓存/auth_version）、被禁用后的会话失效、以及 `source_type=CASE` 的语义期望。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r185-no-role-forbidden.png", "bytes": 38782, "sha256": "bc8185bb9a7dfc82a90194126bc93dff3c4b9326bf636a02011e875449852c53", "note": "该图为无权访问页；403/200 判定以探测响应为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

@@ -1,0 +1,80 @@
+{
+  "case_id": "LIVE-API-IAM-USER-CREATE-EMPLOYMENT-LINK-R184",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器（会话内 fetch）+原生用户管理页+只读DB+源码核实",
+  "page": "POST /v1/users（显式 employment_id 关联）；/system/users",
+  "purpose": "补齐 R183 未验证项：新建账号时 employment_id 是否真实写入 employment_user_links，并确认审计走哪条通道。",
+  "precondition": {
+    "users_before": 7,
+    "links_before": 4,
+    "candidate_employment": {"id": 3, "employee_no": "DEMO-0003", "status": "ACTIVE", "unlinked": true}
+  },
+  "executed": [
+    {
+      "step": "创建带员工关联的账号",
+      "method": "POST",
+      "path": "/v1/users",
+      "status": 201,
+      "request_id": "01M9FZB9FXZAYCA7S37GQ7NPP9",
+      "request_body": {"username": "audit.r184.user", "display_name": "AUDIT-R184 合成账号", "password": "[REDACTED]", "employment_id": 3, "reason": "AUDIT-R184 验证账号创建时员工关联"},
+      "response": {"id": 8, "username": "audit.r184.user", "display_name": "AUDIT-R184 合成账号", "status": "ACTIVE", "employment_id": 3}
+    },
+    {
+      "step": "接口回读列表",
+      "method": "GET",
+      "path": "/v1/users",
+      "query": "page=1&page_size=20",
+      "status": 200,
+      "response_facts": {"total": 8, "new_user": {"username": "audit.r184.user", "employment_binding": {"employment_id": 3, "employee_no": "DEMO-0003", "person_name": "王强"}}}
+    },
+    {
+      "step": "原生页面核查",
+      "method": "GET",
+      "path": "/system/users",
+      "status": 200,
+      "ui_facts": {"renders_new_user": true, "renders_employment": true, "evidence": "页面 innerText 同时含 `audit.r184.user` 与 `DEMO-0003`"}
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T12:38:00Z",
+    "user_8": {"id": 8, "username": "audit.r184.user", "person_id": null, "status": "ACTIVE"},
+    "employment_user_links_for_user_8": [{"user_id": 8, "employment_id": 3, "valid_from": "2026-12-10", "source_type": "CASE"}],
+    "links_total_after": 5,
+    "audit_events_for_request": [],
+    "auth_events_for_request": [{"id": 689, "event_type": "user.created", "result": "SUCCESS", "request_id": "01M9FZB9FXZAYCA7S37GQ7NPP9", "occurred_at": "2026-12-10T12:37:44Z"}]
+  },
+  "findings": {
+    "link_persisted": "关联**真实写入** `employment_user_links`（user 8 → employment 3，valid_from=2026-12-10，source_type=CASE），links 总数 4→5；非仅响应回显",
+    "person_id_still_null": "新建账号的 `users.person_id` 仍为 null —— 进一步确证关联走 link 表而非 person_id（与 R183 结论一致）",
+    "audit_channel": "本次创建**未写 audit_events**（该 requestID 命中 0），而是写 `auth_events`：`user.created / SUCCESS / 同一 requestID`。IAM 账号生命周期事件走 auth_events 通道，**属设计而非缺陷**",
+    "ui_reflects": "接口与原生页面均正确反映新账号的员工关联（DEMO-0003 / 王强）"
+  },
+  "defect": null,
+  "defect_note": "关联写入、通道设计、接口与 UI 投影均正确，未发现缺陷。",
+  "observations": [
+    {"fact": "employment_user_links.source_type 记录为 `CASE`（而非如 `IAM` 或 `ACCOUNT`）", "status": "记录未定性——该枚举语义未核实，未登记缺陷"}
+  ],
+  "write_scope": {
+    "non_get_requests": 1,
+    "breakdown": [{"method": "POST", "path": "/v1/users", "status": 201, "purpose": "创建带员工关联的账号"}],
+    "business_writes": 1,
+    "permission_changed": true,
+    "permission_changed_note": "按规则 12 的**显式 IAM 账号创建**流程新增 1 个账号（未授予任何角色，未改为特权），属授权范围内的正常 UI/API 写入",
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "新增账号 #8 `audit.r184.user`（ACTIVE，无角色，关联 employment 3），links 由 4 增至 5",
+    "note": "未删除该账号、未分配角色；保留以便后续验证解除关联/换绑路径"
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FZD4584SM7ZMVGRMA6PAY3"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：①创建带 `employment_id=3` 的账号 201（#8）；②关联**真实落库**到 `employment_user_links`（links 4→5、source_type=CASE、valid_from=2026-12-10）；③`users.person_id` 仍 null（确证关联走 link 表）；④账号创建事件写入 **auth_events**（user.created/SUCCESS，同一 requestID）而**非 audit_events**——属设计；⑤接口与原生 UI 均正确投影员工关联（DEMO-0003/王强）。据此判 PASS，不登记缺陷。**未验证**：解除关联/换绑路径、关联有效期边界、`source_type=CASE` 的枚举语义、新账号未分配角色时的访问表现。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r184-user-created-with-employment.png", "bytes": 80414, "sha256": "4ec10ef56c287fa8541d6147a0a98b0992fd0b786506e65f2f848f163fd7f741", "note": "该图为用户管理页，可见新账号及 DEMO-0003 关联；落库判定以 links 行与 auth_events 为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

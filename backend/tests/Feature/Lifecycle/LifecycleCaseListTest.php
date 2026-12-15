@@ -98,6 +98,71 @@ final class LifecycleCaseListTest extends LifecycleTestCase
             ->assertJsonPath('data.total', 2);
     }
 
+    public function test_lifecycle_list_and_detail_use_the_same_real_workflow_viewer(): void
+    {
+        [$employment, , $host] = $this->seedEmploymentWithOrg();
+        $this->actAs(12, employmentId: $employment->id, privileged: false);
+        $this->bindWorkflowPrincipal(12, $employment->id);
+
+        $created = $this->createLifecycleCase('transfers', [
+            'employment_id' => $employment->id,
+            'org_unit_id' => $host->id,
+            'effective_date' => '2026-12-01',
+            'reason' => 'Synthetic viewer consistency transfer',
+            'submit' => true,
+        ], 'lifecycle-viewer-consistency')->assertCreated();
+        $caseId = (int) $created->json('data.case_id');
+
+        $this->actAs(20, privileged: false);
+        $this->bindWorkflowPrincipal(20);
+
+        $list = $this->getJson('/v1/lifecycle/cases?kind=transfer')
+            ->assertOk()
+            ->assertJsonPath('data.items.0.case_id', $caseId)
+            ->assertJsonPath('data.items.0.current_assignee_user_id', 20)
+            ->assertJsonPath('data.items.0.is_awaiting_me', true);
+        $detail = $this->getJson("/v1/lifecycle/cases/{$caseId}")
+            ->assertOk()
+            ->assertJsonPath('data.case_id', $caseId)
+            ->assertJsonPath('data.current_assignee_user_id', 20)
+            ->assertJsonPath('data.is_mine', false)
+            ->assertJsonPath('data.is_awaiting_me', true);
+
+        $this->assertSame(
+            $list->json('data.items.0.current_assignee_user_id'),
+            $detail->json('data.current_assignee_user_id'),
+        );
+        $this->assertSame(
+            $list->json('data.items.0.is_awaiting_me'),
+            $detail->json('data.is_awaiting_me'),
+        );
+    }
+
+    public function test_terminal_cases_use_an_explicit_terminal_lane_instead_of_pending_approval(): void
+    {
+        $org = $this->peopleScenario->orgUnit('TERMINAL-LANE-ORG');
+        $caseId = (int) $this->createLifecycleCase('onboarding', [
+            'person' => ['legal_name' => 'Synthetic Terminal Lane Candidate'],
+            'employee_no' => 'TERMINAL-LANE-1',
+            'org_unit_id' => (int) $org->id,
+            'hire_date' => '2026-12-01',
+            'employment_type' => 'FULL_TIME',
+            'terms' => ['work_location' => 'Synthetic Plant', 'work_schedule' => 'STANDARD'],
+            'submit' => true,
+        ], 'terminal-lane-create')->assertCreated()->json('data.case_id');
+
+        $this->postJson("/v1/cases/{$caseId}/withdraw", [
+            'comment' => 'Synthetic terminal lane test.',
+        ], ['Idempotency-Key' => 'terminal-lane-withdraw'])->assertOk();
+
+        $this->getJson('/v1/lifecycle/cases?kind=onboarding')
+            ->assertOk()
+            ->assertJsonPath('data.items.0.case_id', $caseId)
+            ->assertJsonPath('data.items.0.application_status', 'WITHDRAWN')
+            ->assertJsonPath('data.items.0.effect_status', 'NONE')
+            ->assertJsonPath('data.items.0.lane', 'TERMINAL');
+    }
+
     private function intent(int $caseId, string $caseType, string $subjectType, int $employmentId): LifecycleIntent
     {
         return LifecycleIntent::query()->create([

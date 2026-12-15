@@ -1,0 +1,85 @@
+{
+  "record_type": "Real-browser read-only user search/reset retest; sanitized",
+  "case_id": "RETEST-054CF234-BUG-0030",
+  "observed_at_utc": {
+    "start": "2026-12-09T12:43:58Z",
+    "end": "2026-12-09T12:45:59Z"
+  },
+  "source": "Isolated Playwright CLI session lead-user-reset-r38; normal UI login as demo.admin; synthetic no-match search and same-origin GET corroboration only.",
+  "deployment": {
+    "environment": "local",
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http": 200,
+    "meta_request_id": "01M9DDA1KD2CYZB9ED12YM5NBZ"
+  },
+  "actor": {
+    "username": "demo.admin",
+    "roles": ["AUDITOR", "SUPER_ADMIN", "SYSTEM_ADMIN"],
+    "is_privileged": true,
+    "identity_http": 200,
+    "identity_request_id": "01M9DDAHFP0Q9QYPS3R08YP7MH",
+    "authentication": "Normal UI login; credential sourced from container environment and not retained."
+  },
+  "steps": [
+    "Opened /system/users; UI initially showed 7 records.",
+    "Entered synthetic no-match marker AI_AUDIT_NO_MATCH_R38 and submitted the visible search form.",
+    "UI showed 0 records.",
+    "Clicked the visible Reset button; UI remained at 0 records and the search input still contained AI_AUDIT_NO_MATCH_R38.",
+    "Browser resource timings after Reset continued to include GET requests with q=AI_AUDIT_NO_MATCH_R38; no UI request without q was observed after reset.",
+    "Performed read-only same-origin GETs for the unfiltered and synthetic filtered user list."
+  ],
+  "observations": {
+    "filtered_query_corroboration": {
+      "method": "GET",
+      "path": "/v1/users?page=1&page_size=20&q=AI_AUDIT_NO_MATCH_R38",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DDC2W5PRKN269ZZ826YVZ3",
+      "total": 0,
+      "item_count": 0
+    },
+    "unfiltered_baseline_corroboration": {
+      "method": "GET",
+      "path": "/v1/users?page=1&page_size=20",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DDBKAY97TF2VEQX346S7CS",
+      "total": 7,
+      "item_count": 7
+    },
+    "ui_after_reset": {
+      "search_text_cleared": false,
+      "search_input_value": "AI_AUDIT_NO_MATCH_R38",
+      "visible_total": 0,
+      "resource_timing_after_reset_contains_synthetic_query": true,
+      "resource_timing_after_reset_contains_unfiltered_query": false
+    },
+    "logout": {
+      "method": "Normal UI account menu",
+      "result": "Returned to /login",
+      "completed": true
+    },
+    "console": {
+      "errors_observed": 1,
+      "warnings_observed": 0,
+      "details": "One pre-existing/unattributed console error was shown at browser open; no zero-error claim."
+    }
+  },
+  "assessment": {
+    "result": "FAIL_REPRODUCED",
+    "claim": "BUG-0030 remains reproduced on the same backend/SPA SHA: the UI Reset action neither clears the synthetic search input nor restores the list. After reset, the UI stays at zero and observed user-list requests still carry the query, while a separate no-query GET returns 7 records.",
+    "not_claimed": [
+      "Only one privileged admin session and the search reset path were tested.",
+      "Status/role filter resets, page-index resets, and other list pages were not tested.",
+      "The API comparisons corroborate collection totals, not each returned row or field."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "user_or_business_data_retained": false,
+    "session": "Normal UI logout completed; browser closed."
+  }
+}

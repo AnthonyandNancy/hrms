@@ -1,0 +1,83 @@
+{
+  "case_id": "LIVE-API-META-PUBLIC-STABLE-R194",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"type": "unauthenticated"},
+  "channel": "curl 直连 + 真实浏览器 + 源码/ADR 核实",
+  "page": "GET /v1/meta（此前零覆盖，公开允许清单内）",
+  "purpose": "覆盖最后一个零覆盖公开端点，验证：①字段稳定；②无敏感泄露（特别是密码不回显）；③公开是否有 ADR 依据；④非 GET 方法处理。",
+  "executed": [
+    {
+      "step": "读取元数据",
+      "method": "GET",
+      "path": "/v1/meta",
+      "auth": "none",
+      "status": 200,
+      "request_id": "01M9G297N6666D7RGYFEXWX7BF",
+      "response": {
+        "version": "1.0.0",
+        "environment": "local",
+        "server_time": "2026-12-10T13:29:02Z",
+        "supported_timezones": ["UTC", "Asia/Shanghai", "Asia/Singapore", "Asia/Hong_Kong", "Asia/Tokyo"],
+        "api_version": "v1",
+        "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "build_time": "2026-12-09T06:52:00Z",
+        "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+      }
+    },
+    {
+      "step": "字段稳定性（间隔 2 秒两次 GET）",
+      "stable_fields": ["version", "environment", "supported_timezones", "api_version", "commit", "build_time", "spa_build_sha"],
+      "result": {"stable_fields_identical": true, "server_time_changes": true},
+      "note": "稳定字段两次完全一致；server_time 按预期变化"
+    },
+    {
+      "step": "敏感信息探测（查询参数注入）",
+      "method": "GET",
+      "path": "/v1/meta",
+      "query": "password=SuperSecret123&secret=abc",
+      "result": {"echoed_occurrences": 0},
+      "note": "密码与 secret **均未被回显**"
+    },
+    {
+      "step": "非 GET 方法",
+      "method": "POST",
+      "path": "/v1/meta",
+      "status": 405,
+      "response": {"code": "METHOD_NOT_ALLOWED"},
+      "note": "只读端点正确拒绝 POST，且未回显请求体中的 password"
+    }
+  ],
+  "exposure_assessment": {
+    "returned_keys": ["api_version", "build_time", "commit", "environment", "server_time", "spa_build_sha", "supported_timezones", "version"],
+    "suspicious_key_scan": [],
+    "not_returned": ["数据库 DSN/主机/凭据", "密钥或 token", "账号邮箱", "员工/薪资数据", "堆栈"],
+    "assessment": "未发现敏感泄露；password/secret 注入测试回显 0 次",
+    "note_on_environment_and_commit": "`environment: local` 与完整 commit SHA 属**部署可观测性字段**，非凭据；其公开性有 ADR 明确依据（见下）"
+  },
+  "design_authority": {
+    "adr": "docs/adr/0011-deployment-observability.md",
+    "decision_item": 3,
+    "quote": "**Public surface** — only `GET /v1/health` and `GET /v1/meta`; health returns 503 for a database failure and 200 `degraded` for cache/storage failures.",
+    "architecture_doc": "docs/01-architecture.md:137 — 「in the exact public allowlist `v1/health`, `v1/meta`」",
+    "operations_runbook": "docs/07-operations.md:97,99 — 检查项 4「/v1/meta stable fields identical on repeat」、检查项 6「supplied password is never echoed by /v1/meta」",
+    "conclusion": "**公开是设计意图**，且运维手册已把『字段稳定』与『密码不回显』列为验收检查项——本轮两项均实测通过"
+  },
+  "defect": null,
+  "defect_note": "字段稳定、无敏感泄露、密码不回显、非 GET 正确拒绝、公开有 ADR 依据——未发现缺陷。",
+  "not_claimed": [
+    "未把 `environment` / `commit` 公开判为信息泄露缺陷——有 ADR-0011 明确将其纳入公开面；如产品要求收敛该面应另立 ADR 变更",
+    "未验证生产环境（本轮 environment=local）下的同类公开是否符合生产安全基线"
+  ],
+  "write_scope": {"non_get_requests": 1, "non_get_breakdown": [{"method": "POST", "path": "/v1/meta", "status": 405, "note": "非 GET 被拒，未产生写入"}], "business_writes": 0, "permission_changed": false, "api_or_db_bypass": false},
+  "residual_state": {"fact": "无任何写入；元数据为只读派生值", "note": "本轮只读"},
+  "session": {"login": "none（公开端点）", "logout": "not_applicable", "post_logout_me_status": "NOT_APPLICABLE", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：①`GET /v1/meta` 未认证 200，返回 8 个字段；②**稳定字段两次完全一致**、`server_time` 正常变化（对应运维检查项 4）；③查询参数注入的 **password/secret 回显 0 次**（对应运维检查项 6）；④`POST /v1/meta` 405 且不回显 password；⑤无敏感键、未返回 DSN/凭据/账号/业务数据；⑥公开性有 ADR-0011 与 docs/01-architecture.md 明确依据。据此判 PASS，不登记缺陷。**未验证**：生产环境（本轮 local）下该公开面的安全基线、`supported_timezones` 与公司配置的一致性强约束。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r194-meta-endpoint.png", "bytes": 19712, "sha256": "ff14dbb4cabd0f95640542e128b5325165ff2fc1384801a2837f79e5b8edcd7b", "note": "该图为 /v1/meta 的 JSON 响应页；稳定性与不回显判定以两次 curl 与注入测试为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

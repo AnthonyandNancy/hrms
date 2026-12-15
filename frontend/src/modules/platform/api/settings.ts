@@ -17,6 +17,7 @@ export type PageResult<T> = {
   page: number
   pageSize: number
   total: number
+  asOf?: string
 }
 
 function isRecord(value: unknown): value is Raw {
@@ -81,7 +82,8 @@ export function pageFrom(value: unknown): PageResult<Raw> {
     ? payload.page_size
     : Math.max(1, items.length)
   const total = typeof payload.total === 'number' && payload.total >= 0 ? payload.total : items.length
-  return { items, page, pageSize, total }
+  const asOf = typeof payload.as_of === 'string' && payload.as_of !== '' ? payload.as_of : undefined
+  return { items, page, pageSize, total, ...(asOf === undefined ? {} : { asOf }) }
 }
 
 /* -------------------------------------------------------------------------
@@ -379,9 +381,16 @@ export type BenefitPlanInput = {
   effectiveTo: string | null
 }
 
-export async function listBenefitPlans(): Promise<PageResult<BenefitPlan>> {
+export type BenefitPageResult<T> = PageResult<T> & { asOf: string }
+
+function benefitAsOf(page: PageResult<Raw>): string {
+  if (page.asOf !== undefined) return page.asOf
+  contractError('福利业务日期 as_of')
+}
+
+export async function listBenefitPlans(): Promise<BenefitPageResult<BenefitPlan>> {
   const page = pageFrom(await resourceGet<unknown>('/v1/benefits/plans', { page: 1, page_size: 100 }))
-  return { ...page, items: page.items.map(benefitPlanOf) }
+  return { ...page, asOf: benefitAsOf(page), items: page.items.map(benefitPlanOf) }
 }
 
 export type BenefitPlanOption = {
@@ -393,22 +402,30 @@ export type BenefitPlanOption = {
   effectiveTo: string | null
 }
 
-export async function listBenefitPlanOptions(employmentId: number | null = null): Promise<BenefitPlanOption[]> {
+export async function listBenefitPlanOptions(
+  employmentId: number | null = null,
+  asOf?: string,
+): Promise<BenefitPageResult<BenefitPlanOption>> {
+  const params: Record<string, unknown> = {}
+  if (employmentId !== null && employmentId > 0) params.employment_id = employmentId
+  if (asOf !== undefined && asOf !== '') params.as_of = asOf
   const payload = record(
-    await resourceGet<unknown>(
-      '/v1/benefits/references/plans',
-      employmentId !== null && employmentId > 0 ? { employment_id: employmentId } : undefined,
-    ),
+    await resourceGet<unknown>('/v1/benefits/references/plans', Object.keys(params).length === 0 ? undefined : params),
     'benefit_plan_options',
   )
-  return rowsOf(payload, 'benefit_plan_options').map((row) => ({
-    id: integer(row.id, '方案编号'),
-    code: text(row.code, '方案代码'),
-    name: text(row.name, '方案名称'),
-    version: integer(row.version, '方案版本'),
-    effectiveFrom: text(row.effective_from, '方案生效日'),
-    effectiveTo: nullableText(row.effective_to),
-  }))
+  const page = pageFrom(payload)
+  return {
+    ...page,
+    asOf: benefitAsOf(page),
+    items: page.items.map((row) => ({
+      id: integer(row.id, '方案编号'),
+      code: text(row.code, '方案代码'),
+      name: text(row.name, '方案名称'),
+      version: integer(row.version, '方案版本'),
+      effectiveFrom: text(row.effective_from, '方案生效日'),
+      effectiveTo: nullableText(row.effective_to),
+    })),
+  }
 }
 
 export type BenefitEnrollmentOption = {
@@ -493,14 +510,14 @@ export type BenefitEnrollmentQuery = {
 
 export async function listBenefitEnrollments(
   query: BenefitEnrollmentQuery = {},
-): Promise<PageResult<BenefitEnrollment>> {
+): Promise<BenefitPageResult<BenefitEnrollment>> {
   const params: Record<string, unknown> = {
     page: query.page ?? 1,
     page_size: query.pageSize ?? 100,
   }
   if (query.planId !== undefined) params.plan_id = query.planId
   const page = pageFrom(await resourceGet<unknown>('/v1/benefits/enrollments', params))
-  return { ...page, items: page.items.map(benefitEnrollmentOf) }
+  return { ...page, asOf: benefitAsOf(page), items: page.items.map(benefitEnrollmentOf) }
 }
 
 export type BenefitEnrollmentInput = {
@@ -567,9 +584,9 @@ function benefitTransactionOf(value: unknown): BenefitTransaction {
   }
 }
 
-export async function listBenefitTransactions(): Promise<PageResult<BenefitTransaction>> {
+export async function listBenefitTransactions(): Promise<BenefitPageResult<BenefitTransaction>> {
   const page = pageFrom(await resourceGet<unknown>('/v1/benefits/transactions', { page: 1, page_size: 100 }))
-  return { ...page, items: page.items.map(benefitTransactionOf) }
+  return { ...page, asOf: benefitAsOf(page), items: page.items.map(benefitTransactionOf) }
 }
 
 export type BenefitTransactionInput = {

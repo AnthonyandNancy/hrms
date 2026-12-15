@@ -1,0 +1,192 @@
+{
+  "record_type": "R107 recruitment application positive-path attempt; real browser + read-only DB; sanitized; no names, amounts, credentials, raw headers, full responses or raw idempotency keys",
+  "case_id": "LIVE-RECRUIT-APPLICATION-POSITIVE-R107",
+  "observed_at_utc": {
+    "start": "2026-12-10T05:36:03Z",
+    "end": "2026-12-10T05:39:08Z"
+  },
+  "source": "Isolated Playwright CLI session lead-r107-recruitment; normal UI login as demo.hr; native controls only; no API or DB write used.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "git_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_request_id": "01M9F7EJYJ0M7DYM5HACK81HXS",
+    "company_timezone": "Asia/Shanghai",
+    "business_date": "2026-12-10"
+  },
+  "actor": {
+    "username": "demo.hr",
+    "user_id": 2,
+    "employment_id": 4,
+    "roles": ["HR_ADMIN", "LINE_MANAGER"],
+    "is_privileged": false,
+    "me_request_id": "01M9F78JNFZH5WYBMQ233CZFQH"
+  },
+  "baseline_read_only": {
+    "observed_via": "docker exec factoryhr-mysql-1 mysql SELECT only; no SQL write performed",
+    "candidate": {
+      "id": 1,
+      "display_name": "AUDIT_R85_CANDIDATE_20261210",
+      "status": "NEW"
+    },
+    "requisition": {
+      "id": 1,
+      "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+      "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+      "org_unit_id": 3,
+      "status": "CLOSED",
+      "headcount": 2,
+      "case_id": 10
+    },
+    "case": {
+      "id": 10,
+      "type": "REQUISITION_APPROVAL",
+      "status": "APPROVED",
+      "effect_status": "APPLIED"
+    },
+    "opening": {
+      "id": 1,
+      "requisition_id": 1,
+      "channel": "INTERNAL",
+      "status": "OPEN"
+    },
+    "counts": {
+      "candidates": 1,
+      "requisitions": 1,
+      "openings": 1,
+      "candidate_applications": 0,
+      "interviews": 0,
+      "application_audit_rows": 0
+    }
+  },
+  "legality_analysis": {
+    "native_requisition_filter": "Application dialog offers only requisitions whose status is APPROVED; CLOSED entries are disabled and absent from the option list.",
+    "server_rule": "CandidateApplicationService rejects CLOSED with 409 REQUISITION_CLOSED and any non-APPROVED status with 409 REQUISITION_NOT_APPROVED.",
+    "only_available_pair": "candidate#1 + requisition#1 + opening#1 is not a legal new-application combination because requisition#1 is CLOSED.",
+    "legal_pair_exists": false,
+    "new_requisition_allowed_by_task": false,
+    "note": "Creating a new requisition or reopening/reapproving the existing one is outside this task's scope and would be a separate business write."
+  },
+  "native_ui_steps": [
+    {
+      "step": "open_candidate_workspace",
+      "assertion": "候选人管道 rendered; column 新简历 shows one synthetic candidate with link /recruitment/candidates/1",
+      "request_ids": ["01M9F79JR7SPVRADXGT3F6E7W3"]
+    },
+    {
+      "step": "open_candidate_detail",
+      "assertion": "候选人档案 rendered for the synthetic candidate; tabs 概览/应聘申请/面试安排/面试评价/Offer/人才库/录用转入职 all present; 关联需求 shows 未关联"
+    },
+    {
+      "step": "applications_tab",
+      "assertion": "应聘申请 panel rendered an inline alert 'The HTTP method is not supported for this endpoint.' and still showed the native 新增应聘申请 button",
+      "http": 405,
+      "request_id": "01M9F79JR7SPVRADXGT3F6E7W3"
+    },
+    {
+      "step": "application_dialog_open",
+      "assertion": "新增应聘申请 dialog opened with 招聘需求, nullable 岗位开放, nullable 来源, 取消 and 提交 controls"
+    },
+    {
+      "step": "requisition_options",
+      "assertion": "Requisition dropdown contained only the placeholder 请选择已批准需求; no selectable requisition. Requisition list request returned total=1 with status CLOSED.",
+      "http": 200,
+      "request_id": "01M9F79JR60H0DZT8R1WXQ5WVZ"
+    },
+    {
+      "step": "submit_without_selection",
+      "assertion": "Pressing 提交 produced client-side validation 请选择招聘需求。 and issued no HTTP write",
+      "write_issued": false
+    }
+  ],
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/v1/recruitment/candidates/1/applications",
+      "http": 405,
+      "code": "METHOD_NOT_ALLOWED",
+      "request_id": "01M9F79JR7SPVRADXGT3F6E7W3",
+      "note": "Known BUG0075: no GET route for applications; the UI still attempts this read."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/recruitment/requisitions?page=1&page_size=100",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9F79JR60H0DZT8R1WXQ5WVZ",
+      "total": 1,
+      "only_status": "CLOSED"
+    }
+  ],
+  "write": {
+    "count": 0,
+    "application_created": false,
+    "interview_created": false,
+    "stage_advanced": false,
+    "retried": false,
+    "api_or_db_bypass": false,
+    "mock_or_fabricated_id": false,
+    "reason": "No legal selectable requisition exists in the native application dialog; requisition#1 is CLOSED and the dialog only enables APPROVED requisitions."
+  },
+  "after_state_db_read_only": {
+    "observed_via": "docker exec factoryhr-mysql-1 mysql SELECT only; no SQL write performed",
+    "candidate_applications": 0,
+    "interviews": 0,
+    "candidates": 1,
+    "recruitment_requisitions": 1,
+    "requisition_openings": 1,
+    "application_audit_rows": 0,
+    "requisition_1_status": "CLOSED",
+    "opening_1_status": "OPEN"
+  },
+  "collection_totals": {
+    "candidate_applications_before": 0,
+    "candidate_applications_after": 0,
+    "interviews_before": 0,
+    "interviews_after": 0,
+    "candidates_before": 1,
+    "candidates_after": 1,
+    "requisitions_before": 1,
+    "requisitions_after": 1,
+    "openings_before": 1,
+    "openings_after": 1,
+    "unintended_writes": []
+  },
+  "result": {
+    "status": "BLOCKED",
+    "completed_step": "Baseline verification, native navigation to candidate applications, native create-dialog inspection, and native submit-validation check. No application was created.",
+    "blocking_point": "The only existing synthetic requisition is CLOSED; the native application dialog lists no APPROVED requisition, so no legal candidate/requisition/opening combination can be selected. Browser-side submit warns 请选择招聘需求。before any request.",
+    "next_minimal_step_if_unblocked": "Create or approve an in-scope synthetic requisition via its native flow, then return to this dialog, select that requisition plus its OPEN opening, submit once, and verify list/detail and read-only DB counts. Not performed in R107.",
+    "observed_defects": [
+      "BUG0075 persists: GET /v1/recruitment/candidates/{id}/applications returns 405 while the native applications panel always issues that read.",
+      "The native applications panel therefore cannot show existing applications even when a write might succeed; any future success must be verified by an independent read path.",
+      "A closed requisition keeps its INTERNAL opening at OPEN (opening#1 OPEN under CLOSED requisition#1), so opening status alone is not a sufficient legality check in the UI."
+    ]
+  },
+  "boundaries": {
+    "report_or_index_modified": false,
+    "permissions_changed": false,
+    "business_db_written": false,
+    "credentials_or_raw_tokens_retained": false
+  },
+  "cleanup": {
+    "action": "NONE_REQUIRED",
+    "reason": "Zero business writes; nothing created to remove",
+    "audit_rows_deleted": false
+  },
+  "session": {
+    "logout": "native account menu 退出登录 -> confirm 退出",
+    "logout_http": 200,
+    "logout_request_id": "01M9F7CS6QKKHDWATEXWJ48WJT",
+    "redirect": "/login",
+    "cookies_after": "none",
+    "browser": "closed"
+  },
+  "not_verified": [
+    "Successful candidate application creation was not verified because no APPROVED requisition exists.",
+    "Applications list readback is unavailable in this build (405), so even a future successful create cannot be confirmed through this panel.",
+    "Interview scheduling and stage advancement were not exercised.",
+    "Requisition creation, reopening, approval, and opening publication were not exercised and are outside R107 scope."
+  ]
+}

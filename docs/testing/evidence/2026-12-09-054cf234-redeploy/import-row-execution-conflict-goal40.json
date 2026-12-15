@@ -1,0 +1,239 @@
+{
+  "round": 40,
+  "record_type": "Native two-session import create-mode row execution conflict on a fresh synthetic position code",
+  "observed_at": "2026-12-10T11:16:12+08:00",
+  "observed_at_utc": "2026-12-10T03:16:12Z",
+  "origin": "http://localhost:5180",
+  "sessions": {
+    "importer": {
+      "name": "lead-goal40-import-auditor40",
+      "login": "normal UI form login demo.admin",
+      "role": "uploaded and validated one create-mode synthetic CSV, held the native preview, clicked commit exactly once",
+      "logout_auth_event_id": 410,
+      "post_logout_me": "401 UNAUTHENTICATED",
+      "browser_closed": true
+    },
+    "creator": {
+      "name": "lead-goal40-import-creator40",
+      "login": "normal UI form login demo.admin, independent browser context",
+      "role": "used the native 新增岗位 form to create the same synthetic code after the preview was validated",
+      "logout_auth_event_id": 411,
+      "post_logout_me": "401 UNAUTHENTICATED",
+      "browser_closed": true
+    }
+  },
+  "deployment": {
+    "head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "importer_meta": {
+      "path": "/v1/meta",
+      "http": 200,
+      "request_id": "01M9EYXE38ENYBDMFN2QEFQ34Q",
+      "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+    },
+    "creator_meta": {
+      "path": "/v1/meta",
+      "http": 200,
+      "request_id": "01M9EZ0P7WYX4V4ZV8H5TMPPFH",
+      "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+    },
+    "all_same_as_expected": true
+  },
+  "actors": {
+    "importer": {"path": "/v1/me", "http": 200, "request_id": "01M9EYXE3NWV0J66TMQW4CSP3B", "user_id": 1, "username": "demo.admin"},
+    "creator": {"path": "/v1/me", "http": 200, "request_id": "01M9EZ0P89APCFJVC2W4A6YV4P", "user_id": 1, "username": "demo.admin"}
+  },
+  "mode_precheck": {
+    "import_modes_supported": ["create", "update"],
+    "upsert_mode_exists": false,
+    "evidence": [
+      "frontend/src/shared/ui/ImportWizard.vue mode select offers only 新增/create and 更新/update",
+      "backend/app/Modules/Platform/Imports/Http/Controllers/ImportController.php:342 rejects anything but create or update",
+      "backend/app/Modules/Platform/Imports/Services/ImportJobService.php:473 same guard"
+    ],
+    "create_commit_behavior": "PositionImportHandler::commit in create mode re-checks positionByCode and throws ImportRowException POSITION_CODE_EXISTS; ImportJobService::executeRows catches it, marks the row FAILED with retryable=true, and the job becomes FAILED when no rows succeed."
+  },
+  "not_duplicate_of_prior_evidence": {
+    "prior_test_coverage": "backend/tests/Feature/Imports/OrganizationImportHandlersTest.php::test_existing_codes_are_skipped_in_preview covers only 'code already exists at preview time => action=skipped, conflicts=[POSITION_CODE_EXISTS]' with zero business writes.",
+    "gap_this_round": "No prior evidence or test covers 'preview says new, then the owning-domain record is created by another native action before commit, then commit re-checks and the row fails'. This round exercised that ordering only through normal UI."
+  },
+  "isolation": {
+    "new_synthetic_code": "AUDIT-G40-IMPORT-NEW",
+    "fixture_file": {
+      "original_name": "audit-g40-pos-new.csv",
+      "location": ".playwright-cli/audit-g40-pos-new.csv",
+      "sha256": "4d2065062d60ee185b4bd94cbc07d7d49d01ec4dfde488b28dbaa4ed2b34c9b8",
+      "bytes": 155,
+      "encoding": "UTF-8 BOM",
+      "rows": [
+        ["岗位编码", "岗位名称", "部门编码", "职级", "编制上限", "生效日期", "失效日期"],
+        ["AUDIT-G40-IMPORT-NEW", "AUDIT-G40 合成岗位-提交冲突", "", "", "9", "", ""]
+      ]
+    },
+    "no_real_associations": "New code has org_unit_id=null, grade=null, headcount_limit=null, zero assignments; no person, department, payroll or notification involvement.",
+    "old_samples_untouched": {
+      "position_4_AUDIT-G38-POS": {"status": "ACTIVE", "headcount_limit": 7, "updated_at": "2026-12-10 03:04:32.000000"},
+      "position_3_AUDIT-R88-POSITION-UPDATE": {"status": "DISABLED", "headcount_limit": null, "updated_at": "2026-12-10 00:01:08.000000"},
+      "job_9": {"status": "READY", "committed_rows": 0, "updated_at": "2026-12-10 02:52:13.000000"},
+      "job_10": {"status": "SUCCEEDED", "committed_rows": 1, "updated_at": "2026-12-10 03:04:32.000000"},
+      "r88_jobs_6_7_8": "unchanged during this round"
+    },
+    "baseline_counts_before_round": {"positions": 4, "import_jobs": 10, "import_rows": 20, "assignments": 21, "employments": 19, "persons": 19, "authority_bindings": 650}
+  },
+  "sequence": [
+    {
+      "order": 1,
+      "session": "importer",
+      "action": "upload_and_validate_create_mode",
+      "method": "POST",
+      "paths": ["/v1/imports/jobs", "/v1/imports/jobs/11/validate"],
+      "http": [201, 200],
+      "request_ids": ["01M9EYYTFXC3PYA91TEFBN1S34", "01M9EYYTMYZ11WJS4VZQ34G3QE"],
+      "audit_ids": [831, 832],
+      "result": "job #11 mode=create status=READY, total_rows=1, valid_rows=1, invalid_rows=0, committed_rows=0, failed_rows=0, committed_at=null, preview_hash present; row 2 VALID/new; no AUDIT-G40 code existed yet",
+      "ui": "批次 #11 新增 可提交 总计 1 行 可导入 1 行 错误 0 行 新增 1 跳过 0; row 2 VALID new"
+    },
+    {
+      "order": 2,
+      "session": "creator",
+      "action": "native_create_same_code",
+      "method": "POST",
+      "path": "/v1/positions",
+      "http": 201,
+      "code": "CREATED",
+      "request_id": "01M9EZ23J6EZSCKA8PVR5CKZ0G",
+      "payload_summary": "{\"code\":\"AUDIT-G40-IMPORT-NEW\",\"title\":\"AUDIT-G40 并行先建岗位\"}",
+      "audit": {"id": 833, "action": "org.position.created", "aggregate_type": "position", "aggregate_id": "5"},
+      "db_verified": {"position_id": 5, "status": "ACTIVE", "count_for_code": 1, "updated_at": "2026-12-10 03:13:28.000000"},
+      "ui_verified": "list showed AUDIT-G40-IMPORT-NEW / AUDIT-G40 并行先建岗位 / 未关联组织 / 启用",
+      "preview_state_after": "job #11 still READY, committed_rows=0, failed_rows=0, committed_at=null"
+    },
+    {
+      "order": 3,
+      "session": "importer",
+      "action": "native_commit_once",
+      "method": "POST",
+      "path": "/v1/imports/jobs/11/commit",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9EZ35SA4HA7SX9YHH6ZQ19C",
+      "request_count": 1,
+      "idempotency_replayed_header": false,
+      "response_summary": {
+        "job_status": "FAILED",
+        "committed_rows": 0,
+        "failed_rows": 1,
+        "row": {"source_row": 2, "validation_status": "VALID", "action": "new", "entity_type": null, "entity_id": null, "result_status": "FAILED", "error_code": "POSITION_CODE_EXISTS", "error_field": "code", "retryable": true}
+      },
+      "ui_result": "导入失败：成功 0 行，失败 1 行；row 2 FAILED 岗位编码已存在，已跳过重复创建。",
+      "audit": [
+        {"id": 834, "action": "platform.import.committed", "aggregate_type": "import_job", "aggregate_id": "11", "request_id": "01M9EZ35SA4HA7SX9YHH6ZQ19C"}
+      ],
+      "no_new_position_audit": "No additional org.position.created event was produced by the commit; position #5 remained the only row for this code."
+    }
+  ],
+  "outcome": {
+    "http_2xx_but_row_failed": true,
+    "row_level_rejection": true,
+    "error_code": "POSITION_CODE_EXISTS",
+    "error_field": "code",
+    "retryable": true,
+    "job_status": "FAILED",
+    "committed_rows": 0,
+    "failed_rows": 1,
+    "uniqueness_preserved": {"code": "AUDIT-G40-IMPORT-NEW", "position_rows": 1, "position_id": 5},
+    "intermediate_and_final_value": {"title": "AUDIT-G40 并行先建岗位", "headcount_limit": null, "updated_at": "2026-12-10 03:13:28.000000", "unchanged_by_commit": true},
+    "interpretation": "Create mode is a genuine insert-only path. After the preview was validated as new, a second native action created the same business key; the commit re-checked the owning-domain key and refused the row with POSITION_CODE_EXISTS instead of upserting or overwriting. The platform returned HTTP 200 with per-row outcome, which is the documented per-row result contract, not a success claim for the row."
+  },
+  "db_assertions": {
+    "read_only": true,
+    "channel": "docker exec factoryhr-php-app-1 artisan tinker with DB::select only",
+    "counts_after_round": {"positions": 5, "import_jobs": 11, "import_rows": 21, "assignments": 21, "employments": 19, "persons": 19, "authority_bindings": 650},
+    "delta_explained": "positions +1 from the authorized native create (#5); import_jobs +1 and import_rows +1 from the authorized upload/validate/commit (#11). assignments/employments/persons/authority_bindings unchanged.",
+    "position_5_final": {
+      "id": 5,
+      "code": "AUDIT-G40-IMPORT-NEW",
+      "title": "AUDIT-G40 并行先建岗位",
+      "status": "ACTIVE",
+      "headcount_limit": null,
+      "org_unit_id": null,
+      "grade": null,
+      "updated_at": "2026-12-10 03:13:28.000000"
+    },
+    "job_11_final": {
+      "id": 11,
+      "type": "positions",
+      "mode": "create",
+      "status": "FAILED",
+      "total_rows": 1,
+      "valid_rows": 1,
+      "invalid_rows": 0,
+      "committed_rows": 0,
+      "failed_rows": 1,
+      "preview_hash_present": true,
+      "committed_at": "2026-12-10 03:14:03.000000"
+    },
+    "import_row_11_final": {
+      "job_id": 11,
+      "source_row": 2,
+      "external_key": "AUDIT-G40-IMPORT-NEW",
+      "validation_status": "VALID",
+      "action": "new",
+      "entity_type": null,
+      "entity_id": null,
+      "result_status": "FAILED",
+      "error_code": "POSITION_CODE_EXISTS",
+      "error_field": "code",
+      "retryable": true
+    },
+    "no_collateral_writes": "No assignment/employment/person/authority_binding writes; no payroll, notification or department records touched."
+  },
+  "audit_trail": [
+    {"id": 831, "action": "platform.import.uploaded", "aggregate_type": "import_job", "aggregate_id": "11", "request_id": "01M9EYYTFXC3PYA91TEFBN1S34"},
+    {"id": 832, "action": "platform.import.validated", "aggregate_type": "import_job", "aggregate_id": "11", "request_id": "01M9EYYTMYZ11WJS4VZQ34G3QE"},
+    {"id": 833, "action": "org.position.created", "aggregate_type": "position", "aggregate_id": "5", "request_id": "01M9EZ23J6EZSCKA8PVR5CKZ0G"},
+    {"id": 834, "action": "platform.import.committed", "aggregate_type": "import_job", "aggregate_id": "11", "request_id": "01M9EZ35SA4HA7SX9YHH6ZQ19C"}
+  ],
+  "receipts": {
+    "idempotency_ledger": [
+      {"row_id": 348, "principal_id": 1, "scope": "POST:v1/imports/jobs", "status": "COMPLETED", "response_status": 201, "created_at": "2026-12-10 03:11:41"},
+      {"row_id": 349, "principal_id": 1, "scope": "POST:v1/imports/jobs/{id}/validate", "status": "COMPLETED", "response_status": 200, "created_at": "2026-12-10 03:11:41"},
+      {"row_id": 351, "principal_id": 1, "scope": "POST:v1/imports/jobs/{id}/commit", "status": "COMPLETED", "response_status": 200, "created_at": "2026-12-10 03:14:03"}
+    ],
+    "idempotency_key_or_preview_token_saved": false
+  },
+  "assessment": {
+    "result": "PASS_NATIVE_CREATE_CONFLICT_REJECTED_ROW",
+    "claim": "Using only normal UI in two independent browser sessions on deployment 054cf234…, a create-mode position import was previewed as VALID/new for a brand-new synthetic code AUDIT-G40-IMPORT-NEW. Before commit, the second session created that same code through the native 新增岗位 form. The single authorized native commit then returned HTTP 200 with job FAILED, row result FAILED and POSITION_CODE_EXISTS, committed_rows=0, failed_rows=1, and the code still had exactly one position row. No upsert, overwrite, retry, bypass or fabricated request occurred.",
+    "not_claimed": [
+      "No claim that create mode behaves this way for other domains or other handlers.",
+      "No claim about retry of this failed row, since retry was out of scope and not executed.",
+      "No security-vulnerability or defect registration; this is documented insert-only create behavior with per-row failure.",
+      "No claim that the UI surfaces a pre-emptive warning before commit; only the post-commit row failure was observed.",
+      "No token, preview hash value, csrf value or real person data saved."
+    ]
+  },
+  "cleanup": {
+    "commit_count": 1,
+    "retry_count": 0,
+    "uploads_this_round": 1,
+    "rollback": "none per instruction; history and audit preserved",
+    "retained": {
+      "position_5": {"code": "AUDIT-G40-IMPORT-NEW", "status": "ACTIVE", "headcount_limit": null},
+      "job_11": {"status": "FAILED", "committed_rows": 0, "failed_rows": 1}
+    },
+    "logout_events": [
+      {"id": 410, "user_id": 1, "event_type": "logout", "result": "SUCCESS", "request_id": "01M9EZ5WQWT54M4EAWT6CRD85Q", "occurred_at": "2026-12-10 03:15:32", "session": "lead-goal40-import-auditor40"},
+      {"id": 411, "user_id": 1, "event_type": "logout", "result": "SUCCESS", "request_id": "01M9EZ71463D79TRE51S4CK210", "occurred_at": "2026-12-10 03:16:10", "session": "lead-goal40-import-creator40"}
+    ],
+    "unrelated_logout_note": "auth_events id 412 at 2026-12-10 03:16:12 is not from either goal40 session (another agent's session lead-goal40-notice-admin remained listed separately and was not touched).",
+    "both_sessions_post_logout_me": "401 UNAUTHENTICATED",
+    "both_browsers_closed": true
+  },
+  "limits": [
+    "Only normal UI actions; no API/DB writes by this audit beyond the authorized native operations.",
+    "One upload, one commit, zero retries.",
+    "No report/index/ACL/source/staging changes."
+  ]
+}

@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { ApiError } from '@/api/errors'
 import { DISPLAY_CODES } from '@/shared/display/dictionary'
+import { todayBusinessDate } from '@/utils/format'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import BusinessField from '@/shared/ui/BusinessField.vue'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import {
   CONTRACT_TYPES,
+  listContractTemplates,
   type Contract,
   type ContractFormInput,
+  type ContractTemplate,
   type ContractType,
   type EmployeeOption,
 } from '../api'
@@ -21,6 +24,7 @@ type Draft = {
   employmentId: string
   contractNo: string
   contractType: ContractType
+  templateId: string
   startDate: string
   endDate: string
   probationEndDate: string
@@ -73,6 +77,7 @@ const blankDraft = (): Draft => ({
   employmentId: '',
   contractNo: '',
   contractType: 'FIXED_TERM',
+  templateId: '',
   startDate: '',
   endDate: '',
   probationEndDate: '',
@@ -87,6 +92,20 @@ const blankDraft = (): Draft => ({
 const draft = reactive<Draft>(blankDraft())
 const localError = ref('')
 const idempotencyHint = ref('')
+const templateRows = ref<ContractTemplate[]>([])
+const selectedTemplate = ref<ContractTemplate | null>(null)
+const templatesLoaded = ref(false)
+const templatesLoading = ref(false)
+const templateLoadError = ref('')
+const templateQuery = ref('')
+let templateSequence = 0
+let templateDebounce: ReturnType<typeof setTimeout> | null = null
+
+const templateOptions = computed(() => {
+  const options = new Map(templateRows.value.map((template) => [template.id, template]))
+  if (selectedTemplate.value !== null) options.set(selectedTemplate.value.id, selectedTemplate.value)
+  return Array.from(options.values())
+})
 
 const open = computed({
   get: () => props.modelValue,
@@ -120,7 +139,7 @@ const summaryError = computed(() => {
   return props.serverError.message || '保存未完成，请检查后重试。'
 })
 
-const pickerDate = computed(() => draft.startDate === '' ? new Date().toISOString().slice(0, 10) : draft.startDate)
+const pickerDate = computed(() => draft.startDate === '' ? todayBusinessDate() : draft.startDate)
 
 const employeeLabel = computed(() => {
   if (props.mode === 'edit' && props.contract !== null) {
@@ -134,6 +153,7 @@ function hydrate(): void {
   localError.value = ''
   idempotencyHint.value = ''
   Object.assign(draft, blankDraft())
+  resetTemplates()
 
   if (props.mode === 'edit' && props.contract !== null) {
     draft.employmentId = String(props.contract.employment_id)
@@ -166,10 +186,65 @@ function hydrate(): void {
   draft.employmentId = ''
 }
 
+function resetTemplates(): void {
+  templateSequence += 1
+  if (templateDebounce !== null) clearTimeout(templateDebounce)
+  templateDebounce = null
+  templateRows.value = []
+  selectedTemplate.value = null
+  templatesLoaded.value = false
+  templatesLoading.value = false
+  templateLoadError.value = ''
+  templateQuery.value = ''
+}
+
+async function loadTemplates(): Promise<void> {
+  const sequence = ++templateSequence
+  templatesLoaded.value = true
+  templatesLoading.value = true
+  templateLoadError.value = ''
+  try {
+    const page = await listContractTemplates({
+      asOf: todayBusinessDate(),
+      status: 'PUBLISHED',
+      q: templateQuery.value,
+    })
+    if (sequence !== templateSequence) return
+    templateRows.value = page.items.filter((template) => template.status === 'PUBLISHED')
+  } catch {
+    if (sequence !== templateSequence) return
+    templateRows.value = []
+    templateLoadError.value = '合同模板暂时无法加载；可重试或不选模板继续保存。'
+  } finally {
+    if (sequence === templateSequence) templatesLoading.value = false
+  }
+}
+
+function onTemplateVisibleChange(visible: boolean): void {
+  if (visible && !templatesLoaded.value) void loadTemplates()
+}
+
+function searchTemplates(query: string): void {
+  templateQuery.value = query
+  if (templateDebounce !== null) clearTimeout(templateDebounce)
+  templateDebounce = setTimeout(() => {
+    templateDebounce = null
+    void loadTemplates()
+  }, 300)
+}
+
+function selectTemplate(value: string | null | undefined): void {
+  draft.templateId = value ?? ''
+  selectedTemplate.value = templateOptions.value.find((template) => String(template.id) === draft.templateId) ?? null
+}
+
+onBeforeUnmount(resetTemplates)
+
 watch(
   () => [props.modelValue, props.mode, props.contract?.id, props.renewalSource?.id] as const,
   ([isOpen]) => {
     if (isOpen) hydrate()
+    else resetTemplates()
   },
   { immediate: true },
 )
@@ -296,6 +371,7 @@ function submit(): void {
       : DISPLAY_CODES.contractStatus.draft,
     reason: props.mode === 'renew' ? draft.reason.trim() : null,
     renewal_of_contract_id: props.mode === 'renew' ? props.renewalSource?.id ?? null : null,
+    template_id: draft.templateId === '' ? null : Number(draft.templateId),
   })
 }
 </script>
@@ -367,6 +443,41 @@ function submit(): void {
         <el-select v-model="draft.contractType" data-testid="contract-type">
           <el-option v-for="type in CONTRACT_TYPES" :key="type.value" :value="type.value" :label="type.label" />
         </el-select>
+      </BusinessField>
+
+      <BusinessField
+        v-if="mode !== 'edit'"
+        label="合同模板"
+        prop="template_id"
+        :error="firstFieldError('template_id')"
+        help="可留空或清除。仅引用所选的已发布版本，不复制正文；后续发布不会改变本合同引用。"
+        data-testid="contract-template-error"
+      >
+        <el-select
+          :model-value="draft.templateId"
+          :loading="templatesLoading"
+          filterable
+          remote
+          clearable
+          :remote-method="searchTemplates"
+          placeholder="可选：搜索并选择已发布模板"
+          aria-label="合同模板"
+          data-testid="contract-template"
+          @visible-change="onTemplateVisibleChange"
+          @update:model-value="selectTemplate"
+        >
+          <el-option
+            v-for="template in templateOptions"
+            :key="template.id"
+            :value="String(template.id)"
+            :label="`${template.name}（${template.code} · 第 ${template.version} 版）`"
+            :data-testid="`contract-template-option-${template.id}`"
+          />
+        </el-select>
+        <p v-if="templateLoadError !== ''" role="alert" class="contract-form__error">
+          {{ templateLoadError }}
+          <el-button link :disabled="templatesLoading" @click="loadTemplates">重试</el-button>
+        </p>
       </BusinessField>
 
       <BusinessField label="开始日期 *" prop="start_date" :error="firstFieldError('start_date')">

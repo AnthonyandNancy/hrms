@@ -1,0 +1,1561 @@
+{
+  "record_type": "Real-browser directed synthetic notice and assigned Workflow approval, reception, reads/export, revision and recoverable trash",
+  "round": 79,
+  "report_section": "26.151",
+  "origin": "http://localhost:5180",
+  "deployment": {
+    "path": "/v1/meta",
+    "http": 200,
+    "request_id": "01M9E9SQCCGYSZ6MQXV6J0ANB8",
+    "code": "OK",
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "fixture": {
+    "title": "AUDIT-R79 合成定向公告",
+    "body_sha256": "bef64bd4a787ffbde141ad06d5535850520e8105c184e2d7c77fc44c53330350",
+    "logical_notice_id": 1,
+    "revision_ids": [
+      1,
+      2
+    ],
+    "workflow_case_id": 4,
+    "role": "LINE_MANAGER",
+    "synthetic_snapshot_accounts": {
+      "ids": [
+        2,
+        3
+      ],
+      "accounts": [
+        "demo.hr",
+        "demo.manager"
+      ]
+    },
+    "authenticated_actors": [
+      "demo.admin",
+      "demo.hr",
+      "demo.manager"
+    ]
+  },
+  "time_basis": {
+    "audit_and_observation": "UTC",
+    "iam_authorization_date_utc": "2026-12-09",
+    "business_date_returned_by_preview_and_export": "2026-12-10",
+    "business_timezone": "company Asia/Shanghai",
+    "preview_note": "Role audiences count active role-holder login accounts directly. The separate preview fields employmentCount/linkedEmployeeCount were both 0 in this role preview, not used for recipient proof."
+  },
+  "case_results": {
+    "LIVE-UI-NOTICE-PUBLISH-R79": {
+      "result": "PASS",
+      "scope": "One normal browser draft/submit/assigned HR Workflow case decision/admin publish. Positive detail and audience; only two synthetic recipient rows and two in-app notice records. No external delivery assertion."
+    },
+    "LIVE-NOTICE-READS-EXPORT-R79": {
+      "result": "PASS",
+      "scope": "Same fixture manager own acknowledgement through the documented session API, then cold reload, positive reads and a one-row JSON export from the admin UI, query and audit. No recipient UI click; separately failed."
+    },
+    "LIVE-UI-NOTICE-REVISIONS-R79": {
+      "result": "PASS",
+      "scope": "Admin retracts and creates v2 from UI, both versions verified. Former recipient old direct detail now 404. Receipt and original publication evidence retained."
+    },
+    "LIVE-UI-NOTICE-TRASH-R79": {
+      "result": "PASS",
+      "scope": "Admin UI trash → restore from trash → trash; final list hides fixture, history and entities intact, v2 never published."
+    },
+    "LIVE-UI-NOTICE-ACK-CONTROL-R79": {
+      "result": "FAIL",
+      "defect_id": "BUG-0052",
+      "severity": "P2",
+      "category": "F15",
+      "scope": "Actual intended manager recipient gets no acknowledgment control despite read/action permit and server accepting their own receipt; display once persisted is correct."
+    },
+    "LIVE-UI-NOTICE-RECIPIENT-HISTORY-R79": {
+      "result": "FAIL",
+      "defect_id": "BUG-0053",
+      "severity": "P3",
+      "category": "F15",
+      "scope": "Manager correctly sees published detail but client automatically requests manage-only revision history and surfaces a record-not-found error; server history refusal is not counted as a defect."
+    }
+  },
+  "actual_ui_excerpts": {
+    "composer_preflight": {
+      "original_snapshot": "page-2026-12-09T20-58-14-082Z.yml",
+      "excerpt": [
+        "- text: AUDIT-R79 合成定向公告",
+        "- button \"2 个可登录接收人\"",
+        "- button \"保存草稿\""
+      ]
+    },
+    "hr_approved_workflow_case": {
+      "original_snapshot": "page-2026-12-09T21-00-33-565Z.yml",
+      "excerpt": [
+        "- heading \"AUDIT-R79 合成定向公告\" [level=2]",
+        "- strong: 案例已通过"
+      ]
+    },
+    "admin_publish_ready": [
+      "- paragraph: 申请状态 已批准 · 生效状态 未生效",
+      "- text: 审批案例编号：4",
+      "- button \"发布公告\""
+    ],
+    "admin_published": [
+      "- status: 公告已发布；通知只携带公告编号。",
+      "- paragraph: \"逻辑 #1 · 版本 1 · 已发布 · 指定角色 · 受众快照 2 个可登录接收人\""
+    ],
+    "admin_audience_tab": [
+      "- heading \"发布范围\" [level=3]",
+      "- paragraph: 当前受众快照 2 个可登录接收人。人数由服务端按业务日期实时解析，不使用客户端估算。 公告范围可能包含未关联 IAM 账号的员工记录；这些员工不会收到站内通知，也不会产生阅读确认。"
+    ],
+    "admin_reads_before": [
+      "- generic: 已读 0 个账号",
+      "- generic: 未读 2 个账号"
+    ],
+    "manager_published_content": {
+      "original_snapshot": "page-2026-12-09T21-02-22-420Z.yml",
+      "excerpt": [
+        "- generic: 1 条待确认",
+        "- heading \"AUDIT-R79 合成定向公告\" [level=2]",
+        "- paragraph: \"逻辑 #1 · 版本 1 · 已发布 · 指定角色 · 受众快照 2 个可登录接收人\"",
+        "- heading \"版本历史\" [level=3]",
+        "- alert: 未找到该记录，可能已被撤回、移出你的数据范围，或链接有误。"
+      ],
+      "acknowledge_button_visible": false
+    },
+    "admin_reads_after": [
+      "- generic: 已读 1 个账号",
+      "- generic: 未读 1 个账号"
+    ],
+    "manager_cold_reload_after_api_ack": [
+      "- paragraph: \"逻辑 #1 · 版本 1 · 已发布 · 指定角色 · 受众快照 2 个可登录接收人\"",
+      "- generic: ✓ 已确认阅读",
+      "- alert: 未找到该记录，可能已被撤回、移出你的数据范围，或链接有误。"
+    ],
+    "admin_export_display": {
+      "original_snapshot": "page-2026-12-09T21-04-21-616Z.yml",
+      "excerpt": [
+        "- paragraph: 导出字段白名单：user_id、employee_no、display_name、acknowledged_at",
+        "- paragraph: 共 1 行，数据日期 2026-12-10。",
+        "- columnheader \"导出明细\""
+      ]
+    },
+    "admin_retracted": [
+      "- status: 公告已撤回。历史版本与确认记录保持不变。",
+      "- paragraph: \"逻辑 #1 · 版本 1 · 已撤回 · 指定角色 · 受众快照 2 个可登录接收人\""
+    ],
+    "admin_revision_history": [
+      "- paragraph: \"逻辑 #1 · 版本 2 · 草稿 · 指定角色 · 受众快照 2 个可登录接收人\"",
+      "- heading \"版本历史\" [level=3]",
+      "- paragraph: 受众：直属主管 · 确认：0 / 2 · 计划发布：2026-12-10 05:06",
+      "- generic: 已撤回",
+      "- paragraph: 受众：直属主管 · 确认：1 / 2 · 发布：2026-12-10 05:00"
+    ],
+    "manager_old_notice_link_after_retract": [
+      "- paragraph: 暂无公告",
+      "- paragraph: 未找到该记录，可能已被撤回、移出你的数据范围，或链接有误。"
+    ],
+    "admin_trash_list": [
+      "- 'cell \"逻辑 #1 · 版本 2 当前版本\"':",
+      "- button \"从回收站恢复\""
+    ],
+    "admin_restored": [
+      "- status: 公告已从回收站恢复，未重新发布。",
+      "- paragraph: 回收站为空"
+    ],
+    "admin_restored_managed_list": [
+      "- cell \"AUDIT-R79 合成定向公告 AUDIT-R79 纯合成测试信息，仅用于公告审批、定向及阅读回执核验。 待确认\":",
+      "- 'cell \"逻辑 #1 · 版本 2 当前版本\"':",
+      "- button \"编辑草稿\""
+    ],
+    "admin_cold_reload_after_final_trash": [
+      "- Page URL: http://localhost:5180/notices",
+      "- paragraph: 暂无公告"
+    ],
+    "manager_old_notice_body_absent_after_retract": true,
+    "final_normal_list_fixture_absent": true
+  },
+  "positive_get_observations": [
+    {
+      "method": "GET",
+      "operation_id": "engagementNoticesShow",
+      "path_template": "/v1/engagement/notices/{notice}",
+      "path": "/v1/engagement/notices/1",
+      "http": 200,
+      "request_id": "01M9E9XS3K99WES2FA80MYKYAR",
+      "actor": "demo.admin",
+      "channel": "browser UI detail"
+    },
+    {
+      "method": "GET",
+      "operation_id": "engagementNoticesAudience",
+      "path_template": "/v1/engagement/notices/{notice}/audience",
+      "path": "/v1/engagement/notices/1/audience",
+      "http": 200,
+      "request_id": "01M9E9SQEPS1AZ3TKYQBM0NT9Z",
+      "actor": "demo.admin",
+      "channel": "authenticated browser-context API fetch; UI audience tab used projection data"
+    },
+    {
+      "method": "GET",
+      "operation_id": "engagementNoticesReads",
+      "path_template": "/v1/engagement/notices/{notice}/reads",
+      "path": "/v1/engagement/notices/1/reads?page=1&page_size=20",
+      "http": 200,
+      "request_id": "01M9E9XS9PBAJW21YE99PKN3DE",
+      "actor": "demo.admin",
+      "channel": "browser UI tab"
+    },
+    {
+      "method": "GET",
+      "operation_id": "engagementNoticesReadsExport",
+      "path_template": "/v1/engagement/notices/{notice}/reads/export",
+      "path": "/v1/engagement/notices/1/reads/export?fields=user_id,employee_no,display_name,acknowledged_at",
+      "http": 200,
+      "request_id": "01M9E9Y6M6WGEERMY33S0167FZ",
+      "actor": "demo.admin",
+      "channel": "browser UI button; JSON rendered as table, not a file attachment"
+    },
+    {
+      "method": "GET",
+      "operation_id": "engagementNoticesRevisionsIndex",
+      "path_template": "/v1/engagement/notices/{notice}/revisions",
+      "path": "/v1/engagement/notices/2/revisions",
+      "http": 200,
+      "request_id": "01M9EA22PSV130N2NBSBR7ZKR7",
+      "actor": "demo.admin",
+      "channel": "browser UI revision history after creating the next draft"
+    }
+  ],
+  "negative_get_observations": [
+    {
+      "method": "GET",
+      "operation_id": "engagementNoticesRevisionsIndex",
+      "path_template": "/v1/engagement/notices/{notice}/revisions",
+      "path": "/v1/engagement/notices/1/revisions",
+      "http": 404,
+      "request_id": "01M9E9TJC67J7F60BA1YPVA05V",
+      "actor": "demo.manager",
+      "channel": "implicit browser UI request while detail itself returned 200"
+    },
+    {
+      "method": "GET",
+      "operation_id": "engagementNoticesRevisionsIndex",
+      "path_template": "/v1/engagement/notices/{notice}/revisions",
+      "path": "/v1/engagement/notices/1/revisions",
+      "http": 404,
+      "request_id": "01M9E9TJG5TDZ4ZBJKXGSKZXJH",
+      "actor": "demo.manager",
+      "channel": "implicit browser UI request while detail itself returned 200"
+    },
+    {
+      "method": "GET",
+      "operation_id": "engagementNoticesRevisionsIndex",
+      "path_template": "/v1/engagement/notices/{notice}/revisions",
+      "path": "/v1/engagement/notices/1/revisions",
+      "http": 404,
+      "request_id": "01M9E9XNHXZND96XEPQXBCKNX3",
+      "actor": "demo.manager",
+      "channel": "implicit browser UI request while detail itself returned 200"
+    },
+    {
+      "method": "GET",
+      "operation_id": "engagementNoticesShow",
+      "path_template": "/v1/engagement/notices/{notice}",
+      "path": "/v1/engagement/notices/1",
+      "http": 404,
+      "request_id": "01M9EA3S5S4E6600T29E8WYWEJ",
+      "actor": "demo.manager",
+      "channel": "browser cold reload",
+      "code": "NOT_FOUND"
+    }
+  ],
+  "reads_before_ack_observation": {
+    "method": "GET",
+    "operation_id": "engagementNoticesReads",
+    "path_template": "/v1/engagement/notices/{notice}/reads",
+    "path": "/v1/engagement/notices/1/reads?page=1&page_size=20",
+    "http": 200,
+    "request_id": "01M9E9RYYK6KJ3HX33H2QG42DZ",
+    "actor": "demo.admin",
+    "channel": "browser UI tab",
+    "ui_read_count": 0,
+    "ui_unread_count": 2,
+    "body_assertion": "UI statistics and DB; original response body was no longer available from the inspection buffer"
+  },
+  "non_get_observations": [
+    {
+      "method": "POST",
+      "operation_id": "previewNoticeAudience",
+      "path_template": "/v1/engagement/notices/audience-preview",
+      "path": "/v1/engagement/notices/audience-preview",
+      "http": 200,
+      "request_id": "01M9E9JZPT8XXPKEZ64H8KXM6X",
+      "actor": "demo.admin",
+      "channel": "browser UI click",
+      "business_rows_written": false
+    },
+    {
+      "method": "POST",
+      "operation_id": "engagementNoticesStore",
+      "path_template": "/v1/engagement/notices",
+      "path": "/v1/engagement/notices",
+      "http": 201,
+      "request_id": "01M9E9KD9QEJ0SH7HEBNF58V4M",
+      "actor": "demo.admin",
+      "channel": "browser UI click",
+      "notice_id": 1,
+      "resulting_state": "DRAFT"
+    },
+    {
+      "method": "POST",
+      "operation_id": "engagementNoticesSubmit",
+      "path_template": "/v1/engagement/notices/{notice}/submit",
+      "path": "/v1/engagement/notices/1/submit",
+      "http": 201,
+      "request_id": "01M9E9NCW3BYM351VEXPJG2S59",
+      "actor": "demo.admin",
+      "channel": "browser UI click",
+      "resulting_state": "PENDING_APPROVAL",
+      "case_id": 4
+    },
+    {
+      "method": "POST",
+      "operation_id": "workflowDecisionsStore",
+      "path_template": "/v1/cases/{caseId}/decisions",
+      "path": "/v1/cases/4/decisions",
+      "http": 200,
+      "request_id": "01M9E9Q7XM9Q7R6V9CSRABFRFV",
+      "actor": "demo.hr",
+      "channel": "workflow case UI click and confirm",
+      "case_status": "APPROVED"
+    },
+    {
+      "method": "POST",
+      "operation_id": "engagementNoticesPublish",
+      "path_template": "/v1/engagement/notices/{notice}/publish",
+      "path": "/v1/engagement/notices/1/publish",
+      "http": 200,
+      "request_id": "01M9E9R16GE8WCP7KCPBTSQGAS",
+      "actor": "demo.admin",
+      "channel": "browser UI click",
+      "resulting_state": "PUBLISHED",
+      "audience_count": 2
+    },
+    {
+      "method": "POST",
+      "operation_id": "engagementNoticesAcknowledge",
+      "path_template": "/v1/engagement/notices/{notice}/acknowledge",
+      "path": "/v1/engagement/notices/1/acknowledge",
+      "http": 200,
+      "request_id": "01M9E9X7GWYHM02DJK5VZG3EVS",
+      "actor": "demo.manager",
+      "channel": "documented session-bound browser-context API; not a UI click",
+      "acknowledged": true
+    },
+    {
+      "method": "POST",
+      "operation_id": "engagementNoticesRetract",
+      "path_template": "/v1/engagement/notices/{notice}/retract",
+      "path": "/v1/engagement/notices/1/retract",
+      "http": 200,
+      "request_id": "01M9EA14JGC28BTGF3RZGPYRD7",
+      "actor": "demo.admin",
+      "channel": "browser UI click",
+      "resulting_state": "RETRACTED"
+    },
+    {
+      "method": "POST",
+      "operation_id": "engagementNoticesRevisionsStore",
+      "path_template": "/v1/engagement/notices/{notice}/revisions",
+      "path": "/v1/engagement/notices/1/revisions",
+      "http": 201,
+      "request_id": "01M9EA22HAT43TGC4YVBQTPYKW",
+      "actor": "demo.admin",
+      "channel": "browser UI click",
+      "notice_id": 2,
+      "resulting_state": "DRAFT"
+    },
+    {
+      "method": "DELETE",
+      "operation_id": "engagementNoticesTrash",
+      "path_template": "/v1/engagement/notices/{notice}",
+      "path": "/v1/engagement/notices/2",
+      "http": 200,
+      "request_id": "01M9EA5GRY7CF4FNV3K09S0H9Z",
+      "actor": "demo.admin",
+      "channel": "browser UI click and confirm",
+      "trashed": true
+    },
+    {
+      "method": "POST",
+      "operation_id": "engagementNoticesRestoreTrash",
+      "path_template": "/v1/engagement/notices/{notice}/restore-trash",
+      "path": "/v1/engagement/notices/2/restore-trash",
+      "http": 200,
+      "request_id": "01M9EA6PPZKN54VMV4A5A2T3FV",
+      "actor": "demo.admin",
+      "channel": "browser UI click",
+      "trashed": false,
+      "resulting_state": "DRAFT"
+    },
+    {
+      "method": "DELETE",
+      "operation_id": "engagementNoticesTrash",
+      "path_template": "/v1/engagement/notices/{notice}",
+      "path": "/v1/engagement/notices/2",
+      "http": 200,
+      "request_id": "01M9EA7Z038HDDCX6T553PJAG1",
+      "actor": "demo.admin",
+      "channel": "browser UI click and confirm",
+      "trashed": true
+    }
+  ],
+  "asserted_api_payload_facts": {
+    "audience_preview": {
+      "audienceType": "ROLE",
+      "roleCodes": [
+        "LINE_MANAGER"
+      ],
+      "recipientCount": 2,
+      "employmentCount": 0,
+      "linkedEmployeeCount": 0,
+      "resolvedOn": "2026-12-10",
+      "request_id": "01M9E9JZPT8XXPKEZ64H8KXM6X"
+    },
+    "admin_detail": {
+      "response_index": 167,
+      "path": "/v1/engagement/notices/1",
+      "code": "OK",
+      "request_id": "01M9E9XS3K99WES2FA80MYKYAR",
+      "id": 1,
+      "status": "PUBLISHED",
+      "storedStatus": "PUBLISHED",
+      "application_status": "APPROVED",
+      "effect_status": "PUBLISHED",
+      "audience": "ROLE",
+      "roleCodes": [
+        "LINE_MANAGER"
+      ],
+      "requiresAck": true,
+      "acknowledged": false,
+      "acknowledgementCount": 1,
+      "audienceCount": 2,
+      "approvalCaseId": 4,
+      "logicalId": 1,
+      "revision_no": 1,
+      "previous_revision_id": null,
+      "is_current": true,
+      "trashed": false,
+      "title_matches_fixture": true,
+      "body_projection_sha256": "bef64bd4a787ffbde141ad06d5535850520e8105c184e2d7c77fc44c53330350"
+    },
+    "audience": {
+      "path": "/v1/engagement/notices/1/audience",
+      "http": 200,
+      "request_id": "01M9E9SQEPS1AZ3TKYQBM0NT9Z",
+      "code": "OK",
+      "notice_id": 1,
+      "type": "ROLE",
+      "role_codes": [
+        "LINE_MANAGER"
+      ],
+      "recipient_count": 2,
+      "resolved_on": "2026-12-10",
+      "recipient_ids_exactly_synthetic_demo_pair": true
+    },
+    "reads_after": {
+      "response_index": 171,
+      "path": "/v1/engagement/notices/1/reads?page=1&page_size=20",
+      "code": "OK",
+      "request_id": "01M9E9XS9PBAJW21YE99PKN3DE",
+      "read_count": 1,
+      "unread_count": 1,
+      "total": 1,
+      "read_user_ids": [
+        3
+      ],
+      "unread_user_ids": [
+        2
+      ],
+      "rows": [
+        {
+          "user_id": 3,
+          "acknowledged_at": "2026-12-09T21:03:48Z"
+        }
+      ]
+    },
+    "export": {
+      "response_index": 172,
+      "path": "/v1/engagement/notices/1/reads/export?fields=user_id,employee_no,display_name,acknowledged_at",
+      "code": "OK",
+      "request_id": "01M9E9Y6M6WGEERMY33S0167FZ",
+      "fields": [
+        "user_id",
+        "employee_no",
+        "display_name",
+        "acknowledged_at"
+      ],
+      "row_count": 1,
+      "as_of": "2026-12-10",
+      "rows": [
+        {
+          "keys": [
+            "acknowledged_at",
+            "display_name",
+            "employee_no",
+            "user_id"
+          ],
+          "user_id": 3,
+          "acknowledged_at": "2026-12-09T21:03:48Z",
+          "display_fields_present": true
+        }
+      ]
+    },
+    "versions": {
+      "response_index": 183,
+      "path": "/v1/engagement/notices/2/revisions",
+      "code": "OK",
+      "request_id": "01M9EA22PSV130N2NBSBR7ZKR7",
+      "total": 2,
+      "items": [
+        {
+          "id": 2,
+          "status": "DRAFT",
+          "storedStatus": "DRAFT",
+          "audience": "ROLE",
+          "roleCodes": [
+            "LINE_MANAGER"
+          ],
+          "requiresAck": true,
+          "acknowledged": false,
+          "acknowledgementCount": 0,
+          "audienceCount": 2,
+          "approvalCaseId": null,
+          "logicalId": 1,
+          "revision_no": 2,
+          "previous_revision_id": 1,
+          "is_current": true,
+          "trashed": false,
+          "title_matches_fixture": true,
+          "body_projection_sha256": "bef64bd4a787ffbde141ad06d5535850520e8105c184e2d7c77fc44c53330350"
+        },
+        {
+          "id": 1,
+          "status": "RETRACTED",
+          "storedStatus": "RETRACTED",
+          "audience": "ROLE",
+          "roleCodes": [
+            "LINE_MANAGER"
+          ],
+          "requiresAck": true,
+          "acknowledged": false,
+          "acknowledgementCount": 1,
+          "audienceCount": 2,
+          "approvalCaseId": 4,
+          "logicalId": 1,
+          "revision_no": 1,
+          "previous_revision_id": null,
+          "is_current": false,
+          "trashed": false,
+          "title_matches_fixture": true,
+          "body_projection_sha256": "bef64bd4a787ffbde141ad06d5535850520e8105c184e2d7c77fc44c53330350"
+        }
+      ]
+    },
+    "manager_ack": {
+      "observed_at_utc": "2026-12-09T21:03:48.916Z",
+      "actor": "demo.manager",
+      "before": {
+        "path": "/v1/engagement/notices/1",
+        "http": 200,
+        "request_id": "01M9E9X7EQDH0BFEH1H6TXA83G",
+        "status": "PUBLISHED",
+        "requires_ack": true,
+        "acknowledged": false
+      },
+      "ui_confirm_buttons": 0,
+      "own_acknowledgement": {
+        "method": "POST",
+        "path": "/v1/engagement/notices/1/acknowledge",
+        "http": 200,
+        "request_id": "01M9E9X7GWYHM02DJK5VZG3EVS",
+        "code": "OK",
+        "acknowledged": true,
+        "reason": null
+      },
+      "after": {
+        "path": "/v1/engagement/notices/1",
+        "http": 200,
+        "request_id": "01M9E9X7MACEM2B6NY9PJJXND5",
+        "acknowledged": true
+      }
+    },
+    "admin_create_next_revision": {
+      "response_index": 177,
+      "path": "/v1/engagement/notices/1/revisions",
+      "code": "OK",
+      "request_id": "01M9EA22HAT43TGC4YVBQTPYKW",
+      "id": 2,
+      "status": "DRAFT",
+      "storedStatus": "DRAFT",
+      "audience": "ROLE",
+      "roleCodes": [
+        "LINE_MANAGER"
+      ],
+      "requiresAck": true,
+      "acknowledged": false,
+      "acknowledgementCount": 0,
+      "audienceCount": 2,
+      "approvalCaseId": null,
+      "logicalId": 1,
+      "revision_no": 2,
+      "previous_revision_id": 1,
+      "is_current": true,
+      "trashed": false,
+      "title_matches_fixture": true,
+      "body_projection_sha256": "bef64bd4a787ffbde141ad06d5535850520e8105c184e2d7c77fc44c53330350"
+    },
+    "admin_retract": {
+      "response_index": 174,
+      "path": "/v1/engagement/notices/1/retract",
+      "code": "OK",
+      "request_id": "01M9EA14JGC28BTGF3RZGPYRD7",
+      "id": 1,
+      "status": "RETRACTED",
+      "storedStatus": "RETRACTED",
+      "application_status": "APPROVED",
+      "effect_status": "RETRACTED",
+      "audience": "ROLE",
+      "roleCodes": [
+        "LINE_MANAGER"
+      ],
+      "requiresAck": true,
+      "acknowledged": false,
+      "acknowledgementCount": 1,
+      "audienceCount": 2,
+      "approvalCaseId": 4,
+      "logicalId": 1,
+      "revision_no": 1,
+      "previous_revision_id": null,
+      "is_current": true,
+      "trashed": false,
+      "title_matches_fixture": true,
+      "body_projection_sha256": "bef64bd4a787ffbde141ad06d5535850520e8105c184e2d7c77fc44c53330350"
+    },
+    "recipient_after_retract": {
+      "response_index": 154,
+      "path": "/v1/engagement/notices/1",
+      "code": "NOT_FOUND",
+      "request_id": "01M9EA3S5S4E6600T29E8WYWEJ"
+    },
+    "authorization_projection": {
+      "admin": {
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EA3ZYF0WQ0FV5MRMTRHM7Z",
+        "active_notices_page": true,
+        "read_capability": true,
+        "manage_capability": true,
+        "ack_page_action": true,
+        "ui_permission_catalog_populated": true,
+        "notice_ui_operations": [
+          "archive",
+          "create",
+          "delete",
+          "publish",
+          "read",
+          "update"
+        ]
+      },
+      "hr": {
+        "actor": "demo.hr",
+        "http": 200,
+        "request_id": "01M9EA3XJM0T00KRQT2EPJ5DET",
+        "active_notices_page": true,
+        "read_capability": true,
+        "manage_capability": true,
+        "ack_page_action": true,
+        "ui_permission_catalog_populated": true,
+        "notice_ui_operations": [
+          "read"
+        ]
+      },
+      "manager": {
+        "actor": "demo.manager",
+        "http": 200,
+        "request_id": "01M9EA3VGK12929XCD3AJ5FSJP",
+        "active_notices_page": true,
+        "read_capability": true,
+        "manage_capability": false,
+        "ack_page_action": true,
+        "ui_permission_catalog_populated": true,
+        "notice_ui_operations": []
+      }
+    }
+  },
+  "read_only_db": {
+    "draft": {
+      "observed_at_utc": "2026-12-09T20:59:27Z",
+      "iam_date_utc": "2026-12-09",
+      "audience_oracle": {
+        "LINE_MANAGER": {
+          "ids": [
+            2,
+            3
+          ],
+          "accounts": [
+            "demo.hr",
+            "demo.manager"
+          ]
+        },
+        "HR_ADMIN": {
+          "ids": [
+            2
+          ],
+          "accounts": [
+            "demo.hr"
+          ]
+        }
+      },
+      "notice_external_channel": "App\\Modules\\Engagement\\Services\\UnavailableExternalNotificationChannel",
+      "notices": [
+        {
+          "id": 1,
+          "title_matches": true,
+          "status": "DRAFT",
+          "revision_no": 1,
+          "previous_revision_id": null,
+          "body_sha256": "bef64bd4a787ffbde141ad06d5535850520e8105c184e2d7c77fc44c53330350",
+          "audience_type": "ROLE",
+          "role_codes": [
+            "LINE_MANAGER"
+          ],
+          "audience_count": 2,
+          "requires_ack": true,
+          "created_by": 1,
+          "approved_by": null,
+          "retracted_at": null,
+          "approval_case": null,
+          "snapshot_user_ids": [],
+          "acknowledgements": [],
+          "publication_notifications": []
+        }
+      ],
+      "aggregate": {
+        "id": 1,
+        "current_revision_id": 1,
+        "trashed_at": null
+      },
+      "audit_events": []
+    },
+    "approved-case": {
+      "observed_at_utc": "2026-12-09T21:00:35Z",
+      "iam_date_utc": "2026-12-09",
+      "audience_oracle": {
+        "LINE_MANAGER": {
+          "ids": [
+            2,
+            3
+          ],
+          "accounts": [
+            "demo.hr",
+            "demo.manager"
+          ]
+        },
+        "HR_ADMIN": {
+          "ids": [
+            2
+          ],
+          "accounts": [
+            "demo.hr"
+          ]
+        }
+      },
+      "notice_external_channel": "App\\Modules\\Engagement\\Services\\UnavailableExternalNotificationChannel",
+      "notices": [
+        {
+          "id": 1,
+          "title_matches": true,
+          "status": "PENDING_APPROVAL",
+          "revision_no": 1,
+          "previous_revision_id": null,
+          "body_sha256": "bef64bd4a787ffbde141ad06d5535850520e8105c184e2d7c77fc44c53330350",
+          "audience_type": "ROLE",
+          "role_codes": [
+            "LINE_MANAGER"
+          ],
+          "audience_count": 2,
+          "requires_ack": true,
+          "created_by": 1,
+          "approved_by": null,
+          "retracted_at": null,
+          "approval_case": {
+            "id": 4,
+            "type": "NOTICE_APPROVAL",
+            "subject_type": "notice",
+            "subject_id": 1,
+            "status": "APPROVED"
+          },
+          "snapshot_user_ids": [],
+          "acknowledgements": [],
+          "publication_notifications": []
+        }
+      ],
+      "aggregate": {
+        "id": 1,
+        "current_revision_id": 1,
+        "trashed_at": null
+      },
+      "audit_events": []
+    },
+    "published": {
+      "observed_at_utc": "2026-12-09T21:01:13Z",
+      "iam_date_utc": "2026-12-09",
+      "audience_oracle": {
+        "LINE_MANAGER": {
+          "ids": [
+            2,
+            3
+          ],
+          "accounts": [
+            "demo.hr",
+            "demo.manager"
+          ]
+        },
+        "HR_ADMIN": {
+          "ids": [
+            2
+          ],
+          "accounts": [
+            "demo.hr"
+          ]
+        }
+      },
+      "notice_external_channel": "App\\Modules\\Engagement\\Services\\UnavailableExternalNotificationChannel",
+      "notices": [
+        {
+          "id": 1,
+          "title_matches": true,
+          "status": "PUBLISHED",
+          "revision_no": 1,
+          "previous_revision_id": null,
+          "body_sha256": "bef64bd4a787ffbde141ad06d5535850520e8105c184e2d7c77fc44c53330350",
+          "audience_type": "ROLE",
+          "role_codes": [
+            "LINE_MANAGER"
+          ],
+          "audience_count": 2,
+          "requires_ack": true,
+          "created_by": 1,
+          "approved_by": null,
+          "retracted_at": null,
+          "approval_case": {
+            "id": 4,
+            "type": "NOTICE_APPROVAL",
+            "subject_type": "notice",
+            "subject_id": 1,
+            "status": "APPROVED"
+          },
+          "snapshot_user_ids": [
+            2,
+            3
+          ],
+          "acknowledgements": [],
+          "publication_notifications": [
+            {
+              "user_id": 2,
+              "type": "NOTICE_PUBLISHED",
+              "payload_keys": [
+                "notice_id",
+                "requires_ack"
+              ],
+              "fixture_notice_id": 1,
+              "requires_ack": true
+            },
+            {
+              "user_id": 3,
+              "type": "NOTICE_PUBLISHED",
+              "payload_keys": [
+                "notice_id",
+                "requires_ack"
+              ],
+              "fixture_notice_id": 1,
+              "requires_ack": true
+            }
+          ]
+        }
+      ],
+      "aggregate": {
+        "id": 1,
+        "current_revision_id": 1,
+        "trashed_at": null
+      },
+      "audit_events": []
+    },
+    "acked": {
+      "observed_at_utc": "2026-12-09T21:04:35Z",
+      "iam_date_utc": "2026-12-09",
+      "audience_oracle": {
+        "LINE_MANAGER": {
+          "ids": [
+            2,
+            3
+          ],
+          "accounts": [
+            "demo.hr",
+            "demo.manager"
+          ]
+        },
+        "HR_ADMIN": {
+          "ids": [
+            2
+          ],
+          "accounts": [
+            "demo.hr"
+          ]
+        }
+      },
+      "notice_external_channel": "App\\Modules\\Engagement\\Services\\UnavailableExternalNotificationChannel",
+      "notices": [
+        {
+          "id": 1,
+          "title_matches": true,
+          "status": "PUBLISHED",
+          "revision_no": 1,
+          "previous_revision_id": null,
+          "body_sha256": "bef64bd4a787ffbde141ad06d5535850520e8105c184e2d7c77fc44c53330350",
+          "audience_type": "ROLE",
+          "role_codes": [
+            "LINE_MANAGER"
+          ],
+          "audience_count": 2,
+          "requires_ack": true,
+          "created_by": 1,
+          "approved_by": null,
+          "retracted_at": null,
+          "approval_case": {
+            "id": 4,
+            "type": "NOTICE_APPROVAL",
+            "subject_type": "notice",
+            "subject_id": 1,
+            "status": "APPROVED"
+          },
+          "snapshot_user_ids": [
+            2,
+            3
+          ],
+          "acknowledgements": [
+            {
+              "user_id": 3,
+              "acknowledged_at": "2026-12-09T21:03:48Z"
+            }
+          ],
+          "publication_notifications": [
+            {
+              "user_id": 2,
+              "type": "NOTICE_PUBLISHED",
+              "payload_keys": [
+                "notice_id",
+                "requires_ack"
+              ],
+              "fixture_notice_id": 1,
+              "requires_ack": true
+            },
+            {
+              "user_id": 3,
+              "type": "NOTICE_PUBLISHED",
+              "payload_keys": [
+                "notice_id",
+                "requires_ack"
+              ],
+              "fixture_notice_id": 1,
+              "requires_ack": true
+            }
+          ]
+        }
+      ],
+      "aggregate": {
+        "id": 1,
+        "current_revision_id": 1,
+        "trashed_at": null
+      },
+      "audit_events": []
+    },
+    "revised": {
+      "observed_at_utc": "2026-12-09T21:06:30Z",
+      "iam_date_utc": "2026-12-09",
+      "audience_oracle": {
+        "LINE_MANAGER": {
+          "ids": [
+            2,
+            3
+          ],
+          "accounts": [
+            "demo.hr",
+            "demo.manager"
+          ]
+        },
+        "HR_ADMIN": {
+          "ids": [
+            2
+          ],
+          "accounts": [
+            "demo.hr"
+          ]
+        }
+      },
+      "notice_external_channel": "App\\Modules\\Engagement\\Services\\UnavailableExternalNotificationChannel",
+      "notices": [
+        {
+          "id": 1,
+          "title_matches": true,
+          "status": "RETRACTED",
+          "revision_no": 1,
+          "previous_revision_id": null,
+          "body_sha256": "bef64bd4a787ffbde141ad06d5535850520e8105c184e2d7c77fc44c53330350",
+          "audience_type": "ROLE",
+          "role_codes": [
+            "LINE_MANAGER"
+          ],
+          "audience_count": 2,
+          "requires_ack": true,
+          "created_by": 1,
+          "approved_by": null,
+          "retracted_at": "2026-12-09T21:05:56Z",
+          "approval_case": {
+            "id": 4,
+            "type": "NOTICE_APPROVAL",
+            "subject_type": "notice",
+            "subject_id": 1,
+            "status": "APPROVED"
+          },
+          "snapshot_user_ids": [
+            2,
+            3
+          ],
+          "acknowledgements": [
+            {
+              "user_id": 3,
+              "acknowledged_at": "2026-12-09T21:03:48Z"
+            }
+          ],
+          "publication_notifications": [
+            {
+              "user_id": 2,
+              "type": "NOTICE_PUBLISHED",
+              "payload_keys": [
+                "notice_id",
+                "requires_ack"
+              ],
+              "fixture_notice_id": 1,
+              "requires_ack": true
+            },
+            {
+              "user_id": 3,
+              "type": "NOTICE_PUBLISHED",
+              "payload_keys": [
+                "notice_id",
+                "requires_ack"
+              ],
+              "fixture_notice_id": 1,
+              "requires_ack": true
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "title_matches": true,
+          "status": "DRAFT",
+          "revision_no": 2,
+          "previous_revision_id": 1,
+          "body_sha256": "bef64bd4a787ffbde141ad06d5535850520e8105c184e2d7c77fc44c53330350",
+          "audience_type": "ROLE",
+          "role_codes": [
+            "LINE_MANAGER"
+          ],
+          "audience_count": 2,
+          "requires_ack": true,
+          "created_by": 1,
+          "approved_by": null,
+          "retracted_at": null,
+          "approval_case": null,
+          "snapshot_user_ids": [],
+          "acknowledgements": [],
+          "publication_notifications": []
+        }
+      ],
+      "aggregate": {
+        "id": 1,
+        "current_revision_id": 2,
+        "trashed_at": null
+      },
+      "audit_events": []
+    },
+    "restored": {
+      "observed_at_utc": "2026-12-09T21:09:14Z",
+      "iam_date_utc": "2026-12-09",
+      "audience_oracle": {
+        "LINE_MANAGER": {
+          "ids": [
+            2,
+            3
+          ],
+          "accounts": [
+            "demo.hr",
+            "demo.manager"
+          ]
+        },
+        "HR_ADMIN": {
+          "ids": [
+            2
+          ],
+          "accounts": [
+            "demo.hr"
+          ]
+        }
+      },
+      "notice_external_channel": "App\\Modules\\Engagement\\Services\\UnavailableExternalNotificationChannel",
+      "notices": [
+        {
+          "id": 1,
+          "title_matches": true,
+          "status": "RETRACTED",
+          "revision_no": 1,
+          "previous_revision_id": null,
+          "body_sha256": "bef64bd4a787ffbde141ad06d5535850520e8105c184e2d7c77fc44c53330350",
+          "audience_type": "ROLE",
+          "role_codes": [
+            "LINE_MANAGER"
+          ],
+          "audience_count": 2,
+          "requires_ack": true,
+          "created_by": 1,
+          "approved_by": null,
+          "retracted_at": "2026-12-09T21:05:56Z",
+          "approval_case": {
+            "id": 4,
+            "type": "NOTICE_APPROVAL",
+            "subject_type": "notice",
+            "subject_id": 1,
+            "status": "APPROVED"
+          },
+          "snapshot_user_ids": [
+            2,
+            3
+          ],
+          "acknowledgements": [
+            {
+              "user_id": 3,
+              "acknowledged_at": "2026-12-09T21:03:48Z"
+            }
+          ],
+          "publication_notifications": [
+            {
+              "user_id": 2,
+              "type": "NOTICE_PUBLISHED",
+              "payload_keys": [
+                "notice_id",
+                "requires_ack"
+              ],
+              "fixture_notice_id": 1,
+              "requires_ack": true
+            },
+            {
+              "user_id": 3,
+              "type": "NOTICE_PUBLISHED",
+              "payload_keys": [
+                "notice_id",
+                "requires_ack"
+              ],
+              "fixture_notice_id": 1,
+              "requires_ack": true
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "title_matches": true,
+          "status": "DRAFT",
+          "revision_no": 2,
+          "previous_revision_id": 1,
+          "body_sha256": "bef64bd4a787ffbde141ad06d5535850520e8105c184e2d7c77fc44c53330350",
+          "audience_type": "ROLE",
+          "role_codes": [
+            "LINE_MANAGER"
+          ],
+          "audience_count": 2,
+          "requires_ack": true,
+          "created_by": 1,
+          "approved_by": null,
+          "retracted_at": null,
+          "approval_case": null,
+          "snapshot_user_ids": [],
+          "acknowledgements": [],
+          "publication_notifications": []
+        }
+      ],
+      "aggregate": {
+        "id": 1,
+        "current_revision_id": 2,
+        "trashed_at": null
+      },
+      "audit_events": []
+    },
+    "final": {
+      "observed_at_utc": "2026-12-09T21:10:16Z",
+      "iam_date_utc": "2026-12-09",
+      "audience_oracle": {
+        "LINE_MANAGER": {
+          "ids": [
+            2,
+            3
+          ],
+          "accounts": [
+            "demo.hr",
+            "demo.manager"
+          ]
+        },
+        "HR_ADMIN": {
+          "ids": [
+            2
+          ],
+          "accounts": [
+            "demo.hr"
+          ]
+        }
+      },
+      "notice_external_channel": "App\\Modules\\Engagement\\Services\\UnavailableExternalNotificationChannel",
+      "notices": [
+        {
+          "id": 1,
+          "title_matches": true,
+          "status": "RETRACTED",
+          "revision_no": 1,
+          "previous_revision_id": null,
+          "body_sha256": "bef64bd4a787ffbde141ad06d5535850520e8105c184e2d7c77fc44c53330350",
+          "audience_type": "ROLE",
+          "role_codes": [
+            "LINE_MANAGER"
+          ],
+          "audience_count": 2,
+          "requires_ack": true,
+          "created_by": 1,
+          "approved_by": null,
+          "retracted_at": "2026-12-09T21:05:56Z",
+          "approval_case": {
+            "id": 4,
+            "type": "NOTICE_APPROVAL",
+            "subject_type": "notice",
+            "subject_id": 1,
+            "status": "APPROVED"
+          },
+          "snapshot_user_ids": [
+            2,
+            3
+          ],
+          "acknowledgements": [
+            {
+              "user_id": 3,
+              "acknowledged_at": "2026-12-09T21:03:48Z"
+            }
+          ],
+          "publication_notifications": [
+            {
+              "user_id": 2,
+              "type": "NOTICE_PUBLISHED",
+              "payload_keys": [
+                "notice_id",
+                "requires_ack"
+              ],
+              "fixture_notice_id": 1,
+              "requires_ack": true
+            },
+            {
+              "user_id": 3,
+              "type": "NOTICE_PUBLISHED",
+              "payload_keys": [
+                "notice_id",
+                "requires_ack"
+              ],
+              "fixture_notice_id": 1,
+              "requires_ack": true
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "title_matches": true,
+          "status": "DRAFT",
+          "revision_no": 2,
+          "previous_revision_id": 1,
+          "body_sha256": "bef64bd4a787ffbde141ad06d5535850520e8105c184e2d7c77fc44c53330350",
+          "audience_type": "ROLE",
+          "role_codes": [
+            "LINE_MANAGER"
+          ],
+          "audience_count": 2,
+          "requires_ack": true,
+          "created_by": 1,
+          "approved_by": null,
+          "retracted_at": null,
+          "approval_case": null,
+          "snapshot_user_ids": [],
+          "acknowledgements": [],
+          "publication_notifications": []
+        }
+      ],
+      "aggregate": {
+        "id": 1,
+        "current_revision_id": 2,
+        "trashed_at": "2026-12-09T21:09:40Z"
+      },
+      "audit_events": [
+        {
+          "id": 460,
+          "request_id": "01M9E9KD9QEJ0SH7HEBNF58V4M",
+          "actor_user_id": 1,
+          "action": "engagement.notice.created",
+          "aggregate_type": "notice",
+          "aggregate_id": "1"
+        },
+        {
+          "id": 461,
+          "request_id": "01M9E9NCW3BYM351VEXPJG2S59",
+          "actor_user_id": 1,
+          "action": "engagement.notice.submitted",
+          "aggregate_type": "notice",
+          "aggregate_id": "1"
+        },
+        {
+          "id": 462,
+          "request_id": "01M9E9Q7XM9Q7R6V9CSRABFRFV",
+          "actor_user_id": 2,
+          "action": "workflow.decision.recorded",
+          "aggregate_type": "case",
+          "aggregate_id": "4"
+        },
+        {
+          "id": 463,
+          "request_id": "01M9E9R16GE8WCP7KCPBTSQGAS",
+          "actor_user_id": 1,
+          "action": "engagement.notice.published",
+          "aggregate_type": "notice",
+          "aggregate_id": "1"
+        },
+        {
+          "id": 464,
+          "request_id": "01M9E9X7GWYHM02DJK5VZG3EVS",
+          "actor_user_id": 3,
+          "action": "engagement.notice.acknowledged",
+          "aggregate_type": "notice",
+          "aggregate_id": "1"
+        },
+        {
+          "id": 465,
+          "request_id": "01M9E9Y6M6WGEERMY33S0167FZ",
+          "actor_user_id": 1,
+          "action": "sensitive_field_access",
+          "aggregate_type": "notice_acknowledgement",
+          "aggregate_id": "1",
+          "export_metadata": {
+            "export": true,
+            "fields": [
+              "user_id",
+              "employee_no",
+              "display_name",
+              "acknowledged_at"
+            ],
+            "notice_id": 1,
+            "row_count": 1,
+            "capability": "engagement.notice.export"
+          }
+        },
+        {
+          "id": 466,
+          "request_id": "01M9E9Y6M6WGEERMY33S0167FZ",
+          "actor_user_id": 1,
+          "action": "engagement.notice.reads.exported",
+          "aggregate_type": "notice",
+          "aggregate_id": "1",
+          "export_metadata": {
+            "fields": [
+              "user_id",
+              "employee_no",
+              "display_name",
+              "acknowledged_at"
+            ],
+            "row_count": 1
+          }
+        },
+        {
+          "id": 467,
+          "request_id": "01M9EA14JGC28BTGF3RZGPYRD7",
+          "actor_user_id": 1,
+          "action": "engagement.notice.retracted",
+          "aggregate_type": "notice",
+          "aggregate_id": "1"
+        },
+        {
+          "id": 468,
+          "request_id": "01M9EA22HAT43TGC4YVBQTPYKW",
+          "actor_user_id": 1,
+          "action": "engagement.notice.revision.created",
+          "aggregate_type": "notice",
+          "aggregate_id": "2"
+        },
+        {
+          "id": 469,
+          "request_id": "01M9EA5GRY7CF4FNV3K09S0H9Z",
+          "actor_user_id": 1,
+          "action": "engagement.notice.trashed",
+          "aggregate_type": "notice",
+          "aggregate_id": "2"
+        },
+        {
+          "id": 470,
+          "request_id": "01M9EA6PPZKN54VMV4A5A2T3FV",
+          "actor_user_id": 1,
+          "action": "engagement.notice.trash.restored",
+          "aggregate_type": "notice",
+          "aggregate_id": "2"
+        },
+        {
+          "id": 471,
+          "request_id": "01M9EA7Z038HDDCX6T553PJAG1",
+          "actor_user_id": 1,
+          "action": "engagement.notice.trashed",
+          "aggregate_type": "notice",
+          "aggregate_id": "2"
+        }
+      ]
+    }
+  },
+  "correlation": {
+    "joined_requests": 11,
+    "audit_events": 12,
+    "reason_for_extra_event": "UI export recorded both its business audit and separate sensitive field access audit.",
+    "ack_actor_user_id": 3,
+    "workflow_approver_user_id": 2,
+    "author_and_publisher_user_id": 1
+  },
+  "defect_controls": {
+    "BUG-0052": {
+      "expectation": "A recipient who can read the published notice and record their own required acknowledgment can do so from the notice page without being granted edit authority.",
+      "observation": "Manager saw pending in both list and detail context but zero confirmation controls. After their guarded API call returned 200 and stored the receipt, their cold reload shows the confirmed badge. HR also lacked update in the permission projection; their endpoint was not called.",
+      "cause_evidence": "List checks platform.notice:update. Detail checks the acknowledgment page action plus the default update UI operation. Both demo recipients lack update. Manager has the read capability and acknowledgment page action, and the API middleware is engagement.notice.read.",
+      "anchors": [
+        "frontend/src/modules/reporting/pages/NoticesPage.vue:846–853",
+        "frontend/src/modules/reporting/components/NoticeDetailDrawer.vue:462–481",
+        "frontend/src/components/ActionGate.vue:16,27–46",
+        "backend/routes/api.php:960–963"
+      ]
+    },
+    "BUG-0053": {
+      "expectation": "A readable published notice must not look missing because the recipient cannot see management history.",
+      "observation": "Version history 404 on open and after reload, while manager detail and body were present; admin gets populated history. This differs from the expected detail 404 after retraction.",
+      "cause_evidence": "NoticesPage loads revisions unconditionally for any resolved detail; the server legitimately requires canManage() inside revisions(). No protected history was disclosed.",
+      "anchors": [
+        "frontend/src/modules/reporting/pages/NoticesPage.vue:217–242",
+        "frontend/src/modules/reporting/components/NoticeDetailDrawer.vue:486–496",
+        "backend/app/Modules/Engagement/Services/NoticeGovernanceService.php:439–446"
+      ]
+    }
+  },
+  "coverage_delta": {
+    "r76_crosswalk": "api-path-get-crosswalk-round76.json",
+    "status_updates": [
+      {
+        "method": "GET",
+        "operation_id": "engagementNoticesShow",
+        "path_template": "/v1/engagement/notices/{notice}",
+        "r76_status": "NOT_RUN_R76",
+        "r79_status": "HTTP_200_ASSERTED_SAMPLE",
+        "path": "/v1/engagement/notices/1",
+        "http": 200,
+        "request_id": "01M9E9XS3K99WES2FA80MYKYAR",
+        "observation_kind": "browser UI detail"
+      },
+      {
+        "method": "GET",
+        "operation_id": "engagementNoticesAudience",
+        "path_template": "/v1/engagement/notices/{notice}/audience",
+        "r76_status": "NOT_RUN_R76",
+        "r79_status": "HTTP_200_ASSERTED_SAMPLE",
+        "path": "/v1/engagement/notices/1/audience",
+        "http": 200,
+        "request_id": "01M9E9SQEPS1AZ3TKYQBM0NT9Z",
+        "observation_kind": "authenticated browser-context API fetch; UI audience tab used projection data"
+      },
+      {
+        "method": "GET",
+        "operation_id": "engagementNoticesReads",
+        "path_template": "/v1/engagement/notices/{notice}/reads",
+        "r76_status": "NOT_RUN_R76",
+        "r79_status": "HTTP_200_ASSERTED_SAMPLE",
+        "path": "/v1/engagement/notices/1/reads?page=1&page_size=20",
+        "http": 200,
+        "request_id": "01M9E9XS9PBAJW21YE99PKN3DE",
+        "observation_kind": "browser UI tab"
+      },
+      {
+        "method": "GET",
+        "operation_id": "engagementNoticesReadsExport",
+        "path_template": "/v1/engagement/notices/{notice}/reads/export",
+        "r76_status": "NOT_RUN_R76",
+        "r79_status": "HTTP_200_ASSERTED_SAMPLE",
+        "path": "/v1/engagement/notices/1/reads/export?fields=user_id,employee_no,display_name,acknowledged_at",
+        "http": 200,
+        "request_id": "01M9E9Y6M6WGEERMY33S0167FZ",
+        "observation_kind": "browser UI button; JSON rendered as table, not a file attachment"
+      },
+      {
+        "method": "GET",
+        "operation_id": "engagementNoticesRevisionsIndex",
+        "path_template": "/v1/engagement/notices/{notice}/revisions",
+        "r76_status": "NOT_RUN_R76",
+        "r79_status": "HTTP_200_ASSERTED_SAMPLE",
+        "path": "/v1/engagement/notices/2/revisions",
+        "http": 200,
+        "request_id": "01M9EA22PSV130N2NBSBR7ZKR7",
+        "observation_kind": "browser UI revision history after creating the next draft"
+      }
+    ],
+    "observed_distinct_get_templates_in_r74_r76_r77_r78_r79": 183,
+    "path_placeholder_get_templates_observed_in_these_rounds": 55,
+    "path_placeholder_templates_outside_these_rounds": 12,
+    "non_get_distinct_templates_observed_in_r79": 10,
+    "non_get_requests_in_r79": 11,
+    "scope_note": "Already-observed list, Workflow case and timeline, other overlapping GETs and repeated templates do not increase this distinct GET count."
+  },
+  "cleanup": {
+    "fixture_left_in_recoverable_trash": true,
+    "v1_retracted": true,
+    "v2_never_published": true,
+    "normal_list_excludes_fixture_after_reload": true,
+    "notice_history_workflow_and_audits_retained": true,
+    "sessions": {
+      "lead-notice-r79": {
+        "logout_http": 200,
+        "logout_request_id": "01M9EA9S0TF2RVR9JHPVXGAR7A",
+        "landed_on": "/login",
+        "closed": true
+      },
+      "lead-notice-hr-r79": {
+        "logout_http": 200,
+        "logout_request_id": "01M9EAAW37XX85YHZDF3202N4Z",
+        "landed_on": "/login",
+        "closed": true
+      },
+      "lead-notice-mgr-r79": {
+        "logout_http": 200,
+        "logout_request_id": "01M9EAB7B8KWBNRM3EAR94TJYM",
+        "landed_on": "/login",
+        "closed": true
+      }
+    }
+  },
+  "limits": [
+    "No confirmation replay/idempotency, HR confirmation, reminders, actual external notification delivery, notice templates, schedule or expiry, archive/restore-archive, draft patch, rejection, or wider audience changes in this round.",
+    "No unauthorized export probe, alternate field query, or field ceiling conclusion; the single successful export projected exactly its four requested whitelisted columns.",
+    "The first reads assertion uses real UI plus database observation because its original response body aged out of the CLI buffer. It is not recorded as a body assertion.",
+    "Manager read-before/after/receipt APIs used his normal session and fixture only; no authorization grants changed; no direct DB writes or business code updates."
+  ]
+}

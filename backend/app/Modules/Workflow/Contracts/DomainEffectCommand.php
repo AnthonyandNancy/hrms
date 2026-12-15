@@ -18,5 +18,6 @@ final readonly class DomainEffectCommand
         public string $aggregateId,
         public int $effectSeq,
         public array $payload,
+        public ?string $decisionAction = null,
     ) {}
 }

@@ -18,7 +18,7 @@ defineOptions({ name: 'ContractVersionList' })
 const hasRows = computed(() => props.versions.length > 0)
 
 function snapshotValue(version: ContractVersion, key: string): string {
-  const value = version.snapshot[key]
+  const value = version.displaySnapshot[key]
   if (typeof value === 'string' && value !== '') return value
   if (typeof value === 'number') return String(value)
   return '—'
@@ -35,7 +35,7 @@ function dateRange(version: ContractVersion): string {
     <header class="panel__header">
       <div>
         <h2 class="panel__title">版本时间线</h2>
-        <p class="panel__subtitle">签订、续签、变更与终止均追加版本；历史记录不可改写。</p>
+        <p class="panel__subtitle">签订、激活、续签、变更与终止均追加版本；历史记录不可改写。</p>
       </div>
       <span class="status-badge status-badge--sm status-badge--neutral">{{ versions.length }} 个版本</span>
     </header>
@@ -73,7 +73,7 @@ function dateRange(version: ContractVersion): string {
               </div>
               <div>
                 <dt>签署日期</dt>
-                <dd>{{ formatBusinessDate(typeof version.snapshot.signed_on === 'string' ? version.snapshot.signed_on : null) }}</dd>
+                <dd>{{ formatBusinessDate(typeof version.displaySnapshot.signed_on === 'string' ? version.displaySnapshot.signed_on : null) }}</dd>
               </div>
               <div>
                 <dt>工作地点</dt>
@@ -81,7 +81,7 @@ function dateRange(version: ContractVersion): string {
               </div>
               <div>
                 <dt>试用期结束</dt>
-                <dd>{{ formatBusinessDate(typeof version.snapshot.probation_end_date === 'string' ? version.snapshot.probation_end_date : null) }}</dd>
+                <dd>{{ formatBusinessDate(typeof version.displaySnapshot.probation_end_date === 'string' ? version.displaySnapshot.probation_end_date : null) }}</dd>
               </div>
               <div>
                 <dt>记录时间</dt>

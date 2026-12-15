@@ -1,0 +1,95 @@
+{
+  "case_id": "LIVE-API-WORKFLOW-DELEGATION-NO-AUDIT-R158",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.hr", "user_id": 2, "roles": ["HR_ADMIN", "LINE_MANAGER"], "auth": "normal_form_login"},
+  "channel": "真实浏览器（已认证会话内 fetch，携带会话 CSRF）+只读DB+源码核实",
+  "page": "/v1/workflow/delegations（POST）与 /v1/workflow/delegations/{id}（DELETE）；该路由族此前在索引中零覆盖",
+  "purpose": "覆盖审批委托（代理审批授权）这一未测路由族，并检验其授权变更是否留下审计——这是治理关键点。",
+  "entry_point_finding": {
+    "native_ui": "frontend 中仅有 delegationId 的**读取展示**（api.ts:111/332、WorkflowCaseDetailPage.vue:239）；无创建/撤销委托的页面或按钮",
+    "conclusion": "API 可达但无原生 UI 入口；本条为 API 层覆盖"
+  },
+  "native_steps": [
+    "demo.hr 正常登录（具备 workflow.case.decide）",
+    "在会话内先 GET /v1/auth/csrf 取 csrf_token，再 POST /v1/delegations 委托给 user 6",
+    "POST 一次自委托（proxy_user_id=本人 2）验证拒绝",
+    "DELETE /v1/delegations/1 撤销"
+  ],
+  "executed": [
+    {
+      "step": "创建委托",
+      "method": "POST",
+      "path": "/v1/delegations",
+      "status": 201,
+      "request_id": "01M9FQPT2PF8P32WED65S74MKM",
+      "request_body": {"proxy_user_id": 6, "valid_from": "2026-12-11", "valid_to": "2026-12-31"},
+      "response": {"id": 1, "proxy_user_id": 6, "principal_user_id": 2, "valid_from": "2026-12-11", "valid_to": "2026-12-31", "max_amount_minor": null}
+    },
+    {
+      "step": "自委托（负向）",
+      "method": "POST",
+      "path": "/v1/delegations",
+      "status": 422,
+      "request_id": "01M9FQQ1JTS063483YXQ4KGKRA",
+      "response": {"code": "VALIDATION_FAILED", "message": "Invalid delegation.", "fields": {"proxy_user_id": ["A user cannot delegate to themselves."]}}
+    },
+    {
+      "step": "撤销委托",
+      "method": "DELETE",
+      "path": "/v1/delegations/1",
+      "status": 200,
+      "request_id": "01M9FQQ6RB58ZSPEXMJCRQKF9X",
+      "response": {"id": 1, "active": false, "revoked_at": "2026-12-10T10:24:25Z"}
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T10:24:40Z",
+    "workflow_delegations": [{"id": 1, "proxy_user_id": 6, "principal_user_id": 2, "valid_from": "2026-12-11", "valid_to": "2026-12-31", "max_amount_minor": null, "scope_json": "[]", "active": 0, "revoked_at": "2026-12-10T10:24:25Z", "created_by": 2}],
+    "row_count": 1,
+    "hard_deleted": false,
+    "audit_rows_for_three_requests": [],
+    "audit_rows_matching_delegation_action": []
+  },
+  "defect": {
+    "id": "BUG-0101",
+    "severity": "P2",
+    "field_class": "F11",
+    "title": "审批委托（代理审批授权）的创建与撤销不写任何审计记录",
+    "observed": "POST /v1/delegations 201 与 DELETE /v1/delegations/1 200 均成功落库/落状态，但按 requestID 查询 audit_events 命中 0 条；按 action LIKE '%delegat%' 查询亦为 0 条",
+    "source_evidence": {
+      "file": "backend/app/Modules/Workflow/Services/DelegationService.php",
+      "finding": "全文件 `audit` 命中 0 次（grep -c = 0），create/revoke 路径均无审计写入",
+      "contrast": "同模块 DecisionService / EffectExecutor / WorkflowCommandService 均含审计调用，说明审计是本模块既有惯例，委托是缺口"
+    },
+    "governance_impact": "代理审批授权是一类可放大审批权限的授权变更：谁在何时把审批权委托给谁、额度上限与范围、何时撤销，均无审计可追溯；与规则 17「证据驱动」及审批审计要求不一致",
+    "not_claimed": "未改源码；未验证委托实际被用于代批案例时的行为、未验证范围/额度校验的执行效果、未验证其他角色的委托"
+  },
+  "write_scope": {
+    "non_get_requests": 3,
+    "breakdown": [
+      {"method": "POST", "path": "/v1/delegations", "status": 201, "purpose": "创建委托"},
+      {"method": "POST", "path": "/v1/delegations", "status": 422, "purpose": "自委托（被拒）"},
+      {"method": "DELETE", "path": "/v1/delegations/1", "status": 200, "purpose": "撤销委托"}
+    ],
+    "business_writes": 2,
+    "delegation_created": 1,
+    "delegation_revoked": 1,
+    "audit_rows_written": 0,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "workflow_delegations 保留 1 行（id=1），active=0、revoked_at 已写；无生效中的委托",
+    "note": "未物理删除该行；撤销后回到“无生效委托”状态"
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FQR9Q078SV29NXT0E681AF"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅判两件事：①委托创建（201）、自委托拒绝（422，错误信息明确）、撤销（200、active=false、revoked_at 已写）三条路径行为正确且 DB 状态一致；②**创建与撤销均未写任何审计**（按 requestID 与按 action 前缀查均为 0，源码 DelegationService 无 audit 调用），据此登记 BUG-0101（P2/F11）。未验证：委托实际被用于代批案例时的 SoD/额度/范围执行、其他角色委托、撤销后重委托、委托到期自动失效。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r158-delegation-no-audit.png", "bytes": 79235, "sha256": "a9b1a616f648110ff93fbdfa0cdc4c5afd400fd263b9b31ee17454251fa80716", "note": "该截图为 /workflow 审批流程中心页面，仅证明使用同一已认证会话操作；委托相关判定以三条 HTTP 响应、requestID 与 DB 查询为准，不以截图替代。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

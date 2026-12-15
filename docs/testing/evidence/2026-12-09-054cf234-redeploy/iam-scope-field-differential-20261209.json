@@ -1,0 +1,82 @@
+{
+  "case_ids": ["LIVE-IAM-054-SCOPE-001", "LIVE-IAM-054-FIELD-001"],
+  "source": "Playwright MCP real browser on deployed SHA 054cf234, isolated contexts for demo.admin and demo.manager",
+  "deployment": {
+    "environment": "local",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "part_a_data_scope": {
+    "case_id": "LIVE-IAM-054-SCOPE-001",
+    "company_baseline": {
+      "actor": "demo.admin",
+      "request": "GET /v1/employees?as_of=2026-12-09&page=1&page_size=100&include_archived=0",
+      "http": 200,
+      "requestId": "01M9CTQBRS7DBZEEZDFX5W46ZQ",
+      "total": 18,
+      "ids": [1, 2, 3, 4, 5, 6, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012],
+      "statuses": ["ACTIVE", "PROBATION"]
+    },
+    "managed_scope": {
+      "actor": "demo.manager (LINE_MANAGER, anchors MANAGED+SELF)",
+      "request": "same query",
+      "http": 200,
+      "requestId": "01M9CTR4FGNMW0SXBM4PGAXWHM",
+      "total": 4,
+      "ids": [2, 3, 4, 5],
+      "names": ["李娜", "王强", "陈静", "刘洋"]
+    },
+    "difference": "4 of 18 rows. The manager scope is a strict subset of the company baseline; no row appears in the managed set that is absent from the company set.",
+    "object_level_denial": [
+      {"id": 1, "http": 404, "code": "NOT_FOUND", "requestId": "01M9CTRASE6K15GT3SCST82HKC", "note": "inside company scope but not a direct report"},
+      {"id": 2, "http": 200, "code": "OK", "requestId": "01M9CTRB3MHYR3DG7K583TC8P4", "note": "direct report - allowed"},
+      {"id": 6, "http": 404, "code": "NOT_FOUND", "requestId": "01M9CTRBBACS78QM4EKYWRX5PS", "note": "same org unit but not a direct report"},
+      {"id": 1001, "http": 404, "code": "NOT_FOUND", "requestId": "01M9CTRBJ34NZ7DGH2VH0YE8WG", "note": "headquarters employee"},
+      {"id": 1012, "http": 404, "code": "NOT_FOUND", "requestId": "01M9CTRBSQ949WWZ7VS3QBG38Z", "note": "probation employee outside the managed chain"}
+    ],
+    "assertions": [
+      "Row counts differ by scope exactly as the anchor model predicts: COMPANY 18 vs MANAGED 4.",
+      "The managed row set is a strict subset of the company row set.",
+      "Out-of-scope detail reads return 404 NOT_FOUND rather than 403, so the API does not disclose whether the object exists.",
+      "Within the managed set, detail reads succeed (id 2 returned 200)."
+    ],
+    "result": "PASS for list row-set and object-scope assertions",
+    "boundary": "Only two actors measured. ORG_UNIT and SELF scopes were not measured as row sets; no per-page pagination interaction was tested."
+  },
+  "part_b_field_ceiling": {
+    "case_id": "LIVE-IAM-054-FIELD-001",
+    "finding": "FAIL - the declared employee field policies are not applied to the employee detail response",
+    "declared_policies": {
+      "request": "GET /v1/system/field-policies",
+      "http": 200,
+      "requestId": "01M9CTSD00HZDBS5E5SBNDZ855",
+      "count": 13,
+      "keys": ["employee.email", "employee.mobile", "employee.address", "employee.id_number", "employee.bank_account", "employee.contract_amount", "employee.salary", "employee.health", "employee.background_check", "payslip.gross", "payslip.net", "payslip.deductions", "compensation.base_salary_cents"]
+    },
+    "observed_comparison": {
+      "admin_on_employee_2": {"http": 200, "requestId": "01M9CTSL7XKZQD6CYH4B7T308H", "sensitivePaths": ["terms.salary_scheme_code"], "personKeys": ["id", "legal_name", "preferred_name", "email"], "email": "demo-employee@example.test"},
+      "manager_on_employee_2": {"http": 200, "requestId": "01M9CTT3KYS3R42Z9AZ5YZREVB", "sensitivePaths": ["person.email", "terms.salary_scheme_code"], "personKeys": ["id", "legal_name", "preferred_name", "email"], "email": "demo-employee@example.test", "termsKeys": ["id", "version", "effective_from", "effective_to", "work_location", "work_schedule", "salary_scheme_code", "notice_period_days", "confidentiality", "non_compete", "probation_end_date"]},
+      "difference": "NONE. The manager sees exactly the same person and terms field set as the wildcard administrator for the same employee."
+    },
+    "no_bleed_confirmed": "The heavier P2 items declared in policy (employee.id_number, employee.bank_account, employee.contract_amount, employee.health, employee.background_check, payslip.gross/net/deductions, compensation.base_salary_cents) were NOT present anywhere in the detail response; a full path walk returned only terms.salary_scheme_code as salary-adjacent. So this is not a wholesale sensitive-data leak.",
+    "root_cause_evidence": {
+      "projection": "backend/app/Modules/People/Queries/AsOfEmployeeQuery.php:172-204 builds the detail response by unconditionally copying person.email and the whole employment-terms object (including salary_scheme_code) with no field-profile filtering.",
+      "controller": "backend/app/Modules/People/Http/Controllers/EmployeeController.php:140-165 checks only directory read capability and object scope before returning that projection; no field ceiling step exists.",
+      "policy_consumers": "A repository-wide search for the declared keys (e.g. 'employee.email', 'employee.salary') finds them only in the IAM policy admin/CRUD layer (FieldPolicyAdminController, FieldPolicyService, FieldPolicy model) and in the generated resource registry - no read path in any business module consumes them. By contrast the people contract module does define ContractFieldPolicy, showing the enforcement pattern exists elsewhere.",
+      "conclusion": "The field-policy capability is registered and configurable, but the employee detail read path does not consume it, so field ceilings have no effect on this endpoint."
+    },
+    "impact": "A role with only MANAGED scope receives the same person contact and employment-terms payload as a COMPANY-scope administrator for a subordinate. The declared P2/P3 ceilings (and any tightening an administrator configures) do not reduce what this endpoint returns.",
+    "related_rule": "AGENTS.md rule 20 requires page access, menu visibility, action execution, object scope and field ceiling to remain independent decisions; the field-ceiling decision is not being enforced here.",
+    "fix_acceptance": "Apply a field-profile projector to the employee detail projection keyed by the actor's effective profile; assert that a MANAGED-scope manager no longer receives fields above its ceiling for a subordinate, that a COMPANY admin still receives what policy permits, that tightening a policy via PUT /v1/system/field-policies/{field_key} changes the response, and that masked fields are omitted or explicitly masked rather than silently absent.",
+    "confidence": "High on the observed equality of field sets and on the absence of any consumer of the declared employee.* policy keys (source coordinates above). The exact intended ceiling per role was not asserted because the effective profile per role was not independently derived in this round."
+  },
+  "not_verified": [
+    "Whether a per-role effective field profile is supposed to differ for employee detail at all; this round proved policies are not consumed, not what the correct per-role output should be.",
+    "ORG_UNIT and SELF scope row-set differentials.",
+    "Field behaviour on other endpoints (contracts detail, payslips, exports).",
+    "Tightening a field policy via the admin write path and re-reading the employee detail.",
+    "No MySQL comparison of raw column values against the response."
+  ],
+  "cleanup": {"logout": {"method": "POST", "path": "/v1/auth/logout", "http": 200}, "unexpectedWrites": []},
+  "credentials": "Credentials intentionally omitted."
+}

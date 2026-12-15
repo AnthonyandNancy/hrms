@@ -1,0 +1,93 @@
+{
+  "case_id": "LIVE-API-TRAVEL-DEDICATED-APPROVE-EXPENSE-R172",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actors": {
+    "requester": {"user": "demo.hr", "user_id": 2},
+    "manager": {"user": "demo.manager", "user_id": 3, "roles": ["LINE_MANAGER"]}
+  },
+  "channel": "真实浏览器（会话内 fetch）+原生差旅页+只读DB+源码核实",
+  "page": "POST /v1/travel/requests → POST /v1/travel/requests/{id}/approve（专用入口）→ POST /v1/travel/expenses",
+  "purpose": "补上 R171 明确未验证的缺口：专用审批入口的正向路径是否可用，从而精确界定 BUG-0110 的影响面。",
+  "precondition": {"trip_3_case_25": "已因通用入口审批而永久停留『案例 APPROVED / 行程 PENDING_APPROVAL』（BUG-0110 样本）", "non_overlapping_date": "2026-12-09（主管有效、与既有行程不重叠）"},
+  "executed": [
+    {
+      "step": "创建差旅申请（12-09）",
+      "method": "POST",
+      "path": "/v1/travel/requests",
+      "status": 201,
+      "request_id": "01M9FW2ECC797H6YNS81Z9WPEA",
+      "response": {"travel_id": 4, "case_id": 26, "status": "PENDING_APPROVAL"}
+    },
+    {
+      "step": "主管经专用入口审批",
+      "method": "POST",
+      "path": "/v1/travel/requests/4/approve",
+      "status": 200,
+      "request_id": "01M9FW3JDYA10MTTBD5PMG9W61",
+      "request_body": {"decision": "APPROVE", "comment": "AUDIT-R172 专用入口审批"},
+      "response_facts": {"status": "APPROVED", "application_status": "APPROVED", "attendance_link": {"id": 2, "travel_id": 4}}
+    },
+    {
+      "step": "登记费用",
+      "method": "POST",
+      "path": "/v1/travel/expenses",
+      "status": 201,
+      "request_id": "01M9FW4PQN79KYR1778MMG4341",
+      "response": {"id": 1, "travel_id": 4, "category": "TRANSPORT", "amount_cents": 128000, "currency": "CNY", "status": "CLAIMED", "payment_status": "CLAIM_ONLY", "claimed_at": "2026-12-10T11:41:42Z"}
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T11:42:00Z",
+    "trip_4": {"id": 4, "status": "APPROVED", "case_id": 26},
+    "case_26": {"id": 26, "status": "APPROVED", "effect_status": "APPLIED"},
+    "expense_1": {"id": 1, "employment_id": 2, "travel_id": 4, "category": "TRANSPORT", "amount_cents": 128000, "status": "CLAIMED", "created_by": 2},
+    "attendance_link": [{"id": 2, "status": "ACTIVE"}],
+    "audits": [
+      {"action": "time.travel.attendance_linked", "aggregate_id": "4"},
+      {"action": "time.travel.decided", "aggregate_id": "4"},
+      {"action": "time.travel.expense.claimed", "aggregate_id": "1"},
+      {"action": "sensitive_field_access", "aggregate_id": "1"}
+    ]
+  },
+  "defect_scope_refinement": {
+    "defect": "BUG-0110（P2/F11，已登记于 §26.249）",
+    "refined_scope": "BUG-0110 **仅限通用审批入口**（POST /v1/cases/{id}/decisions）；专用入口 POST /v1/travel/requests/{id}/approve 的正向路径**完全可用**",
+    "evidence": "同一天、同一员工、同一审批人：专用入口 200 → 行程 APPROVED + 考勤关联 ACTIVE + 费用 201 CLAIMED；而通用入口（R171）→ 案例 APPROVED 但行程永为 PENDING_APPROVAL、费用永久 409",
+    "note": "此对照显著降低了 BUG-0110 的严重性叙述范围：不是『差旅链路整体不可用』，而是『从通用待办/审批界面操作会让该行程进入不可恢复状态』"
+  },
+  "defect": null,
+  "defect_note": "本条本身为 PASS，不新开缺陷号。BUG-0110 仍成立（通用入口不同步行程），但影响面经本条收窄为『通用入口路径』，请在报告中把该范围限定补进 §26.249 的后续说明（不改 BUG-0110 的登记与严重级别）。",
+  "write_scope": {
+    "non_get_requests": 3,
+    "breakdown": [
+      {"method": "POST", "path": "/v1/travel/requests", "status": 201, "purpose": "创建行程"},
+      {"method": "POST", "path": "/v1/travel/requests/4/approve", "status": 200, "purpose": "专用入口审批"},
+      {"method": "POST", "path": "/v1/travel/expenses", "status": 201, "purpose": "登记费用"}
+    ],
+    "business_writes": 3,
+    "trip_created": 1,
+    "trip_approved": 1,
+    "expense_created": 1,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "travel_id=4 / case #26 已 APPROVED；travel_expenses #1 = 128000 CNY CLAIMED；travel_attendance_links #2 ACTIVE",
+    "note": "未冲正费用、未取消行程；样本保留以便后续验证冲正/支付/对账路径"
+  },
+  "session": {
+    "login": "normal_form_login（demo.hr / demo.manager 切换）",
+    "logout_request_ids": ["01M9FW5FGB4MEZ8C34NVXPN5W4"],
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "PASS",
+  "assertion_limit": "仅判专用入口正向路径：①创建行程 201（travel_id=4 / case #26）；②专用入口审批 200，行程 status=APPROVED、application_status=APPROVED、自动建立 attendance_link；③费用登记 201（#1、128000 CNY、CLAIMED/CLAIM_ONLY）；④DB 与四条审计（attendance_linked / decided / expense.claimed / sensitive_field_access）一致。据此判 PASS，并据此把 BUG-0110 影响面收窄为『仅通用审批入口』。**未验证**：费用冲正、支付/结算、receipt 附件、费用与工资批次联动、其它模块 noop 问题。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r172-travel-dedicated-path-ok.png", "bytes": 71581, "sha256": "cc403955dd84ad53bf1748013483beee5ce04f695f75f5bcf081410b45ed4d13", "note": "该图为出差管理工作台；状态与金额以 DB 行与三条 requestID 响应为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

@@ -1,0 +1,53 @@
+{
+  "record_type": "Real-browser anonymous local deployment preflight; sanitized",
+  "case_id": "LIVE-LOCAL-054-BASELINE-R31",
+  "observed_at_utc": {
+    "start": "2026-12-09T11:55:29Z",
+    "end": "2026-12-09T11:56:00Z"
+  },
+  "source": "Independent Playwright CLI session lead-r31-baseline; no login or credential use.",
+  "origin": "http://localhost:5180",
+  "browser_observations": {
+    "login_page": {
+      "navigation": "GET /login",
+      "page_title": "登录 · HRMS",
+      "http_status": 200,
+      "rendered": true,
+      "console_error_count_at_open": 1
+    },
+    "meta": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http_status": 200,
+      "request_id": "01M9DAH8A685JP8NKPZQPBM2JF",
+      "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+    },
+    "anonymous_me": {
+      "method": "GET",
+      "path": "/v1/me",
+      "credentials": "omit",
+      "http_status": 401,
+      "business_code": "UNAUTHENTICATED",
+      "request_id": "01M9DAHM6W2Y61QC229GGGDFCR"
+    },
+    "console": {
+      "errors_at_open": 1,
+      "errors_after_anonymous_me": 2,
+      "warnings": 0,
+      "details": "CLI reported error counts; no claim of zero console errors."
+    }
+  },
+  "cleanup": {
+    "authenticated_session": false,
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "browser_session": "Closed."
+  },
+  "limitations": [
+    "This verifies only the local deployment's anonymous login shell/meta preflight and expected unauthenticated /v1/me response.",
+    "No authenticated page, role capability, object scope, field ceiling, or business flow was exercised.",
+    "The console errors were observed but not individually diagnosed."
+  ],
+  "result": "PASS_LIMITED_PREFLIGHT; this is not a full functional test or authorization acceptance."
+}

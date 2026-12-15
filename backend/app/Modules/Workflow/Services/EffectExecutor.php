@@ -154,10 +154,73 @@ final class EffectExecutor
 
     private function recordFailure(Effect $effect, Throwable $exception, \Carbon\CarbonImmutable $now): void
     {
+        $failureReason = 'Effect execution failed.';
+
+        if ($exception instanceof \App\Shared\Exceptions\DomainException) {
+            try {
+                $details = $exception->details();
+                $reason = $details['reason'] ?? null;
+                $parts = [];
+
+                $allowedReasons = [
+                    'EMPLOYMENT_NOT_IN_PROBATION',
+                    'MANAGER_NOT_ACTIVE',
+                    'PROBATION_MAX_EXCEEDED',
+                ];
+                if (is_string($reason) && in_array($reason, $allowedReasons, true)) {
+                    $parts[] = $reason;
+                }
+
+                $fields = $details['fields'] ?? null;
+                $allowedFieldMessages = [
+                    'effective_date' => [
+                        'Probation confirmation must be after the hire date.',
+                        'Probation confirmation exceeds the configured maximum.',
+                    ],
+                    'manager_assignment_id' => [
+                        'The frozen manager assignment must remain a valid manager assignment on the assignment effective date.',
+                    ],
+                ];
+
+                if (is_array($fields)) {
+                    $fieldCount = 0;
+
+                    foreach ($fields as $field => $fieldMessages) {
+                        if (++$fieldCount > 8) {
+                            break;
+                        }
+
+                        if (! is_string($field)
+                            || ! array_key_exists($field, $allowedFieldMessages)
+                            || ! is_array($fieldMessages)) {
+                            continue;
+                        }
+
+                        $messageCount = 0;
+                        foreach ($fieldMessages as $message) {
+                            if (++$messageCount > 4) {
+                                break;
+                            }
+
+                            if (is_string($message) && in_array($message, $allowedFieldMessages[$field], true)) {
+                                $parts[] = $field.': '.$message;
+                            }
+                        }
+                    }
+                }
+
+                if ($parts !== []) {
+                    $failureReason = mb_substr(implode('; ', array_unique($parts)), 0, 999);
+                }
+            } catch (Throwable) {
+                // Failure normalization must never interrupt the outer failure path.
+            }
+        }
+
         $effect->forceFill([
             'status' => EffectStatus::FAILED,
             'failed_at' => $now,
-            'failure_reason' => mb_substr($exception->getMessage(), 0, 1000),
+            'failure_reason' => $failureReason,
             'requires_escalation' => $effect->attempts >= self::MAX_ATTEMPTS,
         ])->save();
 

@@ -24,12 +24,16 @@ import {
   type CourseDraft,
   type CoursePatch,
   type TrainingCourse,
+  type TrainingPlan,
 } from '../api'
+
+const props = defineProps<{ plans?: TrainingPlan[] }>()
 
 defineOptions({ name: 'TrainingCoursesPanel' })
 
 const session = useSessionStore()
 const canManage = computed(() => session.can('training.course.manage'))
+const canReadPlans = computed(() => session.can('training.plan.manage'))
 
 const loading = ref(false)
 const loaded = ref(false)
@@ -64,6 +68,12 @@ const draft = ref<CourseDraft>({
   costCents: 0,
   currency: 'CNY',
   materials: '',
+})
+
+const planLabel = computed(() => {
+  if (draft.value.planId === null) return '未关联计划'
+  const plan = canReadPlans.value ? props.plans?.find((row) => row.id === draft.value.planId) : undefined
+  return plan === undefined ? `计划 #${draft.value.planId}` : `${plan.code} · ${plan.title}`
 })
 
 const isEmpty = computed(
@@ -167,7 +177,7 @@ async function submit(): Promise<void> {
         formError.value = '课程成本必须为不小于 0 的整数分。'
         return
       }
-      const created = await createCourse({ ...draft.value, code, title })
+      const created = await createCourse({ ...draft.value, planId: canReadPlans.value ? draft.value.planId : null, code, title })
       courses.value = [created, ...courses.value.filter((row) => row.id !== created.id)]
     }
     drawerOpen.value = false
@@ -196,7 +206,7 @@ onMounted(load)
     <header class="training-panel__header">
       <div>
         <h2>课程库</h2>
-        <p>课程编码创建后不可改；编辑只允许标题、讲师、时长与资源，成本始终为整数分。</p>
+        <p>课程编码、计划、交付形式、成本和币种创建后不可改；编辑只允许标题、讲师、时长与资源。</p>
       </div>
       <ActionGate page-code="training" action-key="trainingCoursesStore">
         <el-button v-if="canManage" type="primary" class="training-panel__primary" data-testid="training-course-create" @click="openCreate">
@@ -264,7 +274,15 @@ onMounted(load)
 
     <FormDialog v-model="drawerOpen" :title="drawerMode === 'create' ? '新建课程' : '编辑课程'" size="sm" data-testid="training-course-dialog">
       <BusinessForm :model="draft" :columns="1" @submit="submit">
-        <BusinessField v-if="drawerMode === 'create'" label="课程编码" prop="code"><el-input v-model="draft.code" maxlength="64" data-testid="training-course-code" /></BusinessField>
+        <BusinessField v-if="drawerMode === 'create' && canReadPlans" label="关联计划" prop="planId">
+          <el-select v-model="draft.planId" filterable clearable placeholder="不关联计划" data-testid="training-course-plan" @clear="draft.planId = null">
+            <el-option v-for="plan in plans ?? []" :key="plan.id" :value="plan.id" :label="`${plan.code} · ${plan.title}`" />
+          </el-select>
+        </BusinessField>
+        <BusinessField v-else-if="drawerMode === 'edit'" label="关联计划" prop="planId">
+          <span data-testid="training-course-plan-readonly">{{ planLabel }}（创建后不可修改）</span>
+        </BusinessField>
+        <BusinessField label="课程编码" prop="code"><el-input v-model="draft.code" :readonly="drawerMode === 'edit'" maxlength="64" data-testid="training-course-code" /></BusinessField>
         <BusinessField label="课程名称" prop="title"><el-input v-model="draft.title" maxlength="160" data-testid="training-course-title" /></BusinessField>
         <BusinessField label="讲师" prop="instructor"><el-input v-model="draft.instructor" maxlength="120" data-testid="training-course-instructor" /></BusinessField>
         <BusinessField v-if="drawerMode === 'create'" label="交付形式" prop="deliveryMode">
@@ -272,8 +290,12 @@ onMounted(load)
             <el-option v-for="(label, value) in DELIVERY_MODE_LABELS" :key="value" :value="value" :label="label" />
           </el-select>
         </BusinessField>
+        <BusinessField v-else label="交付形式" prop="deliveryMode">
+          <el-input :model-value="deliveryModeLabel(draft.deliveryMode)" readonly data-testid="training-course-delivery-mode" />
+        </BusinessField>
         <BusinessField label="时长（分钟）" prop="durationMinutes"><el-input v-model.number="draft.durationMinutes" type="number" data-testid="training-course-duration" /></BusinessField>
-        <BusinessField v-if="drawerMode === 'create'" label="成本（整数分）" prop="costCents"><el-input v-model.number="draft.costCents" type="number" data-testid="training-course-cost" /></BusinessField>
+        <BusinessField label="成本（整数分）" prop="costCents"><el-input v-model.number="draft.costCents" :readonly="drawerMode === 'edit'" type="number" data-testid="training-course-cost" /></BusinessField>
+        <BusinessField label="币种" prop="currency"><el-input v-model="draft.currency" :readonly="drawerMode === 'edit'" maxlength="3" data-testid="training-course-currency" /></BusinessField>
         <BusinessField label="资源说明" prop="materials"><el-input v-model="draft.materials" type="textarea" data-testid="training-course-materials" /></BusinessField>
         <p v-if="formError !== ''" class="training-panel__error" role="alert" data-testid="training-course-error">{{ formError }}</p>
       </BusinessForm>

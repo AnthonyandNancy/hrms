@@ -1,0 +1,323 @@
+{
+  "schema": "training-session-checkin-goal39/v1",
+  "case_id": "LIVE-TRAIN-SESSION-CHECKIN-GOAL39-20261210",
+  "record_type": "One native-UI training check-in for the existing synthetic enrollment; training-internal only, no report/index/code/authorization changes",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9EY93JWBPN60G4PDHTNTZEX",
+      "server_time": "2026-12-10T02:59:49Z",
+      "sha_match": true
+    },
+    "footer_build_sha_visible": true
+  },
+  "actor": {
+    "username": "demo.admin",
+    "user_id": 1,
+    "roles": [
+      "AUDITOR",
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN"
+    ],
+    "is_privileged": true,
+    "tenant_timezone": "Asia/Shanghai",
+    "identity": {
+      "method": "GET",
+      "path": "/v1/me",
+      "http": 200,
+      "request_id": "01M9EY96B0G6VQGT8CWMYGR6NG"
+    },
+    "authentication": "Normal Playwright CLI UI form login in dedicated session lead-goal39-training-admin; credential omitted."
+  },
+  "time_window": {
+    "timezone": "Asia/Shanghai",
+    "session_local_window": "2026-12-10 09:00-11:00",
+    "stored_utc_window": "2026-12-10T01:00:00Z to 2026-12-10T03:00:00Z",
+    "checkin_submitted_local": "2026-12-10 11:00:45",
+    "checkin_recorded_utc": "2026-12-10T03:00:45Z",
+    "within_local_window_at_submit": false,
+    "window_boundary_note": "The server recorded 11:00:45 local, 45 seconds after the scheduled 11:00 end. The native UI allowed the check-in and the source has no session-window guard, so no effective time-rule assertion is claimed. No clock/date was changed and no bypass was attempted."
+  },
+  "preconditions": {
+    "session": {
+      "session_id": 2,
+      "program_id": 1,
+      "course_id": 1,
+      "course_code": "AI_AUDIT_TRAIN_GOAL36_COURSE1",
+      "status": "SCHEDULED",
+      "capacity": 10,
+      "location": "AI_AUDIT_TRAIN_GOAL37 Room",
+      "request_id": "01M9EY9CWYBY4860XT6RZWXRKY"
+    },
+    "enrollment": {
+      "enrollment_id": 1,
+      "session_id": 2,
+      "employment_id": 2,
+      "status": "ENROLLED",
+      "request_id": "01M9EY9CZ87QRHXDNFFENCKTWN"
+    },
+    "employee_db_preflight": {
+      "employment_id": 2,
+      "employee_no": "DEMO-0002",
+      "source_type": "DEMO_SEED",
+      "status": "ACTIVE",
+      "demo_seed_verified": true,
+      "person_name_retained": false
+    },
+    "checkins_before": {
+      "total": 0,
+      "request_id": "01M9EY9D0MJVH267801C65S7VJ"
+    },
+    "existing_cancelled_session_1": {
+      "session_id": 1,
+      "status": "CANCELLED",
+      "touched": false
+    },
+    "side_effect_review": {
+      "service_path": "backend/app/Modules/Talent/Services/TrainingLifecycleService.php:141-202",
+      "writes": [
+        "one training_checkins row",
+        "one talent.training_checkin.recorded audit event"
+      ],
+      "attendance_system_write": false,
+      "payroll_write": false,
+      "notification_or_external_delivery": false,
+      "account_provisioning": false,
+      "real_person_used": false,
+      "interpretation": "The check-in is a training-internal fact only; it does not create attendance, payroll, notification or account records in this service."
+    }
+  },
+  "native_ui_journey": [
+    {
+      "step": 1,
+      "action": "Open /training?tab=checkins&program=1&session=2",
+      "result": "场次签到 rendered; empty state 该场次还没有签到; 登记签到 button visible",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T03-00-05-460Z.yml",
+      "snapshot_note": "The CLI named this artifact but its file is empty; the live DOM facts are corroborated by the next dialog snapshot and request ID."
+    },
+    {
+      "step": 2,
+      "action": "Click 登记签到",
+      "result": "Native 登记签到 dialog opened with 场次 #2, preselected enrolled employee, and empty check-in/check-out times",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T03-00-13-401Z.yml"
+    },
+    {
+      "step": 3,
+      "action": "Open the employee picker",
+      "result": "Listbox showed the real employee directory; grounded selection 李娜（DEMO-0002） was marked selected and corresponded to the only enrolled employment",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T03-00-27-584Z.yml"
+    },
+    {
+      "step": 4,
+      "action": "Confirm the employee selection and check for prior writes",
+      "result": "Dialog displayed 李娜（DEMO-0002）; request list contained no POST/PUT/PATCH/DELETE for /v1/training/*",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T03-00-37-188Z.yml"
+    },
+    {
+      "step": 5,
+      "action": "Leave check-in and check-out times empty and click 保存 exactly once",
+      "result": "Dialog closed; success 签到已记录；学时由签到/签退时间派生; table showed 签到 1 条 · 学时合计 0 分钟, #1, 未签退",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T03-00-46-707Z.yml"
+    },
+    {
+      "step": 6,
+      "action": "Cold reload /training?tab=checkins&program=1&session=2",
+      "result": "Cold page still showed 签到 1 条 · 学时合计 0 分钟 and the same row",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T03-01-07-052Z.yml",
+      "snapshot_note": "The CLI named this artifact but its file is empty; the settled cold DOM was captured in the follow-up snapshot command and is corroborated by requests #133 and #138."
+    }
+  ],
+  "checkin_created": {
+    "checkin_id": 1,
+    "session_id": 2,
+    "employment_id": 2,
+    "employee_no": "DEMO-0002",
+    "checked_in_at": "2026-12-10T03:00:45Z",
+    "checked_out_at": null,
+    "study_minutes": 0,
+    "recorded_by_user_id": 1,
+    "create_request": {
+      "method": "POST",
+      "path": "/v1/training/sessions/2/checkins",
+      "http": 201,
+      "code": "CREATED",
+      "request_id": "01M9EYATFA24CAZWDG28CEBM2Y",
+      "request_body_whitelist": {
+        "employment_id": 2
+      },
+      "idempotency_key_retained": false,
+      "note": "A generated training-checkin Idempotency-Key was present; its value is intentionally omitted."
+    },
+    "cold_readback_requests": [
+      {
+        "method": "GET",
+        "path": "/v1/training/sessions/2/checkins",
+        "query": {
+          "as_of": "2026-12-10"
+        },
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EYBGPSFC7Q38KBJQ7C1QYP",
+        "total": 1,
+        "source_hash": "837fead3133d02918cbff3ddfc61b6402078c5b444d3096f71c89862bfe19801"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/training/sessions/2/checkins",
+        "query": {
+          "as_of": "2026-12-10"
+        },
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EYBGYX8JCN18EZD3J0WWC2",
+        "total": 1
+      }
+    ]
+  },
+  "read_only_db_verification": {
+    "method": "docker exec factoryhr-php-app-1 php with an Eloquent read-only probe; no INSERT/UPDATE/DELETE",
+    "observed_at_utc": "2026-12-10T03:01:25Z",
+    "checkin_row": {
+      "id": 1,
+      "session_id": 2,
+      "employment_id": 2,
+      "checked_in_at": "2026-12-10T03:00:45.000000Z",
+      "checked_out_at": null,
+      "recorded_by": 1,
+      "recorded_at": "2026-12-10T03:00:45.000000Z"
+    },
+    "enrollment_row_unchanged": {
+      "id": 1,
+      "session_id": 2,
+      "employment_id": 2,
+      "status": "ENROLLED",
+      "attended": false,
+      "completion_result": null,
+      "score": null,
+      "recorded_at": "2026-12-10T02:49:17.000000Z",
+      "updated_at": "2026-12-10T02:49:17.000000Z"
+    },
+    "employee_verification": {
+      "employment_id": 2,
+      "employee_no": "DEMO-0002",
+      "source_type": "DEMO_SEED",
+      "status": "ACTIVE",
+      "demo_seed_verified": true,
+      "person_name_retained": false
+    },
+    "session_target": {
+      "id": 2,
+      "course_id": 1,
+      "course_code": "AI_AUDIT_TRAIN_GOAL36_COURSE1",
+      "status": "SCHEDULED",
+      "capacity": 10
+    },
+    "counts": {
+      "training_checkins": 1,
+      "training_enrollments": 1,
+      "training_exams": 0,
+      "training_feedback": 0
+    },
+    "other_checkins": 0,
+    "other_enrollments": 0,
+    "session_1_state": {
+      "id": 1,
+      "course_id": null,
+      "starts_on": "2026-12-15",
+      "status": "CANCELLED",
+      "unchanged": true
+    },
+    "audit": {
+      "id": 825,
+      "actor_user_id": 1,
+      "action": "talent.training_checkin.recorded",
+      "aggregate_type": "training_checkin",
+      "aggregate_id": "1",
+      "request_id": "01M9EYATFA24CAZWDG28CEBM2Y",
+      "occurred_at": "2026-12-10T03:00:45.000000Z",
+      "request_id_matches_create": true
+    }
+  },
+  "boundaries": {
+    "business_writes": 1,
+    "business_write_scope": "POST /v1/training/sessions/2/checkins only",
+    "checkins_created": 1,
+    "checkouts_created": 0,
+    "other_training_rows_created": 0,
+    "other_training_rows_modified": 0,
+    "enrollment_status_changed": false,
+    "attendance_records_created": 0,
+    "payroll_records_created": 0,
+    "accounts_provisioned": 0,
+    "exam_completion_or_feedback_writes": 0,
+    "notifications_sent": false,
+    "external_delivery": false,
+    "authorization_or_source_changes": false,
+    "report_or_index_edits": false,
+    "direct_db_writes": false,
+    "real_person_data_used": false,
+    "non_get_requests": [
+      {
+        "method": "POST",
+        "path": "/v1/auth/login",
+        "http": 200,
+        "classification": "normal UI session lifecycle"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/training/sessions/2/checkins",
+        "http": 201,
+        "classification": "the single authorized native-UI synthetic check-in"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/logout",
+        "http": 200,
+        "classification": "normal UI session lifecycle"
+      }
+    ],
+    "server_errors_5xx": [],
+    "credentials_or_tokens_retained": false,
+    "personal_values_retained": false
+  },
+  "cleanup": {
+    "checkin_retained": {
+      "checkin_id": 1,
+      "state": "checked_in_at recorded, checked_out_at null",
+      "reason": "This round is scoped to the positive check-in only; checkout, completion and cancellation were explicitly out of scope. The marked synthetic row is the positive fixture."
+    },
+    "existing_records_untouched": [
+      "training_course:1",
+      "training_session:1",
+      "training_session:2 dates/capacity/status",
+      "training_enrollment:1",
+      "training_program:1"
+    ],
+    "browser_session": {
+      "logout_http": 200,
+      "logout_request_id": "01M9EYCT5JEDRS0RRC76BB9ER5",
+      "post_logout_me_http": 401,
+      "post_logout_me_code": "UNAUTHENTICATED",
+      "post_logout_me_request_id": "01M9EYD1V0GEPH3NTKBDD02JPM",
+      "closed": true
+    }
+  },
+  "not_verified": [
+    "Check-in time-window enforcement: the check-in was recorded 45 seconds after the 11:00 local end, and no runtime rejection occurred; the source has no window guard. This is not claimed as a pass of the time rule.",
+    "Duplicate check-in replay/idempotency for the same (session, employment) pair was not exercised.",
+    "Check-out, study-minute derivation, enrollment completion, exam, feedback and attendance/payroll integration were intentionally not exercised.",
+    "Runtime rejection for a non-enrolled employment was not exercised.",
+    "Concurrent check-in race was not exercised."
+  ],
+  "assessment": {
+    "status": "PASS_LIMITED_WITH_TIME_RULE_NOT_VERIFIED",
+    "summary": "demo.admin recorded exactly one native-UI training check-in for the verified DEMO_SEED synthetic enrollment (session 2, employment 2). POST returned 201 with checkin_id=1, checked_in_at 2026-12-10T03:00:45Z and no checkout; cold reload showed 签到 1 条 and 未签退; the read-only DB probe matched one training_checkins row and one audit event, with the enrollment, session, exam and feedback counts unchanged. The check-in occurred 45 seconds after the scheduled local end and the UI/source did not enforce a window, so the time rule is recorded as NOT VERIFIED rather than a pass. No attendance, payroll, notification, account or authorization effect was observed; no 5xx.",
+    "formal_index": "Not added; report and index files were not edited."
+  }
+}

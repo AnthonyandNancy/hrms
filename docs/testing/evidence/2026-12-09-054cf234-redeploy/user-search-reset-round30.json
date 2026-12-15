@@ -1,0 +1,69 @@
+{
+  "record_type": "Real-browser read-only user search/reset retest; sanitized",
+  "case_id": "RETEST-054CF234-BUG-0030",
+  "observed_at_utc": {
+    "start": "2026-12-09T11:19:44Z",
+    "end": "2026-12-09T11:20:53Z"
+  },
+  "source": "Isolated playwright-cli session lead-bug0030-r30; normal UI login as demo.admin; synthetic no-match search and same-origin GET corroboration only.",
+  "deployment": {
+    "environment": "local",
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "login_meta_request_id": "01M9D8GB2YTB11VY5DEX2Q9VKC",
+    "logout_meta_request_id": "01M9D8HXEGT33P0Q0XRT3A1JRY"
+  },
+  "actor": {
+    "username": "demo.admin",
+    "roles": ["AUDITOR", "SUPER_ADMIN", "SYSTEM_ADMIN"],
+    "is_privileged": true,
+    "identity_request_id": "01M9D8GB39JJM5Z30RMZ360EW1",
+    "authentication": "normal UI login; credential omitted"
+  },
+  "steps": [
+    "Opened /system/users; initial UI showed total=7.",
+    "Entered synthetic no-match marker AI_AUDIT_NO_MATCH_R30 and submitted the UI search.",
+    "UI displayed the empty state and total=0.",
+    "Clicked the normal UI Reset button; the search input still contained the marker and the UI remained at total=0/empty state.",
+    "Observed resource timing included requests carrying the synthetic q value; the subsequent no-query same-origin corroborating GET returned total=7."
+  ],
+  "observations": {
+    "filtered_query": {
+      "method": "GET",
+      "path": "/v1/users?page=1&page_size=20&q=AI_AUDIT_NO_MATCH_R30",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9D8GZSCFZEMNW5KYEQNT7X3",
+      "total": 0
+    },
+    "unfiltered_baseline": {
+      "method": "GET",
+      "path": "/v1/users?page=1&page_size=20",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9D8GZTZTB5ZTA1ECBRYGEX4",
+      "total": 7
+    },
+    "ui_after_reset": {
+      "search_text_cleared": false,
+      "visible_total": 0,
+      "empty_state_visible": true,
+      "resource_timing_contains_synthetic_query": true,
+      "manual_unfiltered_get_restored_total": 7
+    }
+  },
+  "assessment": "BUG-0030 remains reproduced on SHA 054cf234: the reset action does not clear the visible query or restore the table to the unfiltered list, even though the unfiltered API GET returns seven records.",
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "session": "Normal account-menu logout returned to /login.",
+    "credentials": "No password, token, cookie, browser storage, or account data retained.",
+    "console": "One pre-login console error was observed; no zero-error claim."
+  },
+  "boundaries": [
+    "Only the search reset path was exercised; status/role combinations and page-index reset are not claimed by this retest.",
+    "No user, role, binding, or other business record was modified.",
+    "The API comparisons corroborate list totals, not every row field or role filter behavior."
+  ],
+  "result": "FAIL_REPRODUCED"
+}

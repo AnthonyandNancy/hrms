@@ -1,0 +1,60 @@
+{
+  "case_id": "LIVE-API-REPORT-RUN-CONTRACT-RETEST-R156",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+API读回+源码/契约核实",
+  "page": "/reports → 招聘转化报表 → 查询；以及 /v1/recruitment/reports、POST /v1/reporting/run",
+  "purpose": "复测 R90 记录的 BUG-0087（POST /v1/reporting/run 200 响应缺 ReportRunResult 必填字段 rows/subtitle），判断在当前部署上是否仍成立。",
+  "executed": [
+    {
+      "step": "原生报表查询",
+      "method": "POST",
+      "path": "/v1/reporting/run",
+      "status": 200,
+      "request_id": "01M9FQ5V0X8N73A5FA1BKDJVH8",
+      "request_body": {"definition_code": "RECRUITMENT_FUNNEL", "filters": {}, "as_of": "2026-12-10"},
+      "response_facts": {"has_rows": false, "has_subtitle": false, "has_items": true, "keys": ["as_of", "chart", "columns", "definitionCode", "drilldown", "freshness", "generatedAt", "items", "page", "page_size", "partial", "partial_reason", "runId", "source_hash", "title", "total", "totalRows", "watermark"]}
+    },
+    {
+      "step": "直读招聘漏斗报表接口（对照）",
+      "method": "GET",
+      "path": "/v1/recruitment/reports",
+      "query": "as_of=2026-12-10",
+      "status": 200,
+      "request_id": "01M9FQ4SWJJFZZ9ESJJ3M56QQR",
+      "response_facts": {"total": 2, "sample_fields": ["requisition_id", "requisition_no", "title", "status", "headcount", "openings_count", "candidate_count", "interview_count", "offer_count", "accepted_offers", "hired_count", "fill_rate_bps", "time_to_hire_days"]}
+    }
+  ],
+  "contract_check": {
+    "spec_file": "docs/openapi/openapi.yaml",
+    "schema": "ReportRunResult (line ~6928)",
+    "required_fields": ["runId", "definitionCode", "title", "subtitle", "columns", "rows", "chart", "totalRows", "generatedAt", "watermark"],
+    "observed_missing": ["rows", "subtitle"],
+    "observed_extra": ["items", "page", "page_size", "total", "as_of", "freshness", "source_hash", "partial", "partial_reason", "drilldown"],
+    "conclusion": "响应仍不符合 OpenAPI 必填字段：缺 rows 与 subtitle，用 items 承载行数据"
+  },
+  "ui_behaviour": {
+    "native_query_result": "页面显示“截至 2026年12月10日 · 共 0 行 · 生成于 2026-12-10 18:14”与“当前报表没有数据 / 服务端已成功返回结果”，无契约错误提示",
+    "frontend_tolerance": "frontend/src/modules/reporting/api.ts:970 已兼容 rows 或 items（`!Array.isArray(payload.rows) && !Array.isArray(payload.items)` 才抛错），因此 UI 不受影响",
+    "note": "前端兼容不等于契约合规"
+  },
+  "defect_status": {
+    "id": "BUG-0087",
+    "status": "仍复现（跨部署复测确认）",
+    "registration": "复用既有缺陷号，不新开",
+    "severity_unchanged": true,
+    "impact": "契约与实现不一致：按 OpenAPI 生成的客户端会认为 200 响应缺失必填 rows/subtitle；当前 SPA 因显式兼容 items 而未用户可见失败",
+    "not_claimed": "未修改 OpenAPI 或后端实现；未验证其他报表定义的响应形状"
+  },
+  "write_scope": {"non_get_requests": [], "business_writes": 0, "note": "POST /v1/reporting/run 为只读查询（materialize 读），未产生业务写入", "permission_changed": false, "api_or_db_bypass": false},
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FQ9ZKJEJFX534Y0GVFSSSM"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅判：POST /v1/reporting/run（definition=RECRUITMENT_FUNNEL）200 响应仍缺 OpenAPI ReportRunResult 必填的 rows 与 subtitle、以 items 承载行数据，BUG-0087 在当前部署仍成立；同时原生 UI 查询成功显示 0 行（前端已兼容 items），故不产生用户可见报错。未验证：其他报表定义的响应形状、按 OpenAPI 生成客户端的实际失败、修复后行为。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r156-funnel-run-query.png", "bytes": 92669, "sha256": "f0d6c7c42b2538735dd697d7dd26077f13be8d7377d18958b2e3cf250153dc4b", "note": "该截图为 /reports 报表目录页（截图时已返回目录），非查询结果面板；契约判定以 requestID 01M9FQ5V0X8N73A5FA1BKDJVH8 的响应体与 OpenAPI required 列表为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

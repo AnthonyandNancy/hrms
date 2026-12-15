@@ -21,6 +21,7 @@ final class ResourceRef
         public readonly ?int $orgUnitId = null,
         public readonly ?int $caseId = null,
         public readonly ?int $payrollRunId = null,
+        public readonly ?string $businessDate = null,
     ) {}
 
     /**

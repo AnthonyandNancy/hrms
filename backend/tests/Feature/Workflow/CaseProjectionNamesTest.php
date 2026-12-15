@@ -199,4 +199,24 @@ final class CaseProjectionNamesTest extends TestCase
 
         $this->assertSame(0, WorkflowTask::query()->where('case_id', $case->id)->where('assignee_user_id', 11)->count());
     }
+
+    public function test_case_list_and_detail_projection_keep_viewer_dependent_flags_consistent(): void
+    {
+        $this->bootWorkflow(userId: 10);
+        $this->app->instance(UserAudienceDirectory::class, $this->names);
+        $template = $this->createTemplate([], $this->singleApprovalDefinition([], 'USER', ['user_id' => 10]));
+        $case = $this->submittedCaseForIndependentApprover($template, 12);
+
+        $this->getJson('/v1/cases')
+            ->assertOk()
+            ->assertJsonPath('data.items.0.id', $case->id)
+            ->assertJsonPath('data.items.0.is_mine', false)
+            ->assertJsonPath('data.items.0.is_awaiting_me', true)
+            ->assertJsonPath('data.items.0.current_assignee_user_id', 10);
+        $this->getJson("/v1/cases/{$case->id}")
+            ->assertOk()
+            ->assertJsonPath('data.is_mine', false)
+            ->assertJsonPath('data.is_awaiting_me', true)
+            ->assertJsonPath('data.current_assignee_user_id', 10);
+    }
 }

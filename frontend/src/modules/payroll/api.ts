@@ -913,8 +913,8 @@ export type ManagementPayslipDetail = MyPayslip & {
     category: string
     quantityScaled: number
     unit: string
-    rateScaled: number
-    amountCents: number
+    rateScaled?: number
+    amountCents?: number
     taxable: boolean
     sourceType: string
     sourceId: string
@@ -927,13 +927,15 @@ export async function getManagementPayslip(id: number): Promise<ManagementPaysli
     ...normaliseMyPayslip(row),
     lines: listOf(row.lines, 'management_payslip.lines').map((entry) => {
       const line = record(entry, 'management_payslip.line')
+      const rateScaled = optionalMoney(line, 'rate_scaled', 'line.rate_scaled')
+      const amountCents = optionalMoney(line, 'amount_cents', 'line.amount_cents')
       return {
         itemCode: text(line.item_code, 'line.item_code'),
         category: text(line.category, 'line.category'),
         quantityScaled: requiredInteger(line.quantity_scaled, 'line.quantity_scaled'),
         unit: text(line.unit, 'line.unit'),
-        rateScaled: requiredInteger(line.rate_scaled, 'line.rate_scaled'),
-        amountCents: requiredInteger(line.amount_cents, 'line.amount_cents'),
+        ...(rateScaled !== undefined ? { rateScaled } : {}),
+        ...(amountCents !== undefined ? { amountCents } : {}),
         taxable: line.taxable === true,
         sourceType: text(line.source_type, 'line.source_type'),
         sourceId: text(line.source_id, 'line.source_id'),

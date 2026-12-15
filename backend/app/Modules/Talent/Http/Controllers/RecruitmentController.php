@@ -6,6 +6,7 @@ namespace App\Modules\Talent\Http\Controllers;
 
 use App\Modules\IAM\Contracts\Principal;
 use App\Modules\Organization\Contracts\OrganizationFacts;
+use App\Modules\People\Contracts\PeopleDirectory;
 use App\Modules\Platform\Contracts\IdempotencyRunner;
 use App\Modules\Talent\Models\Candidate;
 use App\Modules\Talent\Models\CandidateApplication;
@@ -16,8 +17,10 @@ use App\Modules\Talent\Models\Requisition;
 use App\Modules\Talent\Models\TalentPoolTag;
 use App\Modules\Talent\Services\CandidateApplicationService;
 use App\Modules\Talent\Services\RecruitmentService;
+use App\Modules\Talent\Services\RequisitionOpeningService;
 use App\Shared\ApiResponse;
 use App\Shared\Authorization\AnchorRef;
+use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\Authorizer;
 use App\Shared\Authorization\Contracts\SensitiveAccessAuditor;
 use App\Shared\Authorization\PrincipalResolver;
@@ -42,9 +45,11 @@ final class RecruitmentController
         private readonly Authorizer $authorizer,
         private readonly CompanyBusinessDate $businessDates,
         private readonly RecruitmentService $recruitment,
+        private readonly RequisitionOpeningService $openings,
         private readonly CandidateApplicationService $applications,
         private readonly IdempotencyRunner $idempotency,
         private readonly OrganizationFacts $organization,
+        private readonly PeopleDirectory $people,
         private readonly SensitiveAccessAuditor $sensitiveAuditor,
     ) {}
 
@@ -155,10 +160,22 @@ final class RecruitmentController
             'budget_minor' => ['nullable', 'integer', 'min:0'],
             'budget_currency' => ['nullable', 'string', 'size:3'],
             'target_start_date' => ['nullable', new BusinessDateRule],
+            'owner_employment_id' => ['nullable', 'integer', 'min:1'],
         ]);
         $this->allow($principal, 'recruitment.requisition.manage', AnchorRef::orgUnit((int) $data['org_unit_id']));
+        $this->validateOwnerEmployment($principal, $data['owner_employment_id'] ?? null, $today->value());
 
-        return $this->command($request, 'requisition', $data, fn (): array => $this->recruitment->createRequisition($principal->userId(), $data, $today->value()));
+        return $this->command($request, 'requisition', $data, function () use ($principal, $data, $today): array {
+            $created = $this->recruitment->createRequisition($principal->userId(), $data, $today->value());
+            $requisitionId = (int) $created['requisition_id'];
+            $requisition = Requisition::query()->find($requisitionId);
+
+            if ($requisition === null) {
+                throw NotFoundException::forResource();
+            }
+
+            return $this->requisitionData($requisition);
+        });
     }
 
     public function updateRequisition(Request $request, int $id): JsonResponse
@@ -172,6 +189,7 @@ final class RecruitmentController
             'budget_minor' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'budget_currency' => ['sometimes', 'nullable', 'string', 'size:3'],
             'target_start_date' => ['sometimes', 'nullable', new BusinessDateRule],
+            'owner_employment_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ]);
         $existing = Requisition::query()->whereKey($id)->first();
         if ($existing === null) {
@@ -181,6 +199,9 @@ final class RecruitmentController
         $targetOrgUnitId = isset($data['org_unit_id']) ? (int) $data['org_unit_id'] : (int) $existing->org_unit_id;
         if ($targetOrgUnitId !== (int) $existing->org_unit_id) {
             $this->allow($principal, 'recruitment.requisition.manage', AnchorRef::orgUnit($targetOrgUnitId));
+        }
+        if (array_key_exists('owner_employment_id', $data)) {
+            $this->validateOwnerEmployment($principal, $data['owner_employment_id'], $this->businessDates->today()->value());
         }
 
         return $this->command(
@@ -555,6 +576,12 @@ final class RecruitmentController
             }
         }
 
+        if (array_key_exists('owner_employment_id', $data)) {
+            $attributes['owner_employment_id'] = $data['owner_employment_id'] !== null
+                ? (int) $data['owner_employment_id']
+                : null;
+        }
+
         if ($attributes !== []) {
             $requisition->forceFill($attributes)->save();
         }
@@ -592,6 +619,7 @@ final class RecruitmentController
 
         $before = $this->requisitionData($requisition);
         $requisition->forceFill(['status' => 'CLOSED'])->save();
+        $this->openings->closeOpenForRequisition($requisition, $actorUserId, $data['reason'] ?? null);
 
         app(AuditRecorder::class)->record(
             actorUserId: $actorUserId,
@@ -672,6 +700,7 @@ final class RecruitmentController
             'requisition_no' => (string) $requisition->requisition_no,
             'title' => (string) $requisition->title,
             'org_unit_id' => (int) $requisition->org_unit_id,
+            'owner_employment_id' => $requisition->owner_employment_id !== null ? (int) $requisition->owner_employment_id : null,
             'org_unit_name' => $orgUnit?->name,
             'status' => (string) $requisition->status,
             'headcount' => (int) $requisition->headcount,
@@ -819,13 +848,56 @@ final class RecruitmentController
         }
     }
 
+    private function validateOwnerEmployment(Principal $principal, mixed $employmentId, string $businessDate): void
+    {
+        if ($employmentId === null || $employmentId === '') {
+            return;
+        }
+
+        $id = (int) $employmentId;
+        $snapshot = $this->people->employmentSnapshot($id, $businessDate);
+
+        if ($snapshot === null || $snapshot->archived) {
+            throw new ValidationException([
+                'owner_employment_id' => ['The owner employment must be current and available in the People directory.'],
+            ]);
+        }
+
+        $inReadScope = $this->authorizer->allows($principal, 'people.employee.read', AnchorRef::company(), $businessDate);
+
+        if (! $inReadScope && $snapshot->orgUnitId !== null) {
+            $inReadScope = $this->authorizer->allows($principal, 'people.employee.read', AnchorRef::orgUnit((int) $snapshot->orgUnitId), $businessDate)
+                || $this->authorizer->allows($principal, 'people.employee.read', AnchorRef::orgSubtree((int) $snapshot->orgUnitId), $businessDate);
+        }
+
+        if (! $inReadScope && $this->authorizer->allows($principal, 'people.employee.read', AnchorRef::managed(), $businessDate)) {
+            $managerEmploymentId = $principal->employmentId();
+            $inReadScope = $managerEmploymentId !== null
+                && in_array($id, $this->people->managedEmploymentIds($managerEmploymentId, $businessDate), true);
+        }
+
+        if (! $inReadScope) {
+            throw new ValidationException([
+                'owner_employment_id' => ['The owner employment is outside the People directory scope.'],
+            ]);
+        }
+    }
+
     private function allow(Principal $principal, string $capability, AnchorRef $anchor): void
     {
         $today = $this->businessDates->today()->value();
 
-        if (! $this->authorizer->allows($principal, $capability, $anchor, $today)) {
-            throw new AuthorizationException('Forbidden.');
+        if ($this->authorizer->allows($principal, $capability, $anchor, $today)) {
+            return;
         }
+
+        if ($anchor->type === AnchorType::ORG_UNIT && $anchor->id !== null
+            && ($this->authorizer->allows($principal, $capability, AnchorRef::company(), $today)
+                || $this->authorizer->allows($principal, $capability, AnchorRef::orgSubtree($anchor->id), $today))) {
+            return;
+        }
+
+        throw new AuthorizationException('Forbidden.');
     }
 
     /**

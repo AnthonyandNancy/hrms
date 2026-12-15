@@ -1,0 +1,210 @@
+{
+  "record_type": "Read-only payroll correction invalid-input gate verification; sanitized",
+  "case_id": "LIVE-UI-PAYROLL-CORRECTION-EMPTY-REASON-R43",
+  "round": "R43",
+  "statement": "One native 确认 click with an empty correction reason on known synthetic run 10. Frontend blocked the submit before any HTTP request; no correction, run-state change, member, disbursement or period change occurred.",
+  "observed_at_utc": {
+    "start": "2026-12-10T03:45:11Z",
+    "end": "2026-12-10T03:47:14Z"
+  },
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "repo_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http": 200,
+    "meta_request_id": "01M9F0WWP1E010RDF2Q2XNQJFT",
+    "sha_agreement": true
+  },
+  "actor": {
+    "session": "lead-goal43-payroll",
+    "test_account": "demo.payroll",
+    "roles": [
+      "PAYROLL_SPECIALIST"
+    ],
+    "me_http": 200,
+    "me_request_id": "01M9F0WWPEEW5W0PZSGZZ1XVKE",
+    "permissions_http": 200,
+    "permissions_request_id": "01M9F0WWQF6E89TGK9M9HHH1A9",
+    "has_payroll_run_correct": true,
+    "credentials_recorded": false
+  },
+  "path": {
+    "entry": "Real menu click: 薪资管理 -> 薪资概览 -> 批次 row 2026-07 -> 打开详情",
+    "detail_url": "/payroll/runs/10",
+    "run_selection": "Known synthetic run 10 only; no other id opened, guessed or probed",
+    "direct_url_entry_used": false
+  },
+  "gate_source_review": {
+    "read_only_local_source_review_same_sha": true,
+    "frontend": {
+      "file": "frontend/src/modules/payroll/pages/PayrollRunDetailPage.vue",
+      "function": "openMore / submitMore",
+      "observation": "openMore() sets moreReason=''; submitMore() returns with '原因至少 10 个字符。' when moreReason.trim().length < 10, before the correction branch and before createPayrollCorrection/resourcePost.",
+      "conclusion": "No reason default is injected and no HTTP call is reachable with an empty reason."
+    },
+    "backend": {
+      "controller": "backend/app/Modules/Payroll/Http/Controllers/PayrollRunController.php::correction",
+      "controller_order": "$request->validate(['period' => required regex, 'reason' => required|string|min:10|max:1000]) precedes CorrectionService::create",
+      "service": "backend/app/Modules/Payroll/Services/CorrectionService.php::create",
+      "service_order": "mb_strlen(trim($reason)) < 10 throws ValidationException before DB::transaction, PayrollRun::create and audit->record",
+      "conclusion": "Empty reason cannot create a correction; worst case is 422 before any write."
+    },
+    "gate_confident_enough_to_click": true
+  },
+  "run_context_fresh": {
+    "baseline_read_request_id": "01M9F0X4PEASD6YCAQDR5TNFWR",
+    "baseline_list_request_id": "01M9F0X4AZ78PXH947AMN62HYZ",
+    "run_id": 10,
+    "period": "2026-07",
+    "status": "CLOSED",
+    "run_type": "REGULAR",
+    "correction_status": "OPEN",
+    "correction_of_run_id": null,
+    "reopen_count": 0,
+    "run_list_total_before": 4,
+    "run_ids_before": [
+      7,
+      8,
+      9,
+      10
+    ],
+    "correction_children_before": 0,
+    "allowed_actions_observed": [
+      "payroll.run.detail.correct",
+      "payroll.run.detail.void-correction"
+    ],
+    "money_or_employee_values_recorded": false
+  },
+  "correction_entry": {
+    "control_label": "创建更正",
+    "visible": true,
+    "disabled": false,
+    "clicked": true,
+    "dialog_opened": true,
+    "request_emitted_by_opening": false
+  },
+  "invalid_input_attempt": {
+    "dialog_title": "创建更正批次",
+    "field_names": [
+      "更正期间",
+      "原因"
+    ],
+    "period_prefilled_from_run": true,
+    "period_editable": true,
+    "reason_value_length_at_open": 0,
+    "reason_default_filled": false,
+    "confirm_disabled_before_click": false,
+    "confirm_clicks": 1,
+    "click_target": "native 确认 button inside the correction dialog",
+    "outcome": {
+      "dialog_remained_open": true,
+      "validation_message": "原因至少 10 个字符。",
+      "validation_channel": "client-side, rendered as dialog alert",
+      "http_request_emitted": false,
+      "reason_value_after_click_length": 0,
+      "valid_reason_entered": false
+    },
+    "why_one_click_was_allowed": "Frontend and backend source both proved an empty reason cannot reach any write; the click could only produce the local gate message."
+  },
+  "post_attempt_reconciliation": {
+    "method": "same-session read-only GETs after the blocked click",
+    "list_request_id": "01M9F0Z5JFBG1MDKMHK95EYKVR",
+    "run_request_id": "01M9F0Z5ZM6W2Y02GG4XB84PPG",
+    "run_list_total_after": 4,
+    "run_ids_after": [
+      7,
+      8,
+      9,
+      10
+    ],
+    "correction_children_after": 0,
+    "status_after": "CLOSED",
+    "run_type_after": "REGULAR",
+    "correction_status_after": "OPEN",
+    "reopen_count_after": 0,
+    "allowed_actions_after": [
+      "payroll.run.detail.correct",
+      "payroll.run.detail.void-correction"
+    ],
+    "audit_rows_checked": false,
+    "state_change_observed": false
+  },
+  "write_check": {
+    "payroll_non_get_requests": 0,
+    "post_put_patch_delete_requests_total": 0,
+    "correction_created": false,
+    "business_records_created_or_changed": 0,
+    "period_changed": false,
+    "membership_changed": false,
+    "disbursement_changed": false,
+    "note": "Asserted from browser network request list plus run/list readback; audit table was not queried."
+  },
+  "duplicate_scope_with_goal42": {
+    "goal42": "Opened the correction dialog and cancelled, recording field/control presence only.",
+    "goal43": "Adds exactly one invalid-input submit attempt with an empty reason and the client gate message, plus before/after read-only state reconciliation.",
+    "classification": "INCREMENTAL_NOT_DUPLICATE"
+  },
+  "session_end": {
+    "logout": "UI account menu -> 退出登录 -> 退出 confirmation",
+    "logout_redirect": "/login",
+    "post_logout_probe": {"http": 401, "code": "UNAUTHENTICATED", "request_id": "01M9F0ZYJJ2YJQPWVCP9C87R41"},
+    "session_closed": true,
+    "session_list_after_close": "No lead-goal43-payroll entry remained; unrelated lead-goal43-performance, lead-goal43-training and mds-approved sessions were left untouched"
+  },
+  "provenance": {
+    "raw_retained_snapshots": [
+      {"path": ".playwright-cli/page-2026-12-10T03-46-08-263Z.yml", "sha256": "fd9de741ce2b6cf7ed239f346cfd98c11820bceb7aaf81d25e25fa2a8dfbd790", "shows": "run 10 detail with 创建更正 entry after real menu navigation"},
+      {"path": ".playwright-cli/page-2026-12-10T03-46-15-396Z.yml", "sha256": "6bb57a55fbaa6715e0c62795b183671605619917f1192d7a953270d1612ec84b", "shows": "correction dialog opened with empty 原因"},
+      {"path": ".playwright-cli/page-2026-12-10T03-46-27-143Z.yml", "sha256": "0d72e245bd2a0c5c05ee5ca2554c94973ea30cef9fe82d19f0a0d03ea3e8edbd", "shows": "alert 原因至少 10 个字符。 after the single invalid submit; dialog still open"},
+      {"path": ".playwright-cli/page-2026-12-10T03-47-14-590Z.yml", "sha256": "cdd7729ed414d8539ab825065b6eb7d666ea3ab576c8ff8ffc4215f053c05fd0", "shows": "post-logout /login page"}
+    ],
+    "observation_summary_only": [
+      "HTTP statuses and request_id values",
+      "API run/list totals and correction metadata",
+      "computed empty-reason booleans from live DOM",
+      "post-logout 401 body"
+    ],
+    "note": "Snapshot files contain rendered accessibility text only; no HTTP headers or response bodies were stored."
+  },
+  "retention_whitelist": {
+    "allowed": [
+      "HTTP status and request_id",
+      "field labels and control states",
+      "run status, type, correction status and counts",
+      "presence/absence booleans",
+      "snapshot paths and hashes",
+      "static source gate description"
+    ],
+    "excluded": [
+      "employee names, accounts, personal identifiers",
+      "salary, deduction, net, employer cost or any monetary value",
+      "raw request/response bodies",
+      "idempotency keys",
+      "files or exports"
+    ]
+  },
+  "not_verified": [
+    "Server-side 422 for an empty reason via direct HTTP: NOT RUN (client gate blocked the request)",
+    "Server-side reason validation message formatting: NOT VERIFIED at runtime",
+    "Creating an actual correction with a valid reason: NOT RUN",
+    "Correction chain, correction child run, void and settlement: NOT RUN",
+    "Audit table or idempotency-ledger check for absence of writes: NOT PERFORMED",
+    "Other runs, roles and invalid period variants: NOT RUN"
+  ],
+  "assessment": {
+    "result": "PASS_LIMITED_INVALID_INPUT_GATE",
+    "claim": "On the stated deployment, with an empty correction reason, a single native 确认 click was rejected client-side with '原因至少 10 个字符。' and emitted no payroll HTTP request; run 10 remained CLOSED/REGULAR/OPEN correction with no child correction and an unchanged run list.",
+    "what_this_proves": [
+      "The correction dialog does not inject a default reason and does not submit an empty reason.",
+      "The user receives an explicit rejection message and the dialog stays open.",
+      "No correction or run-state change resulted from the invalid attempt."
+    ],
+    "what_this_does_not_prove": [
+      "The server-side 422 response shape or message",
+      "Any behavior with a valid reason",
+      "Correction lifecycle, SoD, amounts or audit effects"
+    ],
+    "gate_validation_only_not_a_correction_test": true
+  }
+}

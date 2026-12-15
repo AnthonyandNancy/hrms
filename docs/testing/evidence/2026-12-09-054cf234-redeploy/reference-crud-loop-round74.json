@@ -1,0 +1,438 @@
+{
+  "round": 74,
+  "generated_at": "2026-12-10T03:33:38+08:00",
+  "generated_at_utc": "2026-12-09T19:33:38Z",
+  "environment": {
+    "spa": "http://localhost:5180",
+    "container": "factoryhr-php-app-1",
+    "database": "factoryhr",
+    "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "actor": "demo.admin",
+    "actor_user_id": 1,
+    "auth": "UI form login; session cookie; GET /v1/auth/csrf for X-CSRF-TOKEN; random uuid Idempotency-Key on writes",
+    "synthetic_marker": "AUDIT-R74"
+  },
+  "route_findings": [
+    "POST /v1/time/leave/types and PATCH /v1/time/leave/types/{id} exist; no POST /v1/time/leave/types/{id}/retire route exists. Retirement was performed through PATCH with status=INACTIVE, which the controller validates and the service turns into an audit-backed status transition.",
+    "POST /v1/time/shifts, PATCH /v1/time/shifts/{id}, POST /v1/time/shifts/{id}/disable exist. PATCH is append-only versioning and returns HTTP 201 CREATED for the new version.",
+    "POST /v1/departments, PATCH /v1/departments/{id}, GET /v1/departments exist; department was selected over position because it has the requested create/list/rename surface. No department retire route was requested or exercised."
+  ],
+  "categories": {
+    "leave_types": {
+      "resource": "leave_type",
+      "resource_id": 4,
+      "code": "AUDIT_R74_LT",
+      "steps": [
+        {
+          "step": "create",
+          "method": "POST",
+          "path": "/v1/time/leave/types",
+          "payload_summary": "{\"code\":\"AUDIT_R74_LT\",\"name\":\"AUDIT-R74 合成假别\",\"unit\":\"DAY\",\"is_statutory\":false,\"is_annual\":false,\"requires_attachment\":false,\"allow_negative\":true}",
+          "http": 201,
+          "code": "CREATED",
+          "request_id": "01M9E4KMRHAM0R7J4DCS074Z9M",
+          "idempotency_key": "05ac3abd-c3af-43b8-8904-b14005e4648e"
+        },
+        {
+          "step": "list_confirm_created",
+          "method": "GET",
+          "path": "/v1/time/leave/types",
+          "payload_summary": "no body; filtered response by code AUDIT_R74_LT",
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9E4KYVX835Q50WBHSQBGR35",
+          "idempotency_key": null,
+          "result_summary": "found id=4, code=AUDIT_R74_LT, name=AUDIT-R74 合成假别, status=ACTIVE, version=1, unit=DAY; total=4"
+        },
+        {
+          "step": "rename",
+          "method": "PATCH",
+          "path": "/v1/time/leave/types/4",
+          "payload_summary": "{\"name\":\"AUDIT-R74 合成假别-改名\"}",
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9E4M4E4Z709AAGJ3QERV22N",
+          "idempotency_key": "bed19705-df9e-456b-8dd4-272162f5260a",
+          "result_summary": "name=AUDIT-R74 合成假别-改名, status=ACTIVE, version=2"
+        },
+        {
+          "step": "list_confirm_renamed",
+          "method": "GET",
+          "path": "/v1/time/leave/types",
+          "payload_summary": "no body; filtered response by code AUDIT_R74_LT",
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9E4MAGAFCE4NEK1KT885E0F",
+          "idempotency_key": null,
+          "result_summary": "found name=AUDIT-R74 合成假别-改名, version=2"
+        },
+        {
+          "step": "retire_status_patch",
+          "method": "PATCH",
+          "path": "/v1/time/leave/types/4",
+          "payload_summary": "{\"status\":\"INACTIVE\"} (used because no POST /v1/time/leave/types/{id}/retire route exists)",
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9E4MG3140S6H74B1EQ7ZTKG",
+          "idempotency_key": "97cd161d-ea88-4fd1-bb9f-f0362edc491e",
+          "result_summary": "status=INACTIVE, version=3"
+        },
+        {
+          "step": "list_confirm_inactive",
+          "method": "GET",
+          "path": "/v1/time/leave/types",
+          "payload_summary": "no body; filtered response by code AUDIT_R74_LT",
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9E4MP2JYCDTJ7D8BXYJQEWD",
+          "idempotency_key": null,
+          "result_summary": "found status=INACTIVE, version=3"
+        },
+        {
+          "step": "list_filter_confirm_inactive",
+          "method": "GET",
+          "path": "/v1/time/leave/types?status=INACTIVE",
+          "payload_summary": "query status=INACTIVE",
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9E4MPBWMJ8WSQ5MZCMRSKPG",
+          "idempotency_key": null,
+          "result_summary": "found code=AUDIT_R74_LT with status=INACTIVE in filtered list"
+        }
+      ],
+      "closed_loop": true,
+      "deviation": "Requested POST retire endpoint does not exist; supported PATCH status=INACTIVE transition used instead."
+    },
+    "shifts": {
+      "resource": "shift_template",
+      "resource_ids": [
+        3,
+        4
+      ],
+      "code": "AUDIT-R74-SH",
+      "steps": [
+        {
+          "step": "create",
+          "method": "POST",
+          "path": "/v1/time/shifts",
+          "payload_summary": "{\"code\":\"AUDIT-R74-SH\",\"name\":\"AUDIT-R74 合成班次\",\"start_local_time\":\"08:30\",\"end_local_time\":\"17:30\",\"crosses_midnight\":false,\"break_minutes\":60,\"late_grace_minutes\":10,\"early_grace_minutes\":5,\"standard_hours_decimal\":\"8.000000\",\"valid_from\":\"2026-12-10\",\"valid_to\":\"9999-12-31\"}",
+          "http": 201,
+          "code": "CREATED",
+          "request_id": "01M9E4N39JY0B7PH5SDWTV5HXQ",
+          "idempotency_key": "db344d3b-bbdf-4676-9f9e-84f288c9c88f",
+          "result_summary": "id=3, version=1, valid_from=2026-12-10, valid_to=9999-12-31, superseded_at=null"
+        },
+        {
+          "step": "list_confirm_created",
+          "method": "GET",
+          "path": "/v1/time/shifts",
+          "payload_summary": "no body; filtered response by code AUDIT-R74-SH",
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9E4NA3APJSR72FJYTK8DKEW",
+          "idempotency_key": null,
+          "result_summary": "found id=3, version=1, name=AUDIT-R74 合成班次, break_minutes=60, late_grace_minutes=10; total=3"
+        },
+        {
+          "step": "update_versioned",
+          "method": "PATCH",
+          "path": "/v1/time/shifts/3",
+          "payload_summary": "{\"name\":\"AUDIT-R74 合成班次-改名\",\"break_minutes\":45,\"late_grace_minutes\":15}",
+          "http": 201,
+          "code": "CREATED",
+          "request_id": "01M9E4NHDNSGABTMPAD1XR6G2Y",
+          "idempotency_key": "5556bc46-1eaf-4d7a-a172-1896aa7ddd98",
+          "result_summary": "new id=4, version=2, name=AUDIT-R74 合成班次-改名, break_minutes=45, late_grace_minutes=15"
+        },
+        {
+          "step": "list_confirm_updated",
+          "method": "GET",
+          "path": "/v1/time/shifts",
+          "payload_summary": "no body; filtered response by code AUDIT-R74-SH",
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9E4NQREGBYKSBM4KWX2X1YS",
+          "idempotency_key": null,
+          "result_summary": "two versions returned: id=4 version=2 has renamed fields; id=3 version=1 history valid_to=2026-12-10"
+        },
+        {
+          "step": "disable",
+          "method": "POST",
+          "path": "/v1/time/shifts/4/disable",
+          "payload_summary": "{\"reason\":\"AUDIT-R74 合成数据闭环验证后停用\"}",
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9E4NXVKXHFC5F7E5CHQANTK",
+          "idempotency_key": "623be9ce-7643-4116-bce9-4811e0063416",
+          "result_summary": "id=4, version=2, valid_from=2026-12-10, valid_to=2026-12-10, superseded_at=null"
+        },
+        {
+          "step": "list_confirm_disabled",
+          "method": "GET",
+          "path": "/v1/time/shifts",
+          "payload_summary": "no body; filtered response by code AUDIT-R74-SH",
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9E4P3A455R8T1V1DCB49KEF",
+          "idempotency_key": null,
+          "result_summary": "both versions show valid_to=2026-12-10; current version=2 effective window closed on 2026-12-10"
+        }
+      ],
+      "closed_loop": true,
+      "deviation": "GET /v1/time/shifts is served by TimeCatalogController and returns all versions without an ACTIVE/INACTIVE status field; disable was verified as the effective validity window closing (valid_to=2026-12-10) plus DB state and audit event."
+    },
+    "departments": {
+      "resource": "org_unit",
+      "resource_id": 108,
+      "code": "AUDIT-R74-DEPT",
+      "steps": [
+        {
+          "step": "create",
+          "method": "POST",
+          "path": "/v1/departments",
+          "payload_summary": "{\"code\":\"AUDIT-R74-DEPT\",\"name\":\"AUDIT-R74 合成部门\",\"parent_id\":1,\"type\":\"DEPARTMENT\",\"status\":\"ACTIVE\",\"valid_from\":\"2026-12-10\",\"valid_to\":\"9999-12-31\"}",
+          "http": 201,
+          "code": "CREATED",
+          "request_id": "01M9E4PDMV9Z255PMVBPP7P3HN",
+          "idempotency_key": "54f366bf-fbc4-4272-8653-5078e1c243c3",
+          "result_summary": "id=108, code=AUDIT-R74-DEPT, parent_id=1, status=ACTIVE, valid_from=2026-12-10, valid_to=9999-12-31"
+        },
+        {
+          "step": "list_confirm_created",
+          "method": "GET",
+          "path": "/v1/departments?q=AUDIT-R74-DEPT",
+          "payload_summary": "query q=AUDIT-R74-DEPT",
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9E4PKW7C9AVTGACJQPPQNGQ",
+          "idempotency_key": null,
+          "result_summary": "found id=108, name=AUDIT-R74 合成部门, status=ACTIVE; total=1"
+        },
+        {
+          "step": "rename",
+          "method": "PATCH",
+          "path": "/v1/departments/108",
+          "payload_summary": "{\"name\":\"AUDIT-R74 合成部门-改名\"}",
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9E4PSAWPV4PHVVP3M2J38K6",
+          "idempotency_key": "6abdc2b4-280d-4de0-bcf7-5653c8c88a0b",
+          "result_summary": "moved=false; org_unit.id=108 name=AUDIT-R74 合成部门-改名, status=ACTIVE"
+        },
+        {
+          "step": "list_confirm_renamed",
+          "method": "GET",
+          "path": "/v1/departments?q=AUDIT-R74-DEPT",
+          "payload_summary": "query q=AUDIT-R74-DEPT",
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9E4PZ6B5S027DSYN01Z688H",
+          "idempotency_key": null,
+          "result_summary": "found id=108, name=AUDIT-R74 合成部门-改名, status=ACTIVE"
+        }
+      ],
+      "closed_loop": true,
+      "deviation": "Department has no retire route; task only required create/list/rename/confirm, so no retire was attempted."
+    }
+  },
+  "db_assertions": {
+    "queried_read_only": true,
+    "query_method": "docker exec factoryhr-php-app-1 sh -lc 'cd /var/www/html/backend && php artisan tinker' with DB::select only",
+    "leave_types": [
+      {
+        "id": 4,
+        "code": "AUDIT_R74_LT",
+        "name": "AUDIT-R74 合成假别-改名",
+        "unit": "DAY",
+        "status": "INACTIVE",
+        "version": 3,
+        "created_at": "2026-12-09 19:31:11",
+        "updated_at": "2026-12-09 19:31:40"
+      }
+    ],
+    "shift_templates": [
+      {
+        "id": 3,
+        "code": "AUDIT-R74-SH",
+        "name": "AUDIT-R74 合成班次",
+        "version": 1,
+        "valid_from": "2026-12-10",
+        "valid_to": "2026-12-10",
+        "superseded_at": "2026-12-09 19:32:14.000000",
+        "break_minutes": 60,
+        "late_grace_minutes": 10
+      },
+      {
+        "id": 4,
+        "code": "AUDIT-R74-SH",
+        "name": "AUDIT-R74 合成班次-改名",
+        "version": 2,
+        "valid_from": "2026-12-10",
+        "valid_to": "2026-12-10",
+        "superseded_at": null,
+        "break_minutes": 45,
+        "late_grace_minutes": 15
+      }
+    ],
+    "org_units": [
+      {
+        "id": 108,
+        "code": "AUDIT-R74-DEPT",
+        "name": "AUDIT-R74 合成部门-改名",
+        "type": "DEPARTMENT",
+        "status": "ACTIVE",
+        "parent_id": 1,
+        "valid_from": "2026-12-10",
+        "valid_to": "9999-12-31"
+      }
+    ],
+    "assertions": [
+      "leave_types id=4 exists, canonical code retained, renamed name persisted, status=INACTIVE and version=3.",
+      "shift_templates has version 1 id=3 superseded at 2026-12-09 19:32:14 and version 2 id=4 current with superseded_at NULL; both valid_to=2026-12-10 after disable, and version 2 carries the renamed fields.",
+      "org_units id=108 exists under parent 1 with renamed name and status=ACTIVE; no invalid/duplicate row was observed."
+    ]
+  },
+  "audit_assertions": {
+    "table": "audit_events",
+    "queried_read_only": true,
+    "expected_event_count": 8,
+    "events": [
+      {
+        "id": 334,
+        "action": "time.leave.type.created",
+        "aggregate_type": "leave_type",
+        "aggregate_id": "4",
+        "actor_user_id": 1,
+        "request_id": "01M9E4KMRHAM0R7J4DCS074Z9M"
+      },
+      {
+        "id": 335,
+        "action": "time.leave.type.updated",
+        "aggregate_type": "leave_type",
+        "aggregate_id": "4",
+        "actor_user_id": 1,
+        "request_id": "01M9E4M4E4Z709AAGJ3QERV22N"
+      },
+      {
+        "id": 336,
+        "action": "time.leave.type.updated",
+        "aggregate_type": "leave_type",
+        "aggregate_id": "4",
+        "actor_user_id": 1,
+        "request_id": "01M9E4MG3140S6H74B1EQ7ZTKG"
+      },
+      {
+        "id": 337,
+        "action": "time.shift.created",
+        "aggregate_type": "shift_template",
+        "aggregate_id": "3",
+        "actor_user_id": 1,
+        "request_id": "01M9E4N39JY0B7PH5SDWTV5HXQ"
+      },
+      {
+        "id": 338,
+        "action": "time.shift.versioned",
+        "aggregate_type": "shift_template",
+        "aggregate_id": "4",
+        "actor_user_id": 1,
+        "request_id": "01M9E4NHDNSGABTMPAD1XR6G2Y"
+      },
+      {
+        "id": 339,
+        "action": "time.shift.disabled",
+        "aggregate_type": "shift_template",
+        "aggregate_id": "4",
+        "actor_user_id": 1,
+        "request_id": "01M9E4NXVKXHFC5F7E5CHQANTK"
+      },
+      {
+        "id": 340,
+        "action": "org.unit.created",
+        "aggregate_type": "org_unit",
+        "aggregate_id": "108",
+        "actor_user_id": 1,
+        "request_id": "01M9E4PDMV9Z255PMVBPP7P3HN"
+      },
+      {
+        "id": 341,
+        "action": "org.unit.updated",
+        "aggregate_type": "org_unit",
+        "aggregate_id": "108",
+        "actor_user_id": 1,
+        "request_id": "01M9E4PSAWPV4PHVVP3M2J38K6"
+      }
+    ],
+    "assertions": [
+      "Every write step has exactly one matching audit_events row with the same request_id and actor_user_id=1.",
+      "Leave type create/rename/status transition produced actions time.leave.type.created, time.leave.type.updated, time.leave.type.updated.",
+      "Shift create/update/disable produced actions time.shift.created, time.shift.versioned, time.shift.disabled; versioned event before_json shows version 1 superseded and after_json shows version 2.",
+      "Department create/rename produced actions org.unit.created and org.unit.updated."
+    ]
+  },
+  "assessment": {
+    "result": "PASS_WITH_DEVIATIONS",
+    "claim": "Three reference/dictionary write loops were exercised against the real deployed API through an authenticated browser session. Leave types completed create/list/rename/status-retire; shifts completed create/list/versioned update/disable; departments completed create/list/rename/confirm. All HTTP responses, accepted business codes, final database rows, and all eight audit_events rows matched by request_id.",
+    "not_claimed": [
+      "No POST /v1/time/leave/types/{id}/retire route exists; leave-type retirement was achieved with PATCH /v1/time/leave/types/4 status=INACTIVE and is not claimed as POST retire verification.",
+      "Position management was not exercised; department was selected as the allowed either/or path.",
+      "No UI button/form submission was used for the writes; requests used the real API from an authenticated browser session, which still exercised session auth, CSRF, capability checks, command runner, DB, and audit.",
+      "Shift listing has no ACTIVE/INACTIVE column and returns historical versions; disable verification relies on valid_to=2026-12-10, superseded_at state, and the time.shift.disabled audit row, not a hypothetical status field.",
+      "No rollback or deletion was performed; synthetic rows remain and are identified by AUDIT-R74 markers."
+    ]
+  },
+  "cleanup": {
+    "rolled_back": false,
+    "reason": "Task requested a forward write-loop audit, not rollback; leave type and shift were retired/disabled through supported commands. Audit events are append-only. Department has no retire/delete route and remains ACTIVE but clearly marked synthetic.",
+    "written": [
+      {
+        "table": "leave_types",
+        "id": 4,
+        "code": "AUDIT_R74_LT",
+        "name": "AUDIT-R74 合成假别-改名",
+        "final_status": "INACTIVE",
+        "version": 3
+      },
+      {
+        "table": "shift_templates",
+        "id": 3,
+        "code": "AUDIT-R74-SH",
+        "version": 1,
+        "final_state": "superseded_at=2026-12-09 19:32:14, valid_to=2026-12-10"
+      },
+      {
+        "table": "shift_templates",
+        "id": 4,
+        "code": "AUDIT-R74-SH",
+        "version": 2,
+        "final_state": "current, valid_to=2026-12-10 (disabled)"
+      },
+      {
+        "table": "org_units",
+        "id": 108,
+        "code": "AUDIT-R74-DEPT",
+        "name": "AUDIT-R74 合成部门-改名",
+        "final_status": "ACTIVE"
+      },
+      {
+        "table": "audit_events",
+        "ids": [
+          334,
+          335,
+          336,
+          337,
+          338,
+          339,
+          340,
+          341
+        ],
+        "final_state": "retained append-only (8 rows)"
+      }
+    ],
+    "session": {
+      "logout": "UI account menu -> 退出登录 -> confirm 退出",
+      "post_logout_url": "http://localhost:5180/login",
+      "session_verified_invalid": "GET /v1/auth/me returned HTTP 404 NOT_FOUND envelope",
+      "browser_closed": true
+    }
+  }
+}

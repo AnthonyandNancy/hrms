@@ -1,0 +1,103 @@
+{
+  "record_type": "Real-browser read-only page-directory parent filter exact-code retest; sanitized",
+  "case_id": "RETEST-054CF234-BUG-0037",
+  "observed_at_utc": {
+    "start": "2026-12-09T12:39:20Z",
+    "end": "2026-12-09T12:41:10Z"
+  },
+  "source": "Isolated Playwright CLI session lead-pagecode-filter-r37; normal UI login; same-origin read-only GET corroboration.",
+  "deployment": {
+    "environment": "local",
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http": 200,
+    "meta_request_id": "01M9DD1HSYR718JRP8J6KJG34H"
+  },
+  "actor": {
+    "username": "demo.admin",
+    "roles": ["AUDITOR", "SUPER_ADMIN", "SYSTEM_ADMIN"],
+    "is_privileged": true,
+    "identity_http": 200,
+    "identity_request_id": "01M9DD21PVJZ1J8D1YD78PZBV7",
+    "authentication": "Normal UI login; credential sourced from container environment and not retained."
+  },
+  "method": {
+    "page": "/system/pages",
+    "page_title": "页面管理 · HRMS",
+    "initial_ui_state": "页面目录初始总数 55",
+    "directory_reference": "Previously observed directory page_code=menu-group-f60282c6d68918d5; exact page_code was entered in the visible 所属目录 text field.",
+    "captured_data": "Only filter input class, result counts, request IDs, status and business code; no page contents or user data retained."
+  },
+  "observations": {
+    "exact_page_code_filter": {
+      "ui_action": "Entered the exact known page_code in the visible 所属目录 textbox and clicked 查询.",
+      "ui_result": "UI showed 2 matching rows.",
+      "ui_triggered_request": {
+        "method": "GET",
+        "path": "/v1/system/pages",
+        "query": {
+          "parent": "menu-group-f60282c6d68918d5",
+          "page": "1",
+          "page_size": "20"
+        }
+      },
+      "sanitized_corroborating_get": {
+        "method": "GET",
+        "path": "/v1/system/pages?parent=menu-group-f60282c6d68918d5&page=1&page_size=100",
+        "http_status": 200,
+        "business_code": "OK",
+        "request_id": "01M9DD3442Y1FDXME7R5FDT9AS",
+        "total": 2,
+        "item_count": 2
+      }
+    },
+    "visible_directory_name_filter": {
+      "ui_action": "Entered the visible directory label 员工档案 in the same textbox and clicked 查询.",
+      "ui_result": "UI showed the no-pages empty state.",
+      "ui_triggered_request": {
+        "method": "GET",
+        "path": "/v1/system/pages",
+        "query": {
+          "parent": "员工档案",
+          "page": "1",
+          "page_size": "20"
+        }
+      },
+      "sanitized_corroborating_get": {
+        "method": "GET",
+        "path": "/v1/system/pages?parent=%E5%91%98%E5%B7%A5%E6%A1%A3%E6%A1%88&page=1&page_size=100",
+        "http_status": 200,
+        "business_code": "OK",
+        "request_id": "01M9DD3479C3ARDZTRPFNW4K1G",
+        "total": 0,
+        "item_count": 0
+      }
+    },
+    "logout": {
+      "method": "Normal UI account menu",
+      "result": "Returned to /login",
+      "completed": true
+    },
+    "console": {
+      "errors_observed": 1,
+      "warnings_observed": 0,
+      "details": "One pre-existing/unattributed console error was shown at browser open; no zero-error claim."
+    }
+  },
+  "assessment": {
+    "result": "FAIL_REPRODUCED_NARROWED",
+    "claim": "The exact page_code works through the UI parent filter and returns 2 rows, but the visible directory name still returns 0 despite the directory being known. This narrows BUG-0037 to free-text name resolution/discoverability rather than exact page_code filtering.",
+    "not_claimed": [
+      "Only one directory and one administrator actor were tested.",
+      "This does not show that all directory names, identifiers, or parent filters work.",
+      "No authorization boundary or write behavior was tested."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "personal_data_retained": false,
+    "session": "Normal UI logout completed; browser closed."
+  }
+}

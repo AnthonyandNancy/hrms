@@ -1,0 +1,106 @@
+{
+  "case_id": "LIVE-API-REPORT-SUBSCRIPTION-CRUD-R157",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器（已认证会话内 fetch，携带会话 CSRF）+只读DB",
+  "page": "/v1/reporting/subscriptions（该路由族此前在索引中零覆盖）",
+  "purpose": "覆盖全系统唯一在索引中零提及的路由族：报表订阅 CRUD（GET/POST/PATCH/DELETE）。同时确认其原生 UI 入口是否存在。",
+  "entry_point_finding": {
+    "frontend_callers": 0,
+    "detail": "frontend/src 中检索 `subscriptions` 在非 generated 代码命中 0 处；generated/pageActions.ts 无 reporting.subscription 动作；router/registry.ts 无 subscription 页面注册",
+    "conclusion": "后端 4 条路由 + OpenAPI 契约（openapi.yaml 第 22177 行 /v1/reporting/subscriptions）+ 能力定义 reporting.subscription.manage + report_subscriptions 表均齐备，但**前端无任何原生入口**",
+    "status": "入口缺口记录，不登记缺陷号（未确认是产品故意不暴露还是遗漏）"
+  },
+  "native_steps": [
+    "demo.admin 正常登录（既有会话）",
+    "GET /v1/reporting/subscriptions 读取列表（空集）",
+    "在页面上下文内先 GET /v1/auth/csrf 取 csrf_token，再 POST 创建订阅",
+    "PATCH 修改（active=false、frequency=MONTHLY）",
+    "DELETE 删除"
+  ],
+  "executed": [
+    {
+      "step": "读取列表",
+      "method": "GET",
+      "path": "/v1/reporting/subscriptions",
+      "status": 200,
+      "request_id": "01M9FQFKF891KTSEKVZPMY3TXB",
+      "response": {"items": [], "total": 0, "as_of": "2026-12-10", "freshness": "LIVE"}
+    },
+    {
+      "step": "创建订阅",
+      "method": "POST",
+      "path": "/v1/reporting/subscriptions",
+      "status": 201,
+      "request_id": "01M9FQG2ZE29KQC46305P02SQZ",
+      "request_body": {"definition_code": "CONTRACT_EXPIRY", "recipient_user_id": 1, "frequency": "WEEKLY", "filters": {"window": "30"}},
+      "response": {"id": 1, "definitionCode": "CONTRACT_EXPIRY", "recipientUserId": 1, "frequency": "WEEKLY", "filters": {"window": "30"}, "active": true, "lastRunAt": null, "nextRunAt": "2026-12-17T10:20:32Z"}
+    },
+    {
+      "step": "首次 PATCH（CSRF 失败）",
+      "method": "PATCH",
+      "path": "/v1/reporting/subscriptions/1",
+      "status": 419,
+      "note": "首次尝试误用 `data.token` 取 CSRF（实际字段为 `data.csrf_token`），得到空 token → 419。修正后重试成功。此 419 属调用方取错字段，非产品缺陷。"
+    },
+    {
+      "step": "修改订阅",
+      "method": "PATCH",
+      "path": "/v1/reporting/subscriptions/1",
+      "status": 200,
+      "request_id": "01M9FQGQCGQZ61MP8870JQD0JS",
+      "request_body": {"active": false, "frequency": "MONTHLY"},
+      "response": {"id": 1, "frequency": "MONTHLY", "active": false, "nextRunAt": "2027-01-10T10:20:53Z"}
+    },
+    {
+      "step": "删除订阅",
+      "method": "DELETE",
+      "path": "/v1/reporting/subscriptions/1",
+      "status": 200,
+      "request_id": "01M9FQH1ERN3VNX7AXXCP4D5XH",
+      "response": {"id": 1, "deleted": true}
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T10:21:10Z",
+    "row": {"id": 1, "owner_user_id": 1, "recipient_user_id": 1, "definition_code": "CONTRACT_EXPIRY", "frequency": "MONTHLY", "filters_json": "{\"window\": \"30\"}", "active": 0, "next_run_at": "2027-01-10T10:20:53Z", "deleted_at": "2026-12-10T10:21:03Z"},
+    "hard_deleted": false,
+    "note": "DELETE 为软删除：行仍存在，deleted_at 已写",
+    "audit_rows": [
+      {"id": 1113, "action": "reporting.subscription.created", "aggregate_type": "report_subscription", "aggregate_id": "1", "request_id": "01M9FQG2ZE29KQC46305P02SQZ"},
+      {"id": 1114, "action": "reporting.subscription.paused", "aggregate_type": "report_subscription", "aggregate_id": "1", "request_id": "01M9FQGQCGQZ61MP8870JQD0JS"},
+      {"id": 1115, "action": "reporting.subscription.deleted", "aggregate_type": "report_subscription", "aggregate_id": "1", "request_id": "01M9FQH1ERN3VNX7AXXCP4D5XH"}
+    ]
+  },
+  "write_scope": {
+    "non_get_requests": 4,
+    "breakdown": [
+      {"method": "POST", "path": "/v1/reporting/subscriptions", "status": 201},
+      {"method": "PATCH", "path": "/v1/reporting/subscriptions/1", "status": 419, "purpose": "首次 CSRF 取错字段（被拒）"},
+      {"method": "PATCH", "path": "/v1/reporting/subscriptions/1", "status": 200},
+      {"method": "DELETE", "path": "/v1/reporting/subscriptions/1", "status": 200}
+    ],
+    "business_writes": 3,
+    "subscription_created": 1,
+    "subscription_updated": 1,
+    "subscription_soft_deleted": 1,
+    "hard_deleted": false,
+    "permission_changed": false,
+    "api_or_db_bypass": false,
+    "note": "419 为调用方 CSRF 字段取错，未产生写入"
+  },
+  "residual_state": {
+    "fact": "report_subscriptions 仅 1 行（id=1），active=0、deleted_at 已写；无未删除订阅",
+    "note": "CRUD 闭环后回到“无活跃订阅”状态，未遗留脏数据"
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FQHSRQA6K4JTV4XD06ER4M"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：报表订阅 CRUD 经既有认证会话可完整执行——GET 200（空集）、POST 201（#1，nextRunAt 由服务端按 WEEKLY 计算）、PATCH 200（active→false、frequency→MONTHLY、nextRunAt 重算为 2027-01-10）、DELETE 200 且为软删除（deleted_at 已写、行未物理删除），三条审计 #1113/#1114/#1115 与各自 requestID 对账。首次 PATCH 的 419 系调用方取错 CSRF 字段（应为 data.csrf_token），非产品缺陷。**未验证**：订阅实际调度/投递是否被后台任务执行、filters 校验边界、跨用户 recipient 权限、幂等重放、deleted 后再创建同 definition 的行为。该路由族**无原生 UI 入口**，故为 API 层覆盖而非 UI 覆盖。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r157-subscriptions-api.png", "bytes": 15732, "sha256": "900c5b8a4819bec2be2c13cf7d35929ce5cb214b5a14d338cd9f450df1900244", "note": "该图为已认证会话内直接访问 /v1/reporting/subscriptions 的 JSON 响应页（软删除后列表为空），非原生 UI 页面。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

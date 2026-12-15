@@ -372,7 +372,7 @@ final class ImportPlatformTest extends PeopleTestCase
             /** @return list<int> */
             public function userIdsWithRole(string $roleCode, string $businessDate, ?int $assignedApprovalCaseId = null): array
             {
-                return [10];
+                return [20];
             }
 
             /** @return list<int> */

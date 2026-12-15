@@ -1,0 +1,179 @@
+{
+  "record_type": "Fresh read-only FactoryHR employee field-ceiling baseline",
+  "case_id": "LIVE-IAM-054-FIELD-001-R31",
+  "observed_at_utc": "2026-12-09T11:57:04Z",
+  "status": "FAIL",
+  "evidence_execution_status": "PASS",
+  "target": {
+    "environment": "local",
+    "origin": "http://localhost:5180",
+    "employment_id": 2,
+    "detail_request": "GET /v1/employees/2"
+  },
+  "deployment": {
+    "meta_request": "GET /v1/meta",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "commit_prefix_confirmed": "054cf234",
+    "admin_meta_http": 200,
+    "admin_meta_request_id": "01M9DA7MSTJRG5P3KGCFJDH26Y",
+    "manager_meta_http": 200,
+    "manager_meta_request_id": "01M9DAJY54SYQ8F6TSJN92GN24"
+  },
+  "browser": {
+    "driver": "Playwright CLI",
+    "sessions": [
+      "employee-fields-r31-admin",
+      "employee-fields-r31-manager"
+    ],
+    "contexts": "Separate named in-memory Playwright CLI browser sessions; no MCP tab selection",
+    "login_method": "Normal UI login form",
+    "password_source": "Container DEMO_SEED_PASSWORD, fed directly to UI input and unset immediately; secret not recorded"
+  },
+  "observations": {
+    "admin": {
+      "actor": "demo.admin",
+      "login": "PASS",
+      "logout": "PASS; confirmed via normal account menu and UI returned to /login",
+      "employee_detail": {
+        "http": 200,
+        "request_id": "01M9DAGA04KQ4GP3VZQ5EKFXMS",
+        "response_key_names_only": true,
+        "root": [
+          "active_contracts",
+          "archive_reason",
+          "archived_at",
+          "archived_by",
+          "current_assignment",
+          "employee_no",
+          "employment_id",
+          "employment_type",
+          "hire_date",
+          "manager_employment_id",
+          "org_unit_name",
+          "person",
+          "person_id",
+          "person_name",
+          "position_title",
+          "status",
+          "terms",
+          "valid_from",
+          "valid_to"
+        ],
+        "person": [
+          "email",
+          "id",
+          "legal_name",
+          "preferred_name"
+        ],
+        "terms": [
+          "confidentiality",
+          "effective_from",
+          "effective_to",
+          "id",
+          "non_compete",
+          "notice_period_days",
+          "probation_end_date",
+          "salary_scheme_code",
+          "version",
+          "work_location",
+          "work_schedule"
+        ],
+        "current_assignment": [
+          "assignment_type",
+          "id",
+          "is_primary",
+          "org_unit_id",
+          "org_unit_name",
+          "position_id",
+          "position_title",
+          "valid_from",
+          "valid_to"
+        ]
+      },
+      "field_policy_list": {
+        "route_verified_from_source_before_request": "GET /v1/system/field-policies",
+        "route_source": "backend/routes/api.php",
+        "http": 200,
+        "request_id": "01M9DAGMHCX8W3ZVYQJ9D5JFWV",
+        "item_count": 13,
+        "inspected": "Top-level and item key names/count only; policy values not retained"
+      }
+    },
+    "manager": {
+      "actor": "demo.manager",
+      "login": "PASS",
+      "logout": "PASS; confirmed via normal account menu and UI returned to /login",
+      "employee_detail": {
+        "http": 200,
+        "request_id": "01M9DAJZP974KVCVKADR7V3YXF",
+        "response_key_names_only": true,
+        "root": [
+          "active_contracts",
+          "archive_reason",
+          "archived_at",
+          "archived_by",
+          "current_assignment",
+          "employee_no",
+          "employment_id",
+          "employment_type",
+          "hire_date",
+          "manager_employment_id",
+          "org_unit_name",
+          "person",
+          "person_id",
+          "person_name",
+          "position_title",
+          "status",
+          "terms",
+          "valid_from",
+          "valid_to"
+        ],
+        "person": [
+          "email",
+          "id",
+          "legal_name",
+          "preferred_name"
+        ],
+        "terms": [
+          "confidentiality",
+          "effective_from",
+          "effective_to",
+          "id",
+          "non_compete",
+          "notice_period_days",
+          "probation_end_date",
+          "salary_scheme_code",
+          "version",
+          "work_location",
+          "work_schedule"
+        ],
+        "current_assignment": [
+          "assignment_type",
+          "id",
+          "is_primary",
+          "org_unit_id",
+          "org_unit_name",
+          "position_id",
+          "position_title",
+          "valid_from",
+          "valid_to"
+        ]
+      }
+    }
+  },
+  "comparison": {
+    "root_equal": true,
+    "person_equal": true,
+    "terms_equal": true,
+    "current_assignment_equal": true,
+    "difference": "None of the recorded response key sets differ.",
+    "baseline_assessment": "FAIL: same key sets are returned for admin and manager on this one in-scope employment detail; this does not demonstrate a differentiated field ceiling."
+  },
+  "safety": {
+    "employee_field_values_retained": false,
+    "credentials_retained_or_logged": false,
+    "business_or_authorization_writes": 0,
+    "reads_outside_requested_employee_and_observed_field_policy": 0
+  }
+}

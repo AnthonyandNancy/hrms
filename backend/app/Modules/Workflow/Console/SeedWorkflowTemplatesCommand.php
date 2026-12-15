@@ -41,8 +41,8 @@ final class SeedWorkflowTemplatesCommand extends Command
     }
 
     /**
-     * Leave approval must run the real Time effect. Every other reference
-     * template keeps the explicit no-op until its owning module wires one.
+     * Time approvals run their owning application. Unwired reference flows
+     * retain the explicit no-op, and older published versions are untouched.
      *
      * @return list<array<string, mixed>>
      */
@@ -57,6 +57,28 @@ final class SeedWorkflowTemplatesCommand extends Command
                 'reverse_effect_type' => 'time.leave.reverse',
                 'outcome_effect_type' => 'time.leave.pending.release',
             ]];
+        }
+
+        $timeEffect = match ($code) {
+            'travel.request' => 'time.travel.apply',
+            'overtime.request' => 'time.overtime.apply',
+            'attendance.correction' => 'time.attendance.correction.apply',
+            default => null,
+        };
+
+        if ($timeEffect !== null) {
+            $effect = [
+                'type' => $timeEffect,
+                'execution' => 'LOCAL',
+                'aggregate_type' => 'case',
+                'aggregate_id_field' => 'case_id',
+            ];
+
+            if ($code !== 'attendance.correction') {
+                $effect['outcome_effect_type'] = $timeEffect;
+            }
+
+            return [$effect];
         }
 
         return [[
@@ -121,7 +143,7 @@ final class SeedWorkflowTemplatesCommand extends Command
             $definitions[] = [
                 'code' => $code,
                 'name' => $name,
-                'version' => in_array($code, ['leave.request', 'payroll.approval'], true) ? 2 : 1,
+                'version' => in_array($code, ['leave.request', 'payroll.approval', 'travel.request', 'overtime.request', 'attendance.correction'], true) ? 2 : 1,
                 'status' => 'PUBLISHED',
                 'definition' => $code === 'payroll.approval'
                     ? $this->payrollApprovalDefinition()

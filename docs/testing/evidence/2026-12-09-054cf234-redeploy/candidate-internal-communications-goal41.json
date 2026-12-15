@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "goal": "goal41_talent_candidate_internal_communications",
+  "generated_at_utc": "2026-12-10T03:29:18Z",
+  "deployment": {
+    "git_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "v1_meta_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_request_id": "01M9EZHJAAGH5Y46AD33YR4XTK"
+  },
+  "session": {
+    "isolated_browser": "lead-goal41-talent",
+    "authorized_demo_login": true,
+    "identity_request_id": "01M9EZNEF82CQE5G7HMVVX8WX5",
+    "roles": ["AUDITOR", "SUPER_ADMIN", "SYSTEM_ADMIN"],
+    "normal_ui_entry": "/recruitment/candidates -> /recruitment/candidates/1",
+    "logout_request_id": "01M9EZYWWY5KXRPEG6QKCWTVTK",
+    "post_logout_probe": {
+      "path": "/v1/me",
+      "http": 401,
+      "code": "UNAUTHENTICATED",
+      "request_id": "01M9EZZ3CMSKFRQZ8SRMPEWN4A"
+    }
+  },
+  "dedup_review": {
+    "r85_same_assertion": "LIVE-UI-REC-COMMUNICATION-R85 already registered one synthetic OTHER/INBOUND record on candidate 1 and performed cold-read plus audit reconciliation.",
+    "r90_same_assertion": "No R90 candidate-communication write/read assertion found; R90 references only the communication capability in broader role/UI contexts.",
+    "decision": "Because the requested distinct marker AUDIT-G41-CANDIDATE-INTERNAL-LOG was not previously recorded, one separate internal-record-only sample was created. No request replay was performed."
+  },
+  "candidate": {
+    "candidate_id": 1,
+    "display_name": "AUDIT_R85_CANDIDATE_20261210",
+    "status": "NEW",
+    "source": null,
+    "email_hash_null": true,
+    "mobile_hash_null": true,
+    "requisition_id": null,
+    "listed_request_id": "01M9EZNPK68RP7YX90Y1786QTS"
+  },
+  "preconditions": {
+    "baseline_communications_http": 200,
+    "baseline_communications_total": 1,
+    "baseline_request_id": "01M9EZNXHE97ATDS5Q86JN6KNQ",
+    "ui_showed_existing_internal_record": true,
+    "candidate_has_no_contact_channels": true,
+    "source_confirms_record_only": "CandidateCommunicationsPanel.vue is a log form; RecruitmentFunnelService::createCommunication inserts CandidateCommunication and writes an audit row only. No mail/phone/SMS/invite/send call exists in this path."
+  },
+  "ui_write": {
+    "form_title": "记录沟通",
+    "channel": "OTHER",
+    "direction": "INBOUND",
+    "subject": "AUDIT-G41-CANDIDATE-INTERNAL-LOG",
+    "body": "AUDIT_G41_INTERNAL_RECORD_ONLY_NO_MESSAGE_SENT",
+    "consent_basis": "AUDIT_SYNTHETIC_INTERNAL",
+    "sent_at": null,
+    "http": 201,
+    "code": "CREATED",
+    "request_id": "01M9EZTQFW4RWDTXJ6ZNSJ58P1",
+    "path": "/v1/recruitment/candidates/1/communications",
+    "communication_id": 2,
+    "recorded_at": "2026-12-10T03:26:55Z"
+  },
+  "ui_readback": {
+    "http": 200,
+    "request_id": "01M9EZTQJK1G4G0BV1NT766JF5",
+    "total": 2,
+    "new_row_visible": true,
+    "new_row_fields": {
+      "channel": "OTHER",
+      "direction": "INBOUND",
+      "subject": "AUDIT-G41-CANDIDATE-INTERNAL-LOG",
+      "body_present": true,
+      "consent_basis_present": true,
+      "sent_at": null
+    }
+  },
+  "cold_readback": {
+    "page_reloaded": true,
+    "communications_tab_reopened_through_ui": true,
+    "new_row_visible": true,
+    "api_http": 200,
+    "api_request_id": "01M9EZXM3S4MCW5T7J5FA6EDPJ",
+    "api_total": 2,
+    "api_ids": [2, 1]
+  },
+  "readonly_db": {
+    "candidate_communications_row": {
+      "id": 2,
+      "candidate_id": 1,
+      "channel": "OTHER",
+      "direction": "INBOUND",
+      "subject": "AUDIT-G41-CANDIDATE-INTERNAL-LOG",
+      "body_present": true,
+      "consent_basis_present": true,
+      "sent_at": null,
+      "recorded_at": "2026-12-10T03:26:55Z"
+    },
+    "candidate_contact_hashes_null": true,
+    "downstream_counts": {
+      "applications": 0,
+      "interviews": 0,
+      "offers": 0,
+      "conversions": 0,
+      "communications": 2,
+      "talent_pool_tags": 1
+    }
+  },
+  "readonly_audit": {
+    "id": 838,
+    "actor_user_id": 1,
+    "actor_type": "USER",
+    "action": "talent.candidate_communication.logged",
+    "aggregate_type": "candidate_communication",
+    "aggregate_id": "2",
+    "request_id": "01M9EZTQFW4RWDTXJ6ZNSJ58P1",
+    "occurred_at": "2026-12-10T03:26:55Z",
+    "after_fields": ["candidate_id", "channel", "direction"],
+    "sensitive_read_audit_request_id": "01M9EZTQJK1G4G0BV1NT766JF5"
+  },
+  "no_external_send_evidence": {
+    "no_new_notification_outbox_rows_at_or_after_03_26_00Z": true,
+    "no_new_notification_delivery_rows_at_or_after_03_26_00Z": true,
+    "no_new_outbox_event_rows_at_or_after_03_26_00Z": true,
+    "no_contact_channel_on_candidate": true,
+    "no_real_address_or_person_data_entered": true
+  },
+  "source_refs": [
+    "backend/routes/api.php:1157-1164",
+    "backend/app/Modules/Talent/Http/Controllers/RecruitmentFunnelController.php:95-118",
+    "backend/app/Modules/Talent/Services/RecruitmentFunnelService.php:377-422",
+    "frontend/src/modules/talent/recruiting/components/CandidateCommunicationsPanel.vue:74-138",
+    "backend/database/migrations/2026_11_25_114000_create_recruitment_funnel_tables.php:36-49"
+  ],
+  "not_verified": [
+    "No real email, phone, SMS, WeChat, invitation or external delivery was attempted or validated.",
+    "No application, interview, offer, onboarding or conversion was created.",
+    "No field-level masking across roles was re-tested in this goal.",
+    "No idempotent replay or concurrent duplicate submission was tested.",
+    "R85 remains the prior same-family positive sample; this goal adds one distinct synthetic marker."
+  ],
+  "server_5xx": 0,
+  "final_status": "PASS_LIMITED_INTERNAL_RECORD_ONLY"
+}

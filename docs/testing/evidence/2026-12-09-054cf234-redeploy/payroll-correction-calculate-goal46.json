@@ -1,0 +1,240 @@
+{
+  "record_type": "Single native calculation of a synthetic correction run; structural reconciliation; sanitized",
+  "case_id": "LIVE-PAYROLL-CORRECTION-CALCULATE-R46",
+  "round": "R46",
+  "authorization": "User-authorized one native 试算 on synthetic correction run 11 only; no review, publish, payment, export.",
+  "observed_at_utc": {
+    "start": "2026-12-10T04:16:58Z",
+    "end": "2026-12-10T04:19:04Z"
+  },
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "repo_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http": 200,
+    "meta_request_id": "01M9F2PZME8MZCRPJWFSV17KR8",
+    "runtime_db_engine": "mysql",
+    "runtime_db_name": "factoryhr",
+    "sha_agreement": true
+  },
+  "actor": {
+    "session": "lead-goal46-payroll",
+    "test_account": "demo.payroll",
+    "roles": ["PAYROLL_SPECIALIST"],
+    "me_http": 200,
+    "me_request_id": "01M9F2PZMX6KAS1VDA5NT66ZHT",
+    "credentials_recorded": false
+  },
+  "preconditions": {
+    "run11_before": {
+      "status": "INPUT_LOCKED",
+      "run_type": "CORRECTION",
+      "period": "2026-07",
+      "correction_of_run_id": 10,
+      "correction_status": "OPEN",
+      "snapshot_version": 1,
+      "input_hash": "2a952ab271af453e1dfd82e5d34cc56bd3e1c621a94f775dc16ad5092133337b",
+      "snapshots": 18,
+      "payroll_run_employees": 0,
+      "payslips": 0,
+      "payslip_lines": 0,
+      "members": 0
+    },
+    "parent_run10_before": {
+      "status": "CLOSED",
+      "input_hash": "5e70cb65db5955c5a17a16d793d22e750c8c9d328cea93118bd4715c5d192751",
+      "snapshot_version": 1,
+      "updated_at": "2026-12-09 19:16:50.000000",
+      "disbursement_status": "REGISTERED",
+      "reopen_count": 0,
+      "payslip_ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+      "payslips": 18,
+      "payslip_lines": 126,
+      "export_artifacts": 2,
+      "members": 5
+    },
+    "synthetic_population": {
+      "employment_ids": [1, 2, 3, 4, 5, 6, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012],
+      "source_types": {"DEMO_SEED": 6, "MIGRATION": 12},
+      "migration_sources": ["known-good/people.csv", "known-good/assignments.csv", "known-good/terms.csv"],
+      "real_external_imports": 0,
+      "provenance_source": "prior read-only aggregate retained from R44 and re-checked for population id equality in R46"
+    },
+    "auth_and_outbox_baseline": {"roles": 14, "authority_bindings": 650, "notifications": 6, "outbox_events": 11, "notification_outbox": 6, "audit_max_id": 911, "calculated_audit_rows": 10}
+  },
+  "effect_scope_review": {
+    "read_only_source_review_same_sha": true,
+    "service": "backend/app/Modules/Payroll/Services/CalculationService.php::calculate",
+    "requirements": "status must be INPUT_LOCKED; reads only run 11 snapshots and parent payslips/employees as a read-only delta baseline",
+    "writes": [
+      "run 11 payroll_run_employees rows (updateOrCreate per snapshot, keyed run_id=11)",
+      "run 11 payslips rows (firstOrNew keyed run_id=11, published_at null)",
+      "run 11 payslip_lines rows (replace per child payslip)",
+      "run 11 status transition to CALCULATED or CALCULATED_WITH_BLOCKERS, totals and corrected timestamps",
+      "one audit_events row action=payroll.run.calculated aggregate_id=11"
+    ],
+    "excluded_by_source": [
+      "update of parent run 10 or its payslips, lines, disbursement, exports or members",
+      "notification/publication bridge (requires PUBLISHED transition)",
+      "outbox or notification_outbox writes",
+      "roles, authority bindings or accounts",
+      "auto review/approve/publish/pay/close",
+      "external transmission"
+    ]
+  },
+  "native_action": {
+    "navigation": "Real menu 薪资管理 -> 薪资概览 -> 2026-07 更正批次 row -> 打开详情",
+    "detail_url": "/payroll/runs/11",
+    "ui_before": {"heading": "更正批次 · 批次 #11 · 发放日 2026年7月31日", "stage_chip": "已提交", "status_chip": "输入已锁定", "people": "0 人"},
+    "control_label": "试算",
+    "control_visible": true,
+    "control_disabled": false,
+    "confirmation_dialog_title": "试算工资",
+    "confirmation_text_observed": "将为 2026-07 的全部在册员工试算工资，金额写入整数分。确认试算？",
+    "confirmation_period": "2026-07",
+    "confirmation_scoped_to_batch": "#11 detail page only",
+    "confirm_button_label": "确认执行",
+    "clicks": 1,
+    "http": 200,
+    "code": "OK",
+    "request_id": "01M9F2RHN0NS4A3GC0HA3M70GC"
+  },
+  "run11_after": {
+    "id": 11,
+    "status": "CALCULATED",
+    "run_type": "CORRECTION",
+    "period": "2026-07",
+    "correction_of_run_id": 10,
+    "correction_status": "OPEN",
+    "snapshot_version": 1,
+    "input_hash_unchanged": true,
+    "calculated_at": "2026-12-10 04:18:10.000000",
+    "published_at": null,
+    "paid_at": null,
+    "closed_at": null,
+    "employee_results": 18,
+    "employee_status": {"CALCULATED": 18},
+    "failed_or_blocked_employees": 0,
+    "employee_failure_reasons": 0,
+    "payslips": 18,
+    "payslip_lines": 18,
+    "members": 0,
+    "correction_delta_fields_populated": true,
+    "ui_after": {"stage_chip": "已提交", "status_chip": "已试算", "people": "18 人"},
+    "api_read_request_id": "01M9F2S6K321CX5R7XPBXRS0Z1",
+    "api_employee_count": 18,
+    "api_allowed_actions_after": ["payroll.run.detail.assign-member", "payroll.run.detail.cancel", "payroll.run.detail.void-correction"]
+  },
+  "reconciliation": {
+    "parent_run10_after": {
+      "status": "CLOSED",
+      "input_hash_same": true,
+      "snapshot_version_same": true,
+      "updated_at_same": true,
+      "disbursement_status": "REGISTERED",
+      "reopen_count": 0,
+      "payslips": 18,
+      "payslip_lines": 126,
+      "export_artifacts": 2,
+      "members": 5
+    },
+    "auth_and_outbox_after": {"roles": 14, "authority_bindings": 650, "notifications": 6, "outbox_events": 11, "notification_outbox": 6},
+    "audit_row": {
+      "id": 920,
+      "actor_user_id": 5,
+      "action": "payroll.run.calculated",
+      "aggregate_id": "11",
+      "request_id": "01M9F2RHN0NS4A3GC0HA3M70GC",
+      "occurred_at": "2026-12-10 04:18:10",
+      "delta_of_calculated_audit_rows": 1
+    },
+    "scope_confirmation": {
+      "original_payslip_ids_preserved": true,
+      "new_payslips_all_on_run_11": true,
+      "parent_payslip_rows_changed": false,
+      "disbursement_changed": false,
+      "export_artifacts_changed": false,
+      "member_rows_changed": false,
+      "outbox_rows_added": 0,
+      "notification_rows_added": 0
+    }
+  },
+  "observed_amount_shape_not_recorded_as_values": {
+    "note": "Run 11 totals and per-employee amounts were present in the calculated run and 18 child payslips; this record deliberately stores none of those values.",
+    "no_monetary_inference": true,
+    "no_formula_correctness_claim": true
+  },
+  "actions_not_executed": [
+    "review",
+    "approve",
+    "publish",
+    "mark paid",
+    "close",
+    "void correction",
+    "cancel",
+    "reopen",
+    "assign member",
+    "export or download",
+    "retry or second calculate"
+  ],
+  "session_end": {
+    "logout": "UI account menu -> 退出登录 -> 退出 confirmation",
+    "logout_redirect": "/login",
+    "post_logout_probe": {"http": 401, "code": "UNAUTHENTICATED", "request_id": "01M9F2T7QEN1SK54PXB3912VBZ"},
+    "session_closed": true,
+    "session_list_after_close": "No lead-goal46-payroll entry remained"
+  },
+  "provenance": {
+    "raw_retained_snapshots": [
+      {"path": ".playwright-cli/page-2026-12-10T04-17-42-712Z.yml", "sha256": "0c964eb4f1668dcc7105a2de88806e425f93dfc370ec12965528f5693340e91f", "shows": "run 11 detail 更正批次 #11, 已提交/输入已锁定, 0 人, enabled 试算 control with 取消批次/分配成员/作废 controls"},
+      {"path": ".playwright-cli/page-2026-12-10T04-17-53-622Z.yml", "sha256": "6f8765975b16552040704e63310a30e60348d629c7be52e2db975ef7ec513235", "shows": "native 试算工资 confirmation with period 2026-07 and 确认执行"},
+      {"path": ".playwright-cli/page-2026-12-10T04-18-10-810Z.yml", "sha256": "59e88dc080ac5136e14bf133ccfde3c911247219e9d3025bb3f152830b998bea", "shows": "post-calculate detail reload"},
+      {"path": ".playwright-cli/page-2026-12-10T04-19-04-438Z.yml", "sha256": "f6427ce4cf63773b8236cfd5e94610f9d0e7cf0b43fac844f53bc6602bbba274", "shows": "post-logout /login page"}
+    ],
+    "observation_summary_only": [
+      "HTTP status and request_id",
+      "whitelisted DB statuses, counts, timestamps and audit identity",
+      "API employee_count and allowed_actions"
+    ],
+    "note": "Snapshots contain rendered accessibility text only; monetary values shown by the UI were not copied into this record."
+  },
+  "retention_whitelist": {
+    "allowed": [
+      "HTTP status and request_id",
+      "run ids, statuses, types, periods and counts",
+      "audit identity fields",
+      "employee result status distribution",
+      "snapshot paths and hashes"
+    ],
+    "excluded": [
+      "employee names, accounts, personal identifiers",
+      "any gross, deduction, net, employer-cost or tax amount",
+      "raw request/response bodies",
+      "idempotency keys",
+      "files or exports"
+    ]
+  },
+  "not_verified": [
+    "Arithmetic or formula correctness of the calculated amounts: NOT ASSESSED",
+    "Review, approval, publication, payment, close or void of run 11: NOT RUN",
+    "Disbursement or export behavior for run 11: NOT RUN",
+    "Other runs, roles or correction chains: NOT RUN"
+  ],
+  "assessment": {
+    "result": "PASS_LIMITED_SINGLE_CORRECTION_CALCULATION",
+    "claim": "One native 试算 on synthetic correction run 11 produced POST /v1/payroll/runs/11/calculate 200 (request_id 01M9F2RHN0NS4A3GC0HA3M70GC), moved run 11 from INPUT_LOCKED to CALCULATED with 18 CALCULATED employee results, 18 child payslips and 18 child payslip lines, and wrote exactly one matching payroll.run.calculated audit row (id 920). Parent run 10, its 18 payslips/126 lines/2 export artifacts/5 members, disbursement, roles, authority bindings, notifications and outbox were unchanged.",
+    "state_is_calculated_not_blocked": true,
+    "no_202_async_path": true,
+    "what_this_proves": [
+      "The correction run exposes a real, enabled, #11-scoped 试算 control with explicit period confirmation.",
+      "Calculation writes only child-run results and a matching audit row.",
+      "No parent-run, authorization, notification, outbox or external side effect occurred."
+    ],
+    "what_this_does_not_prove": [
+      "Monetary or formula correctness",
+      "Any later lifecycle transition",
+      "Behavior for non-synthetic data or other roles"
+    ]
+  }
+}

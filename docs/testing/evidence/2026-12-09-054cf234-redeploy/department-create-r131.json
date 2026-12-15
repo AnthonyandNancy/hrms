@@ -1,0 +1,87 @@
+{
+  "case_id": "LIVE-UI-DEPARTMENT-CREATE-R131",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/hr/departments → 新增部门",
+  "native_steps": [
+    "正常登录后进入部门工作台（原生日历业务日期 2026-12-10）",
+    "原生“新增部门”打开对话框，读取字段：部门名称、部门编码、上级部门（选择器）、组织类型（默认部门）、部门生效日期、部门失效日期、负责人（选择器）",
+    "填合成名称 AUDIT-R131 合成部门、编码 AUDIT-R131-DEPT、上级部门“锦禾人事管理系统总部”、生效日期 2026-12-10、失效日期留空（长期）、负责人留空",
+    "原生“保存”单击一次"
+  ],
+  "precondition": {
+    "org_unit_count_before": 9,
+    "parent_org": {"id": 1, "code": "FACTORYHR-HQ", "name": "锦禾人事管理系统总部", "type": "COMPANY", "status": "ACTIVE"}
+  },
+  "executed": {
+    "method": "POST",
+    "path": "/v1/departments",
+    "status": 201,
+    "request_id": "01M9FF5MNDRP2HG5TXHXFMM8EN",
+    "request_body": {
+      "parent_id": 1,
+      "code": "AUDIT-R131-DEPT",
+      "name": "AUDIT-R131 合成部门",
+      "type": "DEPARTMENT",
+      "valid_from": "2026-12-10",
+      "valid_to": null,
+      "manager_employment_id": null
+    },
+    "response": {
+      "id": 109,
+      "parent_id": 1,
+      "code": "AUDIT-R131-DEPT",
+      "name": "AUDIT-R131 合成部门",
+      "type": "DEPARTMENT",
+      "status": "ACTIVE",
+      "manager_employment_id": null,
+      "headcount_limit": null,
+      "headcount": null,
+      "direct_headcount": null,
+      "valid_from": "2026-12-10",
+      "valid_to": "9999-12-31"
+    }
+  },
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T07:55:14Z",
+    "new_org_unit": {
+      "id": 109,
+      "parent_id": 1,
+      "code": "AUDIT-R131-DEPT",
+      "name": "AUDIT-R131 合成部门",
+      "type": "DEPARTMENT",
+      "status": "ACTIVE",
+      "valid_from": "2026-12-10",
+      "valid_to": "9999-12-31"
+    },
+    "org_unit_count": 10,
+    "delta": "9→10（仅新增 1 行，既有 9 行未改写）",
+    "audit_rows": [
+      {"id": 998, "action": "org.unit.created", "aggregate_type": "org_unit", "aggregate_id": "109", "request_id": "01M9FF5MNDRP2HG5TXHXFMM8EN"}
+    ],
+    "audit_max_id": 998
+  },
+  "write_scope": {
+    "non_get_requests": 1,
+    "post_path": "/v1/departments",
+    "business_writes": 1,
+    "org_unit_created": true,
+    "existing_org_units_modified": false,
+    "headcount_version_created": false,
+    "manager_assigned": false,
+    "permission_changed": false,
+    "api_or_db_bypass": false,
+    "retry": false
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FF6SH45SG4CBXZCJSRA09B"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：一次原生“新增部门”创建 1 个合成 DEPARTMENT（201、id #109、parent #1、valid_from 2026-12-10、长期有效），org_units 9→10 且既有行未改写，写 1 条 org.unit.created 审计（#998）并与 requestID 对账。未验证：部门编码/名称重复与格式校验、失效日期早于生效日的拒绝、负责人有效性校验、组织树闭包重建、迁移部门、停用/归档、编制版本，以及其他角色或并发。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r131-department-created.png", "bytes": 78061, "sha256": "9784c44214551f9a4bfd6fabafd86f408feaa08a5d069fa48cf1b52055d301db"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

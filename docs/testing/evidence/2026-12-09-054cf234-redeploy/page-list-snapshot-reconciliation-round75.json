@@ -1,0 +1,29 @@
+{
+  "record_type": "Raw Playwright snapshot attribution correction, not a new UI run.",
+  "affected_cases": [
+    "RETEST-054CF234-BUG-0030",
+    "LIVE-UI-RESET-BLAST-RADIUS-R72",
+    "RETEST-054CF234-BUG-0037"
+  ],
+  "snapshots": {
+    "name_filter": {
+      "snapshot_filename": "page-2026-12-09T19-20-37-301Z.yml",
+      "page_list": "暂无页面 / 当前筛选条件下没有页面",
+      "permissions_list": "权限目录 / 共 204 条记录，第 1 页，共 11 页"
+    },
+    "name_reset": {
+      "snapshot_filename": "page-2026-12-09T19-20-41-894Z.yml",
+      "page_list": "共 55 条记录，第 1 页，共 3 页"
+    },
+    "parent_filter": {
+      "snapshot_filename": "page-2026-12-09T19-22-32-954Z.yml",
+      "page_list": "暂无页面 / 当前筛选条件下没有页面",
+      "permissions_list": "权限目录 / 共 204 条记录，第 1 页，共 11 页"
+    }
+  },
+  "conclusions": [
+    "The page list itself went 55 → empty → 55 in the R72 control.",
+    "Submitting 仪表盘 in R73 produced the page empty state; 204 belongs to the independent permissions list. The separate API control reported total=0 for the display name and total=1 for the exact code. R57 verified the directory mapping and numeric identifier.",
+    "BUG-0030 was reproduced on /system/users, not the tested /system/pages control. Shared SearchPanel behavior does not establish the behavior of every consumer."
+  ]
+}

@@ -111,3 +111,22 @@ LIVE-CON-DETAIL-001	BLOCKED	MCP	/hr/contracts/:id	mcp-people-workspaces.json|fin
 LIVE-PAY-DETAIL-001	BLOCKED	CHROMIUM	/payroll/runs/:id	live-workspaces-observed.json|final-aggregate-read-only.json	B GET /v1/payroll/runs/{id}	无工资批次正样本
 LIVE-PERF-DETAIL-001	BLOCKED	CHROMIUM	/performance/cycles/:id	live-workspaces-observed.json|final-aggregate-read-only.json		无绩效周期正样本
 LIVE-REC-DETAIL-001	BLOCKED	CHROMIUM	/recruitment/candidates/:id	live-workspaces-observed.json|final-aggregate-read-only.json		无候选人正样本
+LIVE-DASH-CONTRACT-DRILL-001	FAIL	MCP	/hr/contracts	dashboard-contract-drilldown-mcp-20261209.json	C GET /v1/employments/contracts	URL日期与实际请求日期不一致；无合同正样本，结果集影响未确认；BUG-0036
+LIVE-DASH-WORKFLOW-DRILL-001	UNVERIFIED	MCP	/workflow	dashboard-secondary-drilldowns-mcp-20261209.json	O GET /v1/cases|O GET /v1/tasks/my	零待办与指标相符，但无非空案例，日期范围/项目级对应未验证
+LIVE-DASH-RECRUIT-DRILL-001	UNVERIFIED	MCP	/recruitment/candidates	dashboard-secondary-drilldowns-mcp-20261209.json	O GET /v1/recruitment/candidates	页面URL带as_of但请求未带日期；返回空集，历史业务日期语义未确认
+LIVE-LEAVE-SUMMARY-001	UNVERIFIED	MCP	/leave?tab=balances	dashboard-secondary-drilldowns-mcp-20261209.json	O GET /v1/time/leave/reports/summary	查询期间返回空汇总，但无非空申请/流水样本，不能验证归属及聚合逻辑
+LIVE-ADM-015	PASS	MCP	/system/users	user-create-validation-mcp-20261209.json	N POST /v1/users	空字段、无效邮箱和短密码被客户端校验拦截；未调用创建接口，取消无数据写入；仅限已测校验场景
+LIVE-ADM-016	PASS	MCP	/system/users	user-create-maxlength-lifecycle-mcp-20261209.json	P POST /v1/users|P POST /v1/users/8/disable	超长用户名/显示名被 UI maxLength 限为 80/120 后创建，未赋角色/任职；本轮账号已停用但保留审计记录；未直接验证数据库
+LIVE-ADM-017	PASS	MCP	/system/users	user-create-duplicate-username-mcp-20261209.json	N POST /v1/users	重复 demo.hr 返回 422，用户名字段展示冲突提示且列表仍为 8 行；request body 未存储，未直接验证 DB/大小写变体
+LIVE-ADM-018	PASS	MCP	/system/users	user-status-filter-mcp-20261209.json	O GET /v1/users?status=DISABLED|O GET /v1/users?status=ACTIVE	DISABLED 筛选仅返回测试停用账号（total=1）；ACTIVE 返回其余 7 个在职账号（total=7）；锁定状态、组合筛选及数据库状态未测
+LIVE-ADM-019	PASS	MCP	/system/users	user-role-filter-mcp-20261209.json	O GET /v1/users?role_code=PAYROLL_SPECIALIST	薪资专员角色筛选返回 demo.payroll 唯一匹配账号（total=1）；其他角色、无结果、组合筛选、数据库状态未测
+LIVE-ADM-020	PASS	MCP	/system/users	user-combined-filter-mcp-20261209.json	O GET /v1/users?status=ACTIVE&role_code=PAYROLL_APPROVER	在职+薪资审批人 AND 条件返回两个匹配账号（total=2）；其他组合、无结果、数据库状态未测
+LIVE-ADM-021	PASS	MCP	/system/users	user-combined-empty-filter-mcp-20261209.json	O GET /v1/users?status=DISABLED&role_code=PAYROLL_APPROVER	已停用+薪资审批人组合返回空集合（total=0），页面显示筛选无用户；LOCKED、其他空结果和数据库状态未测
+LIVE-AUTH-005	PASS	MCP	/system/users|/login	anonymous-users-access-mcp-20261209.json	N GET /v1/users|R /system/users	未登录直达用户管理重定向登录并保留 redirect；同源 GET /v1/users 返回 401/UNAUTHENTICATED，未返回用户 items；其他接口/方法未测
+LIVE-IAM-010	PASS	MCP	/system/roles	role-directory-filter-mcp-20261209.json	O GET /v1/roles	角色目录初始 API/UI 均 14；SUPER_ADMIN 精确搜索 1、无匹配 0、重置恢复 14，受保护标记一致；状态/类型筛选、分页及其他权限未测
+LIVE-IAM-011	PASS	MCP	/system/roles	role-status-kind-filter-mcp-20261209.json	O GET /v1/roles	ACTIVE+PROTECTED 仅返回 SUPER_ADMIN；DISABLED+PROTECTED 返回 0；reset 恢复 14。状态/类型筛选在客户端对已加载目录过滤，无额外筛选请求；其他角色/权限未测
+LIVE-IAM-012	PASS	MCP	/system/roles	role-active-regular-filter-mcp-20261209.json	O GET /v1/roles	ACTIVE+REGULAR（启用+常设）筛选显示 13 条，所有可见行均为启用/常设；reset 恢复 14；筛选不触发额外请求；其他组合/权限/DB未测
+LIVE-NOTIF-FILTER-EMPTY-001	UNVERIFIED	MCP	/notifications	notification-empty-filter-mcp-20261209.json	O GET /v1/engagement/notifications	接口返回空集；未读/已读可选并提交，reset恢复全部且无额外请求；因无通知记录与类型选项，筛选语义/类型过滤未验证
+LIVE-ADM-022	PASS	MCP	/system/pages	permission-catalog-filter-mcp-20261209.json	O GET /v1/system/permissions	权限目录：中文名称精确命中 1（iam.page.read）、无匹配 0/空态、state=DISABLED 0、state+risk 0、risk=high 95、reset 两次均清条件恢复 204；服务端参数化；编码/模块/动作/排序/分页/写操作未测
+LIVE-ADM-023	FAIL	MCP	/system/pages	page-catalog-filter-mcp-20261209.json	O GET /v1/system/pages	页面目录：name 薪资管理 1（目录节点）、无匹配 0/空态、reset 恢复 55、type=PAGE 27、type+state=DISABLED 0、menu_visible=false 11、parent=员工档案 0 而 parent=menu-group-f60282c6d68918d5 2；BUG-0037 原始外键文本输入；技术详情筛选未渲染、排序/分页/写操作未测
+LIVE-IAM-013	PASS	MCP	/system/roles	role-authorization-readonly-mcp-20261209.json	O GET /v1/roles|O GET /v1/roles/{code}|O GET /v1/roles/{code}/authorization	三角色表格计数=详情=授权数组（SUPER_ADMIN 1/38、HR_ADMIN 137/28、PAYROLL_APPROVER 14/7）；HR_ADMIN 137 唯一能力无重复、28 页均覆盖 required capability、SELF+CASE 锚点齐全；SUPER_ADMIN 为通配 * 单行；成员/保存/创建/复制/停启用/其余 11 角色/字段遮蔽实机未测

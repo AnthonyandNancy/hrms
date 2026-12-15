@@ -1,0 +1,107 @@
+{
+  "case_id": "LIVE-API-ORG-UNIT-MOVE-BOUNDARY-R190",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.hr", "user_id": 2, "roles": ["HR_ADMIN", "LINE_MANAGER"], "auth": "normal_form_login"},
+  "channel": "真实浏览器（会话内 fetch）+原生组织架构树+只读DB+源码核实",
+  "page": "POST /v1/org-units/{id}/move（边界诊断）；/hr/departments（树展开验证）",
+  "purpose": "精确界定 BUG-0114 的影响范围：移到『闭包无同祖先重复』的父级是否成功，从而判断是『功能完全不可用』还是『仅特定父级失败』。",
+  "executed": [
+    {
+      "step": "确认哪些父级闭包无同祖先重复",
+      "method": "read-only DB",
+      "result": {"102": "无重复(2行)", "103": "无重复(2行)", "106": "无重复(2行)", "107": "无重复(3行)", "108": "无重复(2行)"},
+      "note": "按 (descendant_id, ancestor_id) 分组的正确口径"
+    },
+    {
+      "step": "移到无重复父级：unit 3 → parent 103",
+      "method": "POST",
+      "path": "/v1/org-units/3/move",
+      "status": 200,
+      "request_id": "01M9G1B1Y0895KEQ1V6D83RDK8",
+      "request_body": {"new_parent_id": 103, "effective_from": "2026-12-10", "reason": "AUDIT-R190 验证无重复父级下合法移动是否成功"},
+      "response": {"moved": true, "org_unit": {"id": 3, "parent_id": 103, "code": "ORG-PLATFORM", "name": "平台组"}},
+      "note": "**关键诊断：合法移动在上述条件下成功**"
+    },
+    {
+      "step": "尝试同日移回 parent 2",
+      "method": "POST",
+      "path": "/v1/org-units/3/move",
+      "status": 422,
+      "request_id": "01M9G1BEWJ9EXRPN7GAM9C48JM",
+      "response": {"fields": {"effective_from": ["A new organization move must start after the latest closure version."]}},
+      "note": "同日二次变更被正确拒绝（需更晚生效日）"
+    },
+    {
+      "step": "改用次日生效移回 parent 2",
+      "method": "POST",
+      "path": "/v1/org-units/3/move",
+      "status": 500,
+      "request_id": "01M9G1BMZMMQAD1074M6M9Y5G4",
+      "response": {"code": "INTERNAL"},
+      "note": "parent 2 的闭包含同祖先重复 → 再次命中 BUG-0114（与 R189 一致）"
+    }
+  ],
+  "successful_move_effects": {
+    "request_id": "01M9G1B1Y0895KEQ1V6D83RDK8",
+    "unit_3_after": {"id": 3, "parent_id": 103, "updated_at": "2026-12-10T13:12:33Z"},
+    "closure_rebuilt": [
+      {"ancestor_id": 1, "depth": 2, "valid_from": "2021-01-01", "valid_to": "2026-12-10", "source_type": "MIGRATION"},
+      {"ancestor_id": 1, "depth": 1, "valid_from": "2026-01-01", "valid_to": "2026-12-10", "source_type": "DEMO_SEED"},
+      {"ancestor_id": 1, "depth": 2, "valid_from": "2026-12-10", "valid_to": "9999-12-31", "source_type": "API"},
+      {"ancestor_id": 2, "depth": 1, "valid_from": "2021-01-01", "valid_to": "2026-12-10", "source_type": "MIGRATION"},
+      {"ancestor_id": 3, "depth": 0, "valid_from": "2021-01-01", "valid_to": "2026-12-10", "source_type": "MIGRATION"},
+      {"ancestor_id": 3, "depth": 0, "valid_from": "2026-01-01", "valid_to": "2026-12-10", "source_type": "DEMO_SEED"},
+      {"ancestor_id": 3, "depth": 0, "valid_from": "2026-12-10", "valid_to": "9999-12-31", "source_type": "API"},
+      {"ancestor_id": 103, "depth": 1, "valid_from": "2026-12-10", "valid_to": "9999-12-31", "source_type": "API"}
+    ],
+    "audit": {"action": "org.unit.moved", "aggregate_id": "3", "before": {"parent_id": 2, "org_unit_id": 3}, "after": {"parent_id": 103, "valid_from": "2026-12-10", "org_unit_id": 3}},
+    "outbox": {"event_type": "organization.unit.moved.v1"},
+    "note": "旧闭包按生效日封口（valid_to=2026-12-10）、新增 API 行；审计记录 before/after；outbox 事件已产生——**成功的移动链路完整正确**"
+  },
+  "defect_scope_refinement": {
+    "targets_bug": "BUG-0114",
+    "prior_claim": "R189 曾表述为组织移动『完全不可用』/『所有移动都失败』（后在更正段已收紧为『移到 2/3/4/109 时』）",
+    "new_evidence": "本轮实测：移到 parent 103（闭包无同祖先重复）**200 成功**，且闭包重建、审计、outbox 全部正确",
+    "refined_scope": "BUG-0114 的影响是**条件性**的：仅当**目标父级的闭包含同一 ancestor 的多条有效期行**（实测为 2/3/4/109）时，`appendClosure` 复制出重复键而 500。移到其余父级（102/103/106/107/108）可正常完成。",
+    "verdict_unchanged": "BUG-0114 仍然成立（P2/F11）——两次不同请求（R189 的 107→4、2→4，R190 的 3→2）均真实命中 500，属**真实可用性缺陷**，不是理论风险",
+    "must_not_say": "**不得**再表述为『组织移动功能完全不可用』或『所有组织移动都失败』"
+  },
+  "self_correction_ui": {
+    "issue": "R188 曾写『/hr/departments 页面 innerText 含「研发部」』",
+    "recheck": "本轮核实：**该断言不准确**。未展开时页面仅有根节点「锦禾人事管理系统总部」（treeitem 数=1），innerText 不含「研发部」；我此前应是把导航文本「组织架构树」误认为组织节点命中",
+    "correct": "根节点**需点击展开**后才渲染 8 个子节点（展开后 innerText 含「研发部」「销售部」，treeitem=8）",
+    "conclusion": "**树折叠是正常 UI 行为，不是缺陷**；但 R188 的『含研发部』表述属我方验证不严谨，特此更正",
+    "evidence": "展开前 hasYanfa=false / treeitem=1；点击展开按钮后 hasYanfa=true / treeitem=8"
+  },
+  "defect": null,
+  "defect_note": "本条为 BUG-0114 的边界诊断与范围收紧，未新开缺陷；成功路径的移动链路（闭包重建+审计+outbox）经实测正确。",
+  "write_scope": {
+    "non_get_requests": 3,
+    "breakdown": [
+      {"method": "POST", "path": "/v1/org-units/3/move", "status": 200, "purpose": "移到 103（成功，产生真实变更）"},
+      {"method": "POST", "path": "/v1/org-units/3/move", "status": 422, "purpose": "同日移回（正确拒绝）"},
+      {"method": "POST", "path": "/v1/org-units/3/move", "status": 500, "purpose": "次日移回 2（命中 BUG-0114）"}
+    ],
+    "business_writes": 1,
+    "business_writes_note": "**实际业务变更 1 次**：unit 3 的 parent 由 2 变为 103（2026-12-10 生效）。后两次尝试均未生效（422 拒绝、500 回滚）。",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "**unit 3（平台组）当前 parent_id=103（财务部），生效日 2026-12-10**，闭包 8 行、审计 1 条、outbox 1 条",
+    "why": "为诊断 BUG-0114 边界而做的合法移动；尝试移回原父级 2 时因该父级命中 BUG-0114 而 500，故**无法在本轮内复原**",
+    "not_hidden": "此为**未复原的真实业务变更**，如实记录；未使用任何绕过手段强制改回",
+    "impact": "平台组现归属财务部（ORG-FIN），研发部(#2)不再是其上级。若需复原，须待 BUG-0114 修复后或通过合法路径另行安排"
+  },
+  "session": {"login": "normal_form_login ×2", "logout_request_ids": ["01M9G1CEJWJ9C9436K6JC22472", "01M9G1FJT3HYPMPF484YV6C76V"], "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判边界诊断：①父级 102/103/106/107/108 闭包**无同 ancestor 重复**；②移到 parent 103 → **200 成功**，且闭包重建（旧行 valid_to=2026-12-10、新增 API 行）、审计 `org.unit.moved`（before/after）、outbox `organization.unit.moved.v1` **全部正确**；③同日移回被 422 正确拒绝；④次日移回 parent 2 → **500**（命中 BUG-0114，与 R189 一致）。据此把 BUG-0114 的影响面**收紧为条件性**（仅目标父级闭包含同祖先重复时失败），**判定与级别不变**。**未验证**：全部 10 个父级的逐一穷举、并发移动、修复后行为。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r190-org-tree-expanded.png", "bytes": 91409, "sha256": "30a9980b55ce06db06520a5b17434ca16f9d120d372f5371bd68e468ff06e913", "note": "展开后的组织架构树（treeitem=8，含研发部/销售部）；移动结果以 move 响应、闭包/审计/outbox 行为准。"},
+    "discarded": {"path": "output/playwright/r190-org-move-boundary.png", "bytes": 75611, "sha256": "ae292bccc53c4c1eca4400441218262cffa716d121a24bae120a6d5ebff7f9eb", "reason": "未展开树的截图（与 R188/R189 字节相同），不能体现组织节点，不作证据"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

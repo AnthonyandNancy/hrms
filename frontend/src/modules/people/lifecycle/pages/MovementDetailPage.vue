@@ -32,6 +32,7 @@ import {
   submitMovementDraft,
   submitMovementWithdraw,
   terminationTypeLabel,
+  updateChecklistTask,
   type EmployeeOption,
   type MovementCaseDetail,
   type OrgUnitOption,
@@ -50,6 +51,10 @@ const canRead = computed(() => session.can('lifecycle.case.read'))
 const canDecide = computed(() =>
   workflow.value?.canDecide ?? session.can('workflow.case.decide'),
 )
+const canApprove = computed(() => canDecide.value && session.uiCan('people.movement', 'approve'))
+const canEditChecklist = computed(() =>
+  session.can('lifecycle.checklist.manage') && session.uiCan('people.movement', 'update'),
+)
 
 const loading = ref(false)
 const loaded = ref(false)
@@ -67,6 +72,10 @@ const decisionSubmitting = ref<'APPROVE' | 'REJECT' | 'WITHDRAW' | 'SUBMIT' | nu
 const actionError = ref<{ action: 'submit' | 'withdraw' | 'decide'; message: string } | null>(null)
 const decisionSuccess = ref('')
 const decisionKey = ref<StableSubmissionKey | null>(null)
+const checklistReasons = ref<Record<number, string>>({})
+const checklistSubmitting = ref<number | null>(null)
+const checklistErrors = ref<Record<number, string>>({})
+const checklistKeys = ref<Record<number, StableSubmissionKey>>({})
 
 const routeId = computed(() => {
   const value = route.params.id
@@ -111,7 +120,7 @@ const canViewSalary = computed(() => session.can('lifecycle.terms.manage'))
 const decided = computed(() => isDecidedApplicationStatus(applicationStatus.value))
 const awaitingDecision = computed(
   () =>
-    canDecide.value
+    canApprove.value
     && secondment.value === null
     && !decided.value
     && isOpenApplicationStatus(applicationStatus.value)
@@ -348,8 +357,62 @@ function showActionError(
   actionError.value = { action, message: requestId ? `${message} 请求编号：${requestId}` : message }
 }
 
+function checklistStatusLabel(status: string): string {
+  if (status === 'DONE') return '已完成'
+  if (status === 'WAIVED') return '已豁免'
+  return '待处理'
+}
+
+async function updateChecklist(
+  task: NonNullable<typeof lifecycle.value>['checklist'][number],
+  status: 'DONE' | 'WAIVED',
+): Promise<void> {
+  if (!canEditChecklist.value || checklistSubmitting.value !== null) return
+  const reason = (checklistReasons.value[task.id] ?? '').trim()
+  if (status === 'WAIVED' && reason === '') {
+    checklistErrors.value = { ...checklistErrors.value, [task.id]: '豁免必须填写原因。' }
+    return
+  }
+
+  const payload = { taskId: task.id, status, waiverReason: status === 'WAIVED' ? reason : null }
+  const stable = stableSubmissionKey(
+    checklistKeys.value[task.id] ?? null,
+    `movement-checklist-${task.id}-${status.toLowerCase()}`,
+    payload,
+  )
+  checklistKeys.value = { ...checklistKeys.value, [task.id]: stable }
+  checklistSubmitting.value = task.id
+  checklistErrors.value = { ...checklistErrors.value, [task.id]: '' }
+
+  try {
+    const updated = await updateChecklistTask(task.id, status, payload.waiverReason, stable.key)
+    const current = detail.value?.lifecycle
+    const index = current?.checklist.findIndex((item) => item.id === task.id) ?? -1
+    if (current !== undefined && index >= 0) {
+      const existing = current.checklist[index]
+      if (existing === undefined) return
+      current.checklist[index] = {
+        ...existing,
+        status: updated.status,
+        waiverReason: updated.waiverReason,
+        completedAt: updated.completedAt,
+      }
+    }
+    checklistReasons.value = { ...checklistReasons.value, [task.id]: updated.waiverReason ?? '' }
+  } catch (reasonValue) {
+    const message = apiReasonCopy(reasonValue) ?? errorCopy(reasonValue)
+    const requestId = requestIdFromError(reasonValue)
+    checklistErrors.value = {
+      ...checklistErrors.value,
+      [task.id]: requestId ? `${message} 请求编号：${requestId}` : message,
+    }
+  } finally {
+    checklistSubmitting.value = null
+  }
+}
+
 async function decide(action: 'APPROVE' | 'REJECT'): Promise<void> {
-  if (!awaitingDecision.value || !canDecide.value) return
+  if (!awaitingDecision.value || !canApprove.value) return
   const caseId = lifecycle.value?.caseId ?? null
   if (caseId === null) return
 
@@ -605,6 +668,60 @@ onMounted(() => {
           </div>
         </section>
 
+        <section
+          v-if="lifecycle !== null && lifecycle.checklist.length > 0"
+          class="movement-detail__checklist"
+          data-testid="movement-checklist"
+        >
+          <header>
+            <h2>入职清单</h2>
+            <p>清单状态来自生命周期任务；必填任务只能完成或填写原因后豁免。</p>
+          </header>
+          <ul>
+            <li v-for="task in lifecycle.checklist" :key="task.id" :data-testid="`movement-checklist-item-${task.id}`">
+              <div class="movement-detail__checklist-heading">
+                <strong>{{ task.title }}</strong>
+                <span class="movement-detail__checklist-required">{{ task.required ? '必填' : '可选' }}</span>
+                <span :data-testid="`movement-checklist-status-${task.id}`">{{ checklistStatusLabel(task.status) }}</span>
+              </div>
+              <p v-if="task.waiverReason !== null && task.waiverReason !== ''" class="movement-detail__checklist-reason">
+                原因：{{ task.waiverReason }}
+              </p>
+              <template v-if="canEditChecklist && task.status !== 'DONE' && task.status !== 'WAIVED'">
+                <el-input
+                  v-model="checklistReasons[task.id]"
+                  type="textarea"
+                  :rows="2"
+                  maxlength="500"
+                  :data-testid="`movement-checklist-reason-${task.id}`"
+                  placeholder="豁免原因（必填）"
+                />
+                <div class="movement-detail__checklist-actions">
+                  <el-button
+                    type="primary"
+                    :disabled="checklistSubmitting !== null"
+                    :data-testid="`movement-checklist-done-${task.id}`"
+                    @click="updateChecklist(task, 'DONE')"
+                  >
+                    {{ checklistSubmitting === task.id ? '保存中…' : '标记完成' }}
+                  </el-button>
+                  <el-button
+                    type="warning"
+                    :disabled="checklistSubmitting !== null"
+                    :data-testid="`movement-checklist-waive-${task.id}`"
+                    @click="updateChecklist(task, 'WAIVED')"
+                  >
+                    豁免
+                  </el-button>
+                </div>
+              </template>
+              <p v-if="checklistErrors[task.id]" class="movement-detail__error" role="alert">
+                {{ checklistErrors[task.id] }}
+              </p>
+            </li>
+          </ul>
+        </section>
+
         <MovementTimeline
           :items="timelineItems"
           :users="users"
@@ -791,6 +908,60 @@ onMounted(() => {
   background: #fffbeb;
   border: 1px solid #fde68a;
   border-radius: 8px;
+}
+
+.movement-detail__checklist {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+  background: #fff;
+  border: 1px solid #dbe4e8;
+  border-radius: 10px;
+}
+
+.movement-detail__checklist header {
+  display: grid;
+  gap: 4px;
+}
+
+.movement-detail__checklist h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.movement-detail__checklist header p,
+.movement-detail__checklist-reason {
+  margin: 0;
+  color: #64748b;
+  font-size: 11.5px;
+}
+
+.movement-detail__checklist ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.movement-detail__checklist li {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.movement-detail__checklist-heading,
+.movement-detail__checklist-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.movement-detail__checklist-required {
+  color: #8a5300;
+  font-size: 11px;
 }
 
 .movement-detail__effective {

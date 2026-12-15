@@ -1,0 +1,86 @@
+{
+  "case_id": "LIVE-API-ORG-UNIT-IMPACT-CYCLE-GUARD-R188",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.hr", "user_id": 2, "roles": ["HR_ADMIN", "LINE_MANAGER"], "auth": "normal_form_login"},
+  "channel": "真实浏览器（会话内 fetch）+原生组织架构页+只读DB+源码核实",
+  "page": "GET /v1/org-units/{id}/impact（此前零覆盖）→ POST /v1/org-units/{id}/move（成环拒绝验证）；/hr/departments",
+  "purpose": "覆盖组织单元变更影响预览，并验证预览的成环预判与真实移动执行是否一致（预览说拒绝就必须真拒绝）。",
+  "precondition": {
+    "unit_2": {"id": 2, "code": "ORG-ENG", "name": "研发部", "parent_id": 1},
+    "unit_3": {"id": 3, "code": "ORG-PLATFORM", "name": "平台组", "parent_id": 2},
+    "unit_4": {"id": 4, "code": "ORG-SALES", "name": "销售部", "parent_id": 1}
+  },
+  "executed": [
+    {
+      "step": "影响预览：移到并列部门（合法）",
+      "method": "GET",
+      "path": "/v1/org-units/2/impact",
+      "query": "new_parent_id=4&as_of=2026-12-10",
+      "status": 200,
+      "response_facts": {"affected_employee_count": 10, "affected_manager_count": 4, "payroll_cost_center_count": 0, "cross_entity_warning": false, "cycle_refused": false, "authorization_warning": "组织权限仅覆盖当前部门或目标部门之一；确认提交前请核对"}
+    },
+    {
+      "step": "影响预览：自引用（非法）",
+      "method": "GET",
+      "path": "/v1/org-units/2/impact",
+      "query": "new_parent_id=2&as_of=2026-12-10",
+      "status": 200,
+      "response_facts": {"cycle_refused": true},
+      "note": "预览阶段即识别自引用成环"
+    },
+    {
+      "step": "影响预览：移到自己的子孙（非法）",
+      "method": "GET",
+      "path": "/v1/org-units/2/impact",
+      "query": "new_parent_id=3&as_of=2026-12-10",
+      "status": 200,
+      "response_facts": {"cycle_refused": true},
+      "note": "unit 3 是 unit 2 的子节点，预览正确预判"
+    },
+    {
+      "step": "真实移动：移到子孙（应被拒）",
+      "method": "POST",
+      "path": "/v1/org-units/2/move",
+      "status": 422,
+      "request_id": "01M9G0J00DSC83D4391N61R80H",
+      "request_body": {"new_parent_id": 3, "effective_from": "2026-12-10", "reason": "AUDIT-R188 验证成环是否被真实拒绝"},
+      "response": {"code": "VALIDATION_FAILED", "message": "The move would create an organization cycle.", "fields": {"new_parent_id": ["The move would create an organization cycle."]}, "reason": "ORG_CYCLE"},
+      "note": "**预览预判与真实执行一致**：预览 cycle_refused=true 时，move 确实以 422 ORG_CYCLE 拒绝"
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T12:57:00Z",
+    "unit_2_after": {"id": 2, "code": "ORG-ENG", "parent_id": 1, "updated_at": "2026-12-09T06:59:43Z"},
+    "unit_3_after": {"id": 3, "code": "ORG-PLATFORM", "parent_id": 2},
+    "audits_for_rejected_move": 0,
+    "note": "组织树**完全未变**（unit2 parent 仍为 1）、被拒请求**未写审计**——拒绝干净彻底"
+  },
+  "ui_finding": {
+    "page": "/hr/departments（组织架构树）",
+    "rendered": true,
+    "evidence": "页面 innerText 含「研发部」等组织名",
+    "limitation": "本轮**未在 UI 中点击触发影响预览**（预览与移动通过会话内 API 验证）；UI 侧仅确认页面可正常渲染"
+  },
+  "defect": null,
+  "defect_note": "影响预览、成环预判、真实移动拒绝、数据不变更均正确，未发现缺陷。",
+  "write_scope": {
+    "non_get_requests": 1,
+    "breakdown": [{"method": "POST", "path": "/v1/org-units/2/move", "status": 422, "purpose": "成环移动（被正确拒绝）"}],
+    "business_writes": 0,
+    "business_writes_note": "该请求被 422 拒绝，**未产生任何业务写入**；组织树与审计均无变化",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {"fact": "组织树保持原状：unit2→parent 1、unit3→parent 2", "note": "本轮无任何组织数据变更"},
+  "session": {"login": "normal_form_login ×2", "logout_request_ids": ["01M9G0JTY61KARHQETZNH0PHV1", "01M9G0M4FVY9047S36EBQV4PV7"], "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：①合法移动预览 200（affected_employee_count=10、affected_manager_count=4、cycle_refused=false、含授权覆盖范围警告）；②自引用与移到子孙预览均 `cycle_refused=true`；③**真实 move 移到子孙被 422 `ORG_CYCLE` 拒绝**，与预览预判一致；④组织树未被改动（unit2 parent 仍 1）、被拒请求 0 审计。据此判 PASS，不登记缺陷。**未验证**：合法移动的实际执行与生效、UI 中点击触发预览的交互路径、跨实体/成本中心警告的触发条件、并发移动竞争。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r188-org-units-page.png", "bytes": 75611, "sha256": "ae292bccc53c4c1eca4400441218262cffa716d121a24bae120a6d5ebff7f9eb", "note": "该图为组织架构树页（原 12718 B 的截图误命中 404 页，已作废不采用）；成环拒绝判定以 impact/move 响应与 DB 为准。"},
+    "discarded": {"path": "output/playwright/r188-org-impact-cycle-refused.png", "bytes": 12718, "sha256": "327e171f98cd43ccaf6c11b699cd50b77fce5413822733e9513d39af8c3240d8", "reason": "路径 /hr/org-units 不存在，截到 404 页，不作证据使用"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

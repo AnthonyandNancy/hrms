@@ -1,0 +1,16 @@
+=== meta ===
+{"code":"OK","message":"OK","data":{"version":"1.0.0","environment":"local","server_time":"2026-12-09T07:00:04Z","supported_timezones":["UTC","Asia\/Shanghai","Asia\/Singapore","Asia\/Hong_Kong","Asia\/Tokyo"],"api_version":"v1","commit":"054cf2349b5389ff2cc7aeed424cb4e00367f41a","build_time":"2026-12-09T06:52:00Z","spa_build_sha":"054cf2349b5389ff2cc7aeed424cb4e00367f41a"},"request_id":"01M9CSM9W339DGZEZ84WCG82ZP"}
+=== smoke ===
+[2026-12-09T07:00:05Z] base_url=http://127.0.0.1:5180
+  live: code=OK request_id=01M9CSMB1QSPK4B66X10MPZPJR
+  ready: code=OK request_id=01M9CSMBGJXX9EPGT54ESTHTQP
+  health: code=OK request_id=01M9CSMC10YNXKE0N3JY0RJH2V
+  meta-a: code=OK request_id=01M9CSMCGCAZMKVE33D6V3PED7
+  meta-b: code=OK request_id=01M9CSMD1AQYNFQ0A37DZJSWW6
+  idempotent read: /v1/meta stable fields identical on repeat
+PASS: release commit matches 054cf2349b5389ff2cc7aeed424cb4e00367f41a
+  authorized denial: code=UNAUTHENTICATED status=401
+  secret: code=OK request_id=01M9CSMEJY2X87MZYTA5S6TRXZ
+PASS: secret not echoed by /v1/meta
+PASS: feature route unauthenticated=401
+PASS: smoke base_url=http://127.0.0.1:5180 checks=7

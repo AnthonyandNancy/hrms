@@ -1,0 +1,110 @@
+{
+  "record_type": "Real-browser read-only employment timeline date-filter check; sanitized",
+  "case_id": "LIVE-EMP-TIMELINE-FILTER-R35",
+  "observed_at_utc": {
+    "start": "2026-12-09T12:31:19Z",
+    "end": "2026-12-09T12:32:40Z"
+  },
+  "source": "Independent Playwright CLI session lead-timeline-filter-r35; normal UI login; no MCP tab selection.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "meta_http": 200,
+    "meta_request_id": "01M9DCJWAJJAVSG7SATMQEBDNW",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "actor": {
+    "username": "demo.manager",
+    "roles": ["LINE_MANAGER"],
+    "is_privileged": false,
+    "identity_http": 200,
+    "identity_request_id": "01M9DCKMSF9DXHGZ3ZD0ZDTNVQ",
+    "authentication": "Normal UI login; credential read from container environment and not retained."
+  },
+  "method": {
+    "page": "/hr/employees/2",
+    "ui_action": "Clicked visible 任职与异动 tab; UI rendered 3 timeline rows and triggered the timeline GET.",
+    "subject": "employment_id=2; previously documented managed employee.",
+    "source_review": "EmployeeController validates from/to as business dates, then filters timeline event effective_date with >= from and < to; the half-open interval semantics are code-reviewed. Live assertions below check broad date bounds, not exact per-event boundary dates.",
+    "captured_data": "Only path, status, request ID, envelope code, and counts; no event values or employee details retained."
+  },
+  "observations": {
+    "ui_state": "任职与异动记录；共 3 条",
+    "requests": [
+      {
+        "label": "unfiltered baseline",
+        "method": "GET",
+        "path": "/v1/employments/2/timeline",
+        "http_status": 200,
+        "business_code": "OK",
+        "request_id": "01M9DCM6AHDA8JNRV28RH6XD77",
+        "total": 3,
+        "item_count": 3
+      },
+      {
+        "label": "future lower bound",
+        "method": "GET",
+        "path": "/v1/employments/2/timeline?from=2099-01-01",
+        "http_status": 200,
+        "business_code": "OK",
+        "request_id": "01M9DCM6CW54RW551NVX7CB4AW",
+        "total": 0,
+        "item_count": 0
+      },
+      {
+        "label": "past upper bound",
+        "method": "GET",
+        "path": "/v1/employments/2/timeline?to=1900-01-01",
+        "http_status": 200,
+        "business_code": "OK",
+        "request_id": "01M9DCM6EYXNE8PWDY5DVJM3W5",
+        "total": 0,
+        "item_count": 0
+      },
+      {
+        "label": "wide date window",
+        "method": "GET",
+        "path": "/v1/employments/2/timeline?from=1900-01-01&to=2099-01-01",
+        "http_status": 200,
+        "business_code": "OK",
+        "request_id": "01M9DCM6GNRFQZPF0TEJMAXP7J",
+        "total": 3,
+        "item_count": 3
+      },
+      {
+        "label": "invalid calendar date",
+        "method": "GET",
+        "path": "/v1/employments/2/timeline?from=2026-02-30",
+        "http_status": 422,
+        "business_code": "VALIDATION_FAILED",
+        "request_id": "01M9DCMFZ643D0TKXSK8TR26M6",
+        "response_data_keys": ["fields"]
+      }
+    ],
+    "logout": {
+      "method": "Normal UI account menu",
+      "result": "Returned to /login",
+      "completed": true
+    },
+    "console": {
+      "errors_observed": 1,
+      "warnings_observed": 0,
+      "details": "One un-attributed console error was reported; no zero-error claim."
+    }
+  },
+  "assessment": {
+    "result": "PASS_LIMITED",
+    "claim": "For one managed employment and this actor, the timeline endpoint accepted valid from/to query values, returned zero events outside the broad bounds, returned all 3 baseline events in the wide window, and rejected an invalid calendar date with 422.",
+    "not_claimed": [
+      "No exact event dates were recorded, so this is not an exact inclusive/exclusive boundary test despite the source implementation's >= from and < to code.",
+      "No timeline event values, correctness, field ceiling, other actor, or object scope were retested in this case.",
+      "This does not constitute full parameterized GET coverage or API-surface completion."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "employee_or_timeline_values_retained": false,
+    "session": "Normal UI logout completed; browser closed."
+  }
+}

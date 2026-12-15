@@ -1,0 +1,48 @@
+{
+  "record_type": "Playwright MCP real-browser recheck; sanitized summary",
+  "observed_at_utc": "2026-12-09T05:02:46Z to 2026-12-09T05:03:00Z",
+  "browser_timezone": "Asia/Singapore",
+  "target": "http://localhost:5180",
+  "deployment_meta": {
+    "environment": "local",
+    "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+    "spa_build_sha": "f75f088e43251a6ac4fbe4cf64c8c599081c5391"
+  },
+  "role": "demo.admin (SUPER_ADMIN; password omitted)",
+  "cases": [
+    "LIVE-DASH-003",
+    "LIVE-DASH-004"
+  ],
+  "steps": [
+    {
+      "action": "On /dashboard set business date to 2026-12-10 and submit query",
+      "observation": "UI showed as-of 2026-12-10; headcount 18, probation 1"
+    },
+    {
+      "action": "Click probation card '查看员工明细'",
+      "observation": "Navigated to /hr/employees?as_of=2026-12-10, but employee list date control initialized to 2026-12-09; list rendered 18 rows including 1 PROBATION row"
+    }
+  ],
+  "requests": [
+    {
+      "method": "GET",
+      "url": "/v1/reporting/dashboard?as_of=2026-12-10",
+      "http_status": 200,
+      "duration_ms": 381,
+      "request_id": "01M9CJXGT05WNWFXPSEKMCP6SH",
+      "business": "response rendered 18 headcount and 1 probation"
+    },
+    {
+      "method": "GET",
+      "url": "/v1/employees?as_of=2026-12-09&page=1&page_size=20&include_archived=0",
+      "http_status": 200,
+      "duration_ms": 205,
+      "request_id": "01M9CJXY2DBMMCG8DPTFHNT58M",
+      "business": "total=18; no status filter"
+    }
+  ],
+  "assertion": "FAIL: dashboard drilldown failed both to preserve selected business date in employee page state/request and to carry the probation metric condition; consistent with BUG-0025.",
+  "console": "No business-path JS runtime error observed. The two console 401 entries were anonymous /v1/me probes before successful login; no post-login console errors observed.",
+  "session_cleanup": {"method": "normal UI logout confirmation", "request": "POST /v1/auth/logout", "http_status": 200, "final_page": "/login"},
+  "data_safety": "No business write request was sent. Employee names, credentials, cookies, tokens, and response record bodies intentionally omitted."
+}

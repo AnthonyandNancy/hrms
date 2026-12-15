@@ -1,0 +1,143 @@
+{
+  "record_type": "Same-baseline re-verification of the employee field-ceiling defects with a two-profile differential plus source-level root cause",
+  "case_ids": [
+    "LIVE-IAM-054-FIELD-001",
+    "LIVE-IAM-054-FIELD-002"
+  ],
+  "observed_at_utc": {
+    "start": "2026-12-09T19:04:36Z",
+    "end": "2026-12-09T19:05:52Z"
+  },
+  "source": "Isolated Playwright CLI session iamf-r67; normal UI login as demo.manager then logout then demo.hr; same-origin GET /v1/employees/{id} for the same object ids in one session; key names only, values not retained.",
+  "deployment": {
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "origin": "http://localhost:5180"
+  },
+  "actors": {
+    "demo.manager": {
+      "roles": [
+        "LINE_MANAGER"
+      ],
+      "people_employee_read_profile_assumption": "P1_INTERNAL",
+      "resolved_detail_ids": {
+        "2": 200,
+        "3": 200,
+        "4": 200,
+        "5": 200,
+        "1": 404,
+        "6": 404,
+        "1001": 404,
+        "1012": 404
+      }
+    },
+    "demo.hr": {
+      "roles": [
+        "HR_ADMIN",
+        "LINE_MANAGER"
+      ],
+      "people_employee_read_profile_assumption": "P2_SENSITIVE",
+      "resolved_detail_ids": {
+        "2": 200,
+        "3": 200,
+        "4": 200,
+        "5": 200
+      }
+    }
+  },
+  "differential": {
+    "identical_objects": [
+      "employment 2",
+      "employment 3",
+      "employment 4",
+      "employment 5"
+    ],
+    "root_keys": {
+      "manager": [
+        "active_contracts",
+        "archive_reason",
+        "archived_at",
+        "archived_by",
+        "current_assignment",
+        "employee_no",
+        "employment_id",
+        "employment_type",
+        "hire_date",
+        "manager_employment_id",
+        "org_unit_name",
+        "person",
+        "person_id",
+        "person_name",
+        "position_title",
+        "status",
+        "terms",
+        "valid_from",
+        "valid_to"
+      ],
+      "hr": "IDENTICAL"
+    },
+    "person_keys": {
+      "manager": [
+        "email",
+        "id",
+        "legal_name",
+        "preferred_name"
+      ],
+      "hr": "IDENTICAL"
+    },
+    "terms_keys": {
+      "manager": [
+        "confidentiality",
+        "effective_from",
+        "effective_to",
+        "id",
+        "non_compete",
+        "notice_period_days",
+        "probation_end_date",
+        "salary_scheme_code",
+        "version",
+        "work_location",
+        "work_schedule"
+      ],
+      "hr": "IDENTICAL"
+    },
+    "sensitive_paths_present_for_both": [
+      "terms.salary_scheme_code",
+      "person.email",
+      "terms.confidentiality",
+      "terms.non_compete",
+      "terms.probation_end_date"
+    ]
+  },
+  "scope_behaviour_ok": {
+    "note": "Object-scope separation still works: demo.manager received 200 only for its 4 direct-report ids and 404 for employment 1, 6, 1001 and 1012. The defect is the field ceiling, not the row scope."
+  },
+  "root_cause_source_review": {
+    "file": "backend/app/Modules/People/Queries/AsOfEmployeeQuery.php",
+    "method": "detail() lines ~172-204",
+    "finding": "The method builds projection['person'] and projection['terms'] with a fixed literal key list and never consults a FieldSet, field policy or the caller's profile. Unconditionally emitted keys include terms.salary_scheme_code, person.email, terms.confidentiality, terms.non_compete and terms.probation_end_date.",
+    "controller": "backend/app/Modules/People/Http/Controllers/EmployeeController.php::show() lines ~140-175 calls assertDirectoryRead/assertPermits and authorizer->constrain for row scope, then returns $query->detail(...) with no field projection step.",
+    "supporting_state": "iam_field_policies table has 0 rows; GET /v1/system/field-policies earlier returned 13 rows (P1=3,P2=3,P3=7) as a compiled catalog, so the declared policy exists but the employee detail path ignores it."
+  },
+  "assessment": {
+    "result": "FAIL_MAINTAINED",
+    "claim": "The two IAM field-ceiling cases stay FAIL. On the current baseline, a P1 LINE_MANAGER and a P2 HR_ADMIN receive identical key sets for the same four employment records, including terms.salary_scheme_code. Source review explains why: AsOfEmployeeQuery::detail() emits a fixed key list and never applies a field set, so the profile ceiling cannot take effect on this endpoint.",
+    "what_is_correct": [
+      "Row-level scope is enforced (manager 200 only on its 4 direct reports, 404 on 4 out-of-scope ids).",
+      "The two accounts authenticate and both read the same objects successfully.",
+      "The declared field catalog itself is served by GET /v1/system/field-policies."
+    ],
+    "not_claimed": [
+      "The exact numeric profile of each account's people.employee.read binding was not re-derived from authority_bindings in this round; P1-vs-P2 labels come from the earlier same-SHA differentials plus the role catalog, so treat the profile labels as assumed rather than re-proved here.",
+      "Only key presence/absence was compared, not values; a value-level leak beyond salary_scheme_code was not quantified.",
+      "No attempt was made to fix the projection; this is an evidence record only.",
+      "Other employee read surfaces (list, export, import preview) were not re-differentiated in this round."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "personal_values_retained": false,
+    "session": "Both logins ended with normal UI logout; browser closed."
+  }
+}

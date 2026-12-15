@@ -189,6 +189,28 @@ beforeEach(() => {
 })
 
 describe('EmployeeListPage', () => {
+  it('carries the applied date, not an unsubmitted draft, to detail navigation', async () => {
+    const { wrapper, router } = await mountPage()
+    await flushPromises()
+    const appliedDate = api.listEmployees.mock.calls[0]![0].as_of
+    await wrapper.get('input[aria-label="业务日期"]').setValue('2027-01-02')
+    await wrapper.get('[data-testid="employee-row-7"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.as_of).toBe(appliedDate)
+  })
+
+  it('carries a newly submitted date to detail navigation', async () => {
+    const { wrapper, router } = await mountPage()
+    await flushPromises()
+    await wrapper.get('input[aria-label="业务日期"]').setValue('2027-01-02')
+    await wrapper.get('.search-panel').trigger('submit')
+    await flushPromises()
+    expect(api.listEmployees.mock.lastCall?.[0].as_of).toBe('2027-01-02')
+    await wrapper.get('[data-testid="employee-row-7"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.as_of).toBe('2027-01-02')
+  })
+
   it('shows a loading skeleton, Chinese labels, archived rows and a working detail navigation', async () => {
     api.listEmployees.mockResolvedValue(
       list([

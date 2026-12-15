@@ -1,0 +1,91 @@
+{
+  "record_type": "Real-browser read-only HR contract ledger check plus soft-delete reconciliation; sanitized",
+  "case_id": "LIVE-CON-054-LEDGER-R56",
+  "observed_at_utc": {
+    "start": "2026-12-09T14:05:18Z",
+    "end": "2026-12-09T14:06:48Z"
+  },
+  "source": "Isolated Playwright CLI session lead-contract-field-r56; normal UI login as demo.hr; authenticated GETs only; aggregate/soft-delete SELECT afterwards.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http_status": 200,
+    "meta_request_id": "01M9DHYZ8FSNZ2M7ZJ1YW1D99C"
+  },
+  "actor": {
+    "username": "demo.hr",
+    "roles": [
+      "HR_ADMIN",
+      "LINE_MANAGER"
+    ],
+    "identity_http_status": 200,
+    "identity_request_id": "01M9DHZC5G4VPCGT9HCWREX5G5",
+    "authentication": "Normal UI form login; credential omitted."
+  },
+  "ui": {
+    "page": "/hr/contracts",
+    "title": "合同台账 · HRMS",
+    "heading": "劳动合同",
+    "empty_state": "当前业务日期下没有可读取的劳动合同。可以新建草稿，或调整员工数据范围后重试。",
+    "personal_values_retained": false
+  },
+  "observations": [
+    {
+      "method": "GET",
+      "path": "/v1/employments/2/contract-versions?as_of=2026-12-09",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DHZYJ2RA5GAY3Y1DXMD1E3",
+      "total": 0,
+      "item_count": 0
+    },
+    {
+      "method": "GET",
+      "path": "/v1/employments/contracts/expiring",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DHZYMDS4W6GG7XHE3F4BRR",
+      "total": 0,
+      "item_count": 0
+    },
+    {
+      "method": "GET",
+      "path": "/v1/employments/2/contracts",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DHZYP8R5YQAWFEGGBSN6K8",
+      "total": 0,
+      "item_count": 0
+    }
+  ],
+  "database_reconciliation": {
+    "method": "Read-only SELECT id/employment_id/status/deleted_at on employment_contracts and id/contract_id on employment_contract_versions; no personal values selected.",
+    "employment_contracts_count_including_soft_deleted": 1,
+    "active_status_rows": 1,
+    "soft_deleted_contract_rows": 1,
+    "soft_deleted_contract": true,
+    "employment_contract_versions_rows": 2,
+    "reading": "The sole contract has deleted_at set (2026-12-09 08:08:27), so the default soft-delete scope correctly excludes it and its versions from the ledger. Empty responses are expected; this is not evidence of a contract read-path defect."
+  },
+  "assessment": {
+    "result": "PASS_LIMITED_CONTRACT_LEDGER_EMPTY_STATE",
+    "claim": "For the HR actor, /hr/contracts rendered its workspace and empty state, and three contract-list GETs returned HTTP 200 with total=0. The database contains exactly one contract, and it is soft-deleted, which explains the empty ledger without indicating a defect.",
+    "not_claimed": [
+      "No live (non-deleted) contract exists in the current database, so ContractFieldPolicy runtime masking of terms_summary/agreed_salary_cents remains NOT TESTED.",
+      "Non-empty contract rows, version history rendering, contract detail, expiry warnings, templates, amendments, activation/termination and export were not exercised.",
+      "Empty results do not establish contract object scope for other subjects or roles.",
+      "No contract, template, or audit write occurred; the observed deleted_at pre-dates this session and was not modified."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "personal_values_retained": false,
+    "session": "Normal UI account-menu logout returned to /login; isolated browser closed.",
+    "console": {
+      "errors_observed": 1,
+      "warnings_observed": 0
+    }
+  }
+}

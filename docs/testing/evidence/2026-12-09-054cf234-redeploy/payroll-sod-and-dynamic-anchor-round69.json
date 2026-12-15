@@ -1,0 +1,142 @@
+{
+  "record_type": "Payroll state-machine and dynamic-anchor audit; corrects an earlier binding-inconsistency claim; includes authorized state transitions",
+  "case_id": "LIVE-PAY-054-SOD-R69",
+  "corrects": "payroll-sod-and-binding-round68.json",
+  "observed_at_utc": {
+    "start": "2026-12-09T19:10:12Z",
+    "end": "2026-12-09T19:14:35Z"
+  },
+  "source": "Isolated Playwright CLI session prep-r69; sequential normal UI logins as demo.payroll, demo.payroll.approver, demo.admin; same-origin POSTs with CSRF and fresh Idempotency-Key.",
+  "deployment": {
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "origin": "http://localhost:5180"
+  },
+  "correction_of_round68": {
+    "round68_claim": "'No authority_bindings row exists for payroll.run.review/approve/publish/close for any user, so the PAYROLL_APPROVER role catalog claim is unbacked - an IAM binding inconsistency.'",
+    "why_wrong": "PAYROLL_RUN is a DYNAMIC anchor. EloquentAuthorityBindingRepository::effectiveBindings() appends grants from AssignedRunAuthority whenever the role declares anchor_type=PAYROLL_RUN with anchor_mode=DYNAMIC and anchor_key=assigned_run. Those grants are materialised per run from run membership, so absence of static authority_bindings rows is BY DESIGN, not a data defect.",
+    "mechanism_confirmed": {
+      "file": "backend/app/Modules/IAM/Authorization/AssignedRunAuthority.php",
+      "behaviour": "For each role capability declared as PAYROLL_RUN/DYNAMIC/assigned_run, it expands one grant per run where PayrollRunMembershipDirectory::isMember(userId, runId, capability) is true. Membership is capability-specific, so being PREPARER does not imply APPROVE.",
+      "role_catalog_check": "PAYROLL_APPROVER role_capabilities holds payroll.run.approve/close/publish/read/review plus payroll.payslip.read, all anchor_type=PAYROLL_RUN, anchor_mode=DYNAMIC, anchor_key=assigned_run."
+    }
+  },
+  "observations": {
+    "member_assignment_by_preparer": {
+      "path": "POST /v1/payroll/runs/10/members",
+      "actor": "demo.payroll (the run's prepared_by=5)",
+      "attempts": [
+        {
+          "user_id": 6,
+          "member_role": "REVIEWER",
+          "http_status": 201,
+          "request_id": "01M9E3DHM9FW0HM12SFHAHXA3B"
+        },
+        {
+          "user_id": 7,
+          "member_role": "APPROVER",
+          "http_status": 201,
+          "request_id": "01M9E3DHQVJ6B1B1547S98PRJP"
+        },
+        {
+          "user_id": 1,
+          "member_role": "PUBLISHER",
+          "http_status": 201,
+          "request_id": "01M9E3DHV0YCHKPADGCW40GK1M"
+        }
+      ],
+      "note": "Round-68 got three 404s because demo.admin is neither a run member nor the preparer; PayrollRunService::assignMember requires actorIsMember || prepared_by === actorUserId and otherwise raises NotFoundOrForbidden. Actor choice, not a defect."
+    },
+    "review": {
+      "actor": "demo.admin",
+      "http_status": 200,
+      "request_id": "01M9E38FJPA01EC42JV33WEZFK",
+      "result": "CALCULATED -> REVIEWED, reviewed_by=1"
+    },
+    "same_actor_approve": {
+      "actor": "demo.admin",
+      "http_status": 409,
+      "reason": "SOD_CONFLICT",
+      "step": "approve",
+      "request_id": "01M9E39DYAG0PH9N3MQ96TAQH0"
+    },
+    "reviewer_member_approve": {
+      "actor": "demo.payroll.approver (user 6, REVIEWER member)",
+      "http_status": 403,
+      "reason": "CAPABILITY_DENIED",
+      "request_id": "01M9E3EDQ331VBQ4WX0VMWK809",
+      "interpretation": "Membership is capability-specific: a REVIEWER is not granted payroll.run.approve, so the deny is correct."
+    },
+    "approver_member_approve": {
+      "actor": "demo.payroll.approver (user 7, APPROVER member)",
+      "http_status": 200,
+      "request_id": "01M9E3FJHDP4ME1R0E1WK2V4M9",
+      "result": "run transitioned REVIEWED -> APPROVED, approved_by=7",
+      "interpretation": "Correct: the DYNAMIC PAYROLL_RUN grant materialised because user 7 holds the APPROVER member role for this run."
+    },
+    "publish_attempts": [
+      {
+        "actor": "demo.payroll.approver (user 6, REVIEWER member)",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "request_id": "01M9E3JWJS8WXJ00PXXBP9FH13",
+        "interpretation": "Correct: reviewer membership does not grant publish."
+      },
+      {
+        "actor": "demo.admin (user 1, PUBLISHER member but also the reviewer)",
+        "http_status": 409,
+        "reason": "SOD_CONFLICT",
+        "request_id": "01M9E3KWRR0EGFB9QNEA26W1N8",
+        "interpretation": "Correct: preparer/reviewer/approver/publisher must be four different people, and user 1 already reviewed."
+      }
+    ]
+  },
+  "new_finding_role_gap": {
+    "finding": "There is no PAYROLL_PUBLISHER role at all. The roles table contains only PAYROLL_APPROVER and PAYROLL_SPECIALIST; role_capabilities has no PAYROLL_PUBLISHER row and no role other than PAYROLL_APPROVER declares payroll.run.publish. The seeded account named demo.payroll.publisher actually holds the PAYROLL_APPROVER role.",
+    "consequence": "Publication can only be performed by a user holding the PAYROLL_APPROVER role who is separately assigned as PUBLISHER member on the run and who is not the preparer, reviewer or approver. With only three payroll-specific accounts (5 preparer, 6 reviewer, 7 approver) all four SoD seats cannot be filled by role-scoped payroll staff; a wildcard administrator must occupy one seat, and if that administrator also reviewed, publication blocks.",
+    "classification": "Role/persona coverage gap newly registered. Not repaired by this audit."
+  },
+  "final_run_state": {
+    "id": 10,
+    "status": "APPROVED",
+    "reviewed_by": 1,
+    "approved_by": 7,
+    "published_by": null,
+    "payslip_status": "UNPUBLISHED",
+    "members": [
+      {
+        "user_id": 5,
+        "role": "PREPARER"
+      },
+      {
+        "user_id": 6,
+        "role": "REVIEWER"
+      },
+      {
+        "user_id": 7,
+        "role": "APPROVER"
+      },
+      {
+        "user_id": 1,
+        "role": "PUBLISHER"
+      }
+    ]
+  },
+  "assessment": {
+    "result": "PASS_WITH_CORRECTION_AND_NEW_FINDING",
+    "claim": "The payroll state machine and its separation-of-duties controls behaved correctly through four evaluated transitions: member assignment by the preparer (201 x3), review (200), same-actor approval (409 SOD_CONFLICT), reviewer-member approval (403 CAPABILITY_DENIED), approver-member approval (200, run APPROVED), reviewer-member publish (403) and publisher-role publish by the reviewer (409 SOD_CONFLICT). The round-68 'IAM binding inconsistency' claim is WITHDRAWN: PAYROLL_RUN is a dynamic anchor materialised from capability-specific run membership, so the absence of static rows is by design. A different, narrower gap is registered instead - there is no PAYROLL_PUBLISHER role, so publication cannot be completed by role-scoped payroll staff alone.",
+    "not_claimed": [
+      "Publication itself was NOT completed: run 10 remains APPROVED with payslip_status UNPUBLISHED and published_by null. mark-paid, close and correction were not attempted.",
+      "The publish attempt by user 6 returned CAPABILITY_DENIED before any SoD evaluation, so SoD for the reviewer-vs-publisher pair was not independently proven; the only SoD evidence on publish is the 409 for user 1.",
+      "The absence of a PAYROLL_PUBLISHER role is recorded as a coverage gap; whether it should be added is a product decision not made here.",
+      "Member assignment was only exercised by the preparer; whether any other actor shape is intended to assign members was not explored beyond the round-68 404 observation.",
+      "Real state was written and not rolled back: run 10 is REVIEWED->APPROVED with reviewed_by=1, approved_by=7, plus three new member rows."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 2,
+    "write_detail": "Three payroll_run_members rows created; run 10 advanced CALCULATED -> REVIEWED -> APPROVED (reviewed_by=1, approved_by=7). No payslip amounts or publication state changed. Not rolled back.",
+    "credentials_or_tokens_retained": false,
+    "session": "All logins ended with normal UI logout; browser closed."
+  }
+}

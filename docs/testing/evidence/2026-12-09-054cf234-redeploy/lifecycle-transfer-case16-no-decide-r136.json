@@ -1,0 +1,64 @@
+{
+  "case_id": "LIVE-UI-LIFECYCLE-TRANSFER-CASE16-NO-DECIDE-R136",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.hr", "auth": "normal_form_login", "privileged": true, "note": "本轮审批观察使用 demo.hr；创建异动使用 demo.admin（requester_user_id=1）"},
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/hr/employees/2 → 发起异动（调岗/调部门）→ /workflow/cases/16",
+  "purpose": "用原生“发起异动”为员工 2 建立 2026-12-12 起回到平台组（ORG-PLATFORM）的主任职，以恢复 R134 造成的主任职缺口；同时复测 BUG-0094 在 ASSIGNMENT_CHANGE 上的表现。",
+  "native_steps": [
+    "demo.admin 登录后在员工 #2 详情“任职与异动”→“发起异动”，类型从“入职办理”切换为“调岗/调部门”",
+    "选择员工 李娜（DEMO-0002）（选择器回显“未知选项 #2”，与已登记 BUG-0093 现象一致）、生效日期 2026-12-12、目标组织 平台组 ORG-PLATFORM、原因 AUDIT-R136 恢复员工2主任职到平台组",
+    "原生“提交审批”，得到“员工异动已提交：CASE-20261210-000007”",
+    "切换 demo.hr 账号打开 /workflow/cases/16；页面显示当前处理人为 demo.hr，但正文提示“你可以查看该案例，但没有审批决策权限。”"
+  ],
+  "executed": {
+    "method": "POST",
+    "path": "/v1/lifecycle/transfers",
+    "status": 201,
+    "request_id": "01M9FGWTM4R5WNJTHF6Z8ANB1B",
+    "response": {"case_id": 16, "case_no": "CASE-20261210-000007", "case_type": "ASSIGNMENT_CHANGE", "application_status": "SUBMITTED", "effect_status": "NONE"}
+  },
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T08:26:28Z",
+    "case": {"id": 16, "case_no": "CASE-20261210-000007", "type": "ASSIGNMENT_CHANGE", "status": "SUBMITTED", "effect_status": "NONE", "requester_user_id": 1, "submitted_at": "2026-12-10T08:25:10Z", "closed_at": null},
+    "assignment_count": 23,
+    "assignment_23": {"id": 23, "valid_from": "2026-12-11", "valid_to": "2026-12-12"},
+    "audit_rows": [{"id": 1003, "action": "lifecycle.case.created", "aggregate_type": "lifecycle_intent", "aggregate_id": "6"}],
+    "decision_rows_created": 0
+  },
+  "defect_recurrence": {
+    "id": "BUG-0094",
+    "severity": "P2",
+    "field_class": "F11",
+    "status": "再次复现（跨新案例类型确认）",
+    "observed": "案例 #16 类型 ASSIGNMENT_CHANGE，当前处理人为 demo.hr（is_awaiting_me 语义成立），但同一账号打开详情页显示“你可以查看该案例，但没有审批决策权限。”，无通过/驳回按钮可提交",
+    "contrast_previous": "此前 R111 在案例 #14（ASSIGNMENT_CHANGE）已复现；R115 在案例 #13（TERMS_CHANGE）复现；案例 #15（employee.profile.change）可正常决策，指向 AssignedApprovalNode 白名单缺少 lifecycle.assignment_change / lifecycle.terms_change",
+    "this_round_adds": "以全新的原生调岗异动（case #16）再次独立复现，说明不只旧样本受影响；未改源码"
+  },
+  "write_scope": {
+    "non_get_requests": 1,
+    "breakdown": [{"method": "POST", "path": "/v1/lifecycle/transfers", "status": 201, "purpose": "发起调岗异动（创建案例）"}],
+    "business_writes": 1,
+    "case_created": true,
+    "assignment_rows_modified": 0,
+    "decision_submitted": false,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "案例 #16 仍为 SUBMITTED，员工 2 自 2026-12-12 起仍无主任职",
+    "restoration_status": "NOT_RESTORED",
+    "reason": "恢复路径依赖该案例审批生效，而当前处理人被 BUG-0094 阻断无法决策；未走管理员覆盖或直调接口",
+    "note": "不得声称主任职已恢复"
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FGZNRGD5ZVSA1FT5FX37V4"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅判两件事：①原生调岗异动可成功创建为 ASSIGNMENT_CHANGE 案例 #16（201、requestID 对账、审计 #1003），未立即改任职（assignment_count 仍 23、#23 有效期未变）；②当前处理人 demo.hr 在案例详情页被明确提示“没有审批决策权限”且无决策控件，BUG-0094 在新案例上再次复现。未验证：管理员覆盖路径、其他审批人/角色、审批通过后的任职写入与生效、驳回、修复后行为；未改源码、未直调决定接口。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r136-case16-no-decide.png", "bytes": 71584, "sha256": "91a8411e35e976a5270ff8ded1597fe1a0bc92fbdffc6445ac03f78dac7e2626"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

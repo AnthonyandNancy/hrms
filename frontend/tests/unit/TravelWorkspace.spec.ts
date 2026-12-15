@@ -379,6 +379,57 @@ describe('Travel request ledger rendering', () => {
     expect(wrapper.find('[data-testid="travel-subject"]').exists()).toBe(false)
   })
 
+  it('fetches fresh detail facts when opening a list row', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/travel/requests') {
+        return Promise.resolve({
+          items: [travelRow({ destination: '列表旧目的地', status: 'APPROVED', application_status: 'APPROVED' })],
+          page: 1,
+          page_size: 20,
+          total: 1,
+        })
+      }
+      if (path === '/v1/travel/requests/12') {
+        return Promise.resolve(travelRow({ destination: '详情新目的地', status: 'APPROVED', application_status: 'APPROVED' }))
+      }
+      return Promise.resolve({ items: [] })
+    })
+
+    const { wrapper } = await mountTravel('/travel?tab=requests&employee=12')
+    await flushPromises()
+    await wrapper.find('[data-testid="travel-detail-12"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.get).toHaveBeenCalledWith('/v1/travel/requests/12')
+    expect(wrapper.find('[data-testid="travel-detail-drawer"]').text()).toContain('详情新目的地')
+    expect(wrapper.find('[data-testid="travel-detail-drawer"]').text()).not.toContain('列表旧目的地')
+  })
+
+  it('closes detail instead of showing stale list data when the detail read fails', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/travel/requests') {
+        return Promise.resolve({
+          items: [travelRow({ destination: '列表旧目的地', status: 'APPROVED', application_status: 'APPROVED' })],
+          page: 1,
+          page_size: 20,
+          total: 1,
+        })
+      }
+      if (path === '/v1/travel/requests/12') {
+        return Promise.reject(new ApiError('INTERNAL', '详情读取失败', { status: 500, requestId: 'req-travel-detail' }))
+      }
+      return Promise.resolve({ items: [] })
+    })
+
+    const { wrapper } = await mountTravel('/travel?tab=requests&employee=12')
+    await flushPromises()
+    await wrapper.find('[data-testid="travel-detail-12"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="travel-detail-drawer"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="travel-requests-error"]').text()).toContain('req-travel-detail')
+  })
+
   it('keeps the ledger filter separate from the registration employee', async () => {
     installReads()
     resource.post.mockResolvedValue(travelRow({ travel_id: 44 }))
@@ -389,7 +440,9 @@ describe('Travel request ledger rendering', () => {
     ledgerPicker.vm.$emit('update:modelValue', 21)
     await wrapper.find('[data-testid="travel-requests-filters"]').trigger('submit')
     await flushPromises()
-    expect(resource.get).toHaveBeenLastCalledWith('/v1/travel/requests', expect.objectContaining({ employment_id: 21 }))
+    expect(resource.get.mock.calls.some(([path, params]) => (
+      path === '/v1/travel/requests' && (params as Record<string, unknown>).employment_id === 21
+    ))).toBe(true)
 
     await wrapper.find('[data-testid="travel-request-open"]').trigger('click')
     await flushPromises()
@@ -407,6 +460,35 @@ describe('Travel request ledger rendering', () => {
       expect.objectContaining({ employment_id: 88 }),
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
+  })
+
+  it('shows new-request feedback for a request drawer submission without a change id', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/travel/requests') {
+        return Promise.resolve({
+          items: [travelRow({ status: 'APPROVED', application_status: 'APPROVED' })],
+          page: 1,
+          page_size: 20,
+          total: 1,
+        })
+      }
+      return Promise.resolve({ items: [] })
+    })
+    resource.post.mockResolvedValue(travelRow({ status: 'PENDING_APPROVAL', application_status: 'SUBMITTED' }))
+    const { wrapper } = await mountTravel('/travel?tab=requests')
+    await flushPromises()
+
+    await wrapper.find('[data-testid="travel-request-open"]').trigger('click')
+    wrapper.find('[data-testid="travel-request-employee"]').findComponent({ name: 'EmployeePicker' }).vm.$emit('update:modelValue', 21)
+    await wrapper.find('[data-testid="travel-from-date"]').setValue('2026-12-10')
+    await wrapper.find('[data-testid="travel-to-date"]').setValue('2026-12-12')
+    await wrapper.find('[data-testid="travel-destination"]').setValue('南京')
+    await wrapper.find('[data-testid="travel-purpose"]').setValue('Synthetic customer visit')
+    await wrapper.find('[data-testid="travel-request-form"]').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('出差申请已提交审批')
+    expect(wrapper.text()).not.toContain('出差变更已提交审批')
   })
 
   it('sends server-side filters for the ledger and opens detail via travel_id', async () => {
@@ -447,6 +529,55 @@ describe('Travel policy, approval and expense commands', () => {
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
     expect(wrapper.text()).toContain('差旅政策版本已发布')
+  })
+
+  it('keeps an approved trip with a pending change in the approval queue', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/travel/requests') {
+        return Promise.resolve({
+          items: [travelRow({
+            status: 'APPROVED',
+            application_status: 'APPROVED',
+            change: { change_id: 9, status: 'PENDING', case_id: 88, reason: 'Synthetic schedule change' },
+          })],
+          page: 1,
+          page_size: 100,
+          total: 1,
+        })
+      }
+      return Promise.resolve({ items: [] })
+    })
+    const { wrapper } = await mountTravel('/travel?tab=approval')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="travel-approval-row-12"]').exists()).toBe(true)
+  })
+
+  it('shows change approval feedback separately from new request approval', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/travel/requests') {
+        return Promise.resolve({
+          items: [travelRow({
+            status: 'APPROVED',
+            application_status: 'APPROVED',
+            change: { change_id: 9, status: 'PENDING', case_id: 88, reason: 'Synthetic schedule change' },
+          })],
+          page: 1,
+          page_size: 100,
+          total: 1,
+        })
+      }
+      return Promise.resolve({ items: [] })
+    })
+    resource.post.mockResolvedValue(travelRow({ status: 'APPROVED', application_status: 'APPROVED' }))
+    const { wrapper } = await mountTravel('/travel?tab=approval')
+    await flushPromises()
+
+    await wrapper.find('[data-testid="travel-approve-start-12"]').trigger('click')
+    await wrapper.find('[data-testid="travel-approve-12"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="travel-approval-success"]').text()).toContain('出差变更 #12 已批准')
   })
 
   it('approves through the workflow decision endpoint with the actor comment', async () => {

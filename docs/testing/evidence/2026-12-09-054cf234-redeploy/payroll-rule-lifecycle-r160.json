@@ -1,0 +1,77 @@
+{
+  "case_id": "LIVE-API-PAYROLL-RULE-LIFECYCLE-R160",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器（已认证会话内 fetch，携带会话 CSRF）+只读DB+容器日志+源码核实",
+  "page": "POST /v1/payroll/scheme-items/2/rules → POST /v1/payroll/rules/1/publish → POST /v1/payroll/rules/1/retire；该路由族此前在索引中零覆盖",
+  "purpose": "覆盖薪资方案条目规则的完整状态机（草稿→发布→停用），这是此前零覆盖的写路径，直接关系计薪算法配置。",
+  "entry_point_finding": {
+    "native_ui": "未在已访问页面发现规则 AST 编辑器；本条为 API 层覆盖",
+    "note": "前端是否存在规则编辑入口未做全量检索，仅记录本轮未使用原生 UI"
+  },
+  "precondition": {
+    "scheme_items": [{"id": 1, "scheme_id": 1, "item_code": "AUDITBASE", "amount_cents": 900000}, {"id": 2, "scheme_id": 2, "item_code": "AUDITBASE2", "amount_cents": 900000}],
+    "rule_versions_before": 0
+  },
+  "executed": [
+    {"step": "草稿（AST 节点名错误）", "status": 500, "request_id": "01M9FRDM6TMNE6V1SN0YTZVY7H", "error": "Unknown rule node type", "note": "我使用了不存在的节点类型 CONST；属输入错误，非缺陷"},
+    {"step": "草稿（属性名错误）", "status": 500, "request_id": "01M9FRE2Y87NAFYD94HHMH3SHJ", "error": "Rule node contains an unknown property", "note": "用了 value_minor；应为 value。属输入错误"},
+    {"step": "草稿（类型错误）", "status": 500, "request_id": "01M9FREFM35CSCW379G35BDGCD", "error": "Constant must be a plain decimal string", "note": "用了数字 900000；应为字符串 \"900000\"。属输入错误"},
+    {
+      "step": "创建草稿",
+      "method": "POST",
+      "path": "/v1/payroll/scheme-items/2/rules",
+      "status": 201,
+      "request_id": "01M9FREWT9DJ525EV29NMZWQ84",
+      "request_body": {"ast": {"type": "const", "value": "900000"}, "stage": "EARNING", "dependencies": [], "rounding_mode": "HALF_UP"},
+      "response": {"id": 1, "scheme_item_id": 2, "version": 1, "unit": "CENT", "engine_version": "PAYROLL_RULE_V1", "hash": "3aec6a46a1f68c43935653a7e7e2ea6815564baf4019f0815e663252517d7d22", "status": "DRAFT"}
+    },
+    {"step": "发布规则", "method": "POST", "path": "/v1/payroll/rules/1/publish", "status": 200, "request_id": "01M9FRF3GCKFJ3H5BZAKGZQZMH", "response_status_field": "PUBLISHED", "published_by": 1, "published_at": "2026-12-10T10:37:29Z"},
+    {"step": "停用规则", "method": "POST", "path": "/v1/payroll/rules/1/retire", "status": 200, "request_id": "01M9FRF3MNDNCBFXY705S4AHA3", "request_body": {"reason": "AUDIT-R160 合成停用验证"}, "response_status_field": "RETIRED"}
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T10:37:40Z",
+    "rule_1": {"id": 1, "scheme_item_id": 2, "version": 1, "ast_json": "{\"type\": \"const\", \"value\": \"900000\"}", "stage": "EARNING", "rounding_mode": "HALF_UP", "unit": "CENT", "engine_version": "PAYROLL_RULE_V1", "hash": "3aec6a46a1f68c43935653a7e7e2ea6815564baf4019f0815e663252517d7d22", "status": "RETIRED", "created_by": 1, "published_by": 1, "published_at": "2026-12-10T10:37:29Z", "retire_reason": "AUDIT-R160 合成停用验证"},
+    "rule_count": 1,
+    "audit_rows": [
+      {"id": 1116, "action": "payroll.rule_version.drafted", "aggregate_type": "payroll_rule_version", "aggregate_id": "1", "request_id": "01M9FREWT9DJ525EV29NMZWQ84"},
+      {"id": 1117, "action": "payroll.rule_version.published", "aggregate_type": "payroll_rule_version", "aggregate_id": "1", "request_id": "01M9FRF3GCKFJ3H5BZAKGZQZMH"},
+      {"id": 1118, "action": "payroll.rule_version.retired", "aggregate_type": "payroll_rule_version", "aggregate_id": "1", "request_id": "01M9FRF3MNDNCBFXY705S4AHA3"}
+    ],
+    "failed_compile_audits": 0
+  },
+  "input_errors_are_not_defects": {
+    "summary": "三次 500 均为我方构造 AST 不符合编译器 schema（节点名 CONST、属性 value_minor、常量用数字），服务端以 500 而非 422 返回",
+    "observation_on_error_shape": "编译器异常未映射为 422 校验错误，直接落到 500 INTERNAL 且无审计；本轮**仅记录该观察**，因输入本身非法、且未与需求方确认 422 语义，不登记缺陷号",
+    "note": "修正输入后 201 成功，证明端点可用"
+  },
+  "write_scope": {
+    "non_get_requests": 6,
+    "breakdown": [
+      {"method": "POST", "path": "/v1/payroll/scheme-items/2/rules", "status": 500, "purpose": "三次非法 AST（均为输入错误）"},
+      {"method": "POST", "path": "/v1/payroll/scheme-items/2/rules", "status": 201},
+      {"method": "POST", "path": "/v1/payroll/rules/1/publish", "status": 200},
+      {"method": "POST", "path": "/v1/payroll/rules/1/retire", "status": 200}
+    ],
+    "business_writes": 3,
+    "rule_created": 1,
+    "rule_published": 1,
+    "rule_retired": 1,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "payroll_rule_versions 新增 1 行（id=1，status=RETIRED，retire_reason 已写）；方案条目 #2 现有 1 条已停用规则",
+    "note": "未删除该规则；停用后无生效规则，计薪不会使用它"
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FRFT53F9BCP1FS2B2JXZG0"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：规则状态机 DRAFT→PUBLISHED→RETIRED 可完整执行（201/200/200），服务端计算 unit=CENT、engine_version=PAYROLL_RULE_V1、AST hash，发布记录 published_by/published_at，停用写入 retire_reason；三条审计 #1116/#1117/#1118 与 requestID 对账。三次 500 系我方 AST 不符合编译器 schema 的输入错误（节点名/属性名/常量类型），不计缺陷；但**观察**到编译错误未映射为 422 而落 500 且无审计，未登记缺陷号。未验证：规则被计薪实际采用后的金额结果、多规则优先级、依赖变量（var/sum 等）编译、其他 stage/rounding_mode、以及 demo.payroll 无法访问该路由的授权问题（另见 R160 授权证据）。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r160-payroll-rule-lifecycle.png", "bytes": 75209, "sha256": "5c5423cbb14f09f9b346a88004b530e4fb08f0b8d88bdd81a67d2176c9e79c59", "note": "该截图为 /payroll 薪资概览页（仅证明同一认证会话）；规则状态机判定以三条 HTTP 响应、requestID 与 DB 记录为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

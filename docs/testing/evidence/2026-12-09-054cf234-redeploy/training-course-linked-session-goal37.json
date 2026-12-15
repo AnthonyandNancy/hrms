@@ -1,0 +1,358 @@
+{
+  "schema": "training-course-linked-session-goal37/v1",
+  "case_id": "LIVE-TRAIN-COURSE-LINKED-SESSION-GOAL37-20261210",
+  "record_type": "Real-browser native-UI positive verification of one course-linked synthetic training session; no report/index/code/authorization changes",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9EWWT2PFQJDX7NK4VFCB0C0",
+      "server_time": "2026-12-10T02:35:37Z",
+      "sha_match": true
+    },
+    "footer_build_sha_visible": true
+  },
+  "actor": {
+    "username": "demo.admin",
+    "user_id": 1,
+    "roles": [
+      "AUDITOR",
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN"
+    ],
+    "is_privileged": true,
+    "tenant_timezone": "Asia/Shanghai",
+    "identity": {
+      "method": "GET",
+      "path": "/v1/me",
+      "http": 200,
+      "request_id": "01M9EWWW3AEXP5KYK7N9PTAC21"
+    },
+    "authentication": "Normal Playwright CLI UI form login in dedicated session lead-goal37-training-admin; credential omitted."
+  },
+  "business_calendar": {
+    "source": "GET /v1/time/calendars?year=2026",
+    "http": 200,
+    "code": "OK",
+    "request_id": "01M9EWX1ZB1SMBB078APE8P3HE",
+    "year": 2026,
+    "timezone": "Asia/Shanghai",
+    "workweek": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "standard_day_minutes": 480,
+    "version": 1,
+    "holidays": [],
+    "business_date_used": "2026-12-10",
+    "business_date_weekday": "Thursday (ISO weekday 4)",
+    "non_working_day": false,
+    "calendar_holiday_rows_for_date": 0,
+    "conflict_scan": {
+      "existing_sessions_on_2026-12-10_before_create": 0,
+      "result": "no same-company-day conflict",
+      "request_ids": [
+        "01M9EWXF77J6XHHT9QG4B6ZY0C"
+      ]
+    }
+  },
+  "deduplication_and_prerequisites": {
+    "existing_course": {
+      "course_id": 1,
+      "code": "AI_AUDIT_TRAIN_GOAL36_COURSE1",
+      "title": "AI_AUDIT_TRAIN_GOAL36 合成培训课程",
+      "status": "ACTIVE",
+      "plan_id": null,
+      "source": "R36 native-UI synthetic course; reused read-only as the only training fixture",
+      "read_request_id": "01M9EWXF5R7DQB41E5S3ZJA0DF"
+    },
+    "existing_program": {
+      "program_id": 1,
+      "code": "DEMO-SAFETY",
+      "status": "ACTIVE",
+      "request_id": "01M9EWXF8ADCQZ744B2H3C450B"
+    },
+    "existing_session_1": {
+      "session_id": 1,
+      "course_id": null,
+      "plan_id": 1,
+      "starts_on": "2026-12-15",
+      "status": "CANCELLED",
+      "untouched": true,
+      "request_id": "01M9EWXF77J6XHHT9QG4B6ZY0C"
+    },
+    "existing_enrollments_session_1": {
+      "total": 0,
+      "request_id": "01M9EWXFA0YB9DQA3C2CV79G72"
+    },
+    "marker_checked": "AI_AUDIT_TRAIN_GOAL37",
+    "no_preexisting_goal37_marker_session": true,
+    "prior_coverage_checked": "R~83 created a course_id=null session; this round targets only a real course-linked positive."
+  },
+  "native_ui_journey": [
+    {
+      "step": 1,
+      "action": "Open /training?tab=sessions&program=1 through the normal application route",
+      "result": "Training Sessions table rendered 共 1 条记录; session #1 visible as 已取消; 新建场次 visible",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T02-36-04-741Z.yml",
+      "snapshot_note": "The CLI named this artifact but its file is empty; DOM facts are from the live snapshot output and the subsequent request."
+    },
+    {
+      "step": 2,
+      "action": "Click 新建场次",
+      "result": "Native dialog 新建培训场次 opened; program #1 implied by the page filter; dates defaulted to 2026-12-10; capacity 10",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T02-36-13-602Z.yml"
+    },
+    {
+      "step": 3,
+      "action": "Open the 关联课程 select and inspect options",
+      "result": "Option list contained exactly 不关联课程 and AI_AUDIT_TRAIN_GOAL36_COURSE1 · AI_AUDIT_TRAIN_GOAL36 合成培训课程",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T02-36-36-702Z.yml",
+      "option_selected": "AI_AUDIT_TRAIN_GOAL36_COURSE1 · AI_AUDIT_TRAIN_GOAL36 合成培训课程",
+      "snapshot_note": "Captured option list included 不关联课程 and AI_AUDIT_TRAIN_GOAL36_COURSE1 · AI_AUDIT_TRAIN_GOAL36 合成培训课程."
+    },
+    {
+      "step": 4,
+      "action": "Set 开始时间 09:00 and 结束时间 11:00 through the native time picker",
+      "result": "Form showed 开始日期 2026-12-10, 结束日期 2026-12-10, 开始时间 09:00, 结束时间 11:00, 容量 10, 地点 AI_AUDIT_TRAIN_GOAL37 Room",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T02-37-29-900Z.yml",
+      "snapshot_note": "Intermediate native time-picker state; final filled form was verified in live snapshot output before submit."
+    },
+    {
+      "step": 5,
+      "action": "Before submit, confirm no training write had yet occurred",
+      "result": "No POST/PUT/PATCH/DELETE for /v1/training/* in the captured request list"
+    },
+    {
+      "step": 6,
+      "action": "Click 保存 exactly once",
+      "result": "Dialog closed; table showed 共 2 条记录; new #2 rendered 2026年12月10日, 09:00 –11:00, AI_AUDIT_TRAIN_GOAL37 Room, 容量 10, 已排期; session #1 remained 已取消",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T02-39-17-101Z.yml"
+    },
+    {
+      "step": 7,
+      "action": "Cold reload /training?tab=sessions&program=1",
+      "result": "Cold page render again showed 共 2 条记录 and the same #2 row; request projection returned course_id=1",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T02-39-39-588Z.yml",
+      "snapshot_note": "The CLI named this artifact but its file is empty; the cold DOM state was captured in the follow-up snapshot command."
+    }
+  ],
+  "session_created": {
+    "session_id": 2,
+    "program_id": 1,
+    "plan_id": null,
+    "course_id": 1,
+    "course_code": "AI_AUDIT_TRAIN_GOAL36_COURSE1",
+    "starts_on": "2026-12-10",
+    "ends_on": "2026-12-10",
+    "starts_at": "2026-12-10T01:00:00Z",
+    "ends_at": "2026-12-10T03:00:00Z",
+    "company_local_time": "2026-12-10 09:00-11:00 Asia/Shanghai",
+    "capacity": 10,
+    "location": "AI_AUDIT_TRAIN_GOAL37 Room",
+    "status": "SCHEDULED",
+    "recorded_at": "2026-12-10T02:39:16Z",
+    "create_request": {
+      "method": "POST",
+      "path": "/v1/training/sessions",
+      "http": 201,
+      "code": "CREATED",
+      "request_id": "01M9EX3F2X1W90Y5DQKASXHCYF",
+      "request_body_whitelist": {
+        "program_id": 1,
+        "course_id": 1,
+        "starts_on": "2026-12-10",
+        "ends_on": "2026-12-10",
+        "starts_at": "2026-12-10T01:00:00.000Z",
+        "ends_at": "2026-12-10T03:00:00.000Z",
+        "capacity": 10,
+        "location": "AI_AUDIT_TRAIN_GOAL37 Room"
+      },
+      "idempotency_key_retained": false,
+      "note": "A generated training-session Idempotency-Key was present; its value is intentionally omitted."
+    },
+    "cold_readback_requests": [
+      {
+        "method": "GET",
+        "path": "/v1/training/sessions",
+        "query": {
+          "as_of": "2026-12-10",
+          "program_id": "1"
+        },
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EX48BFP8B49N111W44FXEG",
+        "total": 2,
+        "new_row_course_id": 1,
+        "new_row_status": "SCHEDULED",
+        "source_hash": "a7c62a4a35306249e1522ab40f202012c0727ddf1c8ff9f90d3f8e654fdf95e5"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/training/sessions",
+        "query": {
+          "as_of": "2026-12-10",
+          "program_id": "1"
+        },
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EX48HS46S4CRDQ7FWBYM8K",
+        "total": 2,
+        "new_row_course_id": 1,
+        "new_row_status": "SCHEDULED"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/training/sessions",
+        "query": {
+          "as_of": "2026-12-10",
+          "program_id": "1"
+        },
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EX48N8VMJD1DGJQ4Y036CG",
+        "total": 2,
+        "new_row_course_id": 1,
+        "new_row_status": "SCHEDULED"
+      }
+    ]
+  },
+  "read_only_db_verification": {
+    "method": "docker exec factoryhr-php-app-1 php with an Eloquent read-only probe; no INSERT/UPDATE/DELETE",
+    "observed_at_utc": "2026-12-10T02:40:10Z",
+    "counts": {
+      "training_courses": 1,
+      "training_plans": 1,
+      "training_sessions": 2,
+      "training_enrollments": 0
+    },
+    "linked_session_row": {
+      "id": 2,
+      "program_id": 1,
+      "plan_id": null,
+      "course_id": 1,
+      "starts_on": "2026-12-10",
+      "ends_on": "2026-12-10",
+      "starts_at": "2026-12-10T01:00:00.000000Z",
+      "ends_at": "2026-12-10T03:00:00.000000Z",
+      "capacity": 10,
+      "location": "AI_AUDIT_TRAIN_GOAL37 Room",
+      "status": "SCHEDULED"
+    },
+    "course_link_resolved": {
+      "course_id": 1,
+      "course_code": "AI_AUDIT_TRAIN_GOAL36_COURSE1"
+    },
+    "existing_session_1_state": {
+      "id": 1,
+      "plan_id": 1,
+      "course_id": null,
+      "starts_on": "2026-12-15",
+      "status": "CANCELLED",
+      "location": "AI_AUDIT_TRAIN_20261209 Room",
+      "unchanged": true
+    },
+    "marker_sessions": [
+      {
+        "id": 2,
+        "course_id": 1,
+        "starts_on": "2026-12-10",
+        "status": "SCHEDULED",
+        "location": "AI_AUDIT_TRAIN_GOAL37 Room"
+      }
+    ],
+    "enrollments_for_created_session": 0,
+    "enrollments_for_session_1": 0,
+    "audit": {
+      "id": 812,
+      "actor_user_id": 1,
+      "action": "talent.training_session.created",
+      "aggregate_type": "training_session",
+      "aggregate_id": "2",
+      "request_id": "01M9EX3F2X1W90Y5DQKASXHCYF",
+      "occurred_at": "2026-12-10T02:39:16.000000Z",
+      "request_id_matches_create": true
+    }
+  },
+  "boundaries": {
+    "business_writes": 1,
+    "business_write_scope": "POST /v1/training/sessions only",
+    "created_session_count": 1,
+    "existing_course_modified": false,
+    "existing_session_1_modified": false,
+    "enrollments_created": 0,
+    "attendance_or_checkins": 0,
+    "exams_or_feedback": 0,
+    "status_changes": 0,
+    "notifications_sent": false,
+    "publish_or_external_delivery": false,
+    "payouts_or_expenses": false,
+    "authorization_changes": false,
+    "business_code_report_or_index_edits": false,
+    "direct_db_writes": false,
+    "guessed_real_ids": false,
+    "network_substitution_for_ui": false,
+    "non_get_requests": [
+      {
+        "method": "POST",
+        "path": "/v1/auth/login",
+        "http": 200,
+        "classification": "normal UI session lifecycle"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/training/sessions",
+        "http": 201,
+        "classification": "the single authorized native-UI synthetic session creation"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/logout",
+        "http": 200,
+        "classification": "normal UI session lifecycle"
+      }
+    ],
+    "server_errors_5xx": [],
+    "credentials_or_tokens_retained": false,
+    "personal_values_retained": false
+  },
+  "cleanup": {
+    "session_retained": {
+      "session_id": 2,
+      "state": "SCHEDULED",
+      "reason": "This round is scoped to positive creation only; status changes were explicitly out of scope. The marked synthetic session is the positive fixture."
+    },
+    "existing_records_untouched": [
+      "training_course:1",
+      "training_session:1",
+      "training_plan:1"
+    ],
+    "browser_session": {
+      "logout_http": 200,
+      "logout_request_id": "01M9EX5VB5E4Z675DMWYAYFCCV",
+      "post_logout_me_http": 401,
+      "post_logout_me_code": "UNAUTHENTICATED",
+      "post_logout_me_request_id": "01M9EX62V27VBBRX5X2QTTYCMV",
+      "closed": true
+    }
+  },
+  "not_verified": [
+    "Enrollment, attendance, check-in, exam and feedback flows for the new session were intentionally not exercised.",
+    "Session completion/cancellation and course edit/archive were intentionally not exercised.",
+    "No same-company-day conflict existed; concurrent double-submit was not tested.",
+    "Native UI seat/capacity conflict at runtime was not tested for this new session."
+  ],
+  "assessment": {
+    "status": "PASS_LIMITED",
+    "summary": "demo.admin selected the existing synthetic course #1 in the native session dialog and created exactly one marked synthetic session for the business day 2026-12-10 in Asia/Shanghai. The POST returned 201 with course_id=1 and session_id=2, a cold reload and the API projection both returned the linked session, and a read-only DB probe matched the row plus one audit event. The pre-existing session #1 and course #1 were untouched. Exactly one training business write occurred; no 5xx.",
+    "formal_index": "Not added; report and index files were not edited."
+  }
+}

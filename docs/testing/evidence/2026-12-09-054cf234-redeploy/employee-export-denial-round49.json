@@ -1,0 +1,79 @@
+{
+  "record_type": "Real-browser read-only negative capability check for employee export; sanitized",
+  "case_id": "LIVE-IAM-EMPLOYEE-EXPORT-DENY-R49",
+  "observed_at_utc": {
+    "start": "2026-12-09T13:46:00Z",
+    "end": "2026-12-09T13:47:23Z"
+  },
+  "source": "Isolated Playwright CLI session lead-employee-export-r49; normal UI logins as demo.admin then demo.manager (sequential, both logged out); authenticated same-origin GET only. No successful export call was made.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http_status": 200,
+    "meta_request_id": "01M9DGVMCXWD8F1Y6T7DGN3P1F"
+  },
+  "implementation_inspection": {
+    "route": "GET /v1/employees/export",
+    "middleware": "capability:people.employee.export,COMPANY",
+    "controller": "EmployeeController::export",
+    "declared_export_fields": [
+      "employee_no",
+      "person_name",
+      "status",
+      "hire_date",
+      "org_unit_name",
+      "position_title"
+    ],
+    "declared_row_cap": 10000,
+    "client_fields_parameter": "prohibited by validation",
+    "warning": "The authorized success path records an audit event (people.employee.exported), so it was deliberately not invoked in this read-only round; the fixed column whitelist above is source inspection only, not a runtime CSV observation."
+  },
+  "actor": {
+    "username": "demo.manager",
+    "roles": ["LINE_MANAGER"],
+    "is_privileged": false,
+    "identity_http_status": 200,
+    "identity_request_id": "01M9DGXCH76HR70KFFFGV6HPN7",
+    "authentication": "Normal UI form login; credential omitted."
+  },
+  "observation": {
+    "method": "GET",
+    "path": "/v1/employees/export?as_of=2026-12-09",
+    "http_status": 403,
+    "content_type": "application/json",
+    "business_code": "FORBIDDEN",
+    "reason": "CAPABILITY_DENIED",
+    "capability": "people.employee.export",
+    "anchor_type": "COMPANY",
+    "request_id": "01M9DGXJN4VTDDFRATV4C1BS8J",
+    "csv_body_present": false,
+    "employee_values_retained": false
+  },
+  "zero_write_checks": {
+    "successful_export_calls": 0,
+    "audit_events_with_action_people_employee_exported": 0,
+    "business_or_authorization_writes": 0
+  },
+  "assessment": {
+    "result": "PASS_LIMITED_EXPORT_DENIAL",
+    "claim": "On the checked deployment SHA, an authenticated LINE_MANAGER without people.employee.export was denied at the route with HTTP 403 FORBIDDEN / CAPABILITY_DENIED for people.employee.export at COMPANY anchor, returning JSON rather than CSV. No export audit event was created.",
+    "not_claimed": [
+      "The authorized export success path, its CSV column header, BOM, row count, row cap enforcement, and audit row were NOT executed; they remain unverified at runtime.",
+      "This does not establish export object scope, field ceilings, or content equivalence with the list projection.",
+      "Only one restricted role was tested; other roles and the fields-prohibited validation branch were not exercised."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "employee_values_retained": false,
+    "admin_session": "Normal UI account-menu logout returned to /login.",
+    "manager_session": "Normal UI account-menu logout returned to /login; isolated browser closed.",
+    "console": {
+      "errors_observed": 2,
+      "warnings_observed": 0,
+      "details": "Two cumulative console errors were reported and not attributed; no zero-error claim. Two CLI eval attempts aborted with a local SyntaxError before issuing any fetch."
+    }
+  }
+}

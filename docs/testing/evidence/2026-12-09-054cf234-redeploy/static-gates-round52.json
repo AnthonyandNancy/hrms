@@ -1,0 +1,111 @@
+{
+  "record_type": "Read-only static authorization and architecture gate recheck; sanitized",
+  "case_id": "LIVE-STATIC-GATES-R52",
+  "observed_at_utc": "2026-12-09T13:56:00Z",
+  "source": "Bundled PHP 8.4 CLI in the current workspace: php artisan capability:audit, php artisan arch:test, php artisan route:list --json. No application business writes.",
+  "deployment": {
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "note": "SHA carried forward from the round-51 /v1/meta partner session; this round did not open a browser."
+  },
+  "gates": {
+    "capability_audit": {
+      "command": "php artisan capability:audit",
+      "exit_code": 0,
+      "result": "Capability audit OK.",
+      "public_route_allowlist_count": 6,
+      "negative_manifest_missing_count": 47,
+      "negative_manifest_missing_routes": [
+        "GET /v1/auth/csrf",
+        "POST /v1/benefits/transactions/{id}/reverse",
+        "DELETE /v1/employees/{employmentId}/certificates/{id}",
+        "DELETE /v1/employees/{employmentId}/contacts/{id}",
+        "DELETE /v1/employees/{employmentId}/education/{id}",
+        "DELETE /v1/employees/{employmentId}/experiences/{id}",
+        "POST /v1/employment-contracts/{id}/activate",
+        "GET /v1/employments/{employmentId}/contract-versions",
+        "POST /v1/engagement/notices/audience-preview",
+        "POST /v1/engagement/notices/{notice}/remind",
+        "POST /v1/payroll/items/{id}/retire",
+        "POST /v1/payroll/items/{id}/versions",
+        "GET /v1/payroll/reports/summary",
+        "GET /v1/payroll/rules",
+        "POST /v1/payroll/rules/{id}/publish",
+        "POST /v1/payroll/rules/{id}/retire",
+        "POST /v1/payroll/runs/{id}/corrections/void",
+        "POST /v1/payroll/runs/{id}/members",
+        "POST /v1/payroll/scheme-items/{id}/rules",
+        "GET /v1/performance/bonus-mappings",
+        "POST /v1/performance/bonus-mappings",
+        "POST /v1/performance/bonus-mappings/{id}/approve",
+        "POST /v1/recruitment/candidates/{id}/applications",
+        "GET /v1/time/attendance/records",
+        "GET /v1/time/attendance/records/export",
+        "POST /v1/time/leave/policies",
+        "POST /v1/time/leave/policies/{id}/retire",
+        "GET /v1/time/leave/reports/summary",
+        "POST /v1/time/leave/requests/on-behalf",
+        "POST /v1/time/leave/requests/{caseId}/revoke",
+        "POST /v1/time/leave/types",
+        "PATCH /v1/time/leave/types/{id}",
+        "POST /v1/time/overtime/policies",
+        "POST /v1/time/overtime/policies/{id}/retire",
+        "POST /v1/time/overtime/requests/{id}/approve",
+        "GET /v1/time/overtime/settlements",
+        "GET /v1/time/punches",
+        "POST /v1/time/shifts",
+        "PATCH /v1/time/shifts/{id}",
+        "POST /v1/time/shifts/{id}/disable",
+        "PATCH /v1/training/courses/{id}",
+        "POST /v1/training/enrollments/{id}/cancel",
+        "POST /v1/training/exams/{id}/attempts",
+        "PATCH /v1/training/programs/{id}",
+        "PATCH /v1/training/sessions/{id}",
+        "GET /v1/travel/reports/summary",
+        "POST /v1/travel/requests/{id}/change"
+      ]
+    },
+    "arch_test": {
+      "command": "php artisan arch:test",
+      "exit_code": 0,
+      "result": "Module boundaries OK.",
+      "scanned_module_php_files": 913,
+      "warnings": 7,
+      "warning_note": "All 7 warnings are dynamic-table resolution reviews, non-blocking."
+    },
+    "route_inventory": {
+      "command": "php artisan route:list --json",
+      "exit_code": 0,
+      "total_routes": 454,
+      "v1_routes": 449,
+      "v1_with_capability_middleware": 443,
+      "v1_without_capability_middleware": 6,
+      "non_capability_v1_routes": [
+        "POST /v1/auth/login",
+        "POST /v1/auth/mfa/challenge",
+        "GET /v1/health",
+        "GET /v1/health/live",
+        "GET /v1/health/ready",
+        "GET /v1/meta"
+      ]
+    }
+  },
+  "assessment": {
+    "result": "PASS_LIMITED_STATIC_GATES",
+    "claim": "Both static gates exited 0 on the current workspace: capability:audit reported OK with 6 explicit public allowlist entries and 47 routes lacking negative-test manifest entries; arch:test scanned 913 module files with 7 non-blocking warnings and reported Module boundaries OK. The route inventory shows 449 /v1 routes, of which 443 carry capability middleware and exactly the 6 public/auth allowlist routes do not.",
+    "not_claimed": [
+      "This is a static gate and inventory result, not runtime authorization behavior for the 47 negative-manifest gaps.",
+      "The missing negative-test entries remain a coverage gap and are not a pass for those routes.",
+      "No full gate:all run, no PHPUnit, no frontend gates and no browser behavior were executed in this round.",
+      "The route/OpenAPI parity and API behavior sweep cases remain UNVERIFIED; payroll P3 and leave positive closure remain NOT_TESTED/BLOCKED."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "temporary_files_removed": [
+      "routes-r52.json",
+      "routes-r52.err"
+    ],
+    "credentials_or_tokens_retained": false
+  }
+}

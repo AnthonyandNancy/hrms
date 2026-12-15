@@ -1,0 +1,60 @@
+{
+  "record_type": "One sibling-page reset control and static comparison for BUG-0030.",
+  "case_id": "LIVE-UI-RESET-BLAST-RADIUS-R72",
+  "related_defect": "BUG-0030",
+  "observed_at_utc": {
+    "start": "2026-12-09T19:20:17Z",
+    "end": "2026-12-09T19:21:06Z"
+  },
+  "source": "Isolated Playwright CLI session scope-r72; normal UI login and visible /system/pages search/reset. Selected handler comparisons were static.",
+  "deployment": {
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "origin": "http://localhost:5180"
+  },
+  "shared_component_contract": {
+    "file": "frontend/src/shared/ui/SearchPanel.vue",
+    "reset_emits": "reset() normalizes cloned defaults, dropping empty strings/null/undefined. If all defaults are omitted or empty, the payload is {}.",
+    "implication": "Handlers treating missing values as unchanged can retain filters. Explicit clearing or default-filling avoids that specific interaction, but cannot exclude other reset defects."
+  },
+  "static_survey": {
+    "unaffected_patterns": [
+      "Handler clears its own refs explicitly (e.g. MovementWorkspacePage::resetFiltersAndLoad, PositionWorkspacePage::resetFilters, SystemAuditPage::resetFilters, SystemUsersPage's sibling pages SystemPermissionsPage/SystemPagesPage use `value[key] ?? ''`).",
+      "Handler falls back to a default when the key is missing (e.g. NoticesPage::applySearch uses defaultSearch per field; WorkflowCenterPage::applySearch uses `typeof value.x === 'string' ? value.x : ''`; DashboardPage::resetSearch falls back to defaultSearch.asOf)."
+    ],
+    "affected_pattern": "SystemUsersPage guards assignments by typeof and delegates reset without independent clearing. The compared sibling handlers explicitly clear refs or supply fallback defaults."
+  },
+  "browser_control_on_a_sibling_page": {
+    "path": "/system/pages",
+    "steps": [
+      {
+        "step": "initial",
+        "observed": "共 55 条记录，第 1 页，共 3 页"
+      },
+      {
+        "step": "fill 页面名称=zzz_no_such_page then 查询",
+        "observed": "暂无页面 (page list)",
+        "note": "The independent permissions table still has 204 entries; those are not page rows."
+      },
+      {
+        "step": "click 重置",
+        "observed": "共 55 条记录，第 1 页，共 3 页"
+      }
+    ],
+    "interpretation": "The page list went 55 → empty → 55; this exact sibling behavior resets correctly."
+  },
+  "assessment": {
+    "result": "PASS_LIMITED",
+    "claim": "The /system/pages browser control passed. BUG-0030 was observed on /system/users, not this control; no project-wide exclusion of similar bugs.",
+    "not_claimed": [
+      "Other SearchPanel callers were not individually exercised through the browser here.",
+      "No fix was made."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "session": "Normal UI logout returned to /login; browser closed."
+  },
+  "correction_evidence": "page-list-snapshot-reconciliation-round75.json"
+}

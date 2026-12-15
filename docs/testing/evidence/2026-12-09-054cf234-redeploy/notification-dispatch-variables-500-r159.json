@@ -1,0 +1,207 @@
+{
+  "case_id": "LIVE-API-NOTIFICATION-DISPATCH-VARIABLES-500-R159",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "user": "demo.admin",
+    "user_id": 1,
+    "auth": "normal_form_login",
+    "privileged": true
+  },
+  "channel": "真实浏览器（已认证会话内 fetch，携带会话 CSRF）+只读DB+服务端日志+源码核实",
+  "page": "/v1/notification-templates（POST）、/v1/notifications/dispatch（POST）、/v1/notifications/deliveries/{id}/retry（POST）；该路由族此前在索引中零覆盖",
+  "purpose": "覆盖通知模板创建与投递/重试这一未测路由族，并检验 variables 参数的处理。",
+  "entry_point_finding": {
+    "native_ui": "frontend 非 generated 代码中 `notification-templates` 命中 0 处；`/notifications` 页面仅提供本人站内消息读取与标记已读（R130），无模板或投递管理入口",
+    "conclusion": "API 可达但无原生 UI 入口；本条为 API 层覆盖"
+  },
+  "executed": [
+    {
+      "step": "创建通知模板（首次缺幂等键）",
+      "method": "POST",
+      "path": "/v1/notification-templates",
+      "status": 422,
+      "request_id": "01M9FQWWEQ43BVWVPQZSZKCABV",
+      "note": "返回 \"A valid Idempotency-Key header is required.\"；补键后成功。属调用方遗漏，非缺陷。"
+    },
+    {
+      "step": "创建通知模板",
+      "method": "POST",
+      "path": "/v1/notification-templates",
+      "status": 201,
+      "request_id": "01M9FQX1GAG2CVW73D45A7JQ5X",
+      "request_body": {
+        "code": "AUDIT_R159_TEMPLATE",
+        "channel": "IN_APP",
+        "subject": "AUDIT-R159 合成通知",
+        "body": "合成正文：你好 {{name}}"
+      },
+      "response": {
+        "id": 1,
+        "code": "AUDIT_R159_TEMPLATE",
+        "channel": "IN_APP",
+        "version": 1,
+        "active": true
+      }
+    },
+    {
+      "step": "投递（带 variables）→ 500",
+      "method": "POST",
+      "path": "/v1/notifications/dispatch",
+      "status": 500,
+      "code": "INTERNAL",
+      "request_id": "01M9FQX6CMYR4YAVHKMH00FHZM",
+      "request_body": {
+        "event_key": "audit.r159.dispatch",
+        "template_code": "AUDIT_R159_TEMPLATE",
+        "recipient_user_id": 1,
+        "variables": {
+          "name": "AUDIT-R159 收件人"
+        }
+      },
+      "server_log": "[2026-12-10 10:27:42] local.ERROR: Method Illuminate\\Validation\\Validator::validateScalar does not exist. {\"request_id\":\"01M9FQX6CMYR4YAVHKMH00FHZM\",\"exception\":\"BadMethodCallException ... at vendor/laravel/framework/src/Illuminate/Validation/Validator.php:1842\"}",
+      "how_to_verify": "日志位于**容器内** /var/www/html/backend/storage/logs/laravel.log；宿主机 backend/storage/logs/laravel.log 是陈旧副本（mtime 2026-12-09 12:18），在其中检索会 0 命中。复核：MSYS_NO_PATHCONV=1 docker exec -i -w /var/www/html/backend factoryhr-php-app-1 sh -lc 'grep -h 01M9FQX6CMYR4YAVHKMH00FHZM storage/logs/laravel.log'（HTTP 行 2 命中、validateScalar 1 命中）"
+    },
+    {
+      "step": "投递（不带 variables）→ 对照成功",
+      "method": "POST",
+      "path": "/v1/notifications/dispatch",
+      "status": 201,
+      "request_id": "01M9FQXR4DYV8BTBV5A0310MEH",
+      "response": {
+        "id": 7,
+        "delivery_id": 7,
+        "template_code": "AUDIT_R159_TEMPLATE",
+        "channel": "IN_APP",
+        "status": "FAILED",
+        "attempts": 1,
+        "last_error": "NO_PROVIDER_CONFIGURED"
+      }
+    },
+    {
+      "step": "重试投递",
+      "method": "POST",
+      "path": "/v1/notifications/deliveries/7/retry",
+      "status": 200,
+      "request_id": "01M9FQXXM09051CS63M3FN76CM",
+      "response": {
+        "id": 7,
+        "status": "FAILED",
+        "attempts": 2,
+        "last_error": "NO_PROVIDER_CONFIGURED"
+      }
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T10:28:10Z",
+    "template_1": {
+      "id": 1,
+      "code": "AUDIT_R159_TEMPLATE",
+      "channel": "IN_APP",
+      "version": 1,
+      "active": 1
+    },
+    "delivery_7": {
+      "id": 7,
+      "template_code": "AUDIT_R159_TEMPLATE",
+      "recipient_user_id": 1,
+      "status": "FAILED",
+      "attempts": 2,
+      "last_error": "NO_PROVIDER_CONFIGURED",
+      "sent_at": null
+    },
+    "delivery_count": 7,
+    "outbox_count": 7,
+    "rows_from_failed_dispatch": 0,
+    "note": "带 variables 的 500 请求未产生任何 delivery/outbox 行；不带 variables 的请求产生 delivery #7",
+    "audit_rows_for_three_requests": []
+  },
+  "defect": {
+    "id": "BUG-0102",
+    "severity": "P2",
+    "field_class": "F09",
+    "title": "通知投递带 variables 时必然 500：校验规则使用不存在的 `scalar`，且失败无审计",
+    "root_cause": {
+      "file": "backend/app/Modules/Platform/Http/Controllers/NotificationAdminController.php",
+      "lines": "123-124",
+      "code": "'variables' => ['sometimes','array'], 'variables.*' => ['scalar']",
+      "finding": "Laravel 校验器无 `validateScalar` 方法（vendor Validator.php 中 `grep -c \"function validateScalar\"` = 0），故任何携带 variables 的 dispatch 在参数校验阶段抛 BadMethodCallException → 500",
+      "uniqueness": "全后端仅此一处使用 'scalar' 规则"
+    },
+    "impact": "任何带模板变量的通知投递都会 500；模板正文含 {{name}} 这类占位符时该路径基本不可用。且 500 未落 delivery/outbox 行、未写审计，运营侧无法从业务表发现失败。",
+    "not_claimed": "未改源码；未验证修复后 variables 是否被正确替换进正文；未验证其他 channel（EMAIL/WECHAT_WORK）"
+  },
+  "write_scope": {
+    "non_get_requests": 5,
+    "breakdown": [
+      {
+        "method": "POST",
+        "path": "/v1/notification-templates",
+        "status": 422,
+        "purpose": "缺幂等键（被拒）"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/notification-templates",
+        "status": 201,
+        "purpose": "创建模板"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/notifications/dispatch",
+        "status": 500,
+        "purpose": "带 variables 投递（服务端错误）"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/notifications/dispatch",
+        "status": 201,
+        "purpose": "不带 variables 投递（对照）"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/notifications/deliveries/7/retry",
+        "status": 200,
+        "purpose": "重试"
+      }
+    ],
+    "business_writes": 3,
+    "template_created": 1,
+    "delivery_created": 1,
+    "delivery_retried": 1,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "notification_templates 新增 1 行（AUDIT_R159_TEMPLATE）；notification_deliveries 新增 #7（FAILED、attempts=2、NO_PROVIDER_CONFIGURED）",
+    "note": "未删除该模板与投递；本条合成数据保留以便后续修复验证"
+  },
+  "session": {
+    "login": "normal_form_login",
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "status": 200,
+      "request_id": "01M9FQYTV44XTF0X5R2DZA6166"
+    },
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "FAIL",
+  "assertion_limit": "仅判：①模板创建（补幂等键后 201）与不带 variables 的 dispatch（201，delivery #7）及 retry（200，attempts 1→2）可正常执行；②**带 variables 的 dispatch 必然 500**，服务端日志显示 `Method Illuminate\\Validation\\Validator::validateScalar does not exist`，源码 `variables.* => ['scalar']` 是唯一且错误的用法；③该 500 未产生 delivery/outbox 行、三条请求均无审计。据此登记 BUG-0102（P2/F09）。delivery 的 FAILED(NO_PROVIDER_CONFIGURED) 属本部署未配置发送通道，不判缺陷。未验证：修复后变量替换、EMAIL/WECHAT_WORK 通道、模板版本升级。",
+  "artifacts": {
+    "screenshot": {
+      "path": "output/playwright/r159-notification-dispatch-500.png",
+      "bytes": 61163,
+      "sha256": "fdccf12013eaa9b85ed9f7363299e41560bba824eb23f7a559e780f0e7348584",
+      "note": "该截图为 /notifications 消息中心页面（仅证明同一认证会话与现有 UI 无投递管理入口）；500 判定以响应体、requestID、服务端日志与 DB 为准，不以截图替代。"
+    }
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false,
+  "evidence_revision": {
+    "at_utc": "2026-12-10T10:33:30Z",
+    "change": "为 500 步骤补充 how_to_verify：说明宿主机与容器日志路径不同并给出可复核命令；未改动任何实测事实或判定"
+  }
+}

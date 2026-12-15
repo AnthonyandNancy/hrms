@@ -19,6 +19,7 @@ function withUiPermission(operations = ['read','create','update','approve'] as s
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
+  patch: vi.fn(),
 }))
 
 // eslint-disable-next-line vue/one-component-per-file
@@ -80,6 +81,7 @@ const NativeOptionStub = defineComponent({
 vi.mock('@/api/resourceClient', () => ({
   resourceGet: (...args: unknown[]) => resource.get(...args),
   resourcePost: (...args: unknown[]) => resource.post(...args),
+  resourcePatch: (...args: unknown[]) => resource.patch(...args),
 }))
 
 const ALL_CAPABILITIES = [
@@ -499,6 +501,7 @@ function installDetailReads(overrides: {
 beforeEach(() => {
   resource.get.mockReset()
   resource.post.mockReset()
+  resource.patch.mockReset()
 })
 
   it('hides movement creation when only the entry is granted', async () => {
@@ -605,6 +608,24 @@ describe('MovementWorkspacePage', () => {
     expect(wrapper.text()).toContain('待审批')
     expect(resource.get.mock.calls.filter(([path]) => path === '/v1/lifecycle/cases')).toHaveLength(2)
     expect(resource.get).not.toHaveBeenCalledWith('/v1/cases', expect.anything())
+  })
+
+  it('keeps terminal movement cases out of the pending-approval lane in the ledger and calendar', async () => {
+    installWorkspaceReads({
+      '/v1/lifecycle/cases': ledgerPage([ledgerRowRaw({
+        application_status: 'WITHDRAWN', effect_status: 'NONE', lane: 'TERMINAL', is_awaiting_me: false,
+      })]),
+    })
+    const { wrapper } = await mountWorkspace()
+    await flushPromises()
+    expect(wrapper.text()).toContain('已结束')
+    expect(wrapper.text()).not.toContain('待审批')
+
+    await wrapper.get('[data-testid="movement-view-calendar"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="movement-calendar-case-31"]').classes()).toContain('is-terminal')
+    expect(wrapper.get('[data-testid="movement-calendar-case-31"]').text()).toContain('已结束')
+    expect(wrapper.get('[data-testid="movement-calendar-case-31"]').text()).not.toContain('待审批')
   })
 
   it('renders loading, empty and retryable error states without inventing rows', async () => {
@@ -942,6 +963,7 @@ describe('MovementDetailPage and MovementTimeline', () => {
       effects: [],
     })
     const { wrapper } = await mountDetail()
+    withUiPermission(['read', 'approve'])
     await flushPromises()
 
     expect(wrapper.find('[data-testid="movement-decision-panel"]').exists()).toBe(true)

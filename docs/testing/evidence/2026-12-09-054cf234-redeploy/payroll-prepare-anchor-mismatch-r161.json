@@ -1,0 +1,71 @@
+{
+  "case_id": "LIVE-IAM-PAYROLL-PREPARE-ANCHOR-MISMATCH-R161",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.payroll", "user_id": 5, "roles": ["PAYROLL_SPECIALIST"], "auth": "normal_form_login"},
+  "channel": "真实浏览器（已认证会话内 fetch，携带会话 CSRF）+只读DB+源码核实",
+  "page": "POST /v1/payroll/scheme-items/{id}/rules、POST /v1/payroll/items、POST /v1/payroll/rules/{id}/publish（均要求 capability:payroll.run.prepare,COMPANY）",
+  "purpose": "验证薪资目录写路径（方案条目规则、薪资项、规则发布）对持有 payroll.run.prepare 的合法角色是否可达。",
+  "observed": [
+    {
+      "step": "PAYROLL_SPECIALIST 创建规则草稿",
+      "method": "POST",
+      "path": "/v1/payroll/scheme-items/2/rules",
+      "status": 403,
+      "request_id": "01M9FRBRYX9MZ85DEZG6MR6EVE",
+      "response": {"code": "FORBIDDEN", "reason": "CAPABILITY_DENIED", "capability": "payroll.run.prepare", "anchor_type": "COMPANY"}
+    },
+    {
+      "step": "PAYROLL_SPECIALIST 创建薪资项",
+      "method": "POST",
+      "path": "/v1/payroll/items",
+      "status": 403,
+      "request_id": "01M9FRCECB2YHCVX2AJMGEG8G8",
+      "response": {"code": "FORBIDDEN", "reason": "CAPABILITY_DENIED", "capability": "payroll.run.prepare", "anchor_type": "COMPANY"}
+    },
+    {
+      "step": "PAYROLL_SPECIALIST 发布规则",
+      "method": "POST",
+      "path": "/v1/payroll/rules/1/publish",
+      "status": 403,
+      "request_id": "01M9FRCEES42HE3R7AB6D3PDGX",
+      "response": {"code": "FORBIDDEN", "reason": "CAPABILITY_DENIED", "capability": "payroll.run.prepare", "anchor_type": "COMPANY"}
+    },
+    {
+      "step": "对照：SUPER_ADMIN 走同一端点",
+      "method": "POST",
+      "path": "/v1/payroll/scheme-items/2/rules",
+      "status": 500,
+      "request_id": "01M9FRDM6TMNE6V1SN0YTZVY7H",
+      "note": "未返回 403 而是进入业务逻辑（该次 500 因我方 AST 非法），证明超级管理员按通配符绕过 COMPANY 锚点后可达；合法业务角色不可达"
+    }
+  ],
+  "authorization_facts_from_db": {
+    "capability_catalog_declares": {"capability": "payroll.run.prepare", "allowed_anchor_types": ["PAYROLL_RUN", "COMPANY"], "field_class": "P2_SENSITIVE", "module": "薪资管理"},
+    "route_usage": {"pattern": "capability:payroll.run.prepare,COMPANY", "route_count": 8, "sample_lines": "backend/routes/api.php:1428,1439,1444,1449,1454,1459,1466,1478"},
+    "role_grants": [{"role_code": "PAYROLL_SPECIALIST", "anchor_type": "PAYROLL_RUN", "anchor_mode": "DYNAMIC", "anchor_key": "assigned_run"}],
+    "company_anchor_grants": 0,
+    "run_anchor_grants": 1,
+    "users_holding_grant": [{"user_id": 5, "username": "demo.payroll", "role": "PAYROLL_SPECIALIST"}],
+    "comparison": "同目录的 payroll.run.read / payroll.run.approve 也仅以 PAYROLL_RUN 动态锚点授予，且其路由同样使用 PAYROLL_RUN；唯独 prepare 的 8 条路由改用 COMPANY"
+  },
+  "defect": {
+    "id": "BUG-0103",
+    "severity": "P2",
+    "field_class": "F11",
+    "title": "薪资目录写路径以 COMPANY 锚点校验 payroll.run.prepare，而该能力只有 PAYROLL_RUN 动态授予 → 合法业务角色恒被 403，仅超级管理员通配符可达",
+    "impact": "薪资方案条目规则、薪资项、规则发布/停用等 8 条写路径对唯一持有该能力的角色 PAYROLL_SPECIALIST 全部不可达；实际可用性只依赖 SUPER_ADMIN 通配符，等于绕过了按 run 的职责分离边界，也使「按批次的准备权限」形同虚设",
+    "evidence_chain": "①三条 403（capability=payroll.run.prepare、anchor_type=COMPANY）→ ②能力目录声明允许 PAYROLL_RUN 与 COMPANY → ③role_capabilities 中 COMPANY 授予 0 条、仅 PAYROLL_RUN/DYNAMIC 1 条 → ④8 条路由全部硬编码 COMPANY → ⑤对照 SUPER_ADMIN 可进入业务逻辑",
+    "not_claimed": "未改源码/路由/角色授予；未穷举其余 8 条 prepare 路由的每一条（本轮实测 3 条）；未确认产品是否本意要求 COMPANY 级 prepare；未验证修复后按 run 锚点的行为"
+  },
+  "write_scope": {"non_get_requests": 4, "business_writes": 0, "note": "三条 POST 被 403 拒绝、第四条进入业务逻辑但因我方 AST 非法而 500，均未产生业务写入", "permission_changed": false, "api_or_db_bypass": false},
+  "session": {"login": "normal_form_login（demo.payroll 与 demo.admin 顺序使用）", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FRCWZ84YYA8A3RX6BFCK4Y"}, "note": "demo.admin 的注销见 R160 证据（01M9FRFT53F9BCP1FS2B2JXZG0）", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅判：持有 payroll.run.prepare（PAYROLL_RUN 动态锚点）的 PAYROLL_SPECIALIST 访问 3 条 COMPANY 锚点的薪资目录写路由均返回 403 CAPABILITY_DENIED，而 role_capabilities 中不存在任何 COMPANY 锚点的该能力授予、路由却硬编码 COMPANY → 合法角色实际不可达；对照 SUPER_ADMIN 可进入业务逻辑。据此登记 BUG-0103（P2/F11）。未验证：其余 5 条 prepare 路由逐条实测、修复后行为、产品对锚点语义的本意。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r160-payroll-rule-lifecycle.png", "bytes": 75209, "sha256": "5c5423cbb14f09f9b346a88004b530e4fb08f0b8d88bdd81a67d2176c9e79c59", "note": "沿用同一会话的 /payroll 页面截图；403 判定以三条响应体中的 capability/anchor_type 与 role_capabilities 查询为准，不以截图替代。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

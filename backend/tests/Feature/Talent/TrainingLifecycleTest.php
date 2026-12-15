@@ -21,6 +21,54 @@ use Tests\Support\TalentTestCase;
  */
 final class TrainingLifecycleTest extends TalentTestCase
 {
+    public function test_performance_cycle_creates_a_valid_maximum_length_name_and_persists_the_date_range(): void
+    {
+        $name = str_repeat('P', 120);
+        $created = $this->postJson('/v1/performance/cycles', [
+            'name' => $name,
+            'period_from' => '2026-01-01',
+            'period_to' => '2026-12-31',
+        ], ['Idempotency-Key' => 'performance-cycle-valid'])->assertCreated()
+            ->assertJsonPath('data.name', $name)
+            ->assertJsonPath('data.period_from', '2026-01-01')
+            ->assertJsonPath('data.period_to', '2026-12-31')
+            ->assertJsonPath('data.status', 'ACTIVE');
+
+        $this->assertIsInt($created->json('data.cycle_id'));
+        $this->assertDatabaseHas('performance_cycles', [
+            'id' => $created->json('data.cycle_id'),
+            'name' => $name,
+            'period_from' => '2026-01-01',
+            'period_to' => '2026-12-31',
+            'status' => 'ACTIVE',
+        ]);
+    }
+
+    public function test_performance_cycle_rejects_missing_fields_invalid_dates_and_name_overflow_without_writes(): void
+    {
+        $valid = ['name' => 'Synthetic performance cycle', 'period_from' => '2026-01-01', 'period_to' => '2026-12-31'];
+        $invalid = [];
+        foreach (array_keys($valid) as $field) {
+            $payload = $valid;
+            unset($payload[$field]);
+            $invalid[] = [$payload, $field];
+        }
+        $invalid[] = [[...$valid, 'period_to' => '2026-01-01'], 'period_to'];
+        $invalid[] = [[...$valid, 'period_to' => '2025-12-31'], 'period_to'];
+        $invalid[] = [[...$valid, 'period_from' => '2026-02-30'], 'period_from'];
+        $invalid[] = [[...$valid, 'period_to' => 'not-a-date'], 'period_to'];
+        $invalid[] = [[...$valid, 'name' => str_repeat('P', 121)], 'name'];
+
+        foreach ($invalid as $index => [$payload, $field]) {
+            $this->postJson('/v1/performance/cycles', $payload, ['Idempotency-Key' => 'performance-cycle-invalid-'.$index])
+                ->assertUnprocessable()
+                ->assertJsonPath('code', 'VALIDATION_FAILED')
+                ->assertJsonStructure(['data' => ['fields' => [$field]]]);
+        }
+
+        $this->assertDatabaseCount('performance_cycles', 0);
+    }
+
     public function test_checkin_is_idempotent_and_records_are_derived(): void
     {
         $session = $this->seedTrainingSession();
@@ -49,6 +97,192 @@ final class TrainingLifecycleTest extends TalentTestCase
             ->assertJsonStructure(['data' => ['items', 'total', 'as_of', 'freshness', 'source_hash']])
             ->assertJsonPath('data.items.0.employment_id', 1)
             ->assertJsonPath('data.items.0.study_minutes', 150);
+    }
+
+    public function test_checkout_fills_an_existing_null_time_and_keeps_original_evidence_and_live_aggregates(): void
+    {
+        $session = $this->seedTrainingSession();
+        $plan = \App\Modules\Talent\Models\TrainingPlan::query()->create([
+            'code' => 'SYN-CHECKOUT-PLAN',
+            'title' => 'Synthetic checkout plan',
+            'year' => 2026,
+            'budget_cents' => 65000,
+            'currency' => 'CNY',
+            'status' => 'ACTIVE',
+            'recorded_at' => $this->clock->now(),
+        ]);
+        $session->update(['plan_id' => (int) $plan->id]);
+        $first = $this->postJson("/v1/training/sessions/{$session->id}/checkins", [
+            'employment_id' => 1,
+            'checked_in_at' => '2026-12-01T09:00:00Z',
+        ], ['Idempotency-Key' => 'ci-before-checkout'])->assertCreated()
+            ->assertJsonPath('data.checked_out_at', null)
+            ->assertJsonPath('data.study_minutes', 0);
+
+        $checkinId = (int) $first->json('data.checkin_id');
+        $before = TrainingCheckin::query()->findOrFail($checkinId)->getRawOriginal();
+        $sessionBefore = $session->fresh()?->getRawOriginal();
+        $enrollmentBefore = TrainingEnrollment::query()->where('session_id', $session->id)->firstOrFail()->getRawOriginal();
+        $originalAudit = \App\Modules\Platform\Models\AuditEvent::query()
+            ->where('action', 'talent.training_checkin.recorded')
+            ->where('aggregate_id', (string) $checkinId)->firstOrFail();
+        $auditBefore = $originalAudit->getRawOriginal();
+        $this->clock->set('2026-12-01T12:00:00Z');
+        $this->actAs(20);
+
+        $this->postJson("/v1/training/sessions/{$session->id}/checkins", [
+            'employment_id' => 1,
+            'checked_in_at' => '2026-12-01T10:00:00Z',
+            'checked_out_at' => '2026-12-01T19:30:00+08:00',
+        ], ['Idempotency-Key' => 'ci-fill-checkout'])->assertOk()
+            ->assertJsonPath('data.checkin_id', $checkinId)
+            ->assertJsonPath('data.checked_in_at', '2026-12-01T09:00:00Z')
+            ->assertJsonPath('data.checked_out_at', '2026-12-01T11:30:00Z')
+            ->assertJsonPath('data.study_minutes', 150)
+            ->assertJsonPath('data.recorded_at', $first->json('data.recorded_at'));
+
+        $after = TrainingCheckin::query()->findOrFail($checkinId)->getRawOriginal();
+        unset($before['checked_out_at'], $before['updated_at'], $after['checked_out_at'], $after['updated_at']);
+        $this->assertSame($before, $after);
+        $this->assertSame($sessionBefore, $session->fresh()?->getRawOriginal());
+        $this->assertSame($enrollmentBefore, TrainingEnrollment::query()->where('session_id', $session->id)->firstOrFail()->getRawOriginal());
+        $this->assertSame($auditBefore, $originalAudit->fresh()?->getRawOriginal());
+        $this->assertDatabaseCount('training_checkins', 1);
+        $this->assertDatabaseHas('audit_events', [
+            'action' => 'talent.training_checkin.checked_out',
+            'aggregate_type' => 'training_checkin',
+            'aggregate_id' => (string) $checkinId,
+            'actor_user_id' => 20,
+        ]);
+        $this->assertSame(1, \App\Modules\Platform\Models\AuditEvent::query()->where('action', 'talent.training_checkin.recorded')->count());
+        $this->assertSame(1, \App\Modules\Platform\Models\AuditEvent::query()->where('action', 'talent.training_checkin.checked_out')->count());
+
+        $this->getJson('/v1/training/checkins?session_id='.$session->id)->assertOk()
+            ->assertJsonPath('data.items.0.checked_out_at', '2026-12-01T11:30:00Z')
+            ->assertJsonPath('data.items.0.study_minutes', 150);
+        $this->getJson('/v1/training/records?employment_id=1')->assertOk()
+            ->assertJsonPath('data.items.0.checkin_count', 1)
+            ->assertJsonPath('data.items.0.study_minutes', 150)
+            ->assertJsonPath('data.items.0.status', 'COMPLETED');
+        $this->getJson('/v1/training/reports?plan_id='.$plan->id)->assertOk()
+            ->assertJsonPath('data.items.0.study_minutes_total', 150)
+            ->assertJsonPath('data.items.0.session_count', 1)
+            ->assertJsonPath('data.items.0.enrolled_count', 1)
+            ->assertJsonPath('data.items.0.completed_count', 1);
+    }
+
+    public function test_checkout_same_key_and_same_instant_replays_do_not_rewrite_evidence_or_audit(): void
+    {
+        $session = $this->seedTrainingSession();
+        $checkin = $this->createCheckoutEvidence((int) $session->id);
+        $payload = ['employment_id' => 1, 'checked_out_at' => '2026-12-01T11:30:00Z'];
+
+        $filled = $this->postJson("/v1/training/sessions/{$session->id}/checkins", $payload, ['Idempotency-Key' => 'ci-checkout-replay'])
+            ->assertOk()
+            ->assertJsonPath('data.checked_out_at', '2026-12-01T11:30:00Z')
+            ->assertJsonPath('data.study_minutes', 150);
+        $before = $checkin->fresh()?->getRawOriginal();
+        $auditBefore = \App\Modules\Platform\Models\AuditEvent::query()->orderBy('id')->get()->toArray();
+
+        $this->clock->set('2026-12-02T12:00:00Z');
+        $this->postJson("/v1/training/sessions/{$session->id}/checkins", $payload, ['Idempotency-Key' => 'ci-checkout-replay'])
+            ->assertOk()
+            ->assertHeader('Idempotency-Replayed', 'true')
+            ->assertJsonPath('data', $filled->json('data'));
+        $this->postJson("/v1/training/sessions/{$session->id}/checkins", [
+            'employment_id' => 1,
+            'checked_in_at' => '2026-12-01T10:00:00Z',
+            'checked_out_at' => '2026-12-01T19:30:00+08:00',
+        ], ['Idempotency-Key' => 'ci-checkout-same-instant'])
+            ->assertOk()
+            ->assertJsonPath('data', $filled->json('data'));
+        $this->postJson("/v1/training/sessions/{$session->id}/checkins", ['employment_id' => 1, 'checked_out_at' => null], ['Idempotency-Key' => 'ci-checkout-null-replay'])
+            ->assertOk()
+            ->assertJsonPath('data', $filled->json('data'));
+
+        $this->assertSame($before, $checkin->fresh()?->getRawOriginal());
+        $this->assertSame($auditBefore, \App\Modules\Platform\Models\AuditEvent::query()->orderBy('id')->get()->toArray());
+        $this->assertDatabaseCount('training_checkins', 1);
+    }
+
+    public function test_checkout_replay_with_fractional_input_uses_the_persisted_timestamp_precision(): void
+    {
+        $session = $this->seedTrainingSession();
+        $checkin = $this->createCheckoutEvidence((int) $session->id);
+        $payload = ['employment_id' => 1, 'checked_out_at' => '2026-12-01T11:30:00.123456Z'];
+
+        $filled = $this->postJson("/v1/training/sessions/{$session->id}/checkins", $payload, ['Idempotency-Key' => 'ci-fraction-first'])
+            ->assertOk();
+        $before = $checkin->fresh()?->getRawOriginal();
+        $auditBefore = \App\Modules\Platform\Models\AuditEvent::query()->orderBy('id')->get()->toArray();
+
+        $this->postJson("/v1/training/sessions/{$session->id}/checkins", $payload, ['Idempotency-Key' => 'ci-fraction-replay'])
+            ->assertOk()
+            ->assertJsonPath('data', $filled->json('data'));
+
+        $this->assertSame($before, $checkin->fresh()?->getRawOriginal());
+        $this->assertSame($auditBefore, \App\Modules\Platform\Models\AuditEvent::query()->orderBy('id')->get()->toArray());
+    }
+
+    public function test_checkout_rejects_a_different_completed_time_without_writes(): void
+    {
+        $session = $this->seedTrainingSession();
+        $checkin = $this->createCheckoutEvidence((int) $session->id, '2026-12-01T11:30:00Z');
+        $before = $checkin->getRawOriginal();
+        $auditBefore = \App\Modules\Platform\Models\AuditEvent::query()->orderBy('id')->get()->toArray();
+
+        $this->postJson("/v1/training/sessions/{$session->id}/checkins", [
+            'employment_id' => 1,
+            'checked_out_at' => '2026-12-01T12:00:00Z',
+        ], ['Idempotency-Key' => 'ci-checkout-conflict'])
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'CONFLICT')
+            ->assertJsonPath('data.reason', 'TRAINING_CHECKOUT_CONFLICT');
+
+        $this->assertSame($before, $checkin->fresh()?->getRawOriginal());
+        $this->assertSame($auditBefore, \App\Modules\Platform\Models\AuditEvent::query()->orderBy('id')->get()->toArray());
+        $this->assertDatabaseCount('training_checkins', 1);
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('existingCheckoutTimes')]
+    public function test_checkout_rejects_reverse_time_against_original_checkin_without_writes(?string $existingCheckout): void
+    {
+        $session = $this->seedTrainingSession();
+        $checkin = $this->createCheckoutEvidence((int) $session->id, $existingCheckout);
+        $before = $checkin->getRawOriginal();
+        $auditBefore = \App\Modules\Platform\Models\AuditEvent::query()->orderBy('id')->get()->toArray();
+
+        $this->postJson("/v1/training/sessions/{$session->id}/checkins", [
+            'employment_id' => 1,
+            'checked_in_at' => '2026-12-01T07:00:00Z',
+            'checked_out_at' => '2026-12-01T08:00:00Z',
+        ], ['Idempotency-Key' => 'ci-checkout-reverse'])
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'VALIDATION_FAILED')
+            ->assertJsonPath('data.reason', 'TRAINING_CHECKOUT_TIME_INVALID')
+            ->assertJsonStructure(['data' => ['fields' => ['checked_out_at']]]);
+
+        $this->assertSame($before, $checkin->fresh()?->getRawOriginal());
+        $this->assertSame($auditBefore, \App\Modules\Platform\Models\AuditEvent::query()->orderBy('id')->get()->toArray());
+        $this->assertDatabaseCount('training_checkins', 1);
+    }
+
+    /** @return array<string, array{0: ?string}> */
+    public static function existingCheckoutTimes(): array
+    {
+        return ['null checkout' => [null], 'completed checkout' => ['2026-12-01T11:30:00Z']];
+    }
+
+    private function createCheckoutEvidence(int $sessionId, ?string $checkout = null): TrainingCheckin
+    {
+        return TrainingCheckin::query()->create([
+            'session_id' => $sessionId,
+            'employment_id' => 1,
+            'checked_in_at' => '2026-12-01T09:00:00Z',
+            'checked_out_at' => $checkout,
+            'recorded_by' => 10,
+            'recorded_at' => $this->clock->now(),
+        ])->refresh();
     }
 
     public function test_checkin_requires_an_explicit_offset_and_keeps_null_time_on_the_server_clock(): void

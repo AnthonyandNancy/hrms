@@ -157,12 +157,14 @@ function statusChipClass(row: MovementListRow): string {
 function laneLabel(row: MovementListRow): string {
   if (row.lane === 'EFFECTIVE') return '已生效'
   if (row.lane === 'SCHEDULED') return '待生效'
+  if (row.lane === 'TERMINAL') return '已结束'
   return '待审批'
 }
 
 function laneClass(row: MovementListRow): string {
   if (row.lane === 'EFFECTIVE') return 'is-effective'
   if (row.lane === 'SCHEDULED') return 'is-scheduled'
+  if (row.lane === 'TERMINAL') return 'is-terminal'
   return 'is-pending'
 }
 
@@ -889,6 +891,10 @@ onMounted(() => {
 
 .movement-calendar__item.is-pending .movement-calendar__lane {
   color: #1d4ed8;
+}
+
+.movement-calendar__item.is-terminal .movement-calendar__lane {
+  color: #667b80;
 }
 
 .movement-state {

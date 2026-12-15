@@ -46,7 +46,7 @@ const authenticatedSession = {
   mfaEnrollmentRequired: false,
 }
 
-async function mountLogin(path = '/login') {
+async function mountLogin(path = '/login', attachTo?: HTMLElement) {
   const pinia = createPinia()
   setActivePinia(pinia)
   const router = createRouter({
@@ -59,7 +59,7 @@ async function mountLogin(path = '/login') {
   })
   await router.push(path)
   await router.isReady()
-  const wrapper = mount(LoginView, { global: { plugins: [pinia, router, ElementPlus] } })
+  const wrapper = mount(LoginView, { attachTo, global: { plugins: [pinia, router, ElementPlus] } })
   await flushPromises()
   return { wrapper, router }
 }
@@ -94,14 +94,71 @@ describe('password-only login page', () => {
     expect(wrapper.text()).not.toContain('澄明')
   })
 
-  it('renders exactly username, password and the submit button', async () => {
+  it('renders username, password, a real visibility button and the submit button', async () => {
     const { wrapper } = await mountLogin()
 
     expect(wrapper.find('#login-username').exists()).toBe(true)
     expect(wrapper.find('#login-password').exists()).toBe(true)
     expect(wrapper.get('form.login-form').findAll('input')).toHaveLength(2)
-    expect(wrapper.findAll('button')).toHaveLength(1)
+    expect(wrapper.findAll('button')).toHaveLength(2)
     expect(wrapper.get('button[type="submit"]').text()).toContain('登录')
+    expect(wrapper.get('button[aria-label="显示密码"]').attributes('type')).toBe('button')
+  })
+
+  it('toggles password visibility from click, Enter and Space without changing value, focus or posting', async () => {
+    const { wrapper } = await mountLogin('/login', document.body)
+    try {
+      const password = wrapper.get('#login-password')
+      const input = password.element as HTMLInputElement
+      const toggle = wrapper.get('button[aria-label="显示密码"]')
+      const button = toggle.element as HTMLButtonElement
+      await wrapper.get('#login-username').setValue('synthetic.operator')
+      await password.setValue('synthetic-password')
+      input.focus()
+      expect(document.activeElement).toBe(input)
+      expect(toggle.attributes('aria-pressed')).toBe('false')
+
+      await toggle.trigger('mousedown')
+      await toggle.trigger('click')
+      await flushPromises()
+      expect(password.attributes('type')).toBe('text')
+      expect(input.value).toBe('synthetic-password')
+      expect(toggle.attributes('aria-label')).toBe('隐藏密码')
+      expect(toggle.attributes('aria-pressed')).toBe('true')
+      expect(document.activeElement).toBe(input)
+      expect(auth.login).not.toHaveBeenCalled()
+
+      expect(button.tabIndex).toBe(0)
+      expect(wrapper.get('form.login-form').findAll('input, button').map((item) => item.element))
+        .toEqual([wrapper.get('#login-username').element, input, button, wrapper.get('button[type="submit"]').element])
+      button.focus()
+      expect(document.activeElement).toBe(button)
+
+      // jsdom does not synthesize a native button's keyboard click.
+      await toggle.trigger('keydown', { key: 'Enter' })
+      await toggle.trigger('keyup', { key: 'Enter' })
+      await flushPromises()
+      expect(password.attributes('type')).toBe('password')
+      expect(input.value).toBe('synthetic-password')
+      expect(toggle.attributes('aria-label')).toBe('显示密码')
+      expect(toggle.attributes('aria-pressed')).toBe('false')
+      expect(document.activeElement).toBe(button)
+      expect(auth.login).not.toHaveBeenCalled()
+
+      await toggle.trigger('keydown', { key: ' ' })
+      expect(password.attributes('type')).toBe('password')
+      await toggle.trigger('keyup', { key: ' ' })
+      await flushPromises()
+      expect(password.attributes('type')).toBe('text')
+      expect(input.value).toBe('synthetic-password')
+      expect(toggle.attributes('aria-label')).toBe('隐藏密码')
+      expect(toggle.attributes('aria-pressed')).toBe('true')
+      expect(document.activeElement).toBe(button)
+      expect(auth.login).not.toHaveBeenCalled()
+      expect(auth.verifyTotp).not.toHaveBeenCalled()
+    } finally {
+      wrapper.unmount()
+    }
   })
 
   it('does not render MFA, CAPTCHA or enrollment controls before a login attempt', async () => {

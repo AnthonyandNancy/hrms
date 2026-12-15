@@ -1,0 +1,58 @@
+{
+  "case_id": "LIVE-UI-TRAINING-PLAN-CREATE-R145",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/training?tab=plans → 新建计划",
+  "purpose": "覆盖此前长期 BLOCKED 的培训「计划」分支（R105 记录计划联动阻塞），以原生表单验证计划创建本身可达。",
+  "precondition": {"training_plans_before": 1, "existing_plan": {"id": 1, "code": "AI_AUDIT_TRAIN_20261209-PLAN1", "budget_cents": 1000000, "status": "ACTIVE"}},
+  "native_steps": [
+    "demo.admin 打开 /training?tab=plans，页面显示“年度培训计划”与既有 1 条计划",
+    "原生“新建计划”打开对话框，读取字段：计划编码、计划名称、年度、预算（整数分）、币种",
+    "填 计划编码 AUDIT-R145-PLAN、计划名称 AUDIT-R145 合成年度培训计划、年度 2026、预算 120000（分）、币种 CNY",
+    "原生“保存”单击一次"
+  ],
+  "executed": {
+    "method": "POST",
+    "path": "/v1/training/plans",
+    "status": 201,
+    "request_id": "01M9FKP3SK0K7FACV39FTAWGTY",
+    "response": {"plan_id": 2, "code": "AUDIT-R145-PLAN", "title": "AUDIT-R145 合成年度培训计划", "year": 2026, "budget_cents": 120000, "currency": "CNY", "status": "ACTIVE", "recorded_at": "2026-12-10T09:13:55Z"},
+    "ui_feedback": "计划列表新增 AUDIT-R145-PLAN / AUDIT-R145 合成年度培训计划"
+  },
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T09:13:58Z",
+    "plan_2": {"id": 2, "code": "AUDIT-R145-PLAN", "title": "AUDIT-R145 合成年度培训计划", "year": 2026, "budget_cents": 120000, "currency": "CNY", "status": "ACTIVE", "recorded_at": "2026-12-10T09:13:55Z"},
+    "plan_count": 2,
+    "courses": [{"id": 1, "plan_id": null, "code": "AI_AUDIT_TRAIN_GOAL36_COURSE1", "title": "AI_AUDIT_TRAIN_GOAL36 合成培训课程"}],
+    "course_plan_linked": false,
+    "audit_rows": [
+      {"id": 1027, "action": "talent.training_plan.created", "aggregate_type": "training_plan", "aggregate_id": "2", "request_id": "01M9FKP3SK0K7FACV39FTAWGTY", "after_summary": {"code": "AUDIT-R145-PLAN", "year": 2026, "budget_cents": 120000}}
+    ]
+  },
+  "write_scope": {
+    "non_get_requests": 1,
+    "breakdown": [{"method": "POST", "path": "/v1/training/plans", "status": 201, "purpose": "新建年度培训计划"}],
+    "business_writes": 1,
+    "plan_created": 1,
+    "course_linked": false,
+    "budget_stored_as_integer_minor_units": true,
+    "permission_changed": false,
+    "api_or_db_bypass": false,
+    "retry": false
+  },
+  "residual_state": {
+    "fact": "培训计划 #2 为 ACTIVE、预算 120000 分（¥1,200.00）；既有课程 #1 的 plan_id 仍为 null",
+    "note": "本轮只验证计划创建，未改课程与计划关联；R105 的“计划关联课程/场次”仍为未验证状态"
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FKQ3JRNBEW61W89DA1G3B8"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：原生“新建计划”可创建年度培训计划（201、#2 ACTIVE、budget_cents=120000 整数分、currency CNY），计划数 1→2，写 1 条 talent.training_plan.created 审计（#1027）并与 requestID 对账。未验证：计划编码唯一性/重复、预算边界与非法币种、计划编辑与归档、课程关联到计划（既有课程 #1 plan_id 仍 null）、场次与计划联动、工作台按计划筛选、其他角色。本 PASS 不改变 R105「计划联动」仍为 BLOCKED 的结论。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r145-training-plan-created.png", "bytes": 74116, "sha256": "df0c6d60d506e9b1159915cfd206f53ce83f18979b3da47a82aed510d32af280"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

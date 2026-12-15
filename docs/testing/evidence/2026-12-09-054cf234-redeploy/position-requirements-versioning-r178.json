@@ -1,0 +1,92 @@
+{
+  "case_id": "LIVE-UI-POSITION-REQUIREMENTS-VERSIONING-R178",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.hr", "user_id": 2, "roles": ["HR_ADMIN", "LINE_MANAGER"], "auth": "normal_form_login"},
+  "channel": "真实浏览器（原生页面 + 会话内 fetch）+只读DB+源码核实",
+  "page": "POST/GET /v1/positions/{id}/requirements（此前零覆盖）；/hr/positions → 详情抽屉 → 页签「任职资格」",
+  "purpose": "覆盖岗位任职资格（position_qualifications）的版本写入、读取与日期过滤语义，并验证原生 UI 页签。",
+  "precondition": {"position_4": {"id": 4, "code": "AUDIT-G38-POS", "status": "ACTIVE"}, "existing_qualifications_for_position_4": 0},
+  "executed": [
+    {
+      "step": "创建资格版本 v1",
+      "method": "POST",
+      "path": "/v1/positions/4/requirements",
+      "status": 201,
+      "request_id": "01M9FXRFZC0WKE2GBBGTKR2C1V",
+      "request_body": {"requirements": {"skills": "AUDIT-R178 合成技能", "qualifications": "AUDIT-R178 合成资质"}, "effective_from": "2026-12-10"},
+      "response": {"id": 3, "position_id": 4, "version": 1, "effective_from": "2026-12-10", "recorded_at": "2026-12-10T12:09:59+00:00"}
+    },
+    {
+      "step": "创建资格版本 v2（未来生效）",
+      "method": "POST",
+      "path": "/v1/positions/4/requirements",
+      "status": 201,
+      "request_id": "01M9FXS3RRE3K4EJQWY5SSRGNV",
+      "request_body": {"requirements": {"skills": "AUDIT-R178 技能V2"}, "effective_from": "2026-12-11"},
+      "response": {"id": 4, "position_id": 4, "version": 2, "effective_from": "2026-12-11"}
+    },
+    {
+      "step": "按业务日读取（as_of=2026-12-10）",
+      "method": "GET",
+      "path": "/v1/positions/4/requirements",
+      "query": "as_of=2026-12-10",
+      "status": 200,
+      "response_facts": {"total": 1, "items": [{"id": 3, "version": 1}]},
+      "note": "v2 生效日 2026-12-11 属未来，按 as_of 过滤后**不返回**，符合预期"
+    },
+    {
+      "step": "按未来日读取（as_of=2026-12-11）",
+      "method": "GET",
+      "path": "/v1/positions/4/requirements",
+      "query": "as_of=2026-12-11",
+      "status": 200,
+      "response_facts": {"items": [{"id": 4, "version": 2}, {"id": 3, "version": 1}]},
+      "note": "到期后两版均返回，v2 置前（orderByDesc version）"
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T12:11:00Z",
+    "position_qualifications_position_4": [
+      {"id": 3, "version": 1, "effective_from": "2026-12-10", "requirements_json": "{\"skills\": \"AUDIT-R178 合成技能\", \"qualifications\": \"AUDIT-R178 合成资质\"}"},
+      {"id": 4, "version": 2, "effective_from": "2026-12-11", "requirements_json": "{\"skills\": \"AUDIT-R178 技能V2\"}"}
+    ],
+    "audits": [
+      {"action": "org.position.qualification.versioned", "aggregate_id": "3"},
+      {"action": "org.position.qualification.versioned", "aggregate_id": "4"}
+    ],
+    "note": "版本追加、旧版未被改写（v1 内容完整保留）"
+  },
+  "ui_finding": {
+    "path": "/hr/positions → 岗位行「查看」→ 详情抽屉 → 页签「任职资格」",
+    "tab_present": true,
+    "tab_text_hint": "资格版本只追加、不覆盖；保存时仅提交发生变化的行，并立即重新读取版本列表。",
+    "rendered": {"current_version": "第 1 版", "effective_date": "2026-12-10", "history_items": ["第 1 版 2026-12-10 技能要求：AUDIT-R178 合成技能；资格要求：AUDIT-R178 合成资质"]},
+    "note": "UI 按业务日（2026-12-10）展示**当前版本 v1**，v2 因未来生效而不显示——与接口 as_of 过滤一致，**属正确行为非缺陷**；已用 as_of=2026-12-11 实测确认 v2 可见"
+  },
+  "defect": null,
+  "defect_note": "版本追加、审计、日期过滤与 UI 展示均正确，不判缺陷。UI 未显示 v2 属 as_of 语义正确，非缺陷。",
+  "write_scope": {
+    "non_get_requests": 2,
+    "breakdown": [
+      {"method": "POST", "path": "/v1/positions/4/requirements", "status": 201, "purpose": "创建 v1"},
+      {"method": "POST", "path": "/v1/positions/4/requirements", "status": 201, "purpose": "创建 v2"}
+    ],
+    "business_writes": 2,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "position_qualifications 新增 2 行（#3 v1 / #4 v2）挂于岗位 #4",
+    "note": "未删除；v2 将于 2026-12-11 生效"
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FXX11EBTJYYTX35TAVQFVD"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：①资格版本创建 201（v1 id=3、v2 id=4，version 1→2）；②审计 `org.position.qualification.versioned` 各 1；③**日期过滤语义正确**——as_of=2026-12-10 只返回 v1，as_of=2026-12-11 返回 v2+v1（v2 置前）；④旧版本未被改写；⑤原生「任职资格」页签可进入并渲染当前版本与历史版本。据此判 PASS，不登记缺陷。**未验证**：资格要求对招聘/任职的强制校验效果、删除或停用资格、并发写入同版本冲突、页面保存（写）路径。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r178-position-requirements.png", "bytes": 84661, "sha256": "b7eeec828b5bc4d8619aa16096037ec38819f049b9ec135ffc2338dc20322874", "note": "该图为岗位目录页；版本链与日期过滤以 DB 行与三次 GET/POST 响应为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

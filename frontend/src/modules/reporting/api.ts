@@ -184,6 +184,7 @@ export type ReportResult = {
   runId: number | null
   definitionCode: string
   title: string
+  subtitle?: string
   columns: ReportColumn[]
   rows: ReportRow[]
   asOf: string
@@ -583,7 +584,7 @@ export function metricReasonText(metric: Pick<MetricCardMetric, 'code' | 'status
  * Stable export field-policy denials. The API reason is translated here and
  * must never be rendered directly: it is a machine contract, not user copy.
  */
-export function exportDenialCopy(error: unknown): string {
+export function exportDenialCopy(error: unknown, context: 'create' | 'download' = 'create'): string {
   if (error instanceof ApiError) {
     const reason = error.serverReason
     if (reason === 'EXPORT_FIELD_NOT_ALLOWED') {
@@ -617,10 +618,12 @@ export function exportDenialCopy(error: unknown): string {
       return '导出请求未通过校验，请检查所选字段与报表条件。'
     }
     if (error.code === 'SERVICE_UNAVAILABLE') {
-      return '报表投影暂不可用，导出任务未创建。'
+      return context === 'download'
+        ? '报表文件暂不可用，请稍后重试下载。'
+        : '报表投影暂不可用，导出任务未创建。'
     }
   }
-  return '导出任务未创建，请稍后重试。'
+  return context === 'download' ? '下载未完成，请稍后重试。' : '导出任务未创建，请稍后重试。'
 }
 
 function normaliseMetricDrilldown(raw: unknown): MetricDrilldownTarget | null {
@@ -978,6 +981,7 @@ function normaliseReportResult(raw: unknown): ReportResult {
     runId: nullableInteger(payload.runId),
     definitionCode: text(payload.definitionCode),
     title: text(payload.title, '报表结果'),
+    subtitle: text(payload.subtitle),
     columns: Array.isArray(payload.columns)
       ? payload.columns.map(normaliseReportColumn).filter((column): column is ReportColumn => column !== null)
       : [],

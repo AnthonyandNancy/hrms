@@ -1,0 +1,47 @@
+{
+  "case_id": "LIVE-DOC-DEFECT-NAVIGATION-INDEX-R229",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "type": "read-only deliverable audit",
+    "note": "仅只读扫描报告；不改任何文件"
+  },
+  "channel": "只读文件扫描（正则定位 BUG 首现位置与所属 ### 26.x 节）",
+  "page": "报告 BUG-0001…BUG-0128 的注册位置分布",
+  "purpose": "终检发现缺陷索引不完整：冻结的 §15 仅覆盖 BUG-0001–0024、§26.42 仅覆盖 BUG-0025–0036，而实际有 128 个缺陷。本轮统计每个缺陷首次出现所在的节，作为补建『缺陷导航索引』的依据（仅节号映射，不推断标题与等级）。",
+  "findings": {
+    "all_bugs_present": "报告中包含 **128 个 distinct BUG ID**，范围 **BUG-0001…BUG-0128**，**无缺号**",
+    "consolidated_tables_incomplete": "§15『全量缺陷汇总表』（冻结）仅 BUG-0001–0024，§26.42 仅 BUG-0025–0036；两者合计 36 个，**其余 92 个缺陷（BUG-0037–0128）没有集中索引**，只能按节翻找",
+    "navigation_map_feasible": "可按『首次出现位置 → 所属 ### 26.x 节』机械生成映射：**128 个缺陷全部可定位，分布在使用中的 66 个节内**",
+    "not_inferring": "本轮**不提取标题/等级/状态**——因报告正文格式不统一（实测仅 45 个能匹配 `BUG-xxxx (P#/F##)` 模式），强行提取易出错"
+  },
+  "proposed_fix": "在报告末尾新增『缺陷导航索引（BUG-0001…BUG-0128）』表，仅列 `BUG 编号 → 注册节号`，由脚本生成并校验 128 行、无重复、节号存在于 306 个 `### 26.x` 标题中；**不修改冻结的 §15 与 §26.42**。",
+  "defect": null,
+  "defect_note": "本条为交付物可用性改进的依据统计，不新开缺陷编号。",
+  "write_scope": {
+    "non_get_requests": [],
+    "business_writes": 0,
+    "note": "纯只读扫描",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "无任何变更",
+    "note": "仅统计"
+  },
+  "session": {
+    "login": "none",
+    "logout": "not_applicable",
+    "post_logout_me_status": "NOT_APPLICABLE",
+    "browser_closed": true
+  },
+  "result": "PASS",
+  "assertion_limit": "仅判：①报告中 distinct BUG ID 数为 **128**、范围 BUG-0001…BUG-0128、**无缺号**；②§15（冻结）覆盖 BUG-0001–0024、§26.42 覆盖 BUG-0025–0036，合计 **36** 个，**92 个缺陷无集中索引**；③可按首次出现位置机械映射到 `### 26.x` 节，**128 个全部可定位、分布在 66 个节**；④正文格式不统一（仅 45 个可匹配等级模式），故**不提取标题/等级**。据此建议补建导航索引，**不新开缺陷编号**。**未验证**：各缺陷的业务严重度排序（需人工评审）。",
+  "navigation_rows": 128,
+  "artifacts": {
+    "note": "本轮为只读统计，未新增截图"
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

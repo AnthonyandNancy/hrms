@@ -1,0 +1,173 @@
+{
+  "case_ids": ["LIVE-IAM-054-DENIAL-002", "LIVE-IAM-054-DENIAL-003", "LIVE-PAY-054-SCOPE-001", "LIVE-IAM-054-VERIFY-001"],
+  "source": "Five parallel subagents, each on its own playwright-cli session (-s=hr-module / payroll-module / talent-module / iam-module / verifier), against deployed SHA 054cf234",
+  "deployment": {
+    "environment": "local",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "workflow_note": "Each subagent created its own isolated browser session so sessions could not leak between role probes."
+  },
+  "cases": [
+    {
+      "case_id": "LIVE-IAM-054-DENIAL-002",
+      "module": "Recruitment + Training",
+      "actor": "demo.manager (LINE_MANAGER)",
+      "roles": ["LINE_MANAGER"],
+      "wildcard": false,
+      "permissionsRequestId": "01M9CVAF7D1J70D9XFAVK2JG3V",
+      "managerResults": [
+        {"path": "/v1/recruitment/requisitions", "http": 403, "code": "FORBIDDEN", "requestId": "01M9CVA64A06A85DCJ9E6GVD7B"},
+        {"path": "/v1/recruitment/candidates", "http": 403, "code": "FORBIDDEN", "requestId": "01M9CVA68DGJESNS6C37T9M9YE"},
+        {"path": "/v1/recruitment/board", "http": 403, "code": "FORBIDDEN", "requestId": "01M9CVA6E9EK4GSWGHSQEK9RY5"},
+        {"path": "/v1/recruitment/budget", "http": 403, "code": "FORBIDDEN", "requestId": "01M9CVA6JC3MVZ0T9KEV4WXEM5"},
+        {"path": "/v1/recruitment/reports", "http": 403, "code": "FORBIDDEN", "requestId": "01M9CVA6NN131SMVKAQC94R5KC"},
+        {"path": "/v1/training/programs", "http": 403, "code": "FORBIDDEN", "requestId": "01M9CVA6RZ0C96XZ4BD312XT8K"},
+        {"path": "/v1/training/plans", "http": 403, "code": "FORBIDDEN", "requestId": "01M9CVA6X1GZ35V46FWPMFRKQY"},
+        {"path": "/v1/training/courses", "http": 403, "code": "FORBIDDEN", "requestId": "01M9CVA73AP1H62D11AQWKH0FM"},
+        {"path": "/v1/training/enrollments", "http": 403, "code": "FORBIDDEN", "requestId": "01M9CVA753P3G42K2MCMH76WFE"},
+        {"path": "/v1/training/exams", "http": 403, "code": "FORBIDDEN", "requestId": "01M9CVA776GCZKR9PBFXAFX1BJ"}
+      ],
+      "adminResults": [
+        {"path": "/v1/recruitment/requisitions", "http": 200, "total": 0, "requestId": "01M9CVD8WZBY65WMZMYXE0C551"},
+        {"path": "/v1/recruitment/candidates", "http": 200, "total": 0, "requestId": "01M9CVD9C8T6TZ9VSS0DE19Q5D"},
+        {"path": "/v1/recruitment/board", "http": 200, "total": 0, "requestId": "01M9CVD9KR1RKBWWA230WDY02N"},
+        {"path": "/v1/recruitment/budget", "http": 200, "total": 0, "requestId": "01M9CVD9QQCD7R18DYZCBRBQKX"},
+        {"path": "/v1/recruitment/reports", "http": 200, "total": 0, "requestId": "01M9CVD9TVZHC17R6BMJWXA8R8"},
+        {"path": "/v1/training/programs", "http": 200, "total": 1, "requestId": "01M9CVD9X6WHD7QDPT2DC6T43D"},
+        {"path": "/v1/training/plans", "http": 200, "total": 0, "requestId": "01M9CVDA1N5MGW8V8E8JDPSTRE"},
+        {"path": "/v1/training/courses", "http": 200, "total": 0, "requestId": "01M9CVDA4VDD3QBC9RJAXNW5C6"},
+        {"path": "/v1/training/enrollments", "http": 200, "total": 0, "requestId": "01M9CVDA81YD4AB8SHEXRDGDJW"},
+        {"path": "/v1/training/exams", "http": 200, "total": 0, "requestId": "01M9CVDAAAYE8AVHFPTPB1QJP2"}
+      ],
+      "denial_detail": {
+        "sample_403_body": {"code": "CAPABILITY_DENIED", "capability": "recruitment.requisition.read", "anchor": "SELF"},
+        "permission_projection_evidence": "demo.manager holds action-level grants recruitment.evaluation.manage, training.feedback.manage, training.report.read, but no recruitment/training page grants and no read capability for these list endpoints; its permissions response denied /recruitment/candidates with PAGE_NOT_GRANTED and /training with CAPABILITY_NOT_GRANTED."
+      },
+      "assertions": [
+        "All 10 recruitment/training read endpoints return 403 for LINE_MANAGER while returning 200 for the administrator, so these reads are genuinely administrator-gated.",
+        "The denial body names the missing capability and anchor, so the refusal is explainable rather than opaque.",
+        "Holding an action-level grant without the page read capability does not open the list endpoint, confirming page access and action execution are independent decisions."
+      ],
+      "result": "PASS",
+      "not_verified": ["No write/action endpoints; no UI rendering or button visibility; object-scope against non-empty managed data; exact capability code for the other nine 403s."]
+    },
+    {
+      "case_id": "LIVE-IAM-054-DENIAL-003",
+      "module": "IAM governance + no-role negative path",
+      "noRoleActor": {
+        "username": "demo.employee",
+        "roles": [],
+        "landing": "/forbidden",
+        "permissions": {"path": "/v1/me/permissions", "http": 200, "requestId": "01M9CV9TFYKP2PH18K6XV2K99K", "grants": 0, "actions": 0, "accessible_pages": 0, "menus": 0, "wildcard": false},
+        "probes": [
+          {"path": "/v1/roles", "http": 403, "requestId": "01M9CVA4178QA8ZQF67ZJYKQQK"},
+          {"path": "/v1/users", "http": 403, "requestId": "01M9CVA46H52CS4A1D9CFMQQM4"},
+          {"path": "/v1/system/pages", "http": 403, "requestId": "01M9CVA4DWBNGCE9AGN7BBAJJA"},
+          {"path": "/v1/system/permissions", "http": 403, "requestId": "01M9CVA4N7XK6PXCZ1PNAXVXY1"},
+          {"path": "/v1/audit/events", "http": 403, "requestId": "01M9CVA4V4H1JERS6KPHTWKJCD"},
+          {"path": "/v1/employees?as_of=2026-12-09&page=1&page_size=1", "http": 403, "requestId": "01M9CVA53W47PPZ38BG8ZNA632"}
+        ]
+      },
+      "adminChecks": [
+        {"path": "/v1/audit/events?page=1&page_size=10", "http": 200, "requestId": "01M9CVBN5DACQS77NDYR4MQWB7", "total": 33, "items": 10, "itemKeys": ["id", "user_id", "event_type", "result", "request_id", "occurred_at"]},
+        {"path": "/v1/roles/SUPER_ADMIN/authorization", "http": 200, "requestId": "01M9CVBVX151G2JHTQ6XYM6EVR", "grantsLength": 1, "singleWildcardRow": true, "grant": {"capability": "*", "anchor_type": "COMPANY", "anchor_mode": "FIXED", "anchor_key": "0", "field_profile": "P3_RESTRICTED"}},
+        {"path": "/v1/users", "http": 200, "requestId": "01M9CVC55BRNBC2QZ0AEV4SDD2", "total": 7},
+        {"path": "/v1/users/1/role-bindings", "http": 200, "requestId": "01M9CVCCFBD2TZGPA4GKXZKD7B", "current": 3, "history": 4, "validity_limits": 14},
+        {"path": "/v1/users/1/permissions-preview", "http": 200, "requestId": "01M9CVCD3Y61BD8GCWRAHP07KJ", "roles": 3, "accessible_pages": 38, "ui_business_permissions": 26, "menus": 17, "grants": 502, "action_codes": 204, "denied": 0, "wildcard": true},
+        {"path": "/v1/roles/SUPER_ADMIN", "http": 200, "requestId": "01M9CVCM88M4Q6VH4D7C2F1EQ9", "last_superadmin_safe": {"is_super_admin": true, "is_last_super_admin": true, "can_assign_users": false, "can_edit": false, "can_disable": false, "can_delete": false}, "actions": {"edit": false, "copy": true, "disable": false, "activate": false, "delete": false, "assign_users": false}}
+      ],
+      "assertions": [
+        "An account with zero business roles is denied all six governance/HR read endpoints with 403 while its own /v1/me/permissions still returns 200 with empty grants, so the negative path is clean and does not leak data.",
+        "SUPER_ADMIN authorization is exactly one wildcard '*' COMPANY/FIXED/P3_RESTRICTED grant row.",
+        "The last-super-admin guard reports is_last_super_admin=true with can_edit/can_disable/can_delete/can_assign_users all false, i.e. the destructive paths are blocked by the server-provided action flags.",
+        "users/1 role-bindings returns current=3 and history=4, so binding history is retained rather than overwritten."
+      ],
+      "result": "PASS",
+      "not_verified": ["Destructive last-super-admin protection was not actually attempted; only the returned flags were read.", "All IAM write paths were deliberately not exercised.", "permissions-preview semantics beyond shape/size were not validated."]
+    },
+    {
+      "case_id": "LIVE-PAY-054-SCOPE-001",
+      "module": "Payroll read scope for specialist vs approver",
+      "specialist": {"actor": "demo.payroll", "roles": ["PAYROLL_SPECIALIST"], "permissionsRequestId": "01M9CVG46EXWE9S03AJC4GHP2H", "results": [
+        {"path": "/v1/payroll/runs", "http": 200, "total": 0, "requestId": "01M9CV9JJVTNWCPW03TSAM145Z"},
+        {"path": "/v1/payroll/payslips", "http": 403, "code": "FORBIDDEN", "requestId": "01M9CV9JTVVK06JCRXCD5NWCDJ"},
+        {"path": "/v1/payroll/management/payslips", "http": 403, "requestId": "01M9CV9JZXPQBX019P0XNQ2BYJ"},
+        {"path": "/v1/payroll/management/payslips?run_id=1", "http": 403, "requestId": "01M9CV9K3TKH2W2DB5TYNM34FF"},
+        {"path": "/v1/payroll/schemes", "http": 403, "requestId": "01M9CV9KA63DC7PEZR1SCC9WH0"},
+        {"path": "/v1/payroll/rules", "http": 403, "requestId": "01M9CV9KGDAPF529W1K4ZYGSN8"},
+        {"path": "/v1/payroll/statutory-parameters", "http": 200, "total": 0, "requestId": "01M9CV9KK4QXK525TTQNRWB0HQ"}
+      ]},
+      "approver": {"actor": "demo.payroll.approver", "roles": ["PAYROLL_APPROVER"], "permissionsRequestId": "01M9CVKHGBVS02W9FCJRFQJRJZ", "results": [
+        {"path": "/v1/payroll/runs", "http": 200, "total": 0, "requestId": "01M9CVC7TPHJ8C8FG2W8SNE9QP"},
+        {"path": "/v1/payroll/payslips", "http": 403, "requestId": "01M9CVC82YKH16ZADRH4ACM62Q"},
+        {"path": "/v1/payroll/management/payslips", "http": 403, "requestId": "01M9CVC86S0ZAP0M7BP0JTVQA0"},
+        {"path": "/v1/payroll/management/payslips?run_id=1", "http": 403, "requestId": "01M9CVC8AY2BCGV9SDBZYBNND2"},
+        {"path": "/v1/payroll/schemes", "http": 403, "requestId": "01M9CVC8GZXDFG0BAR8Q0B0209"},
+        {"path": "/v1/payroll/rules", "http": 403, "requestId": "01M9CVC8M2MW18NYV2B159Z1VS"},
+        {"path": "/v1/payroll/statutory-parameters", "http": 200, "total": 0, "requestId": "01M9CVC8QZB3697XYKHMV0AYE3"}
+      ]},
+      "post_only_get_probes": {"accounts": ["demo.payroll", "demo.payroll.approver"], "status": 405, "paths": ["/v1/payroll/runs/1/lock-inputs", "/v1/payroll/runs/1/calculate", "/v1/payroll/runs/1/review", "/v1/payroll/runs/1/approve", "/v1/payroll/runs/1/publish", "/v1/payroll/runs/1/mark-paid", "/v1/payroll/runs/1/close", "/v1/payroll/runs/1/cancel", "/v1/payroll/runs/1/reopen", "/v1/payroll/runs/1/corrections", "/v1/payroll/runs/1/corrections/void", "/v1/payroll/runs/1/members", "/v1/payroll/scheme-items/1/rules", "/v1/payroll/rules/1/publish", "/v1/payroll/rules/1/retire"], "reading": "GET on POST-only operations yields 405, i.e. method mismatch, so no write surface is exposed via GET."},
+      "assertions": [
+        "Both payroll roles reach /v1/payroll/runs and /v1/payroll/statutory-parameters with 200 on an empty dataset.",
+        "Both are refused the same six read paths with opaque 403; adding run_id=1 to the management payslips path does NOT change the refusal, so the response does not disclose run existence or membership.",
+        "All 15 POST-only payroll paths return 405 under GET for both roles.",
+        "Capability sets differ (approver holds approve/review/publish/close; specialist holds prepare/correct/export and compensation management) yet produced no divergence on these GETs, which is consistent with those differences living in write paths."
+      ],
+      "result": "PASS for read-refusal and method-mismatch assertions",
+      "not_verified": [
+        "Positive payroll write and the run state machine were NOT tested (read-only mandate).",
+        "Whether run id 1 exists, and whether either role is a member of it, remains UNVERIFIED because the 403 is opaque.",
+        "An earlier round recorded demo.admin reaching /v1/payroll/management/payslips?run_id=1 with 200; that was as the wildcard administrator. This round did not re-run that admin baseline, so the two are not contradictory but the admin path is not re-asserted here.",
+        "Why PAYROLL_SPECIALIST is denied its own /v1/payroll/payslips (SELF-anchored) was not explained; the seed account may lack an employment binding. Recorded as UNVERIFIED, not as a defect."
+      ]
+    },
+    {
+      "case_id": "LIVE-IAM-054-VERIFY-001",
+      "module": "Independent reproduction + report consistency",
+      "fieldSetComparison": {
+        "query": "GET /v1/employees/2",
+        "admin": {"requestId": "01M9CVBFD1VJ76Y71BG32WVME1", "http": 200},
+        "manager": {"requestId": "01M9CVCSYFQYSCZKA30QTGKV08", "http": 200},
+        "adminPaths": ["data.person.email", "data.person.id", "data.person.legal_name", "data.person.preferred_name", "data.terms.confidentiality", "data.terms.effective_from", "data.terms.effective_to", "data.terms.id", "data.terms.non_compete", "data.terms.notice_period_days", "data.terms.probation_end_date", "data.terms.salary_scheme_code", "data.terms.version", "data.terms.work_location", "data.terms.work_schedule"],
+        "managerPaths": "identical to adminPaths",
+        "identical": true,
+        "differences": []
+      },
+      "scopeComparison": {"adminTotal": 18, "managerTotal": 4, "strictSubset": true, "adminRequestId": "01M9CVD38ASE9P6GWFF2JZYYNJ", "managerRequestId": "01M9CVD84C20P9PH1BN7HEEXKC", "managerIds": [2, 3, 4, 5]},
+      "reportConsistency": {
+        "tsvCaseCount": 13,
+        "uniqueTsvCaseCount": 13,
+        "countsFromTsv": {"PASS": 7, "FAIL": 4, "UNVERIFIED": 2, "BLOCKED": 0},
+        "countsClaimedInReport": {"PASS": 7, "FAIL": 4, "UNVERIFIED": 2, "BLOCKED": 0},
+        "mismatches": [],
+        "allTsvCaseIdsFoundInReport": true,
+        "duplicateCaseIds": [],
+        "supersededReportOnlyCases": [{"caseId": "BLOCKED-054-BUG-0027", "reason": "explicitly superseded by RETEST-054-BUG-0027 and removed from the index"}]
+      },
+      "assertions": [
+        "An independent session reproduced BUG-0038 without coordination: 15 of 15 field paths are identical between the wildcard administrator and the MANAGED-scope manager for employee 2.",
+        "An independent session reproduced the scope result: 18 company rows vs 4 managed rows, strict subset.",
+        "The live-case index and the report agree exactly on case count, PASS/FAIL/UNVERIFIED counts, unique IDs and cross references; no mismatch was found."
+      ],
+      "result": "PASS for independent reproduction and for report/index consistency",
+      "not_verified": ["The verifier did not inspect source or MySQL, so the BUG-0038 root cause remains my source-based conclusion, not an independently confirmed one.", "Per-case factual correctness of each status was not re-audited."]
+    }
+  ],
+  "environment_change_observed": {
+    "what": "demo.admin's effective role set changed between rounds without this audit writing anything.",
+    "earlier": "GET /v1/users at 07:02 UTC showed demo.admin = SUPER_ADMIN + SYSTEM_ADMIN.",
+    "now": "The talent-module subagent observed demo.admin = AUDITOR + SUPER_ADMIN + SYSTEM_ADMIN; the iam-module subagent read /v1/users/1/permissions-preview with roles=3, grants=502.",
+    "attribution": "Consistent with the external role.bindings.replaced writes already identified in section 26.51; the audit itself performed no IAM write.",
+    "impact": "Conclusions based on demo.admin's wildcard authority are unaffected (the wildcard grant is unchanged), but per-role counts recorded at an earlier timestamp must not be read as current."
+  },
+  "not_verified": [
+    "All write paths across every module (create/update/delete/publish/approve) remain untested by design of the read-only mandate.",
+    "Payroll run state machine, payslip content and scheme/rule datasets.",
+    "Recruitment and training non-empty datasets and object scopes.",
+    "Destructive last-super-admin protection actually being enforced on a real attempt.",
+    "ORG_UNIT and SELF anchor row-set differentials for the employee roster.",
+    "Field behaviour on People subresource endpoints and all exports."
+  ],
+  "cleanup": {"logout": "Every subagent logged out through the UI and confirmed a post-logout 401 (/v1/me or /v1/me/permissions). No business write occurred in any subagent; the only POSTs were authentication login/logout and GET CSRF.", "sessions_closed": true},
+  "credentials": "Credentials intentionally omitted."
+}

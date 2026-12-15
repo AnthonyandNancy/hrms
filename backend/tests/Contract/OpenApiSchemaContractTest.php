@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Contract;
 
+use App\Modules\IAM\Authorization\PageActionCatalog;
+use App\Modules\Lifecycle\Models\EmploymentContractVersion;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\RouteCollection;
 use Symfony\Component\Yaml\Yaml;
@@ -107,6 +109,25 @@ final class OpenApiSchemaContractTest extends TestCase
      * @var array<string, mixed>
      */
     private array $spec;
+
+    public function test_my_permissions_action_definitions_allow_nonempty_compiled_action_metadata(): void
+    {
+        $schema = $this->spec['components']['schemas']['MyPermissionsData']['properties']['action_definitions'];
+        $definition = (new PageActionCatalog)->all()['hr-contracts-by-id'][0];
+
+        $this->assertNotEmpty($definition);
+        $this->assertSame('object', $schema['type']);
+        $this->assertSame('array', $schema['additionalProperties']['type']);
+        $item = $schema['additionalProperties']['items'];
+        $this->assertSame('object', $item['type']);
+
+        foreach (array_keys($definition) as $property) {
+            $this->assertTrue(
+                array_key_exists($property, $item['properties'] ?? []) || ($item['additionalProperties'] ?? true) !== false,
+                "The action definitions schema must allow compiled action metadata {$property}.",
+            );
+        }
+    }
 
     public function test_permission_preview_documents_grant_and_role_projection_contract(): void
     {
@@ -230,6 +251,410 @@ final class OpenApiSchemaContractTest extends TestCase
         $path = realpath($this->repositoryRoot().'/docs/openapi/openapi.yaml');
         $this->assertNotFalse($path, 'OpenAPI spec is missing at docs/openapi/openapi.yaml');
         $this->spec = Yaml::parseFile($path);
+    }
+
+    public function test_create_contract_documents_optional_nullable_exact_template_reference(): void
+    {
+        $operation = $this->spec['paths']['/v1/employments/{employmentId}/contracts']['post'];
+        $schema = $operation['requestBody']['content']['application/json']['schema'];
+
+        $this->assertSame('createEmploymentContract', $operation['operationId']);
+        $this->assertTrue($operation['requestBody']['required']);
+        $this->assertSame(['contract_no', 'contract_type', 'start_date'], $schema['required']);
+        $this->assertNotContains('template_id', $schema['required']);
+        $this->assertArrayHasKey('template_id', $schema['properties']);
+        $template = $schema['properties']['template_id'];
+        $this->assertSame(['integer', 'null'], $template['type']);
+        $this->assertSame(1, $template['minimum']);
+        $this->assertArrayNotHasKey('default', $template);
+        $this->assertStringContainsString('Exact published template-row reference', $template['description']);
+        $this->assertStringContainsString('Omit or null', $template['description']);
+        $this->assertStringContainsString('never selects the latest version or copies the template body', $template['description']);
+        $this->assertArrayHasKey('422', $operation['responses']);
+    }
+
+    public function test_employment_contract_responses_document_nullable_exact_template_reference(): void
+    {
+        $schema = $this->spec['components']['schemas']['EmploymentContract'];
+
+        $this->assertArrayHasKey('template_id', $schema['properties']);
+        $this->assertContains('template_id', $schema['required']);
+        $this->assertSame(['integer', 'null'], $schema['properties']['template_id']['type']);
+        $this->assertStringContainsString('retained when later template versions are published', $schema['properties']['template_id']['description']);
+        $this->assertSame(
+            '#/components/schemas/EmploymentContract',
+            $this->spec['paths']['/v1/employments/{employmentId}/contracts']['post']['responses']['201']['content']['application/json']['schema']['allOf'][1]['properties']['data']['$ref'],
+        );
+        $this->assertSame(
+            '#/components/schemas/EmploymentContract',
+            $this->spec['paths']['/v1/employments/{employmentId}/contracts/{id}']['get']['responses']['200']['content']['application/json']['schema']['allOf'][1]['properties']['data']['$ref'],
+        );
+    }
+
+    public function test_create_contract_documents_optional_nullable_bounded_reason(): void
+    {
+        $body = $this->spec['paths']['/v1/employments/{employmentId}/contracts']['post']['requestBody'];
+        $schema = $body['content']['application/json']['schema'];
+
+        $this->assertTrue($body['required']);
+        $this->assertNotContains('reason', $schema['required']);
+        $this->assertArrayHasKey('reason', $schema['properties']);
+        $this->assertSame(['string', 'null'], $schema['properties']['reason']['type']);
+        $this->assertSame(3, $schema['properties']['reason']['minLength']);
+        $this->assertSame(500, $schema['properties']['reason']['maxLength']);
+    }
+
+    public function test_performance_cycle_documents_required_json_name_and_strict_date_range(): void
+    {
+        $operation = $this->spec['paths']['/v1/performance/cycles']['post'];
+
+        $this->assertArrayHasKey('requestBody', $operation);
+        $body = $operation['requestBody'];
+        $this->assertTrue($body['required']);
+        $schema = $body['content']['application/json']['schema'];
+        $this->assertSame('object', $schema['type']);
+        $this->assertSame(['name', 'period_from', 'period_to'], $schema['required']);
+        $this->assertSame(['type' => 'string', 'maxLength' => 120], $schema['properties']['name']);
+        $this->assertSame(['type' => 'string', 'format' => 'date'], $schema['properties']['period_from']);
+        $this->assertSame('string', $schema['properties']['period_to']['type']);
+        $this->assertSame('date', $schema['properties']['period_to']['format']);
+        $this->assertStringContainsString('strictly after period_from', $schema['properties']['period_to']['description']);
+        $this->assertArrayHasKey('201', $operation['responses']);
+        $this->assertArrayHasKey('422', $operation['responses']);
+    }
+
+    public function test_on_behalf_documents_created_and_same_body_replay_with_typed_subject_and_actor(): void
+    {
+        $operation = $this->spec['paths']['/v1/time/leave/requests/on-behalf']['post'];
+        $responses = $operation['responses'];
+
+        $this->assertArrayHasKey('201', $responses);
+        $this->assertArrayHasKey('200', $responses);
+        $this->assertSame($responses['201']['content'], $responses['200']['content']);
+        $this->assertStringContainsString('same body', $responses['200']['description']);
+        $this->assertSame(['type' => 'string', 'const' => 'true'], $responses['200']['headers']['Idempotency-Replayed']['schema']);
+
+        $result = $this->resolve($responses['201']['content']['application/json']['schema']['allOf'][1]['properties']['data']);
+        $this->assertSame('object', $result['type']);
+        $this->assertSame([
+            'case_id', 'case_no', 'application_status', 'effect_status', 'leave_type_id',
+            'leave_type_code', 'policy_version_id', 'requested_minutes', 'actor_user_id',
+            'subject_employment_id', 'projection_id', 'replayed',
+        ], $result['required']);
+        foreach (['case_id', 'leave_type_id', 'policy_version_id', 'requested_minutes', 'actor_user_id', 'subject_employment_id', 'projection_id'] as $field) {
+            $this->assertSame('integer', $result['properties'][$field]['type']);
+        }
+        foreach (['case_no', 'application_status', 'effect_status', 'leave_type_code'] as $field) {
+            $this->assertSame('string', $result['properties'][$field]['type']);
+        }
+        $this->assertSame(['type' => 'boolean', 'const' => false], $result['properties']['replayed']);
+
+        $body = $operation['requestBody'];
+        $this->assertTrue($body['required']);
+        $request = $body['content']['application/json']['schema'];
+        $this->assertSame(['employment_id', 'leaveTypeCode', 'startDate', 'endDate', 'reason'], $request['required']);
+        $this->assertSame(['type' => 'integer', 'minimum' => 1], $request['properties']['employment_id']);
+        $this->assertSame(['type' => 'string', 'minLength' => 3, 'maxLength' => 500], $request['properties']['reason']);
+        foreach (['startDate', 'endDate'] as $date) {
+            $this->assertSame(['type' => 'string', 'format' => 'date'], $request['properties'][$date]);
+        }
+    }
+
+    public function test_leave_revoke_documents_required_bounded_string_reason(): void
+    {
+        $operation = $this->spec['paths']['/v1/time/leave/requests/{caseId}/revoke']['post'];
+        $body = $operation['requestBody'];
+        $schema = $body['content']['application/json']['schema'];
+
+        $this->assertTrue($body['required']);
+        $this->assertSame('object', $schema['type']);
+        $this->assertSame(['reason'], $schema['required'] ?? []);
+        $this->assertSame(['type' => 'string', 'minLength' => 3, 'maxLength' => 500], $schema['properties']['reason']);
+        $this->assertArrayHasKey('200', $operation['responses']);
+        $this->assertArrayHasKey('422', $operation['responses']);
+    }
+
+    public function test_leave_ledger_documents_explicit_management_subject_without_requiring_it_for_self(): void
+    {
+        $operation = $this->spec['paths']['/v1/time/leave/ledger']['get'];
+        $parameters = array_column($operation['parameters'], null, 'name');
+
+        $this->assertArrayHasKey('employment_id', $parameters);
+        $subject = $parameters['employment_id'];
+        $this->assertSame('query', $subject['in']);
+        $this->assertFalse($subject['required']);
+        $this->assertSame(['type' => 'integer', 'minimum' => 1], $subject['schema']);
+        $this->assertStringContainsString('Management actors must explicitly select employment_id', $operation['description']);
+        $this->assertStringContainsString('SELF actors may omit', $operation['description']);
+        $this->assertStringContainsString('never defaults to the acting account', $operation['description']);
+        $this->assertStringNotContainsString('signed-in employee', $operation['summary']);
+        $this->assertSame('time.leave.ledger.read', $operation['x-capability']);
+    }
+
+    public function test_overtime_policy_documents_nullable_as_of_and_typed_company_versions_without_defaults(): void
+    {
+        $operation = $this->spec['paths']['/v1/time/overtime/policies']['get'];
+        $parameters = array_column($operation['parameters'] ?? [], null, 'name');
+
+        $this->assertArrayHasKey('as_of', $parameters);
+        $this->assertSame('query', $parameters['as_of']['in']);
+        $this->assertFalse($parameters['as_of']['required']);
+        $this->assertSame(['type' => ['string', 'null'], 'format' => 'date'], $parameters['as_of']['schema']);
+        $result = $this->resolve($operation['responses']['200']['content']['application/json']['schema']['allOf'][1]['properties']['data']);
+        $this->assertSame('object', $result['type']);
+        $this->assertSame(['items', 'total', 'as_of', 'source', 'current'], $result['required']);
+        $this->assertSame('array', $result['properties']['items']['type']);
+        $this->assertSame('integer', $result['properties']['total']['type']);
+        $this->assertSame(['type' => 'string', 'format' => 'date'], $result['properties']['as_of']);
+        $this->assertSame(['type' => 'string', 'const' => 'COMPANY_VERSION'], $result['properties']['source']);
+        $current = $result['properties']['current']['anyOf'];
+        $this->assertSame($result['properties']['items']['items'], $current[0]);
+        $this->assertSame(['type' => 'null'], $current[1]);
+        $version = $this->resolve($result['properties']['items']['items']);
+        $this->assertSame([
+            'id', 'version', 'status', 'effective_from', 'effective_to', 'time_unit_minutes',
+            'multiplier', 'statutory_holiday_multiplier', 'allow_pay', 'allow_timeoff',
+            'allocation', 'rounding', 'legal_basis', 'source', 'published_at', 'published_by',
+            'retired_at', 'retired_by', 'retire_reason',
+        ], $version['required']);
+        foreach (['id', 'version', 'time_unit_minutes', 'published_by'] as $field) {
+            $this->assertSame('integer', $version['properties'][$field]['type']);
+        }
+        foreach (['status', 'multiplier', 'statutory_holiday_multiplier', 'allocation', 'rounding'] as $field) {
+            $this->assertSame('string', $version['properties'][$field]['type']);
+        }
+        foreach (['allow_pay', 'allow_timeoff'] as $field) {
+            $this->assertSame('boolean', $version['properties'][$field]['type']);
+        }
+        foreach (['effective_from', 'effective_to'] as $field) {
+            $this->assertSame(['type' => 'string', 'format' => 'date'], $version['properties'][$field]);
+        }
+        $this->assertSame(['type' => 'string', 'format' => 'date-time'], $version['properties']['published_at']);
+        $this->assertSame(['type' => ['string', 'null'], 'format' => 'date-time'], $version['properties']['retired_at']);
+        $this->assertSame(['type' => ['integer', 'null']], $version['properties']['retired_by']);
+        $this->assertSame(['type' => ['string', 'null']], $version['properties']['legal_basis']);
+        $this->assertSame(['type' => ['string', 'null']], $version['properties']['retire_reason']);
+        $this->assertSame(['type' => 'string', 'const' => 'COMPANY_VERSION'], $version['properties']['source']);
+        $this->assertArrayNotHasKey('note', $result['properties']);
+        $this->assertStringNotContainsString('defaults', $operation['summary']);
+        $this->assertArrayHasKey('422', $operation['responses']);
+    }
+
+    public function test_aligned_contract_version_change_types_remain_the_exact_lifecycle_five(): void
+    {
+        $version = $this->spec['components']['schemas']['EmploymentContractVersion'];
+        $expected = ['CREATION', 'ACTIVATION', 'AMENDMENT', 'TERMINATION', 'RENEWAL'];
+
+        $this->assertSame($expected, EmploymentContractVersion::CHANGE_TYPES);
+        $this->assertSame(['type' => 'string', 'enum' => $expected], $version['properties']['change_type']);
+        $this->assertContains('change_type', $version['required']);
+        $this->assertContains('reason', $version['required']);
+        $this->assertSame(['type' => ['string', 'null']], $version['properties']['reason']);
+    }
+
+    public function test_aligned_requisition_creation_retains_canonical_required_keys_and_201_shape(): void
+    {
+        $operation = $this->spec['paths']['/v1/recruitment/requisitions']['post'];
+        $body = $operation['requestBody'];
+        $request = $body['content']['application/json']['schema'];
+
+        $this->assertTrue($body['required']);
+        $this->assertSame(['org_unit_id', 'requisition_no', 'title', 'headcount'], $request['required']);
+        $this->assertSame(['type' => 'integer', 'minimum' => 1], $request['properties']['org_unit_id']);
+        $this->assertSame(['type' => 'integer', 'minimum' => 1, 'maximum' => 1000], $request['properties']['headcount']);
+        $this->assertNotContains('owner_employment_id', $request['required']);
+        $this->assertSame(['type' => ['integer', 'null'], 'minimum' => 1], $request['properties']['owner_employment_id']);
+        $this->assertArrayNotHasKey('200', $operation['responses']);
+        $result = $this->resolve($operation['responses']['201']['content']['application/json']['schema']['allOf'][1]['properties']['data']);
+        $this->assertSame([
+            'requisition_id', 'requisition_no', 'title', 'org_unit_id', 'org_unit_name', 'owner_employment_id', 'status',
+            'headcount', 'budget_minor', 'budget_currency', 'target_start_date', 'opened_at', 'case_id',
+        ], $result['required']);
+        foreach (['requisition_id', 'org_unit_id', 'headcount'] as $field) {
+            $this->assertSame('integer', $result['properties'][$field]['type']);
+        }
+        $this->assertSame(['integer', 'null'], $result['properties']['owner_employment_id']['type']);
+        $this->assertSame(['integer', 'null'], $result['properties']['budget_minor']['type']);
+        $this->assertSame(['integer', 'null'], $result['properties']['case_id']['type']);
+        $this->assertSame(['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'REJECTED', 'CLOSED', 'ON_HOLD'], $result['properties']['status']['enum']);
+    }
+
+    public function test_training_course_update_schema_rejects_each_immutable_key_but_keeps_mutable_and_unknown_keys_open(): void
+    {
+        $schema = $this->spec['paths']['/v1/training/courses/{id}']['patch']['requestBody']['content']['application/json']['schema'];
+
+        $this->assertTrue($schema['additionalProperties']);
+        foreach (['title', 'instructor', 'duration_minutes', 'materials', 'status'] as $mutable) {
+            $this->assertArrayHasKey($mutable, $schema['properties']);
+            $this->assertNotSame(false, $schema['properties'][$mutable]);
+        }
+
+        foreach (['code', 'plan_id', 'delivery_mode', 'cost_cents', 'currency'] as $immutable) {
+            $this->assertArrayHasKey($immutable, $schema['properties']);
+            $this->assertFalse($schema['properties'][$immutable]);
+        }
+    }
+
+    public function test_training_checkin_timestamp_patterns_match_rfc3339_z_offset_and_fractional_instants(): void
+    {
+        $schema = $this->spec['paths']['/v1/training/sessions/{id}/checkins']['post']['requestBody']['content']['application/json']['schema'];
+        $validInstants = [
+            '2026-12-14T01:23:45Z',
+            '2026-12-14T09:23:45+08:00',
+            '2026-12-14T01:23:45.123456Z',
+        ];
+
+        foreach (['checked_in_at', 'checked_out_at'] as $field) {
+            $this->assertSame(['string', 'null'], $schema['properties'][$field]['type']);
+            $this->assertSame('date-time', $schema['properties'][$field]['format']);
+
+            foreach ($validInstants as $instant) {
+                $this->assertSame(
+                    1,
+                    preg_match('/'.$schema['properties'][$field]['pattern'].'/D', $instant),
+                    "{$field} should accept RFC3339 instant {$instant}.",
+                );
+            }
+        }
+    }
+
+    public function test_benefit_reference_plan_picker_documents_a_typed_as_of_list_without_projection_metadata(): void
+    {
+        $operation = $this->spec['paths']['/v1/benefits/references/plans']['get'];
+        $parameters = array_column($operation['parameters'] ?? [], null, 'name');
+
+        $this->assertSame(['$ref' => '#/components/parameters/AsOf'], $operation['parameters'][0]);
+        $this->assertArrayHasKey('employment_id', $parameters);
+        $this->assertSame(['type' => 'integer', 'minimum' => 1], $parameters['employment_id']['schema']);
+        $this->assertStringContainsString('company profile timezone', $operation['description']);
+        $this->assertStringContainsString('half-open range', $operation['description']);
+        $this->assertSame(
+            '#/components/schemas/BenefitReferencePlanListEnvelope',
+            $operation['responses']['200']['content']['application/json']['schema']['$ref'],
+        );
+
+        $envelope = $this->spec['components']['schemas']['BenefitReferencePlanListEnvelope'];
+        $data = $envelope['allOf'][1]['properties']['data'];
+        $this->assertSame('#/components/schemas/BenefitReferencePlanList', $data['$ref']);
+        $result = $this->spec['components']['schemas']['BenefitReferencePlanList'];
+        $this->assertSame(['items', 'total', 'page', 'page_size', 'as_of'], $result['required']);
+        $this->assertSame(['type' => 'string', 'format' => 'date'], $result['properties']['as_of']);
+        $this->assertSame('#/components/schemas/BenefitReferencePlan', $result['properties']['items']['items']['$ref']);
+        $this->assertSame([
+            'id', 'code', 'name', 'version', 'effective_from', 'effective_to',
+        ], $this->spec['components']['schemas']['BenefitReferencePlan']['required']);
+        $this->assertArrayNotHasKey('employer_rate', $this->spec['components']['schemas']['BenefitReferencePlan']['properties']);
+        $this->assertArrayNotHasKey('employee_rate', $this->spec['components']['schemas']['BenefitReferencePlan']['properties']);
+    }
+
+    public function test_notice_contract_documents_server_allowed_projection_and_planned_vs_actual_publication_facts(): void
+    {
+        $notice = $this->spec['components']['schemas']['Notice'];
+        $this->assertContains('allowed', $notice['required']);
+        $this->assertSame(['type' => 'object', 'required' => ['acknowledge', 'history'], 'additionalProperties' => false], [
+            'type' => $notice['properties']['allowed']['type'],
+            'required' => $notice['properties']['allowed']['required'],
+            'additionalProperties' => $notice['properties']['allowed']['additionalProperties'],
+        ]);
+        $this->assertSame('boolean', $notice['properties']['allowed']['properties']['acknowledge']['type']);
+        $this->assertSame('boolean', $notice['properties']['allowed']['properties']['history']['type']);
+        $this->assertStringContainsString('actual publication evidence', strtolower($notice['properties']['publishedAt']['description']));
+        $this->assertStringContainsString('requested/planned instant', $notice['properties']['scheduledAt']['description']);
+        $this->assertStringContainsString('presented as actual publication', strtolower($notice['properties']['scheduledAt']['description']));
+
+        $store = $this->spec['paths']['/v1/engagement/notices']['post'];
+        $update = $this->spec['paths']['/v1/engagement/notices/{notice}']['patch'];
+        $this->assertStringContainsString('explicit requested/planned utc instant only', strtolower($store['requestBody']['content']['application/json']['schema']['properties']['publishAt']['description']));
+        $this->assertStringContainsString('omission preserves the stored explicit plan', strtolower($update['requestBody']['content']['application/json']['schema']['properties']['publishAt']['description']));
+        $this->assertStringContainsString('explicit null clears it', strtolower($update['requestBody']['content']['application/json']['schema']['properties']['publishAt']['description']));
+
+        $acknowledge = $this->spec['paths']['/v1/engagement/notices/{notice}/acknowledge']['post'];
+        $this->assertSame('engagement.notice.read', $acknowledge['x-capability']);
+        $this->assertStringContainsString('allowed.acknowledge', $acknowledge['description']);
+        $revisions = $this->spec['paths']['/v1/engagement/notices/{notice}/revisions']['get'];
+        $this->assertSame('engagement.notice.read', $revisions['x-capability']);
+        $this->assertStringContainsString('allowed.history', $revisions['description']);
+        $this->assertStringContainsString('read+manage capability', $revisions['description']);
+        $this->assertStringContainsString('preserving the requested explicit plan', $this->spec['paths']['/v1/engagement/notices/{notice}/publish']['post']['description']);
+        $this->assertStringContainsString('explicit requested plan', $this->spec['paths']['/v1/engagement/notices/{notice}/submit']['post']['description']);
+    }
+
+    public function test_aligned_candidate_applications_remain_paginated_with_the_candidate_read_capability(): void
+    {
+        $operation = $this->spec['paths']['/v1/recruitment/candidates/{id}/applications']['get'];
+        $result = $this->resolve($operation['responses']['200']['content']['application/json']['schema']['allOf'][1]['properties']['data']);
+
+        $this->assertSame('recruitment.candidate.read', $operation['x-capability']);
+        $this->assertSame('object', $result['type']);
+        $this->assertSame(['items', 'page', 'page_size', 'total'], $result['required']);
+        $this->assertSame(['type' => 'array', 'items' => ['type' => 'object']], $result['properties']['items']);
+        $this->assertSame(['type' => 'integer', 'minimum' => 1], $result['properties']['page']);
+        $this->assertSame(['type' => 'integer', 'minimum' => 1, 'maximum' => 100], $result['properties']['page_size']);
+        $this->assertSame(['type' => 'integer', 'minimum' => 0], $result['properties']['total']);
+    }
+
+    public function test_aligned_report_result_retains_rows_alias_schema_dates_subtitle_and_download_conflicts(): void
+    {
+        $paths = $this->spec['paths'];
+        $download = $paths['/v1/reporting/exports/{jobId}/download']['get']['responses'];
+        $this->assertSame(['type' => 'string'], $download['200']['content']['text/csv']['schema']);
+        $this->assertSame('object', $this->resolve($download['409']['content']['application/json']['schema'])['type']);
+        foreach (['not ready', 'expired', 'download limit'] as $reason) {
+            $this->assertStringContainsString($reason, $download['409']['description']);
+        }
+
+        $envelope = $this->resolve($paths['/v1/reporting/run']['post']['responses']['200']['content']['application/json']['schema']);
+        $result = $this->resolve($envelope['allOf'][1]['properties']['data']);
+        $this->assertSame([
+            'runId', 'definitionCode', 'title', 'subtitle', 'columns', 'rows', 'items', 'chart',
+            'totalRows', 'generatedAt', 'watermark', 'page', 'page_size', 'total', 'as_of',
+            'freshness', 'source_hash', 'partial', 'partial_reason',
+        ], $result['required']);
+        foreach (['columns', 'rows', 'items', 'chart'] as $field) {
+            $this->assertSame('array', $result['properties'][$field]['type']);
+            $this->assertSame('object', $result['properties'][$field]['items']['type']);
+        }
+        $this->assertSame($result['properties']['rows']['items'], $result['properties']['items']['items']);
+        $this->assertStringContainsString('alias of rows', $result['properties']['items']['description']);
+        $this->assertSame('string', $result['properties']['subtitle']['type']);
+        $this->assertSame(['type' => 'string', 'format' => 'date'], $result['properties']['as_of']);
+        $this->assertSame(['type' => 'string', 'format' => 'date-time'], $result['properties']['generatedAt']);
+        foreach (['runId', 'totalRows', 'page', 'page_size', 'total'] as $field) {
+            $this->assertSame('integer', $result['properties'][$field]['type']);
+        }
+    }
+
+    public function test_aligned_management_payslips_require_the_run_but_keep_line_money_optional_only_for_management(): void
+    {
+        $operation = $this->spec['paths']['/v1/payroll/management/payslips']['get'];
+        $parameters = array_column($operation['parameters'], null, 'name');
+        $this->assertSame('query', $parameters['run_id']['in']);
+        $this->assertTrue($parameters['run_id']['required']);
+        $this->assertSame(['type' => 'integer', 'minimum' => 1], $parameters['run_id']['schema']);
+        $this->assertFalse($parameters['employment_id']['required'] ?? false);
+        $this->assertFalse($parameters['period']['required'] ?? false);
+        $this->assertStringContainsString('missing or invalid run anchor', $operation['description']);
+        $this->assertStringContainsString('403', $operation['description']);
+        $this->assertStringContainsString('422', $operation['description']);
+        $this->assertArrayHasKey('403', $operation['responses']);
+        $this->assertArrayHasKey('422', $operation['responses']);
+        $this->assertSame('payroll.payslip.read', $operation['x-capability']);
+
+        $schemas = $this->spec['components']['schemas'];
+        $managementEnvelope = $this->resolve($this->spec['paths']['/v1/payroll/management/payslips/{id}']['get']['responses']['200']['content']['application/json']['schema']);
+        $selfEnvelope = $this->resolve($this->spec['paths']['/v1/payroll/payslips/{id}']['get']['responses']['200']['content']['application/json']['schema']);
+        $this->assertSame('#/components/schemas/ManagementPayslipDetail', $managementEnvelope['allOf'][1]['properties']['data']['$ref']);
+        $this->assertSame('#/components/schemas/PayslipDetail', $selfEnvelope['allOf'][1]['properties']['data']['$ref']);
+        $managementLine = $schemas['ManagementPayslipDetail']['allOf'][1]['properties']['lines']['items'];
+        $selfLine = $schemas['PayslipDetail']['allOf'][1]['properties']['lines']['items'];
+        $this->assertSame(['item_code', 'category', 'quantity_scaled', 'unit', 'taxable', 'source_type', 'source_id'], $managementLine['required']);
+        $this->assertSame(['item_code', 'category', 'quantity_scaled', 'unit', 'rate_scaled', 'amount_cents', 'taxable', 'source_type', 'source_id'], $selfLine['required']);
+        $this->assertSame($selfLine['properties'], $managementLine['properties']);
+        foreach (['rate_scaled', 'amount_cents'] as $money) {
+            $this->assertSame(['type' => 'integer'], $managementLine['properties'][$money]);
+            $this->assertNotContains($money, $managementLine['required']);
+            $this->assertContains($money, $selfLine['required']);
+        }
     }
 
     public function test_reporting_export_request_body_matches_runtime_validation_contract(): void

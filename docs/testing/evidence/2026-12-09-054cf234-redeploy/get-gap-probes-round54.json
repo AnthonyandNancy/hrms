@@ -1,0 +1,121 @@
+{
+  "record_type": "Real-browser read-only authorization probes covering the remaining GET routes from the negative-manifest gap; sanitized",
+  "case_id": "LIVE-IAM-GET-GAPS-R54",
+  "observed_at_utc": {
+    "start": "2026-12-09T13:59:50Z",
+    "end": "2026-12-09T14:00:32Z"
+  },
+  "source": "Isolated Playwright CLI session lead-neg-read-r54; normal UI login as demo.manager (LINE_MANAGER); same-origin GET requests only. Selected because these six GET operations were the remaining uncovered GET entries of the 47 routes lacking negative-test manifest entries recorded in round 52.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http_status": 200,
+    "meta_request_id": "01M9DHMYBRT8HGRAX4MCPV3VA7"
+  },
+  "actor": {
+    "username": "demo.manager",
+    "roles": [
+      "LINE_MANAGER"
+    ],
+    "is_privileged": false,
+    "identity_http_status": 200,
+    "identity_request_id": "01M9DHN8GB9JVRMR85QBYKGRPS",
+    "authentication": "Normal UI form login; credential omitted."
+  },
+  "observations": [
+    {
+      "method": "GET",
+      "path": "/v1/auth/csrf",
+      "route_guard": "capability:iam.session.manage,SELF",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DHNN9SJTRV0BDKNCGMCE9Y",
+      "response_key_names": [
+        "csrf_token"
+      ],
+      "token_value_retained": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/employments/2/contract-versions",
+      "route_guard": "capability:people.contract.read",
+      "http_status": 403,
+      "business_code": "FORBIDDEN",
+      "reason": "CAPABILITY_DENIED",
+      "capability": "people.contract.read",
+      "anchor_type": "SELF",
+      "request_id": "01M9DHNEVBW9PT77BZ4XHS3P3F",
+      "contract_data_returned": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/payroll/rules",
+      "route_guard": "capability:payroll.run.read,COMPANY",
+      "http_status": 403,
+      "business_code": "FORBIDDEN",
+      "reason": "CAPABILITY_DENIED",
+      "capability": "payroll.run.read",
+      "anchor_type": "COMPANY",
+      "request_id": "01M9DHNEWA1A1ZGXQFKSWJ8630",
+      "payroll_data_returned": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/performance/bonus-mappings",
+      "route_guard": "capability:performance.report.read",
+      "http_status": 403,
+      "business_code": "FORBIDDEN",
+      "reason": "CAPABILITY_DENIED",
+      "capability": "performance.report.read",
+      "anchor_type": "SELF",
+      "request_id": "01M9DHNEXSR14QJHSE7D4Z3H23",
+      "performance_data_returned": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/time/attendance/records?from=2026-12-01&to=2026-12-31&employment_id=2&page=1&page_size=20",
+      "route_guard": "capability:time.attendance.read",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DHNEZ5HRMPN6DACGXP0JNZ",
+      "total": 0,
+      "item_count": 0,
+      "personal_values_retained": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/time/punches?from=2026-12-01&to=2026-12-31&employment_id=2&page=1&page_size=20",
+      "route_guard": "capability:time.punch.read",
+      "http_status": 403,
+      "business_code": "FORBIDDEN",
+      "reason": "CAPABILITY_DENIED",
+      "capability": "time.punch.read",
+      "anchor_type": "SELF",
+      "request_id": "01M9DHNF0SJE3DY48ESTF4C5QT",
+      "punch_data_returned": false
+    }
+  ],
+  "assessment": {
+    "result": "PASS_LIMITED_GET_GAP_PROBES",
+    "claim": "All six remaining GET operations of the round-52 negative-manifest gap list were exercised once in a real authenticated browser session as LINE_MANAGER. Two returned 200 with the expected data shape (CSRF token key only; attendance records total=0), and four returned 403 FORBIDDEN with explicit CAPABILITY_DENIED reason, capability code and anchor type. No write occurred.",
+    "not_claimed": [
+      "This closes runtime probing of only the 11 GET entries of the 47-route manifest gap (5 from round 53 plus 6 from this round); the remaining 36 non-GET routes and other role/anchor combinations remain without runtime coverage.",
+      "A 200 CSRF or empty attendance response does not establish object scope, field ceilings, or the correctness of populated data.",
+      "The 403 results verify denial for this single non-privileged LINE_MANAGER actor only.",
+      "No authorized contract, payroll, performance or punch data path was reached; those success paths remain unverified."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "csrf_token_value_retained": false,
+    "personal_values_retained": false,
+    "session": "Normal UI account-menu logout returned to /login; isolated browser closed.",
+    "console": {
+      "errors_observed": 5,
+      "warnings_observed": 0,
+      "details": "Five cumulative console errors were reported and not attributed; no zero-error claim."
+    }
+  }
+}

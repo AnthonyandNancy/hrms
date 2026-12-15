@@ -1,0 +1,3004 @@
+{
+  "round": 83,
+  "report_section": "26.155",
+  "record_type": "Real-browser onboarding draft, detail, submit, withdraw and limited role audit",
+  "origin": "http://localhost:5180",
+  "deployment": {
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "business_time": {
+    "business_date": "2026-12-10",
+    "timezone": "Asia/Shanghai",
+    "requested_hire_date": "2026-12-16",
+    "audit_timestamps": "UTC"
+  },
+  "fixture": {
+    "synthetic_employee_number": "AUDIT_R83_ONBOARD_20261210",
+    "case_id": 8,
+    "case_no": "CASE-20261209-000008",
+    "org_unit_id": 3,
+    "lifecycle_intent_id": 1,
+    "people_draft_id": 1,
+    "actor": "demo.admin",
+    "approver_observer": "demo.hr",
+    "manager_optional_omitted": true
+  },
+  "case_results": {
+    "LIVE-UI-LIFECYCLE-DRAFT-R83": {
+      "result": "PASS",
+      "limit": "Synthetic onboarding in company org 3. Missing values were blocked without POST. One draft POST 201; saved list row, People draft and lifecycle intent linked to case #8, with no person, employment, IAM link, task or effect created."
+    },
+    "LIVE-UI-LIFECYCLE-DETAIL-R83": {
+      "result": "PASS",
+      "limit": "Actual owner detail click produced three HTTP 200 projections, same case number, populated employee draft name and planned date, DRAFT/NONE, created timeline event and no result employee link. Not a pass for another role or every case type."
+    },
+    "LIVE-UI-LIFECYCLE-SUBMIT-R83": {
+      "result": "PASS",
+      "limit": "Owner submitted by clicking normal control. Workflow moved to SUBMITTED/NONE with one RUNNING instance, one HR_REVIEW-node PENDING task for demo.hr, and a submitted event. Assigned HR refresh shows the actual task decision context; no decision made."
+    },
+    "LIVE-UI-LIFECYCLE-WITHDRAW-R83": {
+      "result": "PASS",
+      "limit": "Blank reason locally guarded. Real owner withdrawal locks case as WITHDRAWN/NONE, cancels workflow instance and task, leaves 3 chronological events; cold owner and HR detail show readonly. No effect or downstream materialization. Draft reservation release assessed separately."
+    },
+    "LIVE-API-LIFECYCLE-FIELD-REDACTION-R83": {
+      "result": "PASS",
+      "limit": "Company-scoped P3 owner/P1 HR saw the explicitly permitted draft display name in case projection; no raw person payload in Lifecycle or Workflow stored JSON. Same name field null and not rendered after withdrawal on owner/HR cold reads. No P0 grant or full sensitive-field matrix."
+    },
+    "LIVE-IAM-LIFECYCLE-MANAGER-GATE-R83": {
+      "result": "PASS",
+      "limit": "MANAGED lifecycle.read capability and no page assignment: list/detail PAGE_NOT_GRANTED, no automatic lifecycle detail request; separate ordinary GET to the same synthetic case 403 and no fixture. This proves the sampled route and company guard, not per-employment managed scope."
+    },
+    "LIVE-IAM-LIFECYCLE-REQUESTER-PROJECTION-R83": {
+      "result": "FAIL",
+      "defect_id": "BUG-0067",
+      "severity": "P2",
+      "category": "F11",
+      "limit": "Non-requester HR reads is_mine=true from Lifecycle before and after assignment, sees owner submit/withdraw buttons on draft and withdraw after submit. Workflow requester is admin; when assigned and visible, Workflow says is_mine=false. Projection uses requester as viewer. No HR owner-write requested."
+    },
+    "LIVE-IAM-LIFECYCLE-APPROVAL-UI-GATE-R83": {
+      "result": "FAIL",
+      "defect_id": "BUG-0068",
+      "severity": "P2",
+      "category": "F11",
+      "limit": "Assigned HR has legitimate dynamic CASE decision context but only people.movement read UI operation; movement detail still shows approve/reject. This is the movement UI permission mismatch, not evidence of a server approval bypass. No click on either decision."
+    },
+    "LIVE-UI-LIFECYCLE-REAPPLY-R83": {
+      "result": "FAIL",
+      "defect_id": "BUG-0069",
+      "severity": "P2",
+      "category": "F10",
+      "limit": "With original case terminal, fresh same-number UI submission with altered synthetic work location fails 409 ONBOARDING_DRAFT_CASE_MISMATCH against old case #8. People draft #1 remains pending/reserved despite no person/employment or live task; no second intent, command receipt or successful audit event. No replay or duplicate on an open case tested."
+    },
+    "LIVE-UI-LIFECYCLE-TERMINAL-LANE-R83": {
+      "result": "FAIL",
+      "defect_id": "BUG-0070",
+      "severity": "P3",
+      "category": "F10",
+      "limit": "Refreshed table and calendar both return WITHDRAWN/NONE/PENDING_APPROVAL even after task cancelled. Table says 未生效 待审批 beside 已撤回, calendar says 待审批 · 已撤回. Not an active pending task or payroll effect."
+    }
+  },
+  "request_observations": {
+    "get": [
+      {
+        "method": "GET",
+        "path_template": "/v1/lifecycle/cases/{caseId}",
+        "operation_id": "lifecycleCaseShow",
+        "path": "/v1/lifecycle/cases/8",
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EESXY0JYXXMMQHNDM4GHT1",
+        "channel": "actual row detail click"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/cases/{id}",
+        "operation_id": "workflowCasesShow",
+        "path": "/v1/cases/8",
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EESXZY30JY7ZS1DTDG4DPN",
+        "channel": "actual row detail click"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/cases/{id}/timeline",
+        "operation_id": "workflowCasesTimeline",
+        "path": "/v1/cases/8/timeline",
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EESXZY2FEDEMFBZGY7NCXP",
+        "channel": "actual row detail click"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/lifecycle/cases/{caseId}",
+        "operation_id": "lifecycleCaseShow",
+        "path": "/v1/lifecycle/cases/8",
+        "actor": "demo.hr",
+        "http": 200,
+        "request_id": "01M9EET0YK6R1PYJ5E94D7SNHG",
+        "channel": "actual row detail click"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/cases/{id}",
+        "operation_id": "workflowCasesShow",
+        "path": "/v1/cases/8",
+        "actor": "demo.hr",
+        "http": 404,
+        "request_id": "01M9EET10FFK9H82YG764Z15M5",
+        "channel": "actual row detail click"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/cases/{id}/timeline",
+        "operation_id": "workflowCasesTimeline",
+        "path": "/v1/cases/8/timeline",
+        "actor": "demo.hr",
+        "http": 404,
+        "request_id": "01M9EET10FK3SHD315GMVV91CS",
+        "channel": "actual row detail click"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/lifecycle/cases/{caseId}",
+        "operation_id": "lifecycleCaseShow",
+        "path": "/v1/lifecycle/cases/8",
+        "actor": "demo.hr",
+        "http": 200,
+        "request_id": "01M9EETVJSQQ5Q5KM6ATENE5X0",
+        "channel": "real page reload"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/cases/{id}",
+        "operation_id": "workflowCasesShow",
+        "path": "/v1/cases/8",
+        "actor": "demo.hr",
+        "http": 404,
+        "request_id": "01M9EETVMJ4YV26VHFRT67DYFZ",
+        "channel": "real page reload"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/cases/{id}/timeline",
+        "operation_id": "workflowCasesTimeline",
+        "path": "/v1/cases/8/timeline",
+        "actor": "demo.hr",
+        "http": 404,
+        "request_id": "01M9EETVMJNSAFG2C6YA8ZFCCR",
+        "channel": "real page reload"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/lifecycle/cases/{caseId}",
+        "operation_id": "lifecycleCaseShow",
+        "path": "/v1/lifecycle/cases/8",
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EEVP7XH368FFAVX0KMZ879",
+        "channel": "automatic UI reload after submit click"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/cases/{id}",
+        "operation_id": "workflowCasesShow",
+        "path": "/v1/cases/8",
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EEVPA4R09G77HVR6JF8G3D",
+        "channel": "automatic UI reload after submit click"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/cases/{id}/timeline",
+        "operation_id": "workflowCasesTimeline",
+        "path": "/v1/cases/8/timeline",
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EEVPA3APMDN54PKWE7BP7S",
+        "channel": "automatic UI reload after submit click"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/lifecycle/cases/{caseId}",
+        "operation_id": "lifecycleCaseShow",
+        "path": "/v1/lifecycle/cases/8",
+        "actor": "demo.hr",
+        "http": 200,
+        "request_id": "01M9EEWBAM2H84ZJHAWFHXF1KE",
+        "channel": "actual refresh button after assignment"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/cases/{id}",
+        "operation_id": "workflowCasesShow",
+        "path": "/v1/cases/8",
+        "actor": "demo.hr",
+        "http": 200,
+        "request_id": "01M9EEWBD9AGJEDKTVR1B6G4RY",
+        "channel": "actual refresh button after assignment"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/cases/{id}/timeline",
+        "operation_id": "workflowCasesTimeline",
+        "path": "/v1/cases/8/timeline",
+        "actor": "demo.hr",
+        "http": 200,
+        "request_id": "01M9EEWBD94KMJC8DKVWAQQ33Q",
+        "channel": "actual refresh button after assignment"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/lifecycle/cases/{caseId}",
+        "operation_id": "lifecycleCaseShow",
+        "path": "/v1/lifecycle/cases/8",
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EEX0JZK9M9H1QT6ASPFMYW",
+        "channel": "automatic UI reload after withdraw click"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/cases/{id}",
+        "operation_id": "workflowCasesShow",
+        "path": "/v1/cases/8",
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EEX0MQH8AMV3303HN6XQ5Y",
+        "channel": "automatic UI reload after withdraw click"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/cases/{id}/timeline",
+        "operation_id": "workflowCasesTimeline",
+        "path": "/v1/cases/8/timeline",
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EEX0MQPSPTS6S9DGYDG20Z",
+        "channel": "automatic UI reload after withdraw click"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/lifecycle/cases/{caseId}",
+        "operation_id": "lifecycleCaseShow",
+        "path": "/v1/lifecycle/cases/8",
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EEXQVEGDVSWE6SR1QPBZSK",
+        "channel": "real page reload"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/cases/{id}",
+        "operation_id": "workflowCasesShow",
+        "path": "/v1/cases/8",
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EEXQWYPEGPWPXVY0TSBA1J",
+        "channel": "real page reload"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/cases/{id}/timeline",
+        "operation_id": "workflowCasesTimeline",
+        "path": "/v1/cases/8/timeline",
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EEXQWZBZ86K2ZC5FQJGA2V",
+        "channel": "real page reload"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/lifecycle/cases/{caseId}",
+        "operation_id": "lifecycleCaseShow",
+        "path": "/v1/lifecycle/cases/8",
+        "actor": "demo.hr",
+        "http": 200,
+        "request_id": "01M9EEXTSQ3A7FXK4C8XC62RDG",
+        "channel": "real page reload"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/cases/{id}",
+        "operation_id": "workflowCasesShow",
+        "path": "/v1/cases/8",
+        "actor": "demo.hr",
+        "http": 200,
+        "request_id": "01M9EEXTV7Q3REB816K9R42H10",
+        "channel": "real page reload"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/cases/{id}/timeline",
+        "operation_id": "workflowCasesTimeline",
+        "path": "/v1/cases/8/timeline",
+        "actor": "demo.hr",
+        "http": 200,
+        "request_id": "01M9EEXTV67KD87ZRR79N7508G",
+        "channel": "real page reload"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/departments",
+        "operation_id": "listDepartments",
+        "path": "/v1/departments?as_of=2026-12-16",
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EEPVWX3C6MAJKWAZKTR5C2",
+        "channel": "ordinary organization picker"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/departments",
+        "operation_id": "listDepartments",
+        "path": "/v1/departments?as_of=2026-12-16",
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EEYM9GYK7BH5GN42MKETRR",
+        "channel": "ordinary organization picker"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/lifecycle/cases",
+        "operation_id": "listLifecycleCases",
+        "path": "/v1/lifecycle/cases",
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EF0W093QR52SHDF53WX23A",
+        "channel": "real list/calandar control"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/lifecycle/cases",
+        "operation_id": "listLifecycleCases",
+        "path": "/v1/lifecycle/cases",
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EF0W6V8Q1Q6A8BWEQ6273D",
+        "channel": "real list/calandar control"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/lifecycle/cases/{caseId}",
+        "operation_id": "lifecycleCaseShow",
+        "path": "/v1/lifecycle/cases/8",
+        "actor": "demo.manager",
+        "http": 403,
+        "request_id": "01M9EETTTWE5BC51CDKKM725Z4",
+        "channel": "authenticated browser-context GET after separate route-guard check"
+      }
+    ],
+    "non_get": [
+      {
+        "method": "POST",
+        "path_template": "/v1/lifecycle/onboarding",
+        "operation_id": "lifecycleOnboardingStore",
+        "path": "/v1/lifecycle/onboarding",
+        "actor": "demo.admin",
+        "http": 201,
+        "request_id": "01M9EEPW9WQE0BCP6SHF7DZJXY",
+        "channel": "actual save draft click"
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/cases/{id}/submit",
+        "operation_id": "workflowCasesSubmit",
+        "path": "/v1/cases/8/submit",
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EEVP24WAEJPP0D9VWZBG9R",
+        "channel": "owner submit control"
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/cases/{id}/withdraw",
+        "operation_id": "workflowCasesWithdraw",
+        "path": "/v1/cases/8/withdraw",
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EEX0DZTN5443VMDG0XPPRT",
+        "channel": "owner withdraw control with reason"
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/lifecycle/onboarding",
+        "operation_id": "lifecycleOnboardingStore",
+        "path": "/v1/lifecycle/onboarding",
+        "actor": "demo.admin",
+        "http": 409,
+        "request_id": "01M9EEYMS6EWSTN27JEHYZ5VGE",
+        "channel": "new form on prior withdrawn fixture; rejected"
+      }
+    ]
+  },
+  "create": {
+    "session": {
+      "http": 200,
+      "actor": "demo.admin",
+      "meta": 200,
+      "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+    },
+    "page_path": "/hr/movements",
+    "guard": {
+      "message": "请填写员工姓名、工号与入职日期。",
+      "post_counts": [
+        0,
+        0
+      ]
+    },
+    "org_lookup": {
+      "path": "/v1/departments?as_of=2026-12-16",
+      "http": 200,
+      "request_id": "01M9EEPVWX3C6MAJKWAZKTR5C2",
+      "label": "锦禾人事管理系统总部 / 研发部 / 平台组\nORG-PLATFORM · 可用"
+    },
+    "request": {
+      "path": "/v1/lifecycle/onboarding",
+      "method": "POST",
+      "http": 201,
+      "request_id": "01M9EEPW9WQE0BCP6SHF7DZJXY",
+      "code": "CREATED",
+      "reason": null,
+      "idempotency_key_present": true,
+      "field_error_keys": [],
+      "payload": {
+        "employee_no": "AUDIT_R83_ONBOARD_20261210",
+        "fixture_name_matches": true,
+        "person_keys": [
+          "email",
+          "legal_name"
+        ],
+        "email_omitted_or_null": true,
+        "org_unit_id": 3,
+        "hire_date": "2026-12-16",
+        "employment_type": "FULL_TIME",
+        "work_location": "合成审计工位",
+        "work_schedule": "STANDARD",
+        "position_id": null,
+        "manager_employment_id": null,
+        "submit": false
+      }
+    },
+    "created": {
+      "case_id": 8,
+      "case_no": "CASE-20261209-000008",
+      "case_type": "ONBOARDING",
+      "application_status": "DRAFT",
+      "effect_status": "NONE",
+      "onboarding_draft_id": 1,
+      "matches_fixture": true
+    },
+    "post_count": 1,
+    "ui": {
+      "drawer_visible": false,
+      "matches_fixture_row": true,
+      "rendered_name": true,
+      "rendered_employee_no": true,
+      "rendered_draft": true,
+      "view_detail": true,
+      "row_text": "入职办理\n\t\nCASE-20261209-000008\n入职办理 · AUDIT_R83_ONBOARD_20261210\n\t\n合成样本R83入职\nAUDIT_R83_ONBOARD_20261210\n\t\n2026年12月16日\n\t\ndemo.admin\n\t\n草稿\n\t\n未生效\n待审批\n\t\n查看详情"
+    }
+  },
+  "participant_stages": {
+    "admin_open_draft": {
+      "mode": "open",
+      "permissions": {
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EESWNTX8S62S3A5FNQKBJ5",
+        "action_codes": [
+          "lifecycle.case.read",
+          "lifecycle.onboarding.manage",
+          "workflow.case.create",
+          "workflow.case.decide",
+          "workflow.case.read"
+        ],
+        "pages": [
+          {
+            "page_code": "hr-movements-by-id",
+            "state": "ACTIVE"
+          },
+          {
+            "page_code": "hr-movements",
+            "state": "ACTIVE"
+          }
+        ],
+        "ui_permissions": [
+          {
+            "permission_key": "people.movement",
+            "operations": [
+              "approve",
+              "create",
+              "read",
+              "update"
+            ]
+          }
+        ],
+        "grants": [
+          {
+            "code": "lifecycle.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "lifecycle.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "lifecycle.onboarding.manage",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "lifecycle.onboarding.manage",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "workflow.case.create",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "workflow.case.create",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "workflow.case.decide",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "workflow.case.decide",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "workflow.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "workflow.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          }
+        ]
+      },
+      "list_ui": {
+        "number_present": true,
+        "fixture_name_present": true,
+        "create_button": true,
+        "text": "入职办理\n\t\nCASE-20261209-000008\n入职办理 · AUDIT_R83_ONBOARD_20261210\n\t\n合成样本R83入职\nAUDIT_R83_ONBOARD_20261210\n\t\n2026年12月16日\n\t\ndemo.admin\n\t\n草稿\n\t\n未生效\n待审批\n\t\n查看详情"
+      },
+      "requests": [
+        {
+          "path": "/v1/lifecycle/cases/8",
+          "method": "GET",
+          "http": 200,
+          "request_id": "01M9EESXY0JYXXMMQHNDM4GHT1",
+          "code": "OK",
+          "reason": null,
+          "application_status": "DRAFT",
+          "effect_status": "NONE",
+          "case_id": 8,
+          "case_no": "CASE-20261209-000008",
+          "case_type": "ONBOARDING",
+          "domain_status": "DRAFT",
+          "subject_type": "intent",
+          "subject_id": null,
+          "employment_id": null,
+          "result_employment_id": null,
+          "employee_name_key_present": true,
+          "employee_name_matches": true,
+          "employee_name_is_null": false,
+          "actor_is_requester": true,
+          "actor_is_awaiting": false,
+          "requester_user_id": 1,
+          "assignee_user_id": null,
+          "current_node_key": null,
+          "timeline_submitted_at": null,
+          "effective_date": "2026-12-16",
+          "planned_effective_on": "2026-12-16",
+          "effective_at": null,
+          "before_key_count": 0,
+          "after_key_count": 0,
+          "checklist_count": 0,
+          "post_effect_contract_exists": false,
+          "post_effect_compensation_exists": false,
+          "payload": {
+            "raw_person_key_present": false,
+            "raw_payload_contains_fixture_name": false,
+            "employee_no_matches": true,
+            "onboarding_draft_id": 1,
+            "org_unit_id": 3,
+            "hire_date": "2026-12-16",
+            "manager_employment_id": null
+          }
+        },
+        {
+          "path": "/v1/cases/8",
+          "method": "GET",
+          "http": 200,
+          "request_id": "01M9EESXZY30JY7ZS1DTDG4DPN",
+          "code": "OK",
+          "reason": null,
+          "application_status": "DRAFT",
+          "effect_status": "NONE",
+          "case_id": 8,
+          "actor_is_requester": true,
+          "actor_is_awaiting": false,
+          "can_decide": null,
+          "assignee_user_id": null
+        },
+        {
+          "path": "/v1/cases/8/timeline",
+          "method": "GET",
+          "http": 200,
+          "request_id": "01M9EESXZY2FEDEMFBZGY7NCXP",
+          "code": "OK",
+          "reason": null,
+          "application_status": "DRAFT",
+          "effect_status": "NONE",
+          "events": [
+            "case.created"
+          ],
+          "item_count": 1
+        }
+      ],
+      "detail_path": "/hr/movements/8",
+      "ui": {
+        "detail_rendered": true,
+        "case_no_matches": true,
+        "banner": "生效日期\n2026年12月16日\n\n批准后按入职日期建档，审批通过前不会创建员工。",
+        "fixture_name_in_facts": true,
+        "employee_link": false,
+        "chips": [
+          "草稿",
+          "未生效",
+          "未生效"
+        ],
+        "txt": "对象摘要\n草稿\n未生效\n未生效\n员工\n合成样本R83入职（AUDIT_R83_ONBOARD_20261210）\n案例编号\nCASE-20261209-000008\n发起人\n系统管理员\n生效日期\n2026年12月16日\n原因\n—\n\n提交时间：—\n\n本页只读展示异动与审批，不内嵌部门、岗位或合同编辑器；需要修改组织或合同请前往对应模块。",
+        "partial": false,
+        "submit": true,
+        "withdraw": true,
+        "approve": false,
+        "reject": false,
+        "readonly": false,
+        "success": [],
+        "errors": []
+      }
+    },
+    "hr_open_draft": {
+      "mode": "open",
+      "permissions": {
+        "actor": "demo.hr",
+        "http": 200,
+        "request_id": "01M9EESZVWWCDFAM0MYDGETMHT",
+        "action_codes": [
+          "lifecycle.case.read",
+          "lifecycle.onboarding.manage",
+          "workflow.case.create",
+          "workflow.case.decide",
+          "workflow.case.read"
+        ],
+        "pages": [
+          {
+            "page_code": "hr-movements-by-id",
+            "state": "ACTIVE"
+          },
+          {
+            "page_code": "hr-movements",
+            "state": "ACTIVE"
+          }
+        ],
+        "ui_permissions": [
+          {
+            "permission_key": "people.movement",
+            "operations": [
+              "read"
+            ]
+          }
+        ],
+        "grants": [
+          {
+            "code": "lifecycle.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "lifecycle.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "lifecycle.case.read",
+            "anchor_type": "MANAGED",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "lifecycle.onboarding.manage",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P2_SENSITIVE"
+          },
+          {
+            "code": "lifecycle.onboarding.manage",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P2_SENSITIVE"
+          },
+          {
+            "code": "workflow.case.create",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.create",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.decide",
+            "anchor_type": "CASE",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.decide",
+            "anchor_type": "CASE",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.decide",
+            "anchor_type": "MANAGED",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.read",
+            "anchor_type": "MANAGED",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          }
+        ]
+      },
+      "list_ui": {
+        "number_present": true,
+        "fixture_name_present": true,
+        "create_button": false,
+        "text": "入职办理\n\t\nCASE-20261209-000008\n入职办理 · AUDIT_R83_ONBOARD_20261210\n\t\n合成样本R83入职\nAUDIT_R83_ONBOARD_20261210\n\t\n2026年12月16日\n\t\ndemo.admin\n\t\n草稿\n\t\n未生效\n待审批\n\t\n查看详情"
+      },
+      "requests": [
+        {
+          "path": "/v1/lifecycle/cases/8",
+          "method": "GET",
+          "http": 200,
+          "request_id": "01M9EET0YK6R1PYJ5E94D7SNHG",
+          "code": "OK",
+          "reason": null,
+          "application_status": "DRAFT",
+          "effect_status": "NONE",
+          "case_id": 8,
+          "case_no": "CASE-20261209-000008",
+          "case_type": "ONBOARDING",
+          "domain_status": "DRAFT",
+          "subject_type": "intent",
+          "subject_id": null,
+          "employment_id": null,
+          "result_employment_id": null,
+          "employee_name_key_present": true,
+          "employee_name_matches": true,
+          "employee_name_is_null": false,
+          "actor_is_requester": true,
+          "actor_is_awaiting": false,
+          "requester_user_id": 1,
+          "assignee_user_id": null,
+          "current_node_key": null,
+          "timeline_submitted_at": null,
+          "effective_date": "2026-12-16",
+          "planned_effective_on": "2026-12-16",
+          "effective_at": null,
+          "before_key_count": 0,
+          "after_key_count": 0,
+          "checklist_count": 0,
+          "post_effect_contract_exists": false,
+          "post_effect_compensation_exists": false,
+          "payload": {
+            "raw_person_key_present": false,
+            "raw_payload_contains_fixture_name": false,
+            "employee_no_matches": true,
+            "onboarding_draft_id": 1,
+            "org_unit_id": 3,
+            "hire_date": "2026-12-16",
+            "manager_employment_id": null
+          }
+        },
+        {
+          "path": "/v1/cases/8",
+          "method": "GET",
+          "http": 404,
+          "request_id": "01M9EET10FFK9H82YG764Z15M5",
+          "code": "NOT_FOUND",
+          "reason": null,
+          "fixture_returned": false,
+          "error_field_keys": []
+        },
+        {
+          "path": "/v1/cases/8/timeline",
+          "method": "GET",
+          "http": 404,
+          "request_id": "01M9EET10FK3SHD315GMVV91CS",
+          "code": "NOT_FOUND",
+          "reason": null,
+          "fixture_returned": false,
+          "error_field_keys": []
+        }
+      ],
+      "detail_path": "/hr/movements/8",
+      "ui": {
+        "detail_rendered": true,
+        "case_no_matches": true,
+        "banner": "生效日期\n2026年12月16日\n\n批准后按入职日期建档，审批通过前不会创建员工。",
+        "fixture_name_in_facts": true,
+        "employee_link": false,
+        "chips": [
+          "草稿",
+          "未生效",
+          "未生效"
+        ],
+        "txt": "对象摘要\n草稿\n未生效\n未生效\n员工\n合成样本R83入职（AUDIT_R83_ONBOARD_20261210）\n案例编号\nCASE-20261209-000008\n发起人\n—\n生效日期\n2026年12月16日\n原因\n—\n\n提交时间：—\n\n本页只读展示异动与审批，不内嵌部门、岗位或合同编辑器；需要修改组织或合同请前往对应模块。",
+        "partial": true,
+        "submit": true,
+        "withdraw": true,
+        "approve": false,
+        "reject": false,
+        "readonly": false,
+        "success": [],
+        "errors": []
+      }
+    },
+    "hr_reload_draft": {
+      "mode": "reload",
+      "permissions": {
+        "actor": "demo.hr",
+        "http": 200,
+        "request_id": "01M9EETSQGAW1GHPW2FC48D90Y",
+        "action_codes": [
+          "lifecycle.case.read",
+          "lifecycle.onboarding.manage",
+          "workflow.case.create",
+          "workflow.case.decide",
+          "workflow.case.read"
+        ],
+        "pages": [
+          {
+            "page_code": "hr-movements-by-id",
+            "state": "ACTIVE"
+          },
+          {
+            "page_code": "hr-movements",
+            "state": "ACTIVE"
+          }
+        ],
+        "ui_permissions": [
+          {
+            "permission_key": "people.movement",
+            "operations": [
+              "read"
+            ]
+          }
+        ],
+        "grants": [
+          {
+            "code": "lifecycle.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "lifecycle.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "lifecycle.case.read",
+            "anchor_type": "MANAGED",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "lifecycle.onboarding.manage",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P2_SENSITIVE"
+          },
+          {
+            "code": "lifecycle.onboarding.manage",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P2_SENSITIVE"
+          },
+          {
+            "code": "workflow.case.create",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.create",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.decide",
+            "anchor_type": "CASE",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.decide",
+            "anchor_type": "CASE",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.decide",
+            "anchor_type": "MANAGED",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.read",
+            "anchor_type": "MANAGED",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          }
+        ]
+      },
+      "requests": [
+        {
+          "path": "/v1/lifecycle/cases/8",
+          "method": "GET",
+          "http": 200,
+          "request_id": "01M9EETVJSQQ5Q5KM6ATENE5X0",
+          "code": "OK",
+          "reason": null,
+          "application_status": "DRAFT",
+          "effect_status": "NONE",
+          "case_id": 8,
+          "case_no": "CASE-20261209-000008",
+          "case_type": "ONBOARDING",
+          "domain_status": "DRAFT",
+          "subject_type": "intent",
+          "subject_id": null,
+          "employment_id": null,
+          "result_employment_id": null,
+          "employee_name_key_present": true,
+          "employee_name_matches": true,
+          "employee_name_is_null": false,
+          "actor_is_requester": true,
+          "actor_is_awaiting": false,
+          "requester_user_id": 1,
+          "assignee_user_id": null,
+          "current_node_key": null,
+          "timeline_submitted_at": null,
+          "effective_date": "2026-12-16",
+          "planned_effective_on": "2026-12-16",
+          "effective_at": null,
+          "before_key_count": 0,
+          "after_key_count": 0,
+          "checklist_count": 0,
+          "post_effect_contract_exists": false,
+          "post_effect_compensation_exists": false,
+          "payload": {
+            "raw_person_key_present": false,
+            "raw_payload_contains_fixture_name": false,
+            "employee_no_matches": true,
+            "onboarding_draft_id": 1,
+            "org_unit_id": 3,
+            "hire_date": "2026-12-16",
+            "manager_employment_id": null
+          }
+        },
+        {
+          "path": "/v1/cases/8",
+          "method": "GET",
+          "http": 404,
+          "request_id": "01M9EETVMJ4YV26VHFRT67DYFZ",
+          "code": "NOT_FOUND",
+          "reason": null,
+          "fixture_returned": false,
+          "error_field_keys": []
+        },
+        {
+          "path": "/v1/cases/8/timeline",
+          "method": "GET",
+          "http": 404,
+          "request_id": "01M9EETVMJNSAFG2C6YA8ZFCCR",
+          "code": "NOT_FOUND",
+          "reason": null,
+          "fixture_returned": false,
+          "error_field_keys": []
+        }
+      ],
+      "detail_path": "/hr/movements/8",
+      "ui": {
+        "detail_rendered": true,
+        "case_no_matches": true,
+        "banner": "生效日期\n2026年12月16日\n\n批准后按入职日期建档，审批通过前不会创建员工。",
+        "fixture_name_in_facts": true,
+        "employee_link": false,
+        "chips": [
+          "草稿",
+          "未生效",
+          "未生效"
+        ],
+        "txt": "对象摘要\n草稿\n未生效\n未生效\n员工\n合成样本R83入职（AUDIT_R83_ONBOARD_20261210）\n案例编号\nCASE-20261209-000008\n发起人\n—\n生效日期\n2026年12月16日\n原因\n—\n\n提交时间：—\n\n本页只读展示异动与审批，不内嵌部门、岗位或合同编辑器；需要修改组织或合同请前往对应模块。",
+        "partial": true,
+        "submit": true,
+        "withdraw": true,
+        "approve": false,
+        "reject": false,
+        "readonly": false,
+        "success": [],
+        "errors": []
+      }
+    },
+    "admin_after_submit": {
+      "mode": "submit",
+      "permissions": {
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EEVN4MQQ6PTYTM1YQEVERP",
+        "action_codes": [
+          "lifecycle.case.read",
+          "lifecycle.onboarding.manage",
+          "workflow.case.create",
+          "workflow.case.decide",
+          "workflow.case.read"
+        ],
+        "pages": [
+          {
+            "page_code": "hr-movements-by-id",
+            "state": "ACTIVE"
+          },
+          {
+            "page_code": "hr-movements",
+            "state": "ACTIVE"
+          }
+        ],
+        "ui_permissions": [
+          {
+            "permission_key": "people.movement",
+            "operations": [
+              "approve",
+              "create",
+              "read",
+              "update"
+            ]
+          }
+        ],
+        "grants": [
+          {
+            "code": "lifecycle.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "lifecycle.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "lifecycle.onboarding.manage",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "lifecycle.onboarding.manage",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "workflow.case.create",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "workflow.case.create",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "workflow.case.decide",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "workflow.case.decide",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "workflow.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "workflow.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          }
+        ]
+      },
+      "write": {
+        "path": "/v1/cases/8/submit",
+        "method": "POST",
+        "http": 200,
+        "request_id": "01M9EEVP24WAEJPP0D9VWZBG9R",
+        "code": "OK",
+        "reason": null,
+        "application_status": "SUBMITTED",
+        "effect_status": "NONE",
+        "case_id": 8,
+        "idempotency_key_present": true,
+        "comment_matches_fixture": null
+      },
+      "requests": [
+        {
+          "path": "/v1/lifecycle/cases/8",
+          "method": "GET",
+          "http": 200,
+          "request_id": "01M9EEVP7XH368FFAVX0KMZ879",
+          "code": "OK",
+          "reason": null,
+          "application_status": "SUBMITTED",
+          "effect_status": "NONE",
+          "case_id": 8,
+          "case_no": "CASE-20261209-000008",
+          "case_type": "ONBOARDING",
+          "domain_status": "DRAFT",
+          "subject_type": "intent",
+          "subject_id": null,
+          "employment_id": null,
+          "result_employment_id": null,
+          "employee_name_key_present": true,
+          "employee_name_matches": true,
+          "employee_name_is_null": false,
+          "actor_is_requester": true,
+          "actor_is_awaiting": false,
+          "requester_user_id": 1,
+          "assignee_user_id": 2,
+          "current_node_key": "hr_review",
+          "timeline_submitted_at": "2026-12-09T22:30:21Z",
+          "effective_date": "2026-12-16",
+          "planned_effective_on": "2026-12-16",
+          "effective_at": null,
+          "before_key_count": 0,
+          "after_key_count": 0,
+          "checklist_count": 0,
+          "post_effect_contract_exists": false,
+          "post_effect_compensation_exists": false,
+          "payload": {
+            "raw_person_key_present": false,
+            "raw_payload_contains_fixture_name": false,
+            "employee_no_matches": true,
+            "onboarding_draft_id": 1,
+            "org_unit_id": 3,
+            "hire_date": "2026-12-16",
+            "manager_employment_id": null
+          }
+        },
+        {
+          "path": "/v1/cases/8",
+          "method": "GET",
+          "http": 200,
+          "request_id": "01M9EEVPA4R09G77HVR6JF8G3D",
+          "code": "OK",
+          "reason": null,
+          "application_status": "SUBMITTED",
+          "effect_status": "NONE",
+          "case_id": 8,
+          "actor_is_requester": true,
+          "actor_is_awaiting": false,
+          "can_decide": false,
+          "assignee_user_id": 2
+        },
+        {
+          "path": "/v1/cases/8/timeline",
+          "method": "GET",
+          "http": 200,
+          "request_id": "01M9EEVPA3APMDN54PKWE7BP7S",
+          "code": "OK",
+          "reason": null,
+          "application_status": "SUBMITTED",
+          "effect_status": "NONE",
+          "events": [
+            "case.created",
+            "case.submitted"
+          ],
+          "item_count": 2
+        }
+      ],
+      "detail_path": "/hr/movements/8",
+      "ui": {
+        "detail_rendered": true,
+        "case_no_matches": true,
+        "banner": "生效日期\n2026年12月16日\n\n批准后按入职日期建档，审批通过前不会创建员工。",
+        "fixture_name_in_facts": true,
+        "employee_link": false,
+        "chips": [
+          "已提交",
+          "未生效",
+          "未生效"
+        ],
+        "txt": "对象摘要\n已提交\n未生效\n未生效\n员工\n合成样本R83入职（AUDIT_R83_ONBOARD_20261210）\n案例编号\nCASE-20261209-000008\n发起人\n系统管理员\n生效日期\n2026年12月16日\n原因\n—\n\n提交时间：2026-12-10 06:30\n\n本页只读展示异动与审批，不内嵌部门、岗位或合同编辑器；需要修改组织或合同请前往对应模块。",
+        "partial": false,
+        "submit": false,
+        "withdraw": true,
+        "approve": false,
+        "reject": false,
+        "readonly": false,
+        "success": [
+          "草稿已提交审批。"
+        ],
+        "errors": []
+      }
+    },
+    "hr_refresh_assigned": {
+      "mode": "refresh",
+      "permissions": {
+        "actor": "demo.hr",
+        "http": 200,
+        "request_id": "01M9EEWAF05GKNEGX7XRTD293M",
+        "action_codes": [
+          "lifecycle.case.read",
+          "lifecycle.onboarding.manage",
+          "workflow.case.create",
+          "workflow.case.decide",
+          "workflow.case.read"
+        ],
+        "pages": [
+          {
+            "page_code": "hr-movements-by-id",
+            "state": "ACTIVE"
+          },
+          {
+            "page_code": "hr-movements",
+            "state": "ACTIVE"
+          }
+        ],
+        "ui_permissions": [
+          {
+            "permission_key": "people.movement",
+            "operations": [
+              "read"
+            ]
+          }
+        ],
+        "grants": [
+          {
+            "code": "lifecycle.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "lifecycle.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "lifecycle.case.read",
+            "anchor_type": "MANAGED",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "lifecycle.onboarding.manage",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P2_SENSITIVE"
+          },
+          {
+            "code": "lifecycle.onboarding.manage",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P2_SENSITIVE"
+          },
+          {
+            "code": "workflow.case.create",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.create",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.decide",
+            "anchor_type": "CASE",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.decide",
+            "anchor_type": "CASE",
+            "anchor_id": 8,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.decide",
+            "anchor_type": "MANAGED",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.read",
+            "anchor_type": "MANAGED",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          }
+        ]
+      },
+      "requests": [
+        {
+          "path": "/v1/lifecycle/cases/8",
+          "method": "GET",
+          "http": 200,
+          "request_id": "01M9EEWBAM2H84ZJHAWFHXF1KE",
+          "code": "OK",
+          "reason": null,
+          "application_status": "SUBMITTED",
+          "effect_status": "NONE",
+          "case_id": 8,
+          "case_no": "CASE-20261209-000008",
+          "case_type": "ONBOARDING",
+          "domain_status": "DRAFT",
+          "subject_type": "intent",
+          "subject_id": null,
+          "employment_id": null,
+          "result_employment_id": null,
+          "employee_name_key_present": true,
+          "employee_name_matches": true,
+          "employee_name_is_null": false,
+          "actor_is_requester": true,
+          "actor_is_awaiting": true,
+          "requester_user_id": 1,
+          "assignee_user_id": 2,
+          "current_node_key": "hr_review",
+          "timeline_submitted_at": "2026-12-09T22:30:21Z",
+          "effective_date": "2026-12-16",
+          "planned_effective_on": "2026-12-16",
+          "effective_at": null,
+          "before_key_count": 0,
+          "after_key_count": 0,
+          "checklist_count": 0,
+          "post_effect_contract_exists": false,
+          "post_effect_compensation_exists": false,
+          "payload": {
+            "raw_person_key_present": false,
+            "raw_payload_contains_fixture_name": false,
+            "employee_no_matches": true,
+            "onboarding_draft_id": 1,
+            "org_unit_id": 3,
+            "hire_date": "2026-12-16",
+            "manager_employment_id": null
+          }
+        },
+        {
+          "path": "/v1/cases/8",
+          "method": "GET",
+          "http": 200,
+          "request_id": "01M9EEWBD9AGJEDKTVR1B6G4RY",
+          "code": "OK",
+          "reason": null,
+          "application_status": "SUBMITTED",
+          "effect_status": "NONE",
+          "case_id": 8,
+          "actor_is_requester": false,
+          "actor_is_awaiting": true,
+          "can_decide": true,
+          "assignee_user_id": 2
+        },
+        {
+          "path": "/v1/cases/8/timeline",
+          "method": "GET",
+          "http": 200,
+          "request_id": "01M9EEWBD94KMJC8DKVWAQQ33Q",
+          "code": "OK",
+          "reason": null,
+          "application_status": "SUBMITTED",
+          "effect_status": "NONE",
+          "events": [
+            "case.created",
+            "case.submitted"
+          ],
+          "item_count": 2
+        }
+      ],
+      "detail_path": "/hr/movements/8",
+      "ui": {
+        "detail_rendered": true,
+        "case_no_matches": true,
+        "banner": "生效日期\n2026年12月16日\n\n批准后按入职日期建档，审批通过前不会创建员工。",
+        "fixture_name_in_facts": true,
+        "employee_link": false,
+        "chips": [
+          "已提交",
+          "未生效",
+          "未生效"
+        ],
+        "txt": "对象摘要\n已提交\n未生效\n未生效\n员工\n合成样本R83入职（AUDIT_R83_ONBOARD_20261210）\n案例编号\nCASE-20261209-000008\n发起人\n系统管理员\n生效日期\n2026年12月16日\n原因\n—\n\n提交时间：2026-12-10 06:30\n\n本页只读展示异动与审批，不内嵌部门、岗位或合同编辑器；需要修改组织或合同请前往对应模块。",
+        "partial": false,
+        "submit": false,
+        "withdraw": true,
+        "approve": true,
+        "reject": true,
+        "readonly": false,
+        "success": [],
+        "errors": []
+      }
+    },
+    "admin_after_withdraw": {
+      "mode": "withdraw",
+      "permissions": {
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EEWZDB9ER2M8GEYM4THH2J",
+        "action_codes": [
+          "lifecycle.case.read",
+          "lifecycle.onboarding.manage",
+          "workflow.case.create",
+          "workflow.case.decide",
+          "workflow.case.read"
+        ],
+        "pages": [
+          {
+            "page_code": "hr-movements-by-id",
+            "state": "ACTIVE"
+          },
+          {
+            "page_code": "hr-movements",
+            "state": "ACTIVE"
+          }
+        ],
+        "ui_permissions": [
+          {
+            "permission_key": "people.movement",
+            "operations": [
+              "approve",
+              "create",
+              "read",
+              "update"
+            ]
+          }
+        ],
+        "grants": [
+          {
+            "code": "lifecycle.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "lifecycle.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "lifecycle.onboarding.manage",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "lifecycle.onboarding.manage",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "workflow.case.create",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "workflow.case.create",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "workflow.case.decide",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "workflow.case.decide",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "workflow.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "workflow.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          }
+        ]
+      },
+      "guard": {
+        "text": "撤回必须填写原因。",
+        "post_counts": [
+          0,
+          0
+        ]
+      },
+      "write": {
+        "path": "/v1/cases/8/withdraw",
+        "method": "POST",
+        "http": 200,
+        "request_id": "01M9EEX0DZTN5443VMDG0XPPRT",
+        "code": "OK",
+        "reason": null,
+        "application_status": "WITHDRAWN",
+        "effect_status": "NONE",
+        "case_id": 8,
+        "idempotency_key_present": true,
+        "comment_matches_fixture": true
+      },
+      "requests": [
+        {
+          "path": "/v1/lifecycle/cases/8",
+          "method": "GET",
+          "http": 200,
+          "request_id": "01M9EEX0JZK9M9H1QT6ASPFMYW",
+          "code": "OK",
+          "reason": null,
+          "application_status": "WITHDRAWN",
+          "effect_status": "NONE",
+          "case_id": 8,
+          "case_no": "CASE-20261209-000008",
+          "case_type": "ONBOARDING",
+          "domain_status": "DRAFT",
+          "subject_type": "intent",
+          "subject_id": null,
+          "employment_id": null,
+          "result_employment_id": null,
+          "employee_name_key_present": true,
+          "employee_name_matches": false,
+          "employee_name_is_null": true,
+          "actor_is_requester": true,
+          "actor_is_awaiting": false,
+          "requester_user_id": 1,
+          "assignee_user_id": null,
+          "current_node_key": "hr_review",
+          "timeline_submitted_at": "2026-12-09T22:30:21Z",
+          "effective_date": "2026-12-16",
+          "planned_effective_on": "2026-12-16",
+          "effective_at": null,
+          "before_key_count": 0,
+          "after_key_count": 0,
+          "checklist_count": 0,
+          "post_effect_contract_exists": false,
+          "post_effect_compensation_exists": false,
+          "payload": {
+            "raw_person_key_present": false,
+            "raw_payload_contains_fixture_name": false,
+            "employee_no_matches": true,
+            "onboarding_draft_id": 1,
+            "org_unit_id": 3,
+            "hire_date": "2026-12-16",
+            "manager_employment_id": null
+          }
+        },
+        {
+          "path": "/v1/cases/8",
+          "method": "GET",
+          "http": 200,
+          "request_id": "01M9EEX0MQH8AMV3303HN6XQ5Y",
+          "code": "OK",
+          "reason": null,
+          "application_status": "WITHDRAWN",
+          "effect_status": "NONE",
+          "case_id": 8,
+          "actor_is_requester": true,
+          "actor_is_awaiting": false,
+          "can_decide": false,
+          "assignee_user_id": null
+        },
+        {
+          "path": "/v1/cases/8/timeline",
+          "method": "GET",
+          "http": 200,
+          "request_id": "01M9EEX0MQPSPTS6S9DGYDG20Z",
+          "code": "OK",
+          "reason": null,
+          "application_status": "WITHDRAWN",
+          "effect_status": "NONE",
+          "events": [
+            "case.created",
+            "case.submitted",
+            "case.withdrawn"
+          ],
+          "item_count": 3
+        }
+      ],
+      "detail_path": "/hr/movements/8",
+      "ui": {
+        "detail_rendered": true,
+        "case_no_matches": true,
+        "banner": "生效日期\n2026年12月16日\n\n批准后按入职日期建档，审批通过前不会创建员工。",
+        "fixture_name_in_facts": false,
+        "employee_link": false,
+        "chips": [
+          "已撤回",
+          "未生效",
+          "未生效"
+        ],
+        "txt": "对象摘要\n已撤回\n未生效\n未生效\n员工\nAUDIT_R83_ONBOARD_20261210\n案例编号\nCASE-20261209-000008\n发起人\n系统管理员\n生效日期\n2026年12月16日\n原因\n—\n\n提交时间：2026-12-10 06:30 · 结束时间：2026-12-10 06:31\n\n本页只读展示异动与审批，不内嵌部门、岗位或合同编辑器；需要修改组织或合同请前往对应模块。",
+        "partial": false,
+        "submit": false,
+        "withdraw": false,
+        "approve": false,
+        "reject": false,
+        "readonly": true,
+        "success": [
+          "案例已撤回。"
+        ],
+        "errors": []
+      }
+    },
+    "admin_reload_withdrawn": {
+      "mode": "reload",
+      "permissions": {
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EEXNVPKMFFCNT1EJ5947YJ",
+        "action_codes": [
+          "lifecycle.case.read",
+          "lifecycle.onboarding.manage",
+          "workflow.case.create",
+          "workflow.case.decide",
+          "workflow.case.read"
+        ],
+        "pages": [
+          {
+            "page_code": "hr-movements-by-id",
+            "state": "ACTIVE"
+          },
+          {
+            "page_code": "hr-movements",
+            "state": "ACTIVE"
+          }
+        ],
+        "ui_permissions": [
+          {
+            "permission_key": "people.movement",
+            "operations": [
+              "approve",
+              "create",
+              "read",
+              "update"
+            ]
+          }
+        ],
+        "grants": [
+          {
+            "code": "lifecycle.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "lifecycle.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "lifecycle.onboarding.manage",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "lifecycle.onboarding.manage",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "workflow.case.create",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "workflow.case.create",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "workflow.case.decide",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "workflow.case.decide",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "workflow.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "workflow.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          }
+        ]
+      },
+      "requests": [
+        {
+          "path": "/v1/lifecycle/cases/8",
+          "method": "GET",
+          "http": 200,
+          "request_id": "01M9EEXQVEGDVSWE6SR1QPBZSK",
+          "code": "OK",
+          "reason": null,
+          "application_status": "WITHDRAWN",
+          "effect_status": "NONE",
+          "case_id": 8,
+          "case_no": "CASE-20261209-000008",
+          "case_type": "ONBOARDING",
+          "domain_status": "DRAFT",
+          "subject_type": "intent",
+          "subject_id": null,
+          "employment_id": null,
+          "result_employment_id": null,
+          "employee_name_key_present": true,
+          "employee_name_matches": false,
+          "employee_name_is_null": true,
+          "actor_is_requester": true,
+          "actor_is_awaiting": false,
+          "requester_user_id": 1,
+          "assignee_user_id": null,
+          "current_node_key": "hr_review",
+          "timeline_submitted_at": "2026-12-09T22:30:21Z",
+          "effective_date": "2026-12-16",
+          "planned_effective_on": "2026-12-16",
+          "effective_at": null,
+          "before_key_count": 0,
+          "after_key_count": 0,
+          "checklist_count": 0,
+          "post_effect_contract_exists": false,
+          "post_effect_compensation_exists": false,
+          "payload": {
+            "raw_person_key_present": false,
+            "raw_payload_contains_fixture_name": false,
+            "employee_no_matches": true,
+            "onboarding_draft_id": 1,
+            "org_unit_id": 3,
+            "hire_date": "2026-12-16",
+            "manager_employment_id": null
+          }
+        },
+        {
+          "path": "/v1/cases/8",
+          "method": "GET",
+          "http": 200,
+          "request_id": "01M9EEXQWYPEGPWPXVY0TSBA1J",
+          "code": "OK",
+          "reason": null,
+          "application_status": "WITHDRAWN",
+          "effect_status": "NONE",
+          "case_id": 8,
+          "actor_is_requester": true,
+          "actor_is_awaiting": false,
+          "can_decide": false,
+          "assignee_user_id": null
+        },
+        {
+          "path": "/v1/cases/8/timeline",
+          "method": "GET",
+          "http": 200,
+          "request_id": "01M9EEXQWZBZ86K2ZC5FQJGA2V",
+          "code": "OK",
+          "reason": null,
+          "application_status": "WITHDRAWN",
+          "effect_status": "NONE",
+          "events": [
+            "case.created",
+            "case.submitted",
+            "case.withdrawn"
+          ],
+          "item_count": 3
+        }
+      ],
+      "detail_path": "/hr/movements/8",
+      "ui": {
+        "detail_rendered": true,
+        "case_no_matches": true,
+        "banner": "生效日期\n2026年12月16日\n\n批准后按入职日期建档，审批通过前不会创建员工。",
+        "fixture_name_in_facts": false,
+        "employee_link": false,
+        "chips": [
+          "已撤回",
+          "未生效",
+          "未生效"
+        ],
+        "txt": "对象摘要\n已撤回\n未生效\n未生效\n员工\nAUDIT_R83_ONBOARD_20261210\n案例编号\nCASE-20261209-000008\n发起人\n系统管理员\n生效日期\n2026年12月16日\n原因\n—\n\n提交时间：2026-12-10 06:30 · 结束时间：2026-12-10 06:31\n\n本页只读展示异动与审批，不内嵌部门、岗位或合同编辑器；需要修改组织或合同请前往对应模块。",
+        "partial": false,
+        "submit": false,
+        "withdraw": false,
+        "approve": false,
+        "reject": false,
+        "readonly": true,
+        "success": [],
+        "errors": []
+      }
+    },
+    "hr_reload_withdrawn": {
+      "mode": "reload",
+      "permissions": {
+        "actor": "demo.hr",
+        "http": 200,
+        "request_id": "01M9EEXS43TY1P68TEXSV1TPKJ",
+        "action_codes": [
+          "lifecycle.case.read",
+          "lifecycle.onboarding.manage",
+          "workflow.case.create",
+          "workflow.case.decide",
+          "workflow.case.read"
+        ],
+        "pages": [
+          {
+            "page_code": "hr-movements-by-id",
+            "state": "ACTIVE"
+          },
+          {
+            "page_code": "hr-movements",
+            "state": "ACTIVE"
+          }
+        ],
+        "ui_permissions": [
+          {
+            "permission_key": "people.movement",
+            "operations": [
+              "read"
+            ]
+          }
+        ],
+        "grants": [
+          {
+            "code": "lifecycle.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "lifecycle.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "lifecycle.case.read",
+            "anchor_type": "MANAGED",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "lifecycle.onboarding.manage",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P2_SENSITIVE"
+          },
+          {
+            "code": "lifecycle.onboarding.manage",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P2_SENSITIVE"
+          },
+          {
+            "code": "workflow.case.create",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.create",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.decide",
+            "anchor_type": "CASE",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.decide",
+            "anchor_type": "CASE",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.decide",
+            "anchor_type": "MANAGED",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "workflow.case.read",
+            "anchor_type": "MANAGED",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          }
+        ]
+      },
+      "requests": [
+        {
+          "path": "/v1/lifecycle/cases/8",
+          "method": "GET",
+          "http": 200,
+          "request_id": "01M9EEXTSQ3A7FXK4C8XC62RDG",
+          "code": "OK",
+          "reason": null,
+          "application_status": "WITHDRAWN",
+          "effect_status": "NONE",
+          "case_id": 8,
+          "case_no": "CASE-20261209-000008",
+          "case_type": "ONBOARDING",
+          "domain_status": "DRAFT",
+          "subject_type": "intent",
+          "subject_id": null,
+          "employment_id": null,
+          "result_employment_id": null,
+          "employee_name_key_present": true,
+          "employee_name_matches": false,
+          "employee_name_is_null": true,
+          "actor_is_requester": true,
+          "actor_is_awaiting": false,
+          "requester_user_id": 1,
+          "assignee_user_id": null,
+          "current_node_key": "hr_review",
+          "timeline_submitted_at": "2026-12-09T22:30:21Z",
+          "effective_date": "2026-12-16",
+          "planned_effective_on": "2026-12-16",
+          "effective_at": null,
+          "before_key_count": 0,
+          "after_key_count": 0,
+          "checklist_count": 0,
+          "post_effect_contract_exists": false,
+          "post_effect_compensation_exists": false,
+          "payload": {
+            "raw_person_key_present": false,
+            "raw_payload_contains_fixture_name": false,
+            "employee_no_matches": true,
+            "onboarding_draft_id": 1,
+            "org_unit_id": 3,
+            "hire_date": "2026-12-16",
+            "manager_employment_id": null
+          }
+        },
+        {
+          "path": "/v1/cases/8",
+          "method": "GET",
+          "http": 200,
+          "request_id": "01M9EEXTV7Q3REB816K9R42H10",
+          "code": "OK",
+          "reason": null,
+          "application_status": "WITHDRAWN",
+          "effect_status": "NONE",
+          "case_id": 8,
+          "actor_is_requester": false,
+          "actor_is_awaiting": false,
+          "can_decide": false,
+          "assignee_user_id": null
+        },
+        {
+          "path": "/v1/cases/8/timeline",
+          "method": "GET",
+          "http": 200,
+          "request_id": "01M9EEXTV67KD87ZRR79N7508G",
+          "code": "OK",
+          "reason": null,
+          "application_status": "WITHDRAWN",
+          "effect_status": "NONE",
+          "events": [
+            "case.created",
+            "case.submitted",
+            "case.withdrawn"
+          ],
+          "item_count": 3
+        }
+      ],
+      "detail_path": "/hr/movements/8",
+      "ui": {
+        "detail_rendered": true,
+        "case_no_matches": true,
+        "banner": "生效日期\n2026年12月16日\n\n批准后按入职日期建档，审批通过前不会创建员工。",
+        "fixture_name_in_facts": false,
+        "employee_link": false,
+        "chips": [
+          "已撤回",
+          "未生效",
+          "未生效"
+        ],
+        "txt": "对象摘要\n已撤回\n未生效\n未生效\n员工\nAUDIT_R83_ONBOARD_20261210\n案例编号\nCASE-20261209-000008\n发起人\n系统管理员\n生效日期\n2026年12月16日\n原因\n—\n\n提交时间：2026-12-10 06:30 · 结束时间：2026-12-10 06:31\n\n本页只读展示异动与审批，不内嵌部门、岗位或合同编辑器；需要修改组织或合同请前往对应模块。",
+        "partial": false,
+        "submit": false,
+        "withdraw": false,
+        "approve": false,
+        "reject": false,
+        "readonly": true,
+        "success": [],
+        "errors": []
+      }
+    }
+  },
+  "manager": {
+    "actor": "demo.manager",
+    "permissions": {
+      "http": 200,
+      "path": "/v1/me/permissions",
+      "request_id": "01M9EETSRMPRPERYQ2EBEC958N",
+      "code": "OK",
+      "lifecycle_read": true,
+      "onboarding_create": false,
+      "movement_pages": [],
+      "movement_ui_operations": [],
+      "lifecycle_read_grants": [
+        {
+          "anchor_type": "MANAGED",
+          "anchor_id": null,
+          "profile": "P1_INTERNAL"
+        }
+      ]
+    },
+    "ui": {
+      "list_reason": "PAGE_NOT_GRANTED",
+      "target_path": "/hr/movements/8",
+      "detail_reason": "PAGE_NOT_GRANTED",
+      "landed_route": "/forbidden",
+      "fixture_exposed": false,
+      "ui_triggered_detail_gets": 0,
+      "details_loaded": false
+    },
+    "separate_authenticated_get": {
+      "path": "/v1/lifecycle/cases/8",
+      "method": "GET",
+      "http": 403,
+      "code": "FORBIDDEN",
+      "request_id": "01M9EETTTWE5BC51CDKKM725Z4",
+      "fixture_exposed": false,
+      "reason": null
+    }
+  },
+  "reapply_from_new_form": {
+    "session": {
+      "http": 200,
+      "actor": "demo.admin",
+      "meta": 200,
+      "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+    },
+    "page_path": "/hr/movements",
+    "beforeText": "入职办理\n\t\nCASE-20261209-000008\n入职办理 · AUDIT_R83_ONBOARD_20261210\n\t\n—\nAUDIT_R83_ONBOARD_20261210\n\t\n2026年12月16日\n\t\ndemo.admin\n\t\n已撤回\n\t\n未生效\n待审批\n\t\n查看详情",
+    "org_lookup": {
+      "path": "/v1/departments?as_of=2026-12-16",
+      "http": 200,
+      "request_id": "01M9EEYM9GYK7BH5GN42MKETRR",
+      "label": "锦禾人事管理系统总部 / 研发部 / 平台组\nORG-PLATFORM · 可用"
+    },
+    "request": {
+      "path": "/v1/lifecycle/onboarding",
+      "method": "POST",
+      "http": 409,
+      "request_id": "01M9EEYMS6EWSTN27JEHYZ5VGE",
+      "code": "CONFLICT",
+      "reason": "ONBOARDING_DRAFT_CASE_MISMATCH",
+      "idempotency_key_present": true,
+      "field_error_keys": [],
+      "payload": {
+        "employee_no": "AUDIT_R83_ONBOARD_20261210",
+        "fixture_name_matches": true,
+        "person_keys": [
+          "email",
+          "legal_name"
+        ],
+        "email_omitted_or_null": true,
+        "org_unit_id": 3,
+        "hire_date": "2026-12-16",
+        "employment_type": "FULL_TIME",
+        "work_location": "合成审计工位（撤回重办）",
+        "work_schedule": "STANDARD",
+        "position_id": null,
+        "manager_employment_id": null,
+        "submit": false
+      }
+    },
+    "created": {
+      "case_id": 8,
+      "case_no": null,
+      "case_type": null,
+      "application_status": null,
+      "effect_status": null,
+      "onboarding_draft_id": null,
+      "matches_fixture": false
+    },
+    "post_count": 1,
+    "ui": {
+      "drawer_visible": true,
+      "before_row_still_present": true,
+      "error": "数据状态已发生变化，请刷新后重试。 请求编号：01M9EEYMS6EWSTN27JEHYZ5VGE"
+    },
+    "replayed": false,
+    "existing_case_id": 8
+  },
+  "withdrawn_lane_views": {
+    "table": {
+      "path": "/v1/lifecycle/cases",
+      "method": "GET",
+      "http": 200,
+      "request_id": "01M9EF0W093QR52SHDF53WX23A",
+      "code": "OK",
+      "as_of": "2026-12-10",
+      "page_size": "10",
+      "employee_no_filter_matched": true,
+      "total": 1,
+      "fixture": {
+        "case_id": 8,
+        "application_status": "WITHDRAWN",
+        "effect_status": "NONE",
+        "lane": "PENDING_APPROVAL",
+        "assigned_actor": null,
+        "is_awaiting_me": false,
+        "effective_date": "2026-12-16"
+      }
+    },
+    "calendar": {
+      "path": "/v1/lifecycle/cases",
+      "method": "GET",
+      "http": 200,
+      "request_id": "01M9EF0W6V8Q1Q6A8BWEQ6273D",
+      "code": "OK",
+      "as_of": "2026-12-10",
+      "page_size": "100",
+      "employee_no_filter_matched": true,
+      "total": 1,
+      "fixture": {
+        "case_id": 8,
+        "application_status": "WITHDRAWN",
+        "effect_status": "NONE",
+        "lane": "PENDING_APPROVAL",
+        "assigned_actor": null,
+        "is_awaiting_me": false,
+        "effective_date": "2026-12-16"
+      }
+    },
+    "ui": {
+      "cells": {
+        "withdrawn": true,
+        "pending_approval_in_effect_cell": true,
+        "awaiting_me": false,
+        "fixture_name_visible": false
+      },
+      "calendar_label": "待审批 · 已撤回",
+      "calendar_date": "2026-12-16",
+      "calendar_path": "/hr/movements?view=calendar&q=AUDIT_R83_ONBOARD_20261210"
+    }
+  },
+  "read_only_db": {
+    "preflight": {
+      "observed_at_utc": "2026-12-09T22:26:54Z",
+      "business_date": "2026-12-10",
+      "company_timezone": "Asia/Shanghai",
+      "demo_accounts": {
+        "demo.admin": 1,
+        "demo.hr": 2,
+        "demo.manager": 3
+      },
+      "hr_role_holder_count": 1,
+      "hr_role_holders_are_audit_demo_accounts": true,
+      "demo_hr_is_role_holder": true,
+      "fixture_counts": {
+        "matching_drafts": 0,
+        "matching_intents": 0,
+        "employment": 0,
+        "person": 0,
+        "exact_fixture_username": 0,
+        "iam_linked_to_fixture_person": 0
+      }
+    },
+    "draft": {
+      "observed_at_utc": "2026-12-09T22:28:00Z",
+      "business_date": "2026-12-10",
+      "company_timezone": "Asia/Shanghai",
+      "demo_accounts": {
+        "demo.admin": 1,
+        "demo.hr": 2,
+        "demo.manager": 3
+      },
+      "hr_role_holder_count": 1,
+      "hr_role_holders_are_audit_demo_accounts": true,
+      "demo_hr_is_role_holder": true,
+      "fixture_counts": {
+        "matching_drafts": 1,
+        "matching_intents": 1,
+        "employment": 0,
+        "person": 0,
+        "exact_fixture_username": 0,
+        "iam_linked_to_fixture_person": 0
+      },
+      "case": {
+        "id": 8,
+        "case_no": "CASE-20261209-000008",
+        "type": "ONBOARDING",
+        "requester_user_id": 1,
+        "subject_type": "intent",
+        "subject_id": null,
+        "application_status": "DRAFT",
+        "effect_status": "NONE",
+        "submitted_at_utc": null,
+        "closed_at_utc": null,
+        "draft_id_matches_intent": true,
+        "raw_person_key_present": false,
+        "payload_contains_fixture_name": false
+      },
+      "intent": {
+        "id": 1,
+        "case_id": 8,
+        "case_type": "ONBOARDING",
+        "status": "DRAFT",
+        "subject_type": "intent",
+        "subject_id": null,
+        "employment_id": null,
+        "result_employment_id": null,
+        "planned_effective_on": "2026-12-16",
+        "org_unit_id": 3,
+        "hire_date": "2026-12-16",
+        "onboarding_draft_id": 1,
+        "manager_employment_id": null,
+        "manager_assignment_id": null,
+        "raw_person_key_present": false,
+        "payload_contains_fixture_name": false,
+        "before_snapshot_present": false,
+        "after_snapshot_present": false,
+        "effective_at_utc": null,
+        "recorded_at_utc": "2026-12-09T22:27:43Z"
+      },
+      "people_draft": {
+        "id": 1,
+        "case_id": 8,
+        "status": "PENDING",
+        "created_by": 1,
+        "payload_stored": true,
+        "contains_plain_fixture_name": false,
+        "pending_employee_no_reserved": true,
+        "consumed_at_utc": null
+      },
+      "instance": null,
+      "workflow_tasks": [],
+      "timeline": [
+        {
+          "id": 46,
+          "event_type": "case.created",
+          "actor_user_id": 1,
+          "at_utc": "2026-12-09T22:27:43Z"
+        }
+      ],
+      "decision_count": 0,
+      "effect_count": 0,
+      "checklist_count": 0,
+      "receipts": [
+        {
+          "id": 295,
+          "scope": "CMD:lifecycle.onboarding.create",
+          "status": "COMPLETED",
+          "response_status": 201,
+          "resource_type": "case",
+          "resource_id": "8",
+          "principal_id": 1,
+          "created_at": "2026-12-09T22:27:43.000000Z"
+        }
+      ],
+      "audit_events": [
+        {
+          "id": 504,
+          "request_id": "01M9EEPW9WQE0BCP6SHF7DZJXY",
+          "actor_user_id": 1,
+          "action": "lifecycle.case.created",
+          "aggregate_type": "lifecycle_intent",
+          "aggregate_id": "1",
+          "occurred_at": "2026-12-09T22:27:43.000000Z"
+        }
+      ]
+    },
+    "submitted": {
+      "observed_at_utc": "2026-12-09T22:30:23Z",
+      "business_date": "2026-12-10",
+      "company_timezone": "Asia/Shanghai",
+      "demo_accounts": {
+        "demo.admin": 1,
+        "demo.hr": 2,
+        "demo.manager": 3
+      },
+      "hr_role_holder_count": 1,
+      "hr_role_holders_are_audit_demo_accounts": true,
+      "demo_hr_is_role_holder": true,
+      "fixture_counts": {
+        "matching_drafts": 1,
+        "matching_intents": 1,
+        "employment": 0,
+        "person": 0,
+        "exact_fixture_username": 0,
+        "iam_linked_to_fixture_person": 0
+      },
+      "case": {
+        "id": 8,
+        "case_no": "CASE-20261209-000008",
+        "type": "ONBOARDING",
+        "requester_user_id": 1,
+        "subject_type": "intent",
+        "subject_id": null,
+        "application_status": "SUBMITTED",
+        "effect_status": "NONE",
+        "submitted_at_utc": "2026-12-09T22:30:21Z",
+        "closed_at_utc": null,
+        "draft_id_matches_intent": true,
+        "raw_person_key_present": false,
+        "payload_contains_fixture_name": false
+      },
+      "intent": {
+        "id": 1,
+        "case_id": 8,
+        "case_type": "ONBOARDING",
+        "status": "DRAFT",
+        "subject_type": "intent",
+        "subject_id": null,
+        "employment_id": null,
+        "result_employment_id": null,
+        "planned_effective_on": "2026-12-16",
+        "org_unit_id": 3,
+        "hire_date": "2026-12-16",
+        "onboarding_draft_id": 1,
+        "manager_employment_id": null,
+        "manager_assignment_id": null,
+        "raw_person_key_present": false,
+        "payload_contains_fixture_name": false,
+        "before_snapshot_present": false,
+        "after_snapshot_present": false,
+        "effective_at_utc": null,
+        "recorded_at_utc": "2026-12-09T22:27:43Z"
+      },
+      "people_draft": {
+        "id": 1,
+        "case_id": 8,
+        "status": "PENDING",
+        "created_by": 1,
+        "payload_stored": true,
+        "contains_plain_fixture_name": false,
+        "pending_employee_no_reserved": true,
+        "consumed_at_utc": null
+      },
+      "instance": {
+        "id": 8,
+        "status": "RUNNING",
+        "current_node_key": "hr_review",
+        "started_at_utc": "2026-12-09T22:30:21Z",
+        "completed_at_utc": null
+      },
+      "workflow_tasks": [
+        {
+          "id": 8,
+          "node_key": "hr_review",
+          "status": "PENDING",
+          "assignee_user_id": 2
+        }
+      ],
+      "timeline": [
+        {
+          "id": 46,
+          "event_type": "case.created",
+          "actor_user_id": 1,
+          "at_utc": "2026-12-09T22:27:43Z"
+        },
+        {
+          "id": 47,
+          "event_type": "case.submitted",
+          "actor_user_id": 1,
+          "at_utc": "2026-12-09T22:30:21Z"
+        }
+      ],
+      "decision_count": 0,
+      "effect_count": 0,
+      "checklist_count": 0,
+      "receipts": [
+        {
+          "id": 295,
+          "scope": "CMD:lifecycle.onboarding.create",
+          "status": "COMPLETED",
+          "response_status": 201,
+          "resource_type": "case",
+          "resource_id": "8",
+          "principal_id": 1,
+          "created_at": "2026-12-09T22:27:43.000000Z"
+        },
+        {
+          "id": 296,
+          "scope": "CMD:workflow.case.submit.8",
+          "status": "COMPLETED",
+          "response_status": 200,
+          "resource_type": "case",
+          "resource_id": "8",
+          "principal_id": 1,
+          "created_at": "2026-12-09T22:30:21.000000Z"
+        }
+      ],
+      "audit_events": [
+        {
+          "id": 504,
+          "request_id": "01M9EEPW9WQE0BCP6SHF7DZJXY",
+          "actor_user_id": 1,
+          "action": "lifecycle.case.created",
+          "aggregate_type": "lifecycle_intent",
+          "aggregate_id": "1",
+          "occurred_at": "2026-12-09T22:27:43.000000Z"
+        },
+        {
+          "id": 505,
+          "request_id": "01M9EEVP24WAEJPP0D9VWZBG9R",
+          "actor_user_id": 1,
+          "action": "workflow.case.submitted",
+          "aggregate_type": "case",
+          "aggregate_id": "8",
+          "occurred_at": "2026-12-09T22:30:21.000000Z"
+        }
+      ]
+    },
+    "withdrawn": {
+      "observed_at_utc": "2026-12-09T22:31:07Z",
+      "business_date": "2026-12-10",
+      "company_timezone": "Asia/Shanghai",
+      "demo_accounts": {
+        "demo.admin": 1,
+        "demo.hr": 2,
+        "demo.manager": 3
+      },
+      "hr_role_holder_count": 1,
+      "hr_role_holders_are_audit_demo_accounts": true,
+      "demo_hr_is_role_holder": true,
+      "fixture_counts": {
+        "matching_drafts": 1,
+        "matching_intents": 1,
+        "employment": 0,
+        "person": 0,
+        "exact_fixture_username": 0,
+        "iam_linked_to_fixture_person": 0
+      },
+      "case": {
+        "id": 8,
+        "case_no": "CASE-20261209-000008",
+        "type": "ONBOARDING",
+        "requester_user_id": 1,
+        "subject_type": "intent",
+        "subject_id": null,
+        "application_status": "WITHDRAWN",
+        "effect_status": "NONE",
+        "submitted_at_utc": "2026-12-09T22:30:21Z",
+        "closed_at_utc": "2026-12-09T22:31:04Z",
+        "draft_id_matches_intent": true,
+        "raw_person_key_present": false,
+        "payload_contains_fixture_name": false
+      },
+      "intent": {
+        "id": 1,
+        "case_id": 8,
+        "case_type": "ONBOARDING",
+        "status": "DRAFT",
+        "subject_type": "intent",
+        "subject_id": null,
+        "employment_id": null,
+        "result_employment_id": null,
+        "planned_effective_on": "2026-12-16",
+        "org_unit_id": 3,
+        "hire_date": "2026-12-16",
+        "onboarding_draft_id": 1,
+        "manager_employment_id": null,
+        "manager_assignment_id": null,
+        "raw_person_key_present": false,
+        "payload_contains_fixture_name": false,
+        "before_snapshot_present": false,
+        "after_snapshot_present": false,
+        "effective_at_utc": null,
+        "recorded_at_utc": "2026-12-09T22:27:43Z"
+      },
+      "people_draft": {
+        "id": 1,
+        "case_id": 8,
+        "status": "PENDING",
+        "created_by": 1,
+        "payload_stored": true,
+        "contains_plain_fixture_name": false,
+        "pending_employee_no_reserved": true,
+        "consumed_at_utc": null
+      },
+      "instance": {
+        "id": 8,
+        "status": "CANCELLED",
+        "current_node_key": "hr_review",
+        "started_at_utc": "2026-12-09T22:30:21Z",
+        "completed_at_utc": "2026-12-09T22:31:04Z"
+      },
+      "workflow_tasks": [
+        {
+          "id": 8,
+          "node_key": "hr_review",
+          "status": "CANCELLED",
+          "assignee_user_id": 2
+        }
+      ],
+      "timeline": [
+        {
+          "id": 46,
+          "event_type": "case.created",
+          "actor_user_id": 1,
+          "at_utc": "2026-12-09T22:27:43Z"
+        },
+        {
+          "id": 47,
+          "event_type": "case.submitted",
+          "actor_user_id": 1,
+          "at_utc": "2026-12-09T22:30:21Z"
+        },
+        {
+          "id": 48,
+          "event_type": "case.withdrawn",
+          "actor_user_id": 1,
+          "at_utc": "2026-12-09T22:31:04Z"
+        }
+      ],
+      "decision_count": 0,
+      "effect_count": 0,
+      "checklist_count": 0,
+      "receipts": [
+        {
+          "id": 295,
+          "scope": "CMD:lifecycle.onboarding.create",
+          "status": "COMPLETED",
+          "response_status": 201,
+          "resource_type": "case",
+          "resource_id": "8",
+          "principal_id": 1,
+          "created_at": "2026-12-09T22:27:43.000000Z"
+        },
+        {
+          "id": 296,
+          "scope": "CMD:workflow.case.submit.8",
+          "status": "COMPLETED",
+          "response_status": 200,
+          "resource_type": "case",
+          "resource_id": "8",
+          "principal_id": 1,
+          "created_at": "2026-12-09T22:30:21.000000Z"
+        },
+        {
+          "id": 297,
+          "scope": "CMD:workflow.case.withdraw.8",
+          "status": "COMPLETED",
+          "response_status": 200,
+          "resource_type": "case",
+          "resource_id": "8",
+          "principal_id": 1,
+          "created_at": "2026-12-09T22:31:04.000000Z"
+        }
+      ],
+      "audit_events": [
+        {
+          "id": 504,
+          "request_id": "01M9EEPW9WQE0BCP6SHF7DZJXY",
+          "actor_user_id": 1,
+          "action": "lifecycle.case.created",
+          "aggregate_type": "lifecycle_intent",
+          "aggregate_id": "1",
+          "occurred_at": "2026-12-09T22:27:43.000000Z"
+        },
+        {
+          "id": 505,
+          "request_id": "01M9EEVP24WAEJPP0D9VWZBG9R",
+          "actor_user_id": 1,
+          "action": "workflow.case.submitted",
+          "aggregate_type": "case",
+          "aggregate_id": "8",
+          "occurred_at": "2026-12-09T22:30:21.000000Z"
+        },
+        {
+          "id": 506,
+          "request_id": "01M9EEX0DZTN5443VMDG0XPPRT",
+          "actor_user_id": 1,
+          "action": "workflow.case.withdrawn",
+          "aggregate_type": "case",
+          "aggregate_id": "8",
+          "occurred_at": "2026-12-09T22:31:04.000000Z"
+        }
+      ]
+    },
+    "final": {
+      "observed_at_utc": "2026-12-09T22:33:13Z",
+      "business_date": "2026-12-10",
+      "company_timezone": "Asia/Shanghai",
+      "demo_accounts": {
+        "demo.admin": 1,
+        "demo.hr": 2,
+        "demo.manager": 3
+      },
+      "hr_role_holder_count": 1,
+      "hr_role_holders_are_audit_demo_accounts": true,
+      "demo_hr_is_role_holder": true,
+      "fixture_counts": {
+        "matching_drafts": 1,
+        "matching_intents": 1,
+        "employment": 0,
+        "person": 0,
+        "exact_fixture_username": 0,
+        "iam_linked_to_fixture_person": 0
+      },
+      "case": {
+        "id": 8,
+        "case_no": "CASE-20261209-000008",
+        "type": "ONBOARDING",
+        "requester_user_id": 1,
+        "subject_type": "intent",
+        "subject_id": null,
+        "application_status": "WITHDRAWN",
+        "effect_status": "NONE",
+        "submitted_at_utc": "2026-12-09T22:30:21Z",
+        "closed_at_utc": "2026-12-09T22:31:04Z",
+        "draft_id_matches_intent": true,
+        "raw_person_key_present": false,
+        "payload_contains_fixture_name": false
+      },
+      "intent": {
+        "id": 1,
+        "case_id": 8,
+        "case_type": "ONBOARDING",
+        "status": "DRAFT",
+        "subject_type": "intent",
+        "subject_id": null,
+        "employment_id": null,
+        "result_employment_id": null,
+        "planned_effective_on": "2026-12-16",
+        "org_unit_id": 3,
+        "hire_date": "2026-12-16",
+        "onboarding_draft_id": 1,
+        "manager_employment_id": null,
+        "manager_assignment_id": null,
+        "raw_person_key_present": false,
+        "payload_contains_fixture_name": false,
+        "before_snapshot_present": false,
+        "after_snapshot_present": false,
+        "effective_at_utc": null,
+        "recorded_at_utc": "2026-12-09T22:27:43Z"
+      },
+      "people_draft": {
+        "id": 1,
+        "case_id": 8,
+        "status": "PENDING",
+        "created_by": 1,
+        "payload_stored": true,
+        "contains_plain_fixture_name": false,
+        "pending_employee_no_reserved": true,
+        "consumed_at_utc": null
+      },
+      "instance": {
+        "id": 8,
+        "status": "CANCELLED",
+        "current_node_key": "hr_review",
+        "started_at_utc": "2026-12-09T22:30:21Z",
+        "completed_at_utc": "2026-12-09T22:31:04Z"
+      },
+      "workflow_tasks": [
+        {
+          "id": 8,
+          "node_key": "hr_review",
+          "status": "CANCELLED",
+          "assignee_user_id": 2
+        }
+      ],
+      "timeline": [
+        {
+          "id": 46,
+          "event_type": "case.created",
+          "actor_user_id": 1,
+          "at_utc": "2026-12-09T22:27:43Z"
+        },
+        {
+          "id": 47,
+          "event_type": "case.submitted",
+          "actor_user_id": 1,
+          "at_utc": "2026-12-09T22:30:21Z"
+        },
+        {
+          "id": 48,
+          "event_type": "case.withdrawn",
+          "actor_user_id": 1,
+          "at_utc": "2026-12-09T22:31:04Z"
+        }
+      ],
+      "decision_count": 0,
+      "effect_count": 0,
+      "checklist_count": 0,
+      "receipts": [
+        {
+          "id": 295,
+          "scope": "CMD:lifecycle.onboarding.create",
+          "status": "COMPLETED",
+          "response_status": 201,
+          "resource_type": "case",
+          "resource_id": "8",
+          "principal_id": 1,
+          "created_at": "2026-12-09T22:27:43.000000Z"
+        },
+        {
+          "id": 296,
+          "scope": "CMD:workflow.case.submit.8",
+          "status": "COMPLETED",
+          "response_status": 200,
+          "resource_type": "case",
+          "resource_id": "8",
+          "principal_id": 1,
+          "created_at": "2026-12-09T22:30:21.000000Z"
+        },
+        {
+          "id": 297,
+          "scope": "CMD:workflow.case.withdraw.8",
+          "status": "COMPLETED",
+          "response_status": 200,
+          "resource_type": "case",
+          "resource_id": "8",
+          "principal_id": 1,
+          "created_at": "2026-12-09T22:31:04.000000Z"
+        }
+      ],
+      "audit_events": [
+        {
+          "id": 504,
+          "request_id": "01M9EEPW9WQE0BCP6SHF7DZJXY",
+          "actor_user_id": 1,
+          "action": "lifecycle.case.created",
+          "aggregate_type": "lifecycle_intent",
+          "aggregate_id": "1",
+          "occurred_at": "2026-12-09T22:27:43.000000Z"
+        },
+        {
+          "id": 505,
+          "request_id": "01M9EEVP24WAEJPP0D9VWZBG9R",
+          "actor_user_id": 1,
+          "action": "workflow.case.submitted",
+          "aggregate_type": "case",
+          "aggregate_id": "8",
+          "occurred_at": "2026-12-09T22:30:21.000000Z"
+        },
+        {
+          "id": 506,
+          "request_id": "01M9EEX0DZTN5443VMDG0XPPRT",
+          "actor_user_id": 1,
+          "action": "workflow.case.withdrawn",
+          "aggregate_type": "case",
+          "aggregate_id": "8",
+          "occurred_at": "2026-12-09T22:31:04.000000Z"
+        }
+      ]
+    }
+  },
+  "audit_join": {
+    "attempted_non_get": 4,
+    "successful_non_get": 3,
+    "successful_command_receipts": 3,
+    "matched_business_audit_rows": 3,
+    "workflow_events": [
+      "case.created",
+      "case.submitted",
+      "case.withdrawn"
+    ],
+    "effect_count": 0,
+    "approval_decision_count": 0,
+    "rejected_reapply_changes_fixture_or_success_audit": false
+  },
+  "defect_context": {
+    "BUG-0067": [
+      "backend/app/Modules/Workflow/Services/WorkflowCaseGatewayService.php:97–116",
+      "backend/app/Modules/Workflow/Services/CaseQueryService.php:314–321,355–359",
+      "backend/app/Modules/Lifecycle/Services/LifecycleProjectionService.php:87–118",
+      "frontend/src/modules/people/lifecycle/pages/MovementDetailPage.vue:120–134"
+    ],
+    "BUG-0068": [
+      "frontend/src/authorization/uiBusinessPermissionCatalog.ts:49–51",
+      "backend/app/Modules/IAM/Authorization/RolePageAssignmentCatalog.php:100–107",
+      "frontend/src/modules/people/lifecycle/pages/MovementDetailPage.vue:109–119,675–716"
+    ],
+    "BUG-0069": [
+      "backend/app/Modules/People/Services/OnboardingDraftService.php:37–65,95–115,190–210",
+      "backend/app/Modules/Lifecycle/Http/Controllers/LifecycleController.php:82–102,348–374",
+      "backend/app/Modules/Workflow/Services/CaseService.php:168–211"
+    ],
+    "BUG-0070": [
+      "backend/app/Modules/Lifecycle/Services/LifecycleCaseListService.php:317–319,447–462",
+      "frontend/src/modules/people/lifecycle/pages/MovementWorkspacePage.vue:157–161,507–517,545–558"
+    ]
+  },
+  "coverage_delta": {
+    "r76_crosswalk": "api-path-get-crosswalk-round76.json",
+    "status_updates": [
+      {
+        "method": "GET",
+        "path_template": "/v1/lifecycle/cases/{caseId}",
+        "operation_id": "lifecycleCaseShow",
+        "path": "/v1/lifecycle/cases/8",
+        "http": 200,
+        "request_id": "01M9EESXY0JYXXMMQHNDM4GHT1",
+        "r76_status": "NOT_RUN_R76",
+        "r83_status": "HTTP_200_ASSERTED_SAMPLE",
+        "observation_kind": "actual row detail click"
+      }
+    ],
+    "observed_distinct_get_templates_through_r83": 187,
+    "observed_path_placeholder_get_templates_through_r83": 59,
+    "path_placeholder_templates_outside_these_rounds": 8,
+    "outside_these_rounds_get_operation_ids": [
+      "listCandidateInterviews",
+      "listRequisitionOpenings",
+      "payrollv1_payroll_payslips_id_get",
+      "payrollv1_payroll_runs_id_exports_bank_get",
+      "payrollv1_payroll_runs_id_exports_tax_get",
+      "recruitmentCandidateCommunicationsIndex",
+      "recruitmentCandidateEvaluationsIndex",
+      "recruitmentCandidateTalentPoolIndex"
+    ],
+    "non_get_templates_observed_in_r83": 3,
+    "non_get_requests_in_r83": 4
+  },
+  "cleanup": {
+    "sessions": {
+      "admin": {
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EF14FX08P6FXGJD4XRSJWF",
+        "closed": true,
+        "landed_on": "/login"
+      },
+      "hr": {
+        "actor": "demo.hr",
+        "http": 200,
+        "request_id": "01M9EF1E9HARE0F45G4Y4K71RJ",
+        "closed": true,
+        "landed_on": "/login"
+      },
+      "mgr": {
+        "actor": "demo.manager",
+        "http": 200,
+        "request_id": "01M9EF1QG9EEGWP0AMRJ1F55D3",
+        "closed": true,
+        "landed_on": "/login"
+      }
+    },
+    "case_kept_with_audit": true,
+    "terminal_application_status": "WITHDRAWN",
+    "people_draft_pending_reservation_retained_by_application": true,
+    "fixture_person_or_employment_created": false
+  },
+  "limits": [
+    "Only synthetic onboarding in one company org and future business date. Not a positive approval, effective-date materialization, payroll, contract or checklist test.",
+    "HR never clicked any write or decision buttons; no bypass or rejected write claimed. The MANAGED role lacks page access and the sampled pipeline uses a COMPANY guard, not a row-anchor comparator.",
+    "No P0 role, scoped HR specialist, cross-org visible/invisible pair, MFA variation, time-zone browser override, failed-effect retry, concurrency, idempotency replay, or downstream entry exercised.",
+    "No authorization or business-code change, direct database write, commit or staging."
+  ]
+}

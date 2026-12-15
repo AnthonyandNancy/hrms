@@ -1,0 +1,190 @@
+{
+  "schema": "contract-template-next-draft-goal48/v1",
+  "record_type": "Sanitized real-browser native-UI same-code next contract-template draft creation plus read-only verification",
+  "case_id": "LIVE-UI-CONTRACT-TEMPLATE-NEXT-DRAFT-G48",
+  "evidence_chronology": {
+    "local_date": "2026-12-10",
+    "company_timezone": "Asia/Shanghai",
+    "company_business_date": "2026-12-10",
+    "basis": "Only timestamps visible in executed CLI artifacts or read-only DB rows are listed; none were backfilled.",
+    "points": [
+      "2026-12-10T12:42:54+08:00 round scope received",
+      "2026-12-10T12:43:20+08:00 Git HEAD and GET /v1/meta preflight request 01M9F46C7592BECMCGX55PBZNK",
+      "2026-12-10T12:43:34+08:00 fresh admin login artifact page-2026-12-10T04-43-34-903Z.yml",
+      "2026-12-10T12:44:20+08:00 templates tab pre-create artifact page-2026-12-10T04-44-20-209Z.yml",
+      "2026-12-10T12:44:35+08:00 native template-draft dialog artifact page-2026-12-10T04-44-35-067Z.yml",
+      "2026-12-10T12:44:54+08:00 v2 DRAFT row created_at/updated_at from read-only DB",
+      "2026-12-10T12:44:55+08:00 native list showing v2 DRAFT above v1 PUBLISHED artifact page-2026-12-10T04-44-55-347Z.yml",
+      "2026-12-10T12:45:26+08:00 native refresh preserving both rows artifact page-2026-12-10T04-45-26-485Z.yml",
+      "2026-12-10T12:46:00+08:00 cold-load template list preserving both rows"
+    ]
+  },
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "local_git_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "local_git_short": "054cf2349b53",
+    "meta_path": "/v1/meta",
+    "meta_http": 200,
+    "meta_request_id": "01M9F46C7592BECMCGX55PBZNK",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "build_time": "2026-12-09T06:52:00Z",
+    "version": "1.0.0",
+    "sha_match": true,
+    "visible_footer_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "actor": {
+    "session": "lead-goal48-contract-admin",
+    "username": "demo.admin",
+    "user_id": 1,
+    "roles": ["AUDITOR", "SUPER_ADMIN", "SYSTEM_ADMIN"],
+    "is_privileged": true,
+    "tenant_timezone": "Asia/Shanghai",
+    "identity_http": 200,
+    "identity_request_id": "01M9F47NZW7TCKHV2X7H9EG4DF",
+    "authentication": "Fresh isolated Playwright CLI session; normal UI login form; credential omitted.",
+    "logout_http": 200,
+    "logout_request_id": "not-retained-after-session-close",
+    "logout_result": "Normal account-menu logout redirected to /login; isolated browser closed."
+  },
+  "preconditions": {
+    "template_identity_before": {
+      "source_evidence": ["contract-template-draft-goal37.json", "contract-template-publication-goal38.json", "contract-template-reference-goal39.json"],
+      "same_code": "AUDIT-G37-CONTRACT-TEMPLATE-20261210",
+      "same_code_rows": 1,
+      "row": {"id": 1, "version": 1, "status": "PUBLISHED", "published_at": "2026-12-10 02:50:23.000000", "updated_at": "2026-12-10 02:50:23", "body_len": 161},
+      "same_code_drafts": 0,
+      "same_code_archived": 0,
+      "browser_read": {"method": "GET", "path": "/v1/contract-templates", "query": {"as_of": "2026-12-10", "page": "1", "page_size": "50"}, "http": 200, "request_id": "01M9F48EBFD1R2KN4AKP7MP0A2", "total": 1, "row": {"id": 1, "version": 1, "status": "PUBLISHED", "published_at": "2026-12-10T02:50:23Z"}}
+    },
+    "native_ui_before": "Template tab showed 共 1 条记录: AUDIT-G37-CONTRACT-TEMPLATE-20261210, 第 1 版, 已发布, 发布时间 2026-12-10 10:50, action 只读. Page-level 新建模板 was visible and enabled.",
+    "source_supports_next_draft": {
+      "openapi": "POST /v1/contract-templates summary: Create the next draft version for a contract-template code; 201 Draft template version created.",
+      "service": "ContractLifecycleService::createTemplate finds the latest row by code, creates version latest+1 with status DRAFT and published_at null, and records people.contract.template.created. It does not update or archive the latest row.",
+      "test": "ContractLifecycleTest::test_contract_templates_are_versioned_and_publish_supersedes_the_previous_version creates two same-code DRAFT rows returning version 1 and version 2.",
+      "explicit_not_duplicate_failure": "The product summary and tests show same-code create is versioning, not a duplicate failure."
+    },
+    "no_global_default_or_contract_effect": {
+      "global_default": "contract_templates schema has no default/selected column; publishing/creating a version does not set a company-wide default.",
+      "contract_effect": "createTemplate does not touch employment_contracts, contract terms, assignments, documents, notifications or outbox tables.",
+      "contracts_before": 3,
+      "g48_contracts_before": 0
+    },
+    "native_dialog_contract": {
+      "title": "新建合同模板草稿",
+      "fields": ["模板编码", "模板名称", "模板正文"],
+      "file_inputs": 0,
+      "buttons": ["取消", "保存草稿"],
+      "source_ui": "ContractWorkspacePage.vue createContractTemplate posts code/name/body only and shows a draft-created success message."
+    }
+  },
+  "ui_flow": [
+    {"step": 1, "action": "Fresh normal admin login and dashboard", "result": "Actor demo.admin, user 1, Asia/Shanghai; SHA matched"},
+    {"step": 2, "action": "Normal menu 劳动合同 → 合同台账 → workspace tab 合同模板", "result": "Sole same-code v1 row was PUBLISHED with 只读 action; page-level 新建模板 available"},
+    {"step": 3, "action": "Click 新建模板", "result": "Native dialog 新建合同模板草稿 with only code/name/body and no file input"},
+    {"step": 4, "action": "Fill existing code with unique synthetic v2 name/body; click 保存草稿 once", "result": "POST /v1/contract-templates 201; v2 DRAFT row appears above v1 PUBLISHED; success message 合同模板草稿已创建"},
+    {"step": 5, "action": "Native 刷新", "result": "共 2 条记录; v2 第 2 版 草稿 remains above v1 第 1 版 已发布; v1 published time unchanged"},
+    {"step": 6, "action": "Cold-load /hr/contracts?tab=templates", "result": "Same 2 ordered rows and statuses persisted"}
+  ],
+  "request_evidence": {
+    "pre_create_list": {"method": "GET", "path": "/v1/contract-templates", "query": {"as_of": "2026-12-10", "page": "1", "page_size": "50"}, "http": 200, "request_id": "01M9F48EBFD1R2KN4AKP7MP0A2", "total": 1},
+    "create_v2": {
+      "method": "POST",
+      "path": "/v1/contract-templates",
+      "http": 201,
+      "business_code": "CREATED",
+      "request_id": "01M9F49GNSE1C3HNH50JN1ECTV",
+      "request_body_whitelisted": {"code": "AUDIT-G37-CONTRACT-TEMPLATE-20261210", "name": "AUDIT_G48_SYNTHETIC_TEMPLATE_V2", "body": "AUDIT-G48-TEMPLATE-V2 synthetic next-draft body for the existing synthetic template code. Internal controlled verification only; no external file; do not publish."},
+      "response_whitelisted": {"id": 2, "code": "AUDIT-G37-CONTRACT-TEMPLATE-20261210", "version": 2, "status": "DRAFT", "published_at": null},
+      "csrf_header_present": true,
+      "idempotency_key_present": true,
+      "secret_values_retained": false
+    },
+    "immediate_post_create_list": {"method": "GET", "path": "/v1/contract-templates", "query": {"as_of": "2026-12-10", "page": "1", "page_size": "50"}, "http": 200, "request_id": "01M9F49GRVQPR4F45249VBTXP4", "total": 2, "order": [{"id": 2, "version": 2, "status": "DRAFT", "published_at": null}, {"id": 1, "version": 1, "status": "PUBLISHED", "published_at": "2026-12-10T02:50:23Z"}]},
+    "by_code": {"method": "GET", "path": "/v1/contract-templates", "query": {"code": "AUDIT-G37-CONTRACT-TEMPLATE-20261210", "page": "1", "page_size": "50"}, "http": 200, "request_id": "01M9F4A8RX302X3QEBMG2BPPRX", "total": 2, "order": [{"id": 2, "version": 2, "status": "DRAFT"}, {"id": 1, "version": 1, "status": "PUBLISHED"}]},
+    "draft_filter": {"method": "GET", "path": "/v1/contract-templates", "query": {"status": "DRAFT", "page": "1", "page_size": "50"}, "http": 200, "request_id": "01M9F4A8WQY8DSCDFPPFXDAQ88", "total": 1, "item": {"id": 2, "version": 2, "status": "DRAFT"}},
+    "published_filter": {"method": "GET", "path": "/v1/contract-templates", "query": {"status": "PUBLISHED", "page": "1", "page_size": "50"}, "http": 200, "request_id": "01M9F4A8XY6VKX8JTCFNR4JYFS", "total": 1, "item": {"id": 1, "version": 1, "status": "PUBLISHED", "published_at": "2026-12-10T02:50:23Z"}},
+    "native_refresh": {"method": "GET", "path": "/v1/contract-templates", "query": {"as_of": "2026-12-10", "page": "1", "page_size": "50"}, "http": 200, "request_id": "01M9F4AF2RVV4M03T3QC4PCSRN", "total": 2},
+    "cold_load": {"method": "GET", "path": "/v1/contract-templates", "query": {"as_of": "2026-12-10", "page": "1", "page_size": "50"}, "http": 200, "request_id": "01M9F4ATMT9CPKW1D0KJCMVS5G", "total": 2, "order": [{"id": 2, "version": 2, "status": "DRAFT", "published_at": null}, {"id": 1, "version": 1, "status": "PUBLISHED", "published_at": "2026-12-10T02:50:23Z"}]},
+    "non_get_requests_observed": [
+      {"method": "POST", "path": "/v1/auth/login", "http": 200, "classification": "public login"},
+      {"method": "POST", "path": "/v1/contract-templates", "http": 201, "classification": "one synthetic same-code next DRAFT version"},
+      {"method": "POST", "path": "/v1/auth/logout", "http": 200, "classification": "session logout"}
+    ],
+    "template_publish_posts": 0,
+    "contract_create_activate_amend_terminate_posts": 0,
+    "other_template_posts": 0,
+    "server_errors_5xx": []
+  },
+  "db_and_audit_evidence": {
+    "method": "docker exec factoryhr-mysql-1 mysql read-only SELECT using container root password; no INSERT/UPDATE/DELETE",
+    "v1_row_after": {"id": 1, "code": "AUDIT-G37-CONTRACT-TEMPLATE-20261210", "version": 1, "status": "PUBLISHED", "published_at": "2026-12-10 02:50:23.000000", "updated_at": "2026-12-10 02:50:23", "body_len": 161, "unchanged": true},
+    "v2_row_after": {"id": 2, "code": "AUDIT-G37-CONTRACT-TEMPLATE-20261210", "version": 2, "status": "DRAFT", "published_at": null, "created_at": "2026-12-10 04:44:54", "updated_at": "2026-12-10 04:44:54", "body_len": 162},
+    "same_code_rows_after": 2,
+    "same_code_order_desc": [2, 1],
+    "same_code_published": 1,
+    "same_code_drafts": 1,
+    "same_code_archived": 0,
+    "audit_event": {"id": 934, "actor_user_id": 1, "actor_type": "USER", "action": "people.contract.template.created", "aggregate_type": "contract_template", "aggregate_id": "2", "request_id": "01M9F49GNSE1C3HNH50JN1ECTV", "occurred_at": "2026-12-10 04:44:54", "after": {"code": "AUDIT-G37-CONTRACT-TEMPLATE-20261210", "version": 2, "status": "DRAFT"}},
+    "prior_audits_unchanged": [
+      {"id": 815, "action": "people.contract.template.created", "aggregate_id": "1", "request_id": "01M9EX5B09G7N9NBHHX30C4CRS"},
+      {"id": 820, "action": "people.contract.template.published", "aggregate_id": "1", "request_id": "01M9EXQTK1W3DR93MMYB391TCN"}
+    ],
+    "idempotency_receipt": {"id": 369, "principal_id": 1, "scope": "CMD:people.contract.template.create", "status": "COMPLETED", "response_status": 201, "resource_type": "contract_template", "resource_id": "2", "created_at": "2026-12-10 04:44:54", "matching_scope_rows": 2, "note": "Two create receipts exist for the same scope: id 337 for template 1 (R94) and id 369 for template 2 (this round). Only id 369 belongs to this action."},
+    "audit_request_id_matches_post": true,
+    "audit_aggregate_matches_v2": true,
+    "contracts_after": 3,
+    "g48_contracts_after": 0,
+    "contracts_updated_after_round_start": 0,
+    "contract_versions_after": 7,
+    "notification_rows_created_in_window": 0,
+    "notification_outbox_rows_created_in_window": 0,
+    "outbox_event_rows_created_in_window": 0,
+    "publish_audits_this_round": 0,
+    "unrelated_sensitive_field_access_audits_not_attributed": "Two sensitive_field_access rows (#932/#933) appeared when the contract ledger was opened; they are read-audit rows from this browser session's ledger view, not template or contract writes."
+  },
+  "assessment": {
+    "result": "PASS_LIMITED_NEXT_DRAFT_VERSION_WITH_PUBLISHED_V1_RETAINED",
+    "claim": "The sole same-code published template v1 was verified at PUBLISHED. Through the native template dialog, the exact same code was saved once as a new v2 DRAFT with a unique AUDIT-G48-TEMPLATE-V2 marker and no file input. The API, same-code ordering, DRAFT filter, PUBLISHED filter, native refresh and cold load all show v2 DRAFT above v1 PUBLISHED. Read-only DB shows two same-code rows, v2 DRAFT with published_at null and v1 PUBLISHED with unchanged published_at/updated_at/body length. Audit #934 has the same request id as the 201 and aggregate id 2. No publish, archive, contract, notification or default-template effect is claimed.",
+    "explicitly_not_claimed": [
+      "Publishing v2 or replacing/archiving v1",
+      "v1 being archived or changed",
+      "Any global default contract-template selection",
+      "Any contract or salary effect from the template",
+      "External delivery or notification",
+      "Editing the old template body or history",
+      "Retry, duplicate attempt or manual API write"
+    ]
+  },
+  "boundaries": {
+    "only_normal_menu_and_native_controls_used": true,
+    "one_native_template_draft_save": true,
+    "no_v2_publish": true,
+    "no_old_template_or_history_change": true,
+    "no_contract_create_or_change": true,
+    "no_contract_publish_activation_signature_amendment_termination": true,
+    "no_authorization_ACL_source_report_or_index_change": true,
+    "no_direct_database_write": true,
+    "no_manual_business_post_retry_or_guessed_id": true,
+    "no_real_person_data_contract_body_or_file": true,
+    "no_credentials_csrf_token_idempotency_value_or_full_headers_retained": true,
+    "no_screenshot_or_file_content_embedded": true,
+    "unexecuted_kept_unverified": true
+  },
+  "cleanup": {
+    "session": "Normal account-menu logout returned /login; POST /v1/auth/logout 200; isolated browser lead-goal48-contract-admin closed.",
+    "v1": "Retained PUBLISHED and unchanged.",
+    "v2": "Retained DRAFT as the intended synthetic next-version fixture; not published or deleted.",
+    "business_writes_this_round": {"contract_templates": 1, "contract_template_publish": 0, "employment_contracts": 0, "employment_contract_versions": 0, "authorization": 0, "notifications": 0, "documents": 0},
+    "system_generated_rows_this_round": {"template_create_audit": 1, "template_create_idempotency_receipt": 1}
+  },
+  "not_verified": [
+    "Publishing v2, archive of v1 and post-publish replacement semantics",
+    "Republish/wrong-state conflict and idempotent replay",
+    "Template body edit, attachments or upload",
+    "Selecting either template version in a contract form or creating a contract",
+    "Global default-template semantics and external notification",
+    "Other roles' access to next-version creation",
+    "Full business-table write accounting beyond the read-only aggregates listed"
+  ]
+}

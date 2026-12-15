@@ -60,6 +60,7 @@ final class PositionService
                 'org_unit_id' => isset($input['org_unit_id']) ? (int) $input['org_unit_id'] : null,
                 'code' => $code,
                 'title' => trim((string) $input['title']),
+                'status' => 'ACTIVE',
                 'grade' => isset($input['grade']) && (string) $input['grade'] !== '' ? (string) $input['grade'] : null,
                 'headcount_limit' => isset($input['headcount_limit']) ? (int) $input['headcount_limit'] : null,
                 'valid_from' => $range->validFrom()->value(),
@@ -172,7 +173,13 @@ final class PositionService
             $changes['status'] = $status;
         }
 
-        $position->forceFill($changes)->save();
+        $position->forceFill($changes);
+
+        if (! $position->isDirty(array_keys($changes))) {
+            return $position;
+        }
+
+        $position->save();
 
         $this->audit->record(
             actorUserId: $actorUserId,

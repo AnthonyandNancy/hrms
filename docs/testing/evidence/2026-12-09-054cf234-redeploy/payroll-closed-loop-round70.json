@@ -1,0 +1,130 @@
+{
+  "record_type": "Complete positive payroll lifecycle closed loop on a non-empty run; authorized synthetic data; sanitized",
+  "case_id": "LIVE-PAY-054-CLOSED-LOOP-R70",
+  "observed_at_utc": {
+    "start": "2026-12-09T19:15:29Z",
+    "end": "2026-12-09T19:17:09Z"
+  },
+  "source": "Isolated Playwright CLI session pub-r70; sequential normal UI logins as demo.payroll (preparer) then demo.payroll.approver (user 6); same-origin POSTs with CSRF and fresh Idempotency-Key.",
+  "deployment": {
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "origin": "http://localhost:5180"
+  },
+  "run": {
+    "id": 10,
+    "period": "2026-07",
+    "employee_count": 18,
+    "gross_cents": 36420000,
+    "net_cents": 29333300
+  },
+  "lifecycle": [
+    {
+      "step": "member assignment (PREPARER actor)",
+      "path": "POST /v1/payroll/runs/10/members",
+      "http_status": 201,
+      "request_id": "01M9E3Q892GSQ3KEKPXKP3AX8H",
+      "detail": "user 6 added as PUBLISHER, giving a fourth distinct SoD seat"
+    },
+    {
+      "step": "publish",
+      "path": "POST /v1/payroll/runs/10/publish",
+      "actor": "demo.payroll.approver (user 6, PUBLISHER member, not preparer/reviewer/approver)",
+      "http_status": 200,
+      "request_id": "01M9E3RBNJ5Z66KJWNCPT2G3F1",
+      "result": "APPROVED -> PUBLISHED, published_by=6"
+    },
+    {
+      "step": "mark paid",
+      "path": "POST /v1/payroll/runs/10/mark-paid",
+      "http_status": 200,
+      "request_id": "01M9E3S5WPNEACSXVBCPP0ZSQB",
+      "payload": {
+        "reference": "AI-AUDIT-R70-SYNTHETIC",
+        "manual_confirmation_reason": "present"
+      },
+      "result": "PUBLISHED -> PAID"
+    },
+    {
+      "step": "close",
+      "path": "POST /v1/payroll/runs/10/close",
+      "http_status": 200,
+      "request_id": "01M9E3SBAS33GXET096HN274MJ",
+      "result": "PAID -> CLOSED"
+    }
+  ],
+  "final_state": {
+    "id": 10,
+    "status": "CLOSED",
+    "reviewed_by": 1,
+    "approved_by": 7,
+    "published_by": 6,
+    "payslip_status": "PUBLISHED",
+    "disbursement_status": "REGISTERED",
+    "payslips_total": 18,
+    "payslips_with_published_at": 18,
+    "members": [
+      {
+        "user_id": 5,
+        "role": "PREPARER"
+      },
+      {
+        "user_id": 6,
+        "role": "REVIEWER"
+      },
+      {
+        "user_id": 7,
+        "role": "APPROVER"
+      },
+      {
+        "user_id": 1,
+        "role": "PUBLISHER"
+      },
+      {
+        "user_id": 6,
+        "role": "PUBLISHER"
+      }
+    ]
+  },
+  "visibility_progression": {
+    "before_publish": "GET /v1/payroll/management/payslips?run_id=10 -> total=0",
+    "after_publish": "GET /v1/payroll/management/payslips?run_id=10 -> 200, total=18, keys include id/run_id/employment_id/period/pay_date/version/gross_cents/deductions_cents/net_cents/published_at (request_id 01M9E3RRJT422V0SM2CZWD1QKW)",
+    "interpretation": "Published payroll became visible through the management payslip listing; the earlier zero totals were the UNPUBLISHED state, not a listing defect."
+  },
+  "mark_paid_validation": {
+    "first_attempt": {
+      "payload": "{reason}",
+      "http_status": 422,
+      "code": "VALIDATION_FAILED",
+      "request_id": "01M9E3RY531RYATC86ARK644NY",
+      "note": "controller accepts reference and manual_confirmation_reason, not reason"
+    },
+    "second_attempt": {
+      "http_status": 200
+    }
+  },
+  "assessment": {
+    "result": "PASS",
+    "claim": "A complete positive payroll lifecycle now runs end to end on a non-empty run: CALCULATED -> REVIEWED -> APPROVED -> PUBLISHED -> PAID -> CLOSED, with 18 payslips published and disbursement recorded, and with preparer, reviewer, approver and publisher held by four different people (user 5, 1, 7 and 6 respectively).",
+    "what_this_proves": [
+      "Every lifecycle transition is reachable through capability-guarded, idempotent routes with real state persistence.",
+      "Separation of duties is enforced across the whole chain, and the DYNAMIC PAYROLL_RUN anchor correctly grants each seat only its own capability.",
+      "Publication is the visibility boundary for management payslip listing (0 before, 18 after).",
+      "The published payslips carry published_at and the run records disbursement_status=REGISTERED after mark-paid."
+    ],
+    "not_claimed": [
+      "No payslip PDF/export was generated or downloaded; pdf_file_id was not populated in this loop.",
+      "Payment was registered manually with a synthetic reference; no real bank/disbursement integration was exercised.",
+      "Employee-side (self-service) payslip viewing does not exist by design (no employee self-service portal), so this loop does not test an employee view.",
+      "Only one run, one period and one money shape were closed; other schemes, proration, overtime, retro corrections and multi-currency were not exercised.",
+      "The full four-seat separation required giving user 6 two member roles (REVIEWER and PUBLISHER) because no PAYROLL_PUBLISHER role exists (see round-69 finding); that constraint remains open.",
+      "Real writes were not rolled back: run 10 is CLOSED and its 18 payslips are PUBLISHED with a REGISTERED disbursement."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 4,
+    "write_detail": "1 member row (user 6 PUBLISHER), publish, mark-paid with synthetic reference, and close. Run 10 is now CLOSED with disbursement_status=REGISTERED and 18 published payslips. Not rolled back.",
+    "credentials_or_tokens_retained": false,
+    "session": "Both logins ended with normal UI logout; browser closed."
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "record_type": "Real-browser current-baseline retest of BUG-0030 user-search reset; sanitized",
+  "case_id": "RETEST-054CF234-BUG-0030",
+  "defect": "BUG-0030",
+  "observed_at_utc": {
+    "start": "2026-12-09T14:11:08Z",
+    "end": "2026-12-09T14:12:20Z"
+  },
+  "source": "Isolated Playwright CLI session lead-bug30-r58; normal UI login as demo.admin; /system/users search, query and reset via UI; corroborating same-origin GETs.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http_status": 200,
+    "meta_request_id": "01M9DJ9MENDFWDR41W6C1NGAAG"
+  },
+  "actor": {
+    "username": "demo.admin",
+    "roles": [
+      "AUDITOR",
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN"
+    ],
+    "is_privileged": true,
+    "authentication": "Normal UI form login; credential omitted."
+  },
+  "observations": {
+    "initial_ui": {
+      "visible_total": 7,
+      "visible_text": "共 7 个账号 / 共 7 条记录",
+      "search_value": ""
+    },
+    "synthetic_search": {
+      "input": "AI_AUDIT_NO_MATCH_R58",
+      "visible_total_after_query": 0,
+      "empty_state": "当前筛选下没有用户"
+    },
+    "before_reset": {
+      "search_value": "AI_AUDIT_NO_MATCH_R58",
+      "visible_total": 0,
+      "url": "http://localhost:5180/system/users"
+    },
+    "after_reset": {
+      "action": "clicked the visible 重置 button (data-testid user-filter-reset)",
+      "search_value": "AI_AUDIT_NO_MATCH_R58",
+      "visible_total": 0,
+      "empty_state_still_visible": true,
+      "url": "http://localhost:5180/system/users"
+    },
+    "corroborating_gets": [
+      {
+        "path": "/v1/users?page=1&page_size=20&q=AI_AUDIT_NO_MATCH_R58",
+        "http_status": 200,
+        "business_code": "OK",
+        "request_id": "01M9DJB20PVR5HD1PMM6FJHC3N",
+        "total": 0,
+        "item_count": 0
+      },
+      {
+        "path": "/v1/users?page=1&page_size=20",
+        "http_status": 200,
+        "business_code": "OK",
+        "request_id": "01M9DJB3PEYD3VFQX4TJKCGGTJ",
+        "total": 7
+      }
+    ]
+  },
+  "assessment": {
+    "result": "FAIL_RECONFIRMED",
+    "claim": "On the current baseline, resetting the user search did not clear the search text: after clicking 重置 the input still contained the synthetic no-match keyword and the view remained at 共 0 条记录, while an identical unfiltered read returned 7 users. The unfiltered API itself works, so the failure is in the reset/query-state path, reconfirming BUG-0030.",
+    "not_claimed": [
+      "Only the search text and result state were checked; other filter fields (status, role, department) were not combined or reset in this round.",
+      "This does not identify the frontend code fix or prove every reset interaction in every user-management state.",
+      "No user record was created, changed, disabled or deleted; the defect remains FAIL."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "personal_values_retained": false,
+    "session": "Normal UI account-menu logout returned to /login; isolated browser closed.",
+    "console": {
+      "errors_observed": 1,
+      "warnings_observed": 0
+    }
+  }
+}

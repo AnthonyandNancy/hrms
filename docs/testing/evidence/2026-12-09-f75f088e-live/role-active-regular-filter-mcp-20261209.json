@@ -1,0 +1,64 @@
+{
+  "record_type": "Playwright MCP real-browser role-directory filter observation; summarized from actual MCP calls",
+  "case_id": "LIVE-IAM-012",
+  "observed_at": {
+    "local": "2026-12-09 14:07–14:10 Asia/Singapore",
+    "utc": "2026-12-09 06:07–06:10 UTC"
+  },
+  "target": {
+    "base_url": "http://localhost:5180",
+    "route": "/system/roles",
+    "environment": "local test/development deployment",
+    "deployed_sha": "f75f088e43251a6ac4fbe4cf64c8c599081c5391"
+  },
+  "actor": {
+    "account": "demo.admin",
+    "credentials": "not recorded",
+    "exact role claims": "not re-read for this case"
+  },
+  "source_expectation": {
+    "frontend": "frontend/src/modules/platform/pages/SystemRolesPage.vue; roles are loaded once and keyword/status/kind filters are applied client-side",
+    "expected_behavior": "Combining ACTIVE status with REGULAR (常设) kind shows only records matching both filters; reset restores the full directory.",
+    "database": "not directly queried"
+  },
+  "actions_and_observations": [
+    {
+      "action": "Logged in using the normal UI and opened /system/roles.",
+      "result": "Page rendered 14 roles."
+    },
+    {
+      "action": "Selected status 启用 and kind 常设, then clicked 查询.",
+      "result": "Table showed 13 roles; all displayed rows showed 启用 and 常设. This is evidence only for the rendered result/combination, not an exhaustive independent role inventory."
+    },
+    {
+      "action": "Clicked 重置.",
+      "result": "Role count returned to 14."
+    },
+    {
+      "action": "Checked network requests filtered to /v1/roles.",
+      "result": "Exactly one request was observed for this page load: GET /v1/roles, HTTP 200, 111 ms, request ID 01M9CPM9WNPGNMCG1C1AP78TM4. No request was emitted by the local filter/query/reset actions."
+    },
+    {
+      "action": "Checked browser console errors.",
+      "result": "Total messages 0; errors 0; warnings 0."
+    },
+    {
+      "action": "Used the account menu to log out and confirmed.",
+      "result": "Returned to /login. The normal logout request was POST /v1/auth/logout, HTTP 200 (request index 710)."
+    }
+  ],
+  "outcome": "PASS for ACTIVE + REGULAR result count, reset restoring 14, and absence of extra filter requests in this session only.",
+  "limits": [
+    "Only demo.admin was tested; no role with restricted IAM permissions was used.",
+    "Client-side filtering was observed after a single role-directory response; server-side filter behavior does not apply because no filter request was sent.",
+    "The 13 row states were checked as rendered table content; no database read was performed.",
+    "Other status/type combinations, keyword interaction with status/type, pagination, role authorization, and role CRUD remain untested."
+  ],
+  "evidence": {
+    "playwright_snapshots": "MCP-generated snapshots: page-2026-12-09T06-07-37-504Z.yml (load), page-2026-12-09T06-08-33-217Z.yml (filtered), page-2026-12-09T06-09-14-094Z.yml (reset), page-2026-12-09T06-09-57-562Z.yml (logout); generated outside repository at D:\\Develop\\playwright-mcp\\output",
+    "request": "GET /v1/roles; HTTP 200; duration 111 ms; request ID 01M9CPM9WNPGNMCG1C1AP78TM4",
+    "console": "browser_console_messages(level=error): 0 messages/errors/warnings",
+    "backend_logs": "not accessed",
+    "database": "not queried"
+  }
+}

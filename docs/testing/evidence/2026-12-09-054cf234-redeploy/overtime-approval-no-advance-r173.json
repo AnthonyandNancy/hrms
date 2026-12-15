@@ -1,0 +1,90 @@
+{
+  "case_id": "LIVE-API-OVERTIME-APPROVAL-NO-ADVANCE-R173",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actors": {
+    "hr": {"user": "demo.hr", "user_id": 2},
+    "manager": {"user": "demo.manager", "user_id": 3}
+  },
+  "channel": "真实浏览器（会话内 fetch）+原生加班页+只读DB+源码核实",
+  "page": "POST /v1/overtime/requests/1/approve；只读核对 case #11 与 overtime_requests #1",
+  "purpose": "验证 BUG-0110（通用审批不推进业务状态）是否为差旅个案，还是 noop effect 导致的跨模块系统性问题。",
+  "pre_existing_state": {
+    "overtime_request_1": {"id": 1, "employment_id": 2, "business_date": "2026-12-10", "declared_minutes": 120, "confirmed_minutes": null, "status": "SUBMITTED", "case_id": 11, "overtime_record_id": null},
+    "case_11": {"id": 11, "type": "OVERTIME_REQUEST", "status": "APPROVED", "effect_status": "APPLIED"},
+    "workflow_task": {"node_key": "approval", "assignee_user_id": 3, "status": "APPROVED"},
+    "note": "该 case 先前已通过审批（任务已 APPROVED、effect APPLIED），但业务表 overtime_requests 仍为 SUBMITTED"
+  },
+  "executed": [
+    {
+      "step": "demo.hr 调专用审批入口",
+      "method": "POST",
+      "path": "/v1/overtime/requests/1/approve",
+      "status": 404,
+      "request_id": "01M9FWC7ZFYKQ3GTFST86CYR3N",
+      "request_body": {"decision": "APPROVE", "comment": "AUDIT-R173 补救审批"}
+    },
+    {
+      "step": "demo.manager 调专用审批入口",
+      "method": "POST",
+      "path": "/v1/overtime/requests/1/approve",
+      "status": 404,
+      "request_id": "01M9FWDDX9J5MZM568G0Y7PQEG",
+      "request_body": {"decision": "APPROVE", "comment": "AUDIT-R173 主管补救审批"},
+      "note": "两次 404 均为 NOT_FOUND（数据范围/范围校验未通过），无进一步错误细节"
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T11:47:00Z",
+    "overtime_request_1": {"id": 1, "status": "SUBMITTED", "confirmed_minutes": null, "overtime_record_id": null},
+    "case_11": {"id": 11, "status": "APPROVED", "effect_status": "APPLIED"},
+    "overtime_records_count": 0,
+    "case_11_audits": [{"action": "workflow.decision.recorded"}],
+    "note": "无 overtime.approved 类审计，也无 overtime_records 写入"
+  },
+  "systemic_evidence": {
+    "template_effects": {
+      "file": "backend/app/Modules/Workflow/Console/SeedWorkflowTemplatesCommand.php",
+      "lines": "49-68",
+      "fact": "effectsFor() 仅对 `leave.request` 返回真实 effect（time.leave.apply）；其余模板（attendance.correction / travel.request / overtime.request / transfer.request / contract.renewal / onboarding.request / offboarding.request / generic.approval）全部返回 `workflow.noop`",
+      "implementer": "backend/app/Modules/Workflow/Services/NullEffectHandler.php（仅接受 workflow.noop，即什么都不做）"
+    },
+    "same_shape_as_travel": {
+      "travel": "BUG-0110：通用入口审批 → 案例 APPROVED 但 business_trip_records 仍 PENDING_APPROVAL → 费用永久 409（专用入口可正常推进，R172 已验证）",
+      "overtime": "本条：case #11 已 APPROVED/APPLIED 但 overtime_requests #1 仍 SUBMITTED、overtime_records 0 行；专用入口补救被 404 拒绝"
+    },
+    "conclusion": "『通用审批不推进业务状态』不是差旅个案，而是 noop effect 覆盖 8 类模板的结构性问题；差旅因有『费用登记前置校验』而表现为 409 死锁，加班则表现为申请永不转为 APPROVED、永不生成 overtime_record"
+  },
+  "defect": {
+    "id": "BUG-0111",
+    "severity": "P2",
+    "field_class": "F11",
+    "title": "加班申请经审批后业务状态不推进：case APPROVED/APPLIED 但 overtime_requests 仍 SUBMITTED、overtime_records 不生成，专用入口补救被 404 拒绝",
+    "impact": "加班申请审批完成后仍停留在 SUBMITTED，无法转为 APPROVED、不会生成 overtime_record，进而无法确认时长与结算（后续 overtime_settlements 依赖该记录）。与 BUG-0110 同源（noop effect），但影响链路不同：差旅是『费用登记被 409 拒绝』，加班是『申请状态与记录永不生成』。",
+    "root_cause": {
+      "effect": "overtime.request 模板 effect = workflow.noop（案例快照 definition_json 已核实），审批只写 case 状态与 workflow.decision.recorded 审计",
+      "recovery_path_blocked": "唯一推进申请的 OvertimeRequestController::approve() 在两次调用中均 404（demo.hr 与 demo.manager 皆然），无法判断是 scope 校验拒绝还是状态问题——**该 404 原因未查明**",
+      "shared_root": "与 BUG-0110 同属『8 类模板全部 noop』的结构性缺口"
+    },
+    "not_claimed": "未改源码/数据；**未查明专用入口 404 的确切原因**（scope 校验 or 已决状态），因此未断言『补救路径一定不可用』，只记录两次 404 的实测结果；未验证加班确认(confirm)/结算(settle) 路径、未验证 attendance.correction / transfer / onboarding / offboarding / contract.renewal 是否同样无法推进"
+  },
+  "write_scope": {"non_get_requests": 2, "business_writes": 0, "note": "两次 POST 均 404，零业务写入", "permission_changed": false, "api_or_db_bypass": false},
+  "residual_state": {
+    "fact": "overtime_requests #1 仍 SUBMITTED、case #11 仍 APPROVED/APPLIED、overtime_records 0 行",
+    "note": "未手工改状态、未删案例；该不一致状态是既有样本（case #11 先前已被审批），本轮仅追加两次失败的补救尝试"
+  },
+  "session": {
+    "login": "normal_form_login（demo.hr / demo.manager）",
+    "logout_request_ids": ["01M9FW5FGB4MEZ8C34NVXPN5W4", "01M9FWEBS07N56K10NNZ6YDHF9"],
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "FAIL",
+  "assertion_limit": "仅判：①既有样本显示 case #11 已 APPROVED/APPLIED 而 overtime_requests #1 仍 SUBMITTED、confirmed_minutes null、overtime_record_id null；②overtime_records 表 0 行、无 overtime.approved 审计；③demo.hr 与 demo.manager 各调一次专用审批入口均 404；④模板 effect 为 workflow.noop，且 Seeder 中 8 类模板均 noop、仅 leave.request 例外。据此登记 BUG-0111（P2/F11）并把它与 BUG-0110 归为同源结构性问题。**未验证**：专用入口 404 的确切原因、overtime confirm/settle 路径、其余 6 类模板是否同样无法推进。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r173-overtime-approved-not-advanced.png", "bytes": 67124, "sha256": "fec571b667640c007266f7b25012e2cb36a8bd399c216dd65ef95441d464f97b", "note": "该图为加班管理工作台；状态不一致以 cases/overtime_requests 行与两次 404 响应为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

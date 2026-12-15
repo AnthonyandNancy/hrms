@@ -1,0 +1,57 @@
+{
+  "record_type": "Playwright MCP real-browser role-filter test; summarized and sanitized",
+  "case_id": "LIVE-ADM-019",
+  "observed_at": {
+    "local": "2026-12-09 13:35–13:36 Asia/Singapore",
+    "utc": "2026-12-09T05:35Z–2026-12-09T05:36Z"
+  },
+  "deployment": {
+    "environment": "local",
+    "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+    "spa_build_sha": "f75f088e43251a6ac4fbe4cf64c8c599081c5391"
+  },
+  "role": "demo.admin (credential omitted)",
+  "scope": "Read-only role filter in the user list; no business data mutations.",
+  "source_expectation": [
+    {
+      "file": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "lines": "174-190",
+      "behavior": "Pass a selected role code as role_code to GET /v1/users and render returned rows and total."
+    },
+    {
+      "file": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "lines": "526-530",
+      "behavior": "Populate the role filter from roleChoices and use the role code as the selected value."
+    },
+    {
+      "file": "backend/app/Modules/Iam/Http/Controllers/UserAdminController.php",
+      "lines": "53-105",
+      "behavior": "Apply a role membership predicate constrained to active role, active non-revoked binding, matching auth_version, and current validity."
+    }
+  ],
+  "precondition": "Normal UI login; the unfiltered user list contained 8 accounts, including the previously disabled synthetic account.",
+  "steps": [
+    "Open /system/users.",
+    "Select the visible role 薪资专员 and submit the search.",
+    "Verify the request query, response, row role, and total.",
+    "Log out normally."
+  ],
+  "expected": "Selecting 薪资专员 sends role_code=PAYROLL_SPECIALIST and returns only users whose effective active role binding is that role.",
+  "actual": {
+    "request": "GET /v1/users?page=1&page_size=20&role_code=PAYROLL_SPECIALIST",
+    "http_status": 200,
+    "business_code": "OK",
+    "request_id": "01M9CMSZR67SMRSC1FQ7YRHAFJ",
+    "total": 1,
+    "returned_row": "demo.payroll; status ACTIVE; roles include PAYROLL_SPECIALIST; employment binding is null.",
+    "ui": "共 1 个账号; the only displayed account is demo.payroll with role 薪资专员.",
+    "logout": {
+      "request": "POST /v1/auth/logout",
+      "http_status": 200,
+      "browser_location": "/login"
+    },
+    "console": "No error was observed in the role-filter interaction. The cumulative log retained two anonymous /v1/me 401 entries and the expected /v1/users 422 from the prior duplicate-username negative case; none correspond to this successful GET."
+  },
+  "result": "PASS for the selected PAYROLL_SPECIALIST role-filter path only. Other roles, no-match behavior, combined role/status/search filters, role expiry/revocation, database state, and role-filter pagination were not tested.",
+  "evidence_limit": "MCP snapshots were generated under D:\\Develop\\playwright-mcp\\output and were not copied into the repository; this JSON records observed results and request ID, not a screenshot."
+}

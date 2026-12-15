@@ -1,0 +1,331 @@
+{
+  "schema": "training-exam-draft-goal41/v1",
+  "case_id": "LIVE-TRAIN-EXAM-DRAFT-GOAL41-20261210",
+  "record_type": "One native-UI draft exam creation for the existing synthetic course-linked session; no publish, attempt, report/index/code/authorization changes",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9EZK5VT558GZE8J0A11PNSH",
+      "server_time": "2026-12-10T03:22:48Z",
+      "sha_match": true
+    },
+    "footer_build_sha_visible": true
+  },
+  "actor": {
+    "username": "demo.admin",
+    "user_id": 1,
+    "roles": [
+      "AUDITOR",
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN"
+    ],
+    "is_privileged": true,
+    "tenant_timezone": "Asia/Shanghai",
+    "identity": {
+      "method": "GET",
+      "path": "/v1/me",
+      "http": 200,
+      "request_id": "01M9EZK9HABP38FBS6FM839FCW"
+    },
+    "authentication": "Normal Playwright CLI UI form login in dedicated session lead-goal41-training; credential omitted."
+  },
+  "history_and_deduplication": {
+    "prior_relevant_evidence": [
+      "docs/testing/evidence/2026-12-09-054cf234-redeploy/leave-onbehalf-and-training-20261209.json",
+      "env R92 exam collection 403 for demo.hr",
+      "R95/R96 enrollment and check-in evidence; not re-tested"
+    ],
+    "dedup_note": "No prior exam-write evidence existed. The only recorded exam coverage was a 403 collection read for demo.hr and the enrollment/check-in positives; this round adds only the draft-create positive for demo.admin.",
+    "exam_baseline": {
+      "session_scoped": {
+        "method": "GET",
+        "path": "/v1/training/exams",
+        "query": {
+          "as_of": "2026-12-10",
+          "session_id": "2"
+        },
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EZKWQPVK5A747FFETXKRAB",
+        "total": 0
+      },
+      "global": {
+        "method": "GET",
+        "path": "/v1/training/exams",
+        "query": {
+          "as_of": "2026-12-10"
+        },
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EZKWT49H4JRD7D9ANSYASQ",
+        "total": 0
+      }
+    },
+    "marker_checked": "AUDIT-G41-TRAINING-EXAM",
+    "no_preexisting_marker_exam": true
+  },
+  "preconditions": {
+    "session": {
+      "session_id": 2,
+      "program_id": 1,
+      "course_id": 1,
+      "course_code": "AI_AUDIT_TRAIN_GOAL36_COURSE1",
+      "status": "SCHEDULED",
+      "capacity": 10,
+      "starts_on": "2026-12-10",
+      "location": "AI_AUDIT_TRAIN_GOAL37 Room"
+    },
+    "existing_cancelled_session_1": {
+      "session_id": 1,
+      "status": "CANCELLED",
+      "touched": false
+    },
+    "side_effect_review": {
+      "reviewed_paths": [
+        "frontend/src/modules/talent/training/components/TrainingExamPanel.vue",
+        "backend/app/Modules/Talent/Services/TrainingExamService.php:39-116"
+      ],
+      "native_draft_control": "The 新建考试 dialog contains the checkbox 保存后立即发布; it was observed unchecked and false in the DOM immediately before save.",
+      "server_write_scope": [
+        "one training_exams row with status DRAFT",
+        "one talent.training_exam.created audit event"
+      ],
+      "publish_or_freeze": false,
+      "exam_attempt_or_grading": false,
+      "notification_or_external_delivery": false,
+      "payroll_or_expense_write": false,
+      "account_provisioning": false,
+      "real_candidate_linked": false,
+      "interpretation": "A draft exam is an authoring row only; no candidate, attempt, published version or downstream business effect is created by the native save."
+    }
+  },
+  "native_ui_journey": [
+    {
+      "step": 1,
+      "action": "Login normally as demo.admin and enter /training from the real training navigation",
+      "result": "Training workspace rendered; 考试 tab visible in the real page",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T03-23-00-578Z.yml"
+    },
+    {
+      "step": 2,
+      "action": "Open /training?tab=sessions&program=1&session=2 and select 考核 in the session operation center",
+      "result": "场次考核 rendered for 场次 #2 · 课程 #1; empty state 该场次还没有考试; 新建考试 button visible",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T03-23-36-728Z.yml"
+    },
+    {
+      "step": 3,
+      "action": "Click 新建考试",
+      "result": "Native 新建考试 dialog opened with 场次 #2 · 课程 #1, fields 考试编码, 考试名称, 及格分 60, 满分 100, and checkbox 保存后立即发布",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T03-23-47-004Z.yml"
+    },
+    {
+      "step": 4,
+      "action": "Verify the publish checkbox is unchecked in the DOM",
+      "result": "data-testid=training-exam-publish-on-save input.checked=false"
+    },
+    {
+      "step": 5,
+      "action": "Fill code AUDIT-G41-TRAINING-EXAM and marked synthetic title, keep passing 60 / max 100, leave publish unchecked",
+      "result": "Form showed the marked values and the publish checkbox remained unchecked; no training write yet"
+    },
+    {
+      "step": 6,
+      "action": "Click 保存 exactly once",
+      "result": "Dialog closed; success status 考试草稿已保存; exam table showed 共 1 条记录 with code AUDIT-G41-TRAINING-EXAM, 草稿, and a 发布 action (not clicked)",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T03-24-18-407Z.yml"
+    },
+    {
+      "step": 7,
+      "action": "Cold reload the session workspace and reopen 考核",
+      "result": "Cold page still returned 共 1 条记录 and the same DRAFT row; exam read request returned status DRAFT",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T03-25-19-445Z.yml"
+    }
+  ],
+  "exam_created": {
+    "exam_id": 1,
+    "course_id": 1,
+    "session_id": 2,
+    "code": "AUDIT-G41-TRAINING-EXAM",
+    "title": "AUDIT-G41-TRAINING-EXAM 合成培训考试草稿",
+    "version": 1,
+    "passing_score": 60,
+    "max_score": 100,
+    "status": "DRAFT",
+    "published_at": null,
+    "recorded_at": "2026-12-10T03:24:17Z",
+    "create_request": {
+      "method": "POST",
+      "path": "/v1/training/exams",
+      "http": 201,
+      "code": "CREATED",
+      "request_id": "01M9EZNX1C6E0YMD29PAXPNRQ0",
+      "request_body_whitelist": {
+        "course_id": 1,
+        "session_id": 2,
+        "code": "AUDIT-G41-TRAINING-EXAM",
+        "passing_score": 60,
+        "max_score": 100,
+        "publish": false
+      },
+      "idempotency_key_retained": false,
+      "note": "A generated training-exam Idempotency-Key was present; its value is intentionally omitted."
+    },
+    "cold_readback_request": {
+      "method": "GET",
+      "path": "/v1/training/exams",
+      "query": {
+        "as_of": "2026-12-10",
+        "session_id": "2"
+      },
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9EZPXJ2J1ADXCVX3KTP0AZV",
+      "total": 1,
+      "status": "DRAFT",
+      "published_at": null,
+      "source_hash": "e9d2bf4c3c1d7375f364eadc21c4d072f5afaf29615660cee9c7a753bfb59c01"
+    }
+  },
+  "read_only_db_verification": {
+    "method": "docker exec factoryhr-php-app-1 php with an Eloquent read-only probe; no INSERT/UPDATE/DELETE",
+    "observed_at_utc": "2026-12-10T03:25:34Z",
+    "exam_row": {
+      "id": 1,
+      "course_id": 1,
+      "session_id": 2,
+      "code": "AUDIT-G41-TRAINING-EXAM",
+      "version": 1,
+      "passing_score": 60,
+      "max_score": 100,
+      "status": "DRAFT",
+      "published_at": null,
+      "recorded_at": "2026-12-10T03:24:17.000000Z",
+      "updated_at": "2026-12-10T03:24:17.000000Z"
+    },
+    "exam_count_with_code": 1,
+    "counts": {
+      "training_exams": 1,
+      "training_exam_attempts": 0,
+      "training_enrollments": 1,
+      "training_checkins": 1,
+      "training_feedback": 0
+    },
+    "session_2": {
+      "id": 2,
+      "course_id": 1,
+      "starts_on": "2026-12-10",
+      "status": "SCHEDULED",
+      "unchanged": true
+    },
+    "session_1_state": {
+      "id": 1,
+      "course_id": null,
+      "starts_on": "2026-12-15",
+      "status": "CANCELLED",
+      "unchanged": true
+    },
+    "checkin_1_unchanged": {
+      "id": 1,
+      "checked_in_at": "2026-12-10T03:00:45.000000Z",
+      "checked_out_at": null,
+      "updated_at": "2026-12-10T03:00:45.000000Z"
+    },
+    "enrollment_1_unchanged": {
+      "id": 1,
+      "status": "ENROLLED",
+      "updated_at": "2026-12-10T02:49:17.000000Z"
+    },
+    "audit": {
+      "id": 835,
+      "actor_user_id": 1,
+      "action": "talent.training_exam.created",
+      "aggregate_type": "training_exam",
+      "aggregate_id": "1",
+      "request_id": "01M9EZNX1C6E0YMD29PAXPNRQ0",
+      "occurred_at": "2026-12-10T03:24:17.000000Z",
+      "request_id_matches_create": true
+    }
+  },
+  "boundaries": {
+    "business_writes": 1,
+    "business_write_scope": "POST /v1/training/exams only (draft creation)",
+    "exams_created": 1,
+    "exam_versions_created": 1,
+    "exam_published": false,
+    "exam_attempts_or_grading": 0,
+    "applicants_or_real_candidates_linked": 0,
+    "enrollment_or_checkin_modified": false,
+    "session_dates_or_status_modified": false,
+    "notifications_sent": false,
+    "external_delivery": false,
+    "payroll_or_expense_effects": false,
+    "accounts_provisioned": 0,
+    "authorization_or_source_changes": false,
+    "report_or_index_edits": false,
+    "direct_db_writes": false,
+    "non_get_requests": [
+      {
+        "method": "POST",
+        "path": "/v1/auth/login",
+        "http": 200,
+        "classification": "normal UI session lifecycle"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/training/exams",
+        "http": 201,
+        "classification": "the single authorized native-UI synthetic draft exam creation"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/logout",
+        "http": 200,
+        "classification": "normal UI session lifecycle"
+      }
+    ],
+    "server_errors_5xx": [],
+    "credentials_or_tokens_retained": false,
+    "personal_values_retained": false
+  },
+  "cleanup": {
+    "exam_retained": {
+      "exam_id": 1,
+      "state": "DRAFT",
+      "reason": "The native UI exposes only 发布 for a draft; no delete/archive control exists. Publish was explicitly out of scope, so the marked synthetic draft is retained as the positive fixture."
+    },
+    "existing_records_untouched": [
+      "training_course:1",
+      "training_session:1",
+      "training_session:2 dates/capacity/status",
+      "training_enrollment:1",
+      "training_checkin:1",
+      "training_program:1"
+    ],
+    "browser_session": {
+      "logout_http": 200,
+      "logout_request_id": "01M9EZT1P2PRWTT925EX2WR50A",
+      "post_logout_me_http": 401,
+      "post_logout_me_code": "UNAUTHENTICATED",
+      "post_logout_me_request_id": "01M9EZTADENBW8WWCHA1D34VP3",
+      "closed": true
+    }
+  },
+  "not_verified": [
+    "Publishing the draft and freezing the version was intentionally not exercised.",
+    "Submitting an exam attempt or grading was intentionally not exercised.",
+    "Draft re-save/version behavior for the same code was not exercised.",
+    "Exam delete/archive: no native control is present.",
+    "Notification, account or downstream financial effects: none observed; absence is claimed only for the reviewed paths."
+  ],
+  "assessment": {
+    "status": "PASS_LIMITED",
+    "summary": "demo.admin created exactly one marked synthetic DRAFT exam for the existing course-linked synthetic session 2 through the native 场次考核 panel. The publish-on-save checkbox was confirmed unchecked in the DOM, and POST /v1/training/exams returned 201 with status DRAFT and published_at null. A cold reload and API projection returned the same draft, and the read-only DB probe matched one draft row and one talent.training_exam.created audit event. No attempt, publish, candidate link, notification, payroll or account effect occurred; existing enrollment, check-in, sessions and course were unchanged. No 5xx.",
+    "formal_index": "Not added; report and index files were not edited."
+  }
+}

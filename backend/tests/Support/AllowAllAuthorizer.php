@@ -64,6 +64,13 @@ final class AllowAllAuthorizer implements Authorizer
         ];
 
         $profile = $this->fieldProfiles[$capability] ?? null;
+        if ($row->resourceType === 'employee' && $profile === null) {
+            return new FieldSet(
+                array_fill_keys(array_keys($row->row()), FieldProfile::P0_PUBLIC),
+                exportUnlocked: true,
+            );
+        }
+
         if ($row->resourceType === 'lifecycle_case') {
             return new FieldSet(
                 $profile !== null && $profile->rank() >= FieldProfile::P1_INTERNAL->rank()

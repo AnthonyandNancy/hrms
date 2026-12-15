@@ -3,6 +3,8 @@ import { createPinia, setActivePinia } from 'pinia'
 import { defineComponent, h, nextTick, onMounted } from 'vue'
 import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import NavigationTabs from '@/shared/ui/NavigationTabs.vue'
+import { useTabsStore } from '@/stores/tabs'
 import AppShell from '@/layouts/AppShell.vue'
 import { useSessionStore } from '@/stores/session'
 import type { Principal } from '@/api/contracts'
@@ -130,6 +132,62 @@ beforeEach(() => {
 })
 
 describe('shell keepalive route cache', () => {
+  it('updates one identity with the latest complete query and hash without duplicating tabs', async () => {
+    const { wrapper, router } = await mountShell('/hr/employees/1?as_of=2026-01-01&tab=contracts')
+    await router.push('/hr/employees/1?as_of=2026-02-03&tab=employment#history')
+    await flushPromises()
+    await flushPromises()
+    const tabs = useTabsStore()
+    expect(tabs.tabs).toHaveLength(1)
+    expect(tabs.tabs[0]?.path).toBe('/hr/employees/1?as_of=2026-02-03&tab=employment#history')
+    wrapper.unmount()
+  })
+
+  it('activates a saved full path through the router guard', async () => {
+    const { wrapper, router } = await mountShell('/workspace')
+    const saved = '/hr/employees/1?as_of=2026-02-03&tab=contracts'
+    await router.push(saved)
+    await flushPromises()
+    await router.push('/workspace')
+    await flushPromises()
+    const guards = vi.fn(() => true)
+    router.beforeEach(guards)
+    const key = useTabsStore().tabs.find((tab) => tab.routeName === 'employee-detail')!.key
+    wrapper.findComponent(NavigationTabs).vm.$emit('activate', key)
+    await flushPromises()
+    expect(guards).toHaveBeenCalled()
+    expect(router.currentRoute.value.fullPath).toBe(saved)
+    expect(loads.detail).toBe(1)
+    wrapper.unmount()
+  })
+
+  it('restores a neighboring full path when the active tab closes', async () => {
+    const { wrapper, router } = await mountShell('/workspace?tab=summary')
+    await router.push('/hr/employees/1?as_of=2026-02-03')
+    await flushPromises()
+    await router.push('/hr/employees/2?as_of=2026-03-04')
+    await flushPromises()
+    wrapper.findComponent(NavigationTabs).vm.$emit('close', useTabsStore().activeKey)
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/hr/employees/1?as_of=2026-02-03')
+    wrapper.unmount()
+  })
+
+  it('does not bypass a guard that refuses saved-path activation', async () => {
+    const { wrapper, router } = await mountShell('/workspace')
+    await router.push('/hr/employees/1?as_of=2026-02-03')
+    await flushPromises()
+    await router.push('/workspace')
+    await flushPromises()
+    router.beforeEach((to) => to.name !== 'employee-detail')
+    const key = useTabsStore().tabs.find((tab) => tab.routeName === 'employee-detail')!.key
+    wrapper.findComponent(NavigationTabs).vm.$emit('activate', key)
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/workspace')
+    expect(useTabsStore().activeKey).toBe('workspace')
+    wrapper.unmount()
+  })
+
   it('loads counters once without reloading on query changes or tab navigation', async () => {
     const { wrapper, router } = await mountShell('/workspace', ['workflow.case.read', 'engagement.notice.read'])
     expect(counterApi.get.mock.calls.map(([path]) => path)).toEqual(['/v1/tasks/my', '/v1/engagement/notices'])

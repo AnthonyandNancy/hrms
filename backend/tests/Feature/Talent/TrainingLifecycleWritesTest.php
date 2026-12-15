@@ -143,18 +143,83 @@ final class TrainingLifecycleWritesTest extends TalentTestCase
             'aggregate_id' => (string) $course->id,
         ]);
 
-        // The request contract has no code/cost fields; callers cannot slide an
-        // immutable field through validation, and an unknown field is ignored
-        // by the validated payload rather than written.
+        // Immutable raw keys must be rejected rather than silently discarded.
         $this->patchJson("/v1/training/courses/{$course->id}", [
             'code' => 'SHOULD-NOT-CHANGE',
             'cost_cents' => 999999,
         ], ['Idempotency-Key' => 'c-update-immutable'])
-            ->assertOk();
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'VALIDATION_FAILED')
+            ->assertJsonPath('data.reason', 'TRAINING_COURSE_IMMUTABLE_FIELD')
+            ->assertJsonStructure(['data' => ['fields' => ['code', 'cost_cents']]]);
 
         $fresh = TrainingCourse::query()->whereKey((int) $course->id)->firstOrFail();
         $this->assertSame('SYN-COURSE-EDIT', (string) $fresh->code);
         $this->assertSame(5000, (int) $fresh->cost_cents);
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('immutableCourseKeys')]
+    public function test_course_rejects_raw_immutable_keys_without_catalogue_or_audit_writes(string $field, mixed $value): void
+    {
+        $course = TrainingCourse::query()->create([
+            'plan_id' => null,
+            'code' => 'SYN-COURSE-RAW-KEY',
+            'title' => 'Synthetic original course',
+            'instructor' => 'Synthetic Instructor',
+            'delivery_mode' => 'ONSITE',
+            'duration_minutes' => 60,
+            'cost_cents' => 5000,
+            'currency' => 'CNY',
+            'materials' => null,
+            'status' => 'ACTIVE',
+            'recorded_at' => $this->clock->now(),
+        ]);
+        $before = $course->refresh()->getRawOriginal();
+        $auditBefore = \App\Modules\Platform\Models\AuditEvent::query()->orderBy('id')->get()->toArray();
+        $idempotencyCount = \App\Modules\Platform\Models\IdempotencyKey::query()->count();
+
+        for ($attempt = 0; $attempt < 2; $attempt++) {
+            $this->patchJson("/v1/training/courses/{$course->id}", [
+                'title' => 'Synthetic title must not be written',
+                $field => $value,
+            ], ['Idempotency-Key' => 'c-raw-immutable'])
+                ->assertUnprocessable()
+                ->assertJsonPath('code', 'VALIDATION_FAILED')
+                ->assertJsonPath('data.reason', 'TRAINING_COURSE_IMMUTABLE_FIELD')
+                ->assertJsonStructure(['data' => ['fields' => [$field]]]);
+        }
+
+        $this->assertSame($before, $course->fresh()?->getRawOriginal());
+        $this->assertSame($auditBefore, \App\Modules\Platform\Models\AuditEvent::query()->orderBy('id')->get()->toArray());
+        $this->assertSame($idempotencyCount, \App\Modules\Platform\Models\IdempotencyKey::query()->count());
+        $this->assertDatabaseCount('training_courses', 1);
+    }
+
+    /** @return array<string, array{0: string, 1: mixed}> */
+    public static function immutableCourseKeys(): array
+    {
+        return [
+            'code change' => ['code', 'SYN-CHANGED-CODE'],
+            'code same value' => ['code', 'SYN-COURSE-RAW-KEY'],
+            'code null' => ['code', null],
+            'code empty' => ['code', ''],
+            'plan change' => ['plan_id', 42],
+            'plan null' => ['plan_id', null],
+            'plan empty' => ['plan_id', ''],
+            'plan unsupported shape' => ['plan_id', ['unsupported']],
+            'delivery mode change' => ['delivery_mode', 'ONLINE'],
+            'delivery mode same value' => ['delivery_mode', 'ONSITE'],
+            'delivery mode null' => ['delivery_mode', null],
+            'delivery mode empty' => ['delivery_mode', ''],
+            'cost change' => ['cost_cents', 999999],
+            'cost same value' => ['cost_cents', 5000],
+            'cost null' => ['cost_cents', null],
+            'cost empty' => ['cost_cents', ''],
+            'currency change' => ['currency', 'USD'],
+            'currency same value' => ['currency', 'CNY'],
+            'currency null' => ['currency', null],
+            'currency empty' => ['currency', ''],
+        ];
     }
 
     public function test_session_update_rejects_instructor_overlap_and_requires_no_active_enrollments_to_finish(): void

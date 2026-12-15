@@ -1,0 +1,414 @@
+{
+  "record_type": "Real browser synthetic position create, edit, disable; version append and unchanged-field preservation.",
+  "case_ids": [
+    "LIVE-UI-POSITION-CRUD-R76",
+    "LIVE-UI-POSITION-QUAL-R76"
+  ],
+  "source": "Isolated in-memory Playwright CLI lead-param-r76, normal login as demo.admin. Visible UI issued every write. Follow-up guarded GETs and read-only Eloquent queries.",
+  "deployment": {
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "request_id": "01M9E7681SKQTC4P2FK6D5GGJQ",
+    "origin": "http://localhost:5180"
+  },
+  "actor": {
+    "username": "demo.admin",
+    "request_id": "01M9E7682847EW4B7B0JW3C7PA"
+  },
+  "fixture": {
+    "code": "AUDIT-R76-POS",
+    "position_id": 1,
+    "org_unit_id": 108,
+    "as_of_used_for_ui_checks": "2026-12-10"
+  },
+  "visible_browser_excerpts": {
+    "initial_empty": {
+      "original_snapshot": "page-2026-12-09T20-16-58-378Z.yml",
+      "excerpt": [
+        "- heading \"暂无岗位\""
+      ]
+    },
+    "created": {
+      "original_snapshot": "page-2026-12-09T20-17-59-548Z.yml",
+      "excerpt": [
+        "- cell \"AUDIT-R76-POS\"",
+        "- cell \"核定 2 人·在岗 0 人·空缺 2 人\"",
+        "- paragraph: 岗位已创建。"
+      ]
+    },
+    "staff": {
+      "original_snapshot": "page-2026-12-09T20-18-38-364Z.yml",
+      "excerpt": [
+        "- paragraph: 该岗位在所选业务日期没有在岗任职。"
+      ]
+    },
+    "version_1": {
+      "original_snapshot": "page-2026-12-09T20-18-56-685Z.yml",
+      "excerpt": [
+        "- generic: 当前版本：第 1 版",
+        "- generic: 技能要求：AUDIT-R76-SKILL-V1；资格要求：AUDIT-R76-QUAL"
+      ]
+    },
+    "version_2": {
+      "original_snapshot": "page-2026-12-09T20-19-52-593Z.yml",
+      "excerpt": [
+        "- generic: 当前版本：第 2 版",
+        "- generic: 技能要求：AUDIT-R76-SKILL-V2",
+        "- generic: 技能要求：AUDIT-R76-SKILL-V1；资格要求：AUDIT-R76-QUAL",
+        "- textbox \"资格要求\""
+      ]
+    },
+    "modified": {
+      "original_snapshot": "page-2026-12-09T20-20-49-762Z.yml",
+      "excerpt": [
+        "- cell \"审计 R76 合成岗位-改名\"",
+        "- cell \"核定 3 人·在岗 0 人·空缺 3 人\"",
+        "- paragraph: 岗位已更新。"
+      ]
+    },
+    "disabled": {
+      "original_snapshot": "page-2026-12-09T20-21-11-478Z.yml",
+      "excerpt": [
+        "- cell \"停用\"",
+        "- paragraph: 岗位已停用。"
+      ]
+    },
+    "cold_reload": {
+      "original_snapshot": "page-2026-12-09T20-23-11-470Z.yml",
+      "excerpt": [
+        "- cell \"停用\"",
+        "- generic: 当前版本：第 2 版",
+        "- generic: 技能要求：AUDIT-R76-SKILL-V2",
+        "- generic: 技能要求：AUDIT-R76-SKILL-V1；资格要求：AUDIT-R76-QUAL"
+      ]
+    }
+  },
+  "network": {
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v1/positions",
+        "http": 201,
+        "request_id": "01M9E799R59HYQ8RR2QGJ1AP4V",
+        "expected_audit_action": "org.position.created",
+        "aggregate_type": "position",
+        "aggregate_id": 1,
+        "body_excerpt": {
+          "code": "AUDIT-R76-POS",
+          "org_unit_id": 108,
+          "headcount_limit": 2
+        },
+        "matched_audit_id": 440
+      },
+      {
+        "method": "POST",
+        "path": "/v1/positions/1/requirements",
+        "http": 201,
+        "request_id": "01M9E7B1J1FYQJ3YRH1YYGN4DQ",
+        "expected_audit_action": "org.position.qualification.versioned",
+        "aggregate_type": "position_qualification",
+        "aggregate_id": 1,
+        "body_excerpt": {
+          "requirements": {
+            "skills": "AUDIT-R76-SKILL-V1",
+            "qualifications": "AUDIT-R76-QUAL"
+          },
+          "effective_from": "2026-12-10"
+        },
+        "matched_audit_id": 441
+      },
+      {
+        "method": "POST",
+        "path": "/v1/positions/1/requirements",
+        "http": 201,
+        "request_id": "01M9E7CR4XZGHRD9GTC9ANF3TF",
+        "expected_audit_action": "org.position.qualification.versioned",
+        "aggregate_type": "position_qualification",
+        "aggregate_id": 2,
+        "body_excerpt": {
+          "requirements": {
+            "skills": "AUDIT-R76-SKILL-V2"
+          },
+          "effective_from": "2026-12-10"
+        },
+        "matched_audit_id": 442
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/positions/1",
+        "http": 200,
+        "request_id": "01M9E7EFZFE580FST0PFDNQFD9",
+        "expected_audit_action": "org.position.updated",
+        "aggregate_type": "position",
+        "aggregate_id": 1,
+        "body_excerpt": {
+          "title": "审计 R76 合成岗位-改名",
+          "headcount_limit": 3,
+          "status": "ACTIVE"
+        },
+        "matched_audit_id": 443
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/positions/1",
+        "http": 200,
+        "request_id": "01M9E7F562RMMSTYZ2ASY88VDW",
+        "expected_audit_action": "org.position.disabled",
+        "aggregate_type": "position",
+        "aggregate_id": 1,
+        "body_excerpt": {
+          "status": "DISABLED"
+        },
+        "matched_audit_id": 444
+      }
+    ],
+    "read_backs": {
+      "getPosition": {
+        "path": "/v1/positions/1?as_of=2026-12-10",
+        "http": 200,
+        "request_id": "01M9E7HNCGXWA6YJAFQBKRT35V",
+        "app_code": "OK",
+        "data": {
+          "id": 1,
+          "code": "AUDIT-R76-POS",
+          "title": "审计 R76 合成岗位-改名",
+          "org_unit_id": 108,
+          "status": "DISABLED",
+          "headcount_limit": 3,
+          "occupancy": 0,
+          "vacancies": 3,
+          "valid_from": "2026-12-09",
+          "valid_to": "9999-12-31"
+        }
+      },
+      "listPositionRequirements": {
+        "path": "/v1/positions/1/requirements?as_of=2026-12-10&page=1&page_size=20",
+        "http": 200,
+        "request_id": "01M9E7HNDSKG7EKK120GRR7BAM",
+        "app_code": "OK",
+        "data": {
+          "total": 2,
+          "as_of": "2026-12-10",
+          "items": [
+            {
+              "id": 2,
+              "position_id": 1,
+              "version": 2,
+              "effective_from": "2026-12-10",
+              "requirement_keys": [
+                "skills"
+              ],
+              "skills_v1": false,
+              "skills_v2": true,
+              "qualifies_fixture": false
+            },
+            {
+              "id": 1,
+              "position_id": 1,
+              "version": 1,
+              "effective_from": "2026-12-10",
+              "requirement_keys": [
+                "qualifications",
+                "skills"
+              ],
+              "skills_v1": true,
+              "skills_v2": false,
+              "qualifies_fixture": true
+            }
+          ]
+        }
+      },
+      "earlier_requirements": {
+        "path": "/v1/positions/1/requirements?as_of=2026-12-09&page=1&page_size=20",
+        "http": 200,
+        "request_id": "01M9E7HNES1XBZ22P1ZTBVFDFZ",
+        "app_code": "OK",
+        "data": {
+          "total": 0,
+          "as_of": "2026-12-09",
+          "items": []
+        }
+      },
+      "listPositionStaff": {
+        "path": "/v1/positions/1/staff?as_of=2026-12-10",
+        "http": 200,
+        "request_id": "01M9E7HNFS1FC2JGN5YPH4FR07",
+        "app_code": "OK",
+        "data": {
+          "total": 0,
+          "item_count": 0,
+          "queried_position_id": 1
+        }
+      },
+      "disabled_filter": {
+        "path": "/v1/positions?q=AUDIT-R76-POS&status=DISABLED&as_of=2026-12-10",
+        "http": 200,
+        "request_id": "01M9E7HNH3YAX2SNDMY8JD9BS3",
+        "app_code": "OK",
+        "data": {
+          "total": 1,
+          "hits": [
+            {
+              "id": 1,
+              "code": "AUDIT-R76-POS",
+              "title": "审计 R76 合成岗位-改名",
+              "org_unit_id": 108,
+              "status": "DISABLED",
+              "headcount_limit": 3,
+              "occupancy": 0,
+              "vacancies": 3,
+              "valid_from": "2026-12-09",
+              "valid_to": "9999-12-31"
+            }
+          ]
+        }
+      },
+      "active_filter": {
+        "path": "/v1/positions?q=AUDIT-R76-POS&status=ACTIVE&as_of=2026-12-10",
+        "http": 200,
+        "request_id": "01M9E7HNJJ7H9QS6WHC4J9D6ND",
+        "app_code": "OK",
+        "data": {
+          "total": 0,
+          "hits": []
+        }
+      }
+    },
+    "ui_read_backs": [
+      {
+        "http": 200,
+        "path": "/v1/positions/1/staff?as_of=2026-12-10",
+        "request_id": "01M9E7AFN7RWNWWZT1F9CBES5P"
+      },
+      {
+        "http": 200,
+        "path": "/v1/positions/1/requirements?as_of=2026-12-10&page=1&page_size=100",
+        "request_id": "01M9E7B1M8WC08SQ0R2RWKB794",
+        "after_version": 1
+      },
+      {
+        "http": 200,
+        "path": "/v1/positions/1/requirements?as_of=2026-12-10&page=1&page_size=100",
+        "request_id": "01M9E7CR8TN39RX6WVC4B74102",
+        "after_version": 2
+      }
+    ]
+  },
+  "db_readonly": {
+    "position": {
+      "id": 1,
+      "org_unit_id": 108,
+      "code": "AUDIT-R76-POS",
+      "title": "审计 R76 合成岗位-改名",
+      "status": "DISABLED",
+      "headcount_limit": 3
+    },
+    "versions": [
+      {
+        "id": 1,
+        "position_id": 1,
+        "version": 1,
+        "effective_from": "2026-12-10",
+        "requirement_keys": [
+          "qualifications",
+          "skills"
+        ],
+        "qualifies_fixture": true
+      },
+      {
+        "id": 2,
+        "position_id": 1,
+        "version": 2,
+        "effective_from": "2026-12-10",
+        "requirement_keys": [
+          "skills"
+        ],
+        "qualifies_fixture": false
+      }
+    ],
+    "audits": [
+      {
+        "id": 440,
+        "request_id": "01M9E799R59HYQ8RR2QGJ1AP4V",
+        "actor_user_id": 1,
+        "action": "org.position.created",
+        "aggregate_type": "position",
+        "aggregate_id": "1"
+      },
+      {
+        "id": 441,
+        "request_id": "01M9E7B1J1FYQJ3YRH1YYGN4DQ",
+        "actor_user_id": 1,
+        "action": "org.position.qualification.versioned",
+        "aggregate_type": "position_qualification",
+        "aggregate_id": "1"
+      },
+      {
+        "id": 442,
+        "request_id": "01M9E7CR4XZGHRD9GTC9ANF3TF",
+        "actor_user_id": 1,
+        "action": "org.position.qualification.versioned",
+        "aggregate_type": "position_qualification",
+        "aggregate_id": "2"
+      },
+      {
+        "id": 443,
+        "request_id": "01M9E7EFZFE580FST0PFDNQFD9",
+        "actor_user_id": 1,
+        "action": "org.position.updated",
+        "aggregate_type": "position",
+        "aggregate_id": "1"
+      },
+      {
+        "id": 444,
+        "request_id": "01M9E7F562RMMSTYZ2ASY88VDW",
+        "actor_user_id": 1,
+        "action": "org.position.disabled",
+        "aggregate_type": "position",
+        "aggregate_id": "1"
+      }
+    ]
+  },
+  "assessments": {
+    "position_lifecycle": {
+      "result": "PASS",
+      "claim": "Created in org unit 108, was ACTIVE with headcount 2 and occupancy 0, updated title and headcount to 3, then disabled. Cold reload, status-filter API control and DB verified persistence. This tested the deliberately vacant position only."
+    },
+    "qualification_version": {
+      "result": "FAIL",
+      "defect_id": "BUG-0048",
+      "claim": "Editing only the skills field unexpectedly drops the existing qualifications field from the current version. The previous version remains intact, so this is loss in current view/snapshot, not erasure of history.",
+      "expected": "An unchanged populated field is preserved when another field is edited, unless explicitly cleared; both fields and their history remain distinguishable.",
+      "reproduction": [
+        "Create a synthetic vacant position. Open 任职资格 and save version 1 with both fields populated.",
+        "In the same editor change only skills and save version 2 using the same valid effective date.",
+        "Inspect current and historical versions and the editor, then reload. Version 2 has no qualifications; version 1 still does. API and database agree."
+      ],
+      "source_anchors": [
+        "frontend/src/modules/people/positions/components/PositionRequirementsPanel.vue:49,64,127 — latest version alone hydrates the editor; save emits only changed rows.",
+        "backend/app/Modules/Organization/Services/PositionCatalogService.php:47,71,92 — service inserts only submitted keys as new requirements_json; GET returns stored versions without merging them.",
+        "docs/openapi/openapi.yaml:20717 — append-only version contract; it does not specify how the UI should preserve untouched fields."
+      ],
+      "non_claims": [
+        "Not a failure of append-only history, nor a confirmed regression of an earlier version.",
+        "No effect on downstream hiring, assignments or payroll was tested.",
+        "No code fix made."
+      ]
+    },
+    "scope": [
+      "One synthetic position, one department, one admin. No active staff assignment, disable refusal when staffed, role differential, grade workflow or position CSV download in this run."
+    ]
+  },
+  "cleanup": {
+    "ui_logout_http": 200,
+    "logout_request_id": "01M9E7JYS7SHA1ZRSDVCMRS5HJ",
+    "landed_on": "/login",
+    "isolated_session_closed": true,
+    "position_retained_as": "DISABLED",
+    "qualification_versions_retained": [
+      1,
+      2
+    ],
+    "audits_retained": true
+  }
+}

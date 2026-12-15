@@ -8,7 +8,7 @@ import { useSessionStore } from '@/stores/session'
 import AttendanceWorkspacePage from '@/modules/time/attendance/pages/AttendanceWorkspacePage.vue'
 import AttendanceCalendar from '@/modules/time/attendance/components/AttendanceCalendar.vue'
 import AttendanceCorrectionDrawer from '@/modules/time/attendance/components/AttendanceCorrectionDrawer.vue'
-import type { AttendanceDay } from '@/modules/time/attendance/api'
+import { exportAttendanceRecords, saveAttendanceExport, type AttendanceDay } from '@/modules/time/attendance/api'
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -491,5 +491,43 @@ describe('AttendanceWorkspace no-employment gating', () => {
 
     expect(wrapper.find('[data-testid="no-active-employment"]').exists()).toBe(true)
     expect(daysCallCount()).toBe(0)
+  })
+})
+
+
+describe('AttendanceWorkspace binary export', () => {
+  it('saves the exact response bytes including the UTF-8 BOM', async () => {
+    const bytes = new Uint8Array([0xef, 0xbb, 0xbf, ...new TextEncoder().encode('employee_no,name\r\nE0001,合成员工\r\n')])
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(bytes, {
+      headers: { 'Content-Type': 'text/csv; charset=UTF-8' },
+    })))
+    const originalCreate = URL.createObjectURL
+    const originalRevoke = URL.revokeObjectURL
+    const createObjectURL = vi.fn((_blob: Blob) => 'blob:attendance-binary')
+    const revokeObjectURL = vi.fn()
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: createObjectURL })
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: revokeObjectURL })
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    try {
+      const file = await exportAttendanceRecords({ from: '2026-11-01', to: '2026-11-30', employmentId: 1 })
+      saveAttendanceExport(file)
+      expect(file.filename).toBe('attendance-2026-11-01-2026-11-30.csv')
+      expect(createObjectURL).toHaveBeenCalledTimes(1)
+      const blob = createObjectURL.mock.calls[0]?.[0] as unknown as Blob
+      const saved = await new Promise<ArrayBuffer>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(reader.result as ArrayBuffer)
+        reader.onerror = () => reject(reader.error)
+        reader.readAsArrayBuffer(blob)
+      })
+      expect(Array.from(new Uint8Array(saved))).toEqual(Array.from(bytes))
+      expect(click).toHaveBeenCalledTimes(1)
+      expect(revokeObjectURL).toHaveBeenCalledWith('blob:attendance-binary')
+    } finally {
+      click.mockRestore()
+      vi.unstubAllGlobals()
+      Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: originalCreate })
+      Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: originalRevoke })
+    }
   })
 })

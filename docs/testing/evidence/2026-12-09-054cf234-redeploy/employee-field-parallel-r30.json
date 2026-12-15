@@ -1,0 +1,34 @@
+{
+  "record_type": "Independent employee-detail field-ceiling recheck; sanitized",
+  "case_id": "LIVE-IAM-054-FIELD-001-R30",
+  "observed_at_utc": "2026-12-09 11:34:05 UTC",
+  "status": "BLOCKED",
+  "target": {
+    "deployment_sha": "054cf234",
+    "requests": [
+      "GET /v1/employees/2",
+      "GET /v1/system/field-policies (admin only)"
+    ]
+  },
+  "browser": {
+    "source": "Isolated Playwright real-browser context; normal UI login form",
+    "context": "employee-field-readonly-r30-20261209",
+    "admin_login": "failed; two UI submissions rejected; no authenticated session established",
+    "manager_login": "not attempted because admin authentication was blocked",
+    "logout": "not applicable; no authenticated session; isolated tab closed"
+  },
+  "block_reason": "The permitted DEMO_SEED_PASSWORD source could not be read: the shell tool failed to start bash in the repository working directory. No credential was recovered. Shell error text (not a credential) was accidentally entered into the password field and rejected by the UI.",
+  "prior_attempt_note": "Before the current credential-source instruction arrived, the stale documented demo password was attempted once through the normal form and rejected. Neither it nor the shell error text is retained in this evidence.",
+  "observed_requests": {
+    "authentication": "Two UI login submissions only; both failed; no authenticated API calls",
+    "authenticated_employee_reads": 0,
+    "authenticated_field_policy_reads": 0,
+    "business_or_capability_reads": 0
+  },
+  "evidence_limit": "No response key names, request IDs, or current build metadata were obtained in this round. Existing employee-field-keys-browser-round22.json remains the prior observation of equal admin/manager key sets; this blocked round neither confirms nor clears that FAIL/root-cause observation.",
+  "cleanup": {
+    "employee_or_authorization_writes": 0,
+    "credentials_saved": false,
+    "employee_values_saved": false
+  }
+}

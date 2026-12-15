@@ -237,6 +237,105 @@ beforeEach(() => {
 })
 
 describe('EmployeeDetailPage', () => {
+  it('reloads on date and id changes but not detail-tab query changes', async () => {
+    const { wrapper, router } = await mountPage('/hr/employees/1?as_of=2026-01-01')
+    await router.push('/hr/employees/1?as_of=2026-01-02')
+    await flushPromises()
+    expect(detailApi.getEmployee).toHaveBeenLastCalledWith(1, '2026-01-02')
+    await router.push('/hr/employees/2?as_of=2026-01-02')
+    await flushPromises()
+    expect(detailApi.getEmployee).toHaveBeenLastCalledWith(2, '2026-01-02')
+    const count = detailApi.getEmployee.mock.calls.length
+    await router.push('/hr/employees/2?as_of=2026-01-02&tab=contracts')
+    await flushPromises()
+    expect(detailApi.getEmployee).toHaveBeenCalledTimes(count)
+    await router.push('/hr/employees/2')
+    await flushPromises()
+    expect(detailApi.getEmployee).toHaveBeenLastCalledWith(2)
+    wrapper.unmount()
+  })
+
+  it.each(['2026-02-27', '2026-02-28', '2026-03-01', '2028-02-29'])('forwards the real calendar date %s unchanged', async (date) => {
+    const { wrapper } = await mountPage('/hr/employees/1?as_of=' + date)
+    expect(detailApi.getEmployee).toHaveBeenCalledWith(1, date)
+    wrapper.unmount()
+  })
+
+  it.each(['2026-02-29', '2026-13-01', '2026-00-01', '2026-2-03', '', '2026-02-03T00:00:00Z'])('rejects malformed calendar context %s without a GET', async (date) => {
+    const { wrapper } = await mountPage('/hr/employees/1?as_of=' + date)
+    expect(detailApi.getEmployee).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('查询日期无效')
+    wrapper.unmount()
+  })
+
+  it('keeps a newer record when an older success arrives late', async () => {
+    let resolveOld!: (record: typeof ACTIVE_EMPLOYEE) => void
+    detailApi.getEmployee.mockReturnValueOnce(new Promise((resolve) => { resolveOld = resolve }))
+    const { wrapper, router } = await mountPage('/hr/employees/1?as_of=2026-01-01')
+    detailApi.getEmployee.mockResolvedValueOnce({ ...ACTIVE_EMPLOYEE, employment_id: 2, person_name: '新合成员工' })
+    await router.push('/hr/employees/2?as_of=2026-01-02')
+    await flushPromises()
+    expect(wrapper.text()).toContain('新合成员工')
+    resolveOld(ACTIVE_EMPLOYEE)
+    await flushPromises()
+    expect(wrapper.text()).toContain('新合成员工')
+    expect(wrapper.text()).not.toContain('E0001 ·')
+    wrapper.unmount()
+  })
+
+  it('does not end newer loading or show an older late error', async () => {
+    let rejectOld!: (reason: unknown) => void
+    let resolveNew!: (record: typeof ACTIVE_EMPLOYEE) => void
+    detailApi.getEmployee.mockReturnValueOnce(new Promise((_resolve, reject) => { rejectOld = reject }))
+    const { wrapper, router } = await mountPage('/hr/employees/1?as_of=2026-01-01')
+    detailApi.getEmployee.mockReturnValueOnce(new Promise((resolve) => { resolveNew = resolve }))
+    await router.push('/hr/employees/2?as_of=2026-01-02')
+    await flushPromises()
+    rejectOld(new ApiError('NOT_FOUND', 'old', { status: 404 }))
+    await flushPromises()
+    expect(wrapper.find('.loading-state').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('员工不存在')
+    resolveNew({ ...ACTIVE_EMPLOYEE, employment_id: 2, person_name: '新合成员工' })
+    await flushPromises()
+    expect(wrapper.text()).toContain('新合成员工')
+    wrapper.unmount()
+  })
+
+  it('invalidates an in-flight success when the date becomes invalid', async () => {
+    let resolveOld!: (record: typeof ACTIVE_EMPLOYEE) => void
+    detailApi.getEmployee.mockReturnValueOnce(new Promise((resolve) => { resolveOld = resolve }))
+    const { wrapper, router } = await mountPage('/hr/employees/1?as_of=2026-01-01')
+    await router.push('/hr/employees/1?as_of=2026-02-31')
+    await flushPromises()
+    expect(wrapper.text()).toContain('查询日期无效')
+    resolveOld(ACTIVE_EMPLOYEE)
+    await flushPromises()
+    expect(wrapper.text()).toContain('查询日期无效')
+    expect(wrapper.text()).not.toContain('合成员工')
+    expect(detailApi.getEmployee).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
+  it('passes a legal as_of query to the detail request', async () => {
+    await mountPage('/hr/employees/1?as_of=2026-02-03')
+
+    expect(detailApi.getEmployee).toHaveBeenCalledWith(1, '2026-02-03')
+  })
+
+  it('rejects invalid or repeated as_of queries without requesting the API', async () => {
+    detailApi.getEmployee.mockClear()
+    const invalid = await mountPage('/hr/employees/1?as_of=2026-02-31')
+
+    expect(detailApi.getEmployee).not.toHaveBeenCalled()
+    expect(invalid.wrapper.text()).toContain('查询日期无效')
+
+    detailApi.getEmployee.mockClear()
+    const repeated = await mountPage('/hr/employees/1?as_of=2026-02-03&as_of=2026-02-04')
+
+    expect(detailApi.getEmployee).not.toHaveBeenCalled()
+    expect(repeated.wrapper.text()).toContain('查询日期无效')
+  })
+
   it('renders the required summary fields with Chinese status copy', async () => {
     const { wrapper } = await mountPage()
 

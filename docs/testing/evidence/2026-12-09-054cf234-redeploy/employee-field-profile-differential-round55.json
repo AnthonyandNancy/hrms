@@ -1,0 +1,213 @@
+{
+  "record_type": "Real-browser field-ceiling differential at distinct binding field profiles; sanitized",
+  "case_id": "LIVE-IAM-054-FIELD-002",
+  "defect": "BUG-0038",
+  "observed_at_utc": {
+    "start": "2026-12-09T14:02:33Z",
+    "end": "2026-12-09T14:03:44Z"
+  },
+  "source": "Isolated Playwright CLI session lead-field-p1p2-r55; sequential normal UI logins as demo.manager then demo.hr, each normally logged out; same-origin GET /v1/employees/2; responses converted in-browser to key names and primitive type labels only.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http_status": 200,
+    "meta_request_id": "01M9DHSYA99NXSVJ817W8VJSDP"
+  },
+  "target": {
+    "method": "GET",
+    "path": "/v1/employees/2",
+    "same_target_for_both_actors": true
+  },
+  "binding_evidence": {
+    "method": "Read-only php artisan tinker SELECT on authority_bindings for capability people.employee.read effective on 2026-12-09; anchor_type/anchor_id/field_profile only.",
+    "demo_manager": [
+      {
+        "anchor_type": "MANAGED",
+        "anchor_id": null,
+        "field_profile": "P1_INTERNAL"
+      }
+    ],
+    "demo_hr": [
+      {
+        "anchor_type": "COMPANY",
+        "anchor_id": null,
+        "field_profile": "P2_SENSITIVE"
+      },
+      {
+        "anchor_type": "COMPANY",
+        "anchor_id": null,
+        "field_profile": "P2_SENSITIVE"
+      },
+      {
+        "anchor_type": "COMPANY",
+        "anchor_id": null,
+        "field_profile": "P2_SENSITIVE"
+      },
+      {
+        "anchor_type": "MANAGED",
+        "anchor_id": null,
+        "field_profile": "P1_INTERNAL"
+      }
+    ],
+    "effective_profile_manager": "P1_INTERNAL",
+    "effective_profile_hr": "P2_SENSITIVE",
+    "expected": "If the employee-detail read honored field ceilings, the P1 caller's key set would omit P2/P3 fields that the P2 caller retains (for example terms.salary_scheme_code and T2 terms)."
+  },
+  "observations": {
+    "demo_manager": {
+      "roles": [
+        "LINE_MANAGER"
+      ],
+      "is_privileged": false,
+      "detail_http_status": 200,
+      "business_code": "OK",
+      "detail_request_id": "01M9DHTA81PNMW7D8P99EPKY9Y",
+      "structure": {
+        "employment_id": "number",
+        "person_id": "number",
+        "person_name": "string",
+        "employee_no": "string",
+        "status": "string",
+        "employment_type": "string",
+        "hire_date": "string",
+        "valid_from": "string",
+        "valid_to": "string",
+        "archived_at": "object",
+        "archived_by": "object",
+        "archive_reason": "object",
+        "org_unit_name": "string",
+        "position_title": "object",
+        "current_assignment": {
+          "id": "number",
+          "org_unit_id": "number",
+          "org_unit_name": "string",
+          "position_id": "object",
+          "position_title": "object",
+          "assignment_type": "string",
+          "is_primary": "boolean",
+          "valid_from": "string",
+          "valid_to": "string"
+        },
+        "manager_employment_id": "number",
+        "person": {
+          "id": "number",
+          "legal_name": "string",
+          "preferred_name": "object",
+          "email": "string"
+        },
+        "terms": {
+          "id": "number",
+          "version": "number",
+          "effective_from": "string",
+          "effective_to": "string",
+          "work_location": "string",
+          "work_schedule": "string",
+          "salary_scheme_code": "string",
+          "notice_period_days": "number",
+          "confidentiality": "boolean",
+          "non_compete": "boolean",
+          "probation_end_date": "object"
+        },
+        "active_contracts": "array"
+      }
+    },
+    "demo_hr": {
+      "roles": [
+        "HR_ADMIN",
+        "LINE_MANAGER"
+      ],
+      "identity_http_status": 200,
+      "identity_request_id": "01M9DHVBKSK40ZD678GQHQ4WFA",
+      "detail_http_status": 200,
+      "business_code": "OK",
+      "detail_request_id": "01M9DHVBMZ4ESFCFYAJVTJW56H",
+      "structure": {
+        "employment_id": "number",
+        "person_id": "number",
+        "person_name": "string",
+        "employee_no": "string",
+        "status": "string",
+        "employment_type": "string",
+        "hire_date": "string",
+        "valid_from": "string",
+        "valid_to": "string",
+        "archived_at": "object",
+        "archived_by": "object",
+        "archive_reason": "object",
+        "org_unit_name": "string",
+        "position_title": "object",
+        "current_assignment": {
+          "id": "number",
+          "org_unit_id": "number",
+          "org_unit_name": "string",
+          "position_id": "object",
+          "position_title": "object",
+          "assignment_type": "string",
+          "is_primary": "boolean",
+          "valid_from": "string",
+          "valid_to": "string"
+        },
+        "manager_employment_id": "number",
+        "person": {
+          "id": "number",
+          "legal_name": "string",
+          "preferred_name": "object",
+          "email": "string"
+        },
+        "terms": {
+          "id": "number",
+          "version": "number",
+          "effective_from": "string",
+          "effective_to": "string",
+          "work_location": "string",
+          "work_schedule": "string",
+          "salary_scheme_code": "string",
+          "notice_period_days": "number",
+          "confidentiality": "boolean",
+          "non_compete": "boolean",
+          "probation_end_date": "object"
+        },
+        "active_contracts": "array"
+      }
+    },
+    "comparison": {
+      "root_key_sets_equal": true,
+      "person_key_sets_equal": true,
+      "terms_key_sets_equal": true,
+      "current_assignment_key_sets_equal": true,
+      "difference": "none",
+      "sensitive_paths_present_for_both": [
+        "person.email",
+        "terms.salary_scheme_code",
+        "terms.work_location",
+        "terms.work_schedule",
+        "terms.notice_period_days",
+        "terms.confidentiality",
+        "terms.non_compete"
+      ],
+      "values_recorded": false
+    }
+  },
+  "assessment": {
+    "result": "FAIL_CONFIRMED_DISTINCT_PROFILES",
+    "claim": "Two real-browser detail reads of the same employee on the same SHA show identical field structures for a caller whose effective people.employee.read binding profile is P1_INTERNAL and a caller whose effective profile is P2_SENSITIVE. Sensitive terms paths present for the P1 caller are exactly those the P2 caller also receives, so the employee detail projection does not appear to apply the field ceiling.",
+    "not_claimed": [
+      "Only one target employee and two actors were compared; this is not a full role or subject matrix.",
+      "Key-name equality proves the response shape did not differ; it does not by itself prove every populated value is identical, and no values were retained.",
+      "This does not establish whether another People read path (contract ledger, export) applies its own ContractFieldPolicy correctly.",
+      "Root cause and remediation remain owned by the defect record; this round adds runtime evidence only and does not alter code or policy."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "employee_values_retained": false,
+    "manager_logout": "Normal UI account menu and confirmation returned to /login.",
+    "hr_logout": "Normal UI account menu and confirmation returned to /login; browser closed.",
+    "console": {
+      "errors_observed": 1,
+      "warnings_observed": 0
+    }
+  }
+}

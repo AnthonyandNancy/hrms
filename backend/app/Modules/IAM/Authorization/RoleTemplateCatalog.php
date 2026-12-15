@@ -358,6 +358,7 @@ final class RoleTemplateCatalog
             new RoleTemplate('PAYROLL_SPECIALIST', '薪资专员', '准备薪资批次并读取薪资基础数据。审批与发布由薪资审批人负责。', [
                 $grant('PAYROLL_SPECIALIST', 'payroll.run.read', $run, FieldProfile::P2_SENSITIVE),
                 $grant('PAYROLL_SPECIALIST', 'payroll.run.prepare', $run, FieldProfile::P2_SENSITIVE),
+                $grant('PAYROLL_SPECIALIST', 'payroll.configuration.manage', $le, FieldProfile::P2_SENSITIVE),
                 $grant('PAYROLL_SPECIALIST', 'payroll.payslip.read', $run, FieldProfile::P3_RESTRICTED),
                 $grant('PAYROLL_SPECIALIST', 'payroll.export', $run, FieldProfile::P3_RESTRICTED),
                 $grant('PAYROLL_SPECIALIST', 'payroll.parameters.read', $le, FieldProfile::P2_SENSITIVE),
@@ -378,6 +379,7 @@ final class RoleTemplateCatalog
             ]),
             new RoleTemplate('PAYROLL_APPROVER', '薪资审批人', '复核、审批、发布和关闭薪资批次。准备工作由薪资专员负责。', [
                 $grant('PAYROLL_APPROVER', 'payroll.run.read', $run, FieldProfile::P2_SENSITIVE),
+                $grant('PAYROLL_APPROVER', 'payroll.configuration.publish', $le, FieldProfile::P2_SENSITIVE),
                 $grant('PAYROLL_APPROVER', 'payroll.run.review', $run, FieldProfile::P2_SENSITIVE),
                 $grant('PAYROLL_APPROVER', 'payroll.run.approve', $run, FieldProfile::P2_SENSITIVE),
                 $grant('PAYROLL_APPROVER', 'payroll.run.publish', $run, FieldProfile::P2_SENSITIVE),

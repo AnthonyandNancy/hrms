@@ -1,0 +1,690 @@
+{
+  "schema": "factoryhr-page-ui-permissions-readonly-goal36/v1",
+  "case_id": "LIVE-IAM-054-PAGE-UI-PERMISSIONS-READONLY-GOAL36",
+  "record_type": "Real-browser authenticated read-only UI verification of the compiled page business-permission subpage; sanitized",
+  "observed_at_utc": {
+    "start": "2026-12-10T02:19:07Z",
+    "end": "2026-12-10T02:27:28Z"
+  },
+  "target": {
+    "origin": "http://localhost:5180",
+    "environment": "local",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "build_time": "2026-12-09T06:52:00Z",
+    "meta_request": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9EVZ4STE1T84W1GY3G281M0"
+    },
+    "footer_build_sha_observed": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "tooling": {
+    "interface": "playwright-cli only",
+    "sessions": [
+      "lead-goal36-page-perms-admin",
+      "lead-goal36-page-perms-hr"
+    ],
+    "mcp_browser_used": false,
+    "same_origin_reads_only_after_login": true
+  },
+  "dedupe_before_execution": {
+    "checked": [
+      "docs/testing/evidence/2026-12-09-054cf234-redeploy/deployed-router-guest-audit-supplement.json",
+      "docs/testing/evidence/2026-12-09-054cf234-redeploy/api-path-get-crosswalk-round76.json",
+      "docs/testing/evidence/2026-12-09-054cf234-redeploy/api-surface-gap-parallel-r30.json",
+      "docs/testing/evidence/2026-12-09-054cf234-redeploy/nonadmin-iam-pages-round19.json",
+      "docs/testing/evidence/2026-12-09-054cf234-redeploy/iam-role-matrix-20261209.json",
+      "docs/testing/evidence/2026-12-09-f75f088e-live/frontend-static-inventory-*"
+    ],
+    "prior_evidence_found": [
+      "Anonymous navigation to /system/pages/overtime/permissions redirected to /login; no authenticated UI rendering.",
+      "GET /v1/system/pages/dashboard/ui-permissions was exercised at HTTP 200 with shape only, not the overtime page and not the authenticated subpage UI.",
+      "Static inventories listed the component, columns, search field, read-only dialog and route metadata, but no real-browser authenticated page-permission subpage journey."
+    ],
+    "new_evidence_boundary": "This record adds an authenticated admin entry from the real page catalog, rendered table/search/reset/read-only-dialog/back behavior for pageCode=overtime, plus a non-wildcard demo.hr menu-vs-child-route comparator.",
+    "exact_dom_assertion_search": {
+      "searched_at_utc": "2026-12-10T02:29:00Z",
+      "search_scope": "docs/testing/evidence/**/*.json plus targeted grep for the component test IDs and empty-state text",
+      "result": "No historical JSON was found containing the exact page-ui-permission-detail-*, page-ui-permission-view-dialog, page-ui-permissions-back, page-ui-permissions-overtime or 暂无候选权限项 DOM assertions for this subpage. Historical evidence for this path was anonymous routing, static inventory, or an API shape read of dashboard, not a rendered overtime subpage.",
+      "classification": "This round is NEW for the rendered subpage/search/reset/read-only-dialog/back journey. It is a RE-VERIFICATION only for the deployed SHA/meta baseline and the general independent page/UI-operation authorization rule.",
+      "prior_runtime_evidence": {
+        "anonymous_route_redirect": "deployed-router-guest-audit-supplement.json",
+        "api_shape_only": "api-path-get-crosswalk-round76.json (dashboard page, not overtime; no UI rendering)",
+        "static_catalog_and_component_inventory": "docs/testing/evidence/2026-12-09-f75f088e-live/frontend-static-inventory-*"
+      }
+    }
+  },
+  "admin": {
+    "actor": {
+      "username": "demo.admin",
+      "is_privileged": true,
+      "roles": [
+        "AUDITOR",
+        "SUPER_ADMIN",
+        "SYSTEM_ADMIN"
+      ],
+      "auth_version": 3,
+      "me_request_id": "01M9EVZ4TAEYYBTAB8FVTYRXRK",
+      "permissions_request_id": "01M9EVZ4VYMENGZHHCF550HTGZ"
+    },
+    "effective_guard_projection": {
+      "wildcard": true,
+      "accessible_pages_count": 38,
+      "ui_business_permissions_count": 26,
+      "grants_count": 502,
+      "actions_count": 204,
+      "page_ui_permissions_row": {
+        "permission_key": "platform.page-ui-permissions",
+        "page_code": "system-pages",
+        "operations": [
+          "create",
+          "delete",
+          "read",
+          "update"
+        ]
+      },
+      "relevant_capabilities": [
+        {
+          "capability": "iam.page.read",
+          "anchor_type": "COMPANY",
+          "field_profile": "P1_INTERNAL"
+        },
+        {
+          "capability": "iam.permission.read",
+          "anchor_type": "COMPANY",
+          "field_profile": "P1_INTERNAL"
+        },
+        {
+          "capability": "iam.page.bind-permission",
+          "anchor_type": "COMPANY",
+          "field_profile": "P1_INTERNAL"
+        }
+      ],
+      "reading": "The admin projection contains the page-read, permission-read and page-bind capabilities plus the platform.page-ui-permissions read UI operation. No write action was invoked."
+    },
+    "journey": [
+      {
+        "step": "Open real page catalog",
+        "ui": {
+          "path": "/system/pages",
+          "title": "页面管理 · HRMS",
+          "page_catalog_heading_present": true,
+          "permission_catalog_heading_present": true,
+          "page_table_visible": true
+        },
+        "api": {
+          "path": "/v1/system/pages?page=1&page_size=20&sort=sort_order&direction=asc",
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9EVZDV6VQ8C2SW4G76NMP7X"
+        }
+      },
+      {
+        "step": "Filter the page catalog by the known compiled page name",
+        "ui": {
+          "filter": "加班管理",
+          "caption": "共 2 条记录，第 1 页，共 1 页",
+          "result_rows": [
+            {
+              "page_code": "menu-group-cf89a18a21ce0b27",
+              "type": "DIRECTORY",
+              "name_zh": "加班管理",
+              "state": "ACTIVE",
+              "menu_visible": true,
+              "action_count": 0
+            },
+            {
+              "page_code": "overtime",
+              "type": "PAGE",
+              "kind": "workspace",
+              "name_zh": "加班管理",
+              "state": "ACTIVE",
+              "menu_visible": true,
+              "action_count": 6
+            }
+          ]
+        },
+        "api": {
+          "path": "/v1/system/pages?name=%E5%8A%A0%E7%8F%AD%E7%AE%A1%E7%90%86&page=1&page_size=20&sort=sort_order&direction=asc",
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9EVZKPJDA2BXAG5XACDQSVD",
+          "total": 2,
+          "tree_roots": 1,
+          "root_page_codes": [
+            "menu-group-cf89a18a21ce0b27"
+          ],
+          "child_page_codes": [
+            "overtime"
+          ],
+          "items_count": 2,
+          "catalog_version": 1
+        }
+      },
+      {
+        "step": "Expand the overtime directory and open the row action",
+        "ui": {
+          "expanded_directory": "加班管理",
+          "child_row_page_code": "overtime",
+          "row_action": "更改权限",
+          "action_test_id": "page-ui-permissions-overtime"
+        },
+        "api": {
+          "path": "/v1/system/pages/overtime",
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9EW0BP00ZWY0H78T2D9GX1J",
+          "page_code": "overtime",
+          "name_zh": "加班管理",
+          "type": "PAGE",
+          "kind": "workspace",
+          "state": "ACTIVE",
+          "menu_visible": true,
+          "protected": false,
+          "action_count": 6,
+          "catalog_version": 1,
+          "version": 1
+        }
+      },
+      {
+        "step": "Render the page business-permission subpage",
+        "ui": {
+          "path": "/system/pages/overtime/permissions",
+          "title": "页面业务权限 · HRMS",
+          "heading": "页面业务权限 · 加班管理",
+          "breadcrumb": [
+            "系统管理",
+            "页面管理",
+            "页面业务权限"
+          ],
+          "page_shell_ready": true,
+          "back_button_present": true,
+          "refresh_button_present": true,
+          "search_present": true,
+          "table_caption": "共 1 条记录，第 1 页，共 1 页",
+          "table_columns": [
+            "权限项",
+            "来源",
+            "业务说明",
+            "已配置操作",
+            "发布状态",
+            "角色使用",
+            "操作"
+          ],
+          "rows": [
+            {
+              "permission_key": "time.overtime",
+              "kind": "TAB",
+              "origin": "COMPILED",
+              "configured_operations_displayed": [
+                "审批加班",
+                "登记加班",
+                "查看加班",
+                "编辑加班"
+              ],
+              "publication_state": "可用",
+              "role_usage_displayed": "8 个角色"
+            }
+          ]
+        },
+        "api": {
+          "path": "/v1/system/pages/overtime/ui-permissions",
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9EW03J4SKB5FNEPR4Y0P8D5",
+          "data_keys": [
+            "page_code",
+            "name_zh",
+            "node_type",
+            "node_state",
+            "catalog_version",
+            "permissions"
+          ],
+          "page_code": "overtime",
+          "name_zh": "加班管理",
+          "node_type": "PAGE",
+          "node_state": "ACTIVE",
+          "catalog_version": 1,
+          "permissions_count": 1
+        }
+      },
+      {
+        "step": "Open the read-only permission-item dialog",
+        "ui": {
+          "dialog_title": "查看业务权限",
+          "permission_key": "time.overtime",
+          "kind": "TAB",
+          "origin": "已登记",
+          "operations_displayed": [
+            "approve / 审批加班",
+            "create / 登记加班",
+            "read / 查看加班",
+            "update / 编辑加班"
+          ],
+          "dom_booleans": {
+            "dialog_present": true,
+            "disabled_inputs": 12,
+            "enabled_inputs": 0,
+            "add_operation_button_present": false,
+            "remove_operation_buttons": 0,
+            "save_button_present": false,
+            "close_buttons": 2
+          },
+          "reading": "View mode is rendered read-only in the DOM: every input/textarea is disabled and no add/remove/save control is exposed."
+        },
+        "api": {
+          "additional_request": false,
+          "request_id": null
+        }
+      },
+      {
+        "step": "Close the dialog and exercise the client-side filter",
+        "ui": {
+          "closed_dialog": true,
+          "filter_value": "不存在的权限项zzz",
+          "empty_state_heading": "暂无候选权限项",
+          "empty_state_text": "当前页面没有已注册的业务权限候选项，或筛选条件没有匹配结果。",
+          "api_request_on_filter": false
+        },
+        "reading": "Filtering is client-side over the already loaded compiled whitelist; no list request was emitted and no data changed."
+      },
+      {
+        "step": "Reset the filter",
+        "ui": {
+          "filter_value": "",
+          "table_caption": "共 1 条记录，第 1 页，共 1 页",
+          "restored_permission_key": "time.overtime"
+        },
+        "api": {
+          "additional_request": false
+        }
+      },
+      {
+        "step": "Return via the page action",
+        "ui": {
+          "path": "/system/pages",
+          "title": "页面管理 · HRMS",
+          "page_catalog_heading_present": true,
+          "permission_catalog_heading_present": true,
+          "page_catalog_caption": "共 55 条记录，第 1 页，共 3 页",
+          "page_permission_subpage_present": false,
+          "visible_dialogs": 0
+        },
+        "api": [
+          {
+            "path": "/v1/system/pages?page=1&page_size=20&sort=sort_order&direction=asc",
+            "http": 200,
+            "code": "OK",
+            "request_id": "01M9EW85ZMCQ6Y567Q3Z8KZH1K"
+          },
+          {
+            "path": "/v1/system/permissions?page=1&page_size=20&sort=code&direction=asc",
+            "http": 200,
+            "code": "OK",
+            "request_id": "01M9EW8606GTRHAYET2Y0JC0J2"
+          },
+          {
+            "path": "/v1/system/registered-resources",
+            "http": 200,
+            "code": "OK",
+            "request_id": "01M9EW8684M82EKFP8VN758Q19"
+          }
+        ]
+      }
+    ],
+    "authoritative_whitelist_read": {
+      "path": "/v1/system/pages/overtime/ui-permissions",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9EW9GR41GNJNSHYS57PD9WG",
+      "page_code": "overtime",
+      "name_zh": "加班管理",
+      "node_type": "PAGE",
+      "node_state": "ACTIVE",
+      "catalog_version": 1,
+      "permissions_count": 1,
+      "permissions": [
+        {
+          "permission_key": "time.overtime",
+          "kind": "TAB",
+          "origin": "COMPILED",
+          "configured": true,
+          "operations": [
+            {
+              "operation_key": "approve",
+              "configured": true,
+              "publication_state": "ACTIVE",
+              "role_usage_count": 1
+            },
+            {
+              "operation_key": "create",
+              "configured": true,
+              "publication_state": "ACTIVE",
+              "role_usage_count": 1
+            },
+            {
+              "operation_key": "read",
+              "configured": true,
+              "publication_state": "ACTIVE",
+              "role_usage_count": 5
+            },
+            {
+              "operation_key": "update",
+              "configured": true,
+              "publication_state": "ACTIVE",
+              "role_usage_count": 1
+            }
+          ]
+        }
+      ],
+      "reading": "The UI row and the API whitelist agree on permission_key time.overtime, kind TAB, origin COMPILED and four configured operations. The UI displays role usage as 8 roles, the sum of per-operation role_usage_count values (1+1+5+1)."
+    },
+    "unfiltered_catalog_recheck": {
+      "path": "/v1/system/pages?page=1&page_size=20&sort=sort_order&direction=asc",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9EW99QAVK75JJ4DD53S1A5S",
+      "total": 55,
+      "items_count": 20,
+      "tree_roots": 28,
+      "catalog_version": 1
+    }
+  },
+  "non_wildcard_comparator": {
+    "actor": {
+      "username": "demo.hr",
+      "is_privileged": false,
+      "roles": [
+        "HR_ADMIN",
+        "LINE_MANAGER"
+      ],
+      "auth_version": 2,
+      "me_request_id": "01M9EW5W8W2JYCRGHZGGJ35AGA",
+      "permissions_request_id": "01M9EW95VQ1S4T5A3RXW17WQMS"
+    },
+    "effective_guard_projection": {
+      "wildcard": false,
+      "accessible_pages_count": 30,
+      "ui_business_permissions_count": 20,
+      "grants_count": 308,
+      "actions_count": 140,
+      "relevant_capabilities": [
+        {
+          "capability": "iam.permission.read",
+          "anchor_type": "COMPANY",
+          "field_profile": "P1_INTERNAL"
+        }
+      ],
+      "has_system_pages_page_access": false,
+      "has_system_permissions_page_access": false,
+      "has_overtime_page_access": true,
+      "has_platform_page_ui_permissions_ui_operation": false
+    },
+    "normal_menu_page": {
+      "path": "/overtime",
+      "final_path": "/overtime?tab=requests",
+      "title": "加班管理 · HRMS",
+      "heading": "加班工作台",
+      "rendered": true,
+      "table_caption": "共 1 条记录，第 1 页，共 1 页",
+      "api": [
+        {
+          "path": "/v1/time/overtime/policies",
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9EW4MED1SX08N6TVZFWC7WW"
+        },
+        {
+          "path": "/v1/time/overtime/requests?view=team",
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9EW4MFX90SVTH8MV5WQTCBH"
+        }
+      ],
+      "reading": "The non-wildcard HR account has the overtime page and can use its normal menu workspace; the returned request row was not copied beyond the aggregate count."
+    },
+    "page_catalog_denial": {
+      "api": {
+        "path": "/v1/system/pages",
+        "http": 403,
+        "code": "FORBIDDEN",
+        "request_id": "01M9EW9P3GEZJWEGV00MHWSJTK",
+        "reason": "CAPABILITY_DENIED",
+        "capability": "iam.page.read",
+        "anchor_type": "COMPANY"
+      },
+      "reading": "The page catalog is denied because demo.hr does not hold iam.page.read, despite holding iam.permission.read."
+    },
+    "direct_child_route_guard": {
+      "path": "/system/pages/overtime/permissions",
+      "final_path": "/forbidden?from=/system/pages/overtime/permissions&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "heading": "你没有访问此页面的权限",
+      "request_path_displayed": "/system/pages/overtime/permissions",
+      "subpage_rendered": false,
+      "reading": "The SPA page/UI guard denies the child route before rendering the page-permission view."
+    },
+    "independent_api_observation": {
+      "path": "/v1/system/pages/overtime/ui-permissions",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9EW9K7J5VK74Q5EH9TAPCMY",
+      "data_keys": [
+        "page_code",
+        "name_zh",
+        "node_type",
+        "node_state",
+        "catalog_version",
+        "permissions"
+      ],
+      "permissions_count": 1,
+      "permission_keys": [
+        "time.overtime"
+      ],
+      "reading": "Observed demo.hr API 200 under iam.permission.read while its UI child route was denied by the SPA page/UI guard. Recorded as an authorization-boundary observation only, not as a vulnerability finding and not as permission to use the admin page.",
+      "actor": "demo.hr",
+      "executed_by_this_round": true,
+      "attribution": "This 200 is the demo.hr response for GET /v1/system/pages/overtime/ui-permissions, executed independently in the demo.hr session after the UI child route was denied. It is not inferred from the admin 200.",
+      "probe_boundary": "Single same-origin GET already exercised for the comparator; no additional bypass or authorization probe was sent."
+    }
+  },
+  "http_inventory": {
+    "server_5xx_observed": 0,
+    "all_api_probes_after_login_were_get": true,
+    "admin_api_requests_retained": [
+      {
+        "path": "/v1/meta",
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EVZ4STE1T84W1GY3G281M0",
+        "actor": "demo.admin"
+      },
+      {
+        "path": "/v1/me",
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EVZ4TAEYYBTAB8FVTYRXRK",
+        "actor": "demo.admin"
+      },
+      {
+        "path": "/v1/me/permissions",
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EVZ4VYMENGZHHCF550HTGZ",
+        "actor": "demo.admin"
+      },
+      {
+        "path": "/v1/system/pages?name=%E5%8A%A0%E7%8F%AD%E7%AE%A1%E7%90%86&page=1&page_size=20&sort=sort_order&direction=asc",
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EW93FSVJ40RC958QGS4KBT",
+        "actor": "demo.admin"
+      },
+      {
+        "path": "/v1/system/pages/overtime",
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EW3CKZ0HPN2EBM5D7YBKGQ",
+        "actor": "demo.admin"
+      },
+      {
+        "path": "/v1/system/pages/overtime/ui-permissions",
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EW9GR41GNJNSHYS57PD9WG",
+        "actor": "demo.admin"
+      },
+      {
+        "path": "/v1/system/pages?page=1&page_size=20&sort=sort_order&direction=asc",
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EW99QAVK75JJ4DD53S1A5S",
+        "actor": "demo.admin"
+      }
+    ],
+    "demo_hr_api_requests_retained": [
+      {
+        "actor": "demo.hr",
+        "path": "/v1/meta",
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EWAZZZT7FK4C4N6DWBXF83"
+      },
+      {
+        "actor": "demo.hr",
+        "path": "/v1/me",
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EW5W8W2JYCRGHZGGJ35AGA"
+      },
+      {
+        "actor": "demo.hr",
+        "path": "/v1/me/permissions",
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EW95VQ1S4T5A3RXW17WQMS"
+      },
+      {
+        "actor": "demo.hr",
+        "path": "/v1/time/overtime/policies",
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EW4MED1SX08N6TVZFWC7WW"
+      },
+      {
+        "actor": "demo.hr",
+        "path": "/v1/time/overtime/requests?view=team",
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EW4MFX90SVTH8MV5WQTCBH"
+      },
+      {
+        "actor": "demo.hr",
+        "path": "/v1/system/pages",
+        "http": 403,
+        "code": "FORBIDDEN",
+        "request_id": "01M9EW9P3GEZJWEGV00MHWSJTK",
+        "reason": "CAPABILITY_DENIED",
+        "capability": "iam.page.read"
+      },
+      {
+        "actor": "demo.hr",
+        "path": "/v1/system/pages/overtime/ui-permissions",
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EW9K7J5VK74Q5EH9TAPCMY",
+        "note": "Executed demo.hr GET; not inferred from admin."
+      }
+    ],
+    "attribution_note": "Every listed page-permission API status is attributed to the actor that received it. admin received the subpage GET 200s; demo.hr received the parent catalog 403 and its own single child API 200. No demo.hr child API status was inferred."
+  },
+  "dom_and_console": {
+    "admin": {
+      "page_catalog_heading_present": true,
+      "permission_catalog_heading_present": true,
+      "page_table_visible": true,
+      "child_view_rendered": true,
+      "readonly_dialog_visible": true,
+      "visible_dialogs_after_close": 0,
+      "console_errors_at_final_check": 0
+    },
+    "demo_hr": {
+      "normal_overtime_page_rendered": true,
+      "child_view_rendered": false,
+      "forbidden_heading_present": true,
+      "request_path_displayed": true,
+      "console_errors_at_pre_logout_check": 0
+    },
+    "console_limits": "Console counts are point-in-time browser observations. Expected 401 resource messages appeared on the login page after logout and are not counted as functional page errors."
+  },
+  "write_boundary": {
+    "business_non_get_requests": 0,
+    "iam_authorization_writes": 0,
+    "role_writes": 0,
+    "page_permission_writes": 0,
+    "field_policy_writes": 0,
+    "save_delete_preview_submit_clicks": 0,
+    "database_or_code_changes": 0,
+    "state_changing_actions": [
+      "normal UI login for each dedicated session",
+      "normal UI account-menu logout with confirmation for each session"
+    ],
+    "statement": "No IAM, authorization, role, page-permission, field-policy or business write was attempted. All application reads were GET; only the normal login/logout session operations changed state."
+  },
+  "cleanup": {
+    "admin": {
+      "logout": "normal account menu and confirmation",
+      "final_path": "/login",
+      "post_logout_me": {
+        "path": "/v1/me",
+        "http": 401,
+        "code": "UNAUTHENTICATED",
+        "request_id": "01M9EWC20A490N7N2FJYAWR7AH"
+      },
+      "browser_session_closed": true
+    },
+    "demo_hr": {
+      "logout": "normal account menu and confirmation",
+      "final_path": "/login",
+      "post_logout_me": {
+        "path": "/v1/me",
+        "http": 401,
+        "code": "UNAUTHENTICATED",
+        "request_id": "01M9EWCXT9YDTTNS3Y3F031R3S"
+      },
+      "browser_session_closed": true
+    },
+    "other_open_sessions_not_touched": [
+      "lead-goal36-benefits-hr",
+      "lead-goal36-onboarding-admin"
+    ]
+  },
+  "result": {
+    "status": "PASS",
+    "claim": "On deployed backend/SPA 054cf234, demo.admin entered the compiled overtime page from the real /system/pages catalog, rendered the /system/pages/overtime/permissions business-permission subpage, saw the single compiled time.overtime whitelist row and its four configured operations, opened and closed a fully disabled read-only detail dialog, exercised the client-side empty-state filter, reset it, and returned to the 55-row page catalog without a visible dialog. A non-wildcard demo.hr session rendered its normal overtime menu workspace but was denied the page catalog (403 iam.page.read) and redirected away from the child route by the SPA page guard. No 5xx was observed and no write was attempted.",
+    "scope_note": "This is UI and read-path evidence for one pageCode (overtime) and two accounts. It is not a full IAM, write-path, authorization-save or field-policy sign-off.",
+    "evidence_classification": "NEW rendered-UI journey for pageCode=overtime; SHA/meta and the general page-vs-UI-operation boundary are re-verified, not newly established."
+  },
+  "not_verified": [
+    "No save, create, edit, delete, preview-submit, authorization or field-policy path was executed; write behavior and server-side write rejection remain untested by this case.",
+    "No other pageCode was opened through this subpage; the whitelist shape for other pages is not asserted.",
+    "The read-only dialog disabled state was verified, but the dialog was not submitted and no server request was attempted from it.",
+    "The client-side filter was exercised; no server-side search or pagination behavior for this subpage exists in the view and was not claimed.",
+    "demo.hr was not granted page access to system-pages; its direct child route hit the SPA page guard, so the subpage was not rendered for that account.",
+    "The demo.hr GET /v1/system/pages/overtime/ui-permissions returned 200 under iam.permission.read while the UI route was denied. This is an observed authorization-boundary difference, not a vulnerability test, bypass attempt or permission to use the admin page.",
+    "No database, audit-table or authorization-row inspection was performed to prove absence of writes; the write boundary is based on the absence of non-GET application requests and the normal login/logout flow.",
+    "Console error counts are point-in-time; no zero-console-error claim is made for the whole session.",
+    "Only localhost:5180 and the two named synthetic accounts were exercised; other environments, accounts, roles, object scopes and field ceilings are out of scope.",
+    "No code, report, index or historical evidence file was modified by this case; the only new tracked evidence file is this JSON."
+  ],
+  "sanitization": {
+    "credentials_recorded": false,
+    "cookies_or_tokens_recorded": false,
+    "real_personal_data_recorded": false,
+    "synthetic_actor_names_retained_for_provenance": true,
+    "business_values_recorded": "Aggregate counts, codes, operation keys, states and UI booleans only; no employee names, contact data, compensation, policy amounts or row payloads."
+  }
+}

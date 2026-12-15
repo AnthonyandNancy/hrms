@@ -1,0 +1,106 @@
+{
+  "case_id": "LIVE-API-ONBOARDING-CHECKLIST-WAIVE-AND-COMPLETE-R182",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.hr", "user_id": 2, "roles": ["HR_ADMIN", "LINE_MANAGER"], "auth": "normal_form_login"},
+  "channel": "真实浏览器（会话内 fetch）+原生异动页+只读DB+源码核实",
+  "page": "PATCH /v1/onboarding-tasks/{id}；GET /v1/employees/{employment_id}/onboarding-checklist",
+  "purpose": "补齐 R181 未验证的两项：①带 reason 的 WAIVED 正向路径；②清单全部完成后案例是否推进；并验证完成度投影。",
+  "precondition": {
+    "case_12": {"id": 12, "status": "APPROVED", "effect_status": "APPLIED"},
+    "tasks_before": [
+      {"id": 1, "task_code": "ACCOUNT_PROVISION", "status": "DONE", "required": 1},
+      {"id": 2, "task_code": "CONTRACT_SIGNATURE", "status": "PENDING", "required": 1},
+      {"id": 3, "task_code": "EQUIPMENT", "status": "DONE", "required": 0},
+      {"id": 4, "task_code": "PAYROLL_ENROLLMENT", "status": "PENDING", "required": 1},
+      {"id": 5, "task_code": "PROBATION_END_DATE", "status": "PENDING", "required": 1}
+    ]
+  },
+  "executed": [
+    {
+      "step": "必要任务 WAIVED（带 reason）",
+      "method": "PATCH",
+      "path": "/v1/onboarding-tasks/4",
+      "status": 200,
+      "request_id": "01M9FYVAQW4FNPH0X7G3YE6Z6Q",
+      "request_body": {"status": "WAIVED", "waiver_reason": "AUDIT-R182 合成豁免：薪资登记延后办理"},
+      "response": {"id": 4, "task_code": "PAYROLL_ENROLLMENT", "status": "WAIVED", "required": true, "waiver_reason": "AUDIT-R182 合成豁免：薪资登记延后办理", "completed_at": "2026-12-10T12:29:01Z"}
+    },
+    {
+      "step": "必要任务 2 标记 DONE",
+      "method": "PATCH",
+      "path": "/v1/onboarding-tasks/2",
+      "status": 200,
+      "request_id": "01M9FYVJC2P26V9CB1FVR51M5X",
+      "response": {"id": 2, "task_code": "CONTRACT_SIGNATURE", "status": "DONE", "required": true}
+    },
+    {
+      "step": "必要任务 5 标记 DONE",
+      "method": "PATCH",
+      "path": "/v1/onboarding-tasks/5",
+      "status": 200,
+      "request_id": "01M9FYVJEEJH49V0CM28ED5BTX",
+      "response": {"id": 5, "task_code": "PROBATION_END_DATE", "status": "DONE", "required": true}
+    },
+    {
+      "step": "读取清单投影",
+      "method": "GET",
+      "path": "/v1/employees/1013/onboarding-checklist",
+      "status": 200,
+      "response_facts": {"items": 5, "statuses": "4×DONE + 1×WAIVED", "note": "投影正确反映任务状态；注意路径是 /employees/{id}/onboarding-checklist（我最初误用 /employments/{id}/onboarding/checklist 得 404）"}
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T12:30:00Z",
+    "tasks_after": [
+      {"id": 1, "task_code": "ACCOUNT_PROVISION", "status": "DONE", "required": 1},
+      {"id": 2, "task_code": "CONTRACT_SIGNATURE", "status": "DONE", "required": 1},
+      {"id": 3, "task_code": "EQUIPMENT", "status": "DONE", "required": 0},
+      {"id": 4, "task_code": "PAYROLL_ENROLLMENT", "status": "WAIVED", "required": 1},
+      {"id": 5, "task_code": "PROBATION_END_DATE", "status": "DONE", "required": 1}
+    ],
+    "status_counts": [{"status": "DONE", "c": 4}, {"status": "WAIVED", "c": 1}],
+    "case_12_after": {"id": 12, "status": "APPROVED", "effect_status": "APPLIED"},
+    "audits": [
+      {"action": "lifecycle.checklist.updated", "aggregate_id": "4"},
+      {"action": "lifecycle.checklist.updated", "aggregate_id": "2"},
+      {"action": "lifecycle.checklist.updated", "aggregate_id": "5"}
+    ],
+    "note": "清单全部完成/豁免后，**case #12 状态未变**（仍 APPROVED/APPLIED）"
+  },
+  "findings": {
+    "waived_positive_path": "带 reason 的 WAIVED 正向路径**可用**（200、reason 持久化、completed_at 已写）——补齐 R181 未验证项",
+    "checklist_does_not_advance_case": {
+      "observed": "5 个任务全部 DONE/WAIVED 后，case #12 仍为 APPROVED/APPLIED，无新 effect、无案例状态变化",
+      "interpretation": "入职案例在清单生成前已完成审批（APPROVED），清单属**审批后的事后待办**；因此清单完成不推进案例状态**符合该先后顺序**，不判缺陷",
+      "alternatives_considered": "若产品期望『清单完成 → 入职正式生效』，则此处应为缺口；但 case 已 APPROVED 且 effect APPLIED，说明生效已发生，清单只是收尾核对，故本轮按合理设计处理",
+      "limitation": "未验证是否存在『清单未完成时阻止某后续动作』的约束（如阻止转正/薪资结算）"
+    }
+  },
+  "defect": null,
+  "defect_note": "WAIVED 正向路径可用、清单投影正确、案例状态未变符合先后顺序，未发现缺陷。",
+  "write_scope": {
+    "non_get_requests": 3,
+    "breakdown": [
+      {"method": "PATCH", "path": "/v1/onboarding-tasks/4", "status": 200, "purpose": "WAIVED 带 reason"},
+      {"method": "PATCH", "path": "/v1/onboarding-tasks/2", "status": 200, "purpose": "DONE"},
+      {"method": "PATCH", "path": "/v1/onboarding-tasks/5", "status": 200, "purpose": "DONE"}
+    ],
+    "business_writes": 3,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "案 #12 的 5 个清单任务：4 DONE + 1 WAIVED（带 reason）；case #12 仍 APPROVED/APPLIED",
+    "note": "该清单已全部收口；未回滚任何任务状态"
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FYX262387M23MVP903F2KQ"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：①带 reason 的 WAIVED 正向路径 200（reason 持久化、completed_at 写入）；②剩余两个必要任务 DONE 200；③清单投影接口返回 5 条且状态为 4×DONE+1×WAIVED；④**清单全部完成后 case #12 仍 APPROVED/APPLIED 未推进**——结合 case 已在清单生成前审批完成，判为符合先后顺序的设计，不判缺陷。**未验证**：清单未完成是否阻止后续动作（转正/结算）、WAIVED 是否影响入职生效判定、其它案例类型的清单行为。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r182-onboarding-checklist-complete.png", "bytes": 74349, "sha256": "808f74c8bfde6a04c181ad5ad30f1c17889a882ff40b1dd6ce466e71dc63eb5b", "note": "该图为异动列表页（与 R181 截图字节相同，属同一页面同状态）；任务状态与案例状态以 DB 行与清单投影响应为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

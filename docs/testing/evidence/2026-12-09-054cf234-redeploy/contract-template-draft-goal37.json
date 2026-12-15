@@ -1,0 +1,430 @@
+{
+  "schema": "contract-template-draft-goal37/v2",
+  "record_type": "Sanitized real-browser native-UI contract-template draft create plus read-only verification",
+  "case_id": "LIVE-UI-CONTRACT-TEMPLATE-DRAFT-G37",
+  "evidence_chronology": {
+    "local_date": "2026-12-10",
+    "basis": "Only timestamps visible in executed Playwright CLI artifacts or read-only DB timestamps are listed; none were backfilled.",
+    "points": [
+      "2026-12-10T10:35:29+08:00 round scope received",
+      "2026-12-10T10:35:33+08:00 HEAD / and GET /v1/meta preflight",
+      "2026-12-10T10:36:47+08:00 fresh demo.hr login page artifact page-2026-12-10T02-36-47-226Z.yml",
+      "2026-12-10T10:37:34+08:00 demo.hr templates page empty-state artifact page-2026-12-10T02-37-34-831Z.yml",
+      "2026-12-10T10:39:28+08:00 fresh demo.admin templates page artifact page-2026-12-10T02-39-28-572Z.yml",
+      "2026-12-10T10:39:44+08:00 native draft dialog artifact page-2026-12-10T02-39-44-682Z.yml",
+      "2026-12-10T10:40:17+08:00 template row created_at/updated_at from read-only DB SELECT",
+      "2026-12-10T10:40:18+08:00 native list showing the draft artifact page-2026-12-10T02-40-18-444Z.yml",
+      "2026-12-10T10:41:09+08:00 native refresh readback artifact page-2026-12-10T02-41-09-265Z.yml"
+    ]
+  },
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "head_root_http": 200,
+    "head_root_evidence": "HTTP/1.1 200 OK; Server nginx; Last-Modified Wed, 09 Dec 2026 06:54:16 GMT",
+    "meta_path": "/v1/meta",
+    "meta_http": 200,
+    "meta_request_id": "01M9EWWV4EDMXD3DHRF909YK3C",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "build_time": "2026-12-09T06:52:00Z",
+    "version": "1.0.0",
+    "sha_match": true,
+    "visible_footer_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "actors": [
+    {
+      "session": "lead-goal37-contract-template-hr",
+      "username": "demo.hr",
+      "user_id": 2,
+      "roles": [
+        "HR_ADMIN",
+        "LINE_MANAGER"
+      ],
+      "is_privileged": false,
+      "identity_http": 200,
+      "identity_request_id": "01M9EWZMT54J59DM86YXHY0TVM",
+      "permissions_http": 200,
+      "permissions_request_id": "01M9EWZCSDH5EXFJYYK3Y9GXEM",
+      "capability_people_contract_template_manage": true,
+      "ui_business_operation": {
+        "permission_key": "people.contract",
+        "page_code": "hr-contracts",
+        "operations": [
+          "read"
+        ]
+      },
+      "native_template_button_visible": false,
+      "native_template_button_checked_by": "Rendered snapshot plus DOM check for [data-testid=contract-template-create]",
+      "template_baseline_http": 200,
+      "template_baseline_request_id": "01M9EX0B7DRAWNR3TB9FB9KKXZ",
+      "template_baseline_total": 0,
+      "template_baseline_ui": "暂无合同模板",
+      "business_writes": 0,
+      "template_creates": 0,
+      "logout_http": 200,
+      "logout_request_id": "not-retained-in-this-evidence",
+      "logout_result": "Redirected to /login; isolated browser closed"
+    },
+    {
+      "session": "lead-goal37-contract-template-admin",
+      "username": "demo.admin",
+      "user_id": 1,
+      "roles": [
+        "AUDITOR",
+        "SUPER_ADMIN",
+        "SYSTEM_ADMIN"
+      ],
+      "is_privileged": true,
+      "identity_http": 200,
+      "identity_request_id": "01M9EX317RAJ0SG033569PS887",
+      "template_baseline_http": 200,
+      "template_baseline_request_id": "01M9EX3T9TPE44BNRY4KXH1YVS",
+      "template_baseline_total": 0,
+      "template_baseline_ui": "暂无合同模板",
+      "native_template_button_visible": true,
+      "native_template_button_label": "新建模板",
+      "native_dialog_title": "新建合同模板草稿",
+      "native_empty_form_guard": "Clicked 保存草稿 with all three fields empty; dialog remained open and no POST was issued",
+      "business_writes": 1,
+      "business_write_scope": "One DRAFT contract template only",
+      "logout_http": 200,
+      "logout_request_id": "not-retained-in-this-evidence",
+      "logout_result": "Redirected to /login; isolated browser closed"
+    }
+  ],
+  "preconditions_basis": {
+    "source_and_openapi": [
+      "OpenAPI POST /v1/contract-templates requires code, name and body; 201 is described as Draft template version created.",
+      "Backend ContractLifecycleService::createTemplate creates status DRAFT with published_at null and records people.contract.template.created.",
+      "Native dialog title is 新建合同模板草稿 and save action is 保存草稿.",
+      "Template form contains only code, name and body; no file upload or external content is required."
+    ],
+    "same_name_or_code_precheck": {
+      "baseline_ui": "暂无合同模板",
+      "baseline_api_http": 200,
+      "baseline_api_request_ids": [
+        "01M9EX3T9TPE44BNRY4KXH1YVS"
+      ],
+      "baseline_api_total": 0,
+      "read_only_db_baseline": "SELECT COUNT(*) FROM contract_templates = 0",
+      "unique_code_used": "AUDIT-G37-CONTRACT-TEMPLATE-20261210"
+    },
+    "decision": "Create was allowed because the native UI states 新建合同模板草稿 / 保存草稿, requires only code/name/body with no upload, baseline had no contract template at all, and the code was unique."
+  },
+  "synthetic_template": {
+    "id": 1,
+    "code": "AUDIT-G37-CONTRACT-TEMPLATE-20261210",
+    "name": "AUDIT_G37_SYNTHETIC_TEMPLATE_20261210",
+    "body_summary": "AUDIT-G37-CONTRACT-TEMPLATE-20261210 synthetic draft body; internal controlled verification only; no external file and not for publication.",
+    "body_length": 161,
+    "version": 1,
+    "status": "DRAFT",
+    "published_at": null,
+    "created_at_db": "2026-12-10 02:40:17",
+    "updated_at_db": "2026-12-10 02:40:17",
+    "state_after_create": "DRAFT",
+    "state_after_readback": "DRAFT",
+    "retained": true,
+    "published": false,
+    "notified": false
+  },
+  "ui_flow": [
+    {
+      "step": 1,
+      "actor": "demo.hr",
+      "action": "Fresh isolated Playwright CLI session; normal login form; open dashboard",
+      "result": "Dashboard rendered, actor demo.hr, footer SHA matched"
+    },
+    {
+      "step": 2,
+      "actor": "demo.hr",
+      "action": "Menu 劳动合同 → 合同台账 → workspace tab 合同模板",
+      "result": "/hr/contracts?tab=templates rendered 暂无合同模板; GET templates total 0"
+    },
+    {
+      "step": 3,
+      "actor": "demo.hr",
+      "action": "Inspect native controls after permission metadata was loaded",
+      "result": "No 新建模板 button rendered; [data-testid=contract-template-create] absent; no POST or template dialog opened"
+    },
+    {
+      "step": 4,
+      "actor": "demo.admin",
+      "action": "Fresh isolated Playwright CLI session; normal login form; menu 劳动合同 → 合同台账 → 合同模板",
+      "result": "Empty template state; native 新建模板 button visible"
+    },
+    {
+      "step": 5,
+      "actor": "demo.admin",
+      "action": "Click 新建模板",
+      "result": "Native dialog 新建合同模板草稿 opened with 模板编码 / 模板名称 / 模板正文 fields"
+    },
+    {
+      "step": 6,
+      "actor": "demo.admin",
+      "action": "Click 保存草稿 with all fields blank",
+      "result": "Dialog remained open; no POST request observed"
+    },
+    {
+      "step": 7,
+      "actor": "demo.admin",
+      "action": "Fill unique AUDIT-G37 code, synthetic name and synthetic body; click 保存草稿 once",
+      "result": "POST /v1/contract-templates 201; dialog closed; native list re-read total 1"
+    },
+    {
+      "step": 8,
+      "actor": "demo.admin",
+      "action": "Click native 刷新",
+      "result": "List remains 共 1 条记录; row is DRAFT, version 1, published time —"
+    }
+  ],
+  "request_evidence": {
+    "baseline_templates_hr": {
+      "method": "GET",
+      "path": "/v1/contract-templates",
+      "query": {
+        "as_of": "2026-12-10",
+        "page": "1",
+        "page_size": "50"
+      },
+      "http": 200,
+      "request_id": "01M9EX0B7DRAWNR3TB9FB9KKXZ",
+      "total": 0
+    },
+    "baseline_templates_admin": {
+      "method": "GET",
+      "path": "/v1/contract-templates",
+      "query": {
+        "as_of": "2026-12-10",
+        "page": "1",
+        "page_size": "50"
+      },
+      "http": 200,
+      "request_id": "01M9EX3T9TPE44BNRY4KXH1YVS",
+      "total": 0
+    },
+    "create_draft": {
+      "method": "POST",
+      "path": "/v1/contract-templates",
+      "http": 201,
+      "business_code": "CREATED",
+      "request_id": "01M9EX5B09G7N9NBHHX30C4CRS",
+      "request_body_whitelisted": {
+        "code": "AUDIT-G37-CONTRACT-TEMPLATE-20261210",
+        "name": "AUDIT_G37_SYNTHETIC_TEMPLATE_20261210",
+        "body": "AUDIT-G37-CONTRACT-TEMPLATE-20261210 synthetic draft body. CI internal template draft for controlled verification only; no external file and not for publication."
+      },
+      "response_whitelisted": {
+        "id": 1,
+        "code": "AUDIT-G37-CONTRACT-TEMPLATE-20261210",
+        "version": 1,
+        "status": "DRAFT",
+        "published_at": null
+      },
+      "csrf_header_present": true,
+      "idempotency_key_present": true,
+      "secret_values_retained": false
+    },
+    "native_list_readback": {
+      "method": "GET",
+      "path": "/v1/contract-templates",
+      "query": {
+        "as_of": "2026-12-10",
+        "page": "1",
+        "page_size": "50"
+      },
+      "http": 200,
+      "request_id": "01M9EX5B4BFYS1C87ATAENWSC7",
+      "total": 1,
+      "item": {
+        "id": 1,
+        "code": "AUDIT-G37-CONTRACT-TEMPLATE-20261210",
+        "version": 1,
+        "status": "DRAFT",
+        "published_at": null
+      }
+    },
+    "by_code_readback": {
+      "method": "GET",
+      "path": "/v1/contract-templates",
+      "query": {
+        "code": "AUDIT-G37-CONTRACT-TEMPLATE-20261210",
+        "page": "1",
+        "page_size": "50"
+      },
+      "http": 200,
+      "request_id": "01M9EX61J3KF2KGGEAQX3TWMNF",
+      "total": 1
+    },
+    "status_draft_readback": {
+      "method": "GET",
+      "path": "/v1/contract-templates",
+      "query": {
+        "status": "DRAFT",
+        "page": "1",
+        "page_size": "50"
+      },
+      "http": 200,
+      "request_id": "01M9EX61M9ZZS66VZ96RQPTHV0",
+      "total": 1
+    },
+    "native_refresh_readback": {
+      "method": "GET",
+      "path": "/v1/contract-templates",
+      "query": {
+        "as_of": "2026-12-10",
+        "page": "1",
+        "page_size": "50"
+      },
+      "http": 200,
+      "request_id": "01M9EX6WMVQ98E4A8ENVFC9GPA",
+      "total": 1
+    },
+    "non_get_requests_observed": [
+      {
+        "session": "hr",
+        "method": "POST",
+        "path": "/v1/auth/login",
+        "http": 200,
+        "classification": "public login"
+      },
+      {
+        "session": "hr",
+        "method": "POST",
+        "path": "/v1/auth/logout",
+        "http": 200,
+        "classification": "session logout"
+      },
+      {
+        "session": "admin",
+        "method": "POST",
+        "path": "/v1/auth/login",
+        "http": 200,
+        "classification": "public login"
+      },
+      {
+        "session": "admin",
+        "method": "POST",
+        "path": "/v1/contract-templates",
+        "http": 201,
+        "classification": "one synthetic DRAFT template create"
+      },
+      {
+        "session": "admin",
+        "method": "POST",
+        "path": "/v1/auth/logout",
+        "http": 200,
+        "classification": "session logout"
+      }
+    ],
+    "no_contract_or_publish_or_notification_post": true,
+    "server_errors_5xx": []
+  },
+  "read_only_db_and_audit": {
+    "method": "docker exec factoryhr-mysql-1 mysql read-only SELECT with root password supplied from container env; no INSERT/UPDATE/DELETE",
+    "template_baseline": {
+      "contract_templates_total": 0,
+      "template_audit_rows": 0,
+      "audit_events_total": 795,
+      "audit_events_max_id": 796
+    },
+    "template_after": {
+      "contract_templates_total": 1,
+      "row": {
+        "id": 1,
+        "code": "AUDIT-G37-CONTRACT-TEMPLATE-20261210",
+        "version": 1,
+        "status": "DRAFT",
+        "published_at": null,
+        "body_len": 161,
+        "created_at": "2026-12-10 02:40:17",
+        "updated_at": "2026-12-10 02:40:17"
+      },
+      "audit_events_total": 814,
+      "template_audit_rows": 1,
+      "audit_event": {
+        "id": 815,
+        "actor_user_id": 1,
+        "actor_type": "USER",
+        "action": "people.contract.template.created",
+        "aggregate_type": "contract_template",
+        "aggregate_id": "1",
+        "request_id": "01M9EX5B09G7N9NBHHX30C4CRS",
+        "occurred_at": "2026-12-10 02:40:17",
+        "after": {
+          "code": "AUDIT-G37-CONTRACT-TEMPLATE-20261210",
+          "version": 1,
+          "status": "DRAFT"
+        }
+      }
+    },
+    "audit_correlation": "The template audit request_id matches the browser POST 201 request_id; the aggregate id matches the readback template id 1.",
+    "other_table_writes_not_asserted": "This round did not take a full snapshot of all business tables; it only read contract_templates and contract-template audit rows.",
+    "raw_business_or_personal_values_retained": false,
+    "credentials_retained": false
+  },
+  "findings": {
+    "native_draft_loop": {
+      "result": "PASS_LIMITED_DRAFT_CREATE_AND_READBACK",
+      "assertion": "An authorized admin created exactly one synthetic contract-template DRAFT through the native dialog; the UI list, filtered API reads and read-only DB all agree on id 1, code AUDIT-G37-CONTRACT-TEMPLATE-20261210, version 1, status DRAFT, published_at null. The corresponding people.contract.template.created audit row carries the same request id.",
+      "limits": "One actor, one template, one draft creation. Publish, archive, duplicate-code version increment, editing, attachments, notifications, contract creation and reuse in a contract were not executed."
+    },
+    "empty_form_guard": {
+      "result": "PASS_LIMITED_CLIENT_VALIDATION",
+      "assertion": "With all fields blank, clicking 保存草稿 kept the dialog open and emitted no POST.",
+      "limits": "The transient warning toast had already disappeared when inspected; the evidence relies on unchanged dialog plus no network POST rather than retained toast text."
+    },
+    "hr_template_button_gate": {
+      "result": "OBSERVED_NO_NATIVE_ENTRY_CONTROL",
+      "assertion": "demo.hr held capability people.contract.template.manage but its /v1/me/permissions ui_business_permissions for people.contract contained only read; the native 新建模板 button was absent despite the empty template state.",
+      "interpretation_limit": "This is a UI entry-point observation only. No API authorization conclusion is made and no direct create call was attempted by HR."
+    }
+  },
+  "boundaries": {
+    "only_native_menu_and_controls_used": true,
+    "no_api_shape_or_header_beyond_native_client": true,
+    "no_contract_create_or_change": true,
+    "no_existing_contract_change": true,
+    "no_authorization_change": true,
+    "no_template_publish": true,
+    "no_submission_or_notification": true,
+    "no_source_or_report_or_index_change": true,
+    "no_staging_or_commit": true,
+    "no_screenshot_or_file_content_retained_in_json": true,
+    "no_personal_PII_retained": true,
+    "no_credentials_or_csrf_or_idempotency_value_retained": true,
+    "unexecuted_kept_unverified": true
+  },
+  "cleanup": {
+    "hr_session": "Logged out via native account menu; redirected to /login; isolated browser closed",
+    "admin_session": "Logged out via native account menu; redirected to /login; isolated browser closed",
+    "synthetic_template": "Retained as DRAFT id 1; no delete endpoint was used and no existing record was modified",
+    "audit_rows": "Preserved; only read-only correlated",
+    "business_write_totals": {
+      "contract_templates": 1,
+      "contract_template_publish": 0,
+      "employment_contracts": 0,
+      "authorization": 0,
+      "notifications": 0
+    }
+  },
+  "not_verified": [
+    "Publish and archive lifecycle, including published_at behavior and prior-version archiving",
+    "Duplicate-code draft version increment",
+    "Template body editing, attachments, upload or external content",
+    "Using the created draft in a contract form or creating a contract",
+    "HR API-level template authorization beyond the absent native UI button",
+    "Manager or employee template access",
+    "Notification or submission side effects",
+    "Full business-table write/rollback accounting beyond the two read-only queries listed"
+  ],
+  "post_final_reconciliation": {
+    "read_only": true,
+    "g37_template_audit_events": 1,
+    "g37_employment_contracts": 0,
+    "employment_contracts_total_after": 3,
+    "contract_templates_total_after": 1,
+    "added_audit_actions_during_window_include_unrelated_concurrent_activity": true,
+    "reading": "Only one people.contract.template.created row exists and it matches the G37 POST request id. No AUDIT-G37 employment contract exists. Other audit actions in the same time window are not attributed to this session because other sessions may have been active concurrently."
+  }
+}

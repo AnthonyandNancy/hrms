@@ -46,6 +46,8 @@ const type = {
   columns: [
     { key: 'employee_no', header: '员工编号', required: true, type: 'string', description: '公司内唯一' },
     { key: 'legal_name', header: '姓名', required: true, type: 'string', description: '法定姓名' },
+    { key: 'email', header: '邮箱', required: false, type: 'string', description: '邮箱地址' },
+    { key: 'mobile', header: '手机号', required: false, type: 'string', description: '手机号码' },
   ],
 }
 
@@ -143,6 +145,293 @@ afterEach(() => {
 })
 
 describe('ImportWizard', () => {
+  it('opens a legal controlled job id by refreshing its existing server job', async () => {
+    const recovered = job({
+      status: 'PARTIAL',
+      committedRows: 1,
+      failedRows: 1,
+      rows: [
+        { sourceRow: 3, externalKey: 'E2', validationStatus: 'VALID', action: 'new', errorCode: 'DOMAIN_ERROR', errorField: null, errorMessage: '部门不存在', entityType: null, entityId: null, resultStatus: 'FAILED', retryable: true },
+      ],
+    })
+    api.refresh.mockResolvedValue(recovered)
+
+    const wrapper = mountWizard({ defaultType: 'employees', jobId: 41 })
+    await flushPromises()
+
+    expect(api.refresh).toHaveBeenCalledWith(41)
+    expect(api.validate).not.toHaveBeenCalled()
+    expect(api.commit).not.toHaveBeenCalled()
+    expect(api.retry).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('导入部分成功')
+    expect(wrapper.find('[data-testid="import-retry"]').exists()).toBe(true)
+  })
+
+  it('rejects a missing or non-positive controlled job id without refreshing or showing success', async () => {
+    const wrapper = mountWizard({ defaultType: 'employees', jobId: 0 })
+    await flushPromises()
+
+    expect(api.refresh).not.toHaveBeenCalled()
+    expect(wrapper.text()).not.toContain('全部成功')
+    expect(wrapper.text()).toContain('导入任务编号无效')
+  })
+
+  it('does not automatically retry a recovered successful job', async () => {
+    api.refresh.mockResolvedValue(job({ status: 'SUCCEEDED', committedRows: 2, failedRows: 0 }))
+    const wrapper = mountWizard({ defaultType: 'employees', jobId: 41 })
+    await flushPromises()
+
+    expect(api.refresh).toHaveBeenCalledWith(41)
+    expect(api.retry).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('导入全部成功')
+  })
+
+  it('ignores deferred retry success after the controlled job changes', async () => {
+    const recovered41 = job({
+      id: 41,
+      status: 'PARTIAL',
+      committedRows: 1,
+      failedRows: 1,
+      rows: [{ sourceRow: 3, externalKey: 'E2', validationStatus: 'VALID', action: 'new', errorCode: 'DOMAIN_ERROR', errorField: null, errorMessage: '部门不存在', entityType: null, entityId: null, resultStatus: 'FAILED', retryable: true }],
+    })
+    const recovered42 = job({
+      id: 42,
+      status: 'READY',
+      rows: [],
+    })
+    let resolveRetry: ((value: Record<string, unknown>) => void) | undefined
+    let resolveCommit: ((value: Record<string, unknown>) => void) | undefined
+    api.refresh.mockImplementation((id: number) => Promise.resolve(id === 41 ? recovered41 : recovered42))
+    api.retry.mockImplementation(() => new Promise((resolve) => { resolveRetry = resolve }))
+    api.commit.mockImplementation(() => new Promise((resolve) => { resolveCommit = resolve }))
+
+    const wrapper = mountWizard({ defaultType: 'employees', jobId: 41 })
+    await flushPromises()
+    await wrapper.get('[data-testid="import-retry"]').trigger('click')
+    await flushPromises()
+
+    await wrapper.setProps({ jobId: 42 })
+    await flushPromises()
+    await wrapper.get('[data-testid="import-commit"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'FormDrawer' }).props('confirmDisabled')).toBe(true)
+
+    resolveRetry?.(job({ id: 41, status: 'SUCCEEDED', committedRows: 2, failedRows: 0 }))
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('批次 #42')
+    expect(wrapper.text()).toContain('可提交')
+    expect(wrapper.text()).not.toContain('全部成功')
+    expect(wrapper.findComponent({ name: 'FormDrawer' }).props('confirmDisabled')).toBe(true)
+    expect(wrapper.emitted('completed')).toBeUndefined()
+    resolveCommit?.(job({ id: 42, status: 'SUCCEEDED', committedRows: 2, failedRows: 0 }))
+    await flushPromises()
+  })
+
+  it('ignores deferred retry failure after the wizard closes', async () => {
+    const recovered = job({
+      status: 'PARTIAL',
+      committedRows: 1,
+      failedRows: 1,
+      rows: [{ sourceRow: 3, externalKey: 'E2', validationStatus: 'VALID', action: 'new', errorCode: 'DOMAIN_ERROR', errorField: null, errorMessage: '部门不存在', entityType: null, entityId: null, resultStatus: 'FAILED', retryable: true }],
+    })
+    let rejectRetry: ((reason?: unknown) => void) | undefined
+    api.refresh.mockResolvedValue(recovered)
+    api.retry.mockImplementation(() => new Promise((_resolve, reject) => { rejectRetry = reject }))
+
+    const wrapper = mountWizard({ defaultType: 'employees', jobId: 41 })
+    await flushPromises()
+    await wrapper.get('[data-testid="import-retry"]').trigger('click')
+    await flushPromises()
+    await wrapper.setProps({ modelValue: false })
+    await flushPromises()
+
+    rejectRetry?.(new Error('late retry failure'))
+    await flushPromises()
+
+    expect(wrapper.findComponent({ name: 'FormDrawer' }).props('submitError')).toBe(null)
+    expect(wrapper.emitted('completed')).toBeUndefined()
+  })
+
+  it('ignores deferred commit success after the controlled job changes', async () => {
+    let resolveCommit: ((value: Record<string, unknown>) => void) | undefined
+    api.refresh.mockImplementation((id: number) => Promise.resolve(job({ id, status: 'READY' })))
+    api.commit.mockImplementation(() => new Promise((resolve) => { resolveCommit = resolve }))
+
+    const wrapper = mountWizard({ defaultType: 'employees', jobId: 41 })
+    await flushPromises()
+    await wrapper.get('[data-testid="import-commit"]').trigger('click')
+    await flushPromises()
+
+    await wrapper.setProps({ jobId: 42 })
+    await flushPromises()
+    resolveCommit?.(job({ id: 41, status: 'SUCCEEDED', committedRows: 2 }))
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('批次 #42')
+    expect(wrapper.emitted('completed')).toBeUndefined()
+  })
+
+  it('does not refresh or surface a stale commit failure after the controlled job changes', async () => {
+    let rejectCommit: ((reason?: unknown) => void) | undefined
+    api.refresh.mockImplementation((id: number) => Promise.resolve(job({ id, status: 'READY' })))
+    api.commit.mockImplementation(() => new Promise((_resolve, reject) => { rejectCommit = reject }))
+
+    const wrapper = mountWizard({ defaultType: 'employees', jobId: 41 })
+    await flushPromises()
+    await wrapper.get('[data-testid="import-commit"]').trigger('click')
+    await flushPromises()
+
+    await wrapper.setProps({ jobId: 42 })
+    await flushPromises()
+    const refreshCallsAfterSwitch = api.refresh.mock.calls.length
+    rejectCommit?.(new Error('late commit failure'))
+    await flushPromises()
+
+    expect(api.refresh).toHaveBeenCalledTimes(refreshCallsAfterSwitch)
+    expect(wrapper.findComponent({ name: 'FormDrawer' }).props('submitError')).toBe(null)
+  })
+
+  it('does not validate a stale upload after the controlled job changes', async () => {
+    let resolveUpload: ((value: Record<string, unknown>) => void) | undefined
+    api.upload.mockImplementation(() => new Promise((resolve) => { resolveUpload = resolve }))
+    api.validate.mockResolvedValue(job({ id: 41 }))
+    api.refresh.mockResolvedValue(job({ id: 42, status: 'READY' }))
+
+    const wrapper = mountWizard({ defaultType: 'employees' })
+    await flushPromises()
+    await wrapper.get('[data-testid="import-next-upload"]').trigger('click')
+    const input = wrapper.find('input[type="file"]')
+    Object.defineProperty(input.element, 'files', {
+      value: [new File(['x'], 'employees.csv', { type: 'text/csv' })],
+      configurable: true,
+    })
+    await input.trigger('change')
+    await flushPromises()
+    await wrapper.get('[data-testid="import-upload-validate"]').trigger('click')
+    await flushPromises()
+
+    await wrapper.setProps({ jobId: 42 })
+    await flushPromises()
+    resolveUpload?.(job({ id: 41, status: 'UPLOADED', previewHash: null, preview: null }))
+    await flushPromises()
+
+    expect(api.validate).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('批次 #42')
+  })
+
+  it('recovers a cold READY job with type metadata and labelled preview intents using only reads', async () => {
+    api.listTypes.mockResolvedValue([type])
+    api.refresh.mockResolvedValue(job({
+      mode: 'update',
+      preview: {
+        total: 1,
+        new: 0,
+        update: 1,
+        skipped: 0,
+        error: 0,
+        requiresClearConfirmation: false,
+        clearRows: [],
+        rows: [{
+          sourceRow: 2,
+          externalKey: 'E1',
+          status: 'VALID',
+          action: 'update',
+          errorCode: null,
+          field: null,
+          message: null,
+          old: { legal_name: 'Synthetic Before' },
+          new: { legal_name: 'unchanged', email: 'clear', mobile: 'set' },
+          conflicts: [],
+        }],
+      },
+    }))
+
+    const wrapper = mountWizard({ defaultType: 'employees', jobId: 41 })
+    await flushPromises()
+
+    expect(api.refresh).toHaveBeenCalledWith(41)
+    expect(api.listTypes).toHaveBeenCalledTimes(1)
+    expect(api.upload).not.toHaveBeenCalled()
+    expect(api.validate).not.toHaveBeenCalled()
+    expect(api.commit).not.toHaveBeenCalled()
+    expect(api.retry).not.toHaveBeenCalled()
+    expect(axiosMock.post).not.toHaveBeenCalled()
+
+    const diff = wrapper.get('[data-testid="import-preview-diffs"]')
+    expect(diff.text()).toContain('邮箱')
+    expect(diff.text()).toContain('手机号')
+    expect(diff.text()).toContain('unchanged')
+    expect(diff.text()).toContain('clear')
+    expect(diff.text()).toContain('set')
+  })
+
+  it('reloads type metadata for the new context after start over invalidates recovery', async () => {
+    let resolveTypes: ((value: typeof type[]) => void) | undefined
+    api.listTypes.mockImplementation(() => new Promise<typeof type[]>((resolve) => { resolveTypes = resolve }))
+    api.refresh.mockResolvedValue(job())
+
+    const wrapper = mountWizard({ defaultType: 'employees', jobId: 41 })
+    await flushPromises()
+    await wrapper.findAll('button').find((button) => button.text() === '重新上传')?.trigger('click')
+    resolveTypes?.([type])
+    await flushPromises()
+
+    expect(api.listTypes).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('[data-testid="import-next-upload"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('员工编号')
+  })
+
+  it('keeps the latest recovered job when the controlled job id changes during recovery', async () => {
+    let resolveFirst: ((value: Record<string, unknown>) => void) | undefined
+    let resolveSecond: ((value: Record<string, unknown>) => void) | undefined
+    api.refresh.mockImplementation((id: number) => id === 41
+      ? new Promise<Record<string, unknown>>((resolve) => { resolveFirst = resolve })
+      : new Promise<Record<string, unknown>>((resolve) => { resolveSecond = resolve }))
+
+    const wrapper = mountWizard({ defaultType: 'employees', jobId: 41 })
+    await flushPromises()
+    await wrapper.setProps({ jobId: 42 })
+    await flushPromises()
+
+    resolveSecond?.(job({ id: 42 }))
+    await flushPromises()
+    resolveFirst?.(job({ id: 41 }))
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('批次 #42')
+    expect(wrapper.text()).not.toContain('批次 #41')
+    expect(api.commit).not.toHaveBeenCalled()
+    expect(api.retry).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    {
+      state: 'forbidden',
+      reason: new ApiError('FORBIDDEN', 'forbidden', { status: 403 }),
+      message: '无权使用导入功能',
+    },
+    {
+      state: 'error',
+      reason: new Error('type metadata failed'),
+      message: '操作未完成：type metadata failed',
+    },
+  ])('keeps recovered job detail visible when type metadata is $state', async ({ reason, message }) => {
+    api.listTypes.mockRejectedValue(reason)
+    api.refresh.mockResolvedValue(job())
+
+    const wrapper = mountWizard({ defaultType: 'employees', jobId: 41 })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('批次 #41')
+    expect(wrapper.text()).toContain(message)
+    expect(wrapper.find('[data-testid="import-preview-diffs"]').exists()).toBe(false)
+    expect(api.upload).not.toHaveBeenCalled()
+    expect(api.validate).not.toHaveBeenCalled()
+    expect(api.commit).not.toHaveBeenCalled()
+    expect(api.retry).not.toHaveBeenCalled()
+  })
+
   it('shows backend-owned template metadata and only the requested domain type', async () => {
     api.listTypes.mockResolvedValue([
       type,
@@ -389,6 +678,126 @@ describe('ImportWizard', () => {
 
     expect(wrapper.get('[data-testid="import-commit"]').attributes('disabled')).toBeDefined()
     expect(wrapper.text()).toContain('存在校验失败行')
+  })
+
+  it('disables the FormDrawer footer for an invalid preview and never commits', async () => {
+    api.upload.mockResolvedValue(job({ status: 'UPLOADED', previewHash: null, preview: null }))
+    const invalidPreview = job({
+      status: 'INVALID',
+      invalidRows: 1,
+      preview: {
+        total: 1, new: 0, update: 0, skipped: 0, error: 1,
+        rows: [
+          { sourceRow: 2, externalKey: 'E1', status: 'INVALID', action: null, errorCode: 'REQUIRED_FIELD', field: 'legal_name', message: '姓名为必填项。', old: null, new: null, conflicts: [] },
+        ],
+      },
+    })
+    const wrapper = mountWizard({ defaultType: 'employees' })
+    await openReadyPreview(wrapper, invalidPreview)
+
+    const drawer = wrapper.findComponent({ name: 'FormDrawer' })
+    expect(drawer.props('confirmDisabled')).toBe(true)
+    drawer.vm.$emit('confirm')
+    await flushPromises()
+    expect(api.commit).not.toHaveBeenCalled()
+  })
+
+  it('enables the FormDrawer footer for a READY preview and commits from the footer', async () => {
+    api.commit.mockResolvedValue(job({ status: 'SUCCEEDED', committedRows: 2 }))
+    const wrapper = mountWizard({ defaultType: 'employees' })
+    await openReadyPreview(wrapper)
+
+    const drawer = wrapper.findComponent({ name: 'FormDrawer' })
+    expect(drawer.props('confirmDisabled')).toBe(false)
+    drawer.vm.$emit('confirm')
+    await flushPromises()
+    expect(api.commit).toHaveBeenCalledTimes(1)
+  })
+
+  it('disables the result retry footer while retrying and only offers retryable failures', async () => {
+    let resolveRetry: ((value: unknown) => void) | undefined
+    const result = job({
+      status: 'PARTIAL',
+      committedRows: 1,
+      failedRows: 1,
+      rows: [
+        { sourceRow: 2, externalKey: 'E1', validationStatus: 'VALID', action: 'new', errorCode: null, errorField: null, errorMessage: null, entityType: 'employee', entityId: 1, resultStatus: 'SUCCEEDED', retryable: false },
+        { sourceRow: 3, externalKey: 'E2', validationStatus: 'VALID', action: 'new', errorCode: 'DOMAIN_ERROR', errorField: null, errorMessage: '部门不存在', entityType: null, entityId: null, resultStatus: 'FAILED', retryable: true },
+      ],
+    })
+    api.upload.mockResolvedValue(job({ status: 'UPLOADED', previewHash: null, preview: null }))
+    api.validate.mockResolvedValue(result)
+    api.retry.mockImplementation(() => new Promise((resolve) => { resolveRetry = resolve }))
+
+    const wrapper = mountWizard({ defaultType: 'employees' })
+    await openReadyPreview(wrapper, result)
+
+    const drawer = wrapper.findComponent({ name: 'FormDrawer' })
+    expect(drawer.props('confirmDisabled')).toBe(false)
+    drawer.vm.$emit('confirm')
+    await flushPromises()
+    expect(api.retry).toHaveBeenCalledTimes(1)
+    expect(drawer.props('confirmDisabled')).toBe(true)
+
+    resolveRetry?.(job({ status: 'SUCCEEDED', committedRows: 2, failedRows: 0 }))
+    await flushPromises()
+    expect(wrapper.text()).toContain('全部成功')
+  })
+
+  it('renders labeled field intents and safe values for each preview row', async () => {
+    const preview = job({
+      mode: 'update',
+      preview: {
+        total: 1, new: 0, update: 1, skipped: 0, error: 0, requiresClearConfirmation: true, clearRows: [2],
+        rows: [{
+          sourceRow: 2, externalKey: 'E1', status: 'VALID', action: 'update', errorCode: null, field: null, message: null,
+          old: { legal_name: 'Synthetic Before', has_email: true, secret: 'should-not-leak' },
+          new: { legal_name: 'unchanged', email: 'clear', mobile: 'set', secret: { pii: 'should-not-leak' } }, conflicts: [],
+        }],
+      },
+    })
+    const wrapper = mountWizard({ defaultType: 'employees' })
+    await openReadyPreview(wrapper, preview)
+
+    const diff = wrapper.get('[data-testid="import-preview-diffs"]')
+    expect(diff.text()).toContain('姓名')
+    expect(diff.text()).toContain('邮箱')
+    expect(diff.text()).toContain('手机号')
+    expect(diff.text()).toContain('unchanged')
+    expect(diff.text()).toContain('clear')
+    expect(diff.text()).toContain('set')
+    expect(diff.text()).not.toContain('should-not-leak')
+    expect(diff.text()).not.toContain('[object Object]')
+  })
+
+  it('maps allowlisted old presence flags to factual values without exposing contacts', async () => {
+    const preview = job({
+      mode: 'update',
+      preview: {
+        total: 1, new: 0, update: 1, skipped: 0, error: 0, requiresClearConfirmation: false, clearRows: [],
+        rows: [{
+          sourceRow: 2, externalKey: 'E1', status: 'VALID', action: 'update', errorCode: null, field: null, message: null,
+          old: {
+            legal_name: 'Synthetic Before',
+            has_email: true,
+            has_mobile: false,
+            nested: { email: 'secret@example.test', mobile: '+00000000000', pii: 'should-not-leak' },
+          },
+          new: { legal_name: 'unchanged', email: 'clear', mobile: 'set', nested: { pii: 'should-not-leak' } },
+          conflicts: [],
+        }],
+      },
+    })
+    const wrapper = mountWizard({ defaultType: 'employees' })
+    await openReadyPreview(wrapper, preview)
+
+    const lines = wrapper.get('[data-testid="import-preview-diffs"]').findAll('li').map((line) => line.text())
+    expect(lines.some((line) => line.includes('邮箱') && line.includes('旧：已有值') && line.includes('新：clear'))).toBe(true)
+    expect(lines.some((line) => line.includes('手机号') && line.includes('旧：无值') && line.includes('新：set'))).toBe(true)
+    expect(lines.join(' ')).not.toContain('secret@example.test')
+    expect(lines.join(' ')).not.toContain('+00000000000')
+    expect(lines.join(' ')).not.toContain('should-not-leak')
+    expect(lines.join(' ')).not.toContain('[object Object]')
   })
 
   it('commits only once per explicit click and handles duplicate submit locks', async () => {

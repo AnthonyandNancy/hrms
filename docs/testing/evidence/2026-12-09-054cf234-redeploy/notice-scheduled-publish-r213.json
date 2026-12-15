@@ -1,0 +1,201 @@
+{
+  "case_id": "LIVE-API-NOTICE-SCHEDULED-PUBLISH-R213",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "user": "demo.admin",
+    "user_id": 1,
+    "roles": [
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN",
+      "AUDITOR"
+    ],
+    "auth": "normal_form_login"
+  },
+  "channel": "真实浏览器（会话内 fetch）+只读DB+前端源码核实",
+  "page": "POST /v1/engagement/notices（带未来 publishAt）；frontend NoticeComposer.vue",
+  "purpose": "解除 R97（通知计划发布）的长期 BLOCKED：该行原记『API accepts optional publishAt but was not used directly』——本轮**直接使用**该字段，验证它是否真的写入，并核对 UI 是否缺控件。",
+  "prior_status": {
+    "case": "LIVE-UI-NOTICE-SCHEDULED-DRAFT-R97",
+    "status": "BLOCKED",
+    "reason_excerpt": "BLOCKED only for the current native new-draft form/scenario: no UI way to set a planned time. API accepts optional publishAt but was not used directly."
+  },
+  "executed": [
+    {
+      "step": "探针纠错 1：audience 传对象",
+      "method": "POST",
+      "path": "/v1/engagement/notices",
+      "status": 422,
+      "request_id": "01M9G8BZSV12PT3MRZ4J9D0XG5",
+      "response": {
+        "fields": {
+          "audience": [
+            "audience 必须是字符串。",
+            "所选的 audience 无效。"
+          ]
+        }
+      },
+      "note": "**我的输入错误**（audience 需为字符串枚举），非缺陷"
+    },
+    {
+      "step": "探针纠错 2：audience 传 \"ROLE:LINE_MANAGER\"",
+      "method": "POST",
+      "path": "/v1/engagement/notices",
+      "status": 422,
+      "request_id": "01M9G8C6TSVNN6ZXADMR2JTPHJ",
+      "response": {
+        "fields": {
+          "audience": [
+            "所选的 audience 无效。"
+          ]
+        }
+      },
+      "note": "**我的输入错误**（audience 取值为 ALL/ORG/ROLE，role codes 需另用 roleCodes），非缺陷"
+    },
+    {
+      "step": "★ 正确格式创建带未来 publishAt 的公告",
+      "method": "POST",
+      "path": "/v1/engagement/notices",
+      "status": 201,
+      "request_id": "01M9G8CH2K97Z9RTDW7Z1DJE1T",
+      "request_body": {
+        "title": "AUDIT-R213 计划发布合成公告",
+        "body": "AUDIT-R213 纯合成测试信息，用于验证计划发布时间。",
+        "audience": "ROLE",
+        "roleCodes": [
+          "LINE_MANAGER"
+        ],
+        "publishAt": "2027-06-01T01:00:00Z",
+        "business_date": "2026-12-10",
+        "requiresAck": false
+      },
+      "response": {
+        "id": 3,
+        "title": "AUDIT-R213 计划发布合成公告"
+      },
+      "note": "**201**，公告 #3 创建成功"
+    },
+    {
+      "step": "DB 核对 publish_at 是否真的写入",
+      "method": "read-only DB",
+      "result": {
+        "notice_3": {
+          "id": 3,
+          "title": "AUDIT-R213 计划发布合成公告",
+          "publish_at": "2027-06-01 01:00:00",
+          "status": "DRAFT",
+          "created_by": 1
+        },
+        "audit": [
+          "engagement.notice.created"
+        ]
+      },
+      "note": "**publish_at 成功写入为 2027-06-01 01:00:00，状态 DRAFT**——API 完整支持计划发布"
+    },
+    {
+      "step": "★ 原生『新建公告草稿』抽屉字段扫描（DOM 实证）",
+      "method": "browser DOM",
+      "path": "/notices → 新建公告草稿",
+      "result": {
+        "opened": true,
+        "labels": [
+          "标题",
+          "正文",
+          "公告范围",
+          "需要阅读确认"
+        ],
+        "date_picker_count": 0
+      },
+      "note": "**仅 4 个字段、日期选择器 0 个**——新建表单**确无**计划发布时间控件"
+    }
+  ],
+  "source_facts": {
+    "api_accepts": "backend/app/Modules/Engagement/Http/Controllers/NoticeController.php:86-87 —— `'publishAt' => ['nullable','date']`、`'publish_at' => ['nullable','date']`（store 与 update 两处均有，第 143-144 行同）",
+    "audience_enum": "同文件第 75 行 `'audience' => ['required','string','in:ALL,ORG,ROLE,all,org,role']`，role codes 由第 85-86 行 `roleCodes`/`role_codes` 单独传",
+    "db_column": "notices 表含 `publish_at` 列；既有 notice#1 `publish_at=2026-12-09 21:00:58`（说明该列在真实业务中被使用过）",
+    "frontend_form": "frontend/src/modules/reporting/components/NoticeComposer.vue —— 提交载荷含 `requiresAck`/`audienceLabel` 等，**`publishAt`/`publish_at` 命中 0 处**，表单无计划发布时间控件",
+    "frontend_read_side": "frontend/src/modules/reporting/components/NoticeDetailDrawer.vue:455/505 —— **读侧已展示『计划发布』文案**（`notice.publishedAt ? '发布时间' : '计划发布'`），说明展示层已预期该概念",
+    "frontend_form_dom": "打开『新建公告草稿』抽屉后，DOM 中 label 仅 标题/正文/公告范围/需要阅读确认 四项，`.el-date-editor` 计数为 **0**；与 NoticeComposer.vue 源码中 `publishAt` 命中 0 处一致。"
+  },
+  "defect": {
+    "id": "BUG-0124",
+    "severity": "P3",
+    "field_class": "F14",
+    "title": "通知新建表单缺『计划发布时间』控件：API 完整支持 publishAt（实测写入），UI 无入口",
+    "impact": "HR 无法通过界面创建「计划发布」公告——只能立即发布或保存草稿。而后端**完全支持**（publishAt 实测写入 DB 且状态 DRAFT），读侧详情抽屉**也已展示『计划发布』文案**，唯独**新建表单没有输入控件**。导致计划发布只能靠直接调 API 实现。",
+    "why_p3": "公告主流程（创建、发布、撤回、阅读回执）可用；缺失的只是『定时发布』这个时间选择入口，不影响公告能否发出。",
+    "evidence_triple": [
+      "API：`POST /v1/engagement/notices` 带 `publishAt=2027-06-01T01:00:00Z` → **201**，DB `notices#3.publish_at = 2027-06-01 01:00:00`、status=**DRAFT**",
+      "UI：『新建公告草稿』抽屉 DOM 仅 **4 个字段**（标题/正文/公告范围/需要阅读确认）、**日期选择器 0 个**；`NoticeComposer.vue` 中 `publishAt` 命中 **0 处**",
+      "反证读侧已预期：`NoticeDetailDrawer.vue` 第 455/505 行已展示『计划发布』文案"
+    ],
+    "relation_to_bug0118": {
+      "bug_0118": "培训场次/课程的 plan_id 无 UI 写入控件（死字段）",
+      "relation": "**同一模式**：后端支持 + 读侧/展示层有该概念 + 新建表单缺写入控件",
+      "difference": "模块不同（Talent 培训 vs Reporting 公告），且本条的读侧『计划发布』文案是**明确的正面佐证**",
+      "decision": "**独立编号 BUG-0124**，不合并"
+    },
+    "not_claimed": "未判断产品是否要求原生支持计划发布（但 API 支持、读侧已展示该概念、notices 表已有真实 publish_at 数据，均指向应支持）；未验证计划发布是否真的会在到期时自动发布（调度器行为未测）；未验证编辑草稿时能否设置 publishAt"
+  },
+  "write_scope": {
+    "non_get_requests": 3,
+    "breakdown": [
+      {
+        "method": "POST",
+        "path": "/v1/engagement/notices",
+        "status": 422,
+        "purpose": "audience 传对象（我方输入错误）"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/engagement/notices",
+        "status": 422,
+        "purpose": "audience 传错格式（我方输入错误）"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/engagement/notices",
+        "status": 201,
+        "purpose": "正确格式创建带 publishAt 的公告"
+      }
+    ],
+    "business_writes": 1,
+    "business_writes_note": "仅第 3 次真实写入（公告 #3）；两次 422 未产生数据",
+    "permission_changed": false,
+    "api_or_db_bypass": false,
+    "note": "另有一次纯 UI 打开/取消抽屉（未提交），不计入写请求"
+  },
+  "residual_state": {
+    "fact": "**新增合成公告 #3（AUDIT-R213 计划发布合成公告, status=DRAFT, publish_at=2027-06-01 01:00:00）未删除**",
+    "note": "该公告为验证计划发布而建立，保留以便后续验证调度器是否在到期时自动发布；主体内容为纯合成文本，受众为 LINE_MANAGER 角色"
+  },
+  "session": {
+    "login": "normal_form_login",
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "status": 200,
+      "request_id": "01M9G8DKHM2DSN8VDD0VK5GB29"
+    },
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "FAIL",
+  "assertion_limit": "仅判：①`POST /v1/engagement/notices` 带 `publishAt` → **201**，DB `notices#3.publish_at=2027-06-01 01:00:00`、status=DRAFT、审计 engagement.notice.created；②`NoticeComposer.vue` 中 `publishAt` **命中 0 处**（新建表单无该控件）；③`NoticeController.php:86-87` **接受** publishAt/publish_at；④读侧 `NoticeDetailDrawer.vue:455/505` 已展示『计划发布』文案。据此登记 **BUG-0124（P3/F14）**，并把通知 R97 由 BLOCKED **改判为 FAIL**。**未验证**：调度器是否真在到期时自动发布、编辑草稿能否设置 publishAt、产品是否要求原生支持。",
+  "artifacts": {
+    "screenshot": {
+      "path": "output/playwright/r213-notice-no-schedule-field.png",
+      "bytes": 54117,
+      "sha256": "6cd7b7ac06bdc9a862a5fb806911a14a21f35f5ee0589a6c6ba0c9438efe099f",
+      "note": "新建公告草稿抽屉（仅 4 字段、无日期选择器）；publishAt 写入以 201 响应 + DB 为准。"
+    }
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false,
+  "evidence_revision_dom": {
+    "at_utc": "2026-12-10T15:18:00Z",
+    "change": "补充原生『新建公告草稿』抽屉的 DOM 字段扫描（4 字段、0 日期选择器）与截图，作为『新建表单无计划发布时间控件』的直接实证；同时记录一次页面文案排查：初次正则误命中『发布时间』（详情字段名），核实后确认『计划发布』『定时』均不在新建页面文本中。",
+    "verdict_unchanged": true
+  }
+}

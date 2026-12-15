@@ -8,6 +8,7 @@ import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
 import PositionPicker from '@/shared/ui/pickers/PositionPicker.vue'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import { useSessionStore } from '@/stores/session'
 import { formatMoney, parseYuanToCents, todayBusinessDate } from '@/utils/format'
 import type { Requisition, RequisitionInput, RequisitionPatch } from '../api'
 
@@ -50,6 +51,7 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'RequisitionFormDrawer' })
 
+const session = useSessionStore()
 const draft = reactive<Draft>({
   orgUnitId: null,
   positionId: null,
@@ -76,6 +78,7 @@ const description = computed(() =>
     : '创建后自动进入审批流程；审批通过前不能发布岗位或安排面试。',
 )
 const pickerDate = computed(() => draft.targetStartDate === '' ? todayBusinessDate() : draft.targetStartDate)
+const ownerPickerDate = ref('')
 const fieldErrors = computed<Record<string, string[]>>(() => props.serverError?.fieldErrors ?? {})
 
 function firstFieldError(field: string): string {
@@ -85,11 +88,12 @@ function firstFieldError(field: string): string {
 function hydrate(): void {
   localError.value = ''
   summaryError.value = ''
+  ownerPickerDate.value = todayBusinessDate(session.principal?.tenantTimezone)
 
   if (props.mode === 'edit' && props.requisition !== null) {
     draft.orgUnitId = props.requisition.orgUnitId
     draft.positionId = null
-    draft.ownerEmploymentId = null
+    draft.ownerEmploymentId = props.requisition.ownerEmploymentId
     draft.requisitionNo = props.requisition.requisitionNo
     draft.title = props.requisition.title
     draft.headcount = String(props.requisition.headcount)
@@ -211,6 +215,7 @@ function submit(): void {
       budget_minor: budgetMinor,
       budget_currency: draft.budgetCurrency.trim() === '' ? null : draft.budgetCurrency.trim().toUpperCase(),
       target_start_date: targetStartDate,
+      owner_employment_id: draft.ownerEmploymentId,
     })
     return
   }
@@ -223,6 +228,7 @@ function submit(): void {
     budget_minor: budgetMinor,
     budget_currency: draft.budgetCurrency.trim() === '' ? null : draft.budgetCurrency.trim().toUpperCase(),
     target_start_date: targetStartDate,
+    owner_employment_id: draft.ownerEmploymentId,
   })
 }
 </script>
@@ -289,7 +295,7 @@ function submit(): void {
       <BusinessField label="需求负责人" prop="ownerEmploymentId" :error="firstFieldError('owner_employment_id')">
         <EmployeePicker
           v-model="draft.ownerEmploymentId"
-          :as-of="pickerDate"
+          :as-of="ownerPickerDate"
           data-testid="requisition-owner"
           label="选择招聘需求负责人"
         />

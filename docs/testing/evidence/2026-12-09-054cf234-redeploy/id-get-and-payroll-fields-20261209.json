@@ -1,0 +1,93 @@
+{
+  "case_ids": ["LIVE-API-054-IDGET-001", "LIVE-PAY-054-FIELD-001"],
+  "source": "Parallel subagents (id-get-sweep, payroll-fields) each on its own playwright-cli session, deployed SHA 054cf234",
+  "deployment": {
+    "environment": "local",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "cases": [
+    {
+      "case_id": "LIVE-API-054-IDGET-001",
+      "purpose": "Reachability/shape probe of GET endpoints that take a real {id}, using ids discovered at runtime rather than invented ones.",
+      "discoveredIds": {
+        "employment_id": 1,
+        "employee_no": "DEMO-0001",
+        "role_code": "SUPER_ADMIN",
+        "role_codes": ["SUPER_ADMIN", "ATTENDANCE_SPECIALIST", "AUDITOR", "BENEFITS_ADMIN", "HR_ADMIN", "HR_SPECIALIST", "LINE_MANAGER", "ONBOARDING_CLERK", "PAYROLL_APPROVER", "PAYROLL_SPECIALIST", "RECRUITER", "REPORT_VIEWER", "SYSTEM_ADMIN", "TRAINING_ADMIN"],
+        "user_id": 1,
+        "page_code": "dashboard",
+        "department_id": 1,
+        "org_unit_ids": [1, 2, 3, 4, 102, 103, 106, 107],
+        "position_id": null,
+        "case_id": null,
+        "payroll_run_id": null,
+        "notice_id": null
+      },
+      "results": [
+        {"path": "/v1/employees/1", "http": 200, "requestId": "01M9CW4TTDG55HTCBZMASFWWCB", "shape": {"topLevelKeys": 19}},
+        {"path": "/v1/employees/1/certificates", "http": 200, "total": 0, "requestId": "01M9CW4V15A60CD1HM45B0C9QD"},
+        {"path": "/v1/employees/1/contacts", "http": 200, "total": 0, "requestId": "01M9CW4VA9WG3HK9W1TRRKT9ZJ"},
+        {"path": "/v1/employees/1/education", "http": 200, "total": 0, "requestId": "01M9CW4VG5YHSFA1ASHMHY75Y7"},
+        {"path": "/v1/employees/1/experiences", "http": 200, "total": 0, "requestId": "01M9CW4VQZQ8W3VKEVXWCTEXJS"},
+        {"path": "/v1/employees/1/change_requests", "http": 200, "total": 0, "requestId": "01M9CW4VW61CCH1MKERPW5V25C"},
+        {"path": "/v1/employees/1/onboarding-checklist", "http": 200, "total": 0, "requestId": "01M9CW4W0CVTSY17QH5DTFFKS5"},
+        {"path": "/v1/employments/1/timeline", "http": 200, "total": 3, "requestId": "01M9CW4W58SXH48VA8DR81W3T6"},
+        {"path": "/v1/employments/1/contracts", "http": 200, "total": 0, "requestId": "01M9CW4W8HV0PEYVWNZC1GRX15"},
+        {"path": "/v1/employments/1/contract-versions", "http": 200, "total": 0, "requestId": "01M9CW4WCZ18ZZG87K3JTS8A0S"},
+        {"path": "/v1/departments/1/members", "http": 200, "total": 1, "requestId": "01M9CW4WJ5ENT6GA2P2RTCM30M"},
+        {"path": "/v1/org-units/1/impact?new_parent_id=2&as_of=2026-12-09", "http": 200, "requestId": "01M9CW4WMSWKQ9K9X0YAP7RYX1", "shapeKeys": ["affected_employee_count", "affected_manager_count", "payroll_cost_center_count", "cross_entity_warning", "cycle_refused", "authorization_warning"]},
+        {"path": "/v1/roles/SUPER_ADMIN", "http": 200, "requestId": "01M9CW4WRJYE0KFS6ENM80C0VH", "capabilities": 1, "blockers": 1},
+        {"path": "/v1/roles/SUPER_ADMIN/authorization", "http": 200, "requestId": "01M9CW4WX09C5Z9WQHGC073FRN", "grants": 1, "pages": 38, "ui_permissions": 26},
+        {"path": "/v1/roles/SUPER_ADMIN/pages", "http": 200, "requestId": "01M9CW4X208A5C5TA6Y9PWNFYN", "pages": 33, "capabilities": 1},
+        {"path": "/v1/roles/SUPER_ADMIN/members", "http": 200, "requestId": "01M9CW4X6DAQPVZV1AD9HASC7X", "current": 1, "history": 2},
+        {"path": "/v1/roles/SUPER_ADMIN/disable-preview", "http": 200, "requestId": "01M9CW4XBZW2PHTBK0TPJJQP1W", "affected_user_count": 1},
+        {"path": "/v1/users/1/role-bindings", "http": 200, "requestId": "01M9CW4XKSWGHFDPF5ZAJYAW11", "current": 3, "history": 4},
+        {"path": "/v1/users/1/bindings", "http": 200, "requestId": "01M9CW4Y67DW47RXZPS9TN63ME", "bindings": 142},
+        {"path": "/v1/users/1/permissions-preview", "http": 200, "requestId": "01M9CW4YD8D6C61QHVRTKEZQ6B", "roles": 3, "accessible_pages": 38, "grants": 502, "action_codes": 204, "wildcard": true},
+        {"path": "/v1/system/pages/dashboard", "http": 200, "requestId": "01M9CW4ZYBNRPN0V25GQPFC49F", "topLevelKeys": 26},
+        {"path": "/v1/system/pages/dashboard/permissions", "http": 200, "requestId": "01M9CW52MG5QXNV7SB3HDE9CN4"},
+        {"path": "/v1/system/pages/dashboard/ui-permissions", "http": 200, "requestId": "01M9CW53NQHXFQKNSNY8F45SS9"}
+      ],
+      "observations": [
+        "23 previously-untouched id-bearing GET endpoints were reached with real ids; every one returned 200 OK and no endpoint returned 5xx.",
+        "A role's /pages count (33) is lower than its /authorization pages count (38) for SUPER_ADMIN, because the authorization projection also carries detail/base pages while /pages reports the page set only. Recorded as a shape difference, not asserted as a defect.",
+        "GET /v1/org-units/1/impact without new_parent_id returned 422 VALIDATION_FAILED (01M9CW7W2BB3JGSH9QZKWPR89K); with new_parent_id=2&as_of=2026-12-09 it returned 200. Contract-required parameter, not a defect.",
+        "GET /v1/org-units returns 405 on GET (collection route not read-enabled); org unit ids were resolved from /v1/org-units/tree instead."
+      ],
+      "notTested": [
+        {"path": "/v1/positions/{id}", "reason": "positions collection empty (total=0) for default and status filters; no id to use"},
+        {"path": "/v1/positions/{id}/requirements", "reason": "no position id"},
+        {"path": "/v1/positions/{id}/staff", "reason": "no position id"},
+        {"path": "/v1/cases/{id}/timeline", "reason": "no case id: /v1/cases total=0 in all four views; /v1/lifecycle/cases row has case_id=null"},
+        {"path": "/v1/payroll/runs/{id}", "reason": "no payroll run id: /v1/payroll/runs total=0"},
+        {"path": "/v1/payments or payslip by id, notices by id, candidates by id, training sessions by id", "reason": "no rows in the respective collections"}
+      ],
+      "result": "PASS for reachability-and-shape of 23 id-bearing GET endpoints; no payload-correctness claim",
+      "boundary": "Empty collections mean the covered endpoints were exercised against empty datasets. Any behaviour that only appears with populated data (pagination over real rows, per-item masking, joins) is unverified."
+    },
+    {
+      "case_id": "LIVE-PAY-054-FIELD-001",
+      "purpose": "Check whether the Payroll module actually enforces its declared P3 money-field profiles at runtime, given that People does not.",
+      "results": [
+        {"path": "/v1/payroll/runs", "http": 200, "total": 0, "requestId": "01M9CW76E6WPNWZK04SWPEWH6S"},
+        {"path": "/v1/payroll/schemes", "http": 200, "total": 0, "requestId": "01M9CW772DYK5HJ1QCVAK6R42Q"},
+        {"path": "/v1/payroll/payslips", "http": 200, "total": 0, "requestId": "01M9CW7RE601YK65TAQ2XXXJR2"},
+        {"path": "/v1/payroll/statutory-parameters", "http": 200, "total": 0, "requestId": "01M9CW778VEQ38F7974C881GCB"}
+      ],
+      "moneyFieldPaths": [],
+      "result": "NOT_TESTED (no data)",
+      "reason": "Zero payroll runs and zero payslips exist in this deployment, so no gross/deductions/net/employer_cost value could be requested under a field ceiling. No PASS and no FAIL is claimed. Static source indicates PayrollPayslipController.php:243-253 declares those fields as P3 and the run controller gates amounts, but static declaration is not runtime evidence.",
+      "notTested": ["/v1/payroll/runs/{id}", "/v1/payroll/runs/{id}/inputs", "/v1/payroll/runs/{id}/employees", "/v1/payroll/runs/{id}/reconciliation", "runtime P3 money-field enforcement"],
+      "note": "No monetary values were printed; the walk listed no field path matching gross/net/deduct/amount/salary/compensation/employer_cost/currency/minor."
+    }
+  ],
+  "not_verified": [
+    "Payload correctness for all probed endpoints (reachability only).",
+    "Every endpoint requiring a position id, case id, payroll run id, notice id, candidate id or training session id, because the corresponding collections are empty.",
+    "Runtime money-field enforcement in Payroll.",
+    "All write paths."
+  ],
+  "cleanup": {"logout": "Both subagents logged out through the UI and ended on /login.", "unexpectedWrites": []},
+  "credentials": "Credentials intentionally omitted."
+}

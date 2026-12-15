@@ -1,0 +1,93 @@
+{
+  "case_id": "LIVE-UI-LIFECYCLE-PROBATION-EFFECT-FAILED-R140",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actors": {
+    "requester": {"user": "demo.admin", "user_id": 1},
+    "approver": {"user": "demo.hr", "user_id": 2}
+  },
+  "channel": "真实浏览器+API读回+只读DB+源码核实",
+  "page": "/hr/employees/1012 → 发起异动（试用期转正）→ /workflow/cases/19",
+  "subject": {"employment_id": 1012, "employee_no": "E012", "status": "PROBATION", "hire_date": "2025-09-01"},
+  "native_steps": [
+    "demo.admin 打开员工 E012 详情，“发起异动”切换类型为“试用期转正”",
+    "选择员工 郭欣（E012）、生效日期 2026-12-31、转正意见 AUDIT-R140 合成试用期转正意见，提交审批 → 201，CASE-20261210-000010",
+    "切换 demo.hr 打开 /workflow/cases/19，填写审批意见后点“同意”并“提交同意”",
+    "决定返回 200，application_status=APPROVED，但 effect_status=FAILED（effect #12）"
+  ],
+  "executed": [
+    {
+      "step": "创建转正异动",
+      "method": "POST",
+      "path": "/v1/lifecycle/probation-confirmations",
+      "status": 201,
+      "request_id": "01M9FJD2K553BZTFCBX9C0GK3W",
+      "response": {"case_id": 19, "case_no": "CASE-20261210-000010", "case_type": "PROBATION_CONFIRM", "application_status": "SUBMITTED", "effect_status": "NONE"}
+    },
+    {
+      "step": "审批转正",
+      "method": "POST",
+      "path": "/v1/cases/19/decisions",
+      "status": 200,
+      "request_id": "01M9FJEZYN55BM4EKWV3T7BZFX",
+      "response": {"case_id": 19, "application_status": "APPROVED", "effect_status": "FAILED", "effects": [{"effect_id": 12, "effect_type": "lifecycle.probation_confirm", "status": "FAILED", "attempts": 1, "requires_escalation": false, "failure_summary": "The given data was invalid.", "failed_at": "2026-12-10T08:52:34Z"}]}
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T08:52:40Z",
+    "effect_12": {"id": 12, "case_id": 19, "effect_type": "lifecycle.probation_confirm", "status": "FAILED", "attempts": 1, "requires_escalation": false, "failure_reason": "The given data was invalid.", "failed_at": "2026-12-10T08:52:34Z", "applied_at": null},
+    "case_19": {"status": "APPROVED", "effect_status": "FAILED", "closed_at": "2026-12-10T08:52:34Z"},
+    "employment_1012": {"status": "PROBATION", "termination_date": null, "updated_at": null},
+    "case_events": ["case.created", "case.submitted", "case.approved", "effect.created", "effect.status_changed(to=FAILED)", "effect.failed"]
+  },
+  "defect": {
+    "id": "BUG-0099",
+    "severity": "P2",
+    "field_class": "F11",
+    "title": "试用期转正审批可被批准，但业务生效失败时不升级、不阻断，案例显示 APPROVED 而员工仍为 PROBATION",
+    "observed_behavior": "POST /v1/cases/19/decisions 返回 200 且 application_status=APPROVED；同一响应 effect_status=FAILED、failure_summary=\"The given data was invalid.\"、requires_escalation=false；员工 1012 仍为 PROBATION，无任何生效结果",
+    "root_cause_analysis": {
+      "handler": "backend/app/Modules/Lifecycle/EffectHandlers/ProbationConfirmEffectHandler.php",
+      "rule": "生效日必须晚于入职日且不超过入职日 + config('lifecycle.probation_max_days', 180) 天；超出即抛 ValidationException（reason PROBATION_MAX_EXCEEDED）",
+      "why_failed": "入职日 2025-09-01，本用例提交生效日 2026-12-31，远超 180 天上限，故处理器拒绝",
+      "escalation_rule": "backend/app/Modules/Workflow/Services/EffectExecutor.php：仅当 attempts >= MAX_ATTEMPTS(5) 时才把 requires_escalation 置 true；首次失败即写入 FAILED 且 requires_escalation=false",
+      "impact": "审批人看到“同意”成功、案例状态变 APPROVED，但业务事实未变；系统未在首次失败时提示需要升级处置，仅以 effect_status=FAILED 静默记录，存在“看起来已批准、实际未生效”的运营风险"
+    },
+    "note_input_choice": "本用例的生效日由测试者按“最后一天”直觉选取，确实超出服务端允许窗口；业务校验本身合理。缺陷点在于失败后的状态呈现与升级语义，而非该校验的存在。",
+    "not_claimed": "未修改源码；未验证 5 次重试后 requires_escalation 是否真的变为 true；未验证管理员覆盖或重试入口；未验证生效日合法时转正是否成功"
+  },
+  "write_scope": {
+    "non_get_requests": 2,
+    "breakdown": [
+      {"method": "POST", "path": "/v1/lifecycle/probation-confirmations", "status": 201},
+      {"method": "POST", "path": "/v1/cases/19/decisions", "status": 200}
+    ],
+    "business_writes": 2,
+    "case_created": true,
+    "decision_recorded": true,
+    "effect_attempted": 1,
+    "employment_status_changed": false,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "员工 E012（1012）仍为 PROBATION；案例 #19 显示 APPROVED 但 effect FAILED",
+    "cleanup_status": "未重试、未回滚、未直改库；该案例作为“已批准但生效失败”的样本保留",
+    "note": "不得声称转正已生效"
+  },
+  "session": {
+    "login": "normal_form_login（两个账号顺序使用）",
+    "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FJH9JYNDR9TYZ9KYV82BQW"},
+    "requester_logout_request_id": "01M9FJDX79BV5JAXZX21JAQ0SW",
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "FAIL",
+  "assertion_limit": "仅判：转正异动可创建（201）、审批人可正常决策（200，说明 lifecycle.probation_confirm 在白名单内），但业务生效失败（effect #12 FAILED、attempts=1、requires_escalation=false），案例却已是 APPROVED、员工仍 PROBATION，且响应与 UI 未提示需要升级处置。未验证：合法生效日下转正是否成功、5 次重试后的升级、重试/覆盖入口、其他员工或角色。输入生效日超出 180 天上限是测试者选择，业务校验本身不被判为缺陷。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r140-probation-effect-failed.png", "bytes": 69170, "sha256": "114b080b681ddac484e3514152696579c2a13d986116d7db3d1e7d30a84468e3"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

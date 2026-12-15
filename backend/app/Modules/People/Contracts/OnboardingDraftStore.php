@@ -30,6 +30,12 @@ interface OnboardingDraftStore
     public function attachCase(int $draftId, int $caseId): void;
 
     /**
+     * Release a terminal case's employee number reservation while retaining
+     * the encrypted payload, case link and idempotency history for replay.
+     */
+    public function releaseForCase(int $caseId, int $actorUserId): void;
+
+    /**
      * @param  array<int, int>  $draftIdsByCaseId  Case/draft pairs already authorized for name access
      * @return array<int, string> Display names keyed by case id
      */

@@ -1,0 +1,56 @@
+{
+  "record_type": "Playwright MCP real-browser user creation and safe deactivation; sanitized",
+  "observed_at": {
+    "local": "2026-12-09 13:22–13:24 Asia/Singapore",
+    "utc": "2026-12-09T05:22:08Z–2026-12-09T05:24:08Z"
+  },
+  "deployment": {
+    "environment": "local",
+    "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+    "spa_build_sha": "f75f088e43251a6ac4fbe4cf64c8c599081c5391"
+  },
+  "role": "demo.admin (credential omitted)",
+  "case_id": "LIVE-ADM-016",
+  "source_expectations": [
+    "frontend/src/modules/platform/components/UserCreateDialog.vue: username maxlength=80; display name maxlength=120; validation and trimming.",
+    "backend/app/Modules/Iam/Http/Controllers/UserAdminController.php:212-214 contains server-side username max:80/regex and display_name max:120 rules; this source was inspected but the over-limit API rejection branch was not executed.",
+    "The create dialog says the created account must then be assigned roles; no role/employment is selected in this test."
+  ],
+  "precondition": "Normal UI login; /system/users showed the seven seeded demo accounts.",
+  "steps": [
+    "Open the create-user dialog.",
+    "Fill username with 81 ASCII characters and display name with 121 Chinese characters, plus a valid synthetic password; leave email and employment unbound.",
+    "Submit through the UI.",
+    "Verify the created user row and API response without retrieving/storing request body (it contains a password).",
+    "Use the normal confirmation flow to deactivate only this newly created synthetic account and log out."
+  ],
+  "expected": "Normal UI inputs are bounded to username 80 and display name 120; successful creation returns the account without role/employment; the created test account is rendered accurately; deactivation makes it DISABLED.",
+  "actual": {
+    "create": {
+      "request": "POST /v1/users",
+      "http_status": 201,
+      "duration_ms": 245,
+      "request_id": "01M9CM1CMMBTSSPSJBHRHNT22X",
+      "returned_user_id": 8,
+      "returned_username_length": 80,
+      "returned_display_name_length": 120,
+      "returned_status": "ACTIVE",
+      "returned_employment_id": null,
+      "list_before_after": "7 -> 8",
+      "ui_after_submit": "Created row shows username length 80, display name length 120, ACTIVE, no role, no employment."
+    },
+    "deactivate": {
+      "request": "POST /v1/users/8/disable",
+      "http_status": 200,
+      "response_status": "DISABLED",
+      "sessions_revoked": 0,
+      "request_id": "01M9CM2Q8S9QS708Z2Y5QB5693",
+      "ui_after_submit": "Row shows 已停用; total count remains 8."
+    },
+    "console": "0 errors and 0 warnings observed at the post-action check.",
+    "authentication": "Logout completed through the UI and browser returned to /login."
+  },
+  "result": "PASS for normal-UI maximum length enforcement, persistence of the resulting 80/120-character values, unbound account creation, and deactivation. This does not independently prove server-side rejection of over-limit values because the request body was intentionally not retrieved; it does not verify password handling beyond not exposing it in the create response, or database state by direct query.",
+  "cleanup": "The synthetic account was created and then disabled by the normal UI; the account and audit history remain as non-privileged synthetic test data because the interface has no safe physical-delete operation. No role or employment was assigned. The deactivation reason was a synthetic AI_TEST cleanup note. Request body was not fetched or saved because it contains the synthetic password.",
+  "historical_snapshot_note": "The earlier §19.2 user id=8 refers to a prior environment snapshot. Current deployment evidence only establishes the current list count of 7 before this run and the create response assigning id=8; numeric IDs must not be treated as cross-deployment identity."
+}

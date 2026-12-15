@@ -51,6 +51,47 @@ final class DecisionAssignmentNegativesTest extends TestCase
         $this->assertSame('SUBMITTED', $case->refresh()->status->value);
     }
 
+    public function test_requester_cannot_approve_as_an_independent_assignees_proxy(): void
+    {
+        $this->bootWorkflow(userId: 20);
+        $template = $this->createTemplate([], $this->singleApprovalDefinition([], 'USER', ['user_id' => 10]));
+        $case = $this->submittedCase($template);
+        $this->actAs(10);
+        $this->postJson('/v1/delegations', [
+            'proxy_user_id' => 20,
+            'valid_from' => '2026-11-20',
+            'valid_to' => '2026-11-30',
+            'scope' => ['case_type' => 'leave.request', 'actions' => ['APPROVE']],
+        ], ['Idempotency-Key' => 'step12-requester-proxy-delegation'])->assertCreated();
+        $this->actAs(20, ['workflow.case.read', 'workflow.case.decide']);
+
+        $this->decideThroughApi($case->id, 'step12-requester-proxy-approval')
+            ->assertConflict()
+            ->assertJsonPath('data.reason', 'SELF_APPROVAL_FORBIDDEN');
+        $this->assertSame(0, Decision::query()->where('case_id', $case->id)->count());
+        $this->assertSame(0, Effect::query()->where('case_id', $case->id)->count());
+    }
+
+    public function test_proxy_cannot_approve_on_behalf_of_the_requester(): void
+    {
+        $this->bootWorkflow(userId: 10);
+        $template = $this->createTemplate([], $this->singleApprovalDefinition([], 'USER', ['user_id' => 10]));
+        $case = $this->submittedCase($template);
+        $this->postJson('/v1/delegations', [
+            'proxy_user_id' => 20,
+            'valid_from' => '2026-11-20',
+            'valid_to' => '2026-11-30',
+            'scope' => ['case_type' => 'leave.request', 'actions' => ['APPROVE']],
+        ], ['Idempotency-Key' => 'step12-represented-requester-delegation'])->assertCreated();
+        $this->actAs(20, ['workflow.case.read', 'workflow.case.decide']);
+
+        $this->decideThroughApi($case->id, 'step12-represented-requester-approval')
+            ->assertConflict()
+            ->assertJsonPath('data.reason', 'SELF_APPROVAL_FORBIDDEN');
+        $this->assertSame(0, Decision::query()->where('case_id', $case->id)->count());
+        $this->assertSame(0, Effect::query()->where('case_id', $case->id)->count());
+    }
+
     public function test_non_assignee_gets_404_and_admin_override_requires_reason(): void
     {
         $this->bootWorkflow(userId: 10);

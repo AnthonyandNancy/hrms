@@ -14,8 +14,7 @@ use Tests\Support\TalentTestCase;
 
 /**
  * Candidate applications are the fact row binding candidate, requisition and
- * opening. These tests use a test-only route fixture because routes/api.php is
- * owned by the lead agent in this workspace.
+ * opening.
  */
 final class CandidateApplicationTest extends TalentTestCase
 {
@@ -24,7 +23,6 @@ final class CandidateApplicationTest extends TalentTestCase
         parent::setUp();
 
         Route::middleware(['auth.session'])->prefix('v1/recruitment')->group(function (): void {
-            Route::get('/candidates/{id}/applications', [RecruitmentController::class, 'applications'])->whereNumber('id');
             Route::post('/candidates/{id}/applications', [RecruitmentController::class, 'storeApplication'])->whereNumber('id');
             Route::patch('/candidates/{id}/stage', [RecruitmentController::class, 'moveCandidateStage'])->whereNumber('id');
             Route::get('/candidates', [RecruitmentFunnelController::class, 'candidates']);
@@ -63,6 +61,44 @@ final class CandidateApplicationTest extends TalentTestCase
             ->assertJsonPath('data.total', 1)
             ->assertJsonPath('data.items.0.application_id', $applicationId)
             ->assertJsonPath('data.items.0.requisition_no', (string) $requisition->requisition_no);
+    }
+
+    public function test_empty_application_list_uses_the_paginated_envelope_shape(): void
+    {
+        [$candidate] = $this->candidateAndApprovedRequisition('APP-EMPTY');
+
+        $this->getJson("/v1/recruitment/candidates/{$candidate->id}/applications")
+            ->assertOk()
+            ->assertJsonPath('code', 'OK')
+            ->assertJsonPath('data.items', [])
+            ->assertJsonPath('data.page', 1)
+            ->assertJsonPath('data.page_size', 1)
+            ->assertJsonPath('data.total', 0);
+    }
+
+    public function test_application_read_requires_candidate_read_capability(): void
+    {
+        [$candidate] = $this->candidateAndApprovedRequisition('APP-READ-CAPABILITY');
+        $this->authorizer->deniedCapabilities = ['recruitment.candidate.read'];
+
+        $this->getJson("/v1/recruitment/candidates/{$candidate->id}/applications")
+            ->assertForbidden();
+    }
+
+    public function test_application_read_hides_candidates_outside_the_requisition_scope(): void
+    {
+        [$candidate, $requisition] = $this->candidateAndApprovedRequisition('APP-SCOPE');
+        CandidateApplication::query()->create([
+            'candidate_id' => (int) $candidate->id,
+            'requisition_id' => (int) $requisition->id,
+            'stage' => 'NEW',
+            'status' => 'ACTIVE',
+            'recorded_at' => $this->clock->now(),
+        ]);
+        $this->authorizer->constrainedOrgUnitId = (int) $this->peopleScenario->orgUnit('APP-OTHER-SCOPE')->id;
+
+        $this->getJson("/v1/recruitment/candidates/{$candidate->id}/applications")
+            ->assertNotFound();
     }
 
     public function test_closed_requisition_rejects_new_application_with_409(): void

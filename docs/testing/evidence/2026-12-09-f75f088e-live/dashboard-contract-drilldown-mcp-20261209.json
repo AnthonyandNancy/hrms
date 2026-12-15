@@ -1,0 +1,42 @@
+{
+  "record_type": "Playwright MCP real-browser observation; sanitized",
+  "observed_at_utc": "2026-12-09T05:06:11Z to 2026-12-09T05:07:16Z",
+  "browser_timezone": "Asia/Singapore",
+  "deployment": {
+    "environment": "local",
+    "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+    "spa_build_sha": "f75f088e43251a6ac4fbe4cf64c8c599081c5391"
+  },
+  "role": "demo.admin (credential omitted)",
+  "case": "LIVE-DASH-CONTRACT-DRILL-001",
+  "steps": [
+    "Login through the normal UI.",
+    "On /dashboard set business date to 2026-12-10; submit query.",
+    "Confirmed dashboard date 2026-12-10 and expiring-contract metric value 0.",
+    "Clicked 查看合同明细; URL became /hr/contracts?as_of=2026-12-10."
+  ],
+  "observation": "Contract workspace showed the correct empty-state, but its initial API request used as_of=2026-12-09 (the business date of the environment) rather than the selected date. Workspace source initializes asOf from todayBusinessDate() (ContractWorkspacePage.vue:56) and does not hydrate route query in observed path. Because contracts are empty, this does not prove result membership/date filtering; the parameter mismatch is directly observed.",
+  "request": {
+    "method": "GET",
+    "url": "/v1/employments/contracts?as_of=2026-12-09&page=1&page_size=20",
+    "http_status": 200,
+    "duration_ms": 80,
+    "request_id": "01M9CK4BKKT48NSK8PZFV9HZCF",
+    "response": {
+      "code": "OK",
+      "total": 0,
+      "page": 1,
+      "page_size": 20,
+      "as_of": "2026-12-09",
+      "items": []
+    }
+  },
+  "console": "Two anonymous /v1/me 401 messages occurred before successful login. No post-login business-path JS runtime error was observed.",
+  "cleanup": {
+    "method": "Normal logout UI confirmation",
+    "request": "POST /v1/auth/logout",
+    "http_status": 200,
+    "final_page": "/login"
+  },
+  "data_safety": "Read-only GET/navigation only; no business writes. No personal data, credentials, cookies, or tokens stored."
+}

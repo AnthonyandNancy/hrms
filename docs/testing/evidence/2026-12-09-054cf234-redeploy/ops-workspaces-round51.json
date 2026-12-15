@@ -1,0 +1,93 @@
+{
+  "record_type": "Real-browser read-only attendance, overtime and travel workspace check; sanitized",
+  "case_id": "LIVE-OPS-054-ATT-OT-TRAVEL-R51",
+  "observed_at_utc": {
+    "start": "2026-12-09T13:51:02Z",
+    "end": "2026-12-09T13:54:26Z"
+  },
+  "source": "Isolated Playwright CLI session lead-ops-pages-r51; normal UI login as demo.manager (LINE_MANAGER); same-origin GET requests only. No business writes.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http_status": 200,
+    "meta_request_id": "01M9DH4VEN8YGKBBTFKXT4DWA6"
+  },
+  "actor": {
+    "username": "demo.manager",
+    "roles": ["LINE_MANAGER"],
+    "is_privileged": false,
+    "identity_http_status": 200,
+    "identity_request_id": "01M9DH5AB2WHB665KNCGMPAT0T",
+    "authentication": "Normal UI form login; credential omitted."
+  },
+  "page_observations": {
+    "attendance": {
+      "path": "/attendance",
+      "title": "员工考勤 · HRMS",
+      "initial_state": "考勤工作台 rendered; empty prompt 请选择业务月份; business-month, employee and org-unit selectors plus 查询 present.",
+      "selected_month": "2026-12",
+      "selected_subject": "first listed team option (synthetic demo employee)",
+      "queried_url": "/attendance?tab=summary&month=2026-12&employee=2",
+      "rendered": "2026-12 attendance calendar and legend rendered; the selected synthetic subject shows weekday absence days and no real punch data.",
+      "personal_values_retained": false
+    },
+    "overtime": {
+      "path": "/overtime?tab=requests",
+      "title": "加班管理 · HRMS",
+      "rendered": "加班工作台; 尚未配置公司加班规则; 加班台账 empty state 当前授权范围内暂无可显示的加班申请。"
+    },
+    "travel": {
+      "path": "/travel",
+      "title": "出差管理 · HRMS",
+      "rendered": "出差工作台; 出差台账; empty state 暂无出差申请。"
+    }
+  },
+  "implementation_inspection": {
+    "attendance_month": "AttendanceController::month requires a month and an explicit or derived employment subject; it returns a 31-day calendar and summary for month=2026-12.",
+    "attendance_records": "AttendanceRecordController::index requires from and to; page>=1 and page_size 1–100.",
+    "overtime_records": "OpenAPI GET /v1/time/overtime/records declares no page/page_size parameters; the observed page_size=1 response is therefore not a recorded contract defect.",
+    "overtime_requests": "GET /v1/time/overtime/requests requires an explicit view=team or employment subject for a non-SELF actor; page>=1 and page_size 1–100.",
+    "travel_requests": "GET /v1/travel/requests requires view=team/my_approvals or an explicit employment subject for a non-SELF actor; page>=1 and page_size 1–100."
+  },
+  "observations": [
+    {"method": "GET", "path": "/v1/time/attendance?month=2026-12&employment_id=2", "http_status": 200, "business_code": "OK", "request_id": "01M9DH7YZ5MYHD43XPPSBTSQPC", "days_count": 31, "summary_present": true, "personal_values_retained": false},
+    {"method": "GET", "path": "/v1/time/attendance?month=2026-12", "http_status": 422, "business_code": "VALIDATION_FAILED", "request_id": "01M9DH7Z632M8QREMN0ER5K2PK"},
+    {"method": "GET", "path": "/v1/time/attendance?month=bad", "http_status": 422, "business_code": "VALIDATION_FAILED", "request_id": "01M9DH7Z8R4EJJBHWH55743XR3"},
+    {"method": "GET", "path": "/v1/time/attendance/records?from=2026-12-01&to=2026-12-31&employment_id=2&page=1&page_size=20", "http_status": 200, "business_code": "OK", "request_id": "01M9DHACFMPPQCCEBEGACH46GX", "total": 0, "item_count": 0},
+    {"method": "GET", "path": "/v1/time/attendance/records?from=2026-12-01&to=2026-12-31&employment_id=2&page=0&page_size=20", "http_status": 422, "business_code": "VALIDATION_FAILED", "request_id": "01M9DHACJ5ARPC1NSCEYXA3MMS"},
+    {"method": "GET", "path": "/v1/time/attendance/records?from=2026-12-01&to=2026-12-31&employment_id=2&page=1&page_size=101", "http_status": 422, "business_code": "VALIDATION_FAILED", "request_id": "01M9DHACKTNZ19VZZ6J635BR0K"},
+    {"method": "GET", "path": "/v1/time/overtime/requests?view=team&page=1&page_size=20", "http_status": 200, "business_code": "OK", "request_id": "01M9DH6SF5Z1DWQY74RYA01N51", "total": 0, "item_count": 0},
+    {"method": "GET", "path": "/v1/time/overtime/requests?view=team&page=0&page_size=20", "http_status": 422, "business_code": "VALIDATION_FAILED", "request_id": "01M9DH6SHGPNERZWMWC623BE2Y"},
+    {"method": "GET", "path": "/v1/time/overtime/requests?view=team&page=1&page_size=101", "http_status": 422, "business_code": "VALIDATION_FAILED", "request_id": "01M9DH6SK6CMXZ8AJA4EN4X2G9"},
+    {"method": "GET", "path": "/v1/time/overtime/records?page=1&page_size=20", "http_status": 200, "business_code": "OK", "request_id": "01M9DH6SN34GPSPGSNRXQP9RPP", "total": 0, "page_size_returned": 1, "contract_declares_page_size": false},
+    {"method": "GET", "path": "/v1/time/overtime/policies", "http_status": 200, "business_code": "OK", "request_id": "01M9DH61EX7F0F1Z1EFEQYQCZ6", "total": 0, "item_count": 0},
+    {"method": "GET", "path": "/v1/travel/requests?view=team&page=1&page_size=20", "http_status": 200, "business_code": "OK", "request_id": "01M9DH6SQKSSNTNP0G25VRJ84D", "total": 0, "item_count": 0},
+    {"method": "GET", "path": "/v1/travel/requests?view=team&page=0&page_size=20", "http_status": 422, "business_code": "VALIDATION_FAILED", "request_id": "01M9DH6SSP11VS27TW8RYRQZ3M"},
+    {"method": "GET", "path": "/v1/travel/requests?view=team&page=1&page_size=101", "http_status": 422, "business_code": "VALIDATION_FAILED", "request_id": "01M9DH6SVM54072QPRY0BVA9E2"},
+    {"method": "GET", "path": "/v1/travel/expenses?page=1&page_size=20", "http_status": 200, "business_code": "OK", "request_id": "01M9DH6SXY8PR01NQDHFNGTYSQ", "total": 0, "item_count": 0},
+    {"method": "GET", "path": "/v1/travel/policies", "http_status": 403, "business_code": "FORBIDDEN", "request_id": "01M9DH61J626CKWDWCGN965BG1", "reason": "not individually inspected; recorded as a negative status observation only"},
+    {"method": "GET", "path": "/v1/time/punches?page=1&page_size=20", "http_status": 403, "business_code": "FORBIDDEN", "request_id": "01M9DH9Q84MJXTWBGVWFRJA77B", "reason": "not individually inspected; recorded as a negative status observation only"}
+  ],
+  "assessment": {
+    "result": "PASS_LIMITED_WORKSPACE_READS",
+    "claim": "Three previously unvisited workspaces were reachable by a LINE_MANAGER and rendered their workspaces and empty states. An explicit single-subject December attendance read returned HTTP 200 with 31 calendar days and a summary; overtime and travel team-scoped list GETs returned HTTP 200 with total=0; the tested lower/upper paging bounds returned 422; and required-parameter omissions returned 422 rather than 500.",
+    "not_claimed": [
+      "Empty overtime and travel records mean non-empty rendering, detail, filters beyond view/team, status machines, approvals, expenses, and export remain NOT tested.",
+      "The attendance calendar for the chosen synthetic subject showed absence days and zero attendance records; real present/late/punch calculations, corrections, shifts, closing and recalculation are NOT tested.",
+      "An empty result is not object-scope or field-ceiling proof; the 403s on punches and travel policies are status observations, not root-cause findings in this round.",
+      "No create, correction, approval, policy, shift, expense, export or other write action was executed."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "personal_values_retained": false,
+    "session": "Normal UI account-menu logout returned to /login; isolated browser closed.",
+    "console": {
+      "errors_observed": 5,
+      "warnings_observed": 0,
+      "details": "Five cumulative console errors were reported and not attributed; no zero-error claim."
+    }
+  }
+}

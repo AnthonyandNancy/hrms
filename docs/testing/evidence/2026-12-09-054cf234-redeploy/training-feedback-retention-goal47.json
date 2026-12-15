@@ -1,0 +1,438 @@
+{
+  "schema": "training-feedback-retention-goal47/v1",
+  "case_id": "LIVE-TRAIN-FEEDBACK-RETENTION-GOAL47-20261210",
+  "record_type": "One native-UI append of a second internal feedback row for the same completed synthetic enrollment, with old-row retention and aggregate verification",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9F3C8R4TEVYM09P4AV14SV2",
+      "server_time": "2026-12-10T04:28:55Z",
+      "sha_match": true
+    },
+    "footer_build_sha_visible": true
+  },
+  "actor": {
+    "username": "demo.admin",
+    "user_id": 1,
+    "roles": [
+      "AUDITOR",
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN"
+    ],
+    "is_privileged": true,
+    "tenant_timezone": "Asia/Shanghai",
+    "identity": {
+      "method": "GET",
+      "path": "/v1/me",
+      "http": 200,
+      "request_id": "01M9F3CBH2FM5EQ7BZA23K1BRA"
+    },
+    "authentication": "Normal Playwright CLI UI form login in dedicated session lead-goal47-training; credential omitted."
+  },
+  "preflight": {
+    "observed_at_utc": "2026-12-10T04:28:20Z",
+    "enrollment": {
+      "enrollment_id": 1,
+      "session_id": 2,
+      "employment_id": 2,
+      "status": "COMPLETED",
+      "completion_result": "PASS",
+      "score": 78,
+      "completed_at": "2026-12-10T00:00:00.000000Z",
+      "updated_at": "2026-12-10T03:53:48.000000Z"
+    },
+    "enrolled_subject_verified": {
+      "employment_id": 2,
+      "employee_no": "DEMO-0002",
+      "source_type": "DEMO_SEED",
+      "status": "ACTIVE",
+      "demo_seed_verified": true,
+      "person_name_retained": false
+    },
+    "feedback_before": {
+      "total": 1,
+      "rows": [
+        {
+          "id": 1,
+          "enrollment_id": 1,
+          "session_id": 2,
+          "employment_id": 2,
+          "rating": 5,
+          "comments": "AUDIT-G45-FEEDBACK 合成培训反馈",
+          "status": "RECORDED",
+          "recorded_at": "2026-12-10T04:03:35.000000Z",
+          "updated_at": "2026-12-10T04:03:35.000000Z"
+        }
+      ],
+      "ratings_for_enrollment": [
+        5
+      ]
+    },
+    "marker_feedback2_count": 0,
+    "no_prior_feedback2_marker": true,
+    "related_objects_unchanged_before": {
+      "exam_id": 1,
+      "exam_version": 1,
+      "exam_status": "PUBLISHED",
+      "exam_updated_at": "2026-12-10T03:36:00.000000Z",
+      "attempt_id": 1,
+      "attempt_score": 78,
+      "attempt_passed": true,
+      "attempt_updated_at": "2026-12-10T03:46:31.000000Z",
+      "checkin_id": 1,
+      "checked_out_at": null,
+      "checkin_updated_at": "2026-12-10T03:00:45.000000Z",
+      "session_id": 2,
+      "session_course_id": 1,
+      "session_status": "SCHEDULED"
+    },
+    "counts": {
+      "training_enrollments": 1,
+      "training_exams": 1,
+      "training_exam_attempts": 1,
+      "training_checkins": 1,
+      "training_feedback": 1
+    },
+    "side_effect_review": {
+      "service_path": "backend/app/Modules/Talent/Services/TrainingLifecycleService.php:208-237",
+      "write_scope": [
+        "one appended training_feedback row",
+        "one talent.training_feedback.recorded audit event"
+      ],
+      "append_only": true,
+      "notification_paths": 0,
+      "payroll_or_expense_paths": 0,
+      "account_provisioning_paths": 0,
+      "external_delivery_paths": 0,
+      "enrollment_exam_or_checkin_mutation": false,
+      "interpretation": "The native dialog text states 反馈必须关联本场次的有效报名，记录 append-only；匿名反馈不展示评价人身份, and the reviewed service inserts a new row without updating prior feedback or related business rows."
+    }
+  },
+  "native_ui_journey": [
+    {
+      "step": 1,
+      "action": "Enter /training and open /training?tab=feedback&program=1&session=2",
+      "result": "场次反馈 showed 反馈 1 条 · 平均评分 5.0 with only feedback #1 (AUDIT-G45-FEEDBACK, rating 5, 已记录)",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T04-29-04-722Z.yml",
+      "snapshot_note": "The CLI named the artifact but its file is empty; the pre-append DOM was captured in the immediately following dialog snapshot and matches the DB preflight."
+    },
+    {
+      "step": 2,
+      "action": "Click 追加反馈",
+      "result": "Native 追加培训反馈 dialog opened with 报名记录, 评分（1–5，可留空）, 反馈内容; no training write yet",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T04-29-12-719Z.yml"
+    },
+    {
+      "step": 3,
+      "action": "Inspect the 报名记录 options",
+      "result": "The only selectable option was 报名 #1 · 任职 #2 · COMPLETED, the same completed synthetic enrollment; no other candidate existed",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T04-29-21-244Z.yml"
+    },
+    {
+      "step": 4,
+      "action": "Keep 报名 #1 selected, enter integer rating 3 and comments AUDIT-G47-FEEDBACK2 合成培训反馈追加",
+      "result": "Dialog showed the same enrollment, 评分 3, and the marked comments; no training write yet",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T04-29-30-642Z.yml"
+    },
+    {
+      "step": 5,
+      "action": "Click 追加 exactly once",
+      "result": "Status 反馈已追加；历史反馈不会被覆盖。; panel showed 反馈 2 条 · 平均评分 4.0; table showed #2 rating 3 and #1 rating 5, both 已记录 and both bound to 报名 #1",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T04-29-45-920Z.yml"
+    },
+    {
+      "step": 6,
+      "action": "Cold reload /training?tab=feedback&program=1&session=2",
+      "result": "Cold page still showed 反馈 2 条 · 平均评分 4.0 with both marked feedback rows and their original ratings",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T04-30-11-106Z.yml",
+      "snapshot_note": "The CLI named the artifact but its file is empty; the settled cold DOM was captured in the follow-up snapshot command and is corroborated by requests #128/#133."
+    }
+  ],
+  "feedback_appended": {
+    "feedback_id": 2,
+    "enrollment_id": 1,
+    "session_id": 2,
+    "employment_id": 2,
+    "rating": 3,
+    "comments": "AUDIT-G47-FEEDBACK2 合成培训反馈追加",
+    "questionnaire": null,
+    "status": "RECORDED",
+    "recorded_at": "2026-12-10T04:29:45Z",
+    "create_request": {
+      "method": "POST",
+      "path": "/v1/training/feedback",
+      "http": 201,
+      "code": "CREATED",
+      "request_id": "01M9F3DRHNSC7MEXQBKF7GCKE4",
+      "request_body_whitelist": {
+        "enrollment_id": 1,
+        "rating": 3,
+        "comments": "AUDIT-G47-FEEDBACK2 合成培训反馈追加"
+      },
+      "idempotency_key_retained": false,
+      "note": "A generated training-feedback Idempotency-Key was present; its value is intentionally omitted. No replay of a prior key was performed."
+    },
+    "cold_readback_requests": [
+      {
+        "method": "GET",
+        "path": "/v1/training/feedback",
+        "query": {
+          "as_of": "2026-12-10"
+        },
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9F3EM3AJGDH4C8EM27J2Z4R",
+        "total": 2,
+        "source_hash": "1ca1ed7d26288b89210eea4df69644e440abf0734387612f5c8b1fabbe8c5b11"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/training/feedback",
+        "query": {
+          "as_of": "2026-12-10"
+        },
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9F3EME3BMA39WKKH5ZZR3RW",
+        "total": 2
+      }
+    ]
+  },
+  "retention_and_aggregate": {
+    "feedback_total": 2,
+    "feedback_for_enrollment": 2,
+    "rows": [
+      {
+        "feedback_id": 2,
+        "enrollment_id": 1,
+        "rating": 3,
+        "comments": "AUDIT-G47-FEEDBACK2 合成培训反馈追加",
+        "status": "RECORDED",
+        "recorded_at": "2026-12-10T04:29:45.000000Z"
+      },
+      {
+        "feedback_id": 1,
+        "enrollment_id": 1,
+        "rating": 5,
+        "comments": "AUDIT-G45-FEEDBACK 合成培训反馈",
+        "status": "RECORDED",
+        "recorded_at": "2026-12-10T04:03:35.000000Z",
+        "updated_at": "2026-12-10T04:03:35.000000Z"
+      }
+    ],
+    "old_row_id_unchanged": true,
+    "old_row_rating_unchanged": true,
+    "old_row_comments_unchanged": true,
+    "old_row_status_unchanged": true,
+    "old_row_recorded_at_unchanged": true,
+    "old_row_updated_at_unchanged": true,
+    "ratings_for_enrollment": [
+      5,
+      3
+    ],
+    "average_rating": 4.0,
+    "average_rating_bps_if_reported": 8000,
+    "native_page_average_text": "平均评分 4.0",
+    "expected_from_actual_ratings": 4.0,
+    "aggregate_matches": true
+  },
+  "read_only_db_verification": {
+    "method": "docker exec factoryhr-php-app-1 php with an Eloquent read-only probe; no INSERT/UPDATE/DELETE",
+    "observed_at_utc": "2026-12-10T04:30:35Z",
+    "feedback_rows_count": 2,
+    "feedback_for_enrollment": 2,
+    "average_rating_for_enrollment": 4.0,
+    "enrollment_unchanged": {
+      "id": 1,
+      "status": "COMPLETED",
+      "completion_result": "PASS",
+      "score": 78,
+      "completed_at": "2026-12-10T00:00:00.000000Z",
+      "updated_at": "2026-12-10T03:53:48.000000Z"
+    },
+    "exam_unchanged": {
+      "id": 1,
+      "version": 1,
+      "status": "PUBLISHED",
+      "updated_at": "2026-12-10T03:36:00.000000Z"
+    },
+    "attempt_unchanged": {
+      "id": 1,
+      "attempt_no": 1,
+      "score": 78,
+      "passed": true,
+      "updated_at": "2026-12-10T03:46:31.000000Z"
+    },
+    "checkin_unchanged": {
+      "id": 1,
+      "checked_in_at": "2026-12-10T03:00:45.000000Z",
+      "checked_out_at": null,
+      "updated_at": "2026-12-10T03:00:45.000000Z"
+    },
+    "session_and_course_unchanged": true,
+    "counts": {
+      "training_enrollments": 1,
+      "training_exams": 1,
+      "training_exam_attempts": 1,
+      "training_checkins": 1,
+      "training_feedback": 2
+    },
+    "audit": [
+      {
+        "id": 904,
+        "action": "talent.training_feedback.recorded",
+        "aggregate_id": "1",
+        "request_id": "01M9F1XVJ6FCJ5B69EX58Z55G3",
+        "occurred_at": "2026-12-10T04:03:35.000000Z"
+      },
+      {
+        "id": 927,
+        "actor_user_id": 1,
+        "action": "talent.training_feedback.recorded",
+        "aggregate_type": "training_feedback",
+        "aggregate_id": "2",
+        "request_id": "01M9F3DRHNSC7MEXQBKF7GCKE4",
+        "occurred_at": "2026-12-10T04:29:45.000000Z",
+        "request_id_matches_create": true
+      }
+    ]
+  },
+  "three_way_reconciliation": {
+    "ui": {
+      "summary": "反馈 2 条 · 平均评分 4.0",
+      "row_ids": [
+        2,
+        1
+      ],
+      "row_enrollment_ids": [
+        1,
+        1
+      ],
+      "row_ratings": [
+        3,
+        5
+      ],
+      "row_statuses": [
+        "已记录",
+        "已记录"
+      ],
+      "cold_reload_identical": true
+    },
+    "http": {
+      "post_http": 201,
+      "post_request_id": "01M9F3DRHNSC7MEXQBKF7GCKE4",
+      "read_total": 2,
+      "read_request_ids": [
+        "01M9F3EM3AJGDH4C8EM27J2Z4R",
+        "01M9F3EME3BMA39WKKH5ZZR3RW"
+      ],
+      "items": [
+        {
+          "training_feedback_id": 2,
+          "enrollment_id": 1,
+          "rating": 3,
+          "status": "RECORDED"
+        },
+        {
+          "training_feedback_id": 1,
+          "enrollment_id": 1,
+          "rating": 5,
+          "status": "RECORDED"
+        }
+      ]
+    },
+    "db": {
+      "feedback_rows": 2,
+      "feedback_for_enrollment": 2,
+      "average_rating": 4.0,
+      "feedback1_unchanged": true,
+      "feedback2_present": true,
+      "audit_rows": 2
+    },
+    "verdict": "All three views agree: two append-only feedback rows for the same completed synthetic enrollment, old row #1 retained unchanged with rating 5, new row #2 rating 3, average 4.0."
+  },
+  "boundaries": {
+    "business_writes": 1,
+    "business_write_scope": "POST /v1/training/feedback only (second append)",
+    "feedback_rows_created": 1,
+    "existing_feedback_updated_or_deleted": false,
+    "idempotency_replay_performed": false,
+    "enrollment_modified": false,
+    "completion_modified": false,
+    "exam_or_attempt_modified": false,
+    "checkin_or_session_modified": false,
+    "other_samples_touched": false,
+    "notifications_sent": false,
+    "external_delivery": false,
+    "payroll_or_expense_effects": false,
+    "accounts_provisioned": 0,
+    "authorization_or_source_changes": false,
+    "report_or_index_edits": false,
+    "direct_db_writes": false,
+    "non_get_requests": [
+      {
+        "method": "POST",
+        "path": "/v1/auth/login",
+        "http": 200,
+        "classification": "normal UI session lifecycle"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/training/feedback",
+        "http": 201,
+        "classification": "the single authorized native-UI append"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/logout",
+        "http": 200,
+        "classification": "normal UI session lifecycle"
+      }
+    ],
+    "server_errors_5xx": [],
+    "credentials_or_tokens_retained": false,
+    "actual_idempotency_keys_retained": false,
+    "personal_values_retained": false
+  },
+  "cleanup": {
+    "feedback_rows_retained": [
+      {
+        "feedback_id": 1,
+        "rating": 5,
+        "state": "RECORDED"
+      },
+      {
+        "feedback_id": 2,
+        "rating": 3,
+        "state": "RECORDED"
+      }
+    ],
+    "reason": "Feedback is append-only by design and the native UI has no delete/undo; both synthetic rows are retained as positive fixtures. No existing sample was altered.",
+    "browser_session": {
+      "logout_http": 200,
+      "logout_request_id": "01M9F3FZ7DKJEGMAZW532BDN3E",
+      "post_logout_me_http": 401,
+      "post_logout_me_code": "UNAUTHENTICATED",
+      "post_logout_me_request_id": "01M9F3G619MSEXG6J9TBB45N5P",
+      "closed": true
+    }
+  },
+  "not_verified": [
+    "Other objects or concurrent idempotency behavior were not exercised.",
+    "Feedback deletion/retraction: no native control exists.",
+    "Questionnaire payload or omitted-rating behavior was not exercised.",
+    "Report aggregation after the second feedback: not re-read in this round; only the enrollment-level feedback panel aggregate was checked.",
+    "Notification, payroll, account or external-delivery absence is claimed only for the reviewed feedback service path."
+  ],
+  "assessment": {
+    "status": "PASS_LIMITED",
+    "summary": "demo.admin appended one additional internal feedback row to the same completed synthetic enrollment #1 through the native 追加反馈 dialog. Preflight showed only feedback #1 (rating 5) and no AUDIT-G47-FEEDBACK2 marker. The dialog offered only 报名 #1 · 任职 #2 · COMPLETED. POST /v1/training/feedback returned 201 with training_feedback_id 2, rating 3 and the marked comments. UI and cold reload showed 反馈 2 条 · 平均评分 4.0 with #2 rating 3 and #1 rating 5, both retained and RECORDED. The read-only DB probe matched two rows, an average of 4.0, an unchanged old row #1, and two audit events; enrollment, exam, attempt, check-in and session/course rows were unchanged. No 5xx and no idempotency replay.",
+    "formal_index": "Not added; report and index files were not edited."
+  }
+}

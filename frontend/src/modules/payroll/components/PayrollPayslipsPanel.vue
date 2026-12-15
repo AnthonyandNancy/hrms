@@ -43,6 +43,7 @@ const payslips = ref<MyPayslip[]>([])
 const publishedRuns = ref<PayrollRunSummary[]>([])
 const employmentId = ref<number | null>(null)
 const runId = ref<number | null>(null)
+const hasRunSelection = computed(() => typeof runId.value === 'number' && Number.isInteger(runId.value) && runId.value > 0)
 const period = ref('')
 const pickerDate = todayBusinessDate()
 
@@ -84,9 +85,9 @@ async function load(): Promise<void> {
     loaded.value = true
     return
   }
-  if (employmentId.value === null && runId.value === null && period.value === '') {
-    // A management payslip query requires an explicit filter. Closing the
-    // result set here is safer than issuing a company-wide read.
+  if (!hasRunSelection.value) {
+    // The management route is anchored to a run; employee and period only
+    // narrow that run and must never trigger an unanchored read.
     payslips.value = []
     loaded.value = true
     errorMessage.value = ''
@@ -120,8 +121,10 @@ function resetFilters(): void {
 async function loadPublishedRuns(): Promise<void> {
   if (!canRunRead.value) return
   try {
-    const page = await listPayrollRuns({ status: 'PUBLISHED' }, 1, 100)
-    publishedRuns.value = page.items
+    const pages = await Promise.all(
+      ['PUBLISHED', 'PAID', 'CLOSED'].map((status) => listPayrollRuns({ status }, 1, 100)),
+    )
+    publishedRuns.value = [...new Map(pages.flatMap((page) => page.items).map((run) => [run.id, run])).values()]
   } catch {
     publishedRuns.value = []
   }
@@ -142,7 +145,7 @@ async function openDetail(row: MyPayslip): Promise<void> {
 
 async function exportRun(): Promise<void> {
   const id = runId.value
-  if (id === null || !canExport.value) return
+  if (id === null || !hasRunSelection.value || !canExport.value) return
   exporting.value = true
   exportError.value = ''
   exportMessage.value = ''
@@ -162,7 +165,7 @@ function publishedAtLabel(value: string | null): string {
 }
 
 function openRun(): void {
-  if (runId.value === null) return
+  if (!hasRunSelection.value) return
   void router.push(`/payroll/runs/${runId.value}?tab=payslips`)
 }
 
@@ -181,7 +184,7 @@ onMounted(() => {
       <div>
         <h2 class="panel__title">管理工资条</h2>
         <p class="panel__subtitle">
-          仅显示已发布工资条；查询必须指定员工、批次或期间。金额按字段策略返回，缺失时显示隐藏说明而不是 0。
+          可查询已发布、已支付或已封账批次的工资条；必须先选择批次，员工和期间仅进一步筛选。金额按字段策略返回，缺失时显示隐藏说明而不是 0。
         </p>
       </div>
       <el-button :disabled="loading" @click="load">刷新</el-button>
@@ -206,8 +209,8 @@ onMounted(() => {
         <SearchField label="员工" prop="employmentId">
           <EmployeePicker v-model="employmentId" :as-of="pickerDate" data-testid="payroll-payslip-employee" label="筛选工资条员工" />
         </SearchField>
-        <SearchField label="已发布批次" prop="runId">
-          <el-select v-model="runId" clearable placeholder="全部已发布批次" data-testid="payroll-payslip-run">
+        <SearchField label="工资批次" prop="runId">
+          <el-select v-model="runId" clearable placeholder="请选择已发布、已支付或已封账批次" data-testid="payroll-payslip-run">
             <el-option v-for="option in runOptions" :key="option.value" :value="option.value" :label="option.label" />
           </el-select>
         </SearchField>
@@ -216,8 +219,8 @@ onMounted(() => {
         </SearchField>
       </SearchPanel>
       <div class="payroll-payslips__actions">
-        <el-button :disabled="runId === null" data-testid="payroll-payslip-open-run" @click="openRun">打开批次</el-button>
-        <el-button v-if="canExport" :disabled="runId === null || exporting" :loading="exporting" data-testid="payroll-payslip-export" @click="exportRun">
+        <el-button :disabled="!hasRunSelection" data-testid="payroll-payslip-open-run" @click="openRun">打开批次</el-button>
+        <el-button v-if="canExport" :disabled="!hasRunSelection || exporting" :loading="exporting" data-testid="payroll-payslip-export" @click="exportRun">
           导出批次工资条
         </el-button>
       </div>
@@ -237,9 +240,9 @@ onMounted(() => {
 
       <template v-else>
         <EmptyState
-          v-if="employmentId === null && runId === null && period === ''"
-          title="请选择查询条件"
-          description="管理工资条不会默认显示本人或公司全员；请先选择员工、已发布批次或期间。"
+          v-if="!hasRunSelection"
+          title="请选择工资批次"
+          description="管理工资条不会默认显示本人或公司全员；请先选择已发布、已支付或已封账批次，再按员工或期间进一步筛选。"
         />
         <EmptyState
           v-else-if="payslips.length === 0"
@@ -296,7 +299,8 @@ onMounted(() => {
             <el-table-column prop="unit" label="单位" />
             <el-table-column label="金额">
               <template #default="{ row }">
-                <MoneyText :cents="Number(row.amountCents)" size="sm" />
+                <MoneyText v-if="row.amountCents !== undefined" :cents="Number(row.amountCents)" size="sm" />
+                <span v-else class="payroll-payslips__masked">已按字段权限隐藏</span>
               </template>
             </el-table-column>
           </el-table>

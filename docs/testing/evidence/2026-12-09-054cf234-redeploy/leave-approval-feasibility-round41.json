@@ -1,0 +1,119 @@
+{
+  "record_type": "Current leave approval feasibility recheck; sanitized read-only",
+  "case_id": "LIVE-PAY-LEAVE-054-CLOSED-001",
+  "observed_at_utc": {
+    "browser_start": "2026-12-09T13:05:45Z",
+    "browser_end": "2026-12-09T13:07:58Z",
+    "database_inventory": "2026-12-09; executed before browser verification; exact wall-clock time not captured"
+  },
+  "source": "Aggregate-only Laravel DB queries and isolated Playwright CLI session lead-leave-status-r41; normal UI login as demo.hr; no business writes.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http_status": 200,
+    "meta_request_id": "01M9DEHZCVQJTH4SK9KGK9DN8A"
+  },
+  "database_inventory": {
+    "method": "Read-only status/count aggregates over leave_request_projections, workflow_instances and linked workflow_tasks; no person, date, reason, or row identifiers selected.",
+    "leave_projection_states": [{"state": "REVOKED", "count": 1}],
+    "linked_workflow_instance_states": [{"status": "CANCELLED", "count": 1}],
+    "linked_task_states": [{"status": "CANCELLED", "count": 1}],
+    "linked_task_count": 1,
+    "pending_approval_task_count_for_leave": 0
+  },
+  "actor": {
+    "username": "demo.hr",
+    "roles": ["HR_ADMIN", "LINE_MANAGER"],
+    "is_privileged": false,
+    "identity_http_status": 200,
+    "identity_request_id": "01M9DEK8K2SE631884355EADWZ",
+    "authentication": "Normal UI form login; password not retained."
+  },
+  "browser_observations": {
+    "leave_page": {
+      "path": "/leave",
+      "visible": true,
+      "visible_all_requests_count": 1,
+      "visible_pending_count": 0,
+      "visible_approved_count": 0,
+      "visible_rejected_count": 0
+    },
+    "leave_requests_read": {
+      "method": "GET",
+      "path": "/v1/time/leave/requests?scope=all&page=1&page_size=20",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DEKG9REZ5722MW0B8REQ0B",
+      "total": 1,
+      "item_count": 1
+    },
+    "workflow_cases_read": {
+      "method": "GET",
+      "path": "/v1/cases?scope=all&page=1&page_size=20",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DEMF3FHB1P0BQN5P013PW0",
+      "total": 1,
+      "item_count": 1
+    },
+    "case_state_only_read": {
+      "method": "GET",
+      "path": "/v1/cases?scope=all&page=1&page_size=20",
+      "http_status": 200,
+      "request_id": "01M9DEN9ANJTZVBTNH7FVNW7HX",
+      "total": 1,
+      "returned_state_fields": {
+        "case_type": "LEAVE_REQUEST",
+        "application_status": "WITHDRAWN",
+        "effect_status": "APPLIED"
+      },
+      "personal_or_leave_detail_fields_retained": false
+    },
+    "my_tasks_read": {
+      "method": "GET",
+      "path": "/v1/tasks/my",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DEKGG3W3NPMG195PSQN7SX",
+      "total": 0,
+      "item_count": 0
+    },
+    "repeat_my_tasks_read": {
+      "method": "GET",
+      "path": "/v1/tasks/my",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DEMFSCNPVKT7AZ6EZHE84T",
+      "total": 0,
+      "item_count": 0
+    },
+    "logout": {
+      "method": "Normal UI account menu and confirmation",
+      "final_url": "http://localhost:5180/login",
+      "completed": true
+    },
+    "console": {
+      "errors_observed": 1,
+      "warnings_observed": 0,
+      "details": "One unattributed console error was shown at browser open; no zero-error claim."
+    }
+  },
+  "assessment": {
+    "result": "BLOCKED_NO_POSITIVE_SAMPLE",
+    "claim": "The only current leave request is withdrawn/revoked with a cancelled workflow instance/task; no pending approval task or approved leave request is available. The HR admin UI and read APIs corroborate one withdrawn case, zero my-tasks, and zero pending/approved/rejected counts. A positive approval lifecycle and downstream DB/audit assertions cannot be exercised without an eligible pre-existing pending request.",
+    "not_claimed": [
+      "No positive leave request creation, approval decision, balance/ledger mutation, or audit event was executed.",
+      "No conclusion is drawn about approval behavior, actor authorization for a pending task, or downstream effect correctness.",
+      "This is an availability/feasibility recheck, not successful end-to-end leave validation."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "leave_requests_created_or_modified": 0,
+    "workflow_decisions_attempted": 0,
+    "personal_or_leave_details_retained": false,
+    "credentials_or_tokens_retained": false,
+    "session": "Normal UI logout completed; browser closed."
+  }
+}

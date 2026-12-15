@@ -1,0 +1,105 @@
+{
+  "record_type": "Real-browser read-only page catalog parent-filter identifier comparison; sanitized",
+  "case_id": "RETEST-054CF234-BUG-0037",
+  "observed_at_utc": {
+    "start": "2026-12-09T10:43:36Z",
+    "end": "2026-12-09T10:49:36Z"
+  },
+  "source": "Isolated playwright-cli session lead-pages-parent-r24; normal UI login as demo.admin; UI filters and same-origin GETs only.",
+  "deployment": {
+    "environment": "local",
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_before": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http_status": 200,
+      "request_id": "01M9D6E26EHWW0ABBYVJ6H614"
+    },
+    "meta_after_logout": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http_status": 200,
+      "request_id": "01M9D6RMBSNWBVMX1NEFTEH4G3"
+    }
+  },
+  "actor": {
+    "username": "demo.admin",
+    "is_privileged": true,
+    "roles": [
+      "AUDITOR",
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN"
+    ],
+    "identity_request_id": "01M9D6E26SH6K2EJNQDZAY2K9N",
+    "authentication": "normal UI login; credential omitted"
+  },
+  "directory_reference": {
+    "request": "GET /v1/system/pages?page=1&page_size=100",
+    "http_status": 200,
+    "request_id": "01M9D6P4EBWDFHCSV7A6Q0ACVK",
+    "matching_directory": {
+      "id": 3,
+      "name_zh": "员工档案",
+      "page_code": "menu-group-f60282c6d68918d5",
+      "type": "DIRECTORY",
+      "parent_id": null,
+      "parent_code": null
+    }
+  },
+  "comparisons": [
+    {
+      "input_kind": "UI-visible directory name",
+      "input": "员工档案",
+      "path": "/v1/system/pages?parent=%E5%91%98%E5%B7%A5%E6%A1%A3%E6%A1%88&page=1&page_size=20&sort=sort_order&direction=asc",
+      "http_status": 200,
+      "request_id": "01M9D6F0G9RKV3FVPJVEJB2WN5",
+      "total": 0,
+      "ui": "No-results empty state"
+    },
+    {
+      "input_kind": "numeric parent_id",
+      "input": "3",
+      "ui": "Typed into 所属目录 and submitted; UI showed 2 records",
+      "api_path": "/v1/system/pages?parent=3&page=1&page_size=100",
+      "http_status": 200,
+      "request_id": "01M9D6QA7SG48CMXRKXY0RMDD7",
+      "total": 2,
+      "child_page_codes": [
+        "hr-employees",
+        "hr-movements"
+      ]
+    },
+    {
+      "input_kind": "directory parent_code",
+      "input": "menu-group-f60282c6d68918d5",
+      "ui": "Typed into 所属目录 and submitted; UI showed 2 records",
+      "api_path": "/v1/system/pages?parent=menu-group-f60282c6d68918d5&page=1&page_size=100",
+      "http_status": 200,
+      "request_id": "01M9D6QAB20AHACBRG532CEXJ9",
+      "total": 2,
+      "child_page_codes": [
+        "hr-employees",
+        "hr-movements"
+      ]
+    }
+  ],
+  "service_contract_observation": {
+    "file": "backend/app/Modules/IAM/Services/PageAdminService.php",
+    "method": "matchesFilters",
+    "behavior": "A numeric parent filter compares parent_id; a nonnumeric parent filter is compared exactly to parent_code.",
+    "conclusion": "The API's identifier filters work; the tested UI offers a free-text field labeled 所属目录 but does not provide the directory's parent_id or parent_code through a picker. Typing the visible directory name therefore yields no records."
+  },
+  "result": "FAIL for the UI-visible-name filtering workflow; numeric parent_id and exact parent_code paths both return the expected two children. This narrows BUG-0037 to discoverability/UX of the free-text parent filter rather than failure of identifier-based backend filtering.",
+  "cleanup": {
+    "business_data": "No page, permission, or business data was created or modified; only GET requests were sent.",
+    "session": "Normal UI logout returned to /login.",
+    "credentials": "No password, token, cookie, or browser-storage value retained."
+  },
+  "boundaries": [
+    "Only one directory and its two direct children were exercised.",
+    "This does not test pagination, other directories, or page_code/name search behavior.",
+    "One pre-login console error existed; no zero-console-error claim is made."
+  ]
+}

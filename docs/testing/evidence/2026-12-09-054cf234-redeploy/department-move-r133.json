@@ -1,0 +1,79 @@
+{
+  "case_id": "LIVE-UI-DEPARTMENT-MOVE-R133",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/hr/departments?dept=109 → 迁移部门",
+  "native_steps": [
+    "正常登录后打开部门 #109 详情，原生“迁移部门”",
+    "只读确认对话框提示：目标为当前部门或其后代将被拒绝；当前部门及下级不出现在可选项",
+    "首次以迁移生效日 2026-12-10（等于部门 valid_from）选择运营部 ORG-OPS 并点“预览影响”",
+    "点“确认迁移”：返回 422，UI 显示 The move must take effect inside the current organization validity window.",
+    "取消后重新打开，迁移生效日改为 2026-12-11，再次选择运营部并“预览影响”（受影响员工 0 人），点“确认迁移”一次"
+  ],
+  "executed": [
+    {
+      "attempt": 1,
+      "method": "POST",
+      "path": "/v1/org-units/109/move",
+      "status": 422,
+      "outcome": "被拒：生效日必须严格晚于当前 valid_from，业务日 2026-12-10 不合法",
+      "retried_with_valid_date": true
+    },
+    {
+      "attempt": 2,
+      "method": "POST",
+      "path": "/v1/org-units/109/move",
+      "status": 200,
+      "request_id": "01M9FFT5Z8GAD2Z4HPB7E6SHBC",
+      "response": {"moved": true, "old_org_unit_id": 109, "org_unit": {"id": 109, "parent_id": 106, "code": "AUDIT-R131-DEPT", "name": "AUDIT-R131 合成部门-编辑后", "type": "DEPARTMENT", "status": "ACTIVE", "valid_from": "2026-12-10", "valid_to": "9999-12-31"}}
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T08:06:56Z",
+    "org_unit_109": {"id": 109, "parent_id": 106, "code": "AUDIT-R131-DEPT", "name": "AUDIT-R131 合成部门-编辑后", "status": "ACTIVE", "valid_from": "2026-12-10", "valid_to": "9999-12-31", "updated_at": "2026-12-10T08:06:14Z"},
+    "closure_for_109": [
+      {"ancestor_id": 109, "descendant_id": 109, "depth": 0, "valid_from": "2026-12-10", "valid_to": "2026-12-11", "superseded_at": "2026-12-10T08:06:14Z"},
+      {"ancestor_id": 109, "descendant_id": 109, "depth": 0, "valid_from": "2026-12-11", "valid_to": "9999-12-31", "superseded_at": null},
+      {"ancestor_id": 1, "descendant_id": 109, "depth": 1, "valid_from": "2026-12-10", "valid_to": "2026-12-11", "superseded_at": "2026-12-10T08:06:14Z"},
+      {"ancestor_id": 106, "descendant_id": 109, "depth": 1, "valid_from": "2026-12-11", "valid_to": "9999-12-31", "superseded_at": null},
+      {"ancestor_id": 1, "descendant_id": 109, "depth": 2, "valid_from": "2026-12-11", "valid_to": "9999-12-31", "superseded_at": null}
+    ],
+    "closure_total": 30,
+    "org_unit_count": 10,
+    "audit_rows": [
+      {"id": 998, "action": "org.unit.created", "request_id": "01M9FF5MNDRP2HG5TXHXFMM8EN"},
+      {"id": 999, "action": "org.unit.updated", "request_id": "01M9FFCE288SK1YTKN3ABZZZ38"},
+      {"id": 1000, "action": "org.unit.moved", "request_id": "01M9FFT5Z8GAD2Z4HPB7E6SHBC"}
+    ]
+  },
+  "date_projection_verification": {
+    "as_of_2026_12_10": "详情页“上级部门”仍显示“锦禾人事管理系统总部”（迁移从 2026-12-11 才生效）",
+    "as_of_2026_12_11": "原生业务日期切到 2026-12-11 并查询后，详情页“上级部门”显示“运营部”，GET /v1/departments?as_of=2026-12-11 200",
+    "conclusion": "旧日期显示旧上级、新日期显示新上级，与闭包 valid_from=2026-12-11 一致，属正确的生效日投影，不是缺陷"
+  },
+  "write_scope": {
+    "non_get_requests": 2,
+    "breakdown": [
+      {"method": "POST", "path": "/v1/org-units/109/move", "status": 422, "purpose": "首次以不合法生效日迁移（被拒）"},
+      {"method": "POST", "path": "/v1/org-units/109/move", "status": 200, "purpose": "以 2026-12-11 生效日迁移（成功）"}
+    ],
+    "business_writes": 1,
+    "org_unit_row_created": false,
+    "parent_changed": true,
+    "closure_versions_appended": true,
+    "employees_affected": 0,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FFWG68MYMGW094W02CZ0NN"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：①以等于 valid_from 的日期迁移被服务端 422 拒绝并给出明确文案；②以 2026-12-11 迁移成功后 org_unit #109 parent_id 1→106、org_units 仍 10 行、闭包按 valid_from 追加新行并 supersede 旧行、写 1 条 org.unit.moved 审计（#1000）；③原生按 as_of=2026-12-10 仍显示旧上级、按 as_of=2026-12-11 显示新上级，与闭包一致。未验证：成环请求的实际 422、迁移跨公司、受影响员工非零时的处理、闭包并发迁移、其他部门/角色、历史闭包回滚或删除。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r133-department-moved.png", "bytes": 77151, "sha256": "3c5e76fd956a71436e9f3777b675e78bca11537c3b7473b85de7de9ace2a92bd"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

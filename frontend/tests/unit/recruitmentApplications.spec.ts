@@ -8,7 +8,9 @@ vi.mock('@/api/resourceClient', () => ({
   resourcePatch: vi.fn(),
 }))
 
+import { resourceGet } from '@/api/resourceClient'
 import {
+  listApplications,
   normaliseCandidate,
   normaliseCandidateApplication,
   type Candidate,
@@ -95,6 +97,25 @@ describe('M16 candidate application contract', () => {
     expect(application.requisitionStatus).toBe('APPROVED')
   })
 
+  it('loads applications through the dedicated candidate endpoint', async () => {
+    vi.mocked(resourceGet).mockResolvedValue({
+      items: [{
+        application_id: 9,
+        candidate_id: 41,
+        requisition_id: 12,
+        opening_id: null,
+        stage: 'INTERVIEW',
+        status: 'ACTIVE',
+      }],
+      page: 1,
+      page_size: 1,
+      total: 1,
+    })
+
+    await expect(listApplications(41)).resolves.toEqual([expect.objectContaining({ id: 9 })])
+    expect(resourceGet).toHaveBeenCalledWith('/v1/recruitment/candidates/41/applications')
+  })
+
   it('keeps the candidate mapping type explicit for the eight-tab detail view', () => {
     const candidate = {
       applicationId: 9,
@@ -103,6 +124,15 @@ describe('M16 candidate application contract', () => {
     } satisfies Partial<Candidate>
 
     expect(candidate.onboardingCaseId).toBe(55)
+  })
+})
+
+describe('M16 recruitment application route contract', () => {
+  it('registers the dedicated applications GET for candidate detail', () => {
+    const registry = readFileSync(resolve(process.cwd(), 'src/router/registry.ts'), 'utf8')
+    const entry = registry.match(/name: 'recruitment-candidates-by-id',[^\n]+/u)?.[0] ?? ''
+
+    expect(entry).toContain("GET /v1/recruitment/candidates/{id}/applications")
   })
 })
 

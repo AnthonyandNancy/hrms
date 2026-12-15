@@ -1,0 +1,182 @@
+{
+  "case_id": "LIVE-UI-EMPLOYEE-PROFILE-RETIRE-CSRF-R118",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "user": "demo.admin",
+    "user_id": 1,
+    "auth": "normal_form_login",
+    "privileged": true
+  },
+  "channel": "真实浏览器+API读回+只读DB",
+  "summary": "员工子档案（证照、教育经历）的原生“退役”动作一律返回 419 CSRF_FAILED，退役无法完成；同会话的 GET/PATCH 均正常。",
+  "reproductions": [
+    {
+      "resource": "certificates",
+      "record_id": 2,
+      "action": "原生行级“退役证照 #2” → 输入有效原因（≥3 字）→“确认退役”",
+      "http": {
+        "method": "DELETE",
+        "path": "/v1/employees/2/certificates/2",
+        "status": 419,
+        "code": "CSRF_FAILED",
+        "request_id": "01M9FBDZFC4875AWDFTEDVPBNE"
+      },
+      "ui": "行仍然存在且仍显示“退役”按钮；无成功提示"
+    },
+    {
+      "resource": "education",
+      "record_id": 2,
+      "action": "原生行级“退役教育经历 #2” → 输入有效原因 →“确认退役”",
+      "http": {
+        "method": "DELETE",
+        "path": "/v1/employees/2/education/2",
+        "status": 419,
+        "code": "CSRF_FAILED",
+        "request_id": "01M9FBGH76YCWRV2X0A71DY8Q7"
+      },
+      "ui": "行仍然存在；无成功提示"
+    }
+  ],
+  "control_requests_same_session": [
+    {
+      "method": "POST",
+      "path": "/v1/employees/2/certificates",
+      "status": 201,
+      "request_id": "01M9FB4CX9Q0731HK9NZGCR0BR",
+      "note": "同会话创建成功，说明会话本身有效"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/employees/2/certificates/1",
+      "status": 200,
+      "request_id": "01M9FBC2XKMEPCRYCM2RB579GK",
+      "note": "同会话修订成功，说明 GET/POST/PATCH 的 CSRF 路径正常"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/employees/2/certificates",
+      "status": 200,
+      "note": "读取正常"
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T06:50:39Z",
+    "certificates": [
+      {
+        "id": 1,
+        "certificate_no": "AUDIT-R117-CERT-SYNTHETIC-001",
+        "superseded_at": "2026-12-10T06:48:38Z"
+      },
+      {
+        "id": 2,
+        "certificate_no": "AUDIT-R117-CERT-SYNTHETIC-001-REV1",
+        "superseded_at": null
+      }
+    ],
+    "certificate_count": 2,
+    "education_count": 2,
+    "retired_rows_created": 0,
+    "audit_rows": [
+      {
+        "id": 972,
+        "action": "people.profile.opened",
+        "aggregate_type": "certificates",
+        "aggregate_id": "1"
+      },
+      {
+        "id": 973,
+        "action": "people.profile.revised",
+        "aggregate_type": "certificates",
+        "aggregate_id": "2"
+      }
+    ],
+    "retire_audits": 0,
+    "note": "两次 DELETE 均未产生任何退役行或 people.profile.retired 审计"
+  },
+  "root_cause_code_fact": {
+    "file": "frontend/src/modules/people/employees/components/EmployeeProfileSection.vue",
+    "function": "deleteWithBody()（约 457-470 行）",
+    "reason": "该函数直接使用裸 axios.delete，headers 仅设置 Accept/Content-Type/X-Requested-With/Idempotency-Key，**未附加 X-CSRF-Token**；而全局 http 实例（frontend/src/api/http.ts:228-233）会在非 GET 请求上自动注入 X-CSRF-Token。因此该路径绕过 CSRF 注入，后端 csrf.header 中间件返回 419 CSRF_FAILED。",
+    "contrast": "同文件 archiveEmployee() 使用 writeHeaders() 显式附带 X-CSRF-Token，因此不受影响；本缺陷仅影响经 deleteWithBody 的子档案退役路径。",
+    "changed_source": false
+  },
+  "defect": {
+    "id": "BUG-0095",
+    "severity": "P2",
+    "field_class": "F15",
+    "title": "员工子档案退役全部失败：deleteWithBody 未附带 X-CSRF-Token，服务端返回 419 CSRF_FAILED",
+    "affected_resources": [
+      "certificates",
+      "education"
+    ],
+    "also_structurally_affected": [
+      "experiences",
+      "contacts"
+    ],
+    "impact": "四类子档案（教育/工作/联系/证照）的“退役”动作均无法完成；历史记录无法按产品承诺逻辑退役，UI 无成功反馈",
+    "reproducible": true,
+    "not_claimed": "未修改源码、未绕过 CSRF、未用 API 直接删除记录；未验证修复后行为或其他角色/浏览器"
+  },
+  "write_scope": {
+    "non_get_requests": 4,
+    "breakdown": [
+      {
+        "method": "POST",
+        "path": "/v1/employees/2/certificates",
+        "status": 201,
+        "purpose": "创建合成证照（成功业务写）"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/employees/2/certificates/1",
+        "status": 200,
+        "purpose": "修订证照（成功业务写）"
+      },
+      {
+        "method": "DELETE",
+        "path": "/v1/employees/2/certificates/2",
+        "status": 419,
+        "purpose": "退役证照（被拒，CSRF_FAILED）"
+      },
+      {
+        "method": "DELETE",
+        "path": "/v1/employees/2/education/2",
+        "status": 419,
+        "purpose": "退役教育经历（被拒，CSRF_FAILED）"
+      }
+    ],
+    "successful_business_writes_in_session": 2,
+    "rejected_requests": 2,
+    "retire_succeeded": false,
+    "api_or_db_bypass": false,
+    "count_consistency_note": "4 = 2 成功业务写（POST/PATCH） + 2 被拒请求（两次 DELETE 419）；此前版本误写 3，现已更正为 4"
+  },
+  "session": {
+    "login": "normal_form_login",
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "status": 200,
+      "request_id": "01M9FBH5H5YGA72KQYFXZ9NZ1E"
+    },
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "FAIL",
+  "assertion_limit": "仅判：同一真实浏览器会话内，证照 #2 与教育经历 #2 的原生“退役”各一次均返回 419 CSRF_FAILED，DB 无退役行、无 people.profile.retired 审计，UI 无成功反馈；同会话的创建 201 与修订 200 作为对照证明会话与 CSRF 机制本身工作正常。根因以已实测请求头/响应码与源码 deleteWithBody 未附 X-CSRF-Token 解释，未修改源码。未验证修复后行为、其他四类子档案的实际退役、其他角色/浏览器、并发或幂等重放。",
+  "artifacts": {
+    "screenshot": {
+      "path": "output/playwright/r118-profile-retire-419.png",
+      "bytes": 74415,
+      "sha256": "cc65fd02db96062a59211039f1cf554e819d050c1437e3f485452154e78ee2a7"
+    }
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false,
+  "evidence_revision": {
+    "revised_at_utc": "2026-12-10T06:56:00Z",
+    "change": "更正 write_scope.non_get_requests 3→4 并新增 breakdown 与一致性说明；未改变任何实测请求、响应码、DB 事实或结论"
+  }
+}

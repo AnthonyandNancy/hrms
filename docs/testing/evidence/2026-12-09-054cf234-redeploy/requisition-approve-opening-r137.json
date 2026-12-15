@@ -1,0 +1,84 @@
+{
+  "case_id": "LIVE-UI-REC-REQUISITION-APPROVE-OPENING-R137",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actors": {
+    "creator": {"user": "demo.admin", "user_id": 1},
+    "approver": {"user": "demo.hr", "user_id": 2}
+  },
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/recruitment/requests → 新建招聘需求 → /workflow/cases/17 → 需求详情 → 岗位开放",
+  "native_steps": [
+    "demo.admin 在 /recruitment/requests 原生“新建招聘需求”：组织单元 平台组 ORG-PLATFORM、招聘岗位名称 AUDIT-R137 合成招聘需求、编制 1，保存一次",
+    "POST 返回 201 但同屏出现已登记的 BUG-0082 假错误提示；关闭对话框并刷新列表后可见 REQ-2026-451488（PENDING_APPROVAL）",
+    "切换 demo.hr 打开 /workflow/cases/17，填写审批意见后选择“同意”并“提交同意”",
+    "审批 200：application_status=APPROVED、effect_status=APPLIED、effect talent.requisition.approve APPLIED",
+    "回到 /recruitment/requests，打开需求 #2 详情 → 岗位开放页签 → 渠道“外部渠道” → 原生“发布岗位”",
+    "岗位开放 201：opening_id=2、channel=EXTERNAL、status=OPEN"
+  ],
+  "executed": [
+    {
+      "step": "创建招聘需求",
+      "method": "POST",
+      "path": "/v1/recruitment/requisitions",
+      "status": 201,
+      "request_id": "01M9FH783SZWVGHZZBQZVJ3FMG",
+      "response": {"requisition_id": 2, "requisition_no": "REQ-2026-451488", "status": "PENDING_APPROVAL", "headcount": 1, "budget_minor": null, "budget_currency": "CNY", "case_id": 17},
+      "known_defect": "同屏 UI 提示“系统暂时无法完成该操作，请稍后重试并联系管理员。”（BUG-0082 / R89 已登记，本轮为复现，不新开缺陷号）"
+    },
+    {
+      "step": "审批招聘需求",
+      "method": "POST",
+      "path": "/v1/cases/17/decisions",
+      "status": 200,
+      "request_id": "01M9FHANPEK98WPH59KA6VHYXC",
+      "response": {"case_id": 17, "application_status": "APPROVED", "effect_status": "APPLIED", "effects": [{"effect_id": 11, "effect_type": "talent.requisition.approve", "status": "APPLIED", "attempts": 1, "requires_escalation": false}]}
+    },
+    {
+      "step": "发布岗位开放",
+      "method": "POST",
+      "path": "/v1/recruitment/requisitions/2/openings",
+      "status": 201,
+      "request_id": "01M9FHBWS1M38XYT59ZF3TFVWA",
+      "response": {"opening_id": 2, "requisition_id": 2, "channel": "EXTERNAL", "status": "OPEN", "published_at": "2026-12-10T08:33:23Z", "replayed": false}
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T08:33:33Z",
+    "requisition_2": {"id": 2, "org_unit_id": 3, "requisition_no": "REQ-2026-451488", "title": "AUDIT-R137 合成招聘需求", "status": "APPROVED", "headcount": 1, "budget_minor": null, "budget_currency": "CNY", "case_id": 17},
+    "opening_2": {"id": 2, "requisition_id": 2, "channel": "EXTERNAL", "status": "OPEN", "closed_at": null},
+    "requisition_count": 2,
+    "opening_count": 2,
+    "case_17": {"id": 17, "case_no": "CASE-20261210-000008", "type": "REQUISITION_APPROVAL", "status": "APPROVED", "effect_status": "APPLIED", "closed_at": "2026-12-10T08:32:43Z"},
+    "case_17_events": ["case.created", "case.submitted", "case.approved", "effect.created", "effect.status_changed", "effect.applied", "decision.recorded(actor_user_id=2)"]
+  },
+  "positive_contrast": {
+    "fact": "REQUISITION_APPROVAL（案例 #17）的当前处理人 demo.hr 能看到并成功提交“同意”决定（decision.recorded actor_user_id=2、admin_override=false），与 BUG-0094 中 ASSIGNMENT_CHANGE/TERMS_CHANGE 的“无审批决策权限”形成对照",
+    "implication": "审批引擎本身可用，缺口限于 AssignedApprovalNode 对特定 case type 的白名单"
+  },
+  "write_scope": {
+    "non_get_requests": 3,
+    "breakdown": [
+      {"method": "POST", "path": "/v1/recruitment/requisitions", "status": 201},
+      {"method": "POST", "path": "/v1/cases/17/decisions", "status": 200},
+      {"method": "POST", "path": "/v1/recruitment/requisitions/2/openings", "status": 201}
+    ],
+    "business_writes": 3,
+    "requisition_created": 1,
+    "decision_recorded": 1,
+    "opening_created": 1,
+    "candidates_or_applications_created": 0,
+    "permission_changed": false,
+    "api_or_db_bypass": false,
+    "retry": false
+  },
+  "session": {"login": "normal_form_login (two sequential accounts)", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FHFK8PXSCEWQVF07K8SYFK"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true, "note": "demo.admin 会话在切换账号前已正常注销（requestID 01M9FH95S3DFC53R8BG3DMSVVR）"},
+  "result": "PASS",
+  "assertion_limit": "仅判：原生新建招聘需求（201，#2 PENDING_APPROVAL）→ 原生同意决定（200，APPROVED/APPLIED，effect 11 APPLIED，decision actor=2）→ 原生发布外部岗位开放（201，opening #2 OPEN）三段落库与状态一致，且无重复创建。不判 BUG-0082 假错误的正确性（已登记缺陷，本轮仅复现）。未验证：内部渠道/多岗位、上级二次审批、预算校验、关闭需求后岗位状态、候选人应聘申请与后续面试/Offer/录用，以及修复后行为。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r137-rec-application-blocked.png", "bytes": 50570, "sha256": "46b7916f33499ab43788231d3bec706e304887866bf2c4ce0db9d9b08eed9e8e"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

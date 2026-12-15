@@ -21,6 +21,7 @@ use App\Shared\Projections\ProjectionResponder;
 use App\Shared\Projections\ProjectionResult;
 use App\Shared\Time\BusinessDate;
 use App\Shared\Time\Clock;
+use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -116,12 +117,18 @@ final class NotificationAdminController
 
     public function dispatch(Request $request): JsonResponse
     {
+        $scalarVariable = static function (string $attribute, mixed $value, Closure $fail): void {
+            if (is_array($value) || is_object($value)) {
+                $fail("The {$attribute} must be a scalar.");
+            }
+        };
+
         $data = $request->validate([
             'event_key' => ['required', 'string', 'max:120'],
             'template_code' => ['required', 'string', 'max:64'],
             'recipient_user_id' => ['required', 'integer', 'min:1'],
             'variables' => ['sometimes', 'array'],
-            'variables.*' => ['scalar'],
+            'variables.*' => [$scalarVariable],
         ]);
 
         $payload = [

@@ -1,0 +1,93 @@
+{
+  "record_type": "Independent Playwright CLI read-only HR page audit; sanitized",
+  "case_id": "FACTORYHR-HR-PAGES-READONLY-FRESH-R31",
+  "observed_at_utc": "2026-12-09T11:53:04Z",
+  "status": "BLOCKED",
+  "target": "https://demo.hr",
+  "execution": {
+    "independent_playwright_cli_session": "hr-readonly-fresh-r31",
+    "session_created": true,
+    "mcp_tab_selection_used": false,
+    "browser": "Headless Chromium via local Playwright CLI",
+    "login": "NOT_STARTED",
+    "credential_handling": "DEMO_SEED_PASSWORD presence was checked inside the running app container only; its value was not read, printed, passed to the browser, or saved because the target returned 503 before a login page was available.",
+    "logout": "NOT_APPLICABLE; no authenticated session was established; CLI browser session closed."
+  },
+  "baseline": {
+    "meta": {
+      "method": "Independent browser navigation to /v1/meta",
+      "http_status": 503,
+      "response_title": "Service Unavailable",
+      "request_id": null,
+      "response_body_or_payload": "Unavailable HTML error page; application metadata not returned."
+    },
+    "me": {
+      "method": "Independent browser navigation to /v1/me",
+      "http_status": 503,
+      "response_title": "Service Unavailable",
+      "request_id": null,
+      "response_body_or_payload": "Unavailable HTML error page; current-user API response not returned."
+    }
+  },
+  "hr_pages": [
+    {
+      "page": "Not visited",
+      "status": "BLOCKED",
+      "reason": "The site root and baseline endpoints returned 503; authenticated UI navigation was unavailable. No page route was guessed."
+    },
+    {
+      "page": "Not visited",
+      "status": "BLOCKED",
+      "reason": "The site root and baseline endpoints returned 503; authenticated UI navigation was unavailable. No page route was guessed."
+    },
+    {
+      "page": "Not visited",
+      "status": "BLOCKED",
+      "reason": "The site root and baseline endpoints returned 503; authenticated UI navigation was unavailable. No page route was guessed."
+    }
+  ],
+  "network_observations": [
+    {
+      "method": "GET",
+      "url": "https://demo.hr/",
+      "http_status": 503,
+      "request_id": null,
+      "note": "Root page returned Service Unavailable."
+    },
+    {
+      "method": "GET",
+      "url": "https://demo.hr/v1/meta",
+      "http_status": 503,
+      "request_id": null,
+      "note": "Observed in the independent Playwright CLI session; response was HTML Service Unavailable, not API metadata."
+    },
+    {
+      "method": "GET",
+      "url": "https://demo.hr/v1/me",
+      "http_status": 503,
+      "request_id": null,
+      "note": "Observed in the independent Playwright CLI session; response was HTML Service Unavailable, not an authenticated or unauthenticated API result."
+    }
+  ],
+  "console": {
+    "errors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable) @ https://demo.hr/v1/me"
+    ],
+    "warnings": [],
+    "runtime_error_observed": false
+  },
+  "read_only_boundary": {
+    "business_writes_attempted": false,
+    "login_attempted": false,
+    "logout_attempted": false,
+    "secret_recorded": false,
+    "ui_navigation_to_hr_pages_attempted": false
+  },
+  "result": "BLOCKED: deployment was unavailable from the independent browser (503 for root, /v1/meta, and /v1/me). No auth, current-user identity, HR page content, HR GET API statuses/request IDs/counts, or authenticated logout could be verified.",
+  "limitations": [
+    "No /v1/meta commit/build baseline or request ID was returned.",
+    "No /v1/me identity or request ID was returned.",
+    "Three accessible HR management pages, their titles, primary states/empty states, GET API statuses/request IDs/counts, and their page-specific console errors remain untested.",
+    "No normal UI login or logout occurred because the login UI was unavailable."
+  ]
+}

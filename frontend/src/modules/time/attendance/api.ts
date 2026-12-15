@@ -488,13 +488,24 @@ export async function getAttendancePunches(query: AttendanceRecordsQuery): Promi
  */
 export async function exportAttendanceRecords(
   query: Omit<AttendanceRecordsQuery, 'page' | 'pageSize'>,
-): Promise<{ filename: string; content: string }> {
+): Promise<{ filename: string; content: ArrayBuffer }> {
   const params = attendanceRangeParams(query)
   const response = await rawGet('/v1/time/attendance/records/export', params)
 
+  const content = await response.arrayBuffer()
+  // Inspect only the header for an unexpected document/error body. Saving uses
+  // the original buffer, never decoded text, so the server's UTF-8 BOM survives.
+  const header = new TextDecoder().decode(content.slice(0, 1024)).split(/\r?\n/, 1)[0]?.trim() ?? ''
+  const contentType = response.headers.get('Content-Type')?.split(';', 1)[0]?.trim().toLowerCase()
+  if (contentType !== 'text/csv' || !header.includes(',') || /^[<[{]/.test(header)) {
+    const failure = new ApiError('INTERNAL', '考勤明细导出未返回有效 CSV 文件。', { status: response.status })
+    emitErrorToast(errorCopy(failure))
+    throw failure
+  }
+
   return {
     filename: `attendance-${query.from}-${query.to}.csv`,
-    content: await response.text(),
+    content,
   }
 }
 
@@ -503,7 +514,7 @@ export async function exportAttendanceRecords(
  * endpoint. The filename is deterministic from the same business-date filter;
  * no row content is rebuilt in the browser.
  */
-export function saveAttendanceExport(file: { filename: string; content: string }): void {
+export function saveAttendanceExport(file: { filename: string; content: ArrayBuffer }): void {
   const blob = new Blob([file.content], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
@@ -518,8 +529,9 @@ export function saveAttendanceExport(file: { filename: string; content: string }
 
 async function rawGet(path: string, params: Record<string, unknown>): Promise<Response> {
   const base = import.meta.env.VITE_API_BASE_URL ?? '/v1'
-  const baseUrl = new URL(base, window.location.origin)
-  const url = new URL(path.startsWith('/v1/') ? path.slice(3) : path, baseUrl)
+  const baseUrl = new URL(`${base.replace(/\/+$/, '')}/`, window.location.origin)
+  const relativePath = (path.startsWith('/v1/') ? path.slice(4) : path).replace(/^\/+/, '')
+  const url = new URL(relativePath, baseUrl)
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== null && value !== '') url.searchParams.set(key, String(value))
   }

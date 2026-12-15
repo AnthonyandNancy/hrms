@@ -1,0 +1,248 @@
+{
+  "round": 39,
+  "record_type": "Native two-session stale-preview comparison on one synthetic position; one authorized commit",
+  "observed_at": "2026-12-10T11:06:17+08:00",
+  "observed_at_utc": "2026-12-10T03:06:17Z",
+  "origin": "http://localhost:5180",
+  "sessions": {
+    "importer": {
+      "name": "lead-goal39-import-auditor39",
+      "login": "normal UI form login demo.admin",
+      "role": "held the original batch #10 preview in the native import drawer and performed the single authorized commit",
+      "logout": "normal UI logout; post-logout GET /v1/me => 401 UNAUTHENTICATED; browser closed"
+    },
+    "editor": {
+      "name": "lead-goal39-import-editor39",
+      "login": "normal UI form login demo.admin, independent browser context",
+      "role": "used native position edit form to change only headcount_limit",
+      "logout": "normal UI logout; post-logout GET /v1/me => 401 UNAUTHENTICATED; browser closed"
+    }
+  },
+  "deployment": {
+    "head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "importer_meta": {
+      "path": "/v1/meta",
+      "http": 200,
+      "request_id": "01M9EYAPE3FEYMGEYJENXATRGP",
+      "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+    },
+    "editor_meta": {
+      "path": "/v1/meta",
+      "http": 200,
+      "request_id": "01M9EYE7WJYXGQ9BX7C3ANTE2K",
+      "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+    },
+    "evidence_goal38_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "all_four_same": true
+  },
+  "actors": {
+    "importer": {"path": "/v1/me", "http": 200, "request_id": "01M9EYAPEJ46NHHBJY1EQSY4X0", "user_id": 1, "username": "demo.admin"},
+    "editor": {"path": "/v1/me", "http": 200, "request_id": "01M9EYE7S2P8JNYV4CFJ6HFNS9", "user_id": 1, "username": "demo.admin"}
+  },
+  "fixtures": {
+    "position": {
+      "id": 4,
+      "code": "AUDIT-G38-POS",
+      "title": "AUDIT-G38 合成岗位-预览新鲜度",
+      "synthetic_marker": "AUDIT-G38",
+      "assignment_links": 0,
+      "org_unit_id": null,
+      "grade": null,
+      "valid_from": "2026-12-10",
+      "valid_to": "9999-12-31"
+    },
+    "r88_position_3": {
+      "code": "AUDIT-R88-POSITION-UPDATE",
+      "status": "DISABLED",
+      "headcount_limit": null,
+      "updated_at": "2026-12-10 00:01:08.000000",
+      "unchanged_this_round": true
+    },
+    "new_preview_file": {
+      "original_name": "audit-g39-pos-stale.csv",
+      "location": ".playwright-cli/audit-g39-pos-stale.csv",
+      "sha256": "ebb9ed642b9c3435f9ff5117573dd97b5cb99a35146b2a0662d8fd50902665f1",
+      "bytes": 151,
+      "encoding": "UTF-8 BOM",
+      "intent": "update position AUDIT-G38-POS, leave title/department/grade/dates blank, set headcount_limit=7"
+    },
+    "prior_job_9_preserved": {
+      "job_id": 9,
+      "status": "READY",
+      "committed_rows": 0,
+      "failed_rows": 0,
+      "note": "Goal38 batch retained untouched; it was not reused because the native audit batch link does not reopen job detail."
+    }
+  },
+  "preconditions": {
+    "native_reopen_job_9": false,
+    "reason": "Clicking #9 changed only the URL query (/system/audit?import=9) and issued only the audit-event and import-history list GETs, no job detail GET and no preview drawer. A new one-row upload/preview was therefore used and job #9 left unchanged.",
+    "new_preview": {
+      "upload": {"method": "POST", "path": "/v1/imports/jobs", "http": 201, "code": "CREATED", "request_id": "01M9EYCVRZVMHG9C0E49614MG9", "job_id": 10, "audit_id": 826},
+      "validate": {"method": "POST", "path": "/v1/imports/jobs/10/validate", "http": 200, "code": "OK", "request_id": "01M9EYCVZBDFK3D29DAYD67C8M", "audit_id": 827},
+      "ui": {"batch": "#10", "mode": "更新", "status": "可提交", "total": 1, "valid": 1, "invalid": 0, "row": "2 VALID update"},
+      "preview_intent_value": {"field": "headcount_limit", "value": 7}
+    }
+  },
+  "sequence": [
+    {
+      "order": 1,
+      "actor_session": "importer",
+      "action": "upload_and_validate_once",
+      "method": "POST",
+      "paths": ["/v1/imports/jobs", "/v1/imports/jobs/10/validate"],
+      "http": [201, 200],
+      "request_ids": ["01M9EYCVRZVMHG9C0E49614MG9", "01M9EYCVZBDFK3D29DAYD67C8M"],
+      "state_after": "job #10 READY, committed=0; position #4 headcount_limit=null"
+    },
+    {
+      "order": 2,
+      "actor_session": "editor",
+      "action": "native_position_edit",
+      "method": "PATCH",
+      "path": "/v1/positions/4",
+      "http": 200,
+      "request_id": "01M9EYFGDEE1M7YZ5BG5NP1BA7",
+      "payload_summary": "{\"headcount_limit\":11}",
+      "audit": {"id": 828, "action": "org.position.updated", "aggregate_type": "position", "aggregate_id": "4"},
+      "db_verified": {"headcount_limit": 11, "updated_at": "2026-12-10 03:03:19.000000"},
+      "ui_verified": "position list showed 核定 11 人",
+      "preview_drawer_in_importer_still_showed": "#10 可提交, row 2 VALID update"
+    },
+    {
+      "order": 3,
+      "actor_session": "importer",
+      "action": "native_commit_once",
+      "method": "POST",
+      "path": "/v1/imports/jobs/10/commit",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9EYHQPX0HH7SA8ZR0XJFVFA",
+      "idempotency_replayed_header": false,
+      "request_count": 1,
+      "ui_result": "导入全部成功：成功 1 行，失败 0 行；row 2 SUCCEEDED position 4",
+      "audit": {"id": 829, "action": "org.position.updated", "aggregate_id": "4", "request_id": "01M9EYHQPX0HH7SA8ZR0XJFVFA", "also": {"id": 830, "action": "platform.import.committed", "aggregate_type": "import_job", "aggregate_id": "10"}}
+    }
+  ],
+  "outcome": {
+    "stale_preview_blocked": false,
+    "http_409_seen": false,
+    "ui_refresh_or_reject_prompt": false,
+    "row_result": "SUCCEEDED",
+    "job_result": {"status": "SUCCEEDED", "committed_rows": 1, "failed_rows": 0, "committed_at": "2026-12-10 03:04:32.000000"},
+    "intermediate_value": {"field": "headcount_limit", "value": 11, "written_by": "second-session native edit"},
+    "final_value": {"field": "headcount_limit", "value": 7, "written_by": "first-session old preview commit"},
+    "ui_final": "position list showed 核定 7 人",
+    "interpretation": "The preserved preview was accepted after the target had changed. The commit overwrote the intermediate 11 with the preview value 7 instead of returning IMPORT_PREVIEW_STALE. This is an observed behavior/consistency gap against the user-visible preview expectation, not automatically classified as a security vulnerability or new defect; product docs/tests only require rejecting a mismatched preview_hash string and re-validating domain references, and the preview hash is built from schema_version/file_hash/scope_hash/mode/preview.rows, not target current state."
+  },
+  "db_assertions": {
+    "read_only": true,
+    "channel": "docker exec factoryhr-php-app-1 artisan tinker with DB::select only",
+    "counts_before_round": {"positions": 4, "import_jobs": 9, "import_rows": 19, "assignments": 21, "employments": 19, "persons": 19, "authority_bindings": 650},
+    "counts_after_round": {"positions": 4, "import_jobs": 10, "import_rows": 20, "assignments": 21, "employments": 19, "persons": 19, "authority_bindings": 650},
+    "position_4_final": {
+      "id": 4,
+      "code": "AUDIT-G38-POS",
+      "title": "AUDIT-G38 合成岗位-预览新鲜度",
+      "status": "ACTIVE",
+      "headcount_limit": 7,
+      "org_unit_id": null,
+      "grade": null,
+      "valid_from": "2026-12-10",
+      "valid_to": "9999-12-31",
+      "updated_at": "2026-12-10 03:04:32.000000"
+    },
+    "job_10_final": {
+      "id": 10,
+      "type": "positions",
+      "mode": "update",
+      "status": "SUCCEEDED",
+      "total_rows": 1,
+      "valid_rows": 1,
+      "invalid_rows": 0,
+      "committed_rows": 1,
+      "failed_rows": 0,
+      "preview_hash_present": true,
+      "validated_at": "2026-12-10 03:01:52.000000",
+      "committed_at": "2026-12-10 03:04:32.000000"
+    },
+    "import_row_final": {
+      "job_id": 10,
+      "source_row": 2,
+      "external_key": "AUDIT-G38-POS",
+      "validation_status": "VALID",
+      "action": "update",
+      "entity_type": "position",
+      "entity_id": 4,
+      "result_status": "SUCCEEDED",
+      "error_code": null,
+      "retryable": false
+    },
+    "untouched": {
+      "assignments_to_positions_3_4": 0,
+      "r88_position_3": {"status": "DISABLED", "headcount_limit": null, "updated_at": "2026-12-10 00:01:08.000000"},
+      "r88_jobs_6_7_8": "unchanged during this round",
+      "job_9": "READY, committed_rows=0, unchanged"
+    },
+    "no_collateral_owning_domain_writes": "assignments/employments/persons/authority_bindings counts unchanged; only position #4 headcount_limit plus one platform import job/row were written."
+  },
+  "audit_trail": [
+    {"id": 819, "action": "org.position.created", "aggregate_type": "position", "aggregate_id": "4", "request_id": "01M9EXQKR6TY3DMNA513HQK4JV"},
+    {"id": 826, "action": "platform.import.uploaded", "aggregate_type": "import_job", "aggregate_id": "10", "request_id": "01M9EYCVRZVMHG9C0E49614MG9"},
+    {"id": 827, "action": "platform.import.validated", "aggregate_type": "import_job", "aggregate_id": "10", "request_id": "01M9EYCVZBDFK3D29DAYD67C8M"},
+    {"id": 828, "action": "org.position.updated", "aggregate_type": "position", "aggregate_id": "4", "request_id": "01M9EYFGDEE1M7YZ5BG5NP1BA7"},
+    {"id": 829, "action": "org.position.updated", "aggregate_type": "position", "aggregate_id": "4", "request_id": "01M9EYHQPX0HH7SA8ZR0XJFVFA"},
+    {"id": 830, "action": "platform.import.committed", "aggregate_type": "import_job", "aggregate_id": "10", "request_id": "01M9EYHQPX0HH7SA8ZR0XJFVFA"}
+  ],
+  "receipts": {
+    "idempotency_ledger": {
+      "row_id": 347,
+      "principal_id": 1,
+      "scope": "POST:v1/imports/jobs/{id}/commit",
+      "status": "COMPLETED",
+      "response_status": 200,
+      "created_at": "2026-12-10 03:04:32"
+    },
+    "upload_validate_receipts": [
+      {"row_id": 344, "scope": "POST:v1/imports/jobs", "status": "COMPLETED", "response_status": 201, "created_at": "2026-12-10 03:01:52"},
+      {"row_id": 345, "scope": "POST:v1/imports/jobs/{id}/validate", "status": "COMPLETED", "response_status": 200, "created_at": "2026-12-10 03:01:52"}
+    ],
+    "idempotency_key_or_token_saved": false
+  },
+  "assessment": {
+    "result": "COMPLETED_OBSERVED_NO_STALE_BLOCK",
+    "claim": "With two independent normal browser sessions, an old valid preview for synthetic position #4 was preserved in session one while session two changed only its headcount_limit to 11 through the native edit form. Session one then performed exactly one native commit of the old preview; the server returned 200, row SUCCEEDED, and wrote the preview's value 7 over the intermediate 11. No IMPORT_PREVIEW_STALE, refresh prompt or rejection occurred. The job, row, audit, idempotency receipt and final DB state were captured; R88 #3 and all real/unrelated records were untouched.",
+    "not_claimed": [
+      "Not classified as a security vulnerability or defect; no new bug id assigned.",
+      "No claim that commit lacks target-version locking beyond this observed case.",
+      "No claim about create-mode imports, other domains, other field conflicts, concurrency at the DB level, or retry-failed.",
+      "No repeated commit, retry, second upload after the authorized one, or modified preview hash.",
+      "No raw preview token, csrf token, session token or real person data saved."
+    ]
+  },
+  "cleanup": {
+    "commit_count": 1,
+    "retry_count": 0,
+    "uploads_this_round": 1,
+    "rollback": "none per instruction; history preserved",
+    "retained": {
+      "position_4": {"status": "ACTIVE", "headcount_limit": 7},
+      "job_10": {"status": "SUCCEEDED", "committed_rows": 1},
+      "job_9": {"status": "READY", "committed_rows": 0}
+    },
+    "logout_events": [
+      {"id": 403, "user_id": 1, "event_type": "logout", "result": "SUCCESS", "request_id": "01M9EYKYXXNVQPQJZ2KVEM61XC", "occurred_at": "2026-12-10 03:05:45", "session": "lead-goal39-import-auditor39"},
+      {"id": 404, "user_id": 1, "event_type": "logout", "result": "SUCCESS", "request_id": "01M9EYMXHPA3S6G4EEBCBNNYD7", "occurred_at": "2026-12-10 03:06:16", "session": "lead-goal39-import-editor39"}
+    ],
+    "both_sessions_post_logout_me": "401 UNAUTHENTICATED",
+    "both_browsers_closed": true,
+    "remaining_playwright_sessions": 0
+  },
+  "limits": [
+    "Only one authorized commit on the synthetic position; one new upload/preview because #9 could not be reopened natively.",
+    "No API/DB writes by this audit aside from the authorized native UI actions.",
+    "No report/index/ACL/source/staging changes."
+  ]
+}

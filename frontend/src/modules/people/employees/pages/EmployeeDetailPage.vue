@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import dayjs from 'dayjs'
+import customParseFormat from 'dayjs/plugin/customParseFormat'
 import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -23,6 +25,8 @@ import {
   type EmployeeRecord,
   type EmployeeTabKey,
 } from '../detailApi'
+
+dayjs.extend(customParseFormat)
 
 defineOptions({ name: 'EmployeeDetailPage' })
 
@@ -66,6 +70,7 @@ const busy = ref(false)
 const actionError = ref<string | null>(null)
 const message = ref<string | null>(null)
 const tabOverride = ref<EmployeeTabKey | null>(null)
+let loadSequence = 0
 
 function routeEmploymentId(): number | null {
   const raw = route.params.employment_id ?? route.params.id
@@ -193,6 +198,7 @@ function editEmployee(): void {
 }
 
 async function load(): Promise<void> {
+  const sequence = ++loadSequence
   loading.value = true
   loaded.value = false
   notFound.value = false
@@ -204,15 +210,27 @@ async function load(): Promise<void> {
 
   const id = employmentId.value
   if (id === null) {
+    if (sequence !== loadSequence) return
     notFound.value = true
     loaded.value = true
     loading.value = false
     return
   }
 
+  const asOf = route.query.as_of
+  if (asOf !== undefined && (typeof asOf !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(asOf) || !dayjs(asOf, 'YYYY-MM-DD', true).isValid())) {
+    pageError.value = '查询日期无效，请使用真实的 YYYY-MM-DD 日期'
+    loaded.value = true
+    loading.value = false
+    return
+  }
+
   try {
-    employee.value = await getEmployee(id)
+    const nextEmployee = await (asOf === undefined ? getEmployee(id) : getEmployee(id, asOf))
+    if (sequence !== loadSequence) return
+    employee.value = nextEmployee
   } catch (reason) {
+    if (sequence !== loadSequence) return
     if (reason instanceof ApiError && (reason.status === 404 || reason.code === 'NOT_FOUND')) {
       notFound.value = true
       requestId.value = requestIdFromError(reason)
@@ -225,8 +243,10 @@ async function load(): Promise<void> {
       requestId.value = requestIdFromError(reason)
     }
   } finally {
-    loading.value = false
-    loaded.value = true
+    if (sequence === loadSequence) {
+      loading.value = false
+      loaded.value = true
+    }
   }
 }
 
@@ -305,9 +325,9 @@ onMounted(() => {
 })
 
 watch(
-  () => employmentId.value,
+  () => [employmentId.value, route.query.as_of],
   (next, previous) => {
-    if (next === previous) return
+    if (next[0] === previous[0] && next[1] === previous[1]) return
     void load()
   },
 )

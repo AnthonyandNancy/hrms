@@ -1,0 +1,88 @@
+{
+  "case_id": "LIVE-UI-EMPLOYEE-CHANGE-REQUEST-PRECHECK-R112",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "user": "demo.admin",
+    "user_id": 1,
+    "auth": "normal_form_login",
+    "privileged": true
+  },
+  "channel": "真实浏览器+只读DB",
+  "page": "/hr/employees/2 → 变更申请",
+  "native_actions": [
+    "正常登录后进入员工 #2 详情页",
+    "原生页签“变更申请”，列表 0 条，出现“新建变更申请”按钮",
+    "原生打开“新建变更申请”对话框并读取全部字段（未提交）",
+    "原生取消该对话框",
+    "依次打开“教育经历”“工作经历”“联系方式”页签，均为 0 条记录"
+  ],
+  "observed": {
+    "change_request_form_fields": [
+      "变更类型（默认 档案信息更正）",
+      "目标子档案（教育经历/工作经历/联系方式/证照等）",
+      "记录编号（数字，必填）",
+      "变更字段（默认 专业）",
+      "新值（必填文本）",
+      "变更原因（必填文本）"
+    ],
+    "form_semantics": "记录编号必须指向该员工已存在的目标子档案记录；表单不接受自由新建记录",
+    "sub_records_for_employee_2": {
+      "education": 0,
+      "experiences": 0,
+      "contacts": 0,
+      "certificates": 0
+    },
+    "sub_records_global": {
+      "employee_educations": 0,
+      "employee_experiences": 0,
+      "employee_contacts": 0,
+      "employee_certificates": 0,
+      "employee_change_requests": 0
+    }
+  },
+  "read_only_db": {
+    "source": "docker exec factoryhr-php-app-1 php with read-only counts",
+    "observed_at_utc": "2026-12-10T06:22:00Z",
+    "tables": [
+      {"table": "employee_educations", "total": 0, "for_employee_2": 0},
+      {"table": "employee_experiences", "total": 0, "for_employee_2": 0},
+      {"table": "employee_contacts", "total": 0, "for_employee_2": 0},
+      {"table": "employee_certificates", "total": 0, "for_employee_2": 0},
+      {"table": "employee_change_requests", "total": 0, "for_employee_2": 0}
+    ]
+  },
+  "http": {
+    "employee_detail": {"method": "GET", "path": "/v1/employees/2", "status": 200, "request_id": null},
+    "change_requests": {"method": "GET", "path": "/v1/employees/2/change_requests", "status": 200, "request_id": null, "total": 0},
+    "education": {"method": "GET", "path": "/v1/employees/2/education", "status": 200, "request_id": null, "total": 0},
+    "experiences": {"method": "GET", "path": "/v1/employees/2/experiences", "status": 200, "request_id": null, "total": 0},
+    "contacts": {"method": "GET", "path": "/v1/employees/2/contacts", "status": 200, "request_id": null, "total": 0},
+    "note": "这些读取的 request_id 未在本轮取证时保留，故不填写"
+  },
+  "write_scope": {
+    "non_get_requests": [],
+    "business_writes": 0,
+    "change_request_created": false,
+    "sub_record_created": false,
+    "api_or_db_bypass": false
+  },
+  "session": {
+    "login": "normal_form_login",
+    "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9F9TG6MMTW6J0GJ1R3A6AHG"},
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "BLOCKED",
+  "assertion_limit": "仅说明：本轮已访问的原生变更申请入口要求引用既有子档案记录编号，而全库四类子档案（教育/工作/联系/证照）记录数均为 0，因此无可引用的合法记录编号，未创建草稿。不推断该功能不可用、不登记缺陷、不判接口失败。未验证创建/提交/审批/生效，也未先建子档案再补测（后者属额外业务写，本轮未授权扩展）。",
+  "artifacts": {
+    "screenshot": {
+      "path": "output/playwright/r112-employee-change-request-blocked.png",
+      "bytes": 75855,
+      "sha256": "b85fde4d6ebcb3b6fdaf0d3c8a41c3291dc982b551e8ea36a12436c2e5e86dcf"
+    }
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

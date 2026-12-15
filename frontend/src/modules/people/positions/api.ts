@@ -126,7 +126,7 @@ export type PositionStatusInput = {
 }
 
 export type RequirementPayload = {
-  requirements: Record<string, string>
+  requirements: Record<string, unknown>
   effectiveFrom: string
 }
 
@@ -453,8 +453,8 @@ export async function listPositionRequirements(
 
 /**
  * Qualification history is append-only. Saving submits a new version
- * containing only the changed requirement rows. The backend idempotency ledger
- * owns replay semantics for the same Idempotency-Key.
+ * containing the latest complete requirement snapshot with edited rows applied.
+ * The backend idempotency ledger owns replay semantics for the same Idempotency-Key.
  */
 export async function versionPositionRequirements(
   positionId: number,

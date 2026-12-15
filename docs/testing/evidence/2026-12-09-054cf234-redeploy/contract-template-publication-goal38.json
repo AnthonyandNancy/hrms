@@ -1,0 +1,328 @@
+{
+  "schema": "contract-template-publication-goal38/v1",
+  "record_type": "Sanitized real-browser native-UI contract-template publication plus read-only verification",
+  "case_id": "LIVE-UI-CONTRACT-TEMPLATE-PUBLISH-G38",
+  "evidence_chronology": {
+    "local_date": "2026-12-10",
+    "company_timezone": "Asia/Shanghai",
+    "company_business_date": "2026-12-10",
+    "basis": "Only timestamps visible in executed CLI artifacts or read-only DB rows are listed; none were backfilled.",
+    "points": [
+      "2026-12-10T10:47:25+08:00 round scope received",
+      "2026-12-10T10:47:51+08:00 GET /v1/meta preflight request 01M9EXMDQH2TB46ZQSH011HBC9",
+      "2026-12-10T10:49:06+08:00 fresh admin login artifact page-2026-12-10T02-49-06-064Z.yml",
+      "2026-12-10T10:50:00+08:00 templates tab pre-publish row artifact page-2026-12-10T02-50-00-649Z.yml",
+      "2026-12-10T10:50:23+08:00 publish POST and published_at DB timestamp",
+      "2026-12-10T10:50:43+08:00 native refresh artifact page-2026-12-10T02-50-43-129Z.yml",
+      "2026-12-10T10:52:00+08:00 cold-load templates page readback"
+    ]
+  },
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "meta_path": "/v1/meta",
+    "meta_http": 200,
+    "meta_request_id": "01M9EXMDQH2TB46ZQSH011HBC9",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "build_time": "2026-12-09T06:52:00Z",
+    "version": "1.0.0",
+    "sha_match": true,
+    "visible_footer_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "actor": {
+    "session": "lead-goal38-contract-template-admin",
+    "username": "demo.admin",
+    "user_id": 1,
+    "roles": [
+      "AUDITOR",
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN"
+    ],
+    "is_privileged": true,
+    "tenant_timezone": "Asia/Shanghai",
+    "identity_http": 200,
+    "identity_request_id": "01M9EXP3VTJ0FX9J0JVQW48NNT",
+    "authentication": "Fresh isolated Playwright CLI session; normal UI login form; credential omitted.",
+    "logout_http": 200,
+    "logout_result": "Normal account-menu logout redirected to /login; isolated browser closed.",
+    "logout_request_id": "not-retained-after-session-close"
+  },
+  "template_prerequisite": {
+    "source_evidence": "docs/testing/evidence/2026-12-09-054cf234-redeploy/contract-template-draft-goal37.json",
+    "browser_read_pre_publish": {
+      "method": "GET",
+      "path": "/v1/contract-templates",
+      "query": {
+        "as_of": "2026-12-10",
+        "page": "1",
+        "page_size": "50"
+      },
+      "http": 200,
+      "request_id": "01M9EXQ3J4BG67326SM9M8N29Y",
+      "total": 1,
+      "row": {
+        "id": 1,
+        "code": "AUDIT-G37-CONTRACT-TEMPLATE-20261210",
+        "version": 1,
+        "status": "DRAFT",
+        "published_at": null
+      }
+    },
+    "ui_pre_publish": "合同模板 tab rendered 共 1 条记录; row showed AUDIT-G37-CONTRACT-TEMPLATE-20261210, 第 1 版, 草稿, 发布时间 —, and a native 发布 action.",
+    "read_only_db_pre_publish": {
+      "contract_templates_total": 1,
+      "row": {
+        "id": 1,
+        "code": "AUDIT-G37-CONTRACT-TEMPLATE-20261210",
+        "version": 1,
+        "status": "DRAFT",
+        "published_at": null,
+        "created_at": "2026-12-10 02:40:17"
+      },
+      "same_code_rows": 1,
+      "same_code_published_rows": 0,
+      "g37_employment_contracts": 0,
+      "publish_audit_rows": 0,
+      "audit_events_total_pre_publish": 814,
+      "audit_events_max_id_pre_publish": 815
+    }
+  },
+  "publication_guard_basis": {
+    "openapi": "POST /v1/contract-templates/{id}/publish is documented as publishing a draft template version and archiving the prior published version; response 200 ContractTemplateEnvelope.",
+    "backend_branch": "ContractLifecycleService::publishTemplate locks the target row, requires status DRAFT, updates only rows with the same code that are already PUBLISHED to ARCHIVED, sets this row to PUBLISHED with published_at, and records people.contract.template.published. No contract, term, assignment, file, document, notification, mail, outbox or workflow write occurs in that service branch.",
+    "native_ui": "The row-level 发布 action is exposed by a UiPermissionGate for people.contract/publish_template; clicking it issued exactly one publish POST and then reloaded the template projection.",
+    "guards_satisfied": [
+      "Target is the single synthetic code AUDIT-G37-CONTRACT-TEMPLATE-20261210 at version 1 in DRAFT.",
+      "No same-code PUBLISHED or ARCHIVED row exists, so no other template or historical version can be superseded.",
+      "No global/default contract-template pointer or seed was found in the schema or publish branch.",
+      "No G37 employment contract exists; publish does not create or assign contracts.",
+      "No notification, outbox or document rows were created in the publish minute.",
+      "No conflicting publish audit or idempotency receipt existed before the action.",
+      "Company business date is 2026-12-10 Asia/Shanghai; no date was assigned to an existing contract."
+    ]
+  },
+  "ui_flow": [
+    {
+      "step": 1,
+      "action": "Fresh session, normal login demo.admin, dashboard",
+      "result": "Dashboard rendered; actor and footer SHA matched"
+    },
+    {
+      "step": 2,
+      "action": "Menu 劳动合同 → 合同台账 → workspace tab 合同模板",
+      "result": "Native template table showed the sole G37 draft v1 with 发布 enabled"
+    },
+    {
+      "step": 3,
+      "action": "Click row-level 发布 once",
+      "result": "POST /v1/contract-templates/1/publish returned 200; row changed to 已发布; success text 模板已发布"
+    },
+    {
+      "step": 4,
+      "action": "Native 刷新",
+      "result": "共 1 条记录; row showed 已发布, 发布时间 2026-12-10 10:50, no 发布 action"
+    },
+    {
+      "step": 5,
+      "action": "Cold-load /hr/contracts?tab=templates",
+      "result": "Same published row persisted; published_at formatted from 2026-12-10T02:50:23Z to 2026-12-10 10:50 Asia/Shanghai"
+    }
+  ],
+  "request_evidence": {
+    "pre_publish_list": {
+      "method": "GET",
+      "path": "/v1/contract-templates",
+      "query": {
+        "as_of": "2026-12-10",
+        "page": "1",
+        "page_size": "50"
+      },
+      "http": 200,
+      "request_id": "01M9EXQ3J4BG67326SM9M8N29Y",
+      "total": 1,
+      "status": "DRAFT"
+    },
+    "publish": {
+      "method": "POST",
+      "path": "/v1/contract-templates/1/publish",
+      "http": 200,
+      "business_code": "OK",
+      "request_id": "01M9EXQTK1W3DR93MMYB391TCN",
+      "response_whitelisted": {
+        "id": 1,
+        "code": "AUDIT-G37-CONTRACT-TEMPLATE-20261210",
+        "version": 1,
+        "status": "PUBLISHED",
+        "published_at": "2026-12-10T02:50:23Z"
+      },
+      "csrf_header_present": true,
+      "idempotency_key_present": true,
+      "secret_values_retained": false
+    },
+    "immediate_readback": {
+      "method": "GET",
+      "path": "/v1/contract-templates",
+      "query": {
+        "as_of": "2026-12-10",
+        "page": "1",
+        "page_size": "50"
+      },
+      "http": 200,
+      "request_id": "01M9EXQTSBPDZ9JTDY9FYQ7NX2",
+      "total": 1,
+      "status": "PUBLISHED",
+      "published_at": "2026-12-10T02:50:23Z"
+    },
+    "native_refresh_readback": {
+      "method": "GET",
+      "path": "/v1/contract-templates",
+      "query": {
+        "as_of": "2026-12-10",
+        "page": "1",
+        "page_size": "50"
+      },
+      "http": 200,
+      "request_id": "01M9EXRD2202KQEXK1J9XWEHY9",
+      "total": 1,
+      "status": "PUBLISHED"
+    },
+    "cold_readback": {
+      "method": "GET",
+      "path": "/v1/contract-templates",
+      "query": {
+        "as_of": "2026-12-10",
+        "page": "1",
+        "page_size": "50"
+      },
+      "http": 200,
+      "request_id": "01M9EXSVJM4ECVC7YFHW3P4GSW",
+      "total": 1,
+      "status": "PUBLISHED",
+      "published_at": "2026-12-10T02:50:23Z"
+    },
+    "non_get_requests_observed": [
+      {
+        "method": "POST",
+        "path": "/v1/auth/login",
+        "http": 200,
+        "classification": "public login"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/contract-templates/1/publish",
+        "http": 200,
+        "classification": "one synthetic draft publication"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/logout",
+        "http": 200,
+        "classification": "session logout",
+        "request_id": "not-retained-after-session-close"
+      }
+    ],
+    "other_template_or_contract_posts": [],
+    "server_errors_5xx": []
+  },
+  "db_and_audit_evidence": {
+    "method": "docker exec factoryhr-mysql-1 mysql read-only SELECT using container-provided root password; no INSERT/UPDATE/DELETE",
+    "post_publish_template_row": {
+      "id": 1,
+      "code": "AUDIT-G37-CONTRACT-TEMPLATE-20261210",
+      "version": 1,
+      "status": "PUBLISHED",
+      "published_at": "2026-12-10 02:50:23.000000",
+      "created_at": "2026-12-10 02:40:17",
+      "updated_at": "2026-12-10 02:50:23"
+    },
+    "audit_event": {
+      "id": 820,
+      "actor_user_id": 1,
+      "actor_type": "USER",
+      "action": "people.contract.template.published",
+      "aggregate_type": "contract_template",
+      "aggregate_id": "1",
+      "request_id": "01M9EXQTK1W3DR93MMYB391TCN",
+      "occurred_at": "2026-12-10 02:50:23",
+      "after": {
+        "code": "AUDIT-G37-CONTRACT-TEMPLATE-20261210",
+        "version": 1,
+        "status": "PUBLISHED"
+      }
+    },
+    "idempotency_receipt": {
+      "id": 340,
+      "principal_id": 1,
+      "scope": "CMD:people.contract.template.publish",
+      "status": "COMPLETED",
+      "response_status": 200,
+      "resource_type": "contract_template",
+      "resource_id": "1",
+      "created_at": "2026-12-10 02:50:23",
+      "matching_scope_rows": 1
+    },
+    "audit_request_id_matches_post": true,
+    "audit_aggregate_matches_template": true,
+    "publish_audit_rows": 1,
+    "contract_templates_total": 1,
+    "published_template_rows": 1,
+    "g37_rows_published": 1,
+    "employment_contracts_total_after": 3,
+    "g37_employment_contracts_after": 0,
+    "notification_outbox_rows_created_in_publish_minute": 0,
+    "outbox_event_rows_created_in_publish_minute": 0,
+    "notification_rows_created_in_publish_minute": 0,
+    "notification_delivery_rows_created_in_publish_minute": 0,
+    "documents_total": 0,
+    "other_unattributed_audit_actions_not_claimed": "Unrelated actions in the same broad window are not attributed to this session; only the publish action matched the request id and aggregate."
+  },
+  "assessment": {
+    "result": "PASS_LIMITED_PUBLICATION_STATE_TRANSITION",
+    "claim": "The sole synthetic contract template AUDIT-G37-CONTRACT-TEMPLATE-20261210 v1 transitioned from DRAFT to PUBLISHED through one native UI action. The publish POST was 200, API list and cold read returned PUBLISHED with published_at 2026-12-10T02:50:23Z, the DB row matched, the audit event used the same request id and aggregate, and a completed idempotency receipt exists. No contract, attachment, notification or other template was created or modified.",
+    "not_claimed": [
+      "No employment contract was generated, updated or assigned to this template.",
+      "No attachment, document, file or notification was generated.",
+      "No company-wide default template semantics were exercised or changed.",
+      "No second template version, archive transition, republish or wrong-state negative test was run.",
+      "The separate concurrent actions visible in the broader database window are not attributed to this round."
+    ]
+  },
+  "boundaries": {
+    "only_normal_menu_and_native_table_action_used": true,
+    "no_direct_api_write_beyond_native_client": true,
+    "no_contract_create_or_existing_contract_change": true,
+    "no_authorization_or_ACL_change": true,
+    "no_other_sample_or_template_publication": true,
+    "no_notification_or_submission": true,
+    "no_direct_database_write": true,
+    "no_source_report_or_index_change": true,
+    "no_staging_or_commit": true,
+    "no_credentials_csrf_idempotency_value_or_personal_data_retained": true,
+    "no_screenshot_or_file_content_embedded": true,
+    "unexecuted_kept_unverified": true
+  },
+  "cleanup": {
+    "session": "Normal account-menu logout returned /login (POST /v1/auth/logout 200); isolated browser lead-goal38-contract-template-admin closed. The transient logout request id was not retained after closing the CLI session.",
+    "template": "AUDIT-G37-CONTRACT-TEMPLATE-20261210 remains PUBLISHED as the intended synthetic test state; no rollback or deletion performed.",
+    "business_writes_this_round": {
+      "contract_template_publish": 1,
+      "employment_contracts": 0,
+      "attachments": 0,
+      "notifications": 0,
+      "authorization": 0
+    },
+    "system_generated_rows_this_round": {
+      "audit_event": 1,
+      "idempotency_receipt": 1
+    }
+  },
+  "not_verified": [
+    "Post-publish archive of a prior PUBLISHED same-code version",
+    "Duplicate-code v2 creation and publish supersession",
+    "Republish or wrong-state conflict behavior",
+    "Using the published template in an actual contract form or creating a contract",
+    "Template defaulting, external delivery, notifications or attachments",
+    "HR, manager or employee UI access to the publish action",
+    "Full business-table write accounting beyond the listed read-only aggregates"
+  ]
+}

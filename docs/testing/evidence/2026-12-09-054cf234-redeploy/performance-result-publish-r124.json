@@ -1,0 +1,58 @@
+{
+  "case_id": "LIVE-UI-PERFORMANCE-RESULT-PUBLISH-R124",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/performance/cycles/1 → 结果发布",
+  "native_steps": [
+    "正常登录后进入绩效周期 #1 详情",
+    "原生页签“结果发布”，页面显示“尚未发布 · 当前展示的是实时评估，不是最终结果”，评估行标记“待发布”",
+    "原生“发布结果”打开确认框（文案：将发布 AI_AUDIT_PR_20261209 Performance Cycle 2026 的绩效结果，写入不可变结果快照，并把全部评估转为只读）",
+    "原生“确认发布”单击一次"
+  ],
+  "executed": {
+    "method": "POST",
+    "path": "/v1/performance/cycles/1/publish",
+    "status": 200,
+    "request_id": "01M9FD6QG9FRCKQVYYFGJZ30K3",
+    "response": {
+      "cycle_id": 1,
+      "name": "AI_AUDIT_PR_20261209 Performance Cycle 2026",
+      "period_from": "2026-01-01",
+      "period_to": "2026-12-31",
+      "status": "PUBLISHED",
+      "review_count": 1,
+      "published_at": "2026-12-10T07:20:40Z",
+      "published_by": 1,
+      "results": [
+        {"review_id": 1, "cycle_id": 1, "employment_id": 2, "self_rating": null, "manager_rating": null, "calibrated_rating": null, "final_rating": "0", "score_scaled": null, "grade": "0", "source_revision": "ecc807f84bc05e623d91ea3b72f27f24bc8da5af5e0d557dc0623a613058f85c", "snapshot": true, "published_at": "2026-12-10T07:20:40Z", "published_by": 1}
+      ]
+    },
+    "ui_feedback": "“该周期已发布，全部评估为只读：评分、保存、提交与再次发布均已禁用。最终等级仅展示服务端结果。”；结果页显示“已发布 · 结果读取自发布快照，评分与校准均冻结。”，快照列“发布快照”，并出现申诉按钮"
+  },
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T07:20:56Z",
+    "cycle": {"id": 1, "status": "PUBLISHED", "published_at": "2026-12-10T07:20:40Z", "published_by": 1},
+    "review": {"id": 1, "status": "SUBMITTED", "self_rating": null, "manager_rating": null, "calibrated_rating": null, "updated_at": "2026-12-10T03:46:29Z"},
+    "result_snapshot_count": 1,
+    "audit_rows": [
+      {"id": 980, "action": "talent.performance_cycle.published", "aggregate_type": "performance_cycle", "aggregate_id": "1", "request_id": "01M9FD6QG9FRCKQVYYFGJZ30K3"}
+    ]
+  },
+  "observation_zero_rating": {
+    "fact": "评估三项评分均为 null 时，发布结果仍派生 final_rating=\"0\"、grade=\"0\"、score_scaled=null",
+    "status": "仅记录观察，未登记缺陷",
+    "reason": "本轮未取得规范证据说明“无评分应显示为 0 等级”还是“应保持空/未评级”，故不判正确性，仅记录该派生事实供后续复核"
+  },
+  "write_scope": {"non_get_requests": 1, "post_path": "/v1/performance/cycles/1/publish", "business_writes": 1, "snapshot_created": true, "review_rows_modified": false, "permission_changed": false, "api_or_db_bypass": false, "retry": false},
+  "session": {"login": "normal_form_login", "logout": "NOT_RECORDED", "browser_closed": true, "session_lifecycle": "该会话后来通过原生 /account 页面撤销（DELETE /v1/auth/sessions/01M9FD5RY0ZA9QKJ1FTBVTP107 => 200）并由后续清理会话确认 revoked_at 已填充"},
+  "result": "PASS",
+  "assertion_limit": "仅判：一次原生“发布结果”使周期状态 PUBLISHED、写入 1 条不可变结果快照、评估行变只读且原 review 行未被改写、审计 #980 与 requestID 对账。未验证：再次发布冲突、未全部提交时的拒绝、评分非空时的最终等级/校准计算、快照不可变性后续修改攻击、其他周期/角色。评分为 null 时派生 final_rating/grade=\"0\" 仅作观察，不判正确性。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r124-performance-appeal-undefined.png", "bytes": 74356, "sha256": "519b22f7a99f212eef56b59be3d796270fd6f3d6239ee0c13734a8846196193a"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

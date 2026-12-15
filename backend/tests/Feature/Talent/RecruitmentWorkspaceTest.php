@@ -111,7 +111,7 @@ final class RecruitmentWorkspaceTest extends TalentTestCase
         $this->assertDatabaseCount('cases', 0);
         $this->assertDatabaseCount('workflow_tasks', 0);
 
-        $assignees->roleUsers['HR_ADMIN'] = [10];
+        $assignees->roleUsers['HR_ADMIN'] = [20];
         $this->postJson('/v1/recruitment/requisitions', $payload, $headers)
             ->assertCreated()
             ->assertJsonPath('data.status', 'PENDING_APPROVAL');

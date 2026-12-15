@@ -1,0 +1,104 @@
+{
+  "case_id": "LIVE-UI-LIFECYCLE-SECONDMENT-CREATE-R116",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/hr/movements → 发起异动 · 借调",
+  "native_actions": [
+    "正常登录 → 员工档案 → 异动列表",
+    "原生“发起异动” → 原生类型下拉选“借调”",
+    "原生员工选择器选中李娜（DEMO-0002）",
+    "原生日历选生效日 2026-12-22",
+    "原生接收组织选择器选“锦禾人事管理系统总部 / 运营部 ORG-OPS”",
+    "原生日历选结束日 2026-12-31",
+    "填写合成借调原因，原生“提交借调”单击一次"
+  ],
+  "precondition": {
+    "assignments_before": 21,
+    "secondments_before": 1,
+    "cases_before": 14,
+    "audits_before": 949,
+    "employment_2_assignments_before": [
+      {"id": 2, "org_unit_id": 3, "assignment_type": "PRIMARY", "is_primary": true, "valid_from": "2026-01-01", "valid_to": "9999-12-31"}
+    ],
+    "host_org": {"id": 106, "code": "ORG-OPS", "name": "运营部", "type": "DEPARTMENT", "status": "ACTIVE"}
+  },
+  "executed": {
+    "method": "POST",
+    "path": "/v1/lifecycle/secondments",
+    "status": 201,
+    "request_id": "01M9FARH2M8RKH00B6YYEMVK6X",
+    "request_body": {
+      "employment_id": 2,
+      "host_org_unit_id": 106,
+      "position_id": null,
+      "effective_from": "2026-12-22",
+      "effective_to": "2026-12-31",
+      "reason": "AUDIT-R116 合成借调：平台组→运营部，2026-12-22 至 2026-12-31"
+    },
+    "response": {
+      "assignment_id": 22,
+      "employment_id": 2,
+      "employee_no": "DEMO-0002",
+      "host_org_unit_id": 106,
+      "position_id": null,
+      "assignment_type": "SECONDMENT",
+      "is_primary": false,
+      "valid_from": "2026-12-22",
+      "valid_to": "2026-12-31"
+    },
+    "ui_row": "借调 / 借调至组织 #106 并行任职（主任职历史保持不变） / 李娜 DEMO-0002 / 2026年12月22日 / demo.admin / 已生效"
+  },
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T06:38:15Z",
+    "assignment_22": {
+      "id": 22,
+      "employment_id": 2,
+      "org_unit_id": 106,
+      "position_id": null,
+      "manager_assignment_id": null,
+      "assignment_type": "SECONDMENT",
+      "is_primary": false,
+      "valid_from": "2026-12-22",
+      "valid_to": "2026-12-31",
+      "source_type": "SECONDMENT",
+      "superseded_at": null
+    },
+    "employment_2_assignments_after": [
+      {"id": 2, "org_unit_id": 3, "assignment_type": "PRIMARY", "is_primary": true, "valid_from": "2026-01-01", "valid_to": "9999-12-31", "updated_at": "2026-12-09T06:59:50Z"},
+      {"id": 22, "org_unit_id": 106, "assignment_type": "SECONDMENT", "is_primary": false, "valid_from": "2026-12-22", "valid_to": "2026-12-31"}
+    ],
+    "primary_assignment_unchanged": true,
+    "counts_after": {"assignments": 22, "secondments": 2, "cases": 14, "audits": 970},
+    "delta": {"assignments": "21→22", "secondments": "1→2", "cases": "14→14", "audits": "949→970"},
+    "case_created": false,
+    "audit_rows": [
+      {"id": 970, "action": "people.assignment.created", "aggregate_type": "assignment", "aggregate_id": "22", "request_id": "01M9FARH2M8RKH00B6YYEMVK6X"},
+      {"id": 971, "action": "lifecycle.secondment.started", "aggregate_type": "assignment", "aggregate_id": "22", "request_id": "01M9FARH2M8RKH00B6YYEMVK6X"}
+    ],
+    "note": "audits 由 949 增至 970（+21），但本请求仅对账到 #970/#971 两行；其余增量未在本轮逐条归因，故不声称全部为其业务写"
+  },
+  "write_scope": {
+    "business_writes": 1,
+    "post_path": "/v1/lifecycle/secondments",
+    "case_created": false,
+    "approval_required": false,
+    "primary_assignment_modified": false,
+    "permission_changed": false,
+    "api_or_db_bypass": false,
+    "retry": false
+  },
+  "cross_reference": {
+    "bug_0093_recurrence": "本表单员工选择器同样出现“未知选项 #2”（摘要与辅助文本），与 R110 登记的 BUG-0093 一致；列表/详情显示李娜 DEMO-0002 正确。此为同一缺陷的再次观察，不新开缺陷号、不重复累加。"
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FASGKAHPJFR91KB71W646J"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：一条合成借调的原生一次提交（201、SECONDMENT assignment #22、is_primary=false、有效区间 2026-12-22 至 2026-12-31），主任职 assignment #2 未被改写，且未创建审批 case。未验证：借调到期自动结束、提前终止、与考勤/薪资联动、与其他任职重叠规则、并发、幂等重放、其他员工或组织。员工选择器“未知选项 #2”为 BUG-0093 再次观察。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r116-secondment-created.png", "bytes": 75517, "sha256": "6afadfe0885d5a79dfa145ddd3c37947fa05d6f725697b324c68801dd9231bc7"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

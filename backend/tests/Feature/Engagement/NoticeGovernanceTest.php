@@ -145,6 +145,7 @@ final class NoticeGovernanceTest extends PeopleTestCase
             'audienceLabel' => 'All employees',
             'requiresAck' => true,
         ], ['Idempotency-Key' => 'notice-reads-create'])->json('data.id');
+        $this->publishNoticeForGovernance($noticeId, $fixture['user_a_id']);
 
         $this->actAs($fixture['user_a_id'], $fixture['employment_a_id']);
         $this->postJson("/v1/engagement/notices/{$noticeId}/acknowledge")->assertOk();
@@ -379,7 +380,9 @@ final class NoticeGovernanceTest extends PeopleTestCase
         $published = $this->getJson("/v1/engagement/notices/{$noticeId}")->assertOk()->json('data');
         $this->assertSame($managerName, $published['authorName']);
         $this->assertNotNull($published['publishedAt']);
-        $this->assertSame($published['publishedAt'], $published['scheduledAt']);
+        $this->assertSame($planned, $published['scheduledAt']);
+        $this->assertSame($this->clock->now()->toIso8601ZuluString(), $published['publishedAt']);
+        $this->assertNotSame($published['publishedAt'], $published['scheduledAt']);
 
         $this->postJson("/v1/engagement/notices/{$noticeId}/retract", [], ['Idempotency-Key' => 'notice-metadata-retract'])
             ->assertOk()
@@ -409,6 +412,7 @@ final class NoticeGovernanceTest extends PeopleTestCase
             'body' => 'Synthetic future schedule.',
             'audience_json' => ['type' => 'ALL', 'label' => 'All employees'],
             'publish_at' => '2026-12-31T00:00:00Z',
+            'planned_publish_at' => '2026-12-31T00:00:00Z',
             'created_by' => 999999,
             'status' => Notice::STATUS_DRAFT,
             'requires_ack' => false,

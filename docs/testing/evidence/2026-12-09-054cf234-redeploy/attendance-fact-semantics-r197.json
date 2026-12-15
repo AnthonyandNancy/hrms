@@ -1,0 +1,74 @@
+{
+  "case_id": "LIVE-API-ATTENDANCE-FACT-SEMANTICS-R197",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.hr", "user_id": 2, "roles": ["HR_ADMIN", "LINE_MANAGER"], "auth": "normal_form_login"},
+  "channel": "真实浏览器原生考勤关账页+会话内 fetch+只读DB+源码核实",
+  "page": "/attendance?tab=closing；GET /v1/time/attendance/closings",
+  "purpose": "对三条『疑似薪资/考勤缺陷』线索做排除性验证：①已批准请假是否进入薪资；②事实版本 exception_count 与 blockers 是否矛盾；③关账链路的展示一致性。",
+  "executed": [
+    {
+      "step": "考勤关账页状态",
+      "method": "GET",
+      "path": "/attendance?tab=closing",
+      "result": {"has_2026_11": true, "has_closed_word": true, "has_exception_word": true},
+      "note": "页面正常渲染 2026-11 已关账与异常数"
+    },
+    {
+      "step": "关账列表 API",
+      "method": "GET",
+      "path": "/v1/time/attendance/closings",
+      "query": "page=1&page_size=20",
+      "status": 200,
+      "response": {"items": [{"month": "2026-11", "status": "CLOSED", "exception_count": 342}]},
+      "note": "API 与 UI 一致；无其它月份的关账记录"
+    }
+  ],
+  "excluded_leads": [
+    {
+      "lead": "已批准的请假是否进入薪资计算？",
+      "initial_suspicion": "`payslip_lines.source_type` 仅出现 employment_terms / payroll_scheme_item / statutory_parameter / tax_table 四类，**没有 leave**；且 `time_payroll_fact_rows` 中 paid/unpaid/partial_leave_minutes 全为 0",
+      "investigation": [
+        "薪资引擎确实消费请假：`SnapshotService.php:361-363` 读取 closedFact 的 paid_leave_minutes / partial_leave_minutes / unpaid_leave_minutes；`TimeFactVersionService.php:640-675` 会按工作日在请假区间内分摊并 split 成 paid/partial/unpaid",
+        "已关闭的事实版本是 **2026-11**（time_payroll_fact_versions#5, period=2026-11, status=CLOSED；fact rows 日期范围 2026-11-02 ~ 2026-11-30）",
+        "而全部 3 条请假（case 1/2/30）的业务日期均为 **2026-12**（2026-12-10 与 2026-12-15），且三条 projection 状态**全为 REVOKED**"
+      ],
+      "conclusion": "**请假分钟为 0 是正确结果**——请假不在 2026-11 期间，且已全部撤销。**不构成缺陷**，不能据此认定『请假未进入薪资』",
+      "status": "排除，非缺陷"
+    },
+    {
+      "lead": "事实版本 `precheck_json.blockers=[]` 却有 `exception_count=342`，是否矛盾？",
+      "initial_suspicion": "两个字段看起来应同步，空 blockers 却有 342 例外，疑为数据不一致",
+      "investigation": [
+        "`TimeFactVersionService.php:119-132`：预检失败时 `exception_count = count($facts['blockers'])`",
+        "但预检通过后（第 137-159 行）会**重新赋值**：`$exceptionCount = $this->exceptionCount($month)`",
+        "`exceptionCount()`（第 414-428 行）统计的是**该月迟到/早退/缺勤的考勤天数**：`late_minutes > 0` 或 `early_leave_minutes > 0` 或 `status='ABSENT'` 的 `attendance_days` 行数"
+      ],
+      "conclusion": "**语义不同，不矛盾**：`blockers` = 阻断关账的问题（已清零才允许关闭）；`exception_count` = 该月考勤异常天数（342）。属正确的双指标设计",
+      "status": "排除，非缺陷"
+    },
+    {
+      "lead": "关账页展示的异常数是否与后端一致？",
+      "investigation": [
+        "DB `time_payroll_fact_versions#5.exception_count = 342`",
+        "API `GET /v1/time/attendance/closings` 返回 `exception_count: 342`",
+        "UI 页面渲染含『2026-11』『已关账』与异常数文本"
+      ],
+      "conclusion": "DB → API → UI **三者一致**（342）",
+      "status": "排除，非缺陷"
+    }
+  ],
+  "defect": null,
+  "defect_note": "三条线索经源码与数据核查**均为正确行为**，未发现缺陷。本条价值在于**排除误判并留痕**，避免后续重复怀疑同一现象。",
+  "write_scope": {"non_get_requests": [], "business_writes": 0, "note": "纯只读：页面浏览与 GET 探测，未关账、未重算、未修改任何考勤或薪资数据", "permission_changed": false, "api_or_db_bypass": false},
+  "residual_state": {"fact": "未做任何写入；2026-11 仍为 CLOSED、exception_count=342；请假与薪资数据未变", "note": "本轮为只读核查"},
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9G32VTC929YYB0NQJJ4MHP1"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判三项排除：①**请假分钟为 0 属正确**（已关闭事实为 2026-11，而请假均在 2026-12 且全部 REVOKED；薪资引擎确有请假消费逻辑）；②**exception_count=342 与 blockers=[] 不矛盾**（前者=该月迟到/早退/缺勤天数，后者=阻塞关账项，预检通过后两者分别赋值）；③**DB/API/UI 三处异常数一致（342）**。据此判 PASS，不登记缺陷。**未验证**：真实请假落入某月事实后的薪资影响、342 个异常天数的明细正确性、其它月份的关账。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r197-attendance-closing-exception-count.png", "bytes": 63061, "sha256": "edc13ddabc8d8360c44bff55057dad4be633a131438a47bfdeacf043e71a1b53", "note": "考勤关账页（可见 2026-11 已关账与异常数）；一致性判定以 API 与 DB 为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

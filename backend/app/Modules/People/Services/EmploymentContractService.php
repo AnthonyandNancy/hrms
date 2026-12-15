@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\People\Services;
 
+use App\Modules\Organization\Contracts\CompanyProfileReader;
 use App\Modules\People\Contracts\EmploymentContractView;
+use App\Modules\People\Models\ContractTemplate;
 use App\Modules\People\Models\Employment;
 use App\Modules\People\Models\EmploymentContract;
 use App\Modules\People\Models\Person;
@@ -28,6 +30,7 @@ final class EmploymentContractService
         private readonly Clock $clock,
         private readonly AuditRecorder $audit,
         private readonly CompanyBusinessDate $businessDates,
+        private readonly CompanyProfileReader $companyProfiles,
     ) {}
 
     /**
@@ -89,6 +92,12 @@ final class EmploymentContractService
                     'start_date' => ['The contract start date must fall inside the employment validity window.'],
                 ])->withReason('CONTRACT_START_OUTSIDE_EMPLOYMENT');
             }
+
+            $templateId = array_key_exists('template_id', $data) && $data['template_id'] !== null
+                ? (int) $data['template_id']
+                : null;
+
+            $this->assertPublishedTemplate($templateId);
 
             $renewalOf = isset($data['renewal_of_contract_id']) ? (int) $data['renewal_of_contract_id'] : null;
 
@@ -152,6 +161,7 @@ final class EmploymentContractService
                 'status' => (string) ($data['status'] ?? 'ACTIVE'),
                 'version' => $current !== null ? (int) $current->version + 1 : 1,
                 'previous_contract_id' => $current?->id,
+                'template_id' => $templateId,
                 'terms_summary' => isset($data['terms_summary']) ? (string) $data['terms_summary'] : null,
                 'work_location' => isset($data['work_location']) ? (string) $data['work_location'] : null,
                 'probation_end_date' => isset($data['probation_end_date']) ? (string) $data['probation_end_date'] : null,
@@ -180,6 +190,30 @@ final class EmploymentContractService
 
             return $payload;
         });
+    }
+
+    private function assertPublishedTemplate(?int $templateId): void
+    {
+        if ($templateId === null) {
+            return;
+        }
+
+        $template = ContractTemplate::query()
+            ->whereKey($templateId)
+            ->first();
+
+        $published = $template !== null
+            && (string) $template->status === 'PUBLISHED'
+            && $template->published_at !== null
+            && $template->published_at
+                ->setTimezone($this->companyProfiles->current()->timezone)
+                ->toDateString() <= $this->businessDates->today()->value();
+
+        if (! $published) {
+            throw new ValidationException([
+                'template_id' => ['The selected contract template is not published.'],
+            ]);
+        }
     }
 
     /**

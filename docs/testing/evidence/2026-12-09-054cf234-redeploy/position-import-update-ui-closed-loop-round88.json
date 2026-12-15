@@ -1,0 +1,4446 @@
+{
+  "round": 88,
+  "report_section": "26.160",
+  "origin": "http://localhost:5180",
+  "deployment": {
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "business_time": {
+    "date": "2026-12-10",
+    "timezone": "Asia/Shanghai",
+    "audit_storage": "UTC"
+  },
+  "case_results": {
+    "LIVE-UI-IMPORT-POSITION-UPDATE-DUPLICATE-R88": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/hr/positions → 导入岗位目录 → 更新",
+      "api_observations": "批次 #6 校验 200/INVALID，两条同键源行 2、3 均为 IMPORT_DUPLICATE_KEY；无提交请求，岗位行摘要未变。",
+      "assertion_limit": "验证同一 CSV 内重复键及界面提交主按钮；未验证重复业务请求、失败行重试或其他导入类型。"
+    },
+    "LIVE-UI-IMPORT-POSITION-UPDATE-CLEAR-R88": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/hr/positions → 导入岗位目录 → 更新",
+      "api_observations": "批次 #7 预检 READY；勾选确认前主按钮禁用、不发提交，勾选后正常提交 200/SUCCEEDED；编制 731→null，原名称和其他对照字段不变，刷新及写审计吻合。",
+      "assertion_limit": "仅该岗位的 CSV 更新和清空；预览信息展示质量单独判定，未测试所有字段。"
+    },
+    "LIVE-UI-IMPORT-POSITION-UPDATE-REUPLOAD-R88": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/hr/positions → 导入岗位目录 → 更新",
+      "api_observations": "相同 CSV 字节创建独立批次 #8 并成功提交，仍指向岗位 #3；岗位行含更新时间及摘要不变，无新增岗位写审计，仅有批次审计。",
+      "assertion_limit": "这是重新上传独立批次，不是复用命令键、失败行重试、并发或平台去重。"
+    },
+    "LIVE-UI-IMPORT-POSITION-UPDATE-HISTORY-R88": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/system/audit → 导入批次历史",
+      "api_observations": "刷新实际列表 200，三个合成批次行可见且列表汇总与批次表相符；同一授权会话单独请求成功及无效批次详情 200，返回对应源行。",
+      "assertion_limit": "列表和拥有者 API 只读对照；编号链接单独判定，未测试跨所有者或角色范围。"
+    },
+    "LIVE-UI-IMPORT-POSITION-UPDATE-DIFF-R88": {
+      "status": "FAIL",
+      "channel": "真实浏览器+API+静态对照",
+      "page_templates": "/hr/positions → 导入岗位目录 → 更新 → 预览",
+      "api_observations": "BUG-0080：响应提供第 2 行旧编制 731 和清空意图；页面只显示动作与行号警示，没有字段名、旧值或清空差异。",
+      "assertion_limit": "同一共享向导仅在岗位 CSV 实测；确认动作正常，不表示未授权清空。",
+      "defect": {
+        "id": "BUG-0080",
+        "severity": "P2",
+        "category": "F15",
+        "new": true
+      }
+    },
+    "LIVE-UI-IMPORT-HISTORY-DETAIL-LINK-R88": {
+      "status": "FAIL",
+      "channel": "真实浏览器+API+静态对照",
+      "page_templates": "/system/audit?import={id}",
+      "api_observations": "BUG-0081：点击 #7 和 #6 只改 URL 查询参数，无详情请求或详情/逐行结果；冷刷新仍只有批次列表请求。同会话单独读详情 200。",
+      "assertion_limit": "限定成功/无效两个自有岗位批次；不是 API 详情失败或权限结论。",
+      "defect": {
+        "id": "BUG-0081",
+        "severity": "P3",
+        "category": "F15",
+        "new": true
+      }
+    },
+    "LIVE-API-POSITION-CREATE-STATUS-RETEST-R88": {
+      "status": "FAIL",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/hr/positions → 新增岗位",
+      "api_observations": "BUG-0028 复现：POST 201 与同请求的新建岗位审计状态均为空字符串；列表与库中岗位为 ACTIVE。",
+      "assertion_limit": "既有缺陷跨部署复测，不计为新缺陷；岗位已通过正常 UI 停用，未测试重放。",
+      "defect": {
+        "id": "BUG-0028",
+        "severity": "P2",
+        "category": "F10",
+        "new": false
+      }
+    }
+  },
+  "fixture_files": {
+    "duplicate": {
+      "original_name": "audit-r88-pos-duplicate.csv",
+      "encoding": "UTF-8 BOM",
+      "sha256": "5c3d2f90ee50e0df5b1921345823d1c09dcfad876934c24978330f58440c2ff5",
+      "bytes_len": 155,
+      "csv_rows": [
+        [
+          "岗位编码",
+          "岗位名称",
+          "部门编码",
+          "职级",
+          "编制上限",
+          "生效日期",
+          "失效日期"
+        ],
+        [
+          "AUDIT-R88-POSITION-UPDATE",
+          "",
+          "",
+          "",
+          "9",
+          "",
+          ""
+        ],
+        [
+          "AUDIT-R88-POSITION-UPDATE",
+          "",
+          "",
+          "",
+          "11",
+          "",
+          ""
+        ]
+      ]
+    },
+    "clear": {
+      "original_name": "audit-r88-pos-clear.csv",
+      "encoding": "UTF-8 BOM",
+      "sha256": "d53a49e1aaa51da0df64f711cd089e90cc97a1a5ee276ffc1417dcc2eba5d09f",
+      "bytes_len": 129,
+      "csv_rows": [
+        [
+          "岗位编码",
+          "岗位名称",
+          "部门编码",
+          "职级",
+          "编制上限",
+          "生效日期",
+          "失效日期"
+        ],
+        [
+          "AUDIT-R88-POSITION-UPDATE",
+          "",
+          "",
+          "",
+          "__CLEAR__",
+          "",
+          ""
+        ]
+      ]
+    },
+    "repeat": {
+      "original_name": "audit-r88-pos-repeat.csv",
+      "encoding": "UTF-8 BOM",
+      "sha256": "d53a49e1aaa51da0df64f711cd089e90cc97a1a5ee276ffc1417dcc2eba5d09f",
+      "bytes_len": 129,
+      "csv_rows": [
+        [
+          "岗位编码",
+          "岗位名称",
+          "部门编码",
+          "职级",
+          "编制上限",
+          "生效日期",
+          "失效日期"
+        ],
+        [
+          "AUDIT-R88-POSITION-UPDATE",
+          "",
+          "",
+          "",
+          "__CLEAR__",
+          "",
+          ""
+        ]
+      ]
+    }
+  },
+  "browser": {
+    "create-seed": {
+      "stage": "create",
+      "tag": "seed",
+      "observed_at_utc": "2026-12-09T23:59:20.963Z",
+      "auth": {
+        "http": [
+          200,
+          200,
+          200
+        ],
+        "actor": "demo.admin",
+        "permissions_request_id": "01M9EKYMWPHW2C6SZX6PVDWJVD",
+        "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "wildcard": true,
+        "capabilities": [
+          "org.position.export",
+          "org.position.grade.manage",
+          "org.position.import",
+          "org.position.manage",
+          "org.position.qualification.manage",
+          "org.position.read",
+          "org.position.staff.read"
+        ],
+        "ui": [
+          "create",
+          "export",
+          "import",
+          "read",
+          "update"
+        ]
+      },
+      "payload": {
+        "code": "AUDIT-R88-POSITION-UPDATE",
+        "title": "AUDIT_R88_SYNTHETIC_POSITION",
+        "org_unit_id": null,
+        "grade": null,
+        "headcount_limit": 731,
+        "valid_from": "2026-12-10",
+        "valid_to": "2026-12-11"
+      },
+      "post": {
+        "method": "POST",
+        "path": "/v1/positions",
+        "query": {},
+        "http": 201,
+        "request_id": "01M9EKYNXFZBWF2FP2VFVXRVT3",
+        "code": "CREATED",
+        "replayed": false,
+        "reason": null,
+        "fixture": {
+          "id": 3,
+          "code": "AUDIT-R88-POSITION-UPDATE",
+          "title": "AUDIT_R88_SYNTHETIC_POSITION",
+          "org_unit_id": null,
+          "grade": null,
+          "status": "",
+          "headcount_limit": 731,
+          "valid_from": "2026-12-10",
+          "valid_to": "2026-12-11"
+        },
+        "job": null
+      },
+      "after": {
+        "method": "GET",
+        "path": "/v1/positions",
+        "query": {
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "10",
+          "sort": "code"
+        },
+        "http": 200,
+        "request_id": "01M9EKYP0PFHE6MERC82RA2J78",
+        "code": "OK",
+        "replayed": false,
+        "reason": null,
+        "fixture": {
+          "id": 3,
+          "code": "AUDIT-R88-POSITION-UPDATE",
+          "title": "AUDIT_R88_SYNTHETIC_POSITION",
+          "org_unit_id": null,
+          "grade": null,
+          "status": "ACTIVE",
+          "headcount_limit": 731,
+          "valid_from": "2026-12-10",
+          "valid_to": "2026-12-11"
+        },
+        "job": null
+      },
+      "ui": {
+        "closed": true,
+        "row_visible": true,
+        "title_visible": true
+      },
+      "non_get_requests": [
+        {
+          "method": "POST",
+          "path": "/v1/positions"
+        }
+      ]
+    },
+    "preview-duplicate": {
+      "stage": "preview",
+      "tag": "duplicate",
+      "observed_at_utc": "2026-12-09T23:59:37.869Z",
+      "upload": {
+        "method": "POST",
+        "path": "/v1/imports/jobs",
+        "query": {},
+        "http": 201,
+        "request_id": "01M9EKZ6CZR1PXC1G0YP25KKFJ",
+        "code": "CREATED",
+        "replayed": false,
+        "reason": null,
+        "fixture": null,
+        "job": {
+          "id": 6,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "UPLOADED",
+          "original_name": "audit-r88-pos-duplicate.csv",
+          "file_hash": "5c3d2f90ee50e0df5b1921345823d1c09dcfad876934c24978330f58440c2ff5",
+          "file_size": 155,
+          "total_rows": 0,
+          "valid_rows": 0,
+          "invalid_rows": 0,
+          "committed_rows": 0,
+          "failed_rows": 0,
+          "preview_ref_present": false,
+          "preview": null,
+          "rows": []
+        }
+      },
+      "validate": {
+        "method": "POST",
+        "path": "/v1/imports/jobs/6/validate",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EKZ6PXDM1DB8TCFPT0RR2Y",
+        "code": "OK",
+        "replayed": false,
+        "reason": null,
+        "fixture": null,
+        "job": {
+          "id": 6,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "INVALID",
+          "original_name": "audit-r88-pos-duplicate.csv",
+          "file_hash": "5c3d2f90ee50e0df5b1921345823d1c09dcfad876934c24978330f58440c2ff5",
+          "file_size": 155,
+          "total_rows": 2,
+          "valid_rows": 0,
+          "invalid_rows": 2,
+          "committed_rows": 0,
+          "failed_rows": 0,
+          "preview_ref_present": true,
+          "preview": {
+            "mode": "update",
+            "total": 2,
+            "new": 0,
+            "update": 0,
+            "skipped": 0,
+            "error": 2,
+            "clear_rows": [],
+            "requires_clear_confirmation": false,
+            "rows": [
+              {
+                "source_row": 2,
+                "external_key": "AUDIT-R88-POSITION-UPDATE",
+                "status": "INVALID",
+                "action": null,
+                "error_code": "IMPORT_DUPLICATE_KEY",
+                "field": "code",
+                "message": "导入文件内业务键重复（第 2 行与第 3 行）。",
+                "old": null,
+                "new": null
+              },
+              {
+                "source_row": 3,
+                "external_key": "AUDIT-R88-POSITION-UPDATE",
+                "status": "INVALID",
+                "action": null,
+                "error_code": "IMPORT_DUPLICATE_KEY",
+                "field": "code",
+                "message": "导入文件内业务键重复（第 2 行与第 3 行）。",
+                "old": null,
+                "new": null
+              }
+            ]
+          },
+          "rows": [
+            {
+              "source_row": 2,
+              "external_key": "AUDIT-R88-POSITION-UPDATE",
+              "validation_status": "INVALID",
+              "action": null,
+              "error_code": "IMPORT_DUPLICATE_KEY",
+              "error_field": "code",
+              "entity_id": null,
+              "entity_type": null,
+              "result_status": null,
+              "retryable": true
+            },
+            {
+              "source_row": 3,
+              "external_key": "AUDIT-R88-POSITION-UPDATE",
+              "validation_status": "INVALID",
+              "action": null,
+              "error_code": "IMPORT_DUPLICATE_KEY",
+              "error_field": "code",
+              "entity_id": null,
+              "entity_type": null,
+              "result_status": null,
+              "retryable": true
+            }
+          ]
+        }
+      },
+      "ui": {
+        "mode": "更新",
+        "headers": [
+          "源行",
+          "状态",
+          "动作",
+          "错误/冲突"
+        ],
+        "update_action": 0,
+        "old_limit_visible": false,
+        "clear_field_label_visible": false,
+        "clear_warning": false,
+        "commit_disabled": true,
+        "invalid_message": true
+      },
+      "non_get_requests": [
+        {
+          "method": "POST",
+          "path": "/v1/imports/jobs"
+        },
+        {
+          "method": "POST",
+          "path": "/v1/imports/jobs/6/validate"
+        }
+      ]
+    },
+    "preview-clear": {
+      "stage": "preview",
+      "tag": "clear",
+      "observed_at_utc": "2026-12-09T23:59:51.757Z",
+      "upload": {
+        "method": "POST",
+        "path": "/v1/imports/jobs",
+        "query": {},
+        "http": 201,
+        "request_id": "01M9EKZKHWED9GM6FK3S6WJSZT",
+        "code": "CREATED",
+        "replayed": false,
+        "reason": null,
+        "fixture": null,
+        "job": {
+          "id": 7,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "UPLOADED",
+          "original_name": "audit-r88-pos-clear.csv",
+          "file_hash": "d53a49e1aaa51da0df64f711cd089e90cc97a1a5ee276ffc1417dcc2eba5d09f",
+          "file_size": 129,
+          "total_rows": 0,
+          "valid_rows": 0,
+          "invalid_rows": 0,
+          "committed_rows": 0,
+          "failed_rows": 0,
+          "preview_ref_present": false,
+          "preview": null,
+          "rows": []
+        }
+      },
+      "validate": {
+        "method": "POST",
+        "path": "/v1/imports/jobs/7/validate",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EKZKMVGVS6B1GW1CRE7M23",
+        "code": "OK",
+        "replayed": false,
+        "reason": null,
+        "fixture": null,
+        "job": {
+          "id": 7,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "READY",
+          "original_name": "audit-r88-pos-clear.csv",
+          "file_hash": "d53a49e1aaa51da0df64f711cd089e90cc97a1a5ee276ffc1417dcc2eba5d09f",
+          "file_size": 129,
+          "total_rows": 1,
+          "valid_rows": 1,
+          "invalid_rows": 0,
+          "committed_rows": 0,
+          "failed_rows": 0,
+          "preview_ref_present": true,
+          "preview": {
+            "mode": "update",
+            "total": 1,
+            "new": 0,
+            "update": 1,
+            "skipped": 0,
+            "error": 0,
+            "clear_rows": [
+              2
+            ],
+            "requires_clear_confirmation": true,
+            "rows": [
+              {
+                "source_row": 2,
+                "external_key": "AUDIT-R88-POSITION-UPDATE",
+                "status": "VALID",
+                "action": "update",
+                "error_code": null,
+                "field": null,
+                "message": null,
+                "old": {
+                  "id": 3,
+                  "code": "AUDIT-R88-POSITION-UPDATE",
+                  "title": "AUDIT_R88_SYNTHETIC_POSITION",
+                  "org_unit_id": null,
+                  "grade": null,
+                  "headcount_limit": 731,
+                  "valid_from": "2026-12-10",
+                  "valid_to": "2026-12-11"
+                },
+                "new": {
+                  "title": "unchanged",
+                  "grade": "unchanged",
+                  "headcount_limit": "clear"
+                }
+              }
+            ]
+          },
+          "rows": [
+            {
+              "source_row": 2,
+              "external_key": "AUDIT-R88-POSITION-UPDATE",
+              "validation_status": "VALID",
+              "action": "update",
+              "error_code": null,
+              "error_field": null,
+              "entity_id": null,
+              "entity_type": null,
+              "result_status": null,
+              "retryable": false
+            }
+          ]
+        }
+      },
+      "ui": {
+        "mode": "更新",
+        "headers": [
+          "源行",
+          "状态",
+          "动作",
+          "错误/冲突"
+        ],
+        "update_action": 1,
+        "old_limit_visible": false,
+        "clear_field_label_visible": false,
+        "clear_warning": true,
+        "commit_disabled": true,
+        "invalid_message": false,
+        "confirm_checked": false,
+        "clear_warning_text": "本次更新会清空部分字段\n\n第 2 行包含显式清空，请确认后提交。"
+      },
+      "non_get_requests": [
+        {
+          "method": "POST",
+          "path": "/v1/imports/jobs"
+        },
+        {
+          "method": "POST",
+          "path": "/v1/imports/jobs/7/validate"
+        }
+      ]
+    },
+    "commit-clear": {
+      "stage": "commit",
+      "tag": "clear",
+      "observed_at_utc": "2026-12-10T00:00:09.991Z",
+      "guard": {
+        "initially_disabled": true,
+        "initially_unchecked": true,
+        "checked": true,
+        "enabled_after": true
+      },
+      "post": {
+        "method": "POST",
+        "path": "/v1/imports/jobs/7/commit",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EM04VMQY52J0E4MFXETKZ9",
+        "code": "OK",
+        "replayed": false,
+        "reason": null,
+        "fixture": null,
+        "job": {
+          "id": 7,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "SUCCEEDED",
+          "original_name": "audit-r88-pos-clear.csv",
+          "file_hash": "d53a49e1aaa51da0df64f711cd089e90cc97a1a5ee276ffc1417dcc2eba5d09f",
+          "file_size": 129,
+          "total_rows": 1,
+          "valid_rows": 1,
+          "invalid_rows": 0,
+          "committed_rows": 1,
+          "failed_rows": 0,
+          "preview_ref_present": true,
+          "preview": {
+            "mode": "update",
+            "total": 1,
+            "new": 0,
+            "update": 1,
+            "skipped": 0,
+            "error": 0,
+            "clear_rows": [
+              2
+            ],
+            "requires_clear_confirmation": true,
+            "rows": [
+              {
+                "source_row": 2,
+                "external_key": "AUDIT-R88-POSITION-UPDATE",
+                "status": "VALID",
+                "action": "update",
+                "error_code": null,
+                "field": null,
+                "message": null,
+                "old": {
+                  "id": 3,
+                  "code": "AUDIT-R88-POSITION-UPDATE",
+                  "title": "AUDIT_R88_SYNTHETIC_POSITION",
+                  "org_unit_id": null,
+                  "grade": null,
+                  "headcount_limit": 731,
+                  "valid_from": "2026-12-10",
+                  "valid_to": "2026-12-11"
+                },
+                "new": {
+                  "title": "unchanged",
+                  "grade": "unchanged",
+                  "headcount_limit": "clear"
+                }
+              }
+            ]
+          },
+          "rows": [
+            {
+              "source_row": 2,
+              "external_key": "AUDIT-R88-POSITION-UPDATE",
+              "validation_status": "VALID",
+              "action": "update",
+              "error_code": null,
+              "error_field": null,
+              "entity_id": 3,
+              "entity_type": "position",
+              "result_status": "SUCCEEDED",
+              "retryable": false
+            }
+          ]
+        }
+      },
+      "body_shape": [
+        "preview_hash"
+      ],
+      "preview_ref_matches": true,
+      "after": {
+        "method": "GET",
+        "path": "/v1/positions",
+        "query": {
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "10",
+          "sort": "code"
+        },
+        "http": 200,
+        "request_id": "01M9EM04ZJG62N3GB18QRC114S",
+        "code": "OK",
+        "replayed": false,
+        "reason": null,
+        "fixture": {
+          "id": 3,
+          "code": "AUDIT-R88-POSITION-UPDATE",
+          "title": "AUDIT_R88_SYNTHETIC_POSITION",
+          "org_unit_id": null,
+          "grade": null,
+          "status": "ACTIVE",
+          "headcount_limit": null,
+          "valid_from": "2026-12-10",
+          "valid_to": "2026-12-11"
+        },
+        "job": null
+      },
+      "ui": {
+        "result_text": "导入全部成功：成功 1 行，失败 0 行。",
+        "successful_row": true,
+        "retry_visible": false
+      },
+      "non_get_requests": [
+        {
+          "method": "POST",
+          "path": "/v1/imports/jobs/7/commit"
+        }
+      ]
+    },
+    "preview-repeat": {
+      "stage": "preview",
+      "tag": "repeat",
+      "observed_at_utc": "2026-12-10T00:00:27.384Z",
+      "upload": {
+        "method": "POST",
+        "path": "/v1/imports/jobs",
+        "query": {},
+        "http": 201,
+        "request_id": "01M9EM0PCQV1PGMR1W9PHJ39T0",
+        "code": "CREATED",
+        "replayed": false,
+        "reason": null,
+        "fixture": null,
+        "job": {
+          "id": 8,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "UPLOADED",
+          "original_name": "audit-r88-pos-repeat.csv",
+          "file_hash": "d53a49e1aaa51da0df64f711cd089e90cc97a1a5ee276ffc1417dcc2eba5d09f",
+          "file_size": 129,
+          "total_rows": 0,
+          "valid_rows": 0,
+          "invalid_rows": 0,
+          "committed_rows": 0,
+          "failed_rows": 0,
+          "preview_ref_present": false,
+          "preview": null,
+          "rows": []
+        }
+      },
+      "validate": {
+        "method": "POST",
+        "path": "/v1/imports/jobs/8/validate",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EM0PG0VX7GYX7QQJKMHQ1J",
+        "code": "OK",
+        "replayed": false,
+        "reason": null,
+        "fixture": null,
+        "job": {
+          "id": 8,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "READY",
+          "original_name": "audit-r88-pos-repeat.csv",
+          "file_hash": "d53a49e1aaa51da0df64f711cd089e90cc97a1a5ee276ffc1417dcc2eba5d09f",
+          "file_size": 129,
+          "total_rows": 1,
+          "valid_rows": 1,
+          "invalid_rows": 0,
+          "committed_rows": 0,
+          "failed_rows": 0,
+          "preview_ref_present": true,
+          "preview": {
+            "mode": "update",
+            "total": 1,
+            "new": 0,
+            "update": 1,
+            "skipped": 0,
+            "error": 0,
+            "clear_rows": [
+              2
+            ],
+            "requires_clear_confirmation": true,
+            "rows": [
+              {
+                "source_row": 2,
+                "external_key": "AUDIT-R88-POSITION-UPDATE",
+                "status": "VALID",
+                "action": "update",
+                "error_code": null,
+                "field": null,
+                "message": null,
+                "old": {
+                  "id": 3,
+                  "code": "AUDIT-R88-POSITION-UPDATE",
+                  "title": "AUDIT_R88_SYNTHETIC_POSITION",
+                  "org_unit_id": null,
+                  "grade": null,
+                  "headcount_limit": null,
+                  "valid_from": "2026-12-10",
+                  "valid_to": "2026-12-11"
+                },
+                "new": {
+                  "title": "unchanged",
+                  "grade": "unchanged",
+                  "headcount_limit": "clear"
+                }
+              }
+            ]
+          },
+          "rows": [
+            {
+              "source_row": 2,
+              "external_key": "AUDIT-R88-POSITION-UPDATE",
+              "validation_status": "VALID",
+              "action": "update",
+              "error_code": null,
+              "error_field": null,
+              "entity_id": null,
+              "entity_type": null,
+              "result_status": null,
+              "retryable": false
+            }
+          ]
+        }
+      },
+      "ui": {
+        "mode": "更新",
+        "headers": [
+          "源行",
+          "状态",
+          "动作",
+          "错误/冲突"
+        ],
+        "update_action": 1,
+        "old_limit_visible": false,
+        "clear_field_label_visible": false,
+        "clear_warning": true,
+        "commit_disabled": true,
+        "invalid_message": false,
+        "confirm_checked": false,
+        "clear_warning_text": "本次更新会清空部分字段\n\n第 2 行包含显式清空，请确认后提交。"
+      },
+      "non_get_requests": [
+        {
+          "method": "POST",
+          "path": "/v1/imports/jobs"
+        },
+        {
+          "method": "POST",
+          "path": "/v1/imports/jobs/8/validate"
+        }
+      ]
+    },
+    "commit-repeat": {
+      "stage": "commit",
+      "tag": "repeat",
+      "observed_at_utc": "2026-12-10T00:00:31.608Z",
+      "guard": {
+        "initially_disabled": true,
+        "initially_unchecked": true,
+        "checked": true,
+        "enabled_after": true
+      },
+      "post": {
+        "method": "POST",
+        "path": "/v1/imports/jobs/8/commit",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EM0SYHZSRJM7XAS1MWWNEJ",
+        "code": "OK",
+        "replayed": false,
+        "reason": null,
+        "fixture": null,
+        "job": {
+          "id": 8,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "SUCCEEDED",
+          "original_name": "audit-r88-pos-repeat.csv",
+          "file_hash": "d53a49e1aaa51da0df64f711cd089e90cc97a1a5ee276ffc1417dcc2eba5d09f",
+          "file_size": 129,
+          "total_rows": 1,
+          "valid_rows": 1,
+          "invalid_rows": 0,
+          "committed_rows": 1,
+          "failed_rows": 0,
+          "preview_ref_present": true,
+          "preview": {
+            "mode": "update",
+            "total": 1,
+            "new": 0,
+            "update": 1,
+            "skipped": 0,
+            "error": 0,
+            "clear_rows": [
+              2
+            ],
+            "requires_clear_confirmation": true,
+            "rows": [
+              {
+                "source_row": 2,
+                "external_key": "AUDIT-R88-POSITION-UPDATE",
+                "status": "VALID",
+                "action": "update",
+                "error_code": null,
+                "field": null,
+                "message": null,
+                "old": {
+                  "id": 3,
+                  "code": "AUDIT-R88-POSITION-UPDATE",
+                  "title": "AUDIT_R88_SYNTHETIC_POSITION",
+                  "org_unit_id": null,
+                  "grade": null,
+                  "headcount_limit": null,
+                  "valid_from": "2026-12-10",
+                  "valid_to": "2026-12-11"
+                },
+                "new": {
+                  "title": "unchanged",
+                  "grade": "unchanged",
+                  "headcount_limit": "clear"
+                }
+              }
+            ]
+          },
+          "rows": [
+            {
+              "source_row": 2,
+              "external_key": "AUDIT-R88-POSITION-UPDATE",
+              "validation_status": "VALID",
+              "action": "update",
+              "error_code": null,
+              "error_field": null,
+              "entity_id": 3,
+              "entity_type": "position",
+              "result_status": "SUCCEEDED",
+              "retryable": false
+            }
+          ]
+        }
+      },
+      "body_shape": [
+        "preview_hash"
+      ],
+      "preview_ref_matches": true,
+      "after": {
+        "method": "GET",
+        "path": "/v1/positions",
+        "query": {
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "10",
+          "sort": "code"
+        },
+        "http": 200,
+        "request_id": "01M9EM0T1YMZ0GD1M6H9QQVDAM",
+        "code": "OK",
+        "replayed": false,
+        "reason": null,
+        "fixture": {
+          "id": 3,
+          "code": "AUDIT-R88-POSITION-UPDATE",
+          "title": "AUDIT_R88_SYNTHETIC_POSITION",
+          "org_unit_id": null,
+          "grade": null,
+          "status": "ACTIVE",
+          "headcount_limit": null,
+          "valid_from": "2026-12-10",
+          "valid_to": "2026-12-11"
+        },
+        "job": null
+      },
+      "ui": {
+        "result_text": "导入全部成功：成功 1 行，失败 0 行。",
+        "successful_row": true,
+        "retry_visible": false
+      },
+      "non_get_requests": [
+        {
+          "method": "POST",
+          "path": "/v1/imports/jobs/8/commit"
+        }
+      ]
+    },
+    "cold-updated": {
+      "stage": "cold",
+      "tag": "updated",
+      "observed_at_utc": "2026-12-10T00:01:04.118Z",
+      "read": {
+        "method": "GET",
+        "path": "/v1/positions",
+        "query": {
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "10",
+          "sort": "code"
+        },
+        "http": 200,
+        "request_id": "01M9EM1TP1TYXV68H4G8ADYGAV",
+        "code": "OK",
+        "replayed": false,
+        "reason": null,
+        "fixture": {
+          "id": 3,
+          "code": "AUDIT-R88-POSITION-UPDATE",
+          "title": "AUDIT_R88_SYNTHETIC_POSITION",
+          "org_unit_id": null,
+          "grade": null,
+          "status": "ACTIVE",
+          "headcount_limit": null,
+          "valid_from": "2026-12-10",
+          "valid_to": "2026-12-11"
+        },
+        "job": null
+      },
+      "ui": {
+        "row_text": "AUDIT-R88-POSITION-UPDATE\n\t\nAUDIT_R88_SYNTHETIC_POSITION\n\t\n未关联组织\n\t\n未设置\n\t\n核定 未设置·在岗 0 人·空缺 —\n\t\n启用\n\t\n—\n\t\n查看",
+        "title_visible": true
+      },
+      "non_get_requests": []
+    },
+    "disable-cleanup": {
+      "stage": "disable",
+      "tag": "cleanup",
+      "observed_at_utc": "2026-12-10T00:01:08.267Z",
+      "patch": {
+        "method": "PATCH",
+        "path": "/v1/positions/3",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EM1Y0PTSQG12EMQAAPJYEN",
+        "code": "OK",
+        "replayed": false,
+        "reason": null,
+        "fixture": {
+          "id": 3,
+          "code": "AUDIT-R88-POSITION-UPDATE",
+          "title": "AUDIT_R88_SYNTHETIC_POSITION",
+          "org_unit_id": null,
+          "grade": null,
+          "status": "DISABLED",
+          "headcount_limit": null,
+          "valid_from": "2026-12-10",
+          "valid_to": "2026-12-11"
+        },
+        "job": null
+      },
+      "after": {
+        "method": "GET",
+        "path": "/v1/positions",
+        "query": {
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "10",
+          "sort": "code"
+        },
+        "http": 200,
+        "request_id": "01M9EM1Y3DGT4K3J5037M0N3PR",
+        "code": "OK",
+        "replayed": false,
+        "reason": null,
+        "fixture": {
+          "id": 3,
+          "code": "AUDIT-R88-POSITION-UPDATE",
+          "title": "AUDIT_R88_SYNTHETIC_POSITION",
+          "org_unit_id": null,
+          "grade": null,
+          "status": "DISABLED",
+          "headcount_limit": null,
+          "valid_from": "2026-12-10",
+          "valid_to": "2026-12-11"
+        },
+        "job": null
+      },
+      "ui": {
+        "row_text": "AUDIT-R88-POSITION-UPDATE\n\t\nAUDIT_R88_SYNTHETIC_POSITION\n\t\n未关联组织\n\t\n未设置\n\t\n核定 未设置·在岗 0 人·空缺 —\n\t\n停用\n\t\n—\n\t\n查看",
+        "activate_visible": true
+      },
+      "non_get_requests": [
+        {
+          "method": "PATCH",
+          "path": "/v1/positions/3"
+        }
+      ]
+    },
+    "cold-disabled": {
+      "stage": "cold",
+      "tag": "disabled",
+      "observed_at_utc": "2026-12-10T00:01:11.779Z",
+      "read": {
+        "method": "GET",
+        "path": "/v1/positions",
+        "query": {
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "10",
+          "sort": "code"
+        },
+        "http": 200,
+        "request_id": "01M9EM2254PQQ2A9MDK5PD6A9M",
+        "code": "OK",
+        "replayed": false,
+        "reason": null,
+        "fixture": {
+          "id": 3,
+          "code": "AUDIT-R88-POSITION-UPDATE",
+          "title": "AUDIT_R88_SYNTHETIC_POSITION",
+          "org_unit_id": null,
+          "grade": null,
+          "status": "DISABLED",
+          "headcount_limit": null,
+          "valid_from": "2026-12-10",
+          "valid_to": "2026-12-11"
+        },
+        "job": null
+      },
+      "ui": {
+        "row_text": "AUDIT-R88-POSITION-UPDATE\n\t\nAUDIT_R88_SYNTHETIC_POSITION\n\t\n未关联组织\n\t\n未设置\n\t\n核定 未设置·在岗 0 人·空缺 —\n\t\n停用\n\t\n—\n\t\n查看",
+        "title_visible": true
+      },
+      "non_get_requests": []
+    },
+    "history": {
+      "observed_at_utc": "2026-12-10T00:02:00.149Z",
+      "list": {
+        "method": "GET",
+        "path": "/v1/imports/jobs",
+        "http": 200,
+        "request_id": "01M9EM3GF9RV8DESGTK8WBMPRT",
+        "code": "OK",
+        "items": [
+          {
+            "id": 8,
+            "type": "positions",
+            "mode": null,
+            "status": "SUCCEEDED",
+            "original_name": "audit-r88-pos-repeat.csv",
+            "total_rows": 1,
+            "committed_rows": 1,
+            "failed_rows": 0
+          },
+          {
+            "id": 7,
+            "type": "positions",
+            "mode": null,
+            "status": "SUCCEEDED",
+            "original_name": "audit-r88-pos-clear.csv",
+            "total_rows": 1,
+            "committed_rows": 1,
+            "failed_rows": 0
+          },
+          {
+            "id": 6,
+            "type": "positions",
+            "mode": null,
+            "status": "INVALID",
+            "original_name": "audit-r88-pos-duplicate.csv",
+            "total_rows": 2,
+            "committed_rows": 0,
+            "failed_rows": 0
+          }
+        ]
+      },
+      "before": {
+        "pathname": "/system/audit",
+        "query": {},
+        "history_visible": true,
+        "history_rows": 9,
+        "fixture_rows": [
+          {
+            "kind": "duplicate",
+            "visible": true
+          },
+          {
+            "kind": "clear",
+            "visible": true
+          },
+          {
+            "kind": "repeat",
+            "visible": true
+          }
+        ],
+        "visible_dialogs": 0,
+        "per_row_result_status_visible": false,
+        "invalid_row_reason_visible": false
+      },
+      "link_results": {
+        "clear": {
+          "href": "/system/audit?import=7",
+          "ui": {
+            "pathname": "/system/audit",
+            "query": {
+              "import": "7"
+            },
+            "history_visible": true,
+            "history_rows": 9,
+            "fixture_rows": [
+              {
+                "kind": "duplicate",
+                "visible": true
+              },
+              {
+                "kind": "clear",
+                "visible": true
+              },
+              {
+                "kind": "repeat",
+                "visible": true
+              }
+            ],
+            "visible_dialogs": 0,
+            "per_row_result_status_visible": false,
+            "invalid_row_reason_visible": false
+          },
+          "activity": []
+        },
+        "duplicate": {
+          "href": "/system/audit?import=6",
+          "ui": {
+            "pathname": "/system/audit",
+            "query": {
+              "import": "6"
+            },
+            "history_visible": true,
+            "history_rows": 9,
+            "fixture_rows": [
+              {
+                "kind": "duplicate",
+                "visible": true
+              },
+              {
+                "kind": "clear",
+                "visible": true
+              },
+              {
+                "kind": "repeat",
+                "visible": true
+              }
+            ],
+            "visible_dialogs": 0,
+            "per_row_result_status_visible": false,
+            "invalid_row_reason_visible": false
+          },
+          "activity": []
+        }
+      },
+      "cold": {
+        "response": {
+          "method": "GET",
+          "path": "/v1/imports/jobs",
+          "http": 200,
+          "request_id": "01M9EM3HX7GJPYDKWGQVVEVKBY",
+          "code": "OK",
+          "items": [
+            {
+              "id": 8,
+              "type": "positions",
+              "mode": null,
+              "status": "SUCCEEDED",
+              "original_name": "audit-r88-pos-repeat.csv",
+              "total_rows": 1,
+              "committed_rows": 1,
+              "failed_rows": 0
+            },
+            {
+              "id": 7,
+              "type": "positions",
+              "mode": null,
+              "status": "SUCCEEDED",
+              "original_name": "audit-r88-pos-clear.csv",
+              "total_rows": 1,
+              "committed_rows": 1,
+              "failed_rows": 0
+            },
+            {
+              "id": 6,
+              "type": "positions",
+              "mode": null,
+              "status": "INVALID",
+              "original_name": "audit-r88-pos-duplicate.csv",
+              "total_rows": 2,
+              "committed_rows": 0,
+              "failed_rows": 0
+            }
+          ]
+        },
+        "ui": {
+          "pathname": "/system/audit",
+          "query": {
+            "import": "6"
+          },
+          "history_visible": true,
+          "history_rows": 9,
+          "fixture_rows": [
+            {
+              "kind": "duplicate",
+              "visible": true
+            },
+            {
+              "kind": "clear",
+              "visible": true
+            },
+            {
+              "kind": "repeat",
+              "visible": true
+            }
+          ],
+          "visible_dialogs": 0,
+          "per_row_result_status_visible": false,
+          "invalid_row_reason_visible": false
+        },
+        "activity": [
+          {
+            "method": "GET",
+            "path": "/v1/imports/jobs"
+          }
+        ]
+      },
+      "authorized_job_details": [
+        {
+          "http": 200,
+          "request_id": "01M9EM3J323X36T3R5Y9PF57FY",
+          "code": "OK",
+          "actual_path": "/v1/imports/jobs/7",
+          "fixture": {
+            "id": 7,
+            "status": "SUCCEEDED",
+            "mode": "update",
+            "rows": [
+              {
+                "source_row": 2,
+                "error_code": null,
+                "entity_id": 3,
+                "result_status": "SUCCEEDED"
+              }
+            ]
+          },
+          "kind": "clear",
+          "method": "GET"
+        },
+        {
+          "http": 200,
+          "request_id": "01M9EM3J445EQ86W8NDD1J0DW3",
+          "code": "OK",
+          "actual_path": "/v1/imports/jobs/6",
+          "fixture": {
+            "id": 6,
+            "status": "INVALID",
+            "mode": "update",
+            "rows": [
+              {
+                "source_row": 2,
+                "error_code": "IMPORT_DUPLICATE_KEY",
+                "entity_id": null,
+                "result_status": null
+              },
+              {
+                "source_row": 3,
+                "error_code": "IMPORT_DUPLICATE_KEY",
+                "entity_id": null,
+                "result_status": null
+              }
+            ]
+          },
+          "kind": "duplicate",
+          "method": "GET"
+        }
+      ],
+      "non_get_requests": []
+    }
+  },
+  "read_only_db": {
+    "before": {
+      "observed_at_utc": "2026-12-09T23:58:04Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "position": null,
+      "position_digest": null,
+      "fixture_assignments": 0,
+      "counts": {
+        "positions": 2,
+        "import_jobs": 5,
+        "assignments": 20,
+        "employments": 18,
+        "persons": 18,
+        "users": 7,
+        "authority_bindings": 650
+      },
+      "jobs": [],
+      "rows": [],
+      "audit": []
+    },
+    "create-seed": {
+      "observed_at_utc": "2026-12-09T23:59:24Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "position": {
+        "id": 3,
+        "code": "AUDIT-R88-POSITION-UPDATE",
+        "title": "AUDIT_R88_SYNTHETIC_POSITION",
+        "org_unit_id": null,
+        "grade": null,
+        "status": "ACTIVE",
+        "headcount_limit": 731,
+        "valid_from": "2026-12-10",
+        "valid_to": "2026-12-11",
+        "created_at": "2026-12-09T23:59:22.000000Z",
+        "updated_at": "2026-12-09T23:59:22.000000Z"
+      },
+      "position_digest": "0158f7866117b94016eceacabc01d1efeec7449f87b08d8b796fc26c814cb81d",
+      "fixture_assignments": 0,
+      "counts": {
+        "positions": 3,
+        "import_jobs": 5,
+        "assignments": 20,
+        "employments": 18,
+        "persons": 18,
+        "users": 7,
+        "authority_bindings": 650
+      },
+      "jobs": [],
+      "rows": [],
+      "audit": [
+        {
+          "id": 636,
+          "action": "org.position.created",
+          "aggregate_type": "position",
+          "aggregate_id": "3",
+          "request_id": "01M9EKYNXFZBWF2FP2VFVXRVT3",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:22.000000Z",
+          "before": [],
+          "after": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": 731
+          }
+        }
+      ]
+    },
+    "preview-duplicate": {
+      "observed_at_utc": "2026-12-09T23:59:41Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "position": {
+        "id": 3,
+        "code": "AUDIT-R88-POSITION-UPDATE",
+        "title": "AUDIT_R88_SYNTHETIC_POSITION",
+        "org_unit_id": null,
+        "grade": null,
+        "status": "ACTIVE",
+        "headcount_limit": 731,
+        "valid_from": "2026-12-10",
+        "valid_to": "2026-12-11",
+        "created_at": "2026-12-09T23:59:22.000000Z",
+        "updated_at": "2026-12-09T23:59:22.000000Z"
+      },
+      "position_digest": "0158f7866117b94016eceacabc01d1efeec7449f87b08d8b796fc26c814cb81d",
+      "fixture_assignments": 0,
+      "counts": {
+        "positions": 3,
+        "import_jobs": 6,
+        "assignments": 20,
+        "employments": 18,
+        "persons": 18,
+        "users": 7,
+        "authority_bindings": 650
+      },
+      "jobs": [
+        {
+          "id": 6,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "INVALID",
+          "original_name": "audit-r88-pos-duplicate.csv",
+          "file_hash": "5c3d2f90ee50e0df5b1921345823d1c09dcfad876934c24978330f58440c2ff5",
+          "file_size": 155,
+          "uploaded_by": 1,
+          "committed_by": null,
+          "total_rows": 2,
+          "valid_rows": 0,
+          "invalid_rows": 2,
+          "committed_rows": 0,
+          "failed_rows": 0,
+          "validated_at": "2026-12-09T23:59:39.000000Z",
+          "committed_at": null,
+          "clear_rows": [],
+          "update_count": 0,
+          "preview_ref_present": true
+        }
+      ],
+      "rows": [
+        {
+          "job_id": 6,
+          "source_row": 2,
+          "validation_status": "INVALID",
+          "action": null,
+          "error_code": "IMPORT_DUPLICATE_KEY",
+          "error_field": "code",
+          "entity_id": null,
+          "result_status": null,
+          "retryable": true,
+          "synthetic_key": true,
+          "old_limit": null,
+          "new_has_limit": false,
+          "new_limit": null
+        },
+        {
+          "job_id": 6,
+          "source_row": 3,
+          "validation_status": "INVALID",
+          "action": null,
+          "error_code": "IMPORT_DUPLICATE_KEY",
+          "error_field": "code",
+          "entity_id": null,
+          "result_status": null,
+          "retryable": true,
+          "synthetic_key": true,
+          "old_limit": null,
+          "new_has_limit": false,
+          "new_limit": null
+        }
+      ],
+      "audit": [
+        {
+          "id": 636,
+          "action": "org.position.created",
+          "aggregate_type": "position",
+          "aggregate_id": "3",
+          "request_id": "01M9EKYNXFZBWF2FP2VFVXRVT3",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:22.000000Z",
+          "before": [],
+          "after": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": 731
+          }
+        },
+        {
+          "id": 637,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "6",
+          "request_id": "01M9EKZ6CZR1PXC1G0YP25KKFJ",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:39.000000Z",
+          "before": [],
+          "after": {
+            "mode": "update"
+          }
+        },
+        {
+          "id": 638,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "6",
+          "request_id": "01M9EKZ6PXDM1DB8TCFPT0RR2Y",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:39.000000Z",
+          "before": [],
+          "after": {
+            "status": "INVALID",
+            "total_rows": 2,
+            "valid_rows": 0,
+            "invalid_rows": 2
+          }
+        }
+      ]
+    },
+    "preview-clear": {
+      "observed_at_utc": "2026-12-09T23:59:54Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "position": {
+        "id": 3,
+        "code": "AUDIT-R88-POSITION-UPDATE",
+        "title": "AUDIT_R88_SYNTHETIC_POSITION",
+        "org_unit_id": null,
+        "grade": null,
+        "status": "ACTIVE",
+        "headcount_limit": 731,
+        "valid_from": "2026-12-10",
+        "valid_to": "2026-12-11",
+        "created_at": "2026-12-09T23:59:22.000000Z",
+        "updated_at": "2026-12-09T23:59:22.000000Z"
+      },
+      "position_digest": "0158f7866117b94016eceacabc01d1efeec7449f87b08d8b796fc26c814cb81d",
+      "fixture_assignments": 0,
+      "counts": {
+        "positions": 3,
+        "import_jobs": 7,
+        "assignments": 20,
+        "employments": 18,
+        "persons": 18,
+        "users": 7,
+        "authority_bindings": 650
+      },
+      "jobs": [
+        {
+          "id": 6,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "INVALID",
+          "original_name": "audit-r88-pos-duplicate.csv",
+          "file_hash": "5c3d2f90ee50e0df5b1921345823d1c09dcfad876934c24978330f58440c2ff5",
+          "file_size": 155,
+          "uploaded_by": 1,
+          "committed_by": null,
+          "total_rows": 2,
+          "valid_rows": 0,
+          "invalid_rows": 2,
+          "committed_rows": 0,
+          "failed_rows": 0,
+          "validated_at": "2026-12-09T23:59:39.000000Z",
+          "committed_at": null,
+          "clear_rows": [],
+          "update_count": 0,
+          "preview_ref_present": true
+        },
+        {
+          "id": 7,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "READY",
+          "original_name": "audit-r88-pos-clear.csv",
+          "file_hash": "d53a49e1aaa51da0df64f711cd089e90cc97a1a5ee276ffc1417dcc2eba5d09f",
+          "file_size": 129,
+          "uploaded_by": 1,
+          "committed_by": null,
+          "total_rows": 1,
+          "valid_rows": 1,
+          "invalid_rows": 0,
+          "committed_rows": 0,
+          "failed_rows": 0,
+          "validated_at": "2026-12-09T23:59:52.000000Z",
+          "committed_at": null,
+          "clear_rows": [
+            2
+          ],
+          "update_count": 1,
+          "preview_ref_present": true
+        }
+      ],
+      "rows": [
+        {
+          "job_id": 6,
+          "source_row": 2,
+          "validation_status": "INVALID",
+          "action": null,
+          "error_code": "IMPORT_DUPLICATE_KEY",
+          "error_field": "code",
+          "entity_id": null,
+          "result_status": null,
+          "retryable": true,
+          "synthetic_key": true,
+          "old_limit": null,
+          "new_has_limit": false,
+          "new_limit": null
+        },
+        {
+          "job_id": 6,
+          "source_row": 3,
+          "validation_status": "INVALID",
+          "action": null,
+          "error_code": "IMPORT_DUPLICATE_KEY",
+          "error_field": "code",
+          "entity_id": null,
+          "result_status": null,
+          "retryable": true,
+          "synthetic_key": true,
+          "old_limit": null,
+          "new_has_limit": false,
+          "new_limit": null
+        },
+        {
+          "job_id": 7,
+          "source_row": 2,
+          "validation_status": "VALID",
+          "action": "update",
+          "error_code": null,
+          "error_field": null,
+          "entity_id": null,
+          "result_status": null,
+          "retryable": false,
+          "synthetic_key": true,
+          "old_limit": 731,
+          "new_has_limit": true,
+          "new_limit": "clear"
+        }
+      ],
+      "audit": [
+        {
+          "id": 636,
+          "action": "org.position.created",
+          "aggregate_type": "position",
+          "aggregate_id": "3",
+          "request_id": "01M9EKYNXFZBWF2FP2VFVXRVT3",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:22.000000Z",
+          "before": [],
+          "after": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": 731
+          }
+        },
+        {
+          "id": 637,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "6",
+          "request_id": "01M9EKZ6CZR1PXC1G0YP25KKFJ",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:39.000000Z",
+          "before": [],
+          "after": {
+            "mode": "update"
+          }
+        },
+        {
+          "id": 638,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "6",
+          "request_id": "01M9EKZ6PXDM1DB8TCFPT0RR2Y",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:39.000000Z",
+          "before": [],
+          "after": {
+            "status": "INVALID",
+            "total_rows": 2,
+            "valid_rows": 0,
+            "invalid_rows": 2
+          }
+        },
+        {
+          "id": 639,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "7",
+          "request_id": "01M9EKZKHWED9GM6FK3S6WJSZT",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:52.000000Z",
+          "before": [],
+          "after": {
+            "mode": "update"
+          }
+        },
+        {
+          "id": 640,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "7",
+          "request_id": "01M9EKZKMVGVS6B1GW1CRE7M23",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:52.000000Z",
+          "before": [],
+          "after": {
+            "status": "READY",
+            "total_rows": 1,
+            "valid_rows": 1,
+            "invalid_rows": 0
+          }
+        }
+      ]
+    },
+    "commit-clear": {
+      "observed_at_utc": "2026-12-10T00:00:12Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "position": {
+        "id": 3,
+        "code": "AUDIT-R88-POSITION-UPDATE",
+        "title": "AUDIT_R88_SYNTHETIC_POSITION",
+        "org_unit_id": null,
+        "grade": null,
+        "status": "ACTIVE",
+        "headcount_limit": null,
+        "valid_from": "2026-12-10",
+        "valid_to": "2026-12-11",
+        "created_at": "2026-12-09T23:59:22.000000Z",
+        "updated_at": "2026-12-10T00:00:10.000000Z"
+      },
+      "position_digest": "4fd8724addc6d80113b09c7488db52a925b1cd9beb2d9958aabfa35a57e75064",
+      "fixture_assignments": 0,
+      "counts": {
+        "positions": 3,
+        "import_jobs": 7,
+        "assignments": 20,
+        "employments": 18,
+        "persons": 18,
+        "users": 7,
+        "authority_bindings": 650
+      },
+      "jobs": [
+        {
+          "id": 6,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "INVALID",
+          "original_name": "audit-r88-pos-duplicate.csv",
+          "file_hash": "5c3d2f90ee50e0df5b1921345823d1c09dcfad876934c24978330f58440c2ff5",
+          "file_size": 155,
+          "uploaded_by": 1,
+          "committed_by": null,
+          "total_rows": 2,
+          "valid_rows": 0,
+          "invalid_rows": 2,
+          "committed_rows": 0,
+          "failed_rows": 0,
+          "validated_at": "2026-12-09T23:59:39.000000Z",
+          "committed_at": null,
+          "clear_rows": [],
+          "update_count": 0,
+          "preview_ref_present": true
+        },
+        {
+          "id": 7,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "SUCCEEDED",
+          "original_name": "audit-r88-pos-clear.csv",
+          "file_hash": "d53a49e1aaa51da0df64f711cd089e90cc97a1a5ee276ffc1417dcc2eba5d09f",
+          "file_size": 129,
+          "uploaded_by": 1,
+          "committed_by": 1,
+          "total_rows": 1,
+          "valid_rows": 1,
+          "invalid_rows": 0,
+          "committed_rows": 1,
+          "failed_rows": 0,
+          "validated_at": "2026-12-09T23:59:52.000000Z",
+          "committed_at": "2026-12-10T00:00:10.000000Z",
+          "clear_rows": [
+            2
+          ],
+          "update_count": 1,
+          "preview_ref_present": true
+        }
+      ],
+      "rows": [
+        {
+          "job_id": 6,
+          "source_row": 2,
+          "validation_status": "INVALID",
+          "action": null,
+          "error_code": "IMPORT_DUPLICATE_KEY",
+          "error_field": "code",
+          "entity_id": null,
+          "result_status": null,
+          "retryable": true,
+          "synthetic_key": true,
+          "old_limit": null,
+          "new_has_limit": false,
+          "new_limit": null
+        },
+        {
+          "job_id": 6,
+          "source_row": 3,
+          "validation_status": "INVALID",
+          "action": null,
+          "error_code": "IMPORT_DUPLICATE_KEY",
+          "error_field": "code",
+          "entity_id": null,
+          "result_status": null,
+          "retryable": true,
+          "synthetic_key": true,
+          "old_limit": null,
+          "new_has_limit": false,
+          "new_limit": null
+        },
+        {
+          "job_id": 7,
+          "source_row": 2,
+          "validation_status": "VALID",
+          "action": "update",
+          "error_code": null,
+          "error_field": null,
+          "entity_id": 3,
+          "result_status": "SUCCEEDED",
+          "retryable": false,
+          "synthetic_key": true,
+          "old_limit": 731,
+          "new_has_limit": true,
+          "new_limit": "clear"
+        }
+      ],
+      "audit": [
+        {
+          "id": 636,
+          "action": "org.position.created",
+          "aggregate_type": "position",
+          "aggregate_id": "3",
+          "request_id": "01M9EKYNXFZBWF2FP2VFVXRVT3",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:22.000000Z",
+          "before": [],
+          "after": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": 731
+          }
+        },
+        {
+          "id": 637,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "6",
+          "request_id": "01M9EKZ6CZR1PXC1G0YP25KKFJ",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:39.000000Z",
+          "before": [],
+          "after": {
+            "mode": "update"
+          }
+        },
+        {
+          "id": 638,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "6",
+          "request_id": "01M9EKZ6PXDM1DB8TCFPT0RR2Y",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:39.000000Z",
+          "before": [],
+          "after": {
+            "status": "INVALID",
+            "total_rows": 2,
+            "valid_rows": 0,
+            "invalid_rows": 2
+          }
+        },
+        {
+          "id": 639,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "7",
+          "request_id": "01M9EKZKHWED9GM6FK3S6WJSZT",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:52.000000Z",
+          "before": [],
+          "after": {
+            "mode": "update"
+          }
+        },
+        {
+          "id": 640,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "7",
+          "request_id": "01M9EKZKMVGVS6B1GW1CRE7M23",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:52.000000Z",
+          "before": [],
+          "after": {
+            "status": "READY",
+            "total_rows": 1,
+            "valid_rows": 1,
+            "invalid_rows": 0
+          }
+        },
+        {
+          "id": 641,
+          "action": "org.position.updated",
+          "aggregate_type": "position",
+          "aggregate_id": "3",
+          "request_id": "01M9EM04VMQY52J0E4MFXETKZ9",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:10.000000Z",
+          "before": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "ACTIVE",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": 731
+          },
+          "after": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "ACTIVE",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": null
+          }
+        },
+        {
+          "id": 642,
+          "action": "platform.import.committed",
+          "aggregate_type": "import_job",
+          "aggregate_id": "7",
+          "request_id": "01M9EM04VMQY52J0E4MFXETKZ9",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:10.000000Z",
+          "before": [],
+          "after": {
+            "status": "SUCCEEDED",
+            "failed_rows": 0,
+            "committed_rows": 1
+          }
+        }
+      ]
+    },
+    "preview-repeat": {
+      "observed_at_utc": "2026-12-10T00:00:30Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "position": {
+        "id": 3,
+        "code": "AUDIT-R88-POSITION-UPDATE",
+        "title": "AUDIT_R88_SYNTHETIC_POSITION",
+        "org_unit_id": null,
+        "grade": null,
+        "status": "ACTIVE",
+        "headcount_limit": null,
+        "valid_from": "2026-12-10",
+        "valid_to": "2026-12-11",
+        "created_at": "2026-12-09T23:59:22.000000Z",
+        "updated_at": "2026-12-10T00:00:10.000000Z"
+      },
+      "position_digest": "4fd8724addc6d80113b09c7488db52a925b1cd9beb2d9958aabfa35a57e75064",
+      "fixture_assignments": 0,
+      "counts": {
+        "positions": 3,
+        "import_jobs": 8,
+        "assignments": 20,
+        "employments": 18,
+        "persons": 18,
+        "users": 7,
+        "authority_bindings": 650
+      },
+      "jobs": [
+        {
+          "id": 6,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "INVALID",
+          "original_name": "audit-r88-pos-duplicate.csv",
+          "file_hash": "5c3d2f90ee50e0df5b1921345823d1c09dcfad876934c24978330f58440c2ff5",
+          "file_size": 155,
+          "uploaded_by": 1,
+          "committed_by": null,
+          "total_rows": 2,
+          "valid_rows": 0,
+          "invalid_rows": 2,
+          "committed_rows": 0,
+          "failed_rows": 0,
+          "validated_at": "2026-12-09T23:59:39.000000Z",
+          "committed_at": null,
+          "clear_rows": [],
+          "update_count": 0,
+          "preview_ref_present": true
+        },
+        {
+          "id": 7,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "SUCCEEDED",
+          "original_name": "audit-r88-pos-clear.csv",
+          "file_hash": "d53a49e1aaa51da0df64f711cd089e90cc97a1a5ee276ffc1417dcc2eba5d09f",
+          "file_size": 129,
+          "uploaded_by": 1,
+          "committed_by": 1,
+          "total_rows": 1,
+          "valid_rows": 1,
+          "invalid_rows": 0,
+          "committed_rows": 1,
+          "failed_rows": 0,
+          "validated_at": "2026-12-09T23:59:52.000000Z",
+          "committed_at": "2026-12-10T00:00:10.000000Z",
+          "clear_rows": [
+            2
+          ],
+          "update_count": 1,
+          "preview_ref_present": true
+        },
+        {
+          "id": 8,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "READY",
+          "original_name": "audit-r88-pos-repeat.csv",
+          "file_hash": "d53a49e1aaa51da0df64f711cd089e90cc97a1a5ee276ffc1417dcc2eba5d09f",
+          "file_size": 129,
+          "uploaded_by": 1,
+          "committed_by": null,
+          "total_rows": 1,
+          "valid_rows": 1,
+          "invalid_rows": 0,
+          "committed_rows": 0,
+          "failed_rows": 0,
+          "validated_at": "2026-12-10T00:00:28.000000Z",
+          "committed_at": null,
+          "clear_rows": [
+            2
+          ],
+          "update_count": 1,
+          "preview_ref_present": true
+        }
+      ],
+      "rows": [
+        {
+          "job_id": 6,
+          "source_row": 2,
+          "validation_status": "INVALID",
+          "action": null,
+          "error_code": "IMPORT_DUPLICATE_KEY",
+          "error_field": "code",
+          "entity_id": null,
+          "result_status": null,
+          "retryable": true,
+          "synthetic_key": true,
+          "old_limit": null,
+          "new_has_limit": false,
+          "new_limit": null
+        },
+        {
+          "job_id": 6,
+          "source_row": 3,
+          "validation_status": "INVALID",
+          "action": null,
+          "error_code": "IMPORT_DUPLICATE_KEY",
+          "error_field": "code",
+          "entity_id": null,
+          "result_status": null,
+          "retryable": true,
+          "synthetic_key": true,
+          "old_limit": null,
+          "new_has_limit": false,
+          "new_limit": null
+        },
+        {
+          "job_id": 7,
+          "source_row": 2,
+          "validation_status": "VALID",
+          "action": "update",
+          "error_code": null,
+          "error_field": null,
+          "entity_id": 3,
+          "result_status": "SUCCEEDED",
+          "retryable": false,
+          "synthetic_key": true,
+          "old_limit": 731,
+          "new_has_limit": true,
+          "new_limit": "clear"
+        },
+        {
+          "job_id": 8,
+          "source_row": 2,
+          "validation_status": "VALID",
+          "action": "update",
+          "error_code": null,
+          "error_field": null,
+          "entity_id": null,
+          "result_status": null,
+          "retryable": false,
+          "synthetic_key": true,
+          "old_limit": null,
+          "new_has_limit": true,
+          "new_limit": "clear"
+        }
+      ],
+      "audit": [
+        {
+          "id": 636,
+          "action": "org.position.created",
+          "aggregate_type": "position",
+          "aggregate_id": "3",
+          "request_id": "01M9EKYNXFZBWF2FP2VFVXRVT3",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:22.000000Z",
+          "before": [],
+          "after": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": 731
+          }
+        },
+        {
+          "id": 637,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "6",
+          "request_id": "01M9EKZ6CZR1PXC1G0YP25KKFJ",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:39.000000Z",
+          "before": [],
+          "after": {
+            "mode": "update"
+          }
+        },
+        {
+          "id": 638,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "6",
+          "request_id": "01M9EKZ6PXDM1DB8TCFPT0RR2Y",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:39.000000Z",
+          "before": [],
+          "after": {
+            "status": "INVALID",
+            "total_rows": 2,
+            "valid_rows": 0,
+            "invalid_rows": 2
+          }
+        },
+        {
+          "id": 639,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "7",
+          "request_id": "01M9EKZKHWED9GM6FK3S6WJSZT",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:52.000000Z",
+          "before": [],
+          "after": {
+            "mode": "update"
+          }
+        },
+        {
+          "id": 640,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "7",
+          "request_id": "01M9EKZKMVGVS6B1GW1CRE7M23",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:52.000000Z",
+          "before": [],
+          "after": {
+            "status": "READY",
+            "total_rows": 1,
+            "valid_rows": 1,
+            "invalid_rows": 0
+          }
+        },
+        {
+          "id": 641,
+          "action": "org.position.updated",
+          "aggregate_type": "position",
+          "aggregate_id": "3",
+          "request_id": "01M9EM04VMQY52J0E4MFXETKZ9",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:10.000000Z",
+          "before": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "ACTIVE",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": 731
+          },
+          "after": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "ACTIVE",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": null
+          }
+        },
+        {
+          "id": 642,
+          "action": "platform.import.committed",
+          "aggregate_type": "import_job",
+          "aggregate_id": "7",
+          "request_id": "01M9EM04VMQY52J0E4MFXETKZ9",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:10.000000Z",
+          "before": [],
+          "after": {
+            "status": "SUCCEEDED",
+            "failed_rows": 0,
+            "committed_rows": 1
+          }
+        },
+        {
+          "id": 643,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "8",
+          "request_id": "01M9EM0PCQV1PGMR1W9PHJ39T0",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:28.000000Z",
+          "before": [],
+          "after": {
+            "mode": "update"
+          }
+        },
+        {
+          "id": 644,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "8",
+          "request_id": "01M9EM0PG0VX7GYX7QQJKMHQ1J",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:28.000000Z",
+          "before": [],
+          "after": {
+            "status": "READY",
+            "total_rows": 1,
+            "valid_rows": 1,
+            "invalid_rows": 0
+          }
+        }
+      ]
+    },
+    "commit-repeat": {
+      "observed_at_utc": "2026-12-10T00:00:33Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "position": {
+        "id": 3,
+        "code": "AUDIT-R88-POSITION-UPDATE",
+        "title": "AUDIT_R88_SYNTHETIC_POSITION",
+        "org_unit_id": null,
+        "grade": null,
+        "status": "ACTIVE",
+        "headcount_limit": null,
+        "valid_from": "2026-12-10",
+        "valid_to": "2026-12-11",
+        "created_at": "2026-12-09T23:59:22.000000Z",
+        "updated_at": "2026-12-10T00:00:10.000000Z"
+      },
+      "position_digest": "4fd8724addc6d80113b09c7488db52a925b1cd9beb2d9958aabfa35a57e75064",
+      "fixture_assignments": 0,
+      "counts": {
+        "positions": 3,
+        "import_jobs": 8,
+        "assignments": 20,
+        "employments": 18,
+        "persons": 18,
+        "users": 7,
+        "authority_bindings": 650
+      },
+      "jobs": [
+        {
+          "id": 6,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "INVALID",
+          "original_name": "audit-r88-pos-duplicate.csv",
+          "file_hash": "5c3d2f90ee50e0df5b1921345823d1c09dcfad876934c24978330f58440c2ff5",
+          "file_size": 155,
+          "uploaded_by": 1,
+          "committed_by": null,
+          "total_rows": 2,
+          "valid_rows": 0,
+          "invalid_rows": 2,
+          "committed_rows": 0,
+          "failed_rows": 0,
+          "validated_at": "2026-12-09T23:59:39.000000Z",
+          "committed_at": null,
+          "clear_rows": [],
+          "update_count": 0,
+          "preview_ref_present": true
+        },
+        {
+          "id": 7,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "SUCCEEDED",
+          "original_name": "audit-r88-pos-clear.csv",
+          "file_hash": "d53a49e1aaa51da0df64f711cd089e90cc97a1a5ee276ffc1417dcc2eba5d09f",
+          "file_size": 129,
+          "uploaded_by": 1,
+          "committed_by": 1,
+          "total_rows": 1,
+          "valid_rows": 1,
+          "invalid_rows": 0,
+          "committed_rows": 1,
+          "failed_rows": 0,
+          "validated_at": "2026-12-09T23:59:52.000000Z",
+          "committed_at": "2026-12-10T00:00:10.000000Z",
+          "clear_rows": [
+            2
+          ],
+          "update_count": 1,
+          "preview_ref_present": true
+        },
+        {
+          "id": 8,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "SUCCEEDED",
+          "original_name": "audit-r88-pos-repeat.csv",
+          "file_hash": "d53a49e1aaa51da0df64f711cd089e90cc97a1a5ee276ffc1417dcc2eba5d09f",
+          "file_size": 129,
+          "uploaded_by": 1,
+          "committed_by": 1,
+          "total_rows": 1,
+          "valid_rows": 1,
+          "invalid_rows": 0,
+          "committed_rows": 1,
+          "failed_rows": 0,
+          "validated_at": "2026-12-10T00:00:28.000000Z",
+          "committed_at": "2026-12-10T00:00:31.000000Z",
+          "clear_rows": [
+            2
+          ],
+          "update_count": 1,
+          "preview_ref_present": true
+        }
+      ],
+      "rows": [
+        {
+          "job_id": 6,
+          "source_row": 2,
+          "validation_status": "INVALID",
+          "action": null,
+          "error_code": "IMPORT_DUPLICATE_KEY",
+          "error_field": "code",
+          "entity_id": null,
+          "result_status": null,
+          "retryable": true,
+          "synthetic_key": true,
+          "old_limit": null,
+          "new_has_limit": false,
+          "new_limit": null
+        },
+        {
+          "job_id": 6,
+          "source_row": 3,
+          "validation_status": "INVALID",
+          "action": null,
+          "error_code": "IMPORT_DUPLICATE_KEY",
+          "error_field": "code",
+          "entity_id": null,
+          "result_status": null,
+          "retryable": true,
+          "synthetic_key": true,
+          "old_limit": null,
+          "new_has_limit": false,
+          "new_limit": null
+        },
+        {
+          "job_id": 7,
+          "source_row": 2,
+          "validation_status": "VALID",
+          "action": "update",
+          "error_code": null,
+          "error_field": null,
+          "entity_id": 3,
+          "result_status": "SUCCEEDED",
+          "retryable": false,
+          "synthetic_key": true,
+          "old_limit": 731,
+          "new_has_limit": true,
+          "new_limit": "clear"
+        },
+        {
+          "job_id": 8,
+          "source_row": 2,
+          "validation_status": "VALID",
+          "action": "update",
+          "error_code": null,
+          "error_field": null,
+          "entity_id": 3,
+          "result_status": "SUCCEEDED",
+          "retryable": false,
+          "synthetic_key": true,
+          "old_limit": null,
+          "new_has_limit": true,
+          "new_limit": "clear"
+        }
+      ],
+      "audit": [
+        {
+          "id": 636,
+          "action": "org.position.created",
+          "aggregate_type": "position",
+          "aggregate_id": "3",
+          "request_id": "01M9EKYNXFZBWF2FP2VFVXRVT3",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:22.000000Z",
+          "before": [],
+          "after": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": 731
+          }
+        },
+        {
+          "id": 637,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "6",
+          "request_id": "01M9EKZ6CZR1PXC1G0YP25KKFJ",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:39.000000Z",
+          "before": [],
+          "after": {
+            "mode": "update"
+          }
+        },
+        {
+          "id": 638,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "6",
+          "request_id": "01M9EKZ6PXDM1DB8TCFPT0RR2Y",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:39.000000Z",
+          "before": [],
+          "after": {
+            "status": "INVALID",
+            "total_rows": 2,
+            "valid_rows": 0,
+            "invalid_rows": 2
+          }
+        },
+        {
+          "id": 639,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "7",
+          "request_id": "01M9EKZKHWED9GM6FK3S6WJSZT",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:52.000000Z",
+          "before": [],
+          "after": {
+            "mode": "update"
+          }
+        },
+        {
+          "id": 640,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "7",
+          "request_id": "01M9EKZKMVGVS6B1GW1CRE7M23",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:52.000000Z",
+          "before": [],
+          "after": {
+            "status": "READY",
+            "total_rows": 1,
+            "valid_rows": 1,
+            "invalid_rows": 0
+          }
+        },
+        {
+          "id": 641,
+          "action": "org.position.updated",
+          "aggregate_type": "position",
+          "aggregate_id": "3",
+          "request_id": "01M9EM04VMQY52J0E4MFXETKZ9",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:10.000000Z",
+          "before": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "ACTIVE",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": 731
+          },
+          "after": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "ACTIVE",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": null
+          }
+        },
+        {
+          "id": 642,
+          "action": "platform.import.committed",
+          "aggregate_type": "import_job",
+          "aggregate_id": "7",
+          "request_id": "01M9EM04VMQY52J0E4MFXETKZ9",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:10.000000Z",
+          "before": [],
+          "after": {
+            "status": "SUCCEEDED",
+            "failed_rows": 0,
+            "committed_rows": 1
+          }
+        },
+        {
+          "id": 643,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "8",
+          "request_id": "01M9EM0PCQV1PGMR1W9PHJ39T0",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:28.000000Z",
+          "before": [],
+          "after": {
+            "mode": "update"
+          }
+        },
+        {
+          "id": 644,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "8",
+          "request_id": "01M9EM0PG0VX7GYX7QQJKMHQ1J",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:28.000000Z",
+          "before": [],
+          "after": {
+            "status": "READY",
+            "total_rows": 1,
+            "valid_rows": 1,
+            "invalid_rows": 0
+          }
+        },
+        {
+          "id": 645,
+          "action": "platform.import.committed",
+          "aggregate_type": "import_job",
+          "aggregate_id": "8",
+          "request_id": "01M9EM0SYHZSRJM7XAS1MWWNEJ",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:31.000000Z",
+          "before": [],
+          "after": {
+            "status": "SUCCEEDED",
+            "failed_rows": 0,
+            "committed_rows": 1
+          }
+        }
+      ]
+    },
+    "cold-updated": {
+      "observed_at_utc": "2026-12-10T00:01:06Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "position": {
+        "id": 3,
+        "code": "AUDIT-R88-POSITION-UPDATE",
+        "title": "AUDIT_R88_SYNTHETIC_POSITION",
+        "org_unit_id": null,
+        "grade": null,
+        "status": "ACTIVE",
+        "headcount_limit": null,
+        "valid_from": "2026-12-10",
+        "valid_to": "2026-12-11",
+        "created_at": "2026-12-09T23:59:22.000000Z",
+        "updated_at": "2026-12-10T00:00:10.000000Z"
+      },
+      "position_digest": "4fd8724addc6d80113b09c7488db52a925b1cd9beb2d9958aabfa35a57e75064",
+      "fixture_assignments": 0,
+      "counts": {
+        "positions": 3,
+        "import_jobs": 8,
+        "assignments": 20,
+        "employments": 18,
+        "persons": 18,
+        "users": 7,
+        "authority_bindings": 650
+      },
+      "jobs": [
+        {
+          "id": 6,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "INVALID",
+          "original_name": "audit-r88-pos-duplicate.csv",
+          "file_hash": "5c3d2f90ee50e0df5b1921345823d1c09dcfad876934c24978330f58440c2ff5",
+          "file_size": 155,
+          "uploaded_by": 1,
+          "committed_by": null,
+          "total_rows": 2,
+          "valid_rows": 0,
+          "invalid_rows": 2,
+          "committed_rows": 0,
+          "failed_rows": 0,
+          "validated_at": "2026-12-09T23:59:39.000000Z",
+          "committed_at": null,
+          "clear_rows": [],
+          "update_count": 0,
+          "preview_ref_present": true
+        },
+        {
+          "id": 7,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "SUCCEEDED",
+          "original_name": "audit-r88-pos-clear.csv",
+          "file_hash": "d53a49e1aaa51da0df64f711cd089e90cc97a1a5ee276ffc1417dcc2eba5d09f",
+          "file_size": 129,
+          "uploaded_by": 1,
+          "committed_by": 1,
+          "total_rows": 1,
+          "valid_rows": 1,
+          "invalid_rows": 0,
+          "committed_rows": 1,
+          "failed_rows": 0,
+          "validated_at": "2026-12-09T23:59:52.000000Z",
+          "committed_at": "2026-12-10T00:00:10.000000Z",
+          "clear_rows": [
+            2
+          ],
+          "update_count": 1,
+          "preview_ref_present": true
+        },
+        {
+          "id": 8,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "SUCCEEDED",
+          "original_name": "audit-r88-pos-repeat.csv",
+          "file_hash": "d53a49e1aaa51da0df64f711cd089e90cc97a1a5ee276ffc1417dcc2eba5d09f",
+          "file_size": 129,
+          "uploaded_by": 1,
+          "committed_by": 1,
+          "total_rows": 1,
+          "valid_rows": 1,
+          "invalid_rows": 0,
+          "committed_rows": 1,
+          "failed_rows": 0,
+          "validated_at": "2026-12-10T00:00:28.000000Z",
+          "committed_at": "2026-12-10T00:00:31.000000Z",
+          "clear_rows": [
+            2
+          ],
+          "update_count": 1,
+          "preview_ref_present": true
+        }
+      ],
+      "rows": [
+        {
+          "job_id": 6,
+          "source_row": 2,
+          "validation_status": "INVALID",
+          "action": null,
+          "error_code": "IMPORT_DUPLICATE_KEY",
+          "error_field": "code",
+          "entity_id": null,
+          "result_status": null,
+          "retryable": true,
+          "synthetic_key": true,
+          "old_limit": null,
+          "new_has_limit": false,
+          "new_limit": null
+        },
+        {
+          "job_id": 6,
+          "source_row": 3,
+          "validation_status": "INVALID",
+          "action": null,
+          "error_code": "IMPORT_DUPLICATE_KEY",
+          "error_field": "code",
+          "entity_id": null,
+          "result_status": null,
+          "retryable": true,
+          "synthetic_key": true,
+          "old_limit": null,
+          "new_has_limit": false,
+          "new_limit": null
+        },
+        {
+          "job_id": 7,
+          "source_row": 2,
+          "validation_status": "VALID",
+          "action": "update",
+          "error_code": null,
+          "error_field": null,
+          "entity_id": 3,
+          "result_status": "SUCCEEDED",
+          "retryable": false,
+          "synthetic_key": true,
+          "old_limit": 731,
+          "new_has_limit": true,
+          "new_limit": "clear"
+        },
+        {
+          "job_id": 8,
+          "source_row": 2,
+          "validation_status": "VALID",
+          "action": "update",
+          "error_code": null,
+          "error_field": null,
+          "entity_id": 3,
+          "result_status": "SUCCEEDED",
+          "retryable": false,
+          "synthetic_key": true,
+          "old_limit": null,
+          "new_has_limit": true,
+          "new_limit": "clear"
+        }
+      ],
+      "audit": [
+        {
+          "id": 636,
+          "action": "org.position.created",
+          "aggregate_type": "position",
+          "aggregate_id": "3",
+          "request_id": "01M9EKYNXFZBWF2FP2VFVXRVT3",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:22.000000Z",
+          "before": [],
+          "after": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": 731
+          }
+        },
+        {
+          "id": 637,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "6",
+          "request_id": "01M9EKZ6CZR1PXC1G0YP25KKFJ",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:39.000000Z",
+          "before": [],
+          "after": {
+            "mode": "update"
+          }
+        },
+        {
+          "id": 638,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "6",
+          "request_id": "01M9EKZ6PXDM1DB8TCFPT0RR2Y",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:39.000000Z",
+          "before": [],
+          "after": {
+            "status": "INVALID",
+            "total_rows": 2,
+            "valid_rows": 0,
+            "invalid_rows": 2
+          }
+        },
+        {
+          "id": 639,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "7",
+          "request_id": "01M9EKZKHWED9GM6FK3S6WJSZT",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:52.000000Z",
+          "before": [],
+          "after": {
+            "mode": "update"
+          }
+        },
+        {
+          "id": 640,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "7",
+          "request_id": "01M9EKZKMVGVS6B1GW1CRE7M23",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:52.000000Z",
+          "before": [],
+          "after": {
+            "status": "READY",
+            "total_rows": 1,
+            "valid_rows": 1,
+            "invalid_rows": 0
+          }
+        },
+        {
+          "id": 641,
+          "action": "org.position.updated",
+          "aggregate_type": "position",
+          "aggregate_id": "3",
+          "request_id": "01M9EM04VMQY52J0E4MFXETKZ9",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:10.000000Z",
+          "before": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "ACTIVE",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": 731
+          },
+          "after": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "ACTIVE",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": null
+          }
+        },
+        {
+          "id": 642,
+          "action": "platform.import.committed",
+          "aggregate_type": "import_job",
+          "aggregate_id": "7",
+          "request_id": "01M9EM04VMQY52J0E4MFXETKZ9",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:10.000000Z",
+          "before": [],
+          "after": {
+            "status": "SUCCEEDED",
+            "failed_rows": 0,
+            "committed_rows": 1
+          }
+        },
+        {
+          "id": 643,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "8",
+          "request_id": "01M9EM0PCQV1PGMR1W9PHJ39T0",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:28.000000Z",
+          "before": [],
+          "after": {
+            "mode": "update"
+          }
+        },
+        {
+          "id": 644,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "8",
+          "request_id": "01M9EM0PG0VX7GYX7QQJKMHQ1J",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:28.000000Z",
+          "before": [],
+          "after": {
+            "status": "READY",
+            "total_rows": 1,
+            "valid_rows": 1,
+            "invalid_rows": 0
+          }
+        },
+        {
+          "id": 645,
+          "action": "platform.import.committed",
+          "aggregate_type": "import_job",
+          "aggregate_id": "8",
+          "request_id": "01M9EM0SYHZSRJM7XAS1MWWNEJ",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:31.000000Z",
+          "before": [],
+          "after": {
+            "status": "SUCCEEDED",
+            "failed_rows": 0,
+            "committed_rows": 1
+          }
+        }
+      ]
+    },
+    "disable-cleanup": {
+      "observed_at_utc": "2026-12-10T00:01:10Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "position": {
+        "id": 3,
+        "code": "AUDIT-R88-POSITION-UPDATE",
+        "title": "AUDIT_R88_SYNTHETIC_POSITION",
+        "org_unit_id": null,
+        "grade": null,
+        "status": "DISABLED",
+        "headcount_limit": null,
+        "valid_from": "2026-12-10",
+        "valid_to": "2026-12-11",
+        "created_at": "2026-12-09T23:59:22.000000Z",
+        "updated_at": "2026-12-10T00:01:08.000000Z"
+      },
+      "position_digest": "4b71df406fa02963355a120dc8d85daee405438e6ac9593eae0e116bd90e7076",
+      "fixture_assignments": 0,
+      "counts": {
+        "positions": 3,
+        "import_jobs": 8,
+        "assignments": 20,
+        "employments": 18,
+        "persons": 18,
+        "users": 7,
+        "authority_bindings": 650
+      },
+      "jobs": [
+        {
+          "id": 6,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "INVALID",
+          "original_name": "audit-r88-pos-duplicate.csv",
+          "file_hash": "5c3d2f90ee50e0df5b1921345823d1c09dcfad876934c24978330f58440c2ff5",
+          "file_size": 155,
+          "uploaded_by": 1,
+          "committed_by": null,
+          "total_rows": 2,
+          "valid_rows": 0,
+          "invalid_rows": 2,
+          "committed_rows": 0,
+          "failed_rows": 0,
+          "validated_at": "2026-12-09T23:59:39.000000Z",
+          "committed_at": null,
+          "clear_rows": [],
+          "update_count": 0,
+          "preview_ref_present": true
+        },
+        {
+          "id": 7,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "SUCCEEDED",
+          "original_name": "audit-r88-pos-clear.csv",
+          "file_hash": "d53a49e1aaa51da0df64f711cd089e90cc97a1a5ee276ffc1417dcc2eba5d09f",
+          "file_size": 129,
+          "uploaded_by": 1,
+          "committed_by": 1,
+          "total_rows": 1,
+          "valid_rows": 1,
+          "invalid_rows": 0,
+          "committed_rows": 1,
+          "failed_rows": 0,
+          "validated_at": "2026-12-09T23:59:52.000000Z",
+          "committed_at": "2026-12-10T00:00:10.000000Z",
+          "clear_rows": [
+            2
+          ],
+          "update_count": 1,
+          "preview_ref_present": true
+        },
+        {
+          "id": 8,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "SUCCEEDED",
+          "original_name": "audit-r88-pos-repeat.csv",
+          "file_hash": "d53a49e1aaa51da0df64f711cd089e90cc97a1a5ee276ffc1417dcc2eba5d09f",
+          "file_size": 129,
+          "uploaded_by": 1,
+          "committed_by": 1,
+          "total_rows": 1,
+          "valid_rows": 1,
+          "invalid_rows": 0,
+          "committed_rows": 1,
+          "failed_rows": 0,
+          "validated_at": "2026-12-10T00:00:28.000000Z",
+          "committed_at": "2026-12-10T00:00:31.000000Z",
+          "clear_rows": [
+            2
+          ],
+          "update_count": 1,
+          "preview_ref_present": true
+        }
+      ],
+      "rows": [
+        {
+          "job_id": 6,
+          "source_row": 2,
+          "validation_status": "INVALID",
+          "action": null,
+          "error_code": "IMPORT_DUPLICATE_KEY",
+          "error_field": "code",
+          "entity_id": null,
+          "result_status": null,
+          "retryable": true,
+          "synthetic_key": true,
+          "old_limit": null,
+          "new_has_limit": false,
+          "new_limit": null
+        },
+        {
+          "job_id": 6,
+          "source_row": 3,
+          "validation_status": "INVALID",
+          "action": null,
+          "error_code": "IMPORT_DUPLICATE_KEY",
+          "error_field": "code",
+          "entity_id": null,
+          "result_status": null,
+          "retryable": true,
+          "synthetic_key": true,
+          "old_limit": null,
+          "new_has_limit": false,
+          "new_limit": null
+        },
+        {
+          "job_id": 7,
+          "source_row": 2,
+          "validation_status": "VALID",
+          "action": "update",
+          "error_code": null,
+          "error_field": null,
+          "entity_id": 3,
+          "result_status": "SUCCEEDED",
+          "retryable": false,
+          "synthetic_key": true,
+          "old_limit": 731,
+          "new_has_limit": true,
+          "new_limit": "clear"
+        },
+        {
+          "job_id": 8,
+          "source_row": 2,
+          "validation_status": "VALID",
+          "action": "update",
+          "error_code": null,
+          "error_field": null,
+          "entity_id": 3,
+          "result_status": "SUCCEEDED",
+          "retryable": false,
+          "synthetic_key": true,
+          "old_limit": null,
+          "new_has_limit": true,
+          "new_limit": "clear"
+        }
+      ],
+      "audit": [
+        {
+          "id": 636,
+          "action": "org.position.created",
+          "aggregate_type": "position",
+          "aggregate_id": "3",
+          "request_id": "01M9EKYNXFZBWF2FP2VFVXRVT3",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:22.000000Z",
+          "before": [],
+          "after": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": 731
+          }
+        },
+        {
+          "id": 637,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "6",
+          "request_id": "01M9EKZ6CZR1PXC1G0YP25KKFJ",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:39.000000Z",
+          "before": [],
+          "after": {
+            "mode": "update"
+          }
+        },
+        {
+          "id": 638,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "6",
+          "request_id": "01M9EKZ6PXDM1DB8TCFPT0RR2Y",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:39.000000Z",
+          "before": [],
+          "after": {
+            "status": "INVALID",
+            "total_rows": 2,
+            "valid_rows": 0,
+            "invalid_rows": 2
+          }
+        },
+        {
+          "id": 639,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "7",
+          "request_id": "01M9EKZKHWED9GM6FK3S6WJSZT",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:52.000000Z",
+          "before": [],
+          "after": {
+            "mode": "update"
+          }
+        },
+        {
+          "id": 640,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "7",
+          "request_id": "01M9EKZKMVGVS6B1GW1CRE7M23",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:52.000000Z",
+          "before": [],
+          "after": {
+            "status": "READY",
+            "total_rows": 1,
+            "valid_rows": 1,
+            "invalid_rows": 0
+          }
+        },
+        {
+          "id": 641,
+          "action": "org.position.updated",
+          "aggregate_type": "position",
+          "aggregate_id": "3",
+          "request_id": "01M9EM04VMQY52J0E4MFXETKZ9",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:10.000000Z",
+          "before": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "ACTIVE",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": 731
+          },
+          "after": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "ACTIVE",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": null
+          }
+        },
+        {
+          "id": 642,
+          "action": "platform.import.committed",
+          "aggregate_type": "import_job",
+          "aggregate_id": "7",
+          "request_id": "01M9EM04VMQY52J0E4MFXETKZ9",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:10.000000Z",
+          "before": [],
+          "after": {
+            "status": "SUCCEEDED",
+            "failed_rows": 0,
+            "committed_rows": 1
+          }
+        },
+        {
+          "id": 643,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "8",
+          "request_id": "01M9EM0PCQV1PGMR1W9PHJ39T0",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:28.000000Z",
+          "before": [],
+          "after": {
+            "mode": "update"
+          }
+        },
+        {
+          "id": 644,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "8",
+          "request_id": "01M9EM0PG0VX7GYX7QQJKMHQ1J",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:28.000000Z",
+          "before": [],
+          "after": {
+            "status": "READY",
+            "total_rows": 1,
+            "valid_rows": 1,
+            "invalid_rows": 0
+          }
+        },
+        {
+          "id": 645,
+          "action": "platform.import.committed",
+          "aggregate_type": "import_job",
+          "aggregate_id": "8",
+          "request_id": "01M9EM0SYHZSRJM7XAS1MWWNEJ",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:31.000000Z",
+          "before": [],
+          "after": {
+            "status": "SUCCEEDED",
+            "failed_rows": 0,
+            "committed_rows": 1
+          }
+        },
+        {
+          "id": 646,
+          "action": "org.position.disabled",
+          "aggregate_type": "position",
+          "aggregate_id": "3",
+          "request_id": "01M9EM1Y0PTSQG12EMQAAPJYEN",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:01:08.000000Z",
+          "before": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "ACTIVE",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": null
+          },
+          "after": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "DISABLED",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": null
+          }
+        }
+      ]
+    },
+    "cold-disabled": {
+      "observed_at_utc": "2026-12-10T00:01:14Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "position": {
+        "id": 3,
+        "code": "AUDIT-R88-POSITION-UPDATE",
+        "title": "AUDIT_R88_SYNTHETIC_POSITION",
+        "org_unit_id": null,
+        "grade": null,
+        "status": "DISABLED",
+        "headcount_limit": null,
+        "valid_from": "2026-12-10",
+        "valid_to": "2026-12-11",
+        "created_at": "2026-12-09T23:59:22.000000Z",
+        "updated_at": "2026-12-10T00:01:08.000000Z"
+      },
+      "position_digest": "4b71df406fa02963355a120dc8d85daee405438e6ac9593eae0e116bd90e7076",
+      "fixture_assignments": 0,
+      "counts": {
+        "positions": 3,
+        "import_jobs": 8,
+        "assignments": 20,
+        "employments": 18,
+        "persons": 18,
+        "users": 7,
+        "authority_bindings": 650
+      },
+      "jobs": [
+        {
+          "id": 6,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "INVALID",
+          "original_name": "audit-r88-pos-duplicate.csv",
+          "file_hash": "5c3d2f90ee50e0df5b1921345823d1c09dcfad876934c24978330f58440c2ff5",
+          "file_size": 155,
+          "uploaded_by": 1,
+          "committed_by": null,
+          "total_rows": 2,
+          "valid_rows": 0,
+          "invalid_rows": 2,
+          "committed_rows": 0,
+          "failed_rows": 0,
+          "validated_at": "2026-12-09T23:59:39.000000Z",
+          "committed_at": null,
+          "clear_rows": [],
+          "update_count": 0,
+          "preview_ref_present": true
+        },
+        {
+          "id": 7,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "SUCCEEDED",
+          "original_name": "audit-r88-pos-clear.csv",
+          "file_hash": "d53a49e1aaa51da0df64f711cd089e90cc97a1a5ee276ffc1417dcc2eba5d09f",
+          "file_size": 129,
+          "uploaded_by": 1,
+          "committed_by": 1,
+          "total_rows": 1,
+          "valid_rows": 1,
+          "invalid_rows": 0,
+          "committed_rows": 1,
+          "failed_rows": 0,
+          "validated_at": "2026-12-09T23:59:52.000000Z",
+          "committed_at": "2026-12-10T00:00:10.000000Z",
+          "clear_rows": [
+            2
+          ],
+          "update_count": 1,
+          "preview_ref_present": true
+        },
+        {
+          "id": 8,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "SUCCEEDED",
+          "original_name": "audit-r88-pos-repeat.csv",
+          "file_hash": "d53a49e1aaa51da0df64f711cd089e90cc97a1a5ee276ffc1417dcc2eba5d09f",
+          "file_size": 129,
+          "uploaded_by": 1,
+          "committed_by": 1,
+          "total_rows": 1,
+          "valid_rows": 1,
+          "invalid_rows": 0,
+          "committed_rows": 1,
+          "failed_rows": 0,
+          "validated_at": "2026-12-10T00:00:28.000000Z",
+          "committed_at": "2026-12-10T00:00:31.000000Z",
+          "clear_rows": [
+            2
+          ],
+          "update_count": 1,
+          "preview_ref_present": true
+        }
+      ],
+      "rows": [
+        {
+          "job_id": 6,
+          "source_row": 2,
+          "validation_status": "INVALID",
+          "action": null,
+          "error_code": "IMPORT_DUPLICATE_KEY",
+          "error_field": "code",
+          "entity_id": null,
+          "result_status": null,
+          "retryable": true,
+          "synthetic_key": true,
+          "old_limit": null,
+          "new_has_limit": false,
+          "new_limit": null
+        },
+        {
+          "job_id": 6,
+          "source_row": 3,
+          "validation_status": "INVALID",
+          "action": null,
+          "error_code": "IMPORT_DUPLICATE_KEY",
+          "error_field": "code",
+          "entity_id": null,
+          "result_status": null,
+          "retryable": true,
+          "synthetic_key": true,
+          "old_limit": null,
+          "new_has_limit": false,
+          "new_limit": null
+        },
+        {
+          "job_id": 7,
+          "source_row": 2,
+          "validation_status": "VALID",
+          "action": "update",
+          "error_code": null,
+          "error_field": null,
+          "entity_id": 3,
+          "result_status": "SUCCEEDED",
+          "retryable": false,
+          "synthetic_key": true,
+          "old_limit": 731,
+          "new_has_limit": true,
+          "new_limit": "clear"
+        },
+        {
+          "job_id": 8,
+          "source_row": 2,
+          "validation_status": "VALID",
+          "action": "update",
+          "error_code": null,
+          "error_field": null,
+          "entity_id": 3,
+          "result_status": "SUCCEEDED",
+          "retryable": false,
+          "synthetic_key": true,
+          "old_limit": null,
+          "new_has_limit": true,
+          "new_limit": "clear"
+        }
+      ],
+      "audit": [
+        {
+          "id": 636,
+          "action": "org.position.created",
+          "aggregate_type": "position",
+          "aggregate_id": "3",
+          "request_id": "01M9EKYNXFZBWF2FP2VFVXRVT3",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:22.000000Z",
+          "before": [],
+          "after": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": 731
+          }
+        },
+        {
+          "id": 637,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "6",
+          "request_id": "01M9EKZ6CZR1PXC1G0YP25KKFJ",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:39.000000Z",
+          "before": [],
+          "after": {
+            "mode": "update"
+          }
+        },
+        {
+          "id": 638,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "6",
+          "request_id": "01M9EKZ6PXDM1DB8TCFPT0RR2Y",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:39.000000Z",
+          "before": [],
+          "after": {
+            "status": "INVALID",
+            "total_rows": 2,
+            "valid_rows": 0,
+            "invalid_rows": 2
+          }
+        },
+        {
+          "id": 639,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "7",
+          "request_id": "01M9EKZKHWED9GM6FK3S6WJSZT",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:52.000000Z",
+          "before": [],
+          "after": {
+            "mode": "update"
+          }
+        },
+        {
+          "id": 640,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "7",
+          "request_id": "01M9EKZKMVGVS6B1GW1CRE7M23",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:52.000000Z",
+          "before": [],
+          "after": {
+            "status": "READY",
+            "total_rows": 1,
+            "valid_rows": 1,
+            "invalid_rows": 0
+          }
+        },
+        {
+          "id": 641,
+          "action": "org.position.updated",
+          "aggregate_type": "position",
+          "aggregate_id": "3",
+          "request_id": "01M9EM04VMQY52J0E4MFXETKZ9",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:10.000000Z",
+          "before": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "ACTIVE",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": 731
+          },
+          "after": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "ACTIVE",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": null
+          }
+        },
+        {
+          "id": 642,
+          "action": "platform.import.committed",
+          "aggregate_type": "import_job",
+          "aggregate_id": "7",
+          "request_id": "01M9EM04VMQY52J0E4MFXETKZ9",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:10.000000Z",
+          "before": [],
+          "after": {
+            "status": "SUCCEEDED",
+            "failed_rows": 0,
+            "committed_rows": 1
+          }
+        },
+        {
+          "id": 643,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "8",
+          "request_id": "01M9EM0PCQV1PGMR1W9PHJ39T0",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:28.000000Z",
+          "before": [],
+          "after": {
+            "mode": "update"
+          }
+        },
+        {
+          "id": 644,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "8",
+          "request_id": "01M9EM0PG0VX7GYX7QQJKMHQ1J",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:28.000000Z",
+          "before": [],
+          "after": {
+            "status": "READY",
+            "total_rows": 1,
+            "valid_rows": 1,
+            "invalid_rows": 0
+          }
+        },
+        {
+          "id": 645,
+          "action": "platform.import.committed",
+          "aggregate_type": "import_job",
+          "aggregate_id": "8",
+          "request_id": "01M9EM0SYHZSRJM7XAS1MWWNEJ",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:31.000000Z",
+          "before": [],
+          "after": {
+            "status": "SUCCEEDED",
+            "failed_rows": 0,
+            "committed_rows": 1
+          }
+        },
+        {
+          "id": 646,
+          "action": "org.position.disabled",
+          "aggregate_type": "position",
+          "aggregate_id": "3",
+          "request_id": "01M9EM1Y0PTSQG12EMQAAPJYEN",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:01:08.000000Z",
+          "before": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "ACTIVE",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": null
+          },
+          "after": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "DISABLED",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": null
+          }
+        }
+      ]
+    },
+    "final": {
+      "observed_at_utc": "2026-12-10T00:02:53Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "position": {
+        "id": 3,
+        "code": "AUDIT-R88-POSITION-UPDATE",
+        "title": "AUDIT_R88_SYNTHETIC_POSITION",
+        "org_unit_id": null,
+        "grade": null,
+        "status": "DISABLED",
+        "headcount_limit": null,
+        "valid_from": "2026-12-10",
+        "valid_to": "2026-12-11",
+        "created_at": "2026-12-09T23:59:22.000000Z",
+        "updated_at": "2026-12-10T00:01:08.000000Z"
+      },
+      "position_digest": "4b71df406fa02963355a120dc8d85daee405438e6ac9593eae0e116bd90e7076",
+      "fixture_assignments": 0,
+      "counts": {
+        "positions": 3,
+        "import_jobs": 8,
+        "assignments": 20,
+        "employments": 18,
+        "persons": 18,
+        "users": 7,
+        "authority_bindings": 650
+      },
+      "jobs": [
+        {
+          "id": 6,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "INVALID",
+          "original_name": "audit-r88-pos-duplicate.csv",
+          "file_hash": "5c3d2f90ee50e0df5b1921345823d1c09dcfad876934c24978330f58440c2ff5",
+          "file_size": 155,
+          "uploaded_by": 1,
+          "committed_by": null,
+          "total_rows": 2,
+          "valid_rows": 0,
+          "invalid_rows": 2,
+          "committed_rows": 0,
+          "failed_rows": 0,
+          "validated_at": "2026-12-09T23:59:39.000000Z",
+          "committed_at": null,
+          "clear_rows": [],
+          "update_count": 0,
+          "preview_ref_present": true
+        },
+        {
+          "id": 7,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "SUCCEEDED",
+          "original_name": "audit-r88-pos-clear.csv",
+          "file_hash": "d53a49e1aaa51da0df64f711cd089e90cc97a1a5ee276ffc1417dcc2eba5d09f",
+          "file_size": 129,
+          "uploaded_by": 1,
+          "committed_by": 1,
+          "total_rows": 1,
+          "valid_rows": 1,
+          "invalid_rows": 0,
+          "committed_rows": 1,
+          "failed_rows": 0,
+          "validated_at": "2026-12-09T23:59:52.000000Z",
+          "committed_at": "2026-12-10T00:00:10.000000Z",
+          "clear_rows": [
+            2
+          ],
+          "update_count": 1,
+          "preview_ref_present": true
+        },
+        {
+          "id": 8,
+          "type": "positions",
+          "mode": "update",
+          "schema_version": "v1",
+          "format": "csv",
+          "status": "SUCCEEDED",
+          "original_name": "audit-r88-pos-repeat.csv",
+          "file_hash": "d53a49e1aaa51da0df64f711cd089e90cc97a1a5ee276ffc1417dcc2eba5d09f",
+          "file_size": 129,
+          "uploaded_by": 1,
+          "committed_by": 1,
+          "total_rows": 1,
+          "valid_rows": 1,
+          "invalid_rows": 0,
+          "committed_rows": 1,
+          "failed_rows": 0,
+          "validated_at": "2026-12-10T00:00:28.000000Z",
+          "committed_at": "2026-12-10T00:00:31.000000Z",
+          "clear_rows": [
+            2
+          ],
+          "update_count": 1,
+          "preview_ref_present": true
+        }
+      ],
+      "rows": [
+        {
+          "job_id": 6,
+          "source_row": 2,
+          "validation_status": "INVALID",
+          "action": null,
+          "error_code": "IMPORT_DUPLICATE_KEY",
+          "error_field": "code",
+          "entity_id": null,
+          "result_status": null,
+          "retryable": true,
+          "synthetic_key": true,
+          "old_limit": null,
+          "new_has_limit": false,
+          "new_limit": null
+        },
+        {
+          "job_id": 6,
+          "source_row": 3,
+          "validation_status": "INVALID",
+          "action": null,
+          "error_code": "IMPORT_DUPLICATE_KEY",
+          "error_field": "code",
+          "entity_id": null,
+          "result_status": null,
+          "retryable": true,
+          "synthetic_key": true,
+          "old_limit": null,
+          "new_has_limit": false,
+          "new_limit": null
+        },
+        {
+          "job_id": 7,
+          "source_row": 2,
+          "validation_status": "VALID",
+          "action": "update",
+          "error_code": null,
+          "error_field": null,
+          "entity_id": 3,
+          "result_status": "SUCCEEDED",
+          "retryable": false,
+          "synthetic_key": true,
+          "old_limit": 731,
+          "new_has_limit": true,
+          "new_limit": "clear"
+        },
+        {
+          "job_id": 8,
+          "source_row": 2,
+          "validation_status": "VALID",
+          "action": "update",
+          "error_code": null,
+          "error_field": null,
+          "entity_id": 3,
+          "result_status": "SUCCEEDED",
+          "retryable": false,
+          "synthetic_key": true,
+          "old_limit": null,
+          "new_has_limit": true,
+          "new_limit": "clear"
+        }
+      ],
+      "audit": [
+        {
+          "id": 636,
+          "action": "org.position.created",
+          "aggregate_type": "position",
+          "aggregate_id": "3",
+          "request_id": "01M9EKYNXFZBWF2FP2VFVXRVT3",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:22.000000Z",
+          "before": [],
+          "after": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": 731
+          }
+        },
+        {
+          "id": 637,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "6",
+          "request_id": "01M9EKZ6CZR1PXC1G0YP25KKFJ",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:39.000000Z",
+          "before": [],
+          "after": {
+            "mode": "update"
+          }
+        },
+        {
+          "id": 638,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "6",
+          "request_id": "01M9EKZ6PXDM1DB8TCFPT0RR2Y",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:39.000000Z",
+          "before": [],
+          "after": {
+            "status": "INVALID",
+            "total_rows": 2,
+            "valid_rows": 0,
+            "invalid_rows": 2
+          }
+        },
+        {
+          "id": 639,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "7",
+          "request_id": "01M9EKZKHWED9GM6FK3S6WJSZT",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:52.000000Z",
+          "before": [],
+          "after": {
+            "mode": "update"
+          }
+        },
+        {
+          "id": 640,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "7",
+          "request_id": "01M9EKZKMVGVS6B1GW1CRE7M23",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-09T23:59:52.000000Z",
+          "before": [],
+          "after": {
+            "status": "READY",
+            "total_rows": 1,
+            "valid_rows": 1,
+            "invalid_rows": 0
+          }
+        },
+        {
+          "id": 641,
+          "action": "org.position.updated",
+          "aggregate_type": "position",
+          "aggregate_id": "3",
+          "request_id": "01M9EM04VMQY52J0E4MFXETKZ9",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:10.000000Z",
+          "before": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "ACTIVE",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": 731
+          },
+          "after": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "ACTIVE",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": null
+          }
+        },
+        {
+          "id": 642,
+          "action": "platform.import.committed",
+          "aggregate_type": "import_job",
+          "aggregate_id": "7",
+          "request_id": "01M9EM04VMQY52J0E4MFXETKZ9",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:10.000000Z",
+          "before": [],
+          "after": {
+            "status": "SUCCEEDED",
+            "failed_rows": 0,
+            "committed_rows": 1
+          }
+        },
+        {
+          "id": 643,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "8",
+          "request_id": "01M9EM0PCQV1PGMR1W9PHJ39T0",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:28.000000Z",
+          "before": [],
+          "after": {
+            "mode": "update"
+          }
+        },
+        {
+          "id": 644,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "8",
+          "request_id": "01M9EM0PG0VX7GYX7QQJKMHQ1J",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:28.000000Z",
+          "before": [],
+          "after": {
+            "status": "READY",
+            "total_rows": 1,
+            "valid_rows": 1,
+            "invalid_rows": 0
+          }
+        },
+        {
+          "id": 645,
+          "action": "platform.import.committed",
+          "aggregate_type": "import_job",
+          "aggregate_id": "8",
+          "request_id": "01M9EM0SYHZSRJM7XAS1MWWNEJ",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:00:31.000000Z",
+          "before": [],
+          "after": {
+            "status": "SUCCEEDED",
+            "failed_rows": 0,
+            "committed_rows": 1
+          }
+        },
+        {
+          "id": 646,
+          "action": "org.position.disabled",
+          "aggregate_type": "position",
+          "aggregate_id": "3",
+          "request_id": "01M9EM1Y0PTSQG12EMQAAPJYEN",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:01:08.000000Z",
+          "before": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "ACTIVE",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": null
+          },
+          "after": {
+            "code": "AUDIT-R88-POSITION-UPDATE",
+            "grade": null,
+            "title": "AUDIT_R88_SYNTHETIC_POSITION",
+            "status": "DISABLED",
+            "valid_to": "2026-12-11",
+            "valid_from": "2026-12-10",
+            "org_unit_id": null,
+            "headcount_limit": null
+          }
+        }
+      ]
+    }
+  },
+  "request_observations": {
+    "get": [
+      {
+        "method": "GET",
+        "path_template": "/v1/positions",
+        "operation_id": "listPositions",
+        "actual_path": "/v1/positions",
+        "http": 200,
+        "request_id": "01M9EKYP0PFHE6MERC82RA2J78",
+        "actor": "demo.admin",
+        "trigger": "创建后刷新",
+        "query": {
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "10",
+          "sort": "code"
+        }
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/positions",
+        "operation_id": "listPositions",
+        "actual_path": "/v1/positions",
+        "http": 200,
+        "request_id": "01M9EM04ZJG62N3GB18QRC114S",
+        "actor": "demo.admin",
+        "trigger": "清空后刷新",
+        "query": {
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "10",
+          "sort": "code"
+        }
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/positions",
+        "operation_id": "listPositions",
+        "actual_path": "/v1/positions",
+        "http": 200,
+        "request_id": "01M9EM0T1YMZ0GD1M6H9QQVDAM",
+        "actor": "demo.admin",
+        "trigger": "重复批次后刷新",
+        "query": {
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "10",
+          "sort": "code"
+        }
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/positions",
+        "operation_id": "listPositions",
+        "actual_path": "/v1/positions",
+        "http": 200,
+        "request_id": "01M9EM1TP1TYXV68H4G8ADYGAV",
+        "actor": "demo.admin",
+        "trigger": "更新后冷刷新",
+        "query": {
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "10",
+          "sort": "code"
+        }
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/positions",
+        "operation_id": "listPositions",
+        "actual_path": "/v1/positions",
+        "http": 200,
+        "request_id": "01M9EM1Y3DGT4K3J5037M0N3PR",
+        "actor": "demo.admin",
+        "trigger": "停用后刷新",
+        "query": {
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "10",
+          "sort": "code"
+        }
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/positions",
+        "operation_id": "listPositions",
+        "actual_path": "/v1/positions",
+        "http": 200,
+        "request_id": "01M9EM2254PQQ2A9MDK5PD6A9M",
+        "actor": "demo.admin",
+        "trigger": "停用后冷刷新",
+        "query": {
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "10",
+          "sort": "code"
+        }
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/imports/jobs",
+        "operation_id": "importJobsIndex",
+        "actual_path": "/v1/imports/jobs",
+        "http": 200,
+        "request_id": "01M9EM3GF9RV8DESGTK8WBMPRT",
+        "actor": "demo.admin",
+        "trigger": "批次历史刷新"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/imports/jobs",
+        "operation_id": "importJobsIndex",
+        "actual_path": "/v1/imports/jobs",
+        "http": 200,
+        "request_id": "01M9EM3HX7GJPYDKWGQVVEVKBY",
+        "actor": "demo.admin",
+        "trigger": "批次链接冷刷新"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/imports/jobs/{id}",
+        "operation_id": "importJobsShow",
+        "actual_path": "/v1/imports/jobs/7",
+        "http": 200,
+        "request_id": "01M9EM3J323X36T3R5Y9PF57FY",
+        "actor": "demo.admin",
+        "trigger": "同一授权会话单独对照详情"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/imports/jobs/{id}",
+        "operation_id": "importJobsShow",
+        "actual_path": "/v1/imports/jobs/6",
+        "http": 200,
+        "request_id": "01M9EM3J445EQ86W8NDD1J0DW3",
+        "actor": "demo.admin",
+        "trigger": "同一授权会话单独对照详情"
+      }
+    ],
+    "non_get": [
+      {
+        "method": "POST",
+        "path_template": "/v1/positions",
+        "operation_id": "createPosition",
+        "actual_path": "/v1/positions",
+        "http": 201,
+        "request_id": "01M9EKYNXFZBWF2FP2VFVXRVT3",
+        "actor": "demo.admin",
+        "trigger": "新增岗位",
+        "query": {}
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/imports/jobs",
+        "operation_id": "importJobsStore",
+        "actual_path": "/v1/imports/jobs",
+        "http": 201,
+        "request_id": "01M9EKZ6CZR1PXC1G0YP25KKFJ",
+        "actor": "demo.admin",
+        "trigger": "duplicate：上传",
+        "query": {}
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/imports/jobs/{id}/validate",
+        "operation_id": "importJobsValidate",
+        "actual_path": "/v1/imports/jobs/6/validate",
+        "http": 200,
+        "request_id": "01M9EKZ6PXDM1DB8TCFPT0RR2Y",
+        "actor": "demo.admin",
+        "trigger": "duplicate：校验",
+        "query": {}
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/imports/jobs",
+        "operation_id": "importJobsStore",
+        "actual_path": "/v1/imports/jobs",
+        "http": 201,
+        "request_id": "01M9EKZKHWED9GM6FK3S6WJSZT",
+        "actor": "demo.admin",
+        "trigger": "clear：上传",
+        "query": {}
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/imports/jobs/{id}/validate",
+        "operation_id": "importJobsValidate",
+        "actual_path": "/v1/imports/jobs/7/validate",
+        "http": 200,
+        "request_id": "01M9EKZKMVGVS6B1GW1CRE7M23",
+        "actor": "demo.admin",
+        "trigger": "clear：校验",
+        "query": {}
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/imports/jobs/{id}/commit",
+        "operation_id": "importJobsCommit",
+        "actual_path": "/v1/imports/jobs/7/commit",
+        "http": 200,
+        "request_id": "01M9EM04VMQY52J0E4MFXETKZ9",
+        "actor": "demo.admin",
+        "trigger": "clear：确认提交",
+        "query": {}
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/imports/jobs",
+        "operation_id": "importJobsStore",
+        "actual_path": "/v1/imports/jobs",
+        "http": 201,
+        "request_id": "01M9EM0PCQV1PGMR1W9PHJ39T0",
+        "actor": "demo.admin",
+        "trigger": "repeat：上传",
+        "query": {}
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/imports/jobs/{id}/validate",
+        "operation_id": "importJobsValidate",
+        "actual_path": "/v1/imports/jobs/8/validate",
+        "http": 200,
+        "request_id": "01M9EM0PG0VX7GYX7QQJKMHQ1J",
+        "actor": "demo.admin",
+        "trigger": "repeat：校验",
+        "query": {}
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/imports/jobs/{id}/commit",
+        "operation_id": "importJobsCommit",
+        "actual_path": "/v1/imports/jobs/8/commit",
+        "http": 200,
+        "request_id": "01M9EM0SYHZSRJM7XAS1MWWNEJ",
+        "actor": "demo.admin",
+        "trigger": "repeat：确认提交",
+        "query": {}
+      },
+      {
+        "method": "PATCH",
+        "path_template": "/v1/positions/{id}",
+        "operation_id": "updatePosition",
+        "actual_path": "/v1/positions/3",
+        "http": 200,
+        "request_id": "01M9EM1Y0PTSQG12EMQAAPJYEN",
+        "actor": "demo.admin",
+        "trigger": "停用合成岗位",
+        "query": {}
+      }
+    ]
+  },
+  "audit_reconciliation": {
+    "request_to_audit_ids": {
+      "01M9EKYNXFZBWF2FP2VFVXRVT3": [
+        636
+      ],
+      "01M9EKZ6CZR1PXC1G0YP25KKFJ": [
+        637
+      ],
+      "01M9EKZ6PXDM1DB8TCFPT0RR2Y": [
+        638
+      ],
+      "01M9EKZKHWED9GM6FK3S6WJSZT": [
+        639
+      ],
+      "01M9EKZKMVGVS6B1GW1CRE7M23": [
+        640
+      ],
+      "01M9EM04VMQY52J0E4MFXETKZ9": [
+        641,
+        642
+      ],
+      "01M9EM0PCQV1PGMR1W9PHJ39T0": [
+        643
+      ],
+      "01M9EM0PG0VX7GYX7QQJKMHQ1J": [
+        644
+      ],
+      "01M9EM0SYHZSRJM7XAS1MWWNEJ": [
+        645
+      ],
+      "01M9EM1Y0PTSQG12EMQAAPJYEN": [
+        646
+      ]
+    },
+    "clear_compares_old_new": true,
+    "repeat_position_row_and_audit_unchanged": true,
+    "preview_position_unchanged": true
+  },
+  "defect_context": {
+    "BUG-0080": [
+      "docs/superpowers/specs/2026-11-29-v25-e04-e06-design.md §5",
+      "frontend/src/modules/platform/imports/api.ts:117-118",
+      "frontend/src/shared/ui/ImportWizard.vue:442-464"
+    ],
+    "BUG-0081": [
+      "frontend/src/modules/platform/pages/SystemAuditPage.vue:167-182,230-237,398-424",
+      "docs/openapi/openapi.yaml:16595 (importJobsShow)"
+    ],
+    "BUG-0028": [
+      "docs/openapi/openapi.yaml:1982 (Position.status)",
+      "backend/app/Modules/Organization/Services/PositionService.php:59-79",
+      "backend/app/Modules/Organization/Http/Controllers/PositionController.php:160-170"
+    ]
+  },
+  "coverage_delta": {
+    "baseline": "overtime-policy-ui-closed-loop-round87.json",
+    "status_updates": [],
+    "observed_distinct_get_templates_through_r88": 194,
+    "observed_path_placeholder_get_templates_through_r88": 66,
+    "selected_get_samples_in_r88": 10,
+    "get_templates_with_samples_in_r88": 3,
+    "non_get_templates_observed_in_r88": 5,
+    "non_get_requests_in_r88": 10,
+    "outside_these_rounds_get_operation_ids": [
+      "listRequisitionOpenings"
+    ],
+    "overall_api_behaviour": "UNVERIFIED"
+  },
+  "cleanup": {
+    "session": {
+      "actor": "demo.admin",
+      "status": 200,
+      "request_id": "01M9EM4ZXG8P3GTPGKZEK198ZF",
+      "landed_on": "/login",
+      "closed": true
+    },
+    "position_id": 3,
+    "position_status": "DISABLED",
+    "position_assignments": 0,
+    "retained_import_job_ids": [
+      6,
+      7,
+      8
+    ]
+  },
+  "limits": [
+    "Only authorized synthetic fixture writes via the UI; history detail comparisons were explicit GETs by the same actor.",
+    "No same-key replay, retry-failed, stale preview, concurrent commit, authorization object/field matrix or other import domain tested.",
+    "No business code, grants, DB-direct write, staging or commit. No API behavior claim for the overall 449 operations."
+  ]
+}

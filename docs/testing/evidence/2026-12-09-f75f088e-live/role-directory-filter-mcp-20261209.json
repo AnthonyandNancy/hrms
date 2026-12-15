@@ -1,0 +1,112 @@
+{
+  "record_type": "Playwright MCP real-browser role-directory and local-filter test; summarized and sanitized",
+  "case_id": "LIVE-IAM-010",
+  "observed_at": {
+    "local": "2026-12-09 13:48–13:50 Asia/Singapore",
+    "utc": "2026-12-09T05:48Z–2026-12-09T05:50Z"
+  },
+  "deployment": {
+    "environment": "local",
+    "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+    "spa_build_sha": "f75f088e43251a6ac4fbe4cf64c8c599081c5391"
+  },
+  "role": "demo.admin (credential omitted)",
+  "scope": "Read-only role directory; keyword matching, no-match empty state, protected-role display, and reset; no IAM mutation.",
+  "source_expectation": [
+    {
+      "file": "frontend/src/modules/platform/pages/SystemRolesPage.vue",
+      "lines": "23-28,64-70,88-96,251,256-286",
+      "behavior": "On mount, read /v1/roles; locally filter keyword over name/code/purpose, apply status/kind filters, reset all filters, and display protected-role status."
+    },
+    {
+      "file": "backend/routes/api.php",
+      "lines": "192-206",
+      "behavior": "GET /v1/roles is protected by mfa.enrolled and capability:iam.role.read,COMPANY; role mutation routes use separate capabilities and methods."
+    }
+  ],
+  "precondition": "Normal demo.admin UI login; no role or authorization change was performed.",
+  "steps": [
+    "Open /system/roles and observe the initial role list and role-workbench counter.",
+    "Search exact stable code SUPER_ADMIN and submit.",
+    "Replace it with AI_AUDIT_ROLE_NO_MATCH_20261209 and submit.",
+    "Click reset and verify the query clears and the original role count returns.",
+    "Inspect the same-origin roles API response summary and normal UI logout."
+  ],
+  "expected": "The API list count and UI initial count agree; exact code search returns only the protected SUPER_ADMIN role; a synthetic unmatched keyword gives an empty state; reset clears filters and restores the complete visible list. No role mutation occurs.",
+  "actual": {
+    "initial_ui": {
+      "route": "/system/roles",
+      "title": "角色管理 · HRMS",
+      "count": 14,
+      "table": "14 rows; SUPER_ADMIN row shows 系统保护, status 启用, kind 保护角色."
+    },
+    "filter_observations": [
+      {
+        "keyword": "SUPER_ADMIN",
+        "ui_count": 1,
+        "returned_role": "SUPER_ADMIN",
+        "display": "超级管理员; 系统保护."
+      },
+      {
+        "keyword": "AI_AUDIT_ROLE_NO_MATCH_20261209",
+        "ui_count": 0,
+        "empty_state": "没有匹配的记录."
+      },
+      {
+        "operation": "Reset",
+        "keyword_cleared": true,
+        "ui_count_after_reset": 14,
+        "network_filter_request": false
+      }
+    ],
+    "api": {
+      "request": "GET /v1/roles",
+      "http_status": 200,
+      "business_code": "OK",
+      "initial_page_load_request_number": 557,
+      "initial_page_load_request_id": "01M9CNH1KJ0AQV7SH1VPPCGNNM",
+      "manual_read_request_id": "01M9CNK0T1MD68Y856TYZ67BM4",
+      "role_count": 14,
+      "role_codes": [
+        "SUPER_ADMIN",
+        "ATTENDANCE_SPECIALIST",
+        "AUDITOR",
+        "BENEFITS_ADMIN",
+        "HR_ADMIN",
+        "HR_SPECIALIST",
+        "LINE_MANAGER",
+        "ONBOARDING_CLERK",
+        "PAYROLL_APPROVER",
+        "PAYROLL_SPECIALIST",
+        "RECRUITER",
+        "REPORT_VIEWER",
+        "SYSTEM_ADMIN",
+        "TRAINING_ADMIN"
+      ],
+      "super_admin": {
+        "kind": "PROTECTED",
+        "status": "ACTIVE",
+        "protected": true,
+        "page_count": 38,
+        "member_count": 1,
+        "actions": {
+          "edit": false,
+          "copy": true,
+          "disable": false,
+          "activate": false,
+          "delete": false,
+          "assign_users": false
+        }
+      },
+      "filter_behavior": "Source implements the tested role filters client-side; the initial page-load GET and one explicit read-only confirmation GET were observed. No filtering query was sent."
+    },
+    "console": "Cumulative log remained at five expected HTTP errors from earlier anonymous /v1/me and /v1/users requests and a duplicate-username 422; no new role-page JavaScript/runtime error or warning was observed.",
+    "logout": {
+      "request": "POST /v1/auth/logout",
+      "http_status": 200,
+      "browser_location": "/login"
+    }
+  },
+  "result": "PASS for the tested role-directory initial load, exact SUPER_ADMIN local keyword filter, no-match state, and reset path only. Status/type filter combinations, pagination boundary, role details/authorization drawer, member drawer, negative role permissions, and direct database state remain untested.",
+  "evidence_limit": "No screenshot/trace was copied into the repository. Browser snapshots were generated outside the repository. Backend logs and database were not queried."
+}

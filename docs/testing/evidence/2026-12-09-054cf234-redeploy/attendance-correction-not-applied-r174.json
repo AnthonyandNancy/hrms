@@ -1,0 +1,202 @@
+{
+  "case_id": "LIVE-API-ATTENDANCE-CORRECTION-NOT-APPLIED-R174",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actors": {
+    "requester": {
+      "user": "demo.hr",
+      "user_id": 2
+    },
+    "manager": {
+      "user": "demo.manager",
+      "user_id": 3
+    }
+  },
+  "channel": "真实浏览器（会话内 fetch）+原生考勤页+只读DB+源码核实",
+  "page": "POST /v1/time/attendance/corrections → POST /v1/cases/27/decisions",
+  "purpose": "验证『noop effect 导致业务状态不推进』的第三个业务域样本（考勤更正），把 BUG-0110/0111 的同源结论从 2 类扩展到 3 类实测。",
+  "precondition": {
+    "attendance_corrections_count_before": 0,
+    "attendance_correction_cases_before": 0
+  },
+  "executed": [
+    {
+      "step": "提交更正（对象数组 punches，格式错误）",
+      "method": "POST",
+      "path": "/v1/time/attendance/corrections",
+      "status": 422,
+      "request_id": "01M9FWMTTCM2X29GC6W3WP2R1X",
+      "response": {
+        "fields": {
+          "corrected_punches": [
+            "Each punch must be an ISO-8601 UTC timestamp."
+          ]
+        }
+      },
+      "note": "我方输入错误：该字段要求**字符串数组**"
+    },
+    {
+      "step": "再次尝试（字符串但仍被拒）",
+      "method": "POST",
+      "path": "/v1/time/attendance/corrections",
+      "status": 422,
+      "request_id": "01M9FWN1JCYH03QE1W4JM4VW54",
+      "note": "仍为我方格式问题，未通过"
+    },
+    {
+      "step": "提交更正（正确字符串数组）",
+      "method": "POST",
+      "path": "/v1/time/attendance/corrections",
+      "status": 200,
+      "request_id": "01M9FWNM79DKZ6HY3AETE8GS0T",
+      "request_body": {
+        "date": "2026-12-10",
+        "correctionType": "MISSING_PUNCH",
+        "reason": "AUDIT-R174 合成考勤更正",
+        "employment_id": 2,
+        "corrected_punches": [
+          "2026-12-10T01:00:00Z",
+          "2026-12-10T10:00:00Z"
+        ]
+      },
+      "response": {
+        "accepted": true,
+        "requestNo": "COR-000027",
+        "caseId": 27,
+        "correctionId": 1,
+        "businessDate": "2026-12-10"
+      }
+    },
+    {
+      "step": "主管审批更正案例",
+      "method": "POST",
+      "path": "/v1/cases/27/decisions",
+      "status": 200,
+      "request_id": "01M9FWQ7XA2TPSNQ5GQP7TYN93",
+      "response": {
+        "case_id": 27,
+        "application_status": "APPROVED",
+        "effect_status": "APPLIED",
+        "effects": [
+          {
+            "effect_id": 17,
+            "effect_type": "workflow.noop",
+            "status": "APPLIED"
+          }
+        ]
+      }
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T11:52:00Z",
+    "case_27": {
+      "id": 27,
+      "type": "ATTENDANCE_CORRECTION",
+      "status": "APPROVED",
+      "effect_status": "APPLIED"
+    },
+    "correction_1": {
+      "id": 1,
+      "employment_id": 2,
+      "business_date": "2026-12-10",
+      "requested_by": 2,
+      "case_id": 27,
+      "applied_at": null,
+      "corrected_punches_json": "[\"2026-12-10T01:00:00Z\", \"2026-12-10T10:00:00Z\"]"
+    },
+    "workflow_task": {
+      "node_key": "approval",
+      "assignee_user_id": 3,
+      "status": "APPROVED"
+    },
+    "note": "案例 APPROVED/APPLIED 且 workflow_task 已 APPROVED，但 **correction.applied_at 仍为 null** → 更正未被应用"
+  },
+  "root_cause_analysis": {
+    "orphan_apply_method": {
+      "file": "backend/app/Modules/Time/Services/AttendanceCorrectionService.php",
+      "line": 140,
+      "method": "applyEffect(int $caseId)，第 178 行会 `$correction->forceFill(['applied_at'=>...])->save()`",
+      "callers": 0,
+      "evidence": "`grep -rn 'applyEffect' backend/app` 仅命中该方法定义本身，**无任何调用者**"
+    },
+    "template_effect_noop": "attendance.correction 模板（Seeder 第 107 行）使用默认 effectsFor() 分支 → `workflow.noop`，审批不调用 applyEffect",
+    "conclusion": "存在会正确应用更正的 applyEffect()，但它既无路由也无 effect 挂接，成为**孤立方法**；审批通过只改 case 状态"
+  },
+  "systemic_evidence": {
+    "third_module_confirmed": "至此已实测 3 个业务域表现一致：差旅（BUG-0110，费用 409 死锁）、加班（BUG-0111，申请永不推进/不生成记录）、考勤更正（本条，applied_at 永为 null）",
+    "shared_root": "SeedWorkflowTemplatesCommand::effectsFor() 仅 leave.request 返回真实 effect，其余模板落入 workflow.noop；NullEffectHandler 什么都不做",
+    "note": "仍未逐类实测其余模板（transfer / contract.renewal / onboarding / offboarding / generic.approval），不得断言全部失效"
+  },
+  "defect": {
+    "id": "BUG-0112",
+    "severity": "P2",
+    "field_class": "F11",
+    "title": "考勤更正审批通过后 applied_at 恒为 null：applyEffect() 无调用者、模板 effect 为 workflow.noop",
+    "impact": "考勤更正申请审核通过后不会写入考勤记录，员工工时、缺勤与由此计算的薪资均不会按更正调整。与 BUG-0110/0111 同源，本条为其在**考勤**域的表现。",
+    "not_claimed": "未改源码/数据；未验证 applyEffect() 手工调用是否可正确应用（无路由，未越权直调）；未验证 attendance_records 是否另有重算路径（如 recalculate）会间接生效；未验证其余 5 类模板"
+  },
+  "write_scope": {
+    "non_get_requests": 4,
+    "breakdown": [
+      {
+        "method": "POST",
+        "path": "/v1/time/attendance/corrections",
+        "status": 422,
+        "purpose": "格式错误（我方）"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/attendance/corrections",
+        "status": 422,
+        "purpose": "格式错误（我方）"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/attendance/corrections",
+        "status": 200,
+        "purpose": "创建更正"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/cases/27/decisions",
+        "status": 200,
+        "purpose": "主管审批"
+      }
+    ],
+    "business_writes": 2,
+    "correction_created": 1,
+    "case_decided": 1,
+    "correction_applied": 0,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "attendance_corrections #1 仍 applied_at=null；case #27 APPROVED/APPLIED；workflow_task 已 APPROVED（审批链路本身正常）",
+    "note": "未手工写 applied_at、未删案例；保留为第 3 个复现样本"
+  },
+  "session": {
+    "login": "normal_form_login（demo.hr / demo.manager）",
+    "logout_request_ids": [
+      "01M9FWRE0Z6FCC24ZXGYEEW4AK"
+    ],
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "FAIL",
+  "assertion_limit": "仅判：①更正创建 200（COR-000027 / case #27 / correction #1）；②主管审批 200，case APPROVED/APPLIED、effect=workflow.noop；③但 correction.applied_at **仍 null**，更正未被应用；④`applyEffect()` 存在且会写 applied_at，但**零调用者**、模板 effect 为 noop。据此登记 BUG-0112（P2/F11），并记为 noop 缺口的第 3 个实测业务域。**未验证**：applyEffect 手工调用效果、attendance recalculate 是否可间接应用、其余 5 类模板。",
+  "artifacts": {
+    "screenshot": {
+      "path": "output/playwright/r174-attendance-correction-not-applied.png",
+      "bytes": 56218,
+      "sha256": "b6c056e5489709cefab3ec433f3dd952130737722ad912b284abdd372e758905",
+      "note": "该图为员工考勤页；applied_at=null 以 DB 行与两条 200 响应为准。"
+    }
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false,
+  "evidence_revision": {
+    "at_utc": "2026-12-10T11:53:00Z",
+    "change": "更正 workflow_task 状态记录为 APPROVED（首次快照读取时任务状态尚未落定），并据此把表述改为「审批链路正常但更正未应用」；未改变缺陷判定"
+  }
+}

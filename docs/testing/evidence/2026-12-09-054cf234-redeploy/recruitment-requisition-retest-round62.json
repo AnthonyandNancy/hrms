@@ -1,0 +1,71 @@
+{
+  "record_type": "Real-browser retest of recruitment requisition authorization conflict (BUG-0044); zero writes",
+  "case_id": "LIVE-REC-054-REQ-CREATE-001",
+  "defect": "BUG-0044",
+  "observed_at_utc": {
+    "start": "2026-12-09T18:52:07Z",
+    "end": "2026-12-09T18:53:59Z"
+  },
+  "source": "Isolated Playwright CLI session rec-r62; normal UI login as demo.hr; UI creation attempt plus one corroborating same-origin POST; aggregate DB checks after.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "actor": {
+    "username": "demo.hr",
+    "roles": [
+      "HR_ADMIN",
+      "LINE_MANAGER"
+    ],
+    "effective_recruitment_requisition_manage_bindings": [
+      {
+        "capability": "recruitment.requisition.manage",
+        "anchor_type": "COMPANY",
+        "anchor_id": null,
+        "field_profile": "P2_SENSITIVE"
+      }
+    ],
+    "note": "Three duplicate COMPANY rows exist for the same capability; all are COMPANY-anchored, none ORG_UNIT."
+  },
+  "observations": {
+    "ui_flow": "Opened /recruitment/requests, clicked 新建招聘需求, selected an ACTIVE org unit (平台组), filled synthetic title and requisition number, clicked 保存.",
+    "ui_result": "Dialog remained open; no row appeared and no success feedback.",
+    "api_probe": {
+      "method": "POST",
+      "path": "/v1/recruitment/requisitions",
+      "http_status": 403,
+      "business_code": "FORBIDDEN",
+      "message": "You are not allowed to perform this action.",
+      "request_id": "01M9E2E6FD5V12YM7J881AXY2Z",
+      "body": {
+        "org_unit_id": 3,
+        "requisition_no": "AUDIT-REQ-R62",
+        "title": "合成审计招聘需求 R62",
+        "headcount": 1
+      }
+    },
+    "route_layer": "POST /v1/recruitment/requisitions requires capability:recruitment.requisition.manage,COMPANY — satisfied by the actor's COMPANY binding.",
+    "controller_layer": "Talent\\Http\\Controllers\\RecruitmentController::storeRequisition line 159 calls $this->allow($principal,'recruitment.requisition.manage',AnchorRef::orgUnit((int)$data['org_unit_id'])) — an additional ORG_UNIT anchor check that a COMPANY-only binding does not satisfy."
+  },
+  "assessment": {
+    "result": "FAIL_RECONFIRMED",
+    "claim": "A holder of a valid COMPANY-anchored recruitment.requisition.manage grant still cannot create a requisition for an ACTIVE org unit: the route-level COMPANY check passes, but the controller's second ORG_UNIT(3) anchor check denies with 403. BUG-0044 is reconfirmed on the current baseline with a fresh request id.",
+    "not_claimed": [
+      "No successful requisition creation, approval, openings, interview scheduling or candidate conversion was exercised.",
+      "Whether the correct fix is to let the COMPANY grant cover subordinate org units, or to grant HR_ADMIN an ORG_UNIT/ORG_SUBTREE binding, is a product decision not made here.",
+      "The requester-directory and owner pickers were not exercised end to end; the blocker occurs before persistence.",
+      "The 403 body did not include a reason/capability code (only the generic message), so the controller-line attribution rests on route/controller source review plus the actor's binding set, not on a stack trace."
+    ]
+  },
+  "zero_write_checks": {
+    "recruitment_requisitions_count": 0,
+    "recent_requisition_audit_events": 0,
+    "row_created": false
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "session": "Drawer dismissed with Escape without submitting; normal UI logout returned to /login; browser closed."
+  }
+}

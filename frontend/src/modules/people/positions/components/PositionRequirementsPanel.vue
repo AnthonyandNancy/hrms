@@ -141,7 +141,7 @@ async function save(): Promise<void> {
     return
   }
 
-  const requirements: Record<string, string> = {}
+  const requirements: Record<string, unknown> = { ...(latest.value?.requirements ?? {}) }
   for (const row of changedRows.value) requirements[row.key] = row.value.trim()
 
   saving.value = true

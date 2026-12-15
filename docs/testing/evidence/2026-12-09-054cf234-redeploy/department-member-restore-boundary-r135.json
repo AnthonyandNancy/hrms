@@ -1,0 +1,56 @@
+{
+  "case_id": "LIVE-UI-DEPARTMENT-MEMBER-RESTORE-BOUNDARY-R135",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/hr/departments → 成员 → 调入成员；/hr/departments?dept=109",
+  "purpose": "R134 移除成员后，员工 2 自 2026-12-12 起无主任职；本轮尝试用原生“调入成员”恢复其主任职，验证该路径的可达边界。",
+  "native_steps": [
+    "正常登录后进入平台组（部门 #3）成员页，原生“调入成员”选李娜（DEMO-0002）、生效日 2026-12-12、原因 AUDIT-R135 恢复员工2主任职到平台组，提交",
+    "收到 404（requestID 01M9FGH100Z9Y2XR6FEK7T1HY9），对话框提示“提交内容未通过校验：The requested resource was not found.”",
+    "改到部门 #109 成员页，同样以 2026-12-12 生效日提交一次",
+    "再次 404（requestID 01M9FGKBRRDGXW0MRNDX0DFB3Q）"
+  ],
+  "executed": [
+    {"attempt": 1, "method": "POST", "path": "/v1/departments/3/members", "status": 404, "request_id": "01M9FGH100Z9Y2XR6FEK7T1HY9"},
+    {"attempt": 2, "method": "POST", "path": "/v1/departments/109/members", "status": 404, "request_id": "01M9FGKBRRDGXW0MRNDX0DFB3Q"}
+  ],
+  "root_cause_from_source": {
+    "file": "backend/app/Modules/People/Services/DepartmentMembershipService.php",
+    "function": "moveMember()",
+    "rule": "先查 employment_id 的 is_primary=true 且 valid_from <= effectiveFrom < valid_to 的当前主任职；若查不到则抛 NotFoundOrForbiddenException → 404",
+    "why_404": "员工 2 的主任职 #23 已被 R134 置为 valid_to=2026-12-12，2026-12-12 当天起不存在有效主任职，故两次提交都命中 404",
+    "changed_source": false
+  },
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T08:20:35Z",
+    "assignment_count": 23,
+    "assignment_count_unchanged": true,
+    "employment_2_assignments": [
+      {"id": 2, "org_unit_id": 3, "assignment_type": "PRIMARY", "is_primary": 1, "valid_from": "2026-01-01", "valid_to": "2026-12-11"},
+      {"id": 22, "org_unit_id": 106, "assignment_type": "SECONDMENT", "is_primary": 0, "valid_from": "2026-12-22", "valid_to": "2026-12-31"},
+      {"id": 23, "org_unit_id": 109, "assignment_type": "PRIMARY", "is_primary": 1, "valid_from": "2026-12-11", "valid_to": "2026-12-12"}
+    ],
+    "audits_for_failed_requests": [],
+    "audit_max_id": 1002,
+    "note": "两次 404 均未产生任何任职行或审计"
+  },
+  "residual_state": {
+    "fact": "员工 2 自 2026-12-12 起没有主任职（#2 截止 2026-12-11，#23 截止 2026-12-12）",
+    "caused_by": "R134 合成成员的调入/移除闭环",
+    "restoration_status": "NOT_RESTORED",
+    "reason": "原生“调入成员”要求提交生效日当天已存在有效主任职，而无主任职正是缺口本身；已访问页面未提供独立“新增主任职”入口，未找到可用原生恢复路径",
+    "future_action": "如需恢复，应使用员工档案/任职创建的原生能力（本轮未在已访问页面确认该入口），或将现有主任职 #2 或 #23 的有效期延长；本轮未直接改库、未调用未验证接口"
+  },
+  "write_scope": {"non_get_requests": 2, "breakdown": [{"method": "POST", "path": "/v1/departments/3/members", "status": 404}, {"method": "POST", "path": "/v1/departments/109/members", "status": 404}], "business_writes": 0, "assignment_rows_created": 0, "assignment_rows_modified": 0, "audits_created": 0, "permission_changed": false, "api_or_db_bypass": false},
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FGMZS92CJKA6QG56S289BP"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "BLOCKED",
+  "assertion_limit": "仅说明：原生“调入成员”对没有有效主任职的员工返回 404（两次、两个部门一致），服务端要求生效日当天已有有效主任职；本轮零业务写入、无审计。因此**未能恢复**员工 2 自 2026-12-12 起的主任职缺口，不判接口缺陷、不登记 BUG、不推断该功能不可恢复（其他原生路径未验证）。未直接改库、未绕过接口、未延长既有任职有效期。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r135-restore-blocked-404.png", "bytes": 75313, "sha256": "72ae8326f4ad1ba617443d41bebd86d743cc91ee1ed98510b9e9d995aad26cc2"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

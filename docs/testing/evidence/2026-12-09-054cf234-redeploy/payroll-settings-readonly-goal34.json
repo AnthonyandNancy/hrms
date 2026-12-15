@@ -1,0 +1,402 @@
+{
+  "record_type": "Archived-snapshot-derived read-only payroll configuration evidence; sanitized",
+  "case_id": "LIVE-UI-PAYROLL-SETTINGS-READ-R34",
+  "round": "R34",
+  "source_mode": "POST_HOC_FROM_RETAINED_ARTIFACTS_ONLY",
+  "statement": "This file was assembled after the browser session ended from retained playwright-cli page snapshots plus the recorded session observation summary. No new login, request, navigation, or session reopen was performed while writing it.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "expected_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "observed_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "observed_spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_request_id": "01M9EV0MSJYYD1KXRA276ZV3M3",
+    "source_provenance": "session observation summary; no retained HTTP response body or HAR file"
+  },
+  "actor": {
+    "test_account": "demo.admin",
+    "roles": [
+      "AUDITOR",
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN"
+    ],
+    "wildcard": true,
+    "me_request_id": "01M9EV0MT26231ZVYSDDEGFKWB",
+    "permissions_request_id": "01M9EV0MW0E4418JJXER6CWBMB",
+    "payroll_actions_observed": [
+      "payroll.compensation.import",
+      "payroll.compensation.manage",
+      "payroll.compensation.read",
+      "payroll.export",
+      "payroll.parameters.manage",
+      "payroll.parameters.read",
+      "payroll.payslip.read",
+      "payroll.payslip.read.self",
+      "payroll.report.read",
+      "payroll.run.approve",
+      "payroll.run.close",
+      "payroll.run.correct",
+      "payroll.run.prepare",
+      "payroll.run.publish",
+      "payroll.run.read",
+      "payroll.run.reopen",
+      "payroll.run.review",
+      "payroll.salary-adjustment.manage"
+    ],
+    "source_provenance": "session observation summary; retained snapshots show the demo.admin header label"
+  },
+  "provenance": {
+    "raw_retained_artifacts": [
+      {
+        "path": ".playwright-cli/page-2026-12-10T02-02-58-204Z.yml",
+        "sha256": "8fad17ddc9cb463ed639d89b38a8ce07a3affd1baa384d05849f95b584ae0b6b",
+        "captured_utc": "2026-12-10T02:02:58Z",
+        "shows": "Real navigation: 薪资管理 group expanded by click; 薪资概览 child link present; header actor label demo.admin; build SHA footer."
+      },
+      {
+        "path": ".playwright-cli/page-2026-12-10T02-03-03-967Z.yml",
+        "sha256": "89a15264ec54a78ebcd8153efb26c67f6dacb43af7eb1ef41b33ce988443e385",
+        "captured_utc": "2026-12-10T02:03:03Z",
+        "shows": "/payroll workspace after clicking 薪资概览; tabs 批次/配置/工资条/报表; run list count 7; actor demo.admin; build SHA footer."
+      },
+      {
+        "path": ".playwright-cli/page-2026-12-10T02-03-09-876Z.yml",
+        "sha256": "ed4398b81c26e069ce663628450b13a67e28bea80035fd81da94c012b998ed85",
+        "captured_utc": "2026-12-10T02:03:09Z",
+        "shows": "配置 tab, 薪资项目 sub-tab selected; 2 record rows; codes AUDITBASE and AUDITBASE2; state labels 当前版本, v1, 收入, 固定金额; build SHA footer."
+      },
+      {
+        "path": ".playwright-cli/page-2026-12-10T02-03-53-958Z.yml",
+        "sha256": "2c3fd56d6768c4b2fc77713bfc347778bae01ed5e5dbf3b812536f3950f02db7",
+        "captured_utc": "2026-12-10T02:03:53Z",
+        "shows": "薪酬方案 sub-tab selected; 3 record rows; codes AUDITSCHEME, AUDITSCHEME2, DEMO-MONTHLY; statuses INACTIVE, ACTIVE, ACTIVE; build SHA footer."
+      },
+      {
+        "path": ".playwright-cli/page-2026-12-10T02-04-20-434Z.yml",
+        "sha256": "5b1c2544bddcddbfab88fb4b3f64c58b1bc7ba4e3867dd887126c0f3c5b75ba9",
+        "captured_utc": "2026-12-10T02:04:20Z",
+        "shows": "受限薪酬规则版本 dialog opened by the visible 规则版本 button; 方案项目编号 input empty; rule table shows 共 0 条 / 尚无规则版本 before any load; build SHA footer."
+      },
+      {
+        "path": ".playwright-cli/page-2026-12-10T02-06-05-585Z.yml",
+        "sha256": "087c3ad3d61bc339c2b3de047a04598c4c8cc1ca0d1ee2c6a9b072909721ea33",
+        "captured_utc": "2026-12-10T02:06:05Z",
+        "shows": "员工薪资档案 sub-tab selected; 36 record rows; 调薪历史 heading; 0 adjustment rows with 还没有调薪记录; build SHA footer."
+      },
+      {
+        "path": ".playwright-cli/page-2026-12-10T02-07-32-388Z.yml",
+        "sha256": "b39ec6d2506c5e633d1f2169f28d6ae1f3295ece704190fec703c087e24ea55e",
+        "captured_utc": "2026-12-10T02:07:32Z",
+        "shows": "Return to 薪资项目 sub-tab; 2 record rows; codes AUDITBASE and AUDITBASE2; build SHA footer."
+      }
+    ],
+    "observation_summary_only": [
+      "HTTP status codes and business code OK for the payroll reads",
+      "request_id values for payroll reads",
+      "API total values",
+      "permissions/me/meta response fields"
+    ],
+    "raw_files_do_not_contain": [
+      "HTTP response bodies",
+      "network HAR entries",
+      "request/response headers",
+      "request_id values"
+    ],
+    "observation_summary_source": "Recorded session tool output retained in the round transcript, not independently re-verifiable from the raw snapshot files listed above"
+  },
+  "navigation": {
+    "entry": "Real menu click: 薪资管理 -> 薪资概览",
+    "workspace_url": "/payroll",
+    "workspace_tabs_observed": [
+      "批次",
+      "配置",
+      "工资条",
+      "报表"
+    ],
+    "config_tabs_observed": [
+      "薪资项目",
+      "薪酬方案",
+      "员工薪资档案"
+    ],
+    "config_subtabs_activated_by_click": [
+      "薪资项目",
+      "薪酬方案",
+      "员工薪资档案"
+    ],
+    "rule_dialog_opened_by_click": true
+  },
+  "reads": [
+    {
+      "surface": "薪资项目",
+      "path": "/v1/payroll/items",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9EV1ABM3DE3KESB3VXV6ZA7",
+      "api_total": 2,
+      "ui_row_count": 2,
+      "codes": [
+        "AUDITBASE",
+        "AUDITBASE2"
+      ],
+      "statuses": [
+        "ACTIVE",
+        "ACTIVE"
+      ],
+      "synthetic_marker_all_rows": true,
+      "ui_state_labels": [
+        "当前版本",
+        "v1",
+        "收入",
+        "固定金额",
+        "计税 / 计社保"
+      ],
+      "field_names": [
+        "calculation",
+        "code",
+        "effective_from",
+        "effective_to",
+        "formula_json",
+        "id",
+        "insurable",
+        "is_current",
+        "is_retired",
+        "item_version_id",
+        "name",
+        "retire_reason",
+        "retired_at",
+        "sort_order",
+        "status",
+        "taxable",
+        "type",
+        "version",
+        "version_status"
+      ],
+      "ui_columns": [
+        "项目编码",
+        "中文名称",
+        "类别",
+        "计算方式",
+        "计税 / 社保",
+        "版本",
+        "生效区间",
+        "状态",
+        "操作"
+      ],
+      "value_capture": "Codes, counts, state labels and field names only; display names and all amount values excluded"
+    },
+    {
+      "surface": "薪酬方案",
+      "path": "/v1/payroll/schemes",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9EV1ABMBVC186BTBXTMQCG9",
+      "api_total": 3,
+      "ui_row_count": 3,
+      "codes": [
+        "AUDITSCHEME",
+        "AUDITSCHEME2",
+        "DEMO-MONTHLY"
+      ],
+      "statuses": [
+        "INACTIVE",
+        "ACTIVE",
+        "ACTIVE"
+      ],
+      "item_counts": [
+        1,
+        1,
+        0
+      ],
+      "currencies": [
+        "CNY"
+      ],
+      "rounding_modes": [
+        "HALF_UP"
+      ],
+      "synthetic_marker_all_rows": true,
+      "field_names": [
+        "base_salary_cents",
+        "code",
+        "currency",
+        "id",
+        "items",
+        "name",
+        "overtime_multiplier",
+        "proration_divisor",
+        "rounding_mode",
+        "status",
+        "version"
+      ],
+      "nested_item_field_names": [
+        "amount_cents",
+        "category",
+        "item_code",
+        "label",
+        "sort_order",
+        "taxable"
+      ],
+      "ui_columns": [
+        "方案编码",
+        "方案名称",
+        "版本",
+        "币种",
+        "取整",
+        "加班倍率",
+        "基数",
+        "项目数",
+        "状态"
+      ],
+      "value_capture": "Codes, counts, state labels, currencies, rounding mode and field names only; display names, base amounts and overtime values excluded"
+    },
+    {
+      "surface": "员工薪资档案",
+      "path": "/v1/payroll/employee-plans?page=1&page_size=100",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9EV1AEQ2XPJ4F0R6JJBZ4J5",
+      "api_total": 36,
+      "ui_row_count": 36,
+      "ui_columns": [
+        "员工关系",
+        "生效日",
+        "方案编码",
+        "基本工资",
+        "币种"
+      ],
+      "field_names": [
+        "base_salary_cents",
+        "content_hash",
+        "contract_version_id",
+        "created_at",
+        "created_by",
+        "currency",
+        "effective_from",
+        "effective_to",
+        "employment_id",
+        "id",
+        "parameter_overrides",
+        "payroll_scheme_id",
+        "payroll_scheme_version",
+        "salary_scheme_code",
+        "status",
+        "supersedes_id"
+      ],
+      "value_capture": "Count and field names only; no employee references, scheme names or salary values recorded"
+    },
+    {
+      "surface": "调薪历史",
+      "path": "/v1/payroll/adjustments?page=1&page_size=100",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9EV1AERWXVVMBQ6QGQ0AEB4",
+      "api_total": 0,
+      "ui_row_count": 0,
+      "ui_empty_label": "还没有调薪记录",
+      "value_capture": "Count and empty-state label only"
+    }
+  ],
+  "rule_version_dialog": {
+    "status": "NOT_COVERED",
+    "observed": "The visible 规则版本 button opened 受限薪酬规则版本. The 方案项目编号 field was empty. The rule table displayed 共 0 条 / 尚无规则版本 before any load request, so this is an initial dialog state, not evidence that zero rule versions exist.",
+    "ui_load_request_emitted": false,
+    "scheme_item_identifier_discoverable_from_ui": false,
+    "scheme_item_identifier_discoverable_from_scheme_read": false,
+    "scheme_read_item_identifiers": "The scheme projection exposes item_code/label/category/amount/sort_order/taxable but no scheme-item id.",
+    "excluded_methodology_note": "A separate same-origin GET /v1/payroll/rules?scheme_item_id=1 was made during the session with an id not identified by any real UI navigation or fixture discovery. It is excluded from coverage and from any PASS; it is not repeated here or in any new request.",
+    "not_claimed": [
+      "No positive rule-version read",
+      "No rule-version navigation",
+      "No rule-version count or state assertion",
+      "No rule-version API assertion counted"
+    ]
+  },
+  "comparison_specialist_denial_and_misleading_empty_state": {
+    "classification": "COMPARISON_ONLY_REVALIDATION",
+    "not_a_new_pass": true,
+    "not_a_new_defect": true,
+    "source_file": "docs/testing/evidence/2026-12-10-054cf234-live/payroll-readonly-parallel-goal32.json",
+    "source_block": "ui_observations[].check=configuration tab item read",
+    "specialist_actor": "demo.payroll",
+    "specialist_role": "PAYROLL_SPECIALIST",
+    "specialist_items": {
+      "http": 403,
+      "code": "FORBIDDEN",
+      "reason": "CAPABILITY_DENIED",
+      "request_id": "01M9ESVYH5Y6THK9DQK3BXXAK6"
+    },
+    "specialist_schemes": {
+      "http": 403,
+      "code": "FORBIDDEN",
+      "reason": "CAPABILITY_DENIED",
+      "request_id": "01M9ESVYH8DMKV78M8E4552ES1"
+    },
+    "specialist_ui_observation": "The specialist UI simultaneously rendered a 还没有薪资项目 empty state and a generic permission alert while both reads were denied.",
+    "admin_contrast": "On the same deployment and the same items/schemes routes, the administrator session read 2 items and 3 schemes with HTTP 200.",
+    "interpretation": "The specialist empty state was not evidence of zero data; it was shown alongside a capability denial. This is an expected capability boundary, not a new authorization defect.",
+    "same_deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "deduplication": {
+    "r91_sessions_accessed": false,
+    "r91_payroll_row": "The retained consolidated index row LIVE-UI-PAYROLL-INPUT-RECON-R91 covers run-10 input metadata and reconciliation from the goal32 evidence.",
+    "this_case_difference": "This case covers the payroll configuration page (items/schemes/compensation archive) under an administrator positive control, not run-10 inputs or reconciliation.",
+    "overlap_with_r91": "No assertion overlap with the R91 run-10 input/reconciliation row. The specialist 403 + empty-state block is used only as contrast and is not counted as an R91 payroll-settings case.",
+    "existing_same_assertion": "No existing case was found for an administrator-positive payroll configuration items/schemes read on this deployment. If a later index owner finds one, this record should be treated as REVALIDATION rather than a new PASS."
+  },
+  "session_end": {
+    "logout_ui_executed": false,
+    "logout_verified": false,
+    "post_logout_probe": null,
+    "interruption": "The round was interrupted at the account-menu lookup, before the logout menu item and confirmation were clicked.",
+    "subsequent_session_list": "playwright-cli list returned no browsers",
+    "interpretation": "The dedicated browser process/session was no longer present at the later check, but a normal UI logout and post-logout 401 were not observed. Logout status is NOT VERIFIED, not PASS."
+  },
+  "safety": {
+    "business_writes": 0,
+    "post_put_patch_delete_requests": 0,
+    "authorization_or_field_policy_changes": 0,
+    "exports_or_downloads": 0,
+    "report_or_index_edits_by_this_record": 0,
+    "source_code_edits": 0,
+    "sensitive_values_recorded": false,
+    "monetary_values_recorded": false,
+    "employee_names_or_accounts_recorded": false,
+    "raw_file_contents_copied": false,
+    "http_5xx_observed": []
+  },
+  "retention_whitelist": {
+    "allowed": [
+      "synthetic item and scheme codes",
+      "row counts and API totals",
+      "status and state labels",
+      "HTTP status and business code",
+      "request_id values",
+      "field names",
+      "snapshot file paths and SHA-256 hashes",
+      "booleans about UI navigation and request emission"
+    ],
+    "excluded": [
+      "employee names, personal identifiers, account values",
+      "employee employment references",
+      "salary, base, overtime, amount or rate values",
+      "scheme and item display names",
+      "AST or formula content",
+      "file or CSV contents",
+      "raw response bodies"
+    ]
+  },
+  "not_verified": [
+    "Normal UI logout and post-logout unauthenticated check: NOT VERIFIED",
+    "Positive rule-version read or navigation: NOT COVERED; arbitrary scheme-item id probe excluded",
+    "Rule-version counts or states: NOT VERIFIED (initial dialog state only)",
+    "Payroll salary field comparison, field ceilings and any monetary projection: NOT RUN",
+    "Item/scheme detail, version history, filtering, pagination, create/retire/version actions: NOT RUN",
+    "Compensation archive content, employee references, scheme mapping correctness: NOT VERIFIED",
+    "Non-administrator negative matrix beyond the single specialist contrast: NOT RUN",
+    "Any write, export, download or external integration: NOT RUN"
+  ],
+  "assessment": {
+    "result": "OBSERVED_LIMITED",
+    "claim": "Under an administrator positive control on the stated deployment, the real 薪资管理 -> 薪资概览 -> 配置 navigation rendered 2 synthetic payroll items and 3 synthetic payroll schemes with their codes, counts, state labels and field names, plus a 36-row compensation archive and an empty adjustment history. The specialist 403 and misleading empty state from the retained goal32 evidence provide a comparison only.",
+    "not_a_full_pass": true,
+    "reason_not_full_pass": "The retained snapshots independently confirm rendering and counts, while HTTP 200 and request IDs come from the session observation summary; rule-version behavior, monetary projection, logout and all write paths remain unverified."
+  }
+}

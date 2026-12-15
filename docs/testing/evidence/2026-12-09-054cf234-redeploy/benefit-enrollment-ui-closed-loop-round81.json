@@ -1,0 +1,1537 @@
+{
+  "record_type": "Real-browser synthetic benefit plan, enrollment/reference, contribution and reversal with read-only reconciliation",
+  "round": 81,
+  "report_section": "26.153",
+  "origin": "http://localhost:5180",
+  "deployment": {
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "business_time": {
+    "timezone": "Asia/Shanghai",
+    "as_of": "2026-12-10",
+    "audit_timestamps": "UTC"
+  },
+  "fixture": {
+    "code": "AUDIT_R81_BENEFIT",
+    "plan_ids": [
+      1,
+      2
+    ],
+    "enrollment_id": 1,
+    "employment_id": 2,
+    "employment": "seeded synthetic only",
+    "contribution_period": "2027-01",
+    "record_id": 1,
+    "reversal_id": 2,
+    "payroll_run_id": null,
+    "plan_valid_ranges": [
+      [
+        "2026-04-01",
+        "2026-04-30"
+      ],
+      [
+        "2027-01-01",
+        "2027-01-02"
+      ]
+    ],
+    "enrollment_valid_range": [
+      "2027-01-01",
+      "2027-01-02"
+    ]
+  },
+  "case_results": {
+    "LIVE-UI-BENEFIT-PLAN-VERSION-R81": {
+      "result": "PASS",
+      "scope": "Admin created two finite dated synthetic versions via actual UI. Both 201, plan #1 V1 and #2 V2. Existing closed dates and both decimal rates retained as read from DB."
+    },
+    "LIVE-UI-BENEFIT-ENROLL-R81": {
+      "result": "PASS",
+      "scope": "Admin empty employee correctly blocked before POST; explicit subject 2 and V2 persisted with exact effective dates, 123440-cent base, 3858/9258-cent contributions after rounding. Positive UI cold read."
+    },
+    "LIVE-UI-BENEFIT-EMPLOYEE-DATE-R81": {
+      "result": "PASS",
+      "scope": "Admin EmployeePicker with past and future dates outside the observed people.employee.read grant validity got 403. An in-window date got 200 with the same synthetic subject selectable. No role alteration; no assertion all dates are valid."
+    },
+    "LIVE-API-BENEFIT-REFERENCE-R81": {
+      "result": "PASS",
+      "scope": "Admin and HR 200 for same reference. P3 admin sees exact base; P2 HR gets null on reference and omitted amounts in list/ledger. Manager lacks page grant and capability and gets 403 with no fixture returned. Reference was a normal browser-context GET, not a picker request."
+    },
+    "LIVE-UI-BENEFIT-TRANSACTION-R81": {
+      "result": "PASS",
+      "scope": "Real UI recorded January contribution, detached from any payroll run: 3858 and 9258 cents, sum 13116. The same amounts appeared on cold/DB ledger or the read-only payroll input port. No payrun compute, close or payment."
+    },
+    "LIVE-UI-BENEFIT-REVERSE-R81": {
+      "result": "PASS",
+      "scope": "Short reason and cancel sent no reverse; confirmed longer reason returned 201, preserved the original record, appended reversal, and excluded the fully netted fixture from the read-only payroll input port. Both rows persisted on cold load."
+    },
+    "LIVE-UI-BENEFIT-HR-WRITE-GATE-R81": {
+      "result": "FAIL",
+      "defect_id": "BUG-0059",
+      "severity": "P2",
+      "category": "F11",
+      "scope": "HR benefits.plan UI operations list contains only read, but enrollment and contribution write entry buttons are visible. Page only gates read and action controls use benefit.manage capability. HR does have this capability; no HR write sent, no server unauthorized write asserted."
+    },
+    "LIVE-UI-BENEFIT-FUTURE-STATUS-R81": {
+      "result": "FAIL",
+      "defect_id": "BUG-0060",
+      "severity": "P2",
+      "category": "F10",
+      "scope": "Future finite enrollment shows 有效版本 on cold populated ledger before its effective_from. Status label is unconditional; stored dates are correct. No inference about runtime payroll use outside period."
+    },
+    "LIVE-UI-BENEFIT-PLAN-DATE-PICKER-R81": {
+      "result": "FAIL",
+      "defect_id": "BUG-0061",
+      "severity": "P3",
+      "category": "F05",
+      "scope": "Picker for effective date 2027-01-01 offers expired V1 (ended 2026-04-30) beside valid V2 without disabling or flagging it. Frontend passes subject only, returned all versions for this employee with no prior enrollment. Correct V2 selected; no invalid dates submitted."
+    },
+    "LIVE-UI-BENEFIT-PAYROLL-RUN-PICKER-R81": {
+      "result": "FAIL",
+      "defect_id": "BUG-0062",
+      "severity": "P3",
+      "category": "F15",
+      "scope": "Optional payroll-run reference shown as a raw numeric ID textbox, with no actual run selector. The tested contribution left it blank; no claim about linked/frozen-run outcome."
+    }
+  },
+  "request_observations": {
+    "get": [
+      {
+        "method": "GET",
+        "path_template": "/v1/benefits/references/enrollments/{id}",
+        "operation_id": "benefitsReferenceEnrollment",
+        "path": "/v1/benefits/references/enrollments/1",
+        "http": 200,
+        "request_id": "01M9ECSR15TSDYH95NPDY66G1X",
+        "actor": "demo.admin",
+        "channel": "documented GET in actor authenticated browser context; not a UI click",
+        "fixture_visible": true,
+        "base_amount_cents": 123440
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/benefits/enrollments",
+        "operation_id": "benefitsEnrollmentsIndex",
+        "path": "/v1/benefits/enrollments?plan_id=2&employment_id=2&page=1&page_size=10",
+        "http": 200,
+        "request_id": "01M9ECSR3KSSXKNW4NMPADSFCP",
+        "actor": "demo.admin",
+        "channel": "matched role read via authenticated browser context",
+        "fixture_enrollment_ids": [
+          1
+        ]
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/benefits/references/enrollments/{id}",
+        "operation_id": "benefitsReferenceEnrollment",
+        "path": "/v1/benefits/references/enrollments/1",
+        "http": 200,
+        "request_id": "01M9ECSV8PYBVPARTC0Z5BK6AX",
+        "actor": "demo.hr",
+        "channel": "documented GET in actor authenticated browser context; not a UI click",
+        "fixture_visible": true,
+        "base_amount_cents": null
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/benefits/enrollments",
+        "operation_id": "benefitsEnrollmentsIndex",
+        "path": "/v1/benefits/enrollments?plan_id=2&employment_id=2&page=1&page_size=10",
+        "http": 200,
+        "request_id": "01M9ECSVA8N36BQ9XTP5J473AS",
+        "actor": "demo.hr",
+        "channel": "matched role read via authenticated browser context",
+        "fixture_enrollment_ids": [
+          1
+        ]
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/benefits/references/enrollments/{id}",
+        "operation_id": "benefitsReferenceEnrollment",
+        "path": "/v1/benefits/references/enrollments/1",
+        "http": 403,
+        "request_id": "01M9ECSY4QJWASKK9KH960GVHX",
+        "actor": "demo.manager",
+        "channel": "documented GET in actor authenticated browser context; not a UI click",
+        "fixture_visible": false,
+        "base_amount_cents": null
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/benefits/references/plans",
+        "operation_id": "benefitsReferencePlans",
+        "path": "/v1/benefits/references/plans?employment_id=2",
+        "http": 200,
+        "request_id": "01M9ECNE05E108G2JSHYC6DYYG",
+        "actor": "demo.admin",
+        "channel": "real UI employment selection loads plan options",
+        "fixture_plan_ids": [
+          2,
+          1
+        ],
+        "network_response_index": 89
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/benefits/enrollments",
+        "operation_id": "benefitsEnrollmentsIndex",
+        "path": "/v1/benefits/enrollments?page=1&page_size=100&employment_id=2",
+        "http": 200,
+        "request_id": "01M9ECV5YNVFZTRJWSFG955MX3",
+        "actor": "demo.admin",
+        "channel": "real UI contribution enrollment dropdown",
+        "network_response_index": 143,
+        "fixture_enrollment_ids": [
+          1
+        ]
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/benefits/transactions",
+        "operation_id": "benefitsTransactionsIndex",
+        "path": "/v1/benefits/transactions?page=1&page_size=100",
+        "http": 200,
+        "request_id": "01M9ECYM9P69VKZWZFCFQBAMG0",
+        "actor": "demo.admin",
+        "channel": "real UI cold ledger after reversal",
+        "network_response_index": 189,
+        "fixture_transaction_ids": [
+          1,
+          2
+        ]
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/benefits/transactions",
+        "operation_id": "benefitsTransactionsIndex",
+        "path": "/v1/benefits/transactions?page=1&page_size=100",
+        "http": 200,
+        "request_id": "01M9ECZHFV0M42421QRCZS6AH7",
+        "actor": "demo.hr",
+        "channel": "real UI cold ledger field projection",
+        "network_response_index": 165,
+        "fixture_transaction_ids": [
+          1,
+          2
+        ]
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employees",
+        "operation_id": "listEmployees",
+        "path": "/v1/employees?as_of=2026-04-01&page=1&page_size=50&include_archived=0",
+        "http": 403,
+        "request_id": "01M9ECE2FAGR8YGHGWXNZJ1Q5A",
+        "actor": "demo.admin",
+        "channel": "real enrollment EmployeePicker click",
+        "network_response_index": 81,
+        "effective_date": "2026-04-01",
+        "fixture_present": false
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employees",
+        "operation_id": "listEmployees",
+        "path": "/v1/employees?as_of=2027-02-01&page=1&page_size=50&include_archived=0",
+        "http": 403,
+        "request_id": "01M9ECHEVX50TVFXVK7WMWY7VQ",
+        "actor": "demo.admin",
+        "channel": "real enrollment EmployeePicker click",
+        "network_response_index": 82,
+        "effective_date": "2027-02-01",
+        "fixture_present": false
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employees",
+        "operation_id": "listEmployees",
+        "path": "/v1/employees?as_of=2027-01-01&page=1&page_size=50&include_archived=0",
+        "http": 200,
+        "request_id": "01M9ECNBR8X74HSZXFA4BC5VYZ",
+        "actor": "demo.admin",
+        "channel": "real enrollment EmployeePicker click",
+        "network_response_index": 88,
+        "effective_date": "2027-01-01",
+        "fixture_present": true
+      }
+    ],
+    "non_get": [
+      {
+        "method": "POST",
+        "path_template": "/v1/benefits/plans",
+        "operation_id": "benefitsPlansStore",
+        "path": "/v1/benefits/plans",
+        "http": 201,
+        "request_id": "01M9ECBY6YYAV9QNQV88B914BD",
+        "actor": "demo.admin",
+        "channel": "UI create plan version",
+        "network_response_index": 77,
+        "resource_id": 1,
+        "version": 1
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/benefits/plans",
+        "operation_id": "benefitsPlansStore",
+        "path": "/v1/benefits/plans",
+        "http": 201,
+        "request_id": "01M9ECMJP952WVCMN3RTGBT16D",
+        "actor": "demo.admin",
+        "channel": "UI create plan version",
+        "network_response_index": 84,
+        "resource_id": 2,
+        "version": 2
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/benefits/enrollments",
+        "operation_id": "benefitsEnrollmentsStore",
+        "path": "/v1/benefits/enrollments",
+        "http": 201,
+        "request_id": "01M9ECRWRGQX5TM6JM0ZM0PRPM",
+        "actor": "demo.admin",
+        "channel": "UI enroll explicit employee and plan",
+        "network_response_index": 91,
+        "resource_id": 1,
+        "plan_id": 2,
+        "employment_id": 2
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/benefits/transactions",
+        "operation_id": "benefitsTransactionsStore",
+        "path": "/v1/benefits/transactions",
+        "http": 201,
+        "request_id": "01M9ECWJBZPZQWY2ZXH9XN3XT4",
+        "actor": "demo.admin",
+        "channel": "UI register contribution",
+        "network_response_index": 144,
+        "resource_id": 1,
+        "entry_type": "RECORD"
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/benefits/transactions/{id}/reverse",
+        "operation_id": "benefitsTransactionsReverse",
+        "path": "/v1/benefits/transactions/1/reverse",
+        "http": 201,
+        "request_id": "01M9ECYF49WZQQ7NCNMYE5NQTF",
+        "actor": "demo.admin",
+        "channel": "UI confirm reversal with reason",
+        "network_response_index": 146,
+        "resource_id": 2,
+        "reversal_of_id": 1
+      }
+    ],
+    "missing_employee_create_post_counts": [
+      0,
+      0
+    ],
+    "reverse_post_counts_before_short_after_short_after_cancel": [
+      0,
+      0,
+      0
+    ],
+    "single_reference_get_count_in_admin_ui_navigation_picker_and_record": [
+      0,
+      0
+    ]
+  },
+  "selected_ui": {
+    "employee_required": [
+      "- alert: 请选择员工。"
+    ],
+    "plan_options_for_enrollment": [
+      "- combobox \"参保生效日\": 2027-01-01",
+      "- combobox \"参保失效日\": 2027-01-02",
+      "- option \"AUDIT_R81_BENEFIT · AUDIT-R81 合成福利方案 V2 · V2\"",
+      "- option \"AUDIT_R81_BENEFIT · AUDIT-R81 合成福利方案 · V1\""
+    ],
+    "admin_enrollment_cold": [
+      "- cell \"AUDIT_R81_BENEFIT · AUDIT-R81 合成福利方案 V2\"",
+      "- cell \"¥1,234.40\"",
+      "- cell \"2027年1月1日\"",
+      "- cell \"2027年1月2日\"",
+      "- cell \"有效版本\"",
+      "- button \"登记参保版本\""
+    ],
+    "hr_enrollment_cold": [
+      "- cell \"AUDIT_R81_BENEFIT · AUDIT-R81 合成福利方案 V2\"",
+      "- cell \"金额受限\"",
+      "- cell \"有效版本\"",
+      "- button \"登记参保版本\""
+    ],
+    "manager_page_gate": [
+      "- Page URL: http://localhost:5180/forbidden?from=/benefits&reason=PAGE_NOT_GRANTED",
+      "- Page Title: 无权访问 · HRMS"
+    ],
+    "contribution_editor": [
+      "- dialog \"登记缴费台账\":",
+      "- combobox \"参保版本\"",
+      "- textbox \"工资批次编号（可选）\""
+    ],
+    "contribution_enrollment_option": [
+      "- 'option \"方案 #2 · 员工 #2 · 2027-01-01\"'"
+    ],
+    "contribution_record": [
+      "- cell \"¥38.58\"",
+      "- cell \"¥92.58\"",
+      "- cell \"¥131.16\"",
+      "- cell \"未关联工资批次\"",
+      "- cell \"已登记\""
+    ],
+    "reverse_short": [
+      "- generic: 冲销原因至少需要 10 个字符。"
+    ],
+    "reverse_cold": [
+      "- cell \"冲销记录\"",
+      "- cell \"已冲销\""
+    ],
+    "hr_contribution_cold": [
+      "- cell \"金额受限\"",
+      "- cell \"已冲销\"",
+      "- button \"登记缴费台账\""
+    ]
+  },
+  "assertions": {
+    "role_comparison": {
+      "admin": {
+        "actor": "demo.admin",
+        "page": "/benefits",
+        "permissions": {
+          "http": 200,
+          "request_id": "01M9ECSQ3TH64D6DYGHGYTJ2C3",
+          "page_access": true,
+          "capabilities": [
+            "benefit.import",
+            "benefit.manage",
+            "benefit.read"
+          ],
+          "ui_operations": [
+            "create",
+            "delete",
+            "read",
+            "update"
+          ],
+          "grants": [
+            {
+              "code": "benefit.manage",
+              "anchor_type": "COMPANY",
+              "field_profile": "P3_RESTRICTED"
+            },
+            {
+              "code": "benefit.manage",
+              "anchor_type": "COMPANY",
+              "field_profile": "P3_RESTRICTED"
+            },
+            {
+              "code": "benefit.read",
+              "anchor_type": "COMPANY",
+              "field_profile": "P3_RESTRICTED"
+            },
+            {
+              "code": "benefit.read",
+              "anchor_type": "COMPANY",
+              "field_profile": "P3_RESTRICTED"
+            }
+          ]
+        },
+        "reference": {
+          "path": "/v1/benefits/references/enrollments/1",
+          "http": 200,
+          "request_id": "01M9ECSR15TSDYH95NPDY66G1X",
+          "code": "OK",
+          "fixture": {
+            "id": 1,
+            "employment_id": 2,
+            "plan_id": 2,
+            "plan": {
+              "code": "AUDIT_R81_BENEFIT",
+              "name": "AUDIT-R81 合成福利方案 V2",
+              "version": 2
+            },
+            "base_amount_cents": 123440,
+            "base_present": true,
+            "effective_from": "2027-01-01",
+            "effective_to": "2027-01-02",
+            "as_of": "2026-12-10"
+          },
+          "has_fixture_data": true
+        },
+        "list": {
+          "path": "/v1/benefits/enrollments?plan_id=2&employment_id=2&page=1&page_size=10",
+          "http": 200,
+          "request_id": "01M9ECSR3KSSXKNW4NMPADSFCP",
+          "code": "OK",
+          "total": 1,
+          "as_of": "2026-12-10",
+          "fixture": {
+            "id": 1,
+            "plan_id": 2,
+            "employment_id": 2,
+            "base_amount_cents": 123440,
+            "employee_rate": "0.031250",
+            "employer_rate": "0.075000",
+            "employee_contribution_cents": 3858,
+            "employer_contribution_cents": 9258,
+            "effective_from": "2027-01-01",
+            "effective_to": "2027-01-02",
+            "version": 1
+          }
+        }
+      },
+      "hr": {
+        "actor": "demo.hr",
+        "page": "/benefits",
+        "permissions": {
+          "http": 200,
+          "request_id": "01M9ECSTG2HK7KJ0CQBTYW5BD2",
+          "page_access": true,
+          "capabilities": [
+            "benefit.import",
+            "benefit.manage",
+            "benefit.read"
+          ],
+          "ui_operations": [
+            "read"
+          ],
+          "grants": [
+            {
+              "code": "benefit.manage",
+              "anchor_type": "COMPANY",
+              "field_profile": "P2_SENSITIVE"
+            },
+            {
+              "code": "benefit.manage",
+              "anchor_type": "COMPANY",
+              "field_profile": "P2_SENSITIVE"
+            },
+            {
+              "code": "benefit.read",
+              "anchor_type": "COMPANY",
+              "field_profile": "P2_SENSITIVE"
+            },
+            {
+              "code": "benefit.read",
+              "anchor_type": "COMPANY",
+              "field_profile": "P2_SENSITIVE"
+            }
+          ]
+        },
+        "reference": {
+          "path": "/v1/benefits/references/enrollments/1",
+          "http": 200,
+          "request_id": "01M9ECSV8PYBVPARTC0Z5BK6AX",
+          "code": "OK",
+          "fixture": {
+            "id": 1,
+            "employment_id": 2,
+            "plan_id": 2,
+            "plan": {
+              "code": "AUDIT_R81_BENEFIT",
+              "name": "AUDIT-R81 合成福利方案 V2",
+              "version": 2
+            },
+            "base_amount_cents": null,
+            "base_present": true,
+            "effective_from": "2027-01-01",
+            "effective_to": "2027-01-02",
+            "as_of": "2026-12-10"
+          },
+          "has_fixture_data": true
+        },
+        "list": {
+          "path": "/v1/benefits/enrollments?plan_id=2&employment_id=2&page=1&page_size=10",
+          "http": 200,
+          "request_id": "01M9ECSVA8N36BQ9XTP5J473AS",
+          "code": "OK",
+          "total": 1,
+          "as_of": "2026-12-10",
+          "fixture": {
+            "id": 1,
+            "plan_id": 2,
+            "employment_id": 2,
+            "employee_rate": "0.031250",
+            "employer_rate": "0.075000",
+            "effective_from": "2027-01-01",
+            "effective_to": "2027-01-02",
+            "version": 1
+          }
+        }
+      },
+      "mgr": {
+        "actor": "demo.manager",
+        "page": "/forbidden",
+        "permissions": {
+          "http": 200,
+          "request_id": "01M9ECSXQ28JRKTK1WXNF5GNFC",
+          "page_access": false,
+          "capabilities": [],
+          "ui_operations": [],
+          "grants": []
+        },
+        "reference": {
+          "path": "/v1/benefits/references/enrollments/1",
+          "http": 403,
+          "request_id": "01M9ECSY4QJWASKK9KH960GVHX",
+          "code": "FORBIDDEN",
+          "has_fixture_data": false
+        }
+      }
+    },
+    "admin_grant_window_from_permissions": {
+      "request_id": "01M9EC9YEJ0T2GXC958J8XBW6W",
+      "grants": [
+        {
+          "capability": "benefit.manage",
+          "anchor_type": "COMPANY",
+          "field_profile": "P3_RESTRICTED",
+          "valid_from": "2026-12-09",
+          "valid_to": "2027-01-08",
+          "source_role": null
+        },
+        {
+          "capability": "benefit.manage",
+          "anchor_type": "COMPANY",
+          "field_profile": "P3_RESTRICTED",
+          "valid_from": "2026-12-09",
+          "valid_to": "2027-01-08",
+          "source_role": "SUPER_ADMIN"
+        },
+        {
+          "capability": "benefit.read",
+          "anchor_type": "COMPANY",
+          "field_profile": "P3_RESTRICTED",
+          "valid_from": "2026-12-09",
+          "valid_to": "2027-01-08",
+          "source_role": null
+        },
+        {
+          "capability": "benefit.read",
+          "anchor_type": "COMPANY",
+          "field_profile": "P3_RESTRICTED",
+          "valid_from": "2026-12-09",
+          "valid_to": "2027-01-08",
+          "source_role": "SUPER_ADMIN"
+        },
+        {
+          "capability": "people.employee.read",
+          "anchor_type": "COMPANY",
+          "field_profile": "P3_RESTRICTED",
+          "valid_from": "2026-12-09",
+          "valid_to": "2027-01-08",
+          "source_role": null
+        },
+        {
+          "capability": "people.employee.read",
+          "anchor_type": "COMPANY",
+          "field_profile": "P3_RESTRICTED",
+          "valid_from": "2026-12-09",
+          "valid_to": "2027-01-08",
+          "source_role": "SUPER_ADMIN"
+        }
+      ]
+    },
+    "plan_picker_response": {
+      "path": "/v1/benefits/references/plans?employment_id=2",
+      "request_id": "01M9ECNE05E108G2JSHYC6DYYG",
+      "network_response_index": 89,
+      "http": 200,
+      "total": 2,
+      "fixture_plan_ids_in_response_order": [
+        2,
+        1
+      ],
+      "observation": "CLI browser requests / response-body from the real post-employee selection; the visible picker confirmed both returned versions."
+    },
+    "contribution_picker_response": {
+      "request_id": "01M9ECV5YNVFZTRJWSFG955MX3",
+      "total": 1,
+      "fixture": {
+        "id": 1,
+        "plan_id": 2,
+        "employment_id": 2,
+        "base_amount_cents": 123440,
+        "employee_rate": "0.031250",
+        "employer_rate": "0.075000",
+        "employee_contribution_cents": 3858,
+        "employer_contribution_cents": 9258,
+        "effective_from": "2027-01-01",
+        "effective_to": "2027-01-02",
+        "version": 1
+      }
+    },
+    "admin_contribution_cold": {
+      "request_id": "01M9ECYM9P69VKZWZFCFQBAMG0",
+      "as_of": "2026-12-10",
+      "fixture_rows": [
+        {
+          "id": 2,
+          "enrollment_id": 1,
+          "employment_id": 2,
+          "period": "2027-01",
+          "base_amount_cents": 123440,
+          "employee_amount_cents": 3858,
+          "employer_amount_cents": 9258,
+          "total_amount_cents": 13116,
+          "payroll_run_id": null,
+          "entry_type": "REVERSAL",
+          "reversal_of_id": 1,
+          "reversed_by_id": null,
+          "reason": "AUDIT-R81 合成缴费测试收尾，冲销并保留原始台账。",
+          "source_hash": "c8ab7c041638a1340cef81f84fbd4d0b16516fee0c1c57c32b65631f81b0c234",
+          "status": "REVERSAL"
+        },
+        {
+          "id": 1,
+          "enrollment_id": 1,
+          "employment_id": 2,
+          "period": "2027-01",
+          "base_amount_cents": 123440,
+          "employee_amount_cents": 3858,
+          "employer_amount_cents": 9258,
+          "total_amount_cents": 13116,
+          "payroll_run_id": null,
+          "entry_type": "RECORD",
+          "reversal_of_id": null,
+          "reversed_by_id": null,
+          "reason": null,
+          "source_hash": "0beaec2281369854755a94b5590eda603fae7be863cdc3aecc54c955478ba83f",
+          "status": "RECORDED"
+        }
+      ]
+    },
+    "hr_contribution_cold": {
+      "request_id": "01M9ECZHFV0M42421QRCZS6AH7",
+      "as_of": "2026-12-10",
+      "fixture_rows": [
+        {
+          "id": 2,
+          "enrollment_id": 1,
+          "employment_id": 2,
+          "period": "2027-01",
+          "payroll_run_id": null,
+          "entry_type": "REVERSAL",
+          "reversal_of_id": 1,
+          "reversed_by_id": null,
+          "reason": "AUDIT-R81 合成缴费测试收尾，冲销并保留原始台账。",
+          "source_hash": "c8ab7c041638a1340cef81f84fbd4d0b16516fee0c1c57c32b65631f81b0c234",
+          "status": "REVERSAL"
+        },
+        {
+          "id": 1,
+          "enrollment_id": 1,
+          "employment_id": 2,
+          "period": "2027-01",
+          "payroll_run_id": null,
+          "entry_type": "RECORD",
+          "reversal_of_id": null,
+          "reversed_by_id": null,
+          "reason": null,
+          "source_hash": "0beaec2281369854755a94b5590eda603fae7be863cdc3aecc54c955478ba83f",
+          "status": "RECORDED"
+        }
+      ]
+    }
+  },
+  "read_only_db": {
+    "apr-before-plan": {
+      "observed_at_utc": "2026-12-09T21:45:11Z",
+      "business_date": "2026-12-10",
+      "company_timezone": "Asia/Shanghai",
+      "fixture_dates": [
+        "2026-04-01",
+        "2026-04-30"
+      ],
+      "employment_id": 2,
+      "subject": {
+        "2026-04-01": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        },
+        "2026-04-30": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        },
+        "2026-12-10": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        }
+      },
+      "runs_overlapping_period": 0,
+      "other_enrollments_subject_count": 0,
+      "other_tx_subject_period_count": 0,
+      "plans": [],
+      "enrollments": [],
+      "transactions": [],
+      "fixture_payroll_input_port": [],
+      "audit_events": []
+    },
+    "plan": {
+      "observed_at_utc": "2026-12-09T21:46:52Z",
+      "business_date": "2026-12-10",
+      "company_timezone": "Asia/Shanghai",
+      "fixture_dates": [
+        "2026-04-01",
+        "2026-04-30"
+      ],
+      "employment_id": 2,
+      "subject": {
+        "2026-04-01": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        },
+        "2026-04-30": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        },
+        "2026-12-10": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        }
+      },
+      "runs_overlapping_period": 0,
+      "other_enrollments_subject_count": 0,
+      "other_tx_subject_period_count": 0,
+      "plans": [
+        {
+          "id": 1,
+          "code": "AUDIT_R81_BENEFIT",
+          "name": "AUDIT-R81 合成福利方案",
+          "effective_from": "2026-04-01",
+          "effective_to": "2026-04-30",
+          "employee_rate": "0.031250",
+          "employer_rate": "0.075000",
+          "version": 1,
+          "created_by": 1
+        }
+      ],
+      "enrollments": [],
+      "transactions": [],
+      "fixture_payroll_input_port": [],
+      "audit_events": []
+    },
+    "jan-preflight": {
+      "observed_at_utc": "2026-12-09T21:50:53Z",
+      "business_date": "2026-12-10",
+      "company_timezone": "Asia/Shanghai",
+      "fixture_dates": [
+        "2027-01-01",
+        "2027-01-02"
+      ],
+      "employment_id": 2,
+      "subject": {
+        "2027-01-01": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        },
+        "2027-01-02": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        },
+        "2026-12-10": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        }
+      },
+      "runs_overlapping_period": 0,
+      "other_enrollments_subject_count": 0,
+      "other_tx_subject_period_count": 0,
+      "plans": [
+        {
+          "id": 1,
+          "code": "AUDIT_R81_BENEFIT",
+          "name": "AUDIT-R81 合成福利方案",
+          "effective_from": "2026-04-01",
+          "effective_to": "2026-04-30",
+          "employee_rate": "0.031250",
+          "employer_rate": "0.075000",
+          "version": 1,
+          "created_by": 1
+        }
+      ],
+      "enrollments": [],
+      "transactions": [],
+      "fixture_payroll_input_port": [],
+      "audit_events": []
+    },
+    "plan-v2": {
+      "observed_at_utc": "2026-12-09T21:51:35Z",
+      "business_date": "2026-12-10",
+      "company_timezone": "Asia/Shanghai",
+      "fixture_dates": [
+        "2027-01-01",
+        "2027-01-02"
+      ],
+      "employment_id": 2,
+      "subject": {
+        "2027-01-01": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        },
+        "2027-01-02": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        },
+        "2026-12-10": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        }
+      },
+      "runs_overlapping_period": 0,
+      "other_enrollments_subject_count": 0,
+      "other_tx_subject_period_count": 0,
+      "plans": [
+        {
+          "id": 1,
+          "code": "AUDIT_R81_BENEFIT",
+          "name": "AUDIT-R81 合成福利方案",
+          "effective_from": "2026-04-01",
+          "effective_to": "2026-04-30",
+          "employee_rate": "0.031250",
+          "employer_rate": "0.075000",
+          "version": 1,
+          "created_by": 1
+        },
+        {
+          "id": 2,
+          "code": "AUDIT_R81_BENEFIT",
+          "name": "AUDIT-R81 合成福利方案 V2",
+          "effective_from": "2027-01-01",
+          "effective_to": "2027-01-02",
+          "employee_rate": "0.031250",
+          "employer_rate": "0.075000",
+          "version": 2,
+          "created_by": 1
+        }
+      ],
+      "enrollments": [],
+      "transactions": [],
+      "fixture_payroll_input_port": [],
+      "audit_events": []
+    },
+    "enrolled": {
+      "observed_at_utc": "2026-12-09T21:53:56Z",
+      "business_date": "2026-12-10",
+      "company_timezone": "Asia/Shanghai",
+      "fixture_dates": [
+        "2027-01-01",
+        "2027-01-02"
+      ],
+      "employment_id": 2,
+      "subject": {
+        "2027-01-01": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        },
+        "2027-01-02": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        },
+        "2026-12-10": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        }
+      },
+      "runs_overlapping_period": 0,
+      "other_enrollments_subject_count": 0,
+      "other_tx_subject_period_count": 0,
+      "plans": [
+        {
+          "id": 1,
+          "code": "AUDIT_R81_BENEFIT",
+          "name": "AUDIT-R81 合成福利方案",
+          "effective_from": "2026-04-01",
+          "effective_to": "2026-04-30",
+          "employee_rate": "0.031250",
+          "employer_rate": "0.075000",
+          "version": 1,
+          "created_by": 1
+        },
+        {
+          "id": 2,
+          "code": "AUDIT_R81_BENEFIT",
+          "name": "AUDIT-R81 合成福利方案 V2",
+          "effective_from": "2027-01-01",
+          "effective_to": "2027-01-02",
+          "employee_rate": "0.031250",
+          "employer_rate": "0.075000",
+          "version": 2,
+          "created_by": 1
+        }
+      ],
+      "enrollments": [
+        {
+          "id": 1,
+          "employment_id": 2,
+          "plan_id": 2,
+          "base_amount_cents": 123440,
+          "effective_from": "2027-01-01",
+          "effective_to": "2027-01-02",
+          "version": 1,
+          "created_by": 1
+        }
+      ],
+      "transactions": [],
+      "fixture_payroll_input_port": [],
+      "audit_events": []
+    },
+    "before-transactions": {
+      "observed_at_utc": "2026-12-09T21:54:56Z",
+      "business_date": "2026-12-10",
+      "company_timezone": "Asia/Shanghai",
+      "fixture_dates": [
+        "2027-01-01",
+        "2027-01-02"
+      ],
+      "employment_id": 2,
+      "subject": {
+        "2027-01-01": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        },
+        "2027-01-02": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        },
+        "2026-12-10": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        }
+      },
+      "runs_overlapping_period": 0,
+      "other_enrollments_subject_count": 0,
+      "other_tx_subject_period_count": 0,
+      "plans": [
+        {
+          "id": 1,
+          "code": "AUDIT_R81_BENEFIT",
+          "name": "AUDIT-R81 合成福利方案",
+          "effective_from": "2026-04-01",
+          "effective_to": "2026-04-30",
+          "employee_rate": "0.031250",
+          "employer_rate": "0.075000",
+          "version": 1,
+          "created_by": 1
+        },
+        {
+          "id": 2,
+          "code": "AUDIT_R81_BENEFIT",
+          "name": "AUDIT-R81 合成福利方案 V2",
+          "effective_from": "2027-01-01",
+          "effective_to": "2027-01-02",
+          "employee_rate": "0.031250",
+          "employer_rate": "0.075000",
+          "version": 2,
+          "created_by": 1
+        }
+      ],
+      "enrollments": [
+        {
+          "id": 1,
+          "employment_id": 2,
+          "plan_id": 2,
+          "base_amount_cents": 123440,
+          "effective_from": "2027-01-01",
+          "effective_to": "2027-01-02",
+          "version": 1,
+          "created_by": 1
+        }
+      ],
+      "transactions": [],
+      "fixture_payroll_input_port": [],
+      "audit_events": []
+    },
+    "recorded": {
+      "observed_at_utc": "2026-12-09T21:55:58Z",
+      "business_date": "2026-12-10",
+      "company_timezone": "Asia/Shanghai",
+      "fixture_dates": [
+        "2027-01-01",
+        "2027-01-02"
+      ],
+      "employment_id": 2,
+      "subject": {
+        "2027-01-01": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        },
+        "2027-01-02": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        },
+        "2026-12-10": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        }
+      },
+      "runs_overlapping_period": 0,
+      "other_enrollments_subject_count": 0,
+      "other_tx_subject_period_count": 0,
+      "plans": [
+        {
+          "id": 1,
+          "code": "AUDIT_R81_BENEFIT",
+          "name": "AUDIT-R81 合成福利方案",
+          "effective_from": "2026-04-01",
+          "effective_to": "2026-04-30",
+          "employee_rate": "0.031250",
+          "employer_rate": "0.075000",
+          "version": 1,
+          "created_by": 1
+        },
+        {
+          "id": 2,
+          "code": "AUDIT_R81_BENEFIT",
+          "name": "AUDIT-R81 合成福利方案 V2",
+          "effective_from": "2027-01-01",
+          "effective_to": "2027-01-02",
+          "employee_rate": "0.031250",
+          "employer_rate": "0.075000",
+          "version": 2,
+          "created_by": 1
+        }
+      ],
+      "enrollments": [
+        {
+          "id": 1,
+          "employment_id": 2,
+          "plan_id": 2,
+          "base_amount_cents": 123440,
+          "effective_from": "2027-01-01",
+          "effective_to": "2027-01-02",
+          "version": 1,
+          "created_by": 1
+        }
+      ],
+      "transactions": [
+        {
+          "id": 1,
+          "enrollment_id": 1,
+          "employment_id": 2,
+          "period": "2027-01",
+          "base_amount_cents": 123440,
+          "employee_amount_cents": 3858,
+          "employer_amount_cents": 9258,
+          "total_amount_cents": 13116,
+          "payroll_run_id": null,
+          "entry_type": "RECORD",
+          "reversal_of_id": null,
+          "reversed_by_id": null,
+          "reason": null,
+          "status": "RECORDED",
+          "created_by": 1
+        }
+      ],
+      "fixture_payroll_input_port": [
+        {
+          "item_code": "BENEFIT_AUDIT_R81_BENEFIT",
+          "label": "AUDIT-R81 合成福利方案 V2",
+          "employee_amount_cents": 3858,
+          "employer_amount_cents": 9258,
+          "source_type": "benefit_transaction",
+          "source_id": "enrollment:1|tx:1",
+          "taxable": false,
+          "sort_order": 801
+        }
+      ],
+      "audit_events": []
+    },
+    "reversed": {
+      "observed_at_utc": "2026-12-09T21:57:03Z",
+      "business_date": "2026-12-10",
+      "company_timezone": "Asia/Shanghai",
+      "fixture_dates": [
+        "2027-01-01",
+        "2027-01-02"
+      ],
+      "employment_id": 2,
+      "subject": {
+        "2027-01-01": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        },
+        "2027-01-02": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        },
+        "2026-12-10": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        }
+      },
+      "runs_overlapping_period": 0,
+      "other_enrollments_subject_count": 0,
+      "other_tx_subject_period_count": 0,
+      "plans": [
+        {
+          "id": 1,
+          "code": "AUDIT_R81_BENEFIT",
+          "name": "AUDIT-R81 合成福利方案",
+          "effective_from": "2026-04-01",
+          "effective_to": "2026-04-30",
+          "employee_rate": "0.031250",
+          "employer_rate": "0.075000",
+          "version": 1,
+          "created_by": 1
+        },
+        {
+          "id": 2,
+          "code": "AUDIT_R81_BENEFIT",
+          "name": "AUDIT-R81 合成福利方案 V2",
+          "effective_from": "2027-01-01",
+          "effective_to": "2027-01-02",
+          "employee_rate": "0.031250",
+          "employer_rate": "0.075000",
+          "version": 2,
+          "created_by": 1
+        }
+      ],
+      "enrollments": [
+        {
+          "id": 1,
+          "employment_id": 2,
+          "plan_id": 2,
+          "base_amount_cents": 123440,
+          "effective_from": "2027-01-01",
+          "effective_to": "2027-01-02",
+          "version": 1,
+          "created_by": 1
+        }
+      ],
+      "transactions": [
+        {
+          "id": 1,
+          "enrollment_id": 1,
+          "employment_id": 2,
+          "period": "2027-01",
+          "base_amount_cents": 123440,
+          "employee_amount_cents": 3858,
+          "employer_amount_cents": 9258,
+          "total_amount_cents": 13116,
+          "payroll_run_id": null,
+          "entry_type": "RECORD",
+          "reversal_of_id": null,
+          "reversed_by_id": null,
+          "reason": null,
+          "status": "RECORDED",
+          "created_by": 1
+        },
+        {
+          "id": 2,
+          "enrollment_id": 1,
+          "employment_id": 2,
+          "period": "2027-01",
+          "base_amount_cents": 123440,
+          "employee_amount_cents": 3858,
+          "employer_amount_cents": 9258,
+          "total_amount_cents": 13116,
+          "payroll_run_id": null,
+          "entry_type": "REVERSAL",
+          "reversal_of_id": 1,
+          "reversed_by_id": null,
+          "reason": "AUDIT-R81 合成缴费测试收尾，冲销并保留原始台账。",
+          "status": "REVERSAL",
+          "created_by": 1
+        }
+      ],
+      "fixture_payroll_input_port": [],
+      "audit_events": []
+    },
+    "final": {
+      "observed_at_utc": "2026-12-09T21:57:33Z",
+      "business_date": "2026-12-10",
+      "company_timezone": "Asia/Shanghai",
+      "fixture_dates": [
+        "2027-01-01",
+        "2027-01-02"
+      ],
+      "employment_id": 2,
+      "subject": {
+        "2027-01-01": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        },
+        "2027-01-02": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        },
+        "2026-12-10": {
+          "id": 2,
+          "synthetic": true,
+          "status": "ACTIVE",
+          "archived": false
+        }
+      },
+      "runs_overlapping_period": 0,
+      "other_enrollments_subject_count": 0,
+      "other_tx_subject_period_count": 0,
+      "plans": [
+        {
+          "id": 1,
+          "code": "AUDIT_R81_BENEFIT",
+          "name": "AUDIT-R81 合成福利方案",
+          "effective_from": "2026-04-01",
+          "effective_to": "2026-04-30",
+          "employee_rate": "0.031250",
+          "employer_rate": "0.075000",
+          "version": 1,
+          "created_by": 1
+        },
+        {
+          "id": 2,
+          "code": "AUDIT_R81_BENEFIT",
+          "name": "AUDIT-R81 合成福利方案 V2",
+          "effective_from": "2027-01-01",
+          "effective_to": "2027-01-02",
+          "employee_rate": "0.031250",
+          "employer_rate": "0.075000",
+          "version": 2,
+          "created_by": 1
+        }
+      ],
+      "enrollments": [
+        {
+          "id": 1,
+          "employment_id": 2,
+          "plan_id": 2,
+          "base_amount_cents": 123440,
+          "effective_from": "2027-01-01",
+          "effective_to": "2027-01-02",
+          "version": 1,
+          "created_by": 1
+        }
+      ],
+      "transactions": [
+        {
+          "id": 1,
+          "enrollment_id": 1,
+          "employment_id": 2,
+          "period": "2027-01",
+          "base_amount_cents": 123440,
+          "employee_amount_cents": 3858,
+          "employer_amount_cents": 9258,
+          "total_amount_cents": 13116,
+          "payroll_run_id": null,
+          "entry_type": "RECORD",
+          "reversal_of_id": null,
+          "reversed_by_id": null,
+          "reason": null,
+          "status": "RECORDED",
+          "created_by": 1
+        },
+        {
+          "id": 2,
+          "enrollment_id": 1,
+          "employment_id": 2,
+          "period": "2027-01",
+          "base_amount_cents": 123440,
+          "employee_amount_cents": 3858,
+          "employer_amount_cents": 9258,
+          "total_amount_cents": 13116,
+          "payroll_run_id": null,
+          "entry_type": "REVERSAL",
+          "reversal_of_id": 1,
+          "reversed_by_id": null,
+          "reason": "AUDIT-R81 合成缴费测试收尾，冲销并保留原始台账。",
+          "status": "REVERSAL",
+          "created_by": 1
+        }
+      ],
+      "fixture_payroll_input_port": [],
+      "audit_events": [
+        {
+          "id": 484,
+          "request_id": "01M9ECBY6YYAV9QNQV88B914BD",
+          "actor_user_id": 1,
+          "action": "benefit.plan.versioned",
+          "aggregate_type": "benefit_plan",
+          "aggregate_id": "1"
+        },
+        {
+          "id": 485,
+          "request_id": "01M9ECMJP952WVCMN3RTGBT16D",
+          "actor_user_id": 1,
+          "action": "benefit.plan.versioned",
+          "aggregate_type": "benefit_plan",
+          "aggregate_id": "2"
+        },
+        {
+          "id": 486,
+          "request_id": "01M9ECRWRGQX5TM6JM0ZM0PRPM",
+          "actor_user_id": 1,
+          "action": "benefit.enrollment.versioned",
+          "aggregate_type": "benefit_enrollment",
+          "aggregate_id": "1"
+        },
+        {
+          "id": 492,
+          "request_id": "01M9ECWJBZPZQWY2ZXH9XN3XT4",
+          "actor_user_id": 1,
+          "action": "benefit.transaction.recorded",
+          "aggregate_type": "benefit_transaction",
+          "aggregate_id": "1"
+        },
+        {
+          "id": 494,
+          "request_id": "01M9ECYF49WZQQ7NCNMYE5NQTF",
+          "actor_user_id": 1,
+          "action": "benefit.transaction.reversed",
+          "aggregate_type": "benefit_transaction",
+          "aggregate_id": "2"
+        }
+      ]
+    }
+  },
+  "audit_join": {
+    "write_requests": 5,
+    "audit_events": 5,
+    "actor_user_id": 1,
+    "match": "actual X-Request-Id + persisted action / aggregate type / id"
+  },
+  "defect_context": {
+    "BUG-0059": [
+      "frontend/src/modules/platform/pages/BenefitsPage.vue:50–53,792–795,987–989,1064–1066",
+      "frontend/src/authorization/uiBusinessPermissionCatalog.ts:85–90",
+      "backend/app/Modules/IAM/Authorization/RolePageAssignmentCatalog.php:117"
+    ],
+    "BUG-0060": [
+      "frontend/src/modules/platform/pages/BenefitsPage.vue:188–201,278–289"
+    ],
+    "BUG-0061": [
+      "frontend/src/modules/platform/pages/BenefitsPage.vue:488–501,1118–1131",
+      "frontend/src/modules/platform/api/settings.ts:396–411",
+      "backend/app/Modules/Payroll/Http/Controllers/BenefitReferenceController.php:32–66"
+    ],
+    "BUG-0062": [
+      "frontend/src/modules/platform/pages/BenefitsPage.vue:1186–1188",
+      "AGENTS.md:14 (rule number)"
+    ]
+  },
+  "coverage_delta": {
+    "r76_crosswalk": "api-path-get-crosswalk-round76.json",
+    "status_updates": [
+      {
+        "method": "GET",
+        "path_template": "/v1/benefits/references/enrollments/{id}",
+        "operation_id": "benefitsReferenceEnrollment",
+        "path": "/v1/benefits/references/enrollments/1",
+        "http": 200,
+        "request_id": "01M9ECSR15TSDYH95NPDY66G1X",
+        "r76_status": "NOT_RUN_R76",
+        "r81_status": "HTTP_200_ASSERTED_SAMPLE",
+        "observation_kind": "documented GET in actor authenticated browser context; not a UI click"
+      }
+    ],
+    "observed_distinct_get_templates_through_r81": 185,
+    "observed_path_placeholder_get_templates_through_r81": 57,
+    "path_placeholder_templates_outside_these_rounds": 10,
+    "outside_these_rounds_get_operation_ids": [
+      "lifecycleCaseShow",
+      "listCandidateInterviews",
+      "listRequisitionOpenings",
+      "payrollv1_payroll_payslips_id_get",
+      "payrollv1_payroll_runs_id_exports_bank_get",
+      "payrollv1_payroll_runs_id_exports_tax_get",
+      "recruitmentCandidateCommunicationsIndex",
+      "recruitmentCandidateEvaluationsIndex",
+      "recruitmentCandidateTalentPoolIndex",
+      "reportingExportsDownload"
+    ],
+    "non_get_templates_observed_in_r81": 4,
+    "non_get_requests_in_r81": 5
+  },
+  "cleanup": {
+    "kept_bounded_synthetic_plans_and_enrollment": true,
+    "kept_original_and_reversal": true,
+    "payroll_input_items_final": 0,
+    "sessions": {
+      "admin": {
+        "actor": "demo.admin",
+        "session": "lead-benefit-admin-r81",
+        "http": 200,
+        "request_id": "01M9ECZV2GY68HBBCTRHDM4JEV",
+        "landed_on": "/login",
+        "closed": true
+      },
+      "hr": {
+        "actor": "demo.hr",
+        "session": "lead-benefit-hr-r81",
+        "http": 200,
+        "request_id": "01M9ED04N8THG3DAYJ2T7KSX5H",
+        "landed_on": "/login",
+        "closed": true
+      },
+      "mgr": {
+        "actor": "demo.manager",
+        "session": "lead-benefit-mgr-r81",
+        "http": 200,
+        "request_id": "01M9ED0DZ7ZB9MHF3KPCD7P2AZ",
+        "landed_on": "/login",
+        "closed": true
+      }
+    }
+  },
+  "limits": [
+    "Only the logged-in demo admin performed writes; no change of grants, no non-fixture writes, no direct DB writes or business source edits.",
+    "P3/P2 contrast for the same company-scope fixture. Manager has no benefit.read; 403 is not an object-scoped isolation proof.",
+    "The reference GET was not issued by the contribution dropdown. That dropdown used the filtered enrollment list and displayed plan ID and date.",
+    "No invalid plan/enrollment interval submitted; no general statement about accepted contribution periods, version overlap or historical edits.",
+    "No idempotency replay, duplicate backend recording/reversal, broader object scope, dedicated Benefits Admin login, imports or statutory parameters checked.",
+    "No real payroll run creation, linking, sealed-run mutation attempt, snapshot calculation, payslip or payment tested. Payroll assertion only covers the read-only input port."
+  ]
+}

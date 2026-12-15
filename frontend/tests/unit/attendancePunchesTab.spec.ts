@@ -69,6 +69,17 @@ describe('M09 attendance records/punches table', () => {
     expect(wrapper.text()).not.toContain('raw_payload_hash')
   })
 
+  it('renders both empty projections and zero total after the workspace clears them', async () => {
+    const wrapper = mountTable(['time.attendance.read', 'time.punch.read'])
+    await flushPromises()
+    await wrapper.setProps({ records: [], punches: [], page: 1, total: 0, error: '', loading: false })
+    expect(wrapper.text()).toContain('当前条件下没有考勤明细')
+    expect(wrapper.text()).toContain('当前条件下没有原始打卡')
+    expect(wrapper.text()).toContain('共 0 条')
+    expect(wrapper.find('[data-testid="attendance-punch-9"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('gates export and correction buttons by rendered capability', async () => {
     const readOnly = mountTable(['time.attendance.read'])
     await flushPromises()

@@ -4,11 +4,275 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
+use App\Modules\Lifecycle\Models\EmploymentContractVersion;
+use App\Modules\Organization\Contracts\CompanyProfileInfo;
+use App\Modules\Organization\Contracts\CompanyProfileReader;
+use App\Modules\People\Models\ContractTemplate;
 use App\Modules\People\Models\EmploymentContract;
 use Tests\Support\PeopleTestCase;
 
 final class EmploymentContractApiTest extends PeopleTestCase
 {
+    public function test_create_contract_persists_exact_published_template_reference_in_view_and_creation_snapshot(): void
+    {
+        $scenario = $this->scenario();
+        $employment = $scenario->employment($scenario->person(), 'CON-TEMPLATE-REFERENCE');
+        $scenario->assignment($employment, $scenario->orgUnit('CON-TEMPLATE-REFERENCE-ORG'));
+
+        $template = $this->publishedTemplate('CT-REFERENCE', 'Synthetic published contract body');
+
+        $created = $this->postJson("/v1/employments/{$employment->id}/contracts", [
+            'contract_no' => 'CT-TEMPLATE-REFERENCE',
+            'contract_type' => 'FIXED_TERM',
+            'start_date' => '2026-01-01',
+            'end_date' => '2026-12-31',
+            'template_id' => $template->id,
+        ])->assertCreated()
+            ->assertJsonPath('data.template_id', $template->id);
+
+        $contractId = (int) $created->json('data.id');
+        $version = EmploymentContractVersion::query()->where('contract_id', $contractId)->sole();
+
+        $this->assertDatabaseHas('employment_contracts', [
+            'id' => $contractId,
+            'template_id' => $template->id,
+        ]);
+        $this->assertSame($template->id, $version->snapshot_json['template_id']);
+        $this->assertArrayNotHasKey('body', $version->snapshot_json);
+
+        $this->getJson("/v1/employments/{$employment->id}/contracts/{$contractId}")
+            ->assertOk()
+            ->assertJsonPath('data.template_id', $template->id);
+
+        $this->getJson("/v1/employments/{$employment->id}/contract-versions")
+            ->assertOk()
+            ->assertJsonPath('data.items.0.snapshot.template_id', $template->id);
+
+        $replacement = $this->createTemplate('CT-REFERENCE', 'Replacement published body');
+        $this->postJson("/v1/contract-templates/{$replacement->id}/publish", [], [
+            'Idempotency-Key' => 'template-publish-CT-REFERENCE-'.$replacement->id,
+        ])->assertOk();
+
+        $this->assertSame('ARCHIVED', $template->refresh()->status);
+        $this->assertDatabaseHas('employment_contracts', [
+            'id' => $contractId,
+            'template_id' => $template->id,
+        ]);
+        $this->getJson("/v1/employments/{$employment->id}/contracts/{$contractId}")
+            ->assertOk()
+            ->assertJsonPath('data.template_id', $template->id);
+        $this->getJson("/v1/employments/{$employment->id}/contract-versions")
+            ->assertOk()
+            ->assertJsonPath('data.items.0.snapshot.template_id', $template->id);
+    }
+
+    public function test_create_contract_omitting_or_nulling_template_id_keeps_the_reference_empty(): void
+    {
+        $scenario = $this->scenario();
+
+        foreach ([[], ['template_id' => null]] as $index => $templateInput) {
+            $employment = $scenario->employment($scenario->person(), 'CON-TEMPLATE-EMPTY-'.$index);
+            $scenario->assignment($employment, $scenario->orgUnit('CON-TEMPLATE-EMPTY-ORG-'.$index));
+            $contractNo = 'CT-TEMPLATE-EMPTY-'.$index;
+
+            $created = $this->postJson("/v1/employments/{$employment->id}/contracts", [
+                'contract_no' => $contractNo,
+                'contract_type' => 'FIXED_TERM',
+                'start_date' => '2026-01-01',
+                'end_date' => '2026-12-31',
+                ...$templateInput,
+            ])->assertCreated()
+                ->assertJsonPath('data.template_id', null);
+
+            $contractId = (int) $created->json('data.id');
+            $version = EmploymentContractVersion::query()->where('contract_id', $contractId)->sole();
+
+            $this->assertDatabaseHas('employment_contracts', [
+                'id' => $contractId,
+                'template_id' => null,
+            ]);
+            $this->assertNull($version->snapshot_json['template_id'] ?? null);
+        }
+    }
+
+    public function test_create_contract_rejects_non_published_or_unknown_template_without_writing(): void
+    {
+        $scenario = $this->scenario();
+        $employment = $scenario->employment($scenario->person(), 'CON-TEMPLATE-INVALID');
+        $scenario->assignment($employment, $scenario->orgUnit('CON-TEMPLATE-INVALID-ORG'));
+
+        $draft = $this->createTemplate('CT-DRAFT', 'DRAFT');
+        $published = $this->publishedTemplate('CT-ARCHIVE', 'Published body v1');
+        $secondVersion = $this->createTemplate('CT-ARCHIVE', 'Published body v2');
+        $this->postJson("/v1/contract-templates/{$secondVersion->id}/publish", [], ['Idempotency-Key' => 'template-publish-archive-v2'])
+            ->assertOk();
+        $archived = $published->refresh();
+
+        foreach ([$draft->id, $archived->id, 999999999] as $index => $templateId) {
+            $contractNo = 'CT-TEMPLATE-INVALID-'.$index;
+            $response = $this->postJson("/v1/employments/{$employment->id}/contracts", [
+                'contract_no' => $contractNo,
+                'contract_type' => 'FIXED_TERM',
+                'start_date' => '2026-01-01',
+                'end_date' => '2026-12-31',
+                'template_id' => $templateId,
+            ]);
+            $response->assertUnprocessable()
+                ->assertJsonPath('code', 'VALIDATION_FAILED')
+                ->assertJsonStructure(['data' => ['fields' => ['template_id']]]);
+
+            $this->assertSame('The selected contract template is not published.', $response->json('data.fields.template_id.0'));
+            $this->assertDatabaseMissing('employment_contracts', ['contract_no' => $contractNo]);
+        }
+
+        $this->assertSame(0, EmploymentContractVersion::query()->where('employment_id', $employment->id)->count());
+        $this->assertSame('PUBLISHED', $secondVersion->refresh()->status);
+    }
+
+    public function test_create_contract_rejects_a_template_published_after_the_command_business_date_without_writing(): void
+    {
+        $scenario = $this->scenario();
+        $employment = $scenario->employment($scenario->person(), 'CON-TEMPLATE-FUTURE');
+        $scenario->assignment($employment, $scenario->orgUnit('CON-TEMPLATE-FUTURE-ORG'));
+
+        $template = $this->publishedTemplate('CT-FUTURE', 'Published after the command business date');
+        $template->forceFill(['published_at' => $this->clock->now()->addDay()])->save();
+
+        $contractNo = 'CT-TEMPLATE-FUTURE';
+        $response = $this->postJson("/v1/employments/{$employment->id}/contracts", [
+            'contract_no' => $contractNo,
+            'contract_type' => 'FIXED_TERM',
+            'start_date' => '2026-01-01',
+            'end_date' => '2026-12-31',
+            'template_id' => $template->id,
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonPath('code', 'VALIDATION_FAILED')
+            ->assertJsonPath('data.fields.template_id.0', 'The selected contract template is not published.');
+        $this->assertDatabaseMissing('employment_contracts', ['contract_no' => $contractNo]);
+        $this->assertSame(0, EmploymentContractVersion::query()->where('employment_id', $employment->id)->count());
+    }
+
+    public function test_create_contract_accepts_a_template_published_on_the_command_business_date(): void
+    {
+        $scenario = $this->scenario();
+        $employment = $scenario->employment($scenario->person(), 'CON-TEMPLATE-SAME-DATE');
+        $scenario->assignment($employment, $scenario->orgUnit('CON-TEMPLATE-SAME-DATE-ORG'));
+
+        $template = $this->publishedTemplate('CT-SAME-DATE', 'Published on the command business date');
+        $template->forceFill(['published_at' => $this->clock->now()->addHours(5)])->save();
+
+        $this->postJson("/v1/employments/{$employment->id}/contracts", [
+            'contract_no' => 'CT-TEMPLATE-SAME-DATE',
+            'contract_type' => 'FIXED_TERM',
+            'start_date' => '2026-01-01',
+            'end_date' => '2026-12-31',
+            'template_id' => $template->id,
+        ])->assertCreated()
+            ->assertJsonPath('data.template_id', $template->id);
+    }
+
+    public function test_create_contract_template_validity_uses_the_company_timezone_instead_of_the_utc_date(): void
+    {
+        $this->clock->set('2026-11-23T17:00:00Z');
+        $scenario = $this->scenario();
+        $employment = $scenario->employment($scenario->person(), 'CON-TEMPLATE-UTC-BOUNDARY');
+        $scenario->assignment($employment, $scenario->orgUnit('CON-TEMPLATE-UTC-BOUNDARY-ORG'));
+
+        $template = $this->publishedTemplate('CT-UTC-BOUNDARY', 'Published on the next UTC date but the same company date');
+        $template->forceFill(['published_at' => $this->clock->now()->addHours(8)])->save();
+
+        $this->postJson("/v1/employments/{$employment->id}/contracts", [
+            'contract_no' => 'CT-TEMPLATE-UTC-BOUNDARY',
+            'contract_type' => 'FIXED_TERM',
+            'start_date' => '2026-01-01',
+            'end_date' => '2026-12-31',
+            'template_id' => $template->id,
+        ])->assertCreated()
+            ->assertJsonPath('data.template_id', $template->id);
+    }
+
+    public function test_create_contract_template_validity_uses_the_company_profile_timezone_instead_of_the_default(): void
+    {
+        $this->app->instance(CompanyProfileReader::class, new class implements CompanyProfileReader
+        {
+            public function current(): CompanyProfileInfo
+            {
+                return new CompanyProfileInfo('Synthetic Company', 'US', 'America/Los_Angeles', 'USD');
+            }
+        });
+
+        $scenario = $this->scenario();
+        $employment = $scenario->employment($scenario->person(), 'CON-TEMPLATE-PROFILE-ZONE');
+        $scenario->assignment($employment, $scenario->orgUnit('CON-TEMPLATE-PROFILE-ZONE-ORG'));
+
+        $template = $this->publishedTemplate('CT-PROFILE-ZONE', 'Published on tomorrow in the company profile timezone');
+        $template->forceFill(['published_at' => $this->clock->now()->addHours(8)])->save();
+
+        $contractNo = 'CT-TEMPLATE-PROFILE-ZONE';
+        $this->postJson("/v1/employments/{$employment->id}/contracts", [
+            'contract_no' => $contractNo,
+            'contract_type' => 'FIXED_TERM',
+            'start_date' => '2026-01-01',
+            'end_date' => '2026-12-31',
+            'template_id' => $template->id,
+        ])->assertUnprocessable()
+            ->assertJsonPath('data.fields.template_id.0', 'The selected contract template is not published.');
+        $this->assertDatabaseMissing('employment_contracts', ['contract_no' => $contractNo]);
+        $this->assertSame(0, EmploymentContractVersion::query()->where('employment_id', $employment->id)->count());
+    }
+
+    public function test_create_contract_preserves_optional_reason_in_the_initial_lifecycle_version(): void
+    {
+        $scenario = $this->scenario();
+
+        foreach ([[], ['reason' => null], ['reason' => 'New'], ['reason' => str_repeat('R', 500)]] as $index => $reason) {
+            $employment = $scenario->employment($scenario->person(), 'CON-REASON-'.$index);
+            $scenario->assignment($employment, $scenario->orgUnit('CON-REASON-ORG-'.$index));
+            $contractNo = 'CT-REASON-'.$index;
+            $created = $this->postJson("/v1/employments/{$employment->id}/contracts", [
+                'contract_no' => $contractNo,
+                'contract_type' => 'FIXED_TERM',
+                'start_date' => '2026-01-01',
+                'end_date' => '2026-12-31',
+                ...$reason,
+            ])->assertCreated()
+                ->assertJsonPath('data.contract_no', $contractNo);
+
+            $contractId = (int) $created->json('data.id');
+            $version = EmploymentContractVersion::query()->where('contract_id', $contractId)->sole();
+            $this->assertSame($reason['reason'] ?? null, $version->reason);
+            $this->assertSame('CREATION', $version->change_type);
+            $this->assertSame((int) $employment->id, $version->employment_id);
+            $this->assertSame($contractNo, $version->snapshot_json['contract_no']);
+        }
+    }
+
+    public function test_create_contract_rejects_out_of_bounds_reason_without_writing_a_contract_or_version(): void
+    {
+        $scenario = $this->scenario();
+        $employment = $scenario->employment($scenario->person(), 'CON-REASON-INVALID');
+        $scenario->assignment($employment, $scenario->orgUnit('CON-REASON-INVALID-ORG'));
+
+        foreach (['ab', str_repeat('R', 501)] as $index => $reason) {
+            $contractNo = 'CT-REASON-INVALID-'.$index;
+            $this->postJson("/v1/employments/{$employment->id}/contracts", [
+                'contract_no' => $contractNo,
+                'contract_type' => 'FIXED_TERM',
+                'start_date' => '2026-01-01',
+                'end_date' => '2026-12-31',
+                'reason' => $reason,
+            ])->assertUnprocessable()
+                ->assertJsonPath('code', 'VALIDATION_FAILED')
+                ->assertJsonStructure(['data' => ['fields' => ['reason']]]);
+
+            $this->assertDatabaseMissing('employment_contracts', ['contract_no' => $contractNo]);
+        }
+
+        $this->assertSame(0, EmploymentContractVersion::query()->where('employment_id', $employment->id)->count());
+    }
+
     public function test_hr_creates_contract_and_renewal_preserves_previous_version(): void
     {
         $scenario = $this->scenario();
@@ -169,5 +433,25 @@ final class EmploymentContractApiTest extends PeopleTestCase
         );
 
         $this->getJson("/v1/employments/{$employment->id}/contracts/{$con->id}")->assertNotFound();
+    }
+
+    private function createTemplate(string $code, string $body): ContractTemplate
+    {
+        $created = $this->postJson('/v1/contract-templates', [
+            'code' => $code,
+            'name' => 'Synthetic '.$code,
+            'body' => $body,
+        ], ['Idempotency-Key' => 'template-create-'.$code.'-'.hash('sha256', $body)])->assertCreated();
+
+        return ContractTemplate::query()->findOrFail((int) $created->json('data.id'));
+    }
+
+    private function publishedTemplate(string $code, string $body): ContractTemplate
+    {
+        $template = $this->createTemplate($code, $body);
+        $this->postJson("/v1/contract-templates/{$template->id}/publish", [], ['Idempotency-Key' => 'template-publish-'.$code.'-'.$template->id])
+            ->assertOk();
+
+        return $template->refresh();
     }
 }

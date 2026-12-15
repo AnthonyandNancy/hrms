@@ -1,0 +1,40 @@
+{
+  "record_type": "Disposition of the employee 'position shows 无权查看' field-masking claim; sanitized",
+  "case_id": "LIVE-EMP-054-004",
+  "observed_at_utc": "2026-12-09T14:13:00Z",
+  "source": "Reassessment of already-recorded evidence from rounds 22-55 plus source inspection; no new browser session was opened for this disposition.",
+  "deployment": {
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "claim_under_test": "That an employee detail page showing '无权查看' for 岗位 while name, employee no, department, status and hire date were visible proved a field-ceiling mask was applied for that actor.",
+  "disposition_evidence": [
+    {
+      "type": "seed data",
+      "finding": "SeedPeopleDemoCommand sets position_id to null for the seeded employments, so the position is genuinely unassigned in the demo dataset."
+    },
+    {
+      "type": "frontend fallback",
+      "finding": "EmployeeSummary.vue positionValue() renders '无权查看' whenever position_title is empty or position_id is not a positive integer, i.e. for a merely unassigned position as well as for any policy-hidden one."
+    },
+    {
+      "type": "runtime endpoint behavior",
+      "finding": "Round-55 same-SHA browser differential showed that GET /v1/employees/{id} returns identical field structures for a P1_INTERNAL binding and a P2_SENSITIVE binding, i.e. this endpoint did not apply a field ceiling at all (BUG-0038)."
+    }
+  ],
+  "assessment": {
+    "result": "FAIL_CLAIM_DISPROVED",
+    "claim": "The '无权查看' label cannot be attributed to field-ceiling masking on this endpoint: the same label appears for a genuinely unassigned position via a frontend null fallback, and the endpoint itself was separately shown not to apply profile-based masking. The original masking inference is therefore disconfirmed rather than merely unverified.",
+    "residual_fact": "The narrower observation that the displayed name, employee number, department, status and hire date matched the list row for the same object still stands on its own; only the masking inference is rejected.",
+    "not_claimed": [
+      "This does not assert that no other People read path performs masking; contract field policy is a separate implementation and remains untested for live rows.",
+      "It does not decide what the UI should render for an unassigned position versus a hidden one.",
+      "No code or seed data was changed to produce this disposition."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "employee_values_retained": false
+  }
+}

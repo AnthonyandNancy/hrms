@@ -214,7 +214,7 @@ async function loadReads(): Promise<void> {
 }
 
 async function acknowledge(): Promise<void> {
-  if (props.notice === null || acknowledging.value) return
+  if (props.notice === null || props.notice.allowed?.acknowledge !== true || acknowledging.value) return
   acknowledging.value = true
   acknowledgeError.value = ''
   try {
@@ -452,8 +452,12 @@ watch(
         <p v-for="(line, index) in notice.body" :key="index">{{ line }}</p>
         <dl class="notice-detail-facts">
           <div>
-            <dt>{{ notice.publishedAt ? '发布时间' : '计划发布' }}</dt>
-            <dd>{{ formatDateTimeInTimezone(notice.publishedAt ?? notice.scheduledAt ?? null) }}</dd>
+            <dt>计划发布时间</dt>
+            <dd>{{ formatDateTimeInTimezone(notice.scheduledAt) }}</dd>
+          </div>
+          <div>
+            <dt>实际发布时间</dt>
+            <dd>{{ formatDateTimeInTimezone(notice.publishedAt) }}</dd>
           </div>
           <div v-if="notice.expiresAt"><dt>失效时间</dt><dd>{{ formatDateTimeInTimezone(notice.expiresAt) }}</dd></div>
           <div><dt>审批案例</dt><dd>{{ notice?.approvalCaseId ?? '无' }}</dd></div>
@@ -465,9 +469,10 @@ watch(
             ✓ 已确认阅读
           </span>
           <ActionGate
-            v-else
+            v-else-if="notice.allowed?.acknowledge === true"
             page-code="notices"
             action-key="engagementNoticesAcknowledge"
+            ui-operation="read"
           >
             <el-button
               type="primary"
@@ -483,7 +488,7 @@ watch(
           </p>
         </div>
 
-        <section class="notice-revision-history" data-testid="notice-revision-history">
+        <section v-if="notice.allowed?.history === true" class="notice-revision-history" data-testid="notice-revision-history">
           <h3 class="notice-detail-section-title">版本历史</h3>
           <p v-if="revisionsLoading" class="small muted">正在加载版本历史…</p>
           <p v-else-if="revisionsError" class="notice-error" role="alert" data-testid="notice-revisions-error">
@@ -502,7 +507,8 @@ watch(
               <p class="notice-revision-list__facts">
                 受众：{{ revision.audienceLabel || audienceTypeLabel(revision.audience) }}
                 · 确认：{{ revision.acknowledgementCount }} / {{ revision.audienceCount }}
-                · {{ revision.publishedAt ? '发布' : '计划发布' }}：{{ formatDateTimeInTimezone(revision.publishedAt ?? revision.scheduledAt ?? null) }}
+                · 计划发布时间：{{ formatDateTimeInTimezone(revision.scheduledAt) }}
+                · 实际发布时间：{{ formatDateTimeInTimezone(revision.publishedAt) }}
               </p>
               <el-collapse class="notice-revision-list__details">
                 <el-collapse-item title="查看该版本内容与事实" :name="String(revision.id)">

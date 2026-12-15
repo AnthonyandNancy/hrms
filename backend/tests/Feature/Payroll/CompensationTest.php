@@ -5,8 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Payroll;
 
 use App\Modules\Lifecycle\Models\EmploymentContractVersion;
+use App\Modules\Payroll\Contracts\CompensationVersionDirectory;
 use App\Modules\Payroll\Models\EmployeeCompensation;
+use App\Modules\Payroll\Models\PayrollInputSnapshot;
 use App\Modules\Payroll\Models\PayrollScheme;
+use App\Modules\Payroll\Services\CompensationService;
+use App\Modules\Payroll\Services\PayrollRunService;
+use App\Shared\Exceptions\ConflictException;
 use Tests\Fakes\SpySensitiveAccessAuditor;
 use Tests\Support\PayrollTestCase;
 
@@ -20,6 +25,231 @@ final class CompensationTest extends PayrollTestCase
 
         $this->sensitiveAuditor = new SpySensitiveAccessAuditor;
         $this->app->instance(\App\Shared\Authorization\Contracts\SensitiveAccessAuditor::class, $this->sensitiveAuditor);
+    }
+
+    public function test_active_successor_terminates_only_the_resolved_prior_interval_without_rewriting_history(): void
+    {
+        $base = $this->seedPayrollBase();
+        $employmentId = (int) $base['employment_id'];
+        $service = app(CompensationService::class);
+        $first = $service->createCompensation(10, [
+            'employment_id' => $employmentId,
+            'effective_from' => '2026-01-01',
+            'base_salary_cents' => 1_000_000,
+            'currency' => 'CNY',
+        ]);
+        $firstBefore = $first->getRawOriginal();
+        $run = app(PayrollRunService::class)->createRun(10, ['scheme_id' => (int) $base['scheme']->id, 'period' => '2026-06']);
+        app(PayrollRunService::class)->lockInputs((int) $run->id, 10);
+        $snapshot = PayrollInputSnapshot::query()->where('run_id', $run->id)->firstOrFail();
+        $snapshotBefore = $snapshot->getRawOriginal();
+
+        $second = $service->createCompensation(10, [
+            'employment_id' => $employmentId,
+            'effective_from' => '2026-07-01',
+            'base_salary_cents' => 1_200_000,
+            'currency' => 'CNY',
+        ]);
+        $directory = app(CompensationVersionDirectory::class);
+        $segments = $directory->segmentsForPeriod($employmentId, '2026-06-01', '2026-07-31');
+
+        $this->assertSame((int) $first->id, $second->supersedes_id);
+        $this->assertSame([
+            [(int) $first->id, '2026-06-01', '2026-06-30', 1_000_000],
+            [(int) $second->id, '2026-07-01', '2026-07-31', 1_200_000],
+        ], array_map(static fn (array $segment): array => [
+            $segment['compensation_id'], $segment['segment_from'], $segment['segment_to'], $segment['base_salary_cents'],
+        ], $segments));
+        $this->assertSame('2026-06-30', $directory->effectiveForEmployment($employmentId, '2026-06-30')['effective_to']);
+        $this->assertSame((int) $second->id, $directory->effectiveForEmployment($employmentId, '2026-07-01')['compensation_id']);
+        $this->assertSame($firstBefore, $first->refresh()->getRawOriginal());
+        $this->assertSame($snapshotBefore, $snapshot->refresh()->getRawOriginal());
+
+        $this->assertCount(1, $directory->segmentsForPeriod($employmentId, '2026-07-01', '2026-07-31'));
+    }
+
+    public function test_forward_successor_does_not_revive_the_prior_rate_after_its_effective_to(): void
+    {
+        $base = $this->seedPayrollBase();
+        $employmentId = (int) $base['employment_id'];
+        $service = app(CompensationService::class);
+        $first = $service->createCompensation(10, [
+            'employment_id' => $employmentId,
+            'effective_from' => '2026-01-01',
+            'base_salary_cents' => 1_000_000,
+        ]);
+        $service->createCompensation(10, [
+            'employment_id' => $employmentId,
+            'effective_from' => '2026-07-01',
+            'effective_to' => '2026-07-31',
+            'base_salary_cents' => 1_200_000,
+        ]);
+        $directory = app(CompensationVersionDirectory::class);
+
+        $this->assertSame((int) $first->id, $directory->effectiveForEmployment($employmentId, '2026-06-30')['compensation_id']);
+        $this->assertNull($directory->effectiveForEmployment($employmentId, '2026-08-01'));
+        $this->assertSame([], $directory->segmentsForPeriod($employmentId, '2026-08-01', '2026-08-31'));
+        $this->assertNull($first->refresh()->effective_to);
+        $this->assertSame('ACTIVE', $first->status);
+    }
+
+    public function test_a_draft_successor_does_not_terminate_active_compensation(): void
+    {
+        $base = $this->seedPayrollBase();
+        $employmentId = (int) $base['employment_id'];
+        $service = app(CompensationService::class);
+        $first = $service->createCompensation(10, [
+            'employment_id' => $employmentId,
+            'effective_from' => '2026-01-01',
+            'base_salary_cents' => 1_000_000,
+        ]);
+        $service->createCompensation(10, [
+            'employment_id' => $employmentId,
+            'effective_from' => '2026-07-01',
+            'base_salary_cents' => 1_200_000,
+            'status' => 'DRAFT',
+        ]);
+
+        $segments = app(CompensationVersionDirectory::class)->segmentsForPeriod($employmentId, '2026-07-01', '2026-07-31');
+        $this->assertCount(1, $segments);
+        $this->assertSame((int) $first->id, $segments[0]['compensation_id']);
+        $this->assertSame('2026-07-31', $segments[0]['segment_to']);
+    }
+
+    public function test_an_active_successor_skips_draft_predecessors_without_rewriting_either_row(): void
+    {
+        $base = $this->seedPayrollBase();
+        $employmentId = (int) $base['employment_id'];
+        $service = app(CompensationService::class);
+        $first = $service->createCompensation(10, [
+            'employment_id' => $employmentId,
+            'effective_from' => '2026-01-01',
+            'base_salary_cents' => 1_000_000,
+        ]);
+        $draft = $service->createCompensation(10, [
+            'employment_id' => $employmentId,
+            'effective_from' => '2026-04-01',
+            'base_salary_cents' => 1_100_000,
+            'status' => 'DRAFT',
+        ]);
+        $firstBefore = $first->getRawOriginal();
+        $draftBefore = $draft->getRawOriginal();
+
+        $successor = $service->createCompensation(10, [
+            'employment_id' => $employmentId,
+            'effective_from' => '2026-07-01',
+            'base_salary_cents' => 1_200_000,
+        ]);
+
+        $this->assertSame((int) $first->id, $successor->supersedes_id);
+        $directory = app(CompensationVersionDirectory::class);
+        $this->assertSame('2026-06-30', $directory->effectiveForEmployment($employmentId, '2026-06-30')['effective_to']);
+        $this->assertSame((int) $successor->id, $directory->effectiveForEmployment($employmentId, '2026-07-01')['compensation_id']);
+        $this->assertSame($firstBefore, $first->refresh()->getRawOriginal());
+        $this->assertSame($draftBefore, $draft->refresh()->getRawOriginal());
+    }
+
+    public function test_an_active_successor_cannot_branch_from_an_older_active_predecessor(): void
+    {
+        $base = $this->seedPayrollBase();
+        $employmentId = (int) $base['employment_id'];
+        $service = app(CompensationService::class);
+        $first = $service->createCompensation(10, ['employment_id' => $employmentId, 'effective_from' => '2026-01-01', 'base_salary_cents' => 1_000_000]);
+        $second = $service->createCompensation(10, ['employment_id' => $employmentId, 'effective_from' => '2026-04-01', 'base_salary_cents' => 1_100_000]);
+        $firstBefore = $first->getRawOriginal();
+        $secondBefore = $second->getRawOriginal();
+
+        try {
+            $service->createCompensation(10, [
+                'employment_id' => $employmentId,
+                'effective_from' => '2026-07-01',
+                'base_salary_cents' => 1_200_000,
+                'supersedes_id' => (int) $first->id,
+            ]);
+            $this->fail('A forward successor must not create an ambiguous predecessor branch.');
+        } catch (ConflictException $exception) {
+            $this->assertSame('COMPENSATION_PREDECESSOR_MISMATCH', $exception->details()['reason']);
+        }
+
+        $this->assertSame(2, EmployeeCompensation::query()->where('employment_id', $employmentId)->count());
+        $this->assertSame($firstBefore, $first->refresh()->getRawOriginal());
+        $this->assertSame($secondBefore, $second->refresh()->getRawOriginal());
+    }
+
+    public function test_an_active_successor_cannot_reference_another_employments_compensation(): void
+    {
+        $base = $this->seedPayrollBase();
+        $service = app(CompensationService::class);
+        $first = $service->createCompensation(10, ['employment_id' => (int) $base['employment_id'], 'effective_from' => '2026-01-01', 'base_salary_cents' => 1_000_000]);
+        $other = $this->scenario->employment('SYN-Q09-OTHER', 1_200_000);
+        $firstBefore = $first->getRawOriginal();
+
+        try {
+            $service->createCompensation(10, [
+                'employment_id' => (int) $other->id,
+                'effective_from' => '2026-07-01',
+                'base_salary_cents' => 1_200_000,
+                'supersedes_id' => (int) $first->id,
+            ]);
+            $this->fail('A forward termination must belong to the same employment.');
+        } catch (ConflictException $exception) {
+            $this->assertSame('COMPENSATION_PREDECESSOR_MISMATCH', $exception->details()['reason']);
+        }
+
+        $this->assertSame(0, EmployeeCompensation::query()->where('employment_id', $other->id)->count());
+        $this->assertSame($firstBefore, $first->refresh()->getRawOriginal());
+    }
+
+    public function test_unrelated_or_ambiguous_successors_do_not_remove_payroll_overlap_protection(): void
+    {
+        $base = $this->seedPayrollBase();
+        $employmentId = (int) $base['employment_id'];
+        $first = EmployeeCompensation::query()->create([
+            'employment_id' => $employmentId,
+            'effective_from' => '2026-01-01',
+            'base_salary_cents' => 1_000_000,
+            'currency' => 'CNY',
+            'status' => 'ACTIVE',
+            'created_by' => 10,
+            'created_at' => $this->clock->now(),
+        ]);
+        foreach (['2026-04-01', '2026-05-01'] as $from) {
+            EmployeeCompensation::query()->create([
+                'employment_id' => $employmentId,
+                'effective_from' => $from,
+                'base_salary_cents' => 1_200_000,
+                'currency' => 'CNY',
+                'status' => 'ACTIVE',
+                'supersedes_id' => (int) $first->id,
+                'created_by' => 10,
+                'created_at' => $this->clock->now(),
+            ]);
+        }
+        $segments = app(CompensationVersionDirectory::class)->segmentsForPeriod($employmentId, '2026-05-01', '2026-05-31');
+        $this->assertCount(3, $segments, 'An ambiguous branch is not a valid forward termination fact.');
+
+        $run = app(PayrollRunService::class)->createRun(10, ['scheme_id' => (int) $base['scheme']->id, 'period' => '2026-05']);
+        app(PayrollRunService::class)->lockInputs((int) $run->id, 10);
+        $snapshot = PayrollInputSnapshot::query()->where('run_id', $run->id)->firstOrFail();
+        $this->assertContains('COMPENSATION_SEGMENT_OVERLAP', array_column($snapshot->payload_json['blockers'], 'code'));
+    }
+
+    public function test_an_active_version_cannot_be_inserted_before_a_later_committed_version(): void
+    {
+        $base = $this->seedPayrollBase();
+        $employmentId = (int) $base['employment_id'];
+        $service = app(CompensationService::class);
+        $service->createCompensation(10, ['employment_id' => $employmentId, 'effective_from' => '2026-01-01', 'base_salary_cents' => 1_000_000]);
+        $service->createCompensation(10, ['employment_id' => $employmentId, 'effective_from' => '2026-07-01', 'base_salary_cents' => 1_200_000]);
+
+        try {
+            $service->createCompensation(10, ['employment_id' => $employmentId, 'effective_from' => '2026-04-01', 'base_salary_cents' => 1_100_000]);
+            $this->fail('A new forward version cannot rewrite an already committed successor interval.');
+        } catch (ConflictException $exception) {
+            $this->assertSame('COMPENSATION_SUCCESSOR_EXISTS', $exception->details()['reason']);
+        }
+
+        $this->assertSame(2, EmployeeCompensation::query()->where('employment_id', $employmentId)->count());
     }
 
     public function test_compensation_is_versioned_and_amounts_are_integer_cents(): void

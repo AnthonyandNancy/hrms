@@ -1,0 +1,109 @@
+{
+  "record_type": "Real-browser read-only employee-list pagination and parameter-boundary check; sanitized",
+  "case_id": "LIVE-API-EMPLOYEE-PAGINATION-R43",
+  "observed_at_utc": {
+    "start": "2026-12-09T13:15:57Z",
+    "end": "2026-12-09T13:16:58Z"
+  },
+  "source": "Isolated Playwright CLI session lead-employee-list-r43; normal UI login as demo.manager; same-origin GET requests only.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http_status": 200,
+    "meta_request_id": "01M9DF4JW0MQ5WZJW2YDXSRRM3"
+  },
+  "actor": {
+    "username": "demo.manager",
+    "roles": ["LINE_MANAGER"],
+    "is_privileged": false,
+    "identity_http_status": 200,
+    "identity_request_id": "01M9DF545DDD2R03D5GVXYMCWT",
+    "authentication": "Normal UI form login; credential omitted."
+  },
+  "ui": {
+    "page": "/hr/employees",
+    "title": "员工列表 · HRMS",
+    "visible_total": 4,
+    "visible_page": 1,
+    "visible_pages": 1,
+    "employee_values_or_personal_details_retained": false
+  },
+  "implementation_inspection": {
+    "route": "GET /v1/employees",
+    "middleware": "capability:people.employee.read",
+    "controller_validation": {
+      "page": "integer, minimum 1",
+      "page_size": "integer, minimum 1, maximum 100"
+    },
+    "query": "AsOfEmployeeQuery calls Authorizer::constrain before count and pagination; source inspection only, not an independent scope oracle for the observed row set."
+  },
+  "observations": [
+    {
+      "method": "GET",
+      "path": "/v1/employees?page=1&page_size=1",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DF58A4BT8NDF458QTX5GN4",
+      "total": 4,
+      "page": 1,
+      "page_size": 1,
+      "item_count": 1,
+      "item_field_names_only": ["archive_reason", "archived_at", "archived_by", "current_assignment", "employee_no", "employment_id", "employment_type", "hire_date", "manager_employment_id", "org_unit_name", "person_id", "person_name", "position_title", "status", "valid_from", "valid_to"]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/employees?page=2&page_size=1",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DF58D7GQKHWAKY5QXJBJBB",
+      "total": 4,
+      "page": 2,
+      "page_size": 1,
+      "item_count": 1,
+      "item_field_names_only": ["archive_reason", "archived_at", "archived_by", "current_assignment", "employee_no", "employment_id", "employment_type", "hire_date", "manager_employment_id", "org_unit_name", "person_id", "person_name", "position_title", "status", "valid_from", "valid_to"]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/employees?page=0&page_size=1",
+      "http_status": 422,
+      "business_code": "VALIDATION_FAILED",
+      "request_id": "01M9DF58FJ9QKYSWYNVZNC9XES"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/employees?page=1&page_size=0",
+      "http_status": 422,
+      "business_code": "VALIDATION_FAILED",
+      "request_id": "01M9DF58GXFR8DBP8GVH9FX70Z"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/employees?page=1&page_size=101",
+      "http_status": 422,
+      "business_code": "VALIDATION_FAILED",
+      "request_id": "01M9DF58J5J0GC11RA5V45ZE4Q"
+    }
+  ],
+  "assessment": {
+    "result": "PASS_LIMITED",
+    "claim": "In one authenticated LINE_MANAGER browser session, the UI showed total=4. Read-only page_size=1 requests for pages 1 and 2 each returned HTTP 200, total=4, and one item; invalid lower bounds page=0, page_size=0, and upper bound page_size=101 returned HTTP 422 VALIDATION_FAILED.",
+    "not_claimed": [
+      "The test does not establish which employee subjects are in or out of the manager's scope; there was no independent expected-subject oracle or cross-role differential in this round.",
+      "Item field names were captured without values only; this is not employee field-ceiling validation and does not clear existing employee field-ceiling FAIL cases.",
+      "A two-page sample does not establish stable ordering under concurrent mutation or all filter combinations.",
+      "The full 449-operation API behavior sweep remains UNVERIFIED."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "session": "Normal UI logout returned to /login; isolated browser closed.",
+    "credentials_or_tokens_retained": false,
+    "employee_values_retained": false,
+    "console": {
+      "errors_observed": 3,
+      "warnings_observed": 0,
+      "details": "CLI reported three cumulative errors during the page session; they were not individually attributed."
+    }
+  }
+}

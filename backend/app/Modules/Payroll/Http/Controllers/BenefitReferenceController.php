@@ -40,16 +40,22 @@ final class BenefitReferenceController
         ]);
 
         $query = BenefitPlan::query()
-            ->when(isset($data['employment_id']), function ($query) use ($data): void {
+            ->where('effective_from', '<=', $asOf)
+            ->where(static function ($query) use ($asOf): void {
+                $query->whereNull('effective_to')->orWhere('effective_to', '>', $asOf);
+            })
+            ->when(array_key_exists('employment_id', $data) && $data['employment_id'] !== null, function ($query) use ($data, $asOf): void {
                 $planIds = BenefitEnrollment::query()
                     ->where('employment_id', (int) $data['employment_id'])
+                    ->where('effective_from', '<=', $asOf)
+                    ->where(static function ($query) use ($asOf): void {
+                        $query->whereNull('effective_to')->orWhere('effective_to', '>', $asOf);
+                    })
                     ->pluck('plan_id')
                     ->map(static fn (mixed $id): int => (int) $id)
                     ->all();
 
-                if ($planIds !== []) {
-                    $query->whereIn('id', $planIds);
-                }
+                $query->whereIn('id', $planIds);
             })
             ->orderBy('code')
             ->orderByDesc('version');
@@ -63,7 +69,10 @@ final class BenefitReferenceController
             'effective_to' => $plan->effective_to !== null ? (string) $plan->effective_to : null,
         ])->all();
 
-        return ApiResponse::ok(ApiResponse::list($rows, 1, max(1, count($rows)), count($rows)));
+        return ApiResponse::ok([
+            ...ApiResponse::list($rows, 1, max(1, count($rows)), count($rows)),
+            'as_of' => $asOf,
+        ]);
     }
 
     public function enrollment(Request $request, int $id): JsonResponse

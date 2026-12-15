@@ -665,7 +665,14 @@ onMounted(async () => {
           </el-select>
         </SearchField>
         <SearchField label="所属目录" prop="parent">
-          <el-input v-model="filters.parent as string" clearable data-testid="system-pages-filter-parent" />
+          <el-select v-model="filters.parent as string" clearable filterable placeholder="全部目录" data-testid="system-pages-filter-parent">
+            <el-option
+              v-for="directory in directories"
+              :key="String(directory.page_code)"
+              :label="String(directory.name_zh ?? directory.label ?? directory.page_code)"
+              :value="String(directory.page_code)"
+            />
+          </el-select>
         </SearchField>
         <SearchField v-if="technicalOpen" label="模块/权限编码" prop="module">
           <el-input v-model="filters.module as string" clearable data-testid="system-pages-filter-module" />

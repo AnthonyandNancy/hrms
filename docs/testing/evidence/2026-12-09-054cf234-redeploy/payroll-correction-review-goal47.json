@@ -1,0 +1,191 @@
+{
+  "record_type": "Read-only native review-boundary check on synthetic correction run 11; review BLOCKED; sanitized",
+  "case_id": "LIVE-PAYROLL-CORRECTION-REVIEW-BOUNDARY-R47",
+  "round": "R47",
+  "authorization": "User-authorized attempted native 复核; stopped at precondition gate, zero writes.",
+  "observed_at_utc": {
+    "start": "2026-12-10T04:29:37Z",
+    "end": "2026-12-10T04:31:24Z"
+  },
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "repo_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http": 200,
+    "meta_request_id": "01M9F3EASFB4AJT45HAW8NYQFZ",
+    "runtime_db_engine": "mysql",
+    "runtime_db_name": "factoryhr",
+    "sha_agreement": true
+  },
+  "actors_examined": [
+    {
+      "session": "lead-goal47-payroll",
+      "account": "demo.payroll.approver",
+      "user_id": 6,
+      "roles": ["PAYROLL_APPROVER"],
+      "me_http": 200,
+      "me_request_id": "01M9F3EAT0HH62ZGC9AKMZVV8N",
+      "permissions_request_id": "01M9F3EAVPTVGQKKE24WRHCXTE",
+      "has_payroll_run_review_capability_listed": true
+    }
+  ],
+  "precondition_findings": {
+    "run11_state": {
+      "id": 11,
+      "status": "CALCULATED",
+      "run_type": "CORRECTION",
+      "period": "2026-07",
+      "prepared_by": 5,
+      "reviewed_by": null,
+      "approved_by": null,
+      "published_by": null,
+      "correction_of_run_id": 10,
+      "correction_status": "OPEN",
+      "payroll_run_members": 0,
+      "existing_review_audit_rows_for_run11": 0
+    },
+    "parent_run10_state": {
+      "status": "CLOSED",
+      "payslips": 18,
+      "input_hash_unchanged_from_R44_to_R46": true,
+      "run_members": [
+        {"user_id": 1, "member_role": "PUBLISHER"},
+        {"user_id": 5, "member_role": "PREPARER"},
+        {"user_id": 6, "member_role": "PUBLISHER"},
+        {"user_id": 6, "member_role": "REVIEWER"},
+        {"user_id": 7, "member_role": "APPROVER"}
+      ]
+    },
+    "capability_declaration": {
+      "role_with_payroll_run_review": ["PAYROLL_APPROVER"],
+      "note": "Only PAYROLL_APPROVER declares payroll.run.review in role_capabilities."
+    },
+    "review_binding_scope_for_approver": {
+      "granted_capability": "payroll.run.review",
+      "anchor_type": "PAYROLL_RUN",
+      "bound_anchor_ids_observed": [1, 10],
+      "run11_bound": false,
+      "source": "/v1/me/permissions grants request 01M9F3EK9ETEDW579ZVWEFW6JB"
+    },
+    "run_visibility_for_approver": {
+      "list_http": 200,
+      "list_request_id": "01M9F3ETEQKR8CQPSY08CKE9PX",
+      "list_total": 2,
+      "list_run_ids": [1, 10],
+      "run11_in_list": false,
+      "run11_direct_get": {"http": 403, "code": "FORBIDDEN", "request_id": "01M9F3ETQPK0EAPKMM8PBC0389"}
+    },
+    "self_review_for_preparer": {
+      "preparer_user_id": 5,
+      "sod_rule": "ApprovalService::assertSod rejects reviewer equal to prepared_by/reviewed_by/approved_by/published_by",
+      "self_review_possible": false,
+      "run11_allowed_actions_after_calculation": ["payroll.run.detail.assign-member", "payroll.run.detail.cancel", "payroll.run.detail.void-correction"],
+      "review_action_present_for_preparer": false
+    },
+    "review_transition_rule": {
+      "allowed_states": {"payroll.run.detail.review": ["CALCULATED"]},
+      "state_machine": "CALCULATED -> REVIEWED is a legal transition",
+      "conclusion": "The transition exists, but no currently authorized distinct reviewer can reach run 11 without creating membership or granting authorization."
+    }
+  },
+  "gate_result": {
+    "review_performed": false,
+    "reason": "PRECONDITION_NOT_MET",
+    "blocking_detail": "payroll.run.review is bound only to PAYROLL_RUN anchors 1 and 10 for the only PAYROLL_APPROVER demo account; run 11 has no reviewer membership and the preparer is barred by SoD. Enabling review would require creating a REVIEWER member row or granting authorization, both explicitly out of scope.",
+    "manual_construction_of_write": false,
+    "retry_attempted": false
+  },
+  "native_ui_observation": {
+    "navigation": "Real menu 薪资管理 -> 薪资概览 as demo.payroll.approver",
+    "workspace_url": "/payroll",
+    "run_table_rows": 2,
+    "run_table_row_test_ids": ["payroll-run-1", "payroll-run-10"],
+    "run_table_total_text": "共 2 批",
+    "run11_row_present_in_ui": false,
+    "review_control_present_anywhere_in_workspace": false,
+    "button_labels_observed": ["批次", "配置", "工资条", "刷新", "查询", "重置", "打开详情", "2026-12", "2026-07"],
+    "interpretation": "The approver UI correctly shows only the two runs bound to that account and offers no 复核 entry for run 11; this matches the server-side PAYROLL_RUN anchor denial, so the block is a genuine authorization boundary, not a missing control on a permitted object."
+  },
+  "no_persistence_check": {
+    "run11_after": {"status": "CALCULATED", "reviewed_by": null, "reviewed_at": null, "approved_by": null, "published_by": null, "correction_status": "OPEN"},
+    "run11_members_after": 0,
+    "review_audit_rows_for_run11_after": 0,
+    "payroll_non_get_requests": 0,
+    "post_put_patch_delete_requests": 0,
+    "roles": 14,
+    "authority_bindings": 650,
+    "parent_run10_payslips": 18,
+    "outbox_events": 11,
+    "notifications": 6,
+    "runs_total": 11,
+    "final_statuses": {"run1": "CALCULATED_WITH_BLOCKERS", "run10": "CLOSED", "run11": "CALCULATED"}
+  },
+  "actions_not_executed": [
+    "review / 复核",
+    "create REVIEWER member",
+    "grant authority binding",
+    "calc",
+    "approve",
+    "publish",
+    "mark paid",
+    "close",
+    "void correction",
+    "cancel",
+    "reopen",
+    "export or download"
+  ],
+  "session_end": {
+    "logout": "UI account menu -> 退出登录 -> 退出 confirmation",
+    "logout_redirect": "/login",
+    "post_logout_probe": {"http": 401, "code": "UNAUTHENTICATED", "request_id": "01M9F3GTGDVQDED29CVHBEWC3E"},
+    "session_closed": true,
+    "session_list_after_close": "No lead-goal47-payroll entry remained"
+  },
+  "provenance": {
+    "raw_retained_snapshots": [
+      {"path": ".playwright-cli/page-2026-12-10T04-29-37-788Z.yml", "sha256": "971ccfbea5c072dd0a0dad8f6d4299fa3e00e3625db37bf3be2544e1201d0a3c", "shows": "login page for the dedicated approver session"},
+      {"path": ".playwright-cli/page-2026-12-10T04-30-39-252Z.yml", "sha256": "65c7435e6c65c4847870c7f1dc4fe53cf823a2d69e067737d72f5332fbac963e", "shows": "approver /payroll workspace with 批次/配置/工资条 tabs"},
+      {"path": ".playwright-cli/page-2026-12-10T04-31-24-541Z.yml", "sha256": "f6e3c74e9abc9250ab67cd8d392cd45e7c1a8d075fe85be517cbffc7c5bdf312", "shows": "post-logout /login page"}
+    ],
+    "observation_summary_only": [
+      "HTTP statuses and request_id values",
+      "permissions grant anchors",
+      "whitelisted DB statuses, counts and actor fields",
+      "DOM row test ids and button labels"
+    ],
+    "note": "Snapshot files contain rendered accessibility text only; no response bodies, headers or idempotency keys were retained."
+  },
+  "retention_whitelist": {
+    "allowed": [
+      "HTTP status and request_id",
+      "run ids, statuses, types, periods and counts",
+      "actor user ids and role codes",
+      "grant capability/anchor pairs",
+      "audit and membership counts",
+      "snapshot paths and hashes"
+    ],
+    "excluded": [
+      "employee names, accounts, personal identifiers",
+      "salary, deduction, net, employer-cost or tax amounts",
+      "raw request/response bodies",
+      "idempotency keys",
+      "files or exports"
+    ]
+  },
+  "not_verified": [
+    "Successful REVIEWED transition for run 11: NOT RUN / BLOCKED by authorization",
+    "Review comment handling and reviewed_by/reviewed_at persistence: NOT RUN",
+    "Post-review UI state and review audit row: NOT RUN",
+    "Approval, publication, payment, close, void and export: NOT RUN",
+    "Whether a future REVIEWER member plus binding would permit review: NOT TESTED (out of scope)"
+  ],
+  "assessment": {
+    "result": "BLOCKED_PRECONDITION_AUTHORIZATION",
+    "claim": "On the stated deployment, the only PAYROLL_APPROVER demo account holds payroll.run.review bound to PAYROLL_RUN anchors 1 and 10 only. Run 11 has no reviewer membership and its preparer is barred by separation of duties, so no currently authorized distinct reviewer exists. The native approver UI correctly lists only runs 1 and 10 and renders no 复核 control; direct GET run 11 returned 403 CAPABILITY_DENIED. No review was submitted and no persistence occurred.",
+    "not_a_product_failure": true,
+    "not_a_pass": true,
+    "correct_interpretation": "Expected authorization/SoD boundary, recorded as a real precondition block rather than a defect or a synthetic pass.",
+    "required_next_step_if_desired": "A separately authorized change adding a distinct REVIEWER member (and any needed binding) — explicitly out of scope for this read-only boundary check."
+  }
+}

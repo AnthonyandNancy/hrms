@@ -1,0 +1,70 @@
+{
+  "record_type": "Playwright MCP real-browser status-filter test; summarized and sanitized",
+  "case_id": "LIVE-ADM-018",
+  "observed_at": {
+    "local": "2026-12-09 13:31–13:33 Asia/Singapore",
+    "utc": "2026-12-09T05:31Z–2026-12-09T05:33Z"
+  },
+  "deployment": {
+    "environment": "local",
+    "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+    "spa_build_sha": "f75f088e43251a6ac4fbe4cf64c8c599081c5391"
+  },
+  "role": "demo.admin (credential omitted)",
+  "scope": "Read-only user-list status filtering; no business data mutations.",
+  "source_expectation": [
+    {
+      "file": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "lines": "174-190",
+      "behavior": "Pass nonempty status filter as status to GET /v1/users and consume returned rows and total."
+    },
+    {
+      "file": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "lines": "518-524",
+      "behavior": "Expose active, locked and disabled status choices."
+    },
+    {
+      "file": "backend/app/Modules/Iam/Http/Controllers/UserAdminController.php",
+      "lines": "53-80",
+      "behavior": "Validate the status against ACTIVE/LOCKED/DISABLED and apply an exact status predicate."
+    }
+  ],
+  "precondition": "Normal UI login. The list contained 8 accounts, including the test account created in LIVE-ADM-016 and already disabled through the UI.",
+  "steps": [
+    "Open /system/users.",
+    "Choose 已停用 and submit the search.",
+    "Verify the request query, response status/count, and visible row status.",
+    "Choose 在职 and submit the search.",
+    "Verify the request query, response status/count, and that the previously disabled test row is absent.",
+    "Log out normally."
+  ],
+  "expected": "The selected status is sent to the server; each result row and total match the selected status, and the disabled test user is excluded from ACTIVE results.",
+  "actual": {
+    "disabled_query": {
+      "request": "GET /v1/users?page=1&page_size=20&status=DISABLED",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9CMKEGEBMJGHV3XWZ3J2MXW",
+      "total": 1,
+      "returned_row": "The single synthetic account from LIVE-ADM-016; response status DISABLED, with no roles or employment binding.",
+      "ui": "共 1 个账号; the only row displays 已停用."
+    },
+    "active_query": {
+      "request": "GET /v1/users?page=1&page_size=20&status=ACTIVE",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9CMMEWSPDTXVFA1TR5EW67P",
+      "total": 7,
+      "ui": "共 7 个账号; all seven displayed rows show 在职, and the disabled synthetic row is absent."
+    },
+    "logout": {
+      "request": "POST /v1/auth/logout",
+      "http_status": 200,
+      "browser_location": "/login"
+    },
+    "console": "No JavaScript runtime error was observed during the filter steps. The cumulative browser error log also contained two anonymous /v1/me 401 entries before login and one expected /v1/users 422 entry from the prior duplicate-username test; these were not caused by the status-filter requests.",
+    "database": "Not queried directly; status-filter result independently checked via API response and UI."
+  },
+  "result": "PASS for the tested ACTIVE and DISABLED status-filter paths. LOCKED, invalid status values, combined role/status filters, pagination under filters, and direct database state were not tested.",
+  "evidence_limit": "MCP snapshots were generated under D:\\Develop\\playwright-mcp\\output and were not copied into the repository; this JSON records observed results and request IDs, not a screenshot."
+}

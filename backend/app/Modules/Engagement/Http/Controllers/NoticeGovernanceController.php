@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Engagement\Http\Controllers;
 
 use App\Modules\Engagement\Services\NoticeGovernanceService;
+use App\Modules\Engagement\Services\NoticePublicationScheduler;
 use App\Shared\ApiResponse;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\PrincipalResolver;
@@ -26,6 +27,7 @@ final class NoticeGovernanceController
     public function __construct(
         private readonly PrincipalResolver $principals,
         private readonly NoticeGovernanceService $notices,
+        private readonly NoticePublicationScheduler $scheduler,
         private readonly CommandRunner $commands,
         private readonly ProjectionResponder $projections,
     ) {}
@@ -151,6 +153,37 @@ final class NoticeGovernanceController
         );
 
         return $this->commandResponse($result->status, $result->body, $result->replayed);
+    }
+
+    public function schedule(Request $request, int $notice): JsonResponse
+    {
+        $intent = $this->scheduler->schedule($this->principals->resolve(), $notice);
+
+        return ApiResponse::created([
+            'id' => (int) $intent->id,
+            'notice_id' => (int) $intent->notice_id,
+            'revision_no' => (int) $intent->revision_no,
+            'status' => (string) $intent->status,
+            'planned_publish_at' => $intent->planned_publish_at?->toIso8601ZuluString(),
+            'authorization_valid_until' => $intent->authorization_valid_until?->toIso8601ZuluString(),
+        ]);
+    }
+
+    public function cancelSchedule(Request $request, int $notice): JsonResponse
+    {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+        $intent = $this->scheduler->cancel($this->principals->resolve(), $notice, (string) $data['reason']);
+
+        return ApiResponse::ok([
+            'id' => (int) $intent->id,
+            'notice_id' => (int) $intent->notice_id,
+            'revision_no' => (int) $intent->revision_no,
+            'status' => (string) $intent->status,
+            'cancellation_reason' => $intent->cancellation_reason,
+            'cancelled_at' => $intent->cancelled_at?->toIso8601ZuluString(),
+        ]);
     }
 
     public function createRevision(Request $request, int $notice): JsonResponse

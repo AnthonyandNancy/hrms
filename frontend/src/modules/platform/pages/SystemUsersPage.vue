@@ -445,18 +445,24 @@ async function confirmPending(): Promise<void> {
 // The keyword, status and role are drafts owned by the search panel. Typing
 // never requests; 查询/重置 apply the whole draft once. Pagination still loads
 // on its own because it reads the applied values.
+function reloadUsersAtFirstPage(): void {
+  if (page.value === 1) void loadUsers()
+  else page.value = 1
+}
+
 function applyUserFilters(value: Record<string, unknown>): void {
-  // The panel emits the normalised draft; a missing key means "unchanged", so
-  // the bound draft remains the source of truth for that field.
+  // Missing keys keep the bound draft. Reset clears those values explicitly.
   if (typeof value.q === 'string') search.value = value.q
   if (typeof value.status === 'string') filters.status = value.status as Status
   if (typeof value.roleCode === 'string') filters.roleCode = value.roleCode
-  page.value = 1
-  void loadUsers()
+  reloadUsersAtFirstPage()
 }
 
-function resetUserFilters(value: Record<string, unknown>): void {
-  applyUserFilters(value)
+function resetUserFilters(): void {
+  search.value = ''
+  filters.status = ''
+  filters.roleCode = ''
+  reloadUsersAtFirstPage()
 }
 
 watch([page, pageSize], () => void loadUsers())

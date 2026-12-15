@@ -1,0 +1,262 @@
+{
+  "round": "R107",
+  "record_type": "Real-browser read-only audit of the post-approval overtime confirmation/settlement handoff",
+  "generated_at_utc": "2026-12-10T05:41:52Z",
+  "case_id": "LIVE-UI-OT-CONFIRM-SETTLEMENT-R107",
+  "deployment": {
+    "target": "http://localhost:5180",
+    "local_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "company_timezone": "Asia/Shanghai",
+    "company_business_date": "2026-12-10",
+    "meta_http": 200,
+    "meta_request_ids": {
+      "demo_hr": "01M9F79BGCWS9Z0K8T1RHWQRQR",
+      "demo_admin": "01M9F7B9REJ3RXGWKHXH70FDGE"
+    }
+  },
+  "conclusion": {
+    "status": "BLOCKED",
+    "stage_reached": "WORKFLOW_APPROVED_DOMAIN_REQUEST_STILL_SUBMITTED",
+    "approval_to_domain_handoff": "NOT_ADVANCED",
+    "confirm_action_executed": false,
+    "settlement_action_executed": false,
+    "business_writes": 0,
+    "reason": "Overtime request #1 is still SUBMITTED while its workflow case #11 is APPROVED/APPLIED with a workflow.noop effect. The native UI exposes an '加班确认' tab and a '结算记录' tab, but both operate only on requests that are already APPROVED/CONFIRMED. With request #1 still SUBMITTED there is no row to confirm and no overtime record to settle, so no normal UI action exists that can advance the domain state.",
+    "bug_0090_relation": "Independent read-only re-observation of the same handoff gap already indexed as BUG-0090 (LIVE-UI-OT-APPROVAL-HANDOFF-R91). This round does not create a new defect ID and does not re-score the R91 approval write."
+  },
+  "actors": {
+    "demo_hr": {
+      "session": "lead-goal107-overtime-hr",
+      "user_id": 2,
+      "roles": ["HR_ADMIN", "LINE_MANAGER"],
+      "me_http": 200,
+      "me_request_id": "01M9F79BGTWPF424QDJC1XWTGH",
+      "permissions_http": 200,
+      "permissions_request_id": "01M9F79BHWY8DHY6ARHYP5X72K",
+      "capability_time_overtime_confirm": true,
+      "capability_time_overtime_settle": false,
+      "ui_business_permissions_time_overtime": ["read"],
+      "visible_workspace_tabs": ["加班台账", "调休余额"],
+      "note": "Confirm and settlement tabs are not rendered for this actor because the UI operations projection exposes only read."
+    },
+    "demo_admin": {
+      "session": "lead-goal107-overtime-admin",
+      "user_id": 1,
+      "roles": ["AUDITOR", "SUPER_ADMIN", "SYSTEM_ADMIN"],
+      "me_http": 200,
+      "me_request_id": "01M9F7B9RXWZDB8DA7TP3D7CSH",
+      "permissions_http": 200,
+      "permissions_request_id": "01M9F7B9T9FANWKC788656HXFG",
+      "capability_time_overtime_confirm": true,
+      "capability_time_overtime_settle": true,
+      "ui_business_permissions_time_overtime": ["approve", "create", "read", "update"],
+      "visible_workspace_tabs": ["加班台账", "加班规则", "加班确认", "调休余额", "结算记录"],
+      "note": "Used only to inspect whether a native confirm/settlement control exists. No write was performed."
+    }
+  },
+  "read_only_baseline": {
+    "access": "Read-only SQL SELECT against the live factoryhr MySQL container plus authenticated browser GETs. No INSERT/UPDATE/DELETE, no migration, no permission change.",
+    "overtime_request": {
+      "id": 1,
+      "employment_id": 2,
+      "business_date": "2026-12-10",
+      "declared_minutes": 120,
+      "confirmed_minutes": null,
+      "status": "SUBMITTED",
+      "case_id": 11,
+      "overtime_record_id": null,
+      "policy_version_id": null
+    },
+    "workflow_case": {
+      "id": 11,
+      "case_no": "CASE-20261210-000002",
+      "status": "APPROVED",
+      "effect_status": "APPLIED",
+      "decided_by": "demo.manager",
+      "effect": {
+        "effect_id": 8,
+        "effect_type": "workflow.noop",
+        "status": "APPLIED",
+        "attempts": 1
+      }
+    },
+    "workflow_task": {
+      "id": 10,
+      "case_id": 11,
+      "node_key": "approval",
+      "assignee_user_id": 3,
+      "status": "APPROVED"
+    },
+    "domain_counts_before_and_after_this_round": {
+      "overtime_requests": 1,
+      "overtime_records": 0,
+      "overtime_settlements": 0,
+      "timeoff_ledger_entries": 0,
+      "audit_events_with_action_time_overtime_confirmed_or_settled": 0,
+      "max_audit_event_id": 937
+    },
+    "overtime_policy": {
+      "current_version_id": 2,
+      "version": 2,
+      "status": "PUBLISHED",
+      "effective_from": "2026-12-10",
+      "effective_to": "2026-12-10",
+      "allocation": "TIMEOFF",
+      "allow_timeoff": true,
+      "allow_pay": false,
+      "note": "A policy is configured for the request business date, so the absence of confirmation is not caused by OVERTIME_POLICY_UNCONFIGURED."
+    }
+  },
+  "ui_observations": {
+    "workspace_path": "/overtime?tab=requests",
+    "tabs_visible_for_admin": ["加班台账", "加班规则", "加班确认", "调休余额", "结算记录"],
+    "ledger": {
+      "policy_request_id": "01M9F7BJK7PBWTVVNCFC220VQC",
+      "requests_request_id": "01M9F7BJK62YYA4T83J4GBHZYN",
+      "http": 200,
+      "total": 1,
+      "row": {
+        "employee_no": "DEMO-0002",
+        "business_date": "2026年12月10日",
+        "minutes": "120 / 待确认 分钟",
+        "status": "已提交",
+        "reason": "AUDIT-R91-OT-SYNTHETIC-REQUEST"
+      },
+      "columns": ["员工", "业务日期", "申报 / 确认", "状态", "原因"],
+      "row_action_controls": [],
+      "note": "The native ledger has no approve, confirm, record or settle control, and no action column. The row's server-projected allowed_actions includes overtime.request.approve, but the page renders no control for it."
+    },
+    "confirm_tab": {
+      "path": "/overtime?tab=confirm",
+      "panel_present": true,
+      "badge": "0 条待确认",
+      "empty_state": "暂无待确认的加班申请。",
+      "confirm_buttons_rendered": 0,
+      "cause": "The confirm panel is fed only by ledger rows whose status is APPROVED; the only request is SUBMITTED, so the queue is empty."
+    },
+    "settlement_tab": {
+      "path": "/overtime?tab=settlement",
+      "settled_badge": "0 条",
+      "settled_empty_state": "暂无已结算记录。",
+      "pending_badge": "0 条",
+      "pending_empty_state": "暂无待结算加班记录。",
+      "settle_buttons_rendered": 0,
+      "cause": "The settlement panel is fed only by CONFIRMED rows with a non-null overtime_record_id; no overtime record exists."
+    },
+    "approved_filter_probe": {
+      "method": "GET",
+      "path": "/v1/time/overtime/requests?view=team&status=APPROVED",
+      "http": 200,
+      "request_id": "01M9F7GK5WEE9VSK6J26M4PXAT",
+      "total": 0,
+      "note": "Confirms at the API level that no APPROVED overtime request exists for the confirm queue to act on."
+    },
+    "settlement_subject_reads": {
+      "without_subject": {
+        "path": "/v1/time/overtime/settlements",
+        "http": 422,
+        "request_id": "01M9F7EY6CS8Q9TS3P56733RBH",
+        "note": "Subject required by the settlement read model; the workspace only calls it when an employee is selected."
+      },
+      "with_subject": {
+        "path": "/v1/time/overtime/settlements?employment_id=2",
+        "http": 200,
+        "request_id": "01M9F7F83TT395A8K7H6G75NDF",
+        "total": 0,
+        "items": 0
+      }
+    }
+  },
+  "source_preconditions": {
+    "confirm_requires_approved_domain_request": {
+      "source": "backend/app/Modules/Time/Services/OvertimeRequestService.php:232-237",
+      "rule": "A confirm command throws 409 OVERTIME_REQUEST_NOT_APPROVED unless the overtime request status is APPROVED."
+    },
+    "confirm_creates_record_and_snapshot": {
+      "source": "backend/app/Modules/Time/Services/OvertimeRequestService.php:239-266",
+      "rule": "Only after the status check does confirm create the OvertimeRecord and write the policy snapshot; a missing record therefore follows from the missing APPROVED status."
+    },
+    "domain_approve_refuses_already_decided_case": {
+      "source": "backend/app/Modules/Time/Services/OvertimeRequestService.php:155-173",
+      "rule": "The domain approve command accepts only SUBMITTED requests and throws OVERTIME_CASE_ALREADY_DECIDED when the workflow case is already APPROVED. Because case #11 is already APPROVED, replaying the domain approval cannot repair the SUBMITTED domain state."
+    },
+    "generic_workflow_effect_is_noop_for_overtime": {
+      "source": "backend/app/Modules/Workflow/Console/SeedWorkflowTemplatesCommand.php:49-68",
+      "rule": "Only leave.request gets a real Time effect; every other reference template, including overtime.request, returns workflow.noop. This matches the observed case #11 effect."
+    },
+    "confirm_panel_filter": {
+      "source": "frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue:121-123",
+      "rule": "pendingConfirm keeps only requests with status APPROVED."
+    },
+    "settlement_panel_filter": {
+      "source": "frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue:124-130 plus components/OvertimeSettlementPanel.vue:50-56",
+      "rule": "Settlement candidates require status CONFIRMED, a non-null overtime_record_id and no existing settlement."
+    },
+    "confirm_tab_gating": {
+      "source": "frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue:111 and :490-497",
+      "rule": "The confirm tab requires UI approve operation plus time.overtime.confirm capability."
+    },
+    "settlement_tab_gating": {
+      "source": "frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue:112 and :534-539",
+      "rule": "The settlement tab requires UI update operation plus time.overtime.settle capability."
+    },
+    "confirm_and_settle_client_calls": {
+      "source": "frontend/src/modules/time/overtime/api.ts:931-959",
+      "rule": "Native calls are POST /v1/time/overtime/requests/{id}/confirm and POST /v1/overtime/records/{recordId}/settlements. Neither was invoked because no candidate row existed."
+    }
+  },
+  "requests": [
+    {"method": "GET", "path": "/v1/meta", "actor": "demo.hr", "http": 200, "request_id": "01M9F79BGCWS9Z0K8T1RHWQRQR"},
+    {"method": "GET", "path": "/v1/me", "actor": "demo.hr", "http": 200, "request_id": "01M9F79BGTWPF424QDJC1XWTGH"},
+    {"method": "GET", "path": "/v1/me/permissions", "actor": "demo.hr", "http": 200, "request_id": "01M9F79BHWY8DHY6ARHYP5X72K"},
+    {"method": "GET", "path": "/v1/time/overtime/requests?view=team", "actor": "demo.hr", "http": 200, "request_id": "01M9F79WB3F2CQAQ5V6DWDNZ5D", "total": 1, "note": "Row status SUBMITTED; allowed_actions only overtime.request.approve."},
+    {"method": "GET", "path": "/v1/meta", "actor": "demo.admin", "http": 200, "request_id": "01M9F7B9REJ3RXGWKHXH70FDGE"},
+    {"method": "GET", "path": "/v1/me", "actor": "demo.admin", "http": 200, "request_id": "01M9F7B9RXWZDB8DA7TP3D7CSH"},
+    {"method": "GET", "path": "/v1/me/permissions", "actor": "demo.admin", "http": 200, "request_id": "01M9F7B9T9FANWKC788656HXFG"},
+    {"method": "GET", "path": "/v1/time/overtime/policies", "actor": "demo.admin", "http": 200, "request_id": "01M9F7BJK7PBWTVVNCFC220VQC"},
+    {"method": "GET", "path": "/v1/time/overtime/requests?view=team", "actor": "demo.admin", "http": 200, "request_id": "01M9F7BJK62YYA4T83J4GBHZYN", "total": 1},
+    {"method": "GET", "path": "/v1/time/overtime/settlements?status=all&page=1&page_size=20", "actor": "demo.admin", "http": 422, "request_id": "01M9F7CRE4QXZM40CYCRN3KWVT", "note": "Not a frontend call path; status/page params are not accepted by this read model."},
+    {"method": "GET", "path": "/v1/time/overtime/settlements", "actor": "demo.admin", "http": 422, "request_id": "01M9F7EY6CS8Q9TS3P56733RBH"},
+    {"method": "GET", "path": "/v1/cases/11", "actor": "demo.admin", "http": 200, "request_id": "01M9F7EY8DET7H48TQFSTF620M"},
+    {"method": "GET", "path": "/v1/time/overtime/settlements?employment_id=2", "actor": "demo.admin", "http": 200, "request_id": "01M9F7F83TT395A8K7H6G75NDF", "total": 0},
+    {"method": "GET", "path": "/v1/time/overtime/requests?view=team&status=APPROVED", "actor": "demo.admin", "http": 200, "request_id": "01M9F7GK5WEE9VSK6J26M4PXAT", "total": 0}
+  ],
+  "not_executed": [
+    "POST /v1/time/overtime/requests/1/confirm — no normal UI control existed because request #1 is not APPROVED; no write attempted.",
+    "POST /v1/overtime/records/{recordId}/settlements — no overtime record exists and the settlement panel had no row; no write attempted.",
+    "POST /v1/time/overtime/requests/1/approve — no ledger control exists, and the domain command would reject an already-approved case; no write attempted.",
+    "Any change to the workflow case #11, task #10, effect #8, policy, users, roles, capabilities or field policies.",
+    "Any change to the unified report or the live case index."
+  ],
+  "limits": [
+    "Read-only audit with no business write, so the confirmation and settlement commands remain unverified as working commands on this deployment.",
+    "The confirm/settlement UI was inspected but not triggered; absence of an action is reported as BLOCKED, not as a product PASS or a server rejection result.",
+    "Only one synthetic overtime request, one policy version and two actors were examined.",
+    "The exact domain-behaviour question of whether a future fixed handoff would create correct records and settlements was not exercised.",
+    "Settlement read-model behaviour beyond the one subject and one business date was not exercised."
+  ],
+  "safety": {
+    "business_write_performed": false,
+    "write_methods_used": [],
+    "authorization_or_policy_change": false,
+    "direct_database_mutation": false,
+    "report_or_index_modified": false,
+    "credentials_or_tokens_recorded": false,
+    "only_synthetic_state_whitelisted_counts_and_request_ids_retained": true
+  },
+  "cleanup": {
+    "sessions": [
+      {"session": "lead-goal107-overtime-hr", "logout_http": 200, "logout_request_id": "01M9F7HCXMF9X7PKWZMMAHH3JS", "post_logout_me_http": 401, "post_logout_me_request_id": "01M9F7HKS89ESYTCBHKHH1N2F7", "closed": true},
+      {"session": "lead-goal107-overtime-admin", "logout_http": 200, "logout_request_id": "01M9F7GZ6QCAH1HT12TXKEGX61", "post_logout_me_http": 401, "post_logout_me_request_id": "01M9F7H5XMK0RTPFD36E8ZE60R", "closed": true}
+    ],
+    "temporary_snapshots_removed": true,
+    "domain_state_unchanged": {
+      "overtime_requests": 1,
+      "overtime_records": 0,
+      "overtime_settlements": 0,
+      "timeoff_ledger_entries": 0
+    }
+  }
+}

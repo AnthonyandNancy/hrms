@@ -1,0 +1,204 @@
+{
+  "case_id": "LIVE-API-PERFORMANCE-PUBLISH-WITHOUT-MANAGER-SCORE-R219",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "user": "demo.admin",
+    "user_id": 1,
+    "roles": [
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN",
+      "AUDITOR"
+    ],
+    "auth": "normal_form_login"
+  },
+  "channel": "真实浏览器（原生绩效周期详情页 + 会话内 fetch）+只读DB+源码核实",
+  "page": "/performance/cycles/1；POST /v1/performance/reviews/1/submit；POST /v1/performance/reviews",
+  "purpose": "调查 R101（绩效主管评价）的阻塞原因时，发现**周期可在主管评分缺失的情况下发布**，并把『无评分』固化为 final_rating=\"0\"/grade=\"0\"。本轮记录该缺陷，并厘清 R101 的真实原因。",
+  "related": {
+    "case": "LIVE-UI-PERFORMANCE-SUPERVISOR-REVIEW-R101",
+    "status": "BLOCKED",
+    "note": "R101 原记『no usable native supervisor-review save entry for the SUBMITTED synthetic review #1』；本轮证明 UI 入口**存在**，不可用的真实原因是**周期已发布**"
+  },
+  "precondition": {
+    "cycle_1": {
+      "id": 1,
+      "name": "AI_AUDIT_PR_20261209 Performance Cycle 2026",
+      "status": "PUBLISHED",
+      "published_at": "2026-12-10 07:20:40"
+    },
+    "review_1": {
+      "id": 1,
+      "cycle_id": 1,
+      "employment_id": 2,
+      "manager_employment_id": 1,
+      "status": "SUBMITTED",
+      "submitted_at": "2026-12-10 03:46:29",
+      "manager_assessment": null,
+      "manager_rating": null,
+      "self_rating": null,
+      "calibrated_rating": null
+    },
+    "snapshot_1": {
+      "id": 1,
+      "review_id": 1,
+      "self_rating": null,
+      "manager_rating": null,
+      "calibrated_rating": null,
+      "final_rating": "0",
+      "grade": "0",
+      "score_scaled": null,
+      "published_at": "2026-12-10 07:20:40"
+    }
+  },
+  "executed": [
+    {
+      "step": "★ 尝试经提交路径补录主管评分",
+      "method": "POST",
+      "path": "/v1/performance/reviews/1/submit",
+      "status": 409,
+      "request_id": "01M9GADPDBBT39ZXSW6CEJ708T",
+      "request_body": {
+        "manager_assessment": "AUDIT-R219 主管评语",
+        "manager_rating": "A"
+      },
+      "response": {
+        "code": "CONFLICT",
+        "reason": "CYCLE_PUBLISHED"
+      },
+      "note": "**409 CYCLE_PUBLISHED**（不是 REVIEW_DECIDED）——周期已发布，整体冻结"
+    },
+    {
+      "step": "★ 尝试经草稿保存路径补录主管评分",
+      "method": "POST",
+      "path": "/v1/performance/reviews",
+      "status": 409,
+      "request_id": "01M9GADPGAB9KB17JGZF9WHQ15",
+      "request_body": {
+        "cycle_id": 1,
+        "employment_id": 2,
+        "manager_assessment": "AUDIT-R219 主管评语",
+        "manager_rating": "A"
+      },
+      "response": {
+        "code": "CONFLICT",
+        "reason": "CYCLE_PUBLISHED"
+      },
+      "note": "**同样 409 CYCLE_PUBLISHED**——两条写路径都被关闭"
+    },
+    {
+      "step": "周期详情页 UI 检查",
+      "method": "browser",
+      "path": "/performance/cycles/1",
+      "result": {
+        "page_contains_PUBLISHED": true,
+        "page_contains_主管评": false
+      },
+      "note": "页面显示已发布；**无主管评分区域**（因已冻结）"
+    },
+    {
+      "step": "UI 组件核对（防误判）",
+      "method": "source",
+      "path": "frontend/src/modules/talent/performance/components/PerformanceScoreDrawer.vue",
+      "result": {
+        "has_manager_rating_field": true,
+        "has_manager_assessment_field": true,
+        "emit_payload": "{ managerRating: string; managerAssessment: string }",
+        "opened_by": "PerformanceCycleDetailPage.vue:1015"
+      },
+      "note": "**UI 评分抽屉确实存在且含主管评语/评分字段**——故 R101『无入口』的表述需修正为『入口存在但对已发布周期不可用』"
+    }
+  ],
+  "source_facts": {
+    "publish_validation_gap": "PerformanceCycleService.php:245-285 —— publish 只校验『至少一条评价』与『全部 status===SUBMITTED』，**完全不校验 manager_assessment/manager_rating 是否填写**",
+    "final_rating_fabricates_zero": "PerformanceCycleService.php:789-792 —— `finalRating()` 返回 `(string) ($review->calibrated_rating ?? $review->manager_rating ?? $review->self_rating ?? '0')`；**三项全空时返回字符串 '0'**，而不是报错或 null",
+    "write_paths_draft_only": "PerformanceController.php:353-358（storeReview）与 PerformanceService.php:140-145（submitReview）**都要求 status === 'DRAFT'**；提交后无任何 PATCH 路径可改主管评分",
+    "submit_allows_null_manager": "PerformanceController.php:450-454 与 PerformanceService.php:148-149 —— submitReview 接受 `manager_assessment`/`manager_rating` 但**均为 nullable**，因此可提交一条无主管评分的评价",
+    "freeze_after_publish": "PerformanceController.php:296（`CYCLE_PUBLISHED`）与 PerformanceCycleService publish 后快照不可变（published_at/published_by 固定）"
+  },
+  "defect": {
+    "id": "BUG-0127",
+    "severity": "P2",
+    "field_class": "F11",
+    "title": "绩效周期可在主管评分缺失时发布，并将「无评分」固化为 final_rating=0/grade=0，且发布后不可修正",
+    "impact": "当前系统中，一条评价可以在**主管评语与主管评分均为 null** 的情况下被提交；周期发布时**不校验这些字段**，于是已发布快照记录 **final_rating=\"0\"、grade=\"0\"**（而非报错或留空）。发布后周期冻结，**两条写路径均返回 409 CYCLE_PUBLISHED**，无法再补录。结果是**已发布的绩效结果中存在『假零分/零等级』**，且永久不可修正。",
+    "why_p2": "①**发布数据被污染**：把『未评分』表达为确定的 `0`/`0`，语义错误且不可区分于真实零分；②**不可恢复**：发布后冻结，常规两条写路径均 409 CYCLE_PUBLISHED，无补录入口。**注：R220 已推翻本条初稿中『grade=0 可能直接导致奖金为零』的下游断言**——奖金金额 `amount_cents` 由请求直接传入，`createDraft` 不读取 grade，实测对 grade=\"0\" 的快照可创建非零金额映射（201）。",
+    "evidence_triple": [
+      "API：两条写路径均 **409 CYCLE_PUBLISHED**（01M9GADPDBBT39ZXSW6CEJ708T、01M9GADPGAB9KB17JGZF9WHQ15），主管评分无处补录",
+      "DB：cycle#1 PUBLISHED（07:20:40）；review#1 SUBMITTED 且 manager_assessment/manager_rating/self_rating 全为 null；snapshot#1 **final_rating=\"0\"、grade=\"0\"**",
+      "源码：publish 只校验全部 SUBMITTED（不校验评分）；`finalRating()` 以 `?? '0'` 兜底；storeReview/submitReview 均仅限 DRAFT"
+    ],
+    "boundary_not_overclaimed": {
+      "bonus_downstream": "**下游奖金风险已被 R220 实测排除**：`performance_bonus_mappings` 在 R219 时为空属实，但 R220 进一步证明**奖金金额是人工输入、与 grade 无自动换算**（对 grade=\"0\" 快照可建 amount_cents=123456 映射并成功）。因此本条**不得**再保留『grade=0 可能导致奖金为零』的表述。",
+      "recoverability": "未验证是否存在管理员级的数据修复工具（本轮仅验证常规两条写路径均 409）",
+      "product_intent": "**未判断**产品是否要求主管评分必填（但 `manager_rating`/`manager_assessment` 列存在、评分抽屉专门采集它们、且发布快照会据此计算 final_rating，均指向应有值）",
+      "severity_basis_corrected": "严重度依据更正为『**发布数据被固化为错误等级且常规途径不可修正**』；不涉及自动财务计算。"
+    },
+    "relation_to_r101": {
+      "r101_claim": "R101 记『no usable native supervisor-review save entry for the SUBMITTED synthetic review #1 in this build』",
+      "correction": "**UI 入口实际存在**：`PerformanceScoreDrawer.vue` 含 `managerRating`/`managerAssessment` 字段并由 `PerformanceCycleDetailPage.vue:1015` 打开。因此『无入口』的表述**不准确**；真实原因是**周期已 PUBLISHED 导致整体冻结**。",
+      "decision": "**R101 本轮不改判**（其场景在当前数据下仍不可执行）；本条作为**独立新缺陷**登记，并在 R101 节追加澄清"
+    },
+    "not_claimed": "未验证管理员数据修复工具；未验证其它周期的发布行为；**未判断产品是否要求主管评分必填**；未验证 `grade=\"0\"` 是否已被任何报表/奖金流程实际消费（bonus 映射表为空）"
+  },
+  "write_scope": {
+    "non_get_requests": 2,
+    "breakdown": [
+      {
+        "method": "POST",
+        "path": "/v1/performance/reviews/1/submit",
+        "status": 409,
+        "purpose": "尝试补录主管评分（被周期发布拦截）"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/performance/reviews",
+        "status": 409,
+        "purpose": "尝试草稿路径补录（同样被拦截）"
+      }
+    ],
+    "business_writes": 0,
+    "business_writes_note": "**两次均为 409，未产生任何写入**；review#1 与 snapshot#1 均保持测试前状态",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "无任何变更：cycle#1 仍 PUBLISHED、review#1 仍 SUBMITTED 且主管字段为 null、snapshot#1 仍 final_rating=\"0\"/grade=\"0\"",
+    "note": "本轮仅只读核对与两次被拒的写尝试"
+  },
+  "session": {
+    "login": "normal_form_login",
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "status": 200,
+      "request_id": "01M9GAFHE9MC5593HR4D1D6YK5"
+    },
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "FAIL",
+  "assertion_limit": "仅判：①两条写路径（`/reviews/1/submit` 与 `/reviews`）补录主管评分均 **409 CYCLE_PUBLISHED**；②DB cycle#1 **PUBLISHED**、review#1 **SUBMITTED 且 manager_assessment/manager_rating/self_rating 全 null**、snapshot#1 **final_rating=\"0\"/grade=\"0\"**；③源码 publish **不校验主管评分**、`finalRating()` 以 `?? '0'` 兜底、两条写路径**仅限 DRAFT**；④UI 评分抽屉**存在**（`PerformanceScoreDrawer.vue`），故 R101『无入口』表述不准确。据此登记 **BUG-0127（P2/F11）**；**R101 本轮不改判**。**未验证**：管理员修复工具、其它周期、产品是否要求必填、`grade=0` 是否已被下游消费（bonus 映射表为空）。",
+  "artifacts": {
+    "screenshot": {
+      "path": "output/playwright/r219-performance-cycle-published.png",
+      "bytes": 61927,
+      "sha256": "a84225ddcb18055ced872b79221e95e2722d32c1130775fdd3f9dab7678ff439",
+      "note": "绩效周期 #1 详情页（显示已发布、无主管评分区）；结论以 409 响应 + DB 快照 + 源码为准。"
+    }
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false,
+  "evidence_revision_bonus_claim": {
+    "at_utc": "2026-12-10T15:58:00Z",
+    "by": "lead（自查后更正）",
+    "what": "R219 初稿在 why_p2 与 boundary_not_overclaimed 中含『grade=0 可能直接导致奖金为零』的下游断言，**未经验证**。R220 实测推翻：金额由请求传入、与 grade 无关。",
+    "changes": [
+      "why_p2 移除奖金零化断言并加注说明",
+      "boundary_not_overclaimed.bonus_downstream 改为『已被 R220 排除』",
+      "新增 severity_basis_corrected"
+    ],
+    "verdict_unchanged": true
+  }
+}

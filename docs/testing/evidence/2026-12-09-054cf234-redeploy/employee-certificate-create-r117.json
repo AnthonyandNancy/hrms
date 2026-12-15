@@ -1,0 +1,78 @@
+{
+  "case_id": "LIVE-UI-EMPLOYEE-CERTIFICATE-CREATE-R117",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/hr/employees/2 → 证照与附件",
+  "native_actions": [
+    "正常登录后进入员工 #2 详情页",
+    "原生页签“证照与附件”，证照列表 0 条、附件列表 0 条",
+    "原生“新增证照”打开对话框",
+    "原生证照类型下拉选“职业资格”，填合成证照编号与合成签发机构",
+    "原生“保存”单击一次"
+  ],
+  "executed": {
+    "method": "POST",
+    "path": "/v1/employees/2/certificates",
+    "status": 201,
+    "request_id": "01M9FB4CX9Q0731HK9NZGCR0BR",
+    "request_fields_present": ["certificate_type", "certificate_no", "issuer", "issued_on", "expires_on", "document_id"],
+    "response": {
+      "id": 1,
+      "employment_id": 2,
+      "certificate_type": "PROFESSIONAL",
+      "certificate_no": "AUDIT-R117-CERT-SYNTHETIC-001",
+      "issuer": "AUDIT-R117 合成签发机构",
+      "issued_on": null,
+      "expires_on": null,
+      "document_id": null,
+      "superseded_at": null
+    },
+    "ui_row": "职业资格 / AUDIT-R117-CERT-SYNTHETIC-001 / AUDIT-R117 合成签发机构；列表共 1 条"
+  },
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T06:45:12Z",
+    "certificate_row": {
+      "id": 1,
+      "employment_id": 2,
+      "certificate_type": "PROFESSIONAL",
+      "certificate_no": "AUDIT-R117-CERT-SYNTHETIC-001",
+      "issuer": "AUDIT-R117 合成签发机构",
+      "issued_on": null,
+      "expires_on": null,
+      "document_id": null,
+      "recorded_at": "2026-12-10T06:44:26Z",
+      "superseded_at": null
+    },
+    "counts": {"employee_certificates": 1, "employee_educations": 2, "audit_events": 971},
+    "audit": {
+      "id": 972,
+      "action": "people.profile.opened",
+      "aggregate_type": "certificates",
+      "aggregate_id": "1",
+      "request_id": "01M9FB4CX9Q0731HK9NZGCR0BR",
+      "after_summary": {"resource": "certificates", "record_id": 1, "employment_id": 2},
+      "naming_note": "创建类子档案统一使用 people.profile.opened 动作（与源码 EmployeeProfileController auditAction 一致），aggregate_type=certificates、aggregate_id=1 可定位本条记录；这不是缺失审计，也不是 certificate 专用动作名"
+    },
+    "attachments_unchanged": {"employee_attachments": 0, "upload_attempted": false}
+  },
+  "write_scope": {
+    "business_writes": 1,
+    "post_paths": ["POST /v1/employees/2/certificates"],
+    "attachment_uploaded": false,
+    "document_id_set": false,
+    "permission_changed": false,
+    "api_or_db_bypass": false,
+    "retry": false
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FB6NH88HW0M5AYRQT6XW4Z"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：一次原生“新增证照”创建（201、PROFESSIONAL 类型、合成编号/机构、无签发/到期日、无附件关联）与列表/DB 回读一致，审计以 people.profile.opened + aggregate_type=certificates + aggregate_id=1 记录。未验证：编辑/退役证照、上传附件并关联 document_id、到期提醒、文件下载、字段上限、其他证照类型、其他员工或角色。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r117-certificate-created.png", "bytes": 74822, "sha256": "ef6aa76763da20af8a4f45e4bf4c65d0beee59a451dd21a9360eb951e570b465"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

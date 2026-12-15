@@ -6,6 +6,9 @@ namespace Tests\Support\Time;
 
 use App\Modules\Time\Contracts\WorkflowCasePort;
 use App\Modules\Time\Contracts\WorkflowCaseSnapshot;
+use App\Modules\Time\Services\OvertimeRequestService;
+use App\Modules\Time\Services\TravelService;
+use App\Shared\RequestContext;
 
 final class FakeWorkflowCasePort implements WorkflowCasePort
 {
@@ -84,6 +87,18 @@ final class FakeWorkflowCasePort implements WorkflowCasePort
             default => strtoupper($action),
         };
         $this->decideCase($caseId, $status, $comment);
+
+        $case = $this->cases[$caseId] ?? null;
+
+        if ($case === null || ! in_array($status, ['APPROVED', 'REJECTED'], true)) {
+            return;
+        }
+
+        match ($case->type) {
+            'TRAVEL_REQUEST' => app(TravelService::class)->applyDecidedCase($caseId, RequestContext::userId()),
+            'OVERTIME_REQUEST' => app(OvertimeRequestService::class)->applyDecidedCase($caseId, RequestContext::userId(), $comment),
+            default => null,
+        };
     }
 
     public function requestCancel(

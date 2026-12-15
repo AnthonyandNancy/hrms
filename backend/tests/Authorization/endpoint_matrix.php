@@ -495,6 +495,12 @@ return [
         'risk' => 'high',
         'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'csrf_missing', 'mfa_required', 'already_closed'],
     ],
+    'GET /v1/recruitment/candidates/{id}/applications' => [
+        'capability' => 'recruitment.candidate.read',
+        'anchor' => 'SELF',
+        'risk' => 'medium',
+        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'out_of_scope_404'],
+    ],
     'PATCH /v1/recruitment/candidates/{id}/stage' => [
         'capability' => 'recruitment.candidate.manage',
         'anchor' => 'COMPANY',
@@ -2209,13 +2215,13 @@ return [
         'capability' => 'payroll.payslip.read',
         'anchor' => 'PAYROLL_RUN',
         'risk' => 'high',
-        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'field_or_export', 'mfa_required'],
+        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'missing_run_id', 'null_run_id', 'nonnumeric_run_id', 'field_or_export'],
     ],
     'GET /v1/payroll/management/payslips/{id}' => [
         'capability' => 'payroll.payslip.read',
         'anchor' => 'PAYROLL_RUN',
         'risk' => 'high',
-        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'field_or_export', 'mfa_required'],
+        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'wrong_run', 'nonmember', 'client_anchor_forgery', 'unknown_or_unpublished_404', 'field_or_export'],
     ],
     'GET /v1/payroll/management/payslips/export' => [
         'capability' => 'payroll.export',

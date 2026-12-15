@@ -1,0 +1,198 @@
+{
+  "record_type": "Read-only payroll workspace UI and same-origin API evidence; sanitized",
+  "goal": "goal32 payroll read-only parallel module",
+  "case_id": "LIVE-PAYROLL-READONLY-GOAL32",
+  "observed_at_local": "2026-12-10T09:38:00+08:00/2026-12-10T09:45:00+08:00",
+  "source": {
+    "tool": "playwright-cli",
+    "session": "lead-r32-payroll-module",
+    "session_isolated": true,
+    "r91_module_session_used": false,
+    "entry": "Real UI menu 薪资管理 > 薪资概览; direct URL entry not used for the initial read path",
+    "account_role": "demo.payroll",
+    "role_codes": [
+      "PAYROLL_SPECIALIST"
+    ],
+    "credentials_recorded": false
+  },
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "expected_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_request_id": "01M9ESY7V0F9HP7CBWD6CYWT9W"
+  },
+  "ui_observations": [
+    {
+      "check": "menu and workspace load",
+      "status": "OBSERVED",
+      "detail": "Menu group 薪资管理 opened; child link 薪资概览 navigated to /payroll. Workspace rendered tabs 批次 / 配置 / 工资条. 报表 tab was not present for this role.",
+      "evidence": {
+        "path": "/payroll",
+        "run_list_http": 200,
+        "run_list_total": 4,
+        "request_id": "01M9ESN288DGHX2JVJKG2CR5R3"
+      }
+    },
+    {
+      "check": "known synthetic run detail",
+      "status": "OBSERVED",
+      "detail": "Known same-deployment synthetic run 10 (period 2026-07) was opened from the real run table. Detail identified status PUBLISHED + CLOSED, 18 employees, read-only publication notice, and no mutation control was activated.",
+      "evidence": {
+        "path": "/payroll/runs/10",
+        "run_detail": {"http": 200, "request_id": "01M9ESNRMEVCMSY3MZBGATRAYN"},
+        "employees": {"http": 200, "request_id": "01M9ESNRZ8RKA39BS0EWFVSGVC"},
+        "reconciliation": {"http": 200, "request_id": "01M9ESNRZ8RN9TANDEGTFNEDCQ"},
+        "inputs": {"http": 200, "request_id": "01M9ESNRZAPA06SSSG9Q0MMXSG"}
+      }
+    },
+    {
+      "check": "input evidence table limitation",
+      "status": "LIMITATION",
+      "detail": "计薪输入 tab rendered 18 input snapshot rows with columns 员工关系 / 快照类型 / 版本 / 来源摘要 / 记录时间. The UI did not expose per-item calculation input amounts or source breakdowns; rendered source hash prefixes and employee references were observed but not recorded here.",
+      "evidence": {
+        "row_count": 18,
+        "api_total": 18,
+        "api_first_row_keys": [
+          "created_at",
+          "employment_id",
+          "id",
+          "payload",
+          "snapshot_type",
+          "snapshot_version",
+          "source_hash"
+        ],
+        "request_id": "01M9ESY0EC77R8KXCY2KPHCXH4"
+      }
+    },
+    {
+      "check": "reconciliation panel",
+      "status": "OBSERVED",
+      "detail": "复核 tab and 批次对账 panel rendered. Server reconciliation returned passed=true with 0 differences and matched employee/payslip counts of 18/18. Amount totals were rendered by the UI but were not recorded in this evidence file.",
+      "evidence": {
+        "reconciliation_http": 200,
+        "passed": true,
+        "difference_count": 0,
+        "employee_count": 18,
+        "payslip_count": 18,
+        "request_id": "01M9ESY0N7GTW4QA39HG7DVVAQ"
+      }
+    },
+    {
+      "check": "payslip overview and drawer",
+      "status": "OBSERVED_WITH_LIMITATION",
+      "detail": "工资条 tab rendered an 18-row employee table with columns 员工关系 / 计算状态 / 应发 / 扣款 / 实发 / 失败原因 / 工资条. Opening the first row drawer showed only 应发合计 / 扣款合计 / 实发合计 aggregate lines and the explicit note that the drawer is not the formal payslip credential. No itemized earning/deduction line categories were available in this UI path.",
+      "evidence": {
+        "employee_rows": 18,
+        "drawer_opened": true,
+        "drawer_money_values_recorded": false,
+        "drawer_line_categories": [
+          "应发合计",
+          "扣款合计",
+          "实发合计"
+        ],
+        "drawer_request_emitted": false
+      }
+    },
+    {
+      "check": "management payslip default state",
+      "status": "OBSERVED",
+      "detail": "工资条 workspace tab (管理工资条) defaulted to the explicit 请选择查询条件 empty state and issued no company-wide payslip read.",
+      "evidence": {
+        "default_request_emitted": false,
+        "empty_state": "请选择查询条件"
+      }
+    },
+    {
+      "check": "published-run picker for management payslips",
+      "status": "FAIL_OBSERVED",
+      "detail": "已发布批次 picker was opened and displayed tooltip 无数据, although the same account can read run 10 and the run has 18 published payslips through the run-scoped API. This reproduces the prior CLOSED-run picker limitation (BUG-0071 pattern) on this deployment; it was not written as a new report defect in this read-only task.",
+      "evidence": {
+        "published_runs_query_http": 200,
+        "query": "status=PUBLISHED&page_size=100",
+        "request_id": "01M9ESPRXZVX63Y7RJ1MPD42D9",
+        "picker_options": 0
+      }
+    },
+    {
+      "check": "management payslip period-only query",
+      "status": "OBSERVED_EXPECTED_DENIAL",
+      "detail": "Period-only query 2026-07 from the management payslip UI returned 403 CAPABILITY_DENIED with anchor PAYROLL_RUN; the UI showed the generic no-permission alert and did not display rows.",
+      "evidence": {
+        "path": "/v1/payroll/management/payslips?period=2026-07",
+        "http": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED",
+        "capability": "payroll.payslip.read",
+        "anchor_type": "PAYROLL_RUN",
+        "request_id": "01M9ESV85BEGW1HZC8VX8A1A4N"
+      }
+    },
+    {
+      "check": "run list empty filter",
+      "status": "OBSERVED",
+      "detail": "批次 tab period filter 2026-11 returned an explicit 0-batch empty state with no fabricated rows.",
+      "evidence": {
+        "path": "/v1/payroll/runs?page=1&page_size=20&period=2026-11",
+        "http": 200,
+        "total": 0,
+        "request_id": "01M9ESTGQ396F8KKSTN188ZKXG"
+      }
+    },
+    {
+      "check": "configuration tab item read",
+      "status": "BLOCKED_WITH_UI_INCONSISTENCY",
+      "detail": "配置 tab issued reads to /v1/payroll/items and /v1/payroll/schemes; both returned 403 CAPABILITY_DENIED. The UI simultaneously rendered a 还没有薪资项目 empty state and a generic permission alert, so the empty state cannot be treated as proof that no synthetic items/schemes exist.",
+      "evidence": {
+        "items": {"http": 403, "request_id": "01M9ESVYH5Y6THK9DQK3BXXAK6"},
+        "schemes": {"http": 403, "request_id": "01M9ESVYH8DMKV78M8E4552ES1"}
+      }
+    }
+  ],
+  "readonly_api_probes": [
+    {"path": "/v1/payroll/statutory-parameters", "http": 200, "code": "OK", "request_id": "01M9ESWFF3ZV9TZCRX1J0XNC58", "total": 19, "recorded_values": false},
+    {"path": "/v1/payroll/rules", "http": 403, "code": "FORBIDDEN", "reason": "CAPABILITY_DENIED", "request_id": "01M9ESWFHA58ZQ0K0VPCR0MV4B"},
+    {"path": "/v1/payroll/schemes", "http": 403, "code": "FORBIDDEN", "reason": "CAPABILITY_DENIED", "request_id": "01M9ESWFMGDHVR70YKJ8CJRWGF"},
+    {"path": "/v1/payroll/items", "http": 403, "code": "FORBIDDEN", "reason": "CAPABILITY_DENIED", "request_id": "01M9ESWFQEFQMB3WX5DANZ1YK4"},
+    {"path": "/v1/payroll/payslips", "http": 403, "code": "FORBIDDEN", "reason": "CAPABILITY_DENIED", "request_id": "01M9ESWFT6SP5V2HRWKYBJQW0X"},
+    {"path": "/v1/payroll/management/payslips", "http": 403, "code": "FORBIDDEN", "reason": "CAPABILITY_DENIED", "request_id": "01M9ESWFVHWZT4A2XS2KMZ61RC"},
+    {"path": "/v1/payroll/management/payslips?run_id=10", "http": 200, "code": "OK", "total": 18, "request_id": "01M9ESWFYXEETZNECDB4BTW8CA", "row_keys": ["deductions_cents", "employment_id", "gross_cents", "id", "net_cents", "pay_date", "period", "published_at", "run_id", "version"], "recorded_values": false},
+    {"path": "/v1/payroll/reports/summary", "http": 403, "code": "FORBIDDEN", "reason": "CAPABILITY_DENIED", "request_id": "01M9ESWHSN59F7MC0H5077N57X"},
+    {"path": "/v1/payroll/employee-plans", "http": 200, "code": "OK", "total": 36, "page_items": 20, "request_id": "01M9ESWHVWVQZ22VQER3ZR73P6", "recorded_values": false},
+    {"path": "/v1/payroll/adjustments", "http": 200, "code": "OK", "total": 0, "request_id": "01M9ESWJ3PCPWHYDBRH0DM24J7"}
+  ],
+  "session": {
+    "login": "UI form login completed",
+    "logout": "UI account menu > 退出登录 > 退出 confirmation",
+    "logout_redirect": "/login",
+    "post_logout_probe": {"http": 401, "code": "UNAUTHENTICATED", "request_id": "01M9ET01ZRKAZ2RZ36YRVVSQFR"},
+    "browser_closed": true,
+    "reopen_after_close": "BLOCKED; CLI reported session not open"
+  },
+  "safety": {
+    "business_writes": 0,
+    "post_put_patch_delete_requests": 0,
+    "exports_or_downloads": 0,
+    "field_policy_changes": 0,
+    "authorization_saves": 0,
+    "code_or_report_changes": 0,
+    "personal_data_recorded": false,
+    "salary_amounts_recorded": false
+  },
+  "http_5xx_observed": [],
+  "not_verified": [
+    "Formal payslip credential/PDF and itemized payslip line categories: NOT AVAILABLE/UNVERIFIED in the UI path reached.",
+    "Existence and read-only values of synthetic payroll items, schemes and rule versions: BLOCKED; specialist received 403 CAPABILITY_DENIED on all three reads, and the config UI empty state is contradicted by the same denial.",
+    "Per-item calculation input amounts and formula traces: UNVERIFIED; input UI exposes snapshot metadata only, and payload was not inspected to avoid reading salary or personal data.",
+    "Payroll reports summary: BLOCKED; 403 CAPABILITY_DENIED for PAYROLL_SPECIALIST (no payroll.report.read).",
+    "Management payslip UI end-to-end row listing: BLOCKED by published-run picker showing no options; run-scoped API read succeeded separately with run_id=10.",
+    "Approver-role differential, 405 method probes, writes, state transitions and exports were not in scope of this read-only goal32 pass: NOT RUN."
+  ],
+  "evidence_limits": [
+    "Single specialist account and single deployment; results do not establish behavior for PAYROLL_APPROVER, SUPER_ADMIN or other roles.",
+    "Known synthetic run 10 is CLOSED/PUBLISHED; no open or in-flight run was exercised.",
+    "API probes were same-origin browser-context GETs and used the authenticated HttpOnly session; no response bodies containing amounts or personal data were saved.",
+    "UI requests and IDs were captured from playwright-cli request logs; the login request ID itself was not recorded.",
+    "No 5xx responses were observed in the executed reads, but this is a sample rather than a full API sweep."
+  ]
+}

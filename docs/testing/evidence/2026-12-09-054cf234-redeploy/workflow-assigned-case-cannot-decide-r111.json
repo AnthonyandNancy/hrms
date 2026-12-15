@@ -1,0 +1,160 @@
+{
+  "case_id": "LIVE-UI-WORKFLOW-ASSIGNED-CASE-CANNOT-DECIDE-R111",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "user": "demo.hr",
+    "user_id": 2,
+    "employment_id": 4,
+    "auth": "normal_form_login",
+    "non_privileged": true
+  },
+  "channel": "真实浏览器+API读回+只读DB+服务级授权探测",
+  "page": "/workflow → 我的待办 → /workflow/cases/14",
+  "observed_ui": {
+    "task_list": "我的待办 total=2，包含 task_id=13 / case_id=14 / CASE-20261210-000005 / 调岗/调部门 / 当前环节 人事复核 / 当前处理人 demo.hr / 已提交",
+    "case_detail": "案例详情显示 申请人 demo.admin、当前处理人 demo.hr、当前环节 人事复核、申请状态 已提交；但决策区显示“只读查看 / 你可以查看该案例，但没有审批决策权限。”，无同意/驳回控件",
+    "ui_consequence": "用户被服务端指为该案例的当前处理人，却无法执行其唯一待办；调岗案例无法推进"
+  },
+  "http": {
+    "tasks_my": {
+      "method": "GET",
+      "path": "/v1/tasks/my",
+      "status": 200,
+      "request_id": "01M9F94M4CGJMEV1AFBYR55MP3",
+      "total": 2,
+      "items": [
+        {"task_id": 12, "case_id": 13, "case_no": "CASE-20261210-000004", "node_key": "hr_review", "application_status": "SUBMITTED"},
+        {"task_id": 13, "case_id": 14, "case_no": "CASE-20261210-000005", "node_key": "hr_review", "application_status": "SUBMITTED"}
+      ]
+    },
+    "case_14": {
+      "method": "GET",
+      "path": "/v1/cases/14",
+      "status": 200,
+      "request_id": "01M9F94Z19CJAPAD0YFA9KKWRS",
+      "application_status": "SUBMITTED",
+      "effect_status": "NONE",
+      "requester_user_id": 1,
+      "current_assignee_user_id": 2,
+      "current_assignee_display_name": "demo.hr",
+      "current_node_key": "hr_review",
+      "is_mine": false,
+      "is_awaiting_me": true,
+      "decision_context": {
+        "is_awaiting_me": true,
+        "can_decide": false,
+        "can_admin_override": false,
+        "requires_reason": false
+      }
+    },
+    "permissions": {
+      "method": "GET",
+      "path": "/v1/me/permissions",
+      "status": 200,
+      "request_id": null,
+      "workflow_case_decide_grants": [
+        {"capability": "workflow.case.decide", "anchor_type": "CASE", "anchor_id": null, "purpose_code": "DEMO_HR_ADMIN"},
+        {"capability": "workflow.case.decide", "anchor_type": "CASE", "anchor_id": null, "purpose_code": "ROLE_HR_ADMIN"},
+        {"capability": "workflow.case.decide", "anchor_type": "MANAGED", "anchor_id": null, "purpose_code": "ROLE_LINE_MANAGER"}
+      ],
+      "note": "request_id 未在本轮取证时保留，故不填写"
+    }
+  },
+  "read_only_db": {
+    "observed_at_utc": "2026-12-10T06:11:48Z",
+    "case_14": {
+      "case_no": "CASE-20261210-000005",
+      "type": "ASSIGNMENT_CHANGE",
+      "status": "SUBMITTED",
+      "effect_status": "NONE",
+      "requester_user_id": 1,
+      "business_date": "2026-12-10",
+      "template_id": 13,
+      "template_version": 1,
+      "instance": {"id": 13, "status": "RUNNING", "current_node_key": "hr_review"},
+      "task": {"id": 13, "node_key": "hr_review", "assignee_user_id": 2, "status": "PENDING", "acted_at": null}
+    },
+    "case_13_same_pattern": {
+      "case_no": "CASE-20261210-000004",
+      "type": "TERMS_CHANGE",
+      "status": "SUBMITTED",
+      "template_id": 14,
+      "instance_status": "RUNNING",
+      "current_node_key": "hr_review",
+      "task": {"id": 12, "assignee_user_id": 2, "status": "PENDING"}
+    },
+    "case_12_contrast": {
+      "case_no": "CASE-20261210-000003",
+      "type": "ONBOARDING",
+      "status": "APPROVED",
+      "template_snapshot_code": "lifecycle.onboarding",
+      "task": {"id": 11, "assignee_user_id": 2, "status": "APPROVED"}
+    },
+    "case_members_14": [
+      {"id": 26, "user_id": 1, "role": "REQUESTER"},
+      {"id": 27, "user_id": 2, "role": "APPROVER"}
+    ],
+    "template_snapshot_codes": {
+      "12": "lifecycle.onboarding",
+      "13": "lifecycle.terms_change",
+      "14": "lifecycle.assignment_change"
+    },
+    "assigned_approval_case_ids_user_2": [],
+    "is_member_user_2_case_14": true,
+    "service_level_authorizer_allows": {
+      "workflow.case.decide_case_12": false,
+      "workflow.case.decide_case_13": false,
+      "workflow.case.decide_case_14": false,
+      "workflow.case.read_case_14": false
+    },
+    "dynamic_grant_expansion_user_2": {
+      "is_configured": true,
+      "total_expanded": 1,
+      "workflow_case_decide_expanded_count": 1,
+      "anchors": [null],
+      "note": "动态 CASE 声明未展开为任何具体 case id"
+    }
+  },
+  "root_cause_code_fact": {
+    "file": "backend/app/Modules/Workflow/Domain/AssignedApprovalNode.php",
+    "rule": "matches() 的固定模板白名单包含 lifecycle.onboarding / lifecycle.probation_confirm / talent.requisition / notice.approval / talent.offer / talent.performance_appeal / employee.profile.change，但不含 lifecycle.assignment_change 与 lifecycle.terms_change",
+    "effect": "assignedApprovalCaseIds() 对这两类模板返回空，动态 CASE 授权不展开具体 anchor_id，authorizer->allows() 因此为 false，can_decide=false",
+    "evidence_scope": "这是对已实测输出（DB 快照代码、服务级 allows=false、动态展开 anchor=null）的源码解释；未修改源码"
+  },
+  "defect": {
+    "id": "BUG-0094",
+    "severity": "P2",
+    "field_class": "F11",
+    "title": "调岗/调薪案例指派给 HR 后无法审批（动态 CASE 授权未覆盖 assignment_change/terms_change 模板）",
+    "reproducible": true,
+    "affected_cases": [13, 14],
+    "impact": "两个真实合成案例的当前唯一待办无法被当前处理人执行，流程不能推进到生效；同时影响 R108 调薪案例 #13 与 R110 调岗案例 #14",
+    "not_claimed": "未尝试管理员覆盖、未改授权、未用 API 绕过；未验证其他模板/角色组合或修复后行为"
+  },
+  "write_scope": {
+    "non_get_requests": [],
+    "business_writes": 0,
+    "decision_submitted": false,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "session": {
+    "login": "normal_form_login",
+    "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9F9F1KZWR4C9GEWH3D5GKKA"},
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "FAIL",
+  "assertion_limit": "仅判：demo.hr 在业务日 2026-12-10 被服务端指派为 case #14（及 #13）的当前处理人（task PENDING、instance RUNNING、case_members APPROVER），但原生详情只读且 can_decide=false，无法执行该待办；零业务写。根因以已实测的 assigned_approval_case_ids=[] / 动态展开 anchor=null / allows=false 与源码白名单缺项解释，未修改源码、未用管理员覆盖或 API 绕过。未验证其他模板、其他角色、修复后行为、字段上限或对象隔离。",
+  "artifacts": {
+    "screenshot": {
+      "path": "output/playwright/r111-hr-assigned-but-cannot-decide.png",
+      "bytes": 73509,
+      "sha256": "fbe63233d7944e7c730b08da9fa1d40c0b3905da1a8772a46ddb08c11da7ff0b"
+    }
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

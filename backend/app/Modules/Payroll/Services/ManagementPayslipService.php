@@ -67,6 +67,20 @@ final class ManagementPayslipService
         ))->all();
     }
 
+    public function resolvePublishedRunId(int $payslipId): int
+    {
+        $payslip = Payslip::query()
+            ->whereKey($payslipId)
+            ->whereNotNull('published_at')
+            ->first();
+
+        if ($payslip === null) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        return (int) $payslip->run_id;
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -86,9 +100,10 @@ final class ManagementPayslipService
         }
 
         $run = PayrollRun::query()->whereKey((int) $payslip->run_id)->first();
+        $fields = $this->fieldsFor($payslip, $businessDate);
 
         return [
-            ...$this->summary($payslip, $this->fieldsFor($payslip, $businessDate), $run),
+            ...$this->summary($payslip, $fields, $run),
             'lines' => PayslipLine::query()
                 ->where('payslip_id', $payslip->id)
                 ->orderBy('sort_order')
@@ -98,8 +113,10 @@ final class ManagementPayslipService
                     'category' => (string) $line->category,
                     'quantity_scaled' => (int) $line->quantity_scaled,
                     'unit' => (string) $line->unit,
-                    'rate_scaled' => (int) $line->rate_scaled,
-                    'amount_cents' => (int) $line->amount_cents,
+                    ...($fields->isVisible('gross') ? [
+                        'rate_scaled' => (int) $line->rate_scaled,
+                        'amount_cents' => (int) $line->amount_cents,
+                    ] : []),
                     'taxable' => (bool) $line->taxable,
                     'source_type' => (string) $line->source_type,
                     'source_id' => (string) $line->source_id,

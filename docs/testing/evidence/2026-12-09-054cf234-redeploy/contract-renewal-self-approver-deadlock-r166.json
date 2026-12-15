@@ -1,0 +1,104 @@
+{
+  "case_id": "LIVE-API-CONTRACT-RENEWAL-SELF-APPROVER-DEADLOCK-R166",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "requester": {"user": "demo.hr", "user_id": 2, "roles": ["HR_ADMIN", "LINE_MANAGER"]},
+    "other_decider": {"user": "demo.manager", "user_id": 3, "roles": ["LINE_MANAGER"]}
+  },
+  "channel": "真实浏览器（会话内 fetch）+原生审批中心+只读DB+源码/快照核实",
+  "page": "POST /v1/lifecycle/contract-renewals → 案例 #21；/workflow 审批流程中心；POST /v1/cases/21/decisions",
+  "purpose": "覆盖此前零覆盖的合同续签写路径，并检验生成的审批任务是否可被合法推进。",
+  "executed": [
+    {
+      "step": "创建续签案例",
+      "method": "POST",
+      "path": "/v1/lifecycle/contract-renewals",
+      "status": 201,
+      "request_id": "01M9FT19H2WAJG7WCHJ453TWED",
+      "request_body": {"employment_id": 1012, "effective_date": "2027-01-01", "effective_to": "2028-12-31", "expires_at": "2028-12-31"},
+      "response": {"case_id": 21, "case_no": "CASE-20261210-000012", "case_type": "CONTRACT_RENEW", "application_status": "SUBMITTED", "effect_status": "NONE"}
+    },
+    {
+      "step": "请求人自己提交审批",
+      "method": "POST",
+      "path": "/v1/cases/21/decisions",
+      "status": 403,
+      "request_id": "01M9FT2XY6EANWWNCBYZBYA3ZF",
+      "response": {"code": "FORBIDDEN", "reason": "CAPABILITY_DENIED", "capability": "workflow.case.decide", "anchor_type": "CASE"},
+      "note": "自审批被服务端正确拒绝（SoD 生效）"
+    },
+    {
+      "step": "另一名可决策用户尝试审批",
+      "method": "POST",
+      "path": "/v1/cases/21/decisions",
+      "status": 404,
+      "request_id": "01M9FT66NBGAZ7PY5RF47TR7SD",
+      "actor": "demo.manager (user 3, LINE_MANAGER, 具备 workflow.case.decide 角色授权)",
+      "note": "非该任务指派人 → 404，无法接管"
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T11:06:00Z",
+    "case_21": {"id": 21, "case_no": "CASE-20261210-000012", "type": "CONTRACT_RENEW", "status": "SUBMITTED", "effect_status": "NONE", "template_id": 16, "requester_user_id": 2},
+    "workflow_tasks": [{"id": 20, "node_key": "hr_review", "assignee_user_id": 2, "status": "PENDING"}],
+    "case_members": [{"user_id": 2, "role": "APPROVER"}, {"user_id": 2, "role": "REQUESTER"}],
+    "decisions_count": 0,
+    "hr_admin_users": [2],
+    "audit_rows_for_two_decide_attempts": 0,
+    "contract_of_employment_1012": [{"id": 4, "status": "ACTIVE"}]
+  },
+  "template_findings_corrected": {
+    "initial_wrong_inference": "我先看到 `workflow_template_nodes` 全表 0 行，一度推断『模板无节点导致无法流转』",
+    "correction": "核查 `cases.template_snapshot_json` 后确认：节点在**案例快照**内（case #21 有 3 个节点：start / hr_review(APPROVAL, ROLE=HR_ADMIN, required_count=1) / end），决策读取的也是快照（DecisionService:228 从 template_snapshot_json 取 nodes）。因此 `workflow_template_nodes` 为 0 **属正常设计**，不是缺陷。",
+    "note": "此纠正已写入，避免把正常设计误登记为缺陷"
+  },
+  "defect": {
+    "id": "BUG-0108",
+    "severity": "P2",
+    "field_class": "F11",
+    "title": "合同续签案例的 hr_review 审批任务按 ROLE=HR_ADMIN 指派给了请求人本人，导致案例永久停留 SUBMITTED（自审批被拒 + 他人 404）",
+    "evidence_chain": [
+      "案例快照的 hr_review 节点 assignee_rule = {type: ROLE, role_code: HR_ADMIN}",
+      "系统中 HR_ADMIN 角色唯一持有者 = user 2（`hr_admin_users: [2]`）",
+      "该案例 requester_user_id = 2（同一人）",
+      "workflow_tasks #20 因此指派 assignee_user_id=2",
+      "user 2 决策 → 403 CAPABILITY_DENIED（SoD 拒绝自审批）",
+      "user 3（LINE_MANAGER，有 decide 能力）决策 → 404（非任务指派人）",
+      "结果：case #21 status=SUBMITTED、decisions=0、task 永久 PENDING"
+    ],
+    "impact": "仅有一个 HR_ADMIN 的环境里，由 HR_ADMIN 发起的合同续签（以及任何以 ROLE=HR_ADMIN 为审批人的案例）都无法审批完成，案例永久卡住。角色规则未排除请求人，也没有兜底指派或提示。",
+    "not_claimed": "未改源码/授权；未验证多 HR_ADMIN 环境下是否可绕过；未验证其它 ROLE 规则（如 ROLE=LINE_MANAGER）是否会踩同一问题；未验证是否存在『请求人排除』的配置项或管理端可改指派的功能"
+  },
+  "write_scope": {
+    "non_get_requests": 3,
+    "breakdown": [
+      {"method": "POST", "path": "/v1/lifecycle/contract-renewals", "status": 201, "purpose": "创建续签案例"},
+      {"method": "POST", "path": "/v1/cases/21/decisions", "status": 403, "purpose": "请求人自审批（被拒）"},
+      {"method": "POST", "path": "/v1/cases/21/decisions", "status": 404, "purpose": "他人审批（无任务）"}
+    ],
+    "business_writes": 1,
+    "case_created": 1,
+    "decisions_recorded": 0,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "case #21（CASE-20261210-000012, CONTRACT_RENEW）永久停留 SUBMITTED；workflow_tasks #20 PENDING；合同 #4 仍 ACTIVE，未被续签",
+    "note": "未撤销案例、未改指派、未强推审批；该案例留作缺陷复现样本"
+  },
+  "session": {
+    "login": "normal_form_login（demo.hr、demo.manager 顺序使用）",
+    "logout": {"demo_hr": {"status": 200, "request_id": "01M9FT5B9V4525X804FZHD96KA"}, "demo_manager": {"status": 200, "request_id": "01M9FT6XW3Y5GERR9ZM5T8MVY1"}},
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "FAIL",
+  "assertion_limit": "仅判：①续签案例创建成功（201、CASE-20261210-000012、SUBMITTED）；②审批任务按快照规则正确创建（hr_review、ROLE=HR_ADMIN）；③但该角色唯一持有者即请求人本人 → 自审批 403（SoD 正确），另一名有 decide 能力的用户 → 404（非指派人），案例永久 SUBMITTED、decisions=0。据此登记 BUG-0108（P2/F11）。同时纠正我此前关于 `workflow_template_nodes` 为 0 的错误推断（节点在案例快照内，属正常设计）。未验证：多 HR_ADMIN 环境、其它 ROLE 规则的同类问题、是否存在请求人排除配置。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r166-renewal-case-stuck.png", "bytes": 66100, "sha256": "b8cf1cb9bb49232d50b8861be14183c89e3503236e41dcc730b08f4e5df12267", "note": "该图为审批流程中心页面；卡死判定以三次 HTTP 响应、workflow_tasks 与 case 状态为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

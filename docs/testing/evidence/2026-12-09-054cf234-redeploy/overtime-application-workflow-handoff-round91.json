@@ -1,0 +1,519 @@
+{
+  "round": "R91",
+  "title": "Overtime application -> workflow approval handoff",
+  "generated_at_utc": "2026-12-10T01:50:00Z",
+  "scope": "One synthetic overtime request, one workflow approval, read-only post-approval verification, and normal-UI logout. No domain approve/confirm/settle calls were made after the workflow decision.",
+  "deployment": {
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "local_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "business_date": "2026-12-10",
+    "timezone": "Asia/Shanghai"
+  },
+  "conclusion": {
+    "stage_reached": "REGISTERED_AND_WORKFLOW_APPROVED",
+    "domain_request_state": "SUBMITTED",
+    "full_closed_loop": "BLOCKED",
+    "reason": "The generic workflow case decision completed with workflow.noop, but the owning overtime request remained SUBMITTED and never entered the overtime confirmation queue.",
+    "server_errors_5xx": [],
+    "report_or_index_modified": false
+  },
+  "roles_and_actors": {
+    "admin": {
+      "username": "demo.admin",
+      "user_id": 1,
+      "seeded_role": "SYSTEM_ADMIN",
+      "seed_source": "backend/app/Modules/IAM/Console/Commands/SeedDemoCommand.php:57",
+      "wildcard": true,
+      "me_http": 200,
+      "permissions_http": 200,
+      "permissions_request_id": "01M9ESRGCM6KPGGHT2NXJ6RGFG",
+      "overtime_ui_operations": ["approve", "create", "read", "update"],
+      "relevant_capabilities": [
+        "time.overtime.confirm",
+        "time.overtime.manage",
+        "time.overtime.read",
+        "time.overtime.request",
+        "time.overtime.settle",
+        "time.timeoff.read",
+        "workflow.case.admin",
+        "workflow.case.create",
+        "workflow.case.decide",
+        "workflow.case.read"
+      ]
+    },
+    "manager": {
+      "username": "demo.manager",
+      "user_id": 3,
+      "seeded_role": "LINE_MANAGER",
+      "seed_source": "backend/app/Modules/IAM/Console/Commands/SeedDemoCommand.php:59",
+      "wildcard": false,
+      "me_http": 200,
+      "permissions_http": 200,
+      "permissions_request_id": "01M9ESSH3V22EATZ9570KAG626",
+      "overtime_ui_operations": ["read"],
+      "relevant_capabilities": [
+        "time.overtime.confirm",
+        "time.overtime.read",
+        "time.overtime.request",
+        "time.timeoff.read",
+        "workflow.case.decide",
+        "workflow.case.read"
+      ],
+      "role_grant_source": "backend/app/Modules/IAM/Authorization/RoleTemplateCatalog.php:433-462"
+    },
+    "manager_assignment": {
+      "manager_employment_id": 1,
+      "manager_user_ids": [3],
+      "manager_demo_link_matches": true
+    }
+  },
+  "synthetic_fixture": {
+    "employee_employment_id": 2,
+    "employee_no": "DEMO-0002",
+    "synthetic_demo_seed_verified": true,
+    "business_date": "2026-12-10",
+    "declared_minutes": 120,
+    "reason_marker": "AUDIT-R91-OT-SYNTHETIC-REQUEST",
+    "policy_id": 2,
+    "policy_version": 2,
+    "policy_effective_from": "2026-12-10",
+    "policy_effective_to": "2026-12-10",
+    "policy_allocation": "TIMEOFF",
+    "policy_allow_timeoff": true,
+    "policy_allow_pay": false,
+    "policy_legal_basis_marker": "AUDIT-R91-OT-ONE-DAY-20261210"
+  },
+  "registration": {
+    "method": "POST",
+    "path": "/v1/time/overtime/requests",
+    "http": 201,
+    "code": "CREATED",
+    "request_id": "01M9ESP03TVGS4V4J4DSYNZXDH",
+    "idempotency_header_present": true,
+    "payload_keys": ["business_date", "declared_minutes", "employment_id", "reason"],
+    "payload_whitelisted": {
+      "employment_id": 2,
+      "business_date": "2026-12-10",
+      "declared_minutes": 120,
+      "reason": "AUDIT-R91-OT-SYNTHETIC-REQUEST"
+    },
+    "ui_prechecks": {
+      "missing_subject_message": "请选择加班员工。",
+      "missing_reason_message": "加班原因至少需要 3 个字符。",
+      "business_writes_from_invalid_forms": 0
+    },
+    "created": {
+      "overtime_request_id": 1,
+      "status": "SUBMITTED",
+      "case_id": 11
+    },
+    "only_business_post_in_stage": { "method": "POST", "path": "/v1/time/overtime/requests" },
+    "counts_before_after": {
+      "OvertimeRequest": [0, 1],
+      "OvertimeRecord": [0, 0],
+      "OvertimeSettlement": [0, 0],
+      "TimeoffLedgerEntry": [0, 0],
+      "CaseModel": [9, 10],
+      "WorkflowTask": [9, 10]
+    }
+  },
+  "admin_precheck_before_approval": {
+    "evidence_file": "output/playwright/r91-ot-before-queue.json",
+    "observed_at_utc": "2026-12-10T01:40:51Z",
+    "policy_get_request_id": "01M9ESRM7J16WJNRSXYCX7DFZC",
+    "team_ledger_request_id": "01M9ESRM34PZQW3MXGJ6TZW5BA",
+    "team_total": 1,
+    "overtime_request_id": 1,
+    "case_id": 11,
+    "status": "SUBMITTED",
+    "row_status_label": "已提交",
+    "named_native_approve_button_count": 0,
+    "workflow_link_in_row_count": 0,
+    "confirm_queue_pending_count": 0,
+    "confirm_queue_empty": true,
+    "confirm_queue_contains_fixture": false,
+    "business_writes": 0
+  },
+  "approval": {
+    "actor": "demo.manager",
+    "case_detail_request_id": "01M9ESSJV4CGZ4BSMF68NN5WW6",
+    "case_timeline_request_id": "01M9ESSJZD6P46QDNE1AMZKN8E",
+    "task_inbox_request_id": "01M9ESSJTY98GME5DGAFCTKA82",
+    "context_before": {
+      "case_id": 11,
+      "application_status": "SUBMITTED",
+      "effect_status": "NONE",
+      "current_assignee_user_id": 3,
+      "current_node_key": "approval",
+      "is_awaiting_me": true,
+      "can_decide": true,
+      "can_admin_override": false,
+      "requires_reason": false
+    },
+    "empty_comment_guard": {
+      "submit_disabled": true,
+      "business_writes": 0
+    },
+    "method": "POST",
+    "path": "/v1/cases/11/decisions",
+    "http": 200,
+    "code": "OK",
+    "request_id": "01M9ESSKEWZGR1P0SAVCB05ZX9",
+    "idempotency_header_present": true,
+    "payload_whitelisted": {
+      "action": "APPROVE",
+      "comment_marker": "AUDIT-R91-OT-MANAGER-APPROVE",
+      "comment_matches": true,
+      "override_reason_present": false
+    },
+    "only_business_post_in_stage": { "method": "POST", "path": "/v1/cases/11/decisions" },
+    "response": {
+      "case_id": 11,
+      "application_status": "APPROVED",
+      "effect_status": "APPLIED",
+      "effects": [
+        { "effect_id": 8, "effect_type": "workflow.noop", "status": "APPLIED", "attempts": 1 }
+      ]
+    },
+    "persisted": {
+      "decision_id": 8,
+      "decision_action": "APPROVE",
+      "decision_actor_user_id": 3,
+      "decision_request_id": "01M9ESSKEWZGR1P0SAVCB05ZX9",
+      "decision_admin_override": false,
+      "decision_delegated": false,
+      "effect_id": 8,
+      "effect_type": "workflow.noop",
+      "effect_status": "APPLIED",
+      "effect_attempts": 1,
+      "task_id": 10,
+      "task_status": "APPROVED",
+      "task_assignee_user_id": 3,
+      "workflow_instance_id": 10,
+      "workflow_instance_status": "COMPLETED",
+      "case_id": 11,
+      "case_status": "APPROVED",
+      "case_effect_status": "APPLIED",
+      "audit_event_id": 666,
+      "audit_action": "workflow.decision.recorded",
+      "audit_request_id": "01M9ESSKEWZGR1P0SAVCB05ZX9",
+      "idempotency_receipt_id": 331,
+      "idempotency_scope": "CMD:workflow.case.decide.11",
+      "idempotency_response_status": 200,
+      "idempotency_fixture_status": "APPROVED",
+      "idempotency_effect_status": "APPLIED"
+    }
+  },
+  "post_approval_empty_queue": {
+    "admin_cold_refresh": {
+      "team_ledger_request_id": "01M9ESVSTEMMQ8E310K52QMED4",
+      "team_total": 1,
+      "row_overtime_request_id": 1,
+      "row_status": "SUBMITTED",
+      "row_status_label": "已提交",
+      "row_minutes_label": "120 / 待确认 分钟",
+      "named_native_approve_button_count": 0,
+      "confirm_pending_count": 0,
+      "confirm_empty_visible": true
+    },
+    "fresh_reads": {
+      "team_projection_request_id": "01M9ESXQF23QZ84BJACSZD2005",
+      "team_projection_status": "SUBMITTED",
+      "team_total": 1,
+      "team_status_APPROVED_filter_request_id": "01M9ET1AD8H71MV0G0JKR18PZQ",
+      "team_status_APPROVED_total": 0,
+      "case_get_request_id": "01M9ESXQJGW6D25ZZNWSCVWRY7",
+      "case_application_status": "APPROVED",
+      "case_effect_status": "APPLIED",
+      "manager_tasks_after_request_id": "01M9ET2GCTC5A4HBB0CDWVBTEW",
+      "manager_tasks_after_total": 0,
+      "case_timeline_after_request_id": "01M9ET2GCVVKH2DHRFWVKGY727"
+    },
+    "timeoff_empty": {
+      "request_id": "01M9ESXQF1512NJGBN9ZD55NY9",
+      "available_minutes": 0,
+      "settlement_count": 0,
+      "items_total": 0,
+      "ui_empty_visible": true
+    },
+    "settlement_empty": {
+      "request_id": "01M9ESXQJ1NVAB0RQ2PZM2K4RK",
+      "items_total": 0,
+      "ui_settled_empty_visible": true,
+      "ui_pending_empty_visible": true,
+      "ui_settle_button_count": 0
+    }
+  },
+  "validation_422_evidence": {
+    "classification": "PRODUCT_DEFECT_FRONTEND_CONTRACT_MISMATCH",
+    "observed_on": "management overtime workspace after selecting an employee",
+    "request": {
+      "method": "GET",
+      "url": "http://localhost:5180/v1/time/overtime/requests?view=self&employment_id=2",
+      "http": 422,
+      "code": "VALIDATION_FAILED",
+      "message": "The given data was invalid.",
+      "fields": { "view": ["所选的 view 无效。"] },
+      "request_id": "01M9ESXQF5NK3HYAH6PM7XTPZX"
+    },
+    "repeat_filtered_load": {
+      "method": "GET",
+      "url": "http://localhost:5180/v1/time/overtime/requests?view=self&employment_id=2",
+      "http": 422,
+      "request_id": "01M9ESYD8XM1QD3K1N4KP0RQ2N"
+    },
+    "server_accepts_only_team": {
+      "source": "backend/app/Modules/Time/Http/Controllers/OvertimeRequestController.php:44",
+      "rule": "view in:team"
+    },
+    "frontend_sends_self_for_selected_management_subject": {
+      "source": "frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue:190-199",
+      "line": 195
+    },
+    "ui_behavior": {
+      "partial_failure_banner": false,
+      "full_error_state": true,
+      "title": "加班工作台暂时无法加载",
+      "description": "所选的 view 无效。",
+      "displayed_request_id": "01M9ESYD8XM1QD3K1N4KP0RQ2N",
+      "displayed_error_code": "VALIDATION_FAILED"
+    },
+    "script_failure_separation": {
+      "script": "output/playwright/r91-ot-after-queue.cjs",
+      "symptom": "locator timeout waiting for getByTestId('overtime-panel-requests')",
+      "classification": "SCRIPT_LOCATOR_TIMEOUT_SECONDARY_TO_THE_422_FULL_PAGE_ERROR",
+      "not_a_separate_product_defect": true,
+      "no_write_proof_file": "output/playwright/r91-ot-db-after-queue-failed.json",
+      "no_write_proof_observed_at_utc": "2026-12-10T01:42:01Z",
+      "retry_performed": false
+    }
+  },
+  "workflow_handoff_root_cause_evidence": {
+    "finding": "Generic workflow approval applied only workflow.noop and did not call the overtime domain approval command; the domain request therefore remained SUBMITTED.",
+    "supporting_source_locations": [
+      "backend/app/Modules/Workflow/Services/CaseTemplateCatalog.php:25 maps OVERTIME_REQUEST to overtime.request",
+      "backend/app/Modules/Workflow/Console/SeedWorkflowTemplatesCommand.php:109 seeds overtime.request",
+      "backend/app/Modules/Workflow/Console/SeedWorkflowTemplatesCommand.php:47-70 effectsFor() special-cases leave.request only; overtime.request falls back to workflow.noop",
+      "backend/app/Modules/Workflow/Services/NullEffectHandler.php:22-43 explicitly applies no domain mutation for workflow.noop",
+      "backend/app/Modules/Time/Services/OvertimeRequestService.php:145-205 contains the domain approve() that sets APPROVED, reachable through POST /v1/time/overtime/requests/{id}/approve",
+      "backend/routes/api.php:834-837 registers the domain approve route with capability time.overtime.manage",
+      "backend/app/Modules/Time/Services/OvertimeRequestService.php:232-237 requires STATUS_APPROVED before confirmation",
+      "frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue:121-123 builds the confirmation queue only from request.status === 'APPROVED'"
+    ],
+    "derived_effect": "With request #1 still SUBMITTED, the normal confirmation queue cannot contain it and a domain confirm would be rejected by the existing state guard. No confirm or settle call was attempted.",
+    "runtime_confirmation": {
+      "case_status": "APPROVED",
+      "case_effect_status": "APPLIED",
+      "overtime_request_status": "SUBMITTED",
+      "confirmation_queue_pending": 0,
+      "confirmation_queue_empty": true
+    }
+  },
+  "defect_deduplication": {
+    "candidate_new_defects": [
+      {
+        "candidate_id": "CAND-R91-A",
+        "title": "Overtime workflow approval applies workflow.noop and leaves domain overtime request SUBMITTED; record never reaches the confirmation queue",
+        "severity_candidate": "P1/P2",
+        "category": "F10 business handoff",
+        "dedupe": "Same defect class as BUG-0054 (generic workflow approval only applied workflow.noop for travel), but this is a distinct overtime module instance and endpoint chain. Report as candidate; do not assign a BUG number without root confirmation.",
+        "evidence_request_ids": [
+          "01M9ESSKEWZGR1P0SAVCB05ZX9",
+          "01M9ESXQF23QZ84BJACSZD2005",
+          "01M9ET1AD8H71MV0G0JKR18PZQ"
+        ]
+      },
+      {
+        "candidate_id": "CAND-R91-B",
+        "title": "Overtime workspace sends view=self for a selected management subject while the API only accepts view=team, producing a full-page 422 error",
+        "severity_candidate": "P2",
+        "category": "F09/F15 frontend-contract mismatch",
+        "dedupe": "Not found among registered BUG-0001..BUG-0088. Similar class to BUG-0023 (training include_archived) and BUG-0072 (payroll anchor mismatch), but distinct endpoint and trigger. Report as candidate; no BUG number assigned.",
+        "evidence_request_ids": [
+          "01M9ESXQF5NK3HYAH6PM7XTPZX",
+          "01M9ESYD8XM1QD3K1N4KP0RQ2N"
+        ]
+      }
+    ],
+    "not_duplicates": [
+      "BUG-0079 is overtime policy response contract shape, unrelated to application/workflow handoff.",
+      "BUG-0056 is a travel change approval queue omission, not the overtime confirmation queue.",
+      "BUG-0002 is leave workspace missing subject, not overtime view=self after explicit subject selection."
+    ]
+  },
+  "cleanup": {
+    "business_writes": 0,
+    "admin": {
+      "pre_logout_me_http": 200,
+      "pre_logout_me_request_id": "01M9ET57QN8G56HFMCR7BGMCZ4",
+      "logout_method": "POST",
+      "logout_path": "/v1/auth/logout",
+      "logout_http": 200,
+      "logout_request_id": "01M9ET60NSN4W7F892AQK476H5",
+      "browser_closed": true
+    },
+    "manager": {
+      "pre_logout_me_http": 200,
+      "pre_logout_me_request_id": "01M9ET59C3DMPY2XHQ7QNRVGEV",
+      "logout_method": "POST",
+      "logout_path": "/v1/auth/logout",
+      "logout_http": 200,
+      "logout_request_id": "01M9ET6W1RVRK7RCRQN85Y88SQ",
+      "browser_closed": true
+    },
+    "remaining_r91_sessions": 0
+  },
+  "final_read_only_verification": {
+    "observed_at_utc": "2026-12-10T01:48:54Z",
+    "method": "whitelist database script output/playwright/r91-ot-db.sh final; SELECT/model reads only",
+    "business_date": "2026-12-10",
+    "timezone": "Asia/Shanghai",
+    "overtime_request": {
+      "id": 1,
+      "employment_id": 2,
+      "status": "SUBMITTED",
+      "declared_minutes": 120,
+      "confirmed_minutes": null,
+      "case_id": 11,
+      "overtime_record_id": null,
+      "policy_version_id": null,
+      "policy_snapshot_json": null,
+      "digest": "57f185b33869435f5998c94eb5144fcc961f997457b669e603d3a10dff3b5221"
+    },
+    "case": {
+      "id": 11,
+      "type": "OVERTIME_REQUEST",
+      "subject_type": "employment",
+      "subject_id": 2,
+      "status": "APPROVED",
+      "effect_status": "APPLIED",
+      "requester_user_id": 1,
+      "closed_at": "2026-12-10T01:41:27.000000Z"
+    },
+    "workflow": {
+      "instance_id": 10,
+      "instance_status": "COMPLETED",
+      "task_id": 10,
+      "task_status": "APPROVED",
+      "task_assignee_user_id": 3,
+      "decision_id": 8,
+      "decision_action": "APPROVE",
+      "decision_actor_user_id": 3,
+      "effect_id": 8,
+      "effect_type": "workflow.noop",
+      "effect_status": "APPLIED"
+    },
+    "counts": {
+      "OvertimePolicyVersion": 2,
+      "OvertimeRequest": 1,
+      "OvertimeRecord": 0,
+      "OvertimeSettlement": 0,
+      "TimeoffLedgerEntry": 0,
+      "CaseModel": 10,
+      "WorkflowTask": 10,
+      "Decision": 8,
+      "Effect": 8
+    },
+    "post_logout_state_confirmed": true
+  },
+  "whitelist_evidence_files": [
+    {
+      "path": "output/playwright/r91-ot-db-prewrite.json",
+      "observed_at_utc": "2026-12-10T01:38:46Z",
+      "purpose": "pre-write baseline: request count 0, policy 2 only, subject synthetic, no requests/records/settlements",
+      "sha256": "815189e1a78cb1a848bc47e18011aa14efa59a43994bbf2ac525b0da40e4c2e5"
+    },
+    {
+      "path": "output/playwright/r91-ot-apply.json",
+      "observed_at_utc": "2026-12-10T01:39:24.841Z",
+      "purpose": "registration script whitelisted output: POST 201, request_id, request #1 SUBMITTED, case #11",
+      "sha256": "cccbe82c17c5c5c622174093d5a62cf2e3c6eb0d7407644147590c20b3d3edbe"
+    },
+    {
+      "path": "output/playwright/r91-ot-db-before-queue.json",
+      "observed_at_utc": "2026-12-10T01:40:44Z",
+      "purpose": "pre-approval DB readback: request SUBMITTED, task #10 assigned user 3, decisions 0, effects 0",
+      "sha256": "bd0f91fbd02da6a6b0056b4b38c3a0339f73ecb05c04d9ab4b6abe8ed36ab8fc"
+    },
+    {
+      "path": "output/playwright/r91-ot-before-queue.json",
+      "observed_at_utc": "2026-12-10T01:40:51Z",
+      "purpose": "admin ledger/confirm-queue precheck whitelisted output: one SUBMITTED row, no native approve control, confirm queue empty",
+      "sha256": "3b8bf5f0d55ebbe9bbc45ce319f0e70a016641a75bb56191867baa929c08be6a"
+    },
+    {
+      "path": "output/playwright/r91-ot-approve.json",
+      "observed_at_utc": "2026-12-10T01:41:24.715Z",
+      "purpose": "approval script whitelisted output: assigned manager context, one POST 200, case APPROVED/APPLIED, effect workflow.noop APPLIED",
+      "sha256": "e675fb97c62f4039f8c909677ef00c89d2bf6ec4c88f182c2b04aa33dee92966"
+    },
+    {
+      "path": "output/playwright/r91-ot-db-approve.json",
+      "observed_at_utc": "2026-12-10T01:41:34Z",
+      "purpose": "post-approval DB readback: case APPROVED/APPLIED, request still SUBMITTED, decision/effect/task/receipt present",
+      "sha256": "319978fc40fb650486234536fec45c4985502d681076f523f3167340dd606d62"
+    },
+    {
+      "path": "output/playwright/r91-ot-db-after-queue-failed.json",
+      "observed_at_utc": "2026-12-10T01:42:01Z",
+      "purpose": "proves the failed after-queue script caused no write; counts and domain state unchanged",
+      "sha256": "996cf3bebb329f90c1ff300067cd459229bc251fb33fa026c2ba2a293797b1fa"
+    },
+    {
+      "path": "output/playwright/r91-ot-after-queue.txt",
+      "observed_at_utc": "2026-12-10T01:42:01Z",
+      "purpose": "raw script failure: locator timeout waiting for overtime-panel-requests; classified as secondary to the 422 full-page error",
+      "sha256": "916c151922e52284acb1957a113585c17577fd8d4549b9cbc3fabd2626c65b0e"
+    },
+    {
+      "path": "output/playwright/r91-ot-db-final.json",
+      "observed_at_utc": "2026-12-10T01:48:54Z",
+      "purpose": "final post-logout DB readback: request #1 SUBMITTED, case #11 APPROVED/APPLIED, no records/settlements/timeoff",
+      "sha256": "2a57f86642e4dfc01911b86c147caa275e85f8cd1d9f6678d651264dffe790f9"
+    }
+  ],
+  "script_raw_outputs_whitelisted": {
+    "policy": "Only request ids, HTTP/status, and already-verified synthetic fixture fields are retained. No credentials, CSRF values, screenshots, or unrelated personal data.",
+    "registration_script": {
+      "file": "output/playwright/r91-ot-apply.json",
+      "whitelisted": {
+        "post_http": 201,
+        "post_code": "CREATED",
+        "post_request_id": "01M9ESP03TVGS4V4J4DSYNZXDH",
+        "baseline_total": 0,
+        "overtime_request_id": 1,
+        "status": "SUBMITTED",
+        "case_id": 11,
+        "reason": "AUDIT-R91-OT-SYNTHETIC-REQUEST",
+        "employment_id": 2,
+        "business_date": "2026-12-10",
+        "declared_minutes": 120
+      }
+    },
+    "approval_script": {
+      "file": "output/playwright/r91-ot-approve.json",
+      "whitelisted": {
+        "actor": "demo.manager",
+        "wildcard": false,
+        "case_get_request_id": "01M9ESSJV4CGZ4BSMF68NN5WW6",
+        "decision_post_http": 200,
+        "decision_request_id": "01M9ESSKEWZGR1P0SAVCB05ZX9",
+        "case_id": 11,
+        "application_status": "APPROVED",
+        "effect_status": "APPLIED",
+        "effect_id": 8,
+        "effect_type": "workflow.noop",
+        "effect_state": "APPLIED",
+        "task_assignee_user_id": 3,
+        "admin_override": false
+      }
+    }
+  },
+  "not_verified": [
+    "Domain overtime request transition to APPROVED via POST /v1/time/overtime/requests/1/approve (not called; no business write allowed in this round)",
+    "Confirmation of actual minutes (request #1 never entered the confirmation queue)",
+    "TIMEOFF settlement and timeoff ledger generation",
+    "Whether the workflow.noop gap is intentional for overtime.request or a missing domain effect wiring"
+  ]
+}

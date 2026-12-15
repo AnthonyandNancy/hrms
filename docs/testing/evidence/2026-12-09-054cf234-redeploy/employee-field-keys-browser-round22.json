@@ -1,0 +1,68 @@
+{
+  "record_type": "Real-browser same-object employee-detail field-key comparison; sanitized",
+  "case_id": "LIVE-IAM-054-FIELD-001",
+  "observed_at_utc": {
+    "admin_session": "2026-12-09T10:36:04Z to 2026-12-09T10:36:58Z",
+    "manager_session": "2026-12-09T10:36:58Z to 2026-12-09T10:37:58Z"
+  },
+  "source": "Isolated playwright-cli browser context; sequential normal UI logins as demo.admin and demo.manager; same-origin GET only.",
+  "deployment": {
+    "environment": "local",
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "comparison": {
+    "target": "GET /v1/employees/2 in both sessions; only response key names retained, no values.",
+    "admin": {
+      "actor": "demo.admin",
+      "is_privileged": true,
+      "roles": ["AUDITOR", "SUPER_ADMIN", "SYSTEM_ADMIN"],
+      "meta_request_id": "01M9D609PCNACH8F5H71R8SMYK",
+      "identity_request_id": "01M9D609PVJZET12W4Q7G26QWX",
+      "detail_http_status": 200,
+      "detail_request_id": "01M9D609RMWN54ZQ4KFYNFECK6",
+      "keysets": {
+        "root": ["active_contracts", "archive_reason", "archived_at", "archived_by", "current_assignment", "employee_no", "employment_id", "employment_type", "hire_date", "manager_employment_id", "org_unit_name", "person", "person_id", "person_name", "position_title", "status", "terms", "valid_from", "valid_to"],
+        "person": ["email", "id", "legal_name", "preferred_name"],
+        "terms": ["confidentiality", "effective_from", "effective_to", "id", "non_compete", "notice_period_days", "probation_end_date", "salary_scheme_code", "version", "work_location", "work_schedule"],
+        "assignment": ["assignment_type", "id", "is_primary", "org_unit_id", "org_unit_name", "position_id", "position_title", "valid_from", "valid_to"]
+      }
+    },
+    "manager": {
+      "actor": "demo.manager",
+      "is_privileged": false,
+      "roles": ["LINE_MANAGER"],
+      "meta_request_id": "01M9D6256J7K74XZJ8HK3RW9EJ",
+      "identity_request_id": "01M9D6256ZVR2Y9GE08738E2VH",
+      "detail_http_status": 200,
+      "detail_request_id": "01M9D62582FXPTKFEG3AR1Q0ED",
+      "keysets": {
+        "root": ["active_contracts", "archive_reason", "archived_at", "archived_by", "current_assignment", "employee_no", "employment_id", "employment_type", "hire_date", "manager_employment_id", "org_unit_name", "person", "person_id", "person_name", "position_title", "status", "terms", "valid_from", "valid_to"],
+        "person": ["email", "id", "legal_name", "preferred_name"],
+        "terms": ["confidentiality", "effective_from", "effective_to", "id", "non_compete", "notice_period_days", "probation_end_date", "salary_scheme_code", "version", "work_location", "work_schedule"],
+        "assignment": ["assignment_type", "id", "is_primary", "org_unit_id", "org_unit_name", "position_id", "position_title", "valid_from", "valid_to"]
+      }
+    },
+    "keyset_comparison": {
+      "root_equal": true,
+      "person_equal": true,
+      "terms_equal": true,
+      "assignment_equal": true,
+      "differences": []
+    }
+  },
+  "result": "FAIL supplemental observation for LIVE-IAM-054-FIELD-001: both roles receive the same response key sets for the same in-scope employee. This supports the previously documented finding that declared employee field policies are not consumed on this detail path. It does not independently establish the intended per-role field ceiling or compare field values.",
+  "cleanup": {
+    "admin_logout": "normal UI account menu and confirmation; returned to /login",
+    "manager_logout": "normal UI account menu and confirmation; returned to /login",
+    "writes": 0
+  },
+  "boundaries": [
+    "Both actors used normal UI login; secrets were not retained.",
+    "Only field-key names, status codes, request IDs, identity role labels and build SHA were recorded; no employee values, PII, monetary values, cookies or tokens were saved.",
+    "This is one employee and one privileged-vs-LINE_MANAGER comparison. It does not establish behavior for other objects, roles, policies or endpoints.",
+    "No field-policy configuration was changed; no business or authorization writes occurred.",
+    "One console error was present in each session and was not independently attributed; no zero-console-error claim is made."
+  ]
+}

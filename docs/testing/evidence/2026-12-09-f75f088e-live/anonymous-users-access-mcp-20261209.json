@@ -1,0 +1,57 @@
+{
+  "record_type": "Playwright MCP real-browser anonymous route and API authorization test; summarized and sanitized",
+  "case_id": "LIVE-AUTH-005",
+  "observed_at": {
+    "local": "2026-12-09 13:45 Asia/Singapore",
+    "utc": "2026-12-09T05:45Z"
+  },
+  "deployment": {
+    "environment": "local",
+    "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+    "spa_build_sha": "f75f088e43251a6ac4fbe4cf64c8c599081c5391"
+  },
+  "role": "Anonymous after normal UI logout",
+  "scope": "Read-only unauthenticated direct page navigation and protected list GET; no credentials, writes, or data retrieval.",
+  "source_expectation": [
+    {
+      "file": "AGENTS.md",
+      "lines": "rule 2",
+      "behavior": "Every /v1 route is capability guarded except the explicit public health and meta allowlist."
+    },
+    {
+      "file": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "behavior": "User management data is rendered from the protected /v1/users API; anonymous users should not see account rows."
+    }
+  ],
+  "precondition": "demo.admin completed normal UI logout; POST /v1/auth/logout returned HTTP 200 and browser returned to /login.",
+  "steps": [
+    "While logged out, directly navigate to /system/users.",
+    "Observe the final location and page content.",
+    "From the login page, issue a same-origin read-only GET /v1/users?page=1&page_size=20 with credentials=same-origin and inspect status/envelope only.",
+    "Verify that no account list data is returned."
+  ],
+  "expected": "The protected UI route redirects to login while preserving the requested path; the protected API returns 401/UNAUTHENTICATED and no user items.",
+  "actual": {
+    "direct_navigation": {
+      "requested": "/system/users",
+      "final_url": "http://localhost:5180/login?redirect=/system/users",
+      "title": "登录 · HRMS",
+      "visible_content": "Login form; no user list or account rows."
+    },
+    "bootstrap": {
+      "request": "GET /v1/me",
+      "http_status": 401
+    },
+    "api_check": {
+      "request": "GET /v1/users?page=1&page_size=20",
+      "http_status": 401,
+      "business_code": "UNAUTHENTICATED",
+      "request_id": "01M9CNCR1TDCG834EK47ZESXKB",
+      "returned_user_items": false,
+      "network_request_number": 482
+    },
+    "console": "The browser logged expected HTTP 401 Failed to load resource entries for unauthenticated /v1 requests. No JavaScript runtime exception was observed; the 401 is the intended authorization response."
+  },
+  "result": "PASS for anonymous direct navigation and the tested GET /v1/users denial. Other protected routes, methods, expired sessions, and data-permission scopes remain untested.",
+  "evidence_limit": "No screenshot or trace was copied into the repository. Backend logs and database were not queried for this case."
+}

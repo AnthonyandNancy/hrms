@@ -1,0 +1,107 @@
+{
+  "case_id": "LIVE-IAM-ROLE-GRANT-REVOKE-IMMEDIATE-R186",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actors": {
+    "admin": {"user": "demo.admin", "user_id": 1},
+    "subject": {"user": "audit.r184.user", "user_id": 8, "roles_before": []}
+  },
+  "channel": "真实浏览器（两个独立会话）+只读DB+源码核实",
+  "page": "PUT /v1/users/8/role-bindings（授予→撤销）；两个会话分别验证",
+  "purpose": "补齐 R185 未验证项：授予角色后是否即时生效、撤销后活跃会话是否即时失效（auth_version 版本闸门）。",
+  "precondition": {
+    "user_8": {"id": 8, "roles": [], "auth_version": 1, "status": "ACTIVE"},
+    "role_bindings_before": {"expected_version": 1, "catalog_version": 1, "current": []}
+  },
+  "executed": [
+    {
+      "step": "授予 REPORT_VIEWER",
+      "method": "PUT",
+      "path": "/v1/users/8/role-bindings",
+      "status": 200,
+      "request_id": "01M9FZSSWF138BFG31FV8YCZWV",
+      "request_body": {"expected_version": 1, "catalog_version": 1, "bindings": [{"role_code": "REPORT_VIEWER", "valid_from": "2026-12-10", "valid_to": "2027-01-08"}], "reason": "AUDIT-R186 合成角色授予以验证即时生效"},
+      "response": {"user_id": 8, "auth_version": 2, "row_version": 2, "bindings": [{"binding_id": "01M9FZST1DNJGHFVH98DHWMZFN", "role_code": "REPORT_VIEWER", "state": "ACTIVE"}]}
+    },
+    {
+      "step": "受试者独立会话登录并验证生效",
+      "method": "GET",
+      "paths": ["/v1/me/permissions", "/v1/reporting/definitions"],
+      "result": {"roles": [{"code": "REPORT_VIEWER", "valid_to": "2027-01-08"}], "action_codes": 9, "accessible_pages": 5, "wildcard": false, "report_status": 200, "landing": "/dashboard"},
+      "note": "**授予即时生效**：此前该账号 codes=0/pages=0/业务端点全 403（R185），授权后 codes=9/pages=5 且报表端点 200"
+    },
+    {
+      "step": "撤销全部绑定",
+      "method": "PUT",
+      "path": "/v1/users/8/role-bindings",
+      "status": 200,
+      "request_id": "01M9FZWES8S8HEDCV3SNTBHAZ9",
+      "request_body": {"expected_version": 2, "catalog_version": 1, "bindings": [], "reason": "AUDIT-R186 撤销合成角色并恢复原状"},
+      "response": {"user_id": 8, "auth_version": 3, "row_version": 3, "bindings": []}
+    },
+    {
+      "step": "同一受试者会话（未退出）立即复查",
+      "method": "GET",
+      "paths": ["/v1/me/permissions", "/v1/reporting/definitions", "/v1/me"],
+      "result": {"permissions_code": "UNAUTHENTICATED", "roles": 0, "action_codes": 0, "accessible_pages": 0, "report_status": 401, "me_status": 401},
+      "note": "**撤销即时失效**：未重新登录的活跃会话立即被判定未认证"
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T12:48:00Z",
+    "user_8": {"id": 8, "auth_version": 3, "status": "ACTIVE"},
+    "user_roles_rows_for_user_8": [
+      {"id": 16, "role_code": "REPORT_VIEWER", "auth_version": 1, "state": "ACTIVE", "revoked_at": null, "binding_key": "01M9FZST1DNJGHFVH98DHWMZFN"},
+      {"id": 17, "role_code": "REPORT_VIEWER", "auth_version": 2, "state": "REVOKED", "revoked_at": "2026-12-10T12:47:06Z", "binding_key": "01M9FZST1DNJGHFVH98DHWMZFN"}
+    ],
+    "employment_links_for_user_8": 1,
+    "audits": [
+      {"action": "authorization.role.materialized", "aggregate_id": "8"},
+      {"action": "authorization.snapshot.replayed", "aggregate_id": "8"},
+      {"action": "iam.user.role-bindings.replaced", "aggregate_id": "8"},
+      {"action": "authorization.role.materialized", "aggregate_id": "8"},
+      {"action": "authorization.snapshot.replayed", "aggregate_id": "8"},
+      {"action": "iam.user.role-bindings.replaced", "aggregate_id": "8"}
+    ]
+  },
+  "important_investigation": {
+    "observation": "撤销后 `user_roles` 中仍有一行 #16 `state=ACTIVE`/`auth_version=1`/`revoked_at=null`（与已撤销的 #17 同 binding_key）",
+    "risk_question": "该 ACTIVE 行是否构成残留授权？",
+    "resolution": "**不构成**。授权解析链含 `whereColumn('user_roles.auth_version','users.auth_version')`（见 UserAdminController.php:100、AssignedCaseAuthority.php:76/100、AssignedRunAuthority.php:47、EloquentAuthorityBindingRepository.php:59）。users.auth_version 已升至 **3**，因此 auth_version=1 的 #16 与 auth_version=2 的 #17 **均不会被解析**。实测该会话立即 401 亦印证。",
+    "conclusion": "**auth_version 版本闸门**是撤销生效的机制；#16 属历史版本行、留存但无效，不是残留授权",
+    "limitation": "未验证 #16 这类历史 ACTIVE 行是否会被清理或归档；若未来有查询遗漏 auth_version 过滤，则存在风险面（本轮未发现此类查询）"
+  },
+  "defect": null,
+  "defect_note": "授予即时生效、撤销即时失效、版本闸门机制正确，未发现缺陷。",
+  "write_scope": {
+    "non_get_requests": 2,
+    "breakdown": [
+      {"method": "PUT", "path": "/v1/users/8/role-bindings", "status": 200, "purpose": "授予 REPORT_VIEWER"},
+      {"method": "PUT", "path": "/v1/users/8/role-bindings", "status": 200, "purpose": "撤销并恢复原状"}
+    ],
+    "business_writes": 2,
+    "net_authorization_change": "无——授予后已撤销，账号 #8 最终绑定为空，与测试前一致",
+    "permission_changed": false,
+    "permission_changed_note": "临时授予已在同一轮内撤销，最终授权状态与测试前相同（0 角色）；未遗留任何新增权限",
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "user #8 auth_version=3、绑定为空（`current: []`）、无有效角色；user_roles 留有 2 行历史记录（#16 ACTIVE auth_version=1、#17 REVOKED）",
+    "note": "未删除或改写任何授权历史行；未清理历史行"
+  },
+  "session": {
+    "login": "normal_form_login ×2（admin 管理会话 + 受试者会话）",
+    "logout_request_ids": ["01M9FZY08SHAM9F01418DKZW5A"],
+    "subject_session_note": "受试者会话在撤销后已失效（401），未单独记录其注销请求",
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "PASS",
+  "assertion_limit": "仅判：①授予 REPORT_VIEWER 后 auth_version 1→2，受试者独立会话**即时生效**（roles=REPORT_VIEWER、action_codes=9、pages=5、报表端点 200）；②撤销后 auth_version 2→3，**同一未退出会话立即 401 UNAUTHENTICATED**、权限投影归零；③源码含 `auth_version` 版本闸门（多处），故历史 ACTIVE 行 #16 不会被解析。据此判 PASS，不登记缺陷。**未验证**：角色授予/撤销的并发竞争、历史 ACTIVE 行的清理策略、禁用账号时的会话失效。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r186-role-revoke-immediate.png", "bytes": 75234, "sha256": "7b90dccd422b7175ab0c74a19bd832a17eaf96d5909dab2dc1cb537029eb6767", "note": "该图为撤销后受试者会话已失效时的登录页；生效/失效判定以两次 PUT 响应与权限投影响应为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

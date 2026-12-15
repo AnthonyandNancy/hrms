@@ -9,6 +9,7 @@ use App\Modules\Talent\Models\PerformanceAppeal;
 use App\Modules\Talent\Models\PerformanceCycle;
 use App\Modules\Talent\Models\PerformanceResultSnapshot;
 use App\Modules\Talent\Models\PerformanceReview;
+use App\Modules\Workflow\Contracts\PublishedTemplateVersionPort;
 use App\Modules\Workflow\Contracts\WorkflowCaseGateway;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundException;
@@ -26,6 +27,7 @@ final class PerformanceService
         private readonly Clock $clock,
         private readonly AuditRecorder $audit,
         private readonly WorkflowCaseGateway $workflow,
+        private readonly PublishedTemplateVersionPort $templateVersions,
         private readonly PerformanceStateMachine $machine,
         private readonly PerformanceCycleService $cycleDetails,
     ) {}
@@ -368,13 +370,18 @@ final class PerformanceService
                 ['key' => 'end', 'name' => '结束', 'type' => 'END', 'sequence' => 3],
             ],
             'effects' => [[
-                'type' => 'workflow.noop',
+                'type' => 'talent.performance_appeal.close',
                 'execution' => 'LOCAL',
                 'aggregate_type' => 'case',
                 'aggregate_id_field' => 'case_id',
+                'outcome_effect_type' => 'talent.performance_appeal.close',
             ]],
         ];
 
-        $this->workflow->ensureTemplate(self::APPEAL_TEMPLATE_CODE, '绩效申诉', $definition);
+        $latestDefinition = $this->templateVersions->latestPublishedDefinition(self::APPEAL_TEMPLATE_CODE);
+
+        if ($latestDefinition !== $definition) {
+            $this->templateVersions->publishTemplateVersion(self::APPEAL_TEMPLATE_CODE, '绩效申诉', $definition);
+        }
     }
 }

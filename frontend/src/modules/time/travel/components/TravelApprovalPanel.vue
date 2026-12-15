@@ -65,7 +65,7 @@ async function load(): Promise<void> {
   actionError.value = ''
   try {
     const result = await getTravelRequests({ view: 'my_approvals', page: 1, pageSize: 100 })
-    rows.value = result.items.filter((row) => row.status === 'PENDING_APPROVAL')
+    rows.value = result.items
     total.value = result.total
   } catch (reason) {
     captureError(reason)
@@ -104,10 +104,11 @@ async function submitDecision(row: TravelRequest): Promise<void> {
   actionError.value = ''
   try {
     const decided = await approveTravelRequest(row.travelId, decision.value, payload.comment, decisionKey.value)
+    const subject = row.change === null ? '出差申请' : '出差变更'
     actionMessage.value =
       decision.value === 'APPROVE'
-        ? `出差申请 #${row.travelId} 已批准（${travelStatusLabel(decided.status)}）。`
-        : `出差申请 #${row.travelId} 已驳回（${travelStatusLabel(decided.status)}）。`
+        ? `${subject} #${row.travelId} 已批准（${travelStatusLabel(decided.status)}）。`
+        : `${subject} #${row.travelId} 已驳回（${travelStatusLabel(decided.status)}）。`
     decidingId.value = null
     emit('success', actionMessage.value)
     await load()

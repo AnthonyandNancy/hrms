@@ -1071,6 +1071,12 @@ export function trainingActionErrorCopy(error: unknown): string {
         return '场次结束时间必须晚于开始时间，且结束日期不得早于开始日期。'
       case 'TRAINING_SESSION_CONFLICT':
         return '该课程讲师在所选时间已有重叠场次，请调整时间或讲师。'
+      case 'TRAINING_COURSE_IMMUTABLE_FIELD':
+        return '课程编码、计划、交付形式、成本和币种创建后不可修改；请仅编辑课程名称、讲师、时长与资源。'
+      case 'TRAINING_CHECKOUT_TIME_INVALID':
+        return '签退时间不得早于原签到时间；请检查公司本地时间后重新提交。'
+      case 'TRAINING_CHECKOUT_CONFLICT':
+        return '该签到已记录不同的签退时间，不能覆盖；请刷新签到台账核对，原签到记录保留。'
       case 'TRAINING_SESSION_HAS_ACTIVE_ENROLLMENTS':
         return '场次仍有有效报名，不能完成或取消；请先处理报名。'
       case 'TRAINING_EXAM_SESSION_MISMATCH':

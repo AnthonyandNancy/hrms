@@ -1,0 +1,366 @@
+{
+  "case_id": "LIVE-UI-NOTICE-SCHEDULE-DRAFT-G40",
+  "record_type": "READONLY_BLOCKED_NATIVE_SCHEDULE_GAP",
+  "round": "goal40",
+  "goal": "Verify whether the native /notices create flow supports a scheduled announcement draft; only if it clearly saves as DRAFT without submit/publish/notify and exposes an explicit schedule control, perform one synthetic draft save.",
+  "result": "BLOCKED_BY_PRODUCT_SURFACE__NO_WRITE_PERFORMED",
+  "deployment": {
+    "base_url": "http://localhost:5180",
+    "repo_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta": {
+      "http": 200,
+      "request_id": "01M9EZ6A9DAQKT5Y30C5WY3T2T",
+      "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "server_time": "2026-12-10T03:15:46Z",
+      "supported_timezones": [
+        "UTC",
+        "Asia/Shanghai",
+        "Asia/Singapore",
+        "Asia/Hong_Kong",
+        "Asia/Tokyo"
+      ]
+    },
+    "spa_footer_build": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "actor_verification": {
+    "session": "lead-goal40-notice-admin",
+    "account": "demo.admin",
+    "me": {
+      "http": 200,
+      "request_id": "01M9EYWMX8ESMXXYN4VXPNGHTE",
+      "user_id": 1,
+      "username": "demo.admin",
+      "employment_id": 5,
+      "roles": [
+        "AUDITOR",
+        "SUPER_ADMIN",
+        "SYSTEM_ADMIN"
+      ],
+      "tenant_timezone": "Asia/Shanghai"
+    },
+    "permission_projection": {
+      "http": 200,
+      "request_id": "01M9EZ0DZ3262CPM6E9CZ67Z77",
+      "notice_page_action_grants": [
+        "engagement.notices.create",
+        "engagement.notices.update",
+        "engagement.notices.submit",
+        "engagement.notices.publish-approved",
+        "engagement.notices.remind",
+        "engagement.notices.trash",
+        "engagement.notices.restore-trash",
+        "engagement.notices.retract",
+        "engagement.notices.archive",
+        "engagement.notices.restore",
+        "engagement.notices.decide",
+        "engagement.notices.create-revision",
+        "engagement.notices.audience-preview",
+        "engagementNoticesAcknowledge",
+        "engagement.notice-templates.create"
+      ],
+      "resource_permissions": [
+        "platform.notice:archive",
+        "platform.notice:create",
+        "platform.notice:delete",
+        "platform.notice:publish",
+        "platform.notice:read",
+        "platform.notice:update"
+      ],
+      "capabilities": [
+        "engagement.notice.export",
+        "engagement.notice.manage",
+        "engagement.notice.publish",
+        "engagement.notice.read"
+      ]
+    }
+  },
+  "ui_reachability": {
+    "route": "/notices",
+    "title": "公告列表 · HRMS",
+    "heading": "公告工作台",
+    "list_state": "共 0 条记录，第 1 页，共 1 页 / 暂无公告",
+    "native_entry": "button 新建公告草稿",
+    "native_dialog_opened": true,
+    "dialog_title": "新建公告草稿",
+    "dialog_fields": [
+      "标题",
+      "正文",
+      "公告范围（全体员工）",
+      "阅读确认（需要阅读确认）",
+      "受众人数 / 读取实时人数"
+    ],
+    "dialog_footer_buttons": [
+      "取消",
+      "保存草稿"
+    ],
+    "exact_dialog_text": "新建公告草稿\n标题\n正文\n公告范围\n全体员工\n阅读确认\n需要阅读确认\n受众人数\n读取实时人数\n取消\n保存草稿",
+    "schedule_control_present": false,
+    "schedule_term_scan": {
+      "dialog_contains_发布时间": false,
+      "dialog_contains_计划发布": false,
+      "dialog_contains_定时": false,
+      "page_visible_exact_term_hits": {
+        "发布时间": "only the list table column header",
+        "计划发布": false,
+        "定时": false,
+        "schedule": false
+      }
+    },
+    "source_confirmation": {
+      "component": "frontend/src/modules/reporting/components/NoticeComposer.vue",
+      "form_fields": [
+        "title",
+        "body",
+        "audience",
+        "orgUnitId",
+        "roleCodes",
+        "requiresAck"
+      ],
+      "draft_payload_fields": [
+        "title",
+        "body",
+        "audience",
+        "audienceLabel",
+        "requiresAck",
+        "orgUnitIds?",
+        "roleCodes?",
+        "expiresAt?",
+        "template_code?"
+      ],
+      "schedule_field_in_form": false,
+      "publishAt_in_draft_payload": false,
+      "semantics": "saveDraft() calls createDraft() only; submitNotice() and publishApprovedNotice() are separate buttons and were not clicked."
+    },
+    "backend_context_read_only": {
+      "POST /v1/engagement/notices accepts": "optional publishAt/publish_at/expiresAt",
+      "default publishAt when omitted": "server clock now",
+      "stored status on create": "DRAFT",
+      "interpretation": "The API accepts a publish_at instant, but the native create UI exposes no way to set it. When omitted, publish_at defaults to now, so a save would not be a user-defined scheduled draft."
+    }
+  },
+  "write_decision": {
+    "allowed_gate_pass": false,
+    "reason": "The native new-draft dialog has no 发布时间/计划时间/定时 control. The required explicit Asia/Shanghai date/time cannot be set through the UI. The only permitted save would persist a now-timestamped ordinary draft, which the instruction excludes.",
+    "save_clicked": false,
+    "notice_create_post_count": 0,
+    "business_persisted": false,
+    "created_notice_id": null,
+    "no_retry": true
+  },
+  "existing_synthetic_readonly_surface": {
+    "source": "Reused only the already verified AUDIT-R79 synthetic object exposed by the native trash list; no guessed ID and no write.",
+    "trash_ui": {
+      "route": "/notices?filter=trash",
+      "count_text": "共 1 条记录，第 1 页，共 1 页",
+      "row": {
+        "logical_notice_id": 1,
+        "revision_no": 2,
+        "title": "AUDIT-R79 合成定向公告",
+        "application_status": "—",
+        "effect_status": "未生效",
+        "audience": "直属主管",
+        "author": "demo.admin",
+        "scheduled_text": "计划 2026-12-10 05:06",
+        "ack_progress": "0 / 2",
+        "trashed_marker": "回收站",
+        "actions": [
+          "详情",
+          "从回收站恢复",
+          "确认已读"
+        ]
+      },
+      "request": {
+        "http": 200,
+        "path": "/v1/engagement/notices?filter=trash&page=1&page_size=20",
+        "request_id": "01M9EZ2KSQSJZZT7C1K7B8T4WJ"
+      }
+    },
+    "detail_ui": {
+      "summary": "逻辑 #1 · 版本 2 · 草稿 · 指定角色 · 受众快照 2 个可登录接收人",
+      "application_effect": "申请状态 — · 生效状态 未生效",
+      "planned_fact": "计划发布 2026-12-10 05:06",
+      "version_history": [
+        {
+          "version": 2,
+          "state": "草稿",
+          "current": true,
+          "audience": "直属主管",
+          "ack": "0 / 2",
+          "scheduled_text": "计划发布：2026-12-10 05:06"
+        },
+        {
+          "version": 1,
+          "state": "已撤回",
+          "current": false,
+          "audience": "直属主管",
+          "ack": "1 / 2",
+          "published_text": "发布：2026-12-10 05:00"
+        }
+      ]
+    },
+    "detail_api": {
+      "path": "/v1/engagement/notices/2",
+      "http": 200,
+      "request_id": "01M9EZ3F7A2M1DM42VZZ1R2KHT",
+      "projection": {
+        "id": 2,
+        "title": "AUDIT-R79 合成定向公告",
+        "status": "DRAFT",
+        "storedStatus": "DRAFT",
+        "applicationStatus": null,
+        "effectStatus": "NONE",
+        "scheduledAt": "2026-12-09T21:06:27Z",
+        "publishedAt": null,
+        "trashed": true,
+        "audience": "ROLE",
+        "audienceCount": 2,
+        "approvalCaseId": null,
+        "revisionNo": 2,
+        "isCurrent": true,
+        "requiresAck": true,
+        "acknowledgementCount": 0
+      }
+    },
+    "revisions_api": {
+      "path": "/v1/engagement/notices/2/revisions",
+      "http": 200,
+      "request_id": "01M9EZ1MSZ0VRCYE8PJ80F6X3F",
+      "items": [
+        {
+          "id": 2,
+          "status": "DRAFT",
+          "revision_no": 2,
+          "scheduledAt": "2026-12-09T21:06:27Z",
+          "publishedAt": null,
+          "retractedAt": null,
+          "audienceCount": 2,
+          "acknowledgementCount": 0,
+          "approvalCaseId": null,
+          "trashed": true
+        },
+        {
+          "id": 1,
+          "status": "RETRACTED",
+          "revision_no": 1,
+          "scheduledAt": "2026-12-09T21:00:58Z",
+          "publishedAt": "2026-12-09T21:00:58Z",
+          "retractedAt": "2026-12-09T21:05:56Z",
+          "audienceCount": 2,
+          "acknowledgementCount": 1,
+          "approvalCaseId": 4,
+          "trashed": true
+        }
+      ]
+    },
+    "time_basis": "Company timezone Asia/Shanghai. API scheduledAt 2026-12-09T21:06:27Z = UI 2026-12-10 05:06; publishedAt 2026-12-09T21:00:58Z = UI 2026-12-10 05:00."
+  },
+  "persistence_checks_after_blocked_save": {
+    "AUDIT-G40-NOTICE_dup_preflight": {
+      "path": "/v1/engagement/notices?filter=managed&q=AUDIT-G40-NOTICE&page=1&page_size=100",
+      "http": 200,
+      "request_id": "01M9EZ0ZMQ2ERQ6XTT8V1XH7GT",
+      "total": 0
+    },
+    "all": {
+      "path": "/v1/engagement/notices?filter=all&page=1&page_size=100",
+      "http": 200,
+      "request_id": "01M9EZ611SR54ABW0YDZD21M35",
+      "total": 0,
+      "AUDIT-G40-NOTICE_items": 0
+    },
+    "managed": {
+      "path": "/v1/engagement/notices?filter=managed&page=1&page_size=100",
+      "http": 200,
+      "request_id": "01M9EZ613Y02JD2BDM81QZ9YM4",
+      "total": 0,
+      "AUDIT-G40-NOTICE_items": 0
+    },
+    "trash": {
+      "path": "/v1/engagement/notices?filter=trash&page=1&page_size=100",
+      "http": 200,
+      "request_id": "01M9EZ615QSK82QNQ1ZB0G3YDB",
+      "total": 1,
+      "AUDIT-G40-NOTICE_items": 0,
+      "existing_item": "AUDIT-R79 id 2"
+    },
+    "notice_created_audit": {
+      "path": "/v1/audit/events?page=1&page_size=100&action=engagement.notice.created",
+      "http": 200,
+      "request_id": "01M9EZ65NSARGJ9B9KXY8DE1RK",
+      "total": 0,
+      "caveat": "The native audit UI currently shows 409 security/IAM events (login/logout/role-binding types); this exact business-action filter returned zero. The absence of a POST is proven independently by the browser network inventory and the zero G40 marker result."
+    },
+    "conclusion": "No AUDIT-G40-NOTICE record and no engagement.notice.created audit event exist after the form interaction; cancel closed the form with no POST."
+  },
+  "browser_network": {
+    "non_get_requests_in_session": [
+      {
+        "method": "POST",
+        "path": "/v1/auth/logout",
+        "http": 200,
+        "request_id": "01M9EZ737PB0QJ5YR2AZWKX5KB"
+      }
+    ],
+    "notice_post_patch_delete_count": 0,
+    "note": "Only the final native logout POST is non-GET."
+  },
+  "backend_mutation_audit": {
+    "mode": "STATIC_READ_ONLY",
+    "observed_contract": "POST /v1/engagement/notices -> engagement.notice.create -> NoticeService::create; status=DRAFT; auditAction=engagement.notice.created; this create branch does not open Workflow or deliver notifications.",
+    "source_refs": [
+      "backend/app/Modules/Engagement/Http/Controllers/NoticeController.php:69-123",
+      "backend/app/Modules/Engagement/Services/NoticeService.php:38-112"
+    ],
+    "not_executed": "No POST was sent; this is code-reviewed expected behavior, not a persisted observation."
+  },
+  "safety_and_scope": {
+    "synthetic_marker": "AUDIT-G40-NOTICE",
+    "form_filled": true,
+    "form_cancelled_without_save": true,
+    "no_real_people_or_audience": true,
+    "no_publish_submit_remind_message_export": true,
+    "no_permission_business_report_source_index_or_staging_changes": true,
+    "no_external_delivery": true,
+    "api_db_writes_performed": false,
+    "existing_object_modified": false
+  },
+  "cleanup": {
+    "session": "lead-goal40-notice-admin",
+    "logout": {
+      "path": "/v1/auth/logout",
+      "method": "POST",
+      "http": 200,
+      "request_id": "01M9EZ737PB0QJ5YR2AZWKX5KB",
+      "body": {
+        "logged_out": true
+      },
+      "landed_on": "/login",
+      "login_form_visible": true
+    },
+    "browser_console_errors": 0
+  },
+  "raw_artifacts": {
+    "workspace_snapshots": [
+      ".scratch/g40-notices.yml",
+      ".scratch/g40-notice-new.yml",
+      ".scratch/g40-notice-trash3.yml",
+      ".scratch/g40-r79-detail.yml",
+      ".scratch/g40-logout.yml"
+    ],
+    "note": "Workspace snapshots are transient; durable excerpts are embedded above."
+  },
+  "not_tested": [
+    "No native scheduled save because no schedule control exists.",
+    "No API direct write of publishAt was attempted, as that would bypass the native-UI gate and expand write scope.",
+    "No create/edit/delete/publish/approve/remind/archive/import/account action was executed.",
+    "No broad notice archive re-test beyond the one already verified synthetic object."
+  ],
+  "defect_signal": {
+    "title": "Native notice composer cannot create a scheduled draft despite API/domain accepting publish_at",
+    "classification": "PRODUCT_SURFACE_GAP__UNVERIFIED_LIVE_SCHEDULE_FLOW",
+    "evidence": "Composer exposes only title/body/audience/ack/audience-preview; its create payload omits publishAt; the backend defaults publish_at to now. The UI can render scheduledAt for records created elsewhere, so display exists but native schedule authoring is absent.",
+    "impact": "An authorized admin cannot schedule a notice from the UI; any API-created future publish_at remains a non-native path and is not claimed as UI support."
+  },
+  "result_detail": "PASS_FOR_READONLY_SURFACE_AND_ACTUAL_BLOCKER__NO_BUSINESS_WRITE"
+}

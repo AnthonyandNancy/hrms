@@ -63,8 +63,7 @@ final class ImportTemplateWriter
         }
 
         fwrite($stream, "\xEF\xBB\xBF");
-        fputcsv($stream, $template->headers(), ',', '"', '');
-        foreach ($this->instructionRows($template) as $row) {
+        foreach ($this->dataRows($template) as $row) {
             fputcsv($stream, $row, ',', '"', '');
         }
 

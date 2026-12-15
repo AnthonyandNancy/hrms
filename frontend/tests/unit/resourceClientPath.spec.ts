@@ -1,10 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { useSessionStore } from '@/stores/session'
 
-const get = vi.fn()
-const post = vi.fn()
-const patch = vi.fn()
-const put = vi.fn()
-const deleteRequest = vi.fn()
+const client = vi.hoisted(() => ({
+  get: vi.fn(),
+  post: vi.fn(),
+  patch: vi.fn(),
+  put: vi.fn(),
+  deleteRequest: vi.fn(),
+  requestInterceptor: null as unknown,
+}))
+
+const { get, post, patch, put, deleteRequest } = client
 
 vi.mock('axios', () => ({
   default: {
@@ -14,14 +21,20 @@ vi.mock('axios', () => ({
       patch,
       put,
       delete: deleteRequest,
-      interceptors: { request: { use: vi.fn() } },
+      interceptors: {
+        request: {
+          use: (handler: unknown) => {
+            client.requestInterceptor = handler
+          },
+        },
+      },
     }),
   },
 }))
 
 import { ApiError } from '@/api/errors'
 import { registerErrorToast, resetErrorToastForTests } from '@/api/errorToast'
-import { resourceDelete, resourceGet, resourcePost, resourcePatch, resourcePut } from '@/api/resourceClient'
+import { resourceDelete, resourceGet, resourceGetBlob, resourcePost, resourcePatch, resourcePut, setResourceClient } from '@/api/resourceClient'
 
 const sodReason = 'SOD_RISK_NOT_ACKNOWLEDGED'
 const sodMessage = 'This replacement creates a separation-of-duties risk. Confirm to proceed.'
@@ -32,15 +45,38 @@ const roleBindingPath = '/v1/users/12/role-bindings'
 
 describe('resource client path normalisation', () => {
   beforeEach(() => {
+    setResourceClient(null)
+    setActivePinia(createPinia())
+    useSessionStore().$patch({ status: 'authenticated', csrfToken: 'csrf-synthetic-token' })
+    client.requestInterceptor = null
     get.mockReset().mockResolvedValue({ data: { data: { ok: true } } })
     post.mockReset().mockResolvedValue({ data: { data: { ok: true } } })
     patch.mockReset().mockResolvedValue({ data: { data: { ok: true } } })
-    deleteRequest.mockReset().mockResolvedValue({ data: { data: { ok: true } } })
     put.mockReset()
+    deleteRequest.mockReset().mockImplementation(
+      (_path: string, config: { headers?: Record<string, unknown>; method?: string }) => {
+        const headers = {
+          ...(config.headers ?? {}),
+          set(name: string, value: string) {
+            Object.assign(this, { [name]: value })
+          },
+        }
+        config.headers = headers
+        config.method = 'delete'
+        const interceptor = client.requestInterceptor as
+          | ((request: typeof config) => typeof config)
+          | null
+        interceptor?.(config)
+        return Promise.resolve({ data: { data: { ok: true } } })
+      },
+    )
     resetErrorToastForTests()
   })
 
-  afterEach(resetErrorToastForTests)
+  afterEach(() => {
+    setResourceClient(null)
+    resetErrorToastForTests()
+  })
 
   it('strips a leading /v1 so the axios base URL is not duplicated', async () => {
     await resourceGet('/v1/me/permissions')
@@ -50,6 +86,126 @@ describe('resource client path normalisation', () => {
   it('keeps paths that are already relative to the API base', async () => {
     await resourceGet('/time/leave/types')
     expect(get).toHaveBeenCalledWith('/time/leave/types', expect.any(Object))
+  })
+
+  it('translates a safe JSON error envelope returned as a Blob', async () => {
+    const toast = vi.fn()
+    registerErrorToast(toast)
+    const body = new Blob([JSON.stringify({
+      code: 'CONFLICT',
+      message: 'The export download limit has been reached.',
+      data: { reason: 'EXPORT_DOWNLOAD_LIMIT_REACHED' },
+      request_id: 'req-synthetic-export',
+    })], { type: 'application/json' })
+    const originalError = {
+      response: {
+        status: 409,
+        headers: { 'content-type': 'application/json' },
+        config: { url: '/reporting/exports/17/download' },
+        data: body,
+      },
+    }
+    get.mockRejectedValueOnce(originalError)
+
+    await expect(resourceGetBlob('/reporting/exports/17/download')).rejects.toMatchObject({
+      code: 'CONFLICT',
+      status: 409,
+      requestId: 'req-synthetic-export',
+      serverReason: 'EXPORT_DOWNLOAD_LIMIT_REACHED',
+    })
+    expect(toast).toHaveBeenCalledTimes(1)
+  })
+
+  it('translates non-JSON Blob errors through the existing generic path', async () => {
+    const toast = vi.fn()
+    registerErrorToast(toast)
+    const originalError = {
+      response: {
+        status: 409,
+        headers: { 'content-type': 'text/csv' },
+        data: new Blob(['not a JSON error'], { type: 'text/csv' }),
+      },
+    }
+    get.mockRejectedValueOnce(originalError)
+
+    await expect(resourceGetBlob('/reporting/exports/17/download')).rejects.toMatchObject({
+      code: 'CONFLICT',
+      status: 409,
+      requestId: null,
+    })
+    expect(toast).toHaveBeenCalledTimes(1)
+  })
+
+  it('translates unreadable JSON Blob errors through the existing generic path', async () => {
+    const toast = vi.fn()
+    registerErrorToast(toast)
+    const body = new Blob(['{}'], { type: 'application/json' })
+    Object.defineProperty(body, 'text', { value: vi.fn().mockRejectedValueOnce(new Error('unreadable')) })
+    const originalError = {
+      response: {
+        status: 409,
+        headers: { 'content-type': 'application/json' },
+        data: body,
+      },
+    }
+    get.mockRejectedValueOnce(originalError)
+
+    await expect(resourceGetBlob('/reporting/exports/17/download')).rejects.toMatchObject({
+      code: 'CONFLICT',
+      status: 409,
+      requestId: null,
+    })
+    expect(toast).toHaveBeenCalledTimes(1)
+  })
+
+  it('translates malformed JSON Blob errors through the existing generic path', async () => {
+    const toast = vi.fn()
+    registerErrorToast(toast)
+    const originalError = {
+      response: {
+        status: 409,
+        headers: { 'content-type': 'application/json' },
+        data: new Blob(['not-json'], { type: 'application/json' }),
+      },
+    }
+    get.mockRejectedValueOnce(originalError)
+
+    await expect(resourceGetBlob('/reporting/exports/17/download')).rejects.toMatchObject({
+      code: 'CONFLICT',
+      status: 409,
+      requestId: null,
+    })
+    expect(toast).toHaveBeenCalledTimes(1)
+  })
+
+  it('translates an oversized JSON Blob without reading its contents', async () => {
+    const toast = vi.fn()
+    registerErrorToast(toast)
+    const body = new Blob(['x'.repeat(64 * 1024 + 1)], { type: 'application/json' })
+    const text = vi.fn()
+    Object.defineProperty(body, 'text', { value: text })
+    const originalError = {
+      response: {
+        status: 409,
+        headers: { 'content-type': 'application/json' },
+        data: body,
+      },
+    }
+    get.mockRejectedValueOnce(originalError)
+
+    await expect(resourceGetBlob('/reporting/exports/17/download')).rejects.toMatchObject({
+      code: 'CONFLICT',
+      status: 409,
+    })
+    expect(text).not.toHaveBeenCalled()
+    expect(toast).toHaveBeenCalledTimes(1)
+  })
+
+  it('returns successful binary response bytes unchanged', async () => {
+    const bytes = new Blob(['synthetic csv bytes'], { type: 'text/csv' })
+    get.mockResolvedValueOnce({ data: bytes })
+
+    await expect(resourceGetBlob('/reporting/exports/17/download')).resolves.toBe(bytes)
   })
 
   it('normalises writes and patches the same way', async () => {
@@ -65,10 +221,14 @@ describe('resource client path normalisation', () => {
       { body: { expected_version: 4, catalog_version: 12 }, idempotencyKey: 'delete-draft' },
     )
 
-    expect(deleteRequest).toHaveBeenCalledWith('/system/pages/hr-draft', {
+    expect(deleteRequest).toHaveBeenCalledWith('/system/pages/hr-draft', expect.objectContaining({
       data: { expected_version: 4, catalog_version: 12 },
-      headers: { 'Idempotency-Key': 'delete-draft' },
-    })
+      headers: expect.objectContaining({
+        'Idempotency-Key': 'delete-draft',
+        'X-CSRF-Token': 'csrf-synthetic-token',
+        'X-Requested-With': 'XMLHttpRequest',
+      }),
+    }))
   })
 
   it('skips an opted-in SoD Toast without swallowing or changing the ApiError', async () => {

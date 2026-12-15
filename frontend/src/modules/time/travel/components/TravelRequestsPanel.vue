@@ -171,8 +171,7 @@ async function load(): Promise<void> {
 }
 
 async function openDetail(row: TravelRequest): Promise<void> {
-  detail.value = row
-  detailOpen.value = true
+  await openDetailById(row.travelId)
 }
 
 async function openDetailById(id: number): Promise<void> {
@@ -257,8 +256,10 @@ async function submitCancel(row: TravelRequest): Promise<void> {
   }
 }
 
-function onSubmitted(): void {
-  emit('success', '出差变更已提交审批。')
+function onSubmitted(
+  result: TravelRequest | { changeId: number; travelId: number; caseId: number; changeStatus: string; reason: string },
+): void {
+  emit('success', 'changeId' in result ? '出差变更已提交审批。' : '出差申请已提交审批。')
   changeOpen.value = false
   changeTarget.value = null
   void load()

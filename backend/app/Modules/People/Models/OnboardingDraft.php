@@ -25,6 +25,8 @@ final class OnboardingDraft extends Model
 
     public const STATUS_CONSUMED = 'CONSUMED';
 
+    public const STATUS_RELEASED = 'RELEASED';
+
     protected $table = 'people_onboarding_drafts';
 
     /** @var list<string> */

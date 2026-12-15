@@ -1,0 +1,51 @@
+{
+  "record_type": "Real-browser read-only page catalog search filter; sanitized",
+  "observed_at_utc": "2026-12-09T09:35Z to 2026-12-09T09:40Z",
+  "source": "Isolated playwright-cli session pages-filter-round16; normal demo.admin UI login; no business write operation submitted",
+  "deployment": {
+    "environment": "local",
+    "baseline_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http_status": 200,
+    "meta_request_id": "01M9D2G8N0AG03FVW311AWVCPR",
+    "meta_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "footer_build_label_observed": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "actor": {
+    "username": "demo.admin",
+    "authentication": "normal login form; credentials not retained in evidence"
+  },
+  "case": {
+    "case_id": "LIVE-ADM-054-PAGES-FILTER-ROUND16",
+    "page": "/system/pages",
+    "filter": {
+      "field": "页面名称",
+      "value": "仪表盘",
+      "action": "clicked 查询"
+    },
+    "ui_result": {
+      "summary": "共 1 条记录，第 1 页，共 1 页",
+      "displayed_row": {
+        "page_name": "仪表盘"
+      }
+    },
+    "same_origin_get": {
+      "method": "GET",
+      "path": "/v1/system/pages?name=%E4%BB%AA%E8%A1%A8%E7%9B%98&page=1&page_size=20&sort=sort_order&direction=asc",
+      "http_status": 200,
+      "request_id": "01M9D2RXBT3W27JTTE6ZHV42A4",
+      "response_total": 1
+    },
+    "result": "PASS for the observed page-name search returning the single matching catalog row"
+  },
+  "cleanup": {
+    "logout": "Used account menu -> 退出登录 -> confirmed 退出",
+    "final_url": "http://localhost:5180/login",
+    "business_writes": 0
+  },
+  "boundary": [
+    "Only the 页面名称 search value 仪表盘 was tested; other filters, reset behavior, pagination, and permission-catalog filtering were not tested.",
+    "No database state comparison was performed; no mutation endpoint or business write was intentionally submitted."
+  ],
+  "credentials": "No password or token stored in this evidence."
+}

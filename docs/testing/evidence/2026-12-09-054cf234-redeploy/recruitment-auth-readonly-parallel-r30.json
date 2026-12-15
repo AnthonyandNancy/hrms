@@ -1,0 +1,165 @@
+{
+  "record_type": "read_only_recruitment_authorization_static_recheck",
+  "case_id": "LIVE-REC-054-REQ-CREATE-001",
+  "run_id": "recruitment-auth-readonly-parallel-r30",
+  "review_date_utc": "2026-12-09",
+  "source": "只读静态源码检查；交叉引用同目录既有证据。按安全边界，本轮未使用浏览器、未发起任何HTTP请求。",
+  "baseline": {
+    "expected_commit": "054cf234",
+    "local_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "current_live_deployment_reverified": false
+  },
+  "status": {
+    "historical_case": "FAIL",
+    "current_read_only_retest": "UNVERIFIED",
+    "overall": "FAIL/UNVERIFIED",
+    "rationale": "已有历史失败与先前只读诊断支持授权差异，但本轮未进行当前部署 UI/API 实测；授权政策仍待产品决策，写路径未重试。"
+  },
+  "existing_evidence_cross_references": {
+    "sources_read_only_this_turn": [
+      "docs/testing/evidence/2026-12-09-054cf234-redeploy/recruitment-auth-diagnosis-20261209.json",
+      "docs/testing/evidence/2026-12-09-054cf234-redeploy/performance-recruitment-20261209.json",
+      "docs/testing/evidence/2026-12-09-054cf234-redeploy/ui-route-render-20261209.json",
+      "docs/testing/evidence/2026-12-09-054cf234-redeploy/live-case-index-054cf234.tsv"
+    ],
+    "request_ids_from_prior_records": [
+      {
+        "evidence": "performance-recruitment-20261209.json",
+        "role": "历史 requisitions 基线 GET",
+        "request_id": "01M9CZAXMQAWQWBVTZ3754N6H9"
+      },
+      {
+        "evidence": "performance-recruitment-20261209.json",
+        "role": "历史创建失败 POST（403；未重试）",
+        "request_id": "01M9CZEY91P7FZXHA0WQ2HGDVP"
+      },
+      {
+        "evidence": "performance-recruitment-20261209.json",
+        "role": "历史集合复查 GET",
+        "request_id": "01M9CZFV1HDRSXPN8EW7A5Z2W6"
+      },
+      {
+        "evidence": "recruitment-auth-diagnosis-20261209.json",
+        "role": "先前只读 /v1/me/capabilities",
+        "request_id": "01M9D09MP8WW172SRH2636GZAW"
+      },
+      {
+        "evidence": "recruitment-auth-diagnosis-20261209.json",
+        "role": "先前只读 /v1/me/permissions",
+        "request_id": "01M9D09NDN43N1TAAG888KGCKR"
+      },
+      {
+        "evidence": "recruitment-auth-diagnosis-20261209.json",
+        "role": "先前只读权限预览",
+        "request_id": "01M9D09PZMZVJCWH6M69RM3F8R"
+      },
+      {
+        "evidence": "recruitment-auth-diagnosis-20261209.json",
+        "role": "先前只读角色绑定检查",
+        "request_id": "01M9D09WS8PA0F00DYBT56FGJP"
+      },
+      {
+        "evidence": "recruitment-auth-diagnosis-20261209.json",
+        "role": "先前只读组织集合检查；本证据不复制任何对象字段",
+        "request_id": "01M9D0FXPCGPG2XKMXXC9NC4VW"
+      },
+      {
+        "evidence": "recruitment-auth-diagnosis-20261209.json",
+        "role": "先前只读权限预览复核",
+        "request_id": "01M9D0SHFQK4KT11ZFYD7NBDG3"
+      },
+      {
+        "evidence": "recruitment-auth-diagnosis-20261209.json",
+        "role": "先前 OPTIONS 路由探测",
+        "request_id": "01M9D0J0ZY39TC51YBF4ZJNZS0"
+      }
+    ],
+    "reuse_boundary": "上述 request_id 均从已存在脱敏证据复用，不是本轮发出的请求。"
+  },
+  "static_review": {
+    "recruitment_list_and_create_routes": {
+      "source": "backend/routes/api.php:1177-1189",
+      "get_list": "GET /v1/recruitment/requisitions 使用 capability:recruitment.requisition.read。",
+      "post_create": "POST /v1/recruitment/requisitions 使用 capability:recruitment.requisition.manage,COMPANY；PATCH 同样在路由层要求 COMPANY 锚点。",
+      "interpretation": "路由中间件是功能/路由级能力门；此处未调用写操作。"
+    },
+    "capability_middleware": {
+      "source": "backend/app/Modules/IAM/Http/Middleware/RequireCapability.php:24-30,42-103",
+      "findings": [
+        "中间件参数承载能力码与锚点类型；检查身份、能力是否启用、精确路由页面状态及授权。",
+        "显式 COMPANY 路由锚点会按 COMPANY AnchorRef 调用 Authorizer::allows；中间件注释说明实际行范围由 constrain() 或控制器具体对象断言另行处理。"
+      ]
+    },
+    "controller_second_authorization": {
+      "source": "backend/app/Modules/Talent/Http/Controllers/RecruitmentController.php:150-161,822-829",
+      "findings": [
+        "storeRequisition 校验请求 org_unit_id 后，对 recruitment.requisition.manage 再调用 allow(..., AnchorRef::orgUnit(org_unit_id)。",
+        "allow() 在 Authorizer::allows 对该具体锚点返回 false 时抛 AuthorizationException('Forbidden.')."
+      ],
+      "static_implication": "创建操作除了 COMPANY 路由门，还必须通过目标 ORG_UNIT 对象级校验。"
+    },
+    "capability_scope_policy": {
+      "source": [
+        "backend/app/Modules/IAM/Authorization/CapabilityCatalog.php:202-205",
+        "backend/app/Modules/IAM/Auth/CapabilityAuthorizer.php:206-239,471-489,491-528"
+      ],
+      "findings": [
+        "招聘 requisition read/manage 定义允许 ORG_UNIT、ORG_SUBTREE、COMPANY 等可绑定锚点；这表示可选授权锚点类型，不表示锚点之间存在自动继承。",
+        "allows() 先检查 matchingAnchorType；普通 grant 要求 grant anchor type 与目标 anchor type 相同。显式 COMPANY wildcard 有单独特例，但历史记录描述的是普通 COMPANY manage grants，不能由该 wildcard 特例推导覆盖。",
+        "anchorAllows() 对 ORG_UNIT 校验目标组织存在，并要求与 grant anchor ID 对应；ORG_SUBTREE 按后代范围判断；COMPANY 仅按公司锚点判断。"
+      ],
+      "conclusion": "静态实现不显示普通 COMPANY grant 自动覆盖具体 ORG_UNIT 的继承规则；route COMPANY 与 controller ORG_UNIT 的双重检查存在潜在授权不一致。"
+    },
+    "openapi_contract": {
+      "source": "docs/openapi/openapi.yaml:21660-21718",
+      "findings": [
+        "GET operation 声明 x-capability recruitment.requisition.read，并列出 200/401/403/500 响应。",
+        "POST operation 声明 x-capability recruitment.requisition.manage，声明创建请求体及 201/401/403/409/419/422/500 响应。"
+      ],
+      "conclusion": "OpenAPI 对路由能力码及写请求体有描述，但未表达目标 org_unit 的第二层授权锚点要求，不能消解 COMPANY-vs-ORG_UNIT 冲突。"
+    },
+    "frontend_route": {
+      "source": "frontend/src/router/registry.ts:152",
+      "findings": [
+        "招聘需求页定义 capability recruitment.requisition.read；requiredApis 包含 requisitions GET 与多个写操作。",
+        "本轮未重新打开页面，也未点击或调用任何页面动作。"
+      ]
+    }
+  },
+  "historical_assessment": {
+    "historical_failure": {
+      "method": "POST",
+      "path": "/v1/recruitment/requisitions",
+      "http_status": 403,
+      "request_id": "01M9CZEY91P7FZXHA0WQ2HGDVP",
+      "source": "既有 performance-recruitment-20261209.json；本轮未重放。"
+    },
+    "corroboration": "既有 recruitment-auth-diagnosis-20261209.json 记录此前只读授权复算为 COMPANY allows、具体 ORG_UNIT deny；与当前静态路由/控制器/Authorizer 链相符。此为对历史 FAIL 的只读佐证，不构成本轮独立实时复验或原请求决策栈追踪。",
+    "boundary": "历史请求缺少直接断言/异常决策 trace；不能仅据静态源码宣称其 403 已被精确追踪到二次校验。既有诊断也明确授权政策待产品选择：COMPANY 是否覆盖公司内组织创建，或是否应发 ORG_UNIT/ORG_SUBTREE 授权。"
+  },
+  "current_live_checks": {
+    "status": "NOT RUN / UNVERIFIED",
+    "items": [
+      "本静态复核记录不把本会话前序浏览器轨迹作为本轮独立、有效的 UI/API 实测结论。",
+      "本记录未纳入对 /v1/meta、/v1/me、/v1/me/capabilities、/v1/me/permissions、/recruitment/requests 或 requisitions GET 的当前有效确认。",
+      "保留前序浏览器观察于原有 request/evidence 记录；当前核查工作项状态仍为 UNVERIFIED。"
+    ],
+    "reason": "遵循上级停止指示；由于浏览器 context 独立性曾被报告为不可靠，之后不再切换/操作 context，本文件仅做静态源码读取并引用既有证据 request IDs。"
+  },
+  "no_write_statement": {
+    "new_http_requests_during_static_review": 0,
+    "post_retried": false,
+    "requisition_created_or_modified": false,
+    "budget_changed": false,
+    "permissions_changed": false,
+    "other_business_writes": 0,
+    "credentials_recorded": false,
+    "personal_or_unauthorized_object_fields_recorded": false
+  },
+  "limitations": [
+    "未进行本轮 UI 登录、页面访问、列表 GET、登出或 /v1/meta 等 API 实测。",
+    "未重试历史 POST，未创建或修改招聘需求/预算/权限。",
+    "成功创建、opening 子资源、跨组织负向边界及替代授权方案均未验证。",
+    "产品授权策略尚未决策，因此不得判 PASS。"
+  ]
+}

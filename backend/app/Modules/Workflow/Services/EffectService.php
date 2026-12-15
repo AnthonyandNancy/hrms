@@ -213,11 +213,18 @@ final class EffectService
         }
 
         $this->registry->resolve($outcomeType);
-        $existing = Effect::query()
+        $existingQuery = Effect::query()
             ->where('case_id', $case->id)
             ->where('effect_type', $outcomeType)
-            ->whereNull('reversal_of_id')
-            ->first();
+            ->whereNull('reversal_of_id');
+
+        if ($decision !== null) {
+            $existingQuery->where('decision_id', $decision->id);
+        } else {
+            $existingQuery->whereNull('decision_id');
+        }
+
+        $existing = $existingQuery->first();
 
         if ($existing instanceof Effect) {
             return $existing;

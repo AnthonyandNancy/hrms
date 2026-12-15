@@ -50,6 +50,34 @@ final class ImportPlatformSecurityTest extends PeopleTestCase
         $this->assertSame([], $parsed['rows']);
     }
 
+    public function test_csv_template_contains_only_the_business_header_and_no_explanation_rows(): void
+    {
+        $definition = $this->employeeDefinition();
+        $contents = (new ImportTemplateWriter)->csv($definition);
+
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $contents);
+        $this->assertStringNotContainsString('字段', $contents);
+        $this->assertSame([], (new ImportFileParser)->parse($contents, 'csv')['rows']);
+        $this->assertSame($definition->headers(), (new ImportFileParser)->parse($contents, 'csv')['headers']);
+    }
+
+    public function test_sparse_xlsx_rows_preserve_a_to_e_and_b_to_e_coordinates(): void
+    {
+        $contents = $this->sparseXlsx([
+            '<row r="1"><c r="A1" t="inlineStr"><is><t>A</t></is></c><c r="B1" t="inlineStr"><is><t>B</t></is></c><c r="C1" t="inlineStr"><is><t>C</t></is></c><c r="D1" t="inlineStr"><is><t>D</t></is></c><c r="E1" t="inlineStr"><is><t>E</t></is></c></row>',
+            '<row r="2"><c r="A2" t="inlineStr"><is><t>a-value</t></is></c><c r="E2" t="s"><v>0</v></c></row>',
+            '<row r="3"><c r="B3" t="inlineStr"><is><t>b-value</t></is></c><c r="E3" t="s"><v>1</v></c></row>',
+        ], ['e-a', 'e-b']);
+
+        $parsed = (new ImportFileParser)->parse($contents, 'xlsx');
+
+        $this->assertSame(['A', 'B', 'C', 'D', 'E'], $parsed['headers']);
+        $this->assertSame([
+            ['source_row' => 2, 'values' => ['A' => 'a-value', 'B' => '', 'C' => '', 'D' => '', 'E' => 'e-a']],
+            ['source_row' => 3, 'values' => ['A' => '', 'B' => 'b-value', 'C' => '', 'D' => '', 'E' => 'e-b']],
+        ], $parsed['rows']);
+    }
+
     public function test_csv_parser_rejects_duplicate_and_blank_headers(): void
     {
         $parser = new ImportFileParser;
@@ -330,7 +358,7 @@ final class ImportPlatformSecurityTest extends PeopleTestCase
             /** @return list<int> */
             public function userIdsWithRole(string $roleCode, string $businessDate, ?int $assignedApprovalCaseId = null): array
             {
-                return [10];
+                return [20];
             }
 
             /** @return list<int> */
@@ -373,6 +401,28 @@ final class ImportPlatformSecurityTest extends PeopleTestCase
         fclose($stream);
 
         return is_string($contents) ? $contents : '';
+    }
+
+    /**
+     * @param  list<string>  $rows
+     * @param  list<string>  $sharedStrings
+     */
+    private function sparseXlsx(array $rows, array $sharedStrings): string
+    {
+        $path = tempnam(sys_get_temp_dir(), 'sparse-xlsx-');
+        $this->assertIsString($path);
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true);
+        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>');
+        $zip->addFromString('xl/workbook.xml', '<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="填写数据" sheetId="1" r:id="rId1"/></sheets></workbook>');
+        $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
+        $zip->addFromString('xl/sharedStrings.xml', '<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'.implode('', array_map(static fn (string $value): string => '<si><t>'.$value.'</t></si>', $sharedStrings)).'</sst>');
+        $zip->addFromString('xl/worksheets/sheet1.xml', '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'.implode('', $rows).'</sheetData></worksheet>');
+        $zip->close();
+        $contents = (string) file_get_contents($path);
+        @unlink($path);
+
+        return $contents;
     }
 
     private function assertFormulaRejected(): void

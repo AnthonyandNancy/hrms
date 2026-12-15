@@ -1,0 +1,57 @@
+{
+  "record_type": "Real-browser read-only permissions catalog search; sanitized",
+  "observed_at_utc": "2026-12-09T09:45Z to 2026-12-09T09:46Z",
+  "source": "Fresh isolated playwright-cli session permissions-filter-round16; normal demo.admin UI login; no write operation submitted",
+  "deployment": {
+    "environment": "local",
+    "baseline_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http_status": 200,
+    "meta_request_id": "01M9D32V4Q84SS3XJ0549MG0YR",
+    "meta_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "actor": {
+    "username": "demo.admin",
+    "authentication": "normal login form; credentials not retained in evidence"
+  },
+  "case": {
+    "case_id": "LIVE-ADM-054-PERMISSIONS-FILTER-ROUND16",
+    "page": "/system/permissions",
+    "filter": {
+      "field": "中文名称",
+      "value": "读取页面目录",
+      "action": "searched in the permission catalog"
+    },
+    "ui_result": {
+      "summary": "1 条记录",
+      "row_count": 1,
+      "displayed_row": {
+        "name": "读取页面目录",
+        "code": "iam.page.read"
+      }
+    },
+    "same_origin_get": {
+      "method": "GET",
+      "path": "/v1/system/permissions?name=%E8%AF%BB%E5%8F%96%E9%A1%B5%E9%9D%A2%E7%9B%AE%E5%BD%95&page=1&page_size=20&sort=code&direction=asc",
+      "http_status": 200,
+      "request_id": "01M9D34YZXH9KBC15E3PFSCB60",
+      "response_total": 1,
+      "first_item": {
+        "name": "读取页面目录",
+        "code": "iam.page.read"
+      }
+    },
+    "result": "PASS for the observed permission-name search returning the single matching catalog row"
+  },
+  "cleanup": {
+    "logout": "Used account menu -> 退出登录 -> confirmed 退出",
+    "final_url": "http://localhost:5180/login",
+    "isolated_browser_session_closed": true,
+    "write_operations": 0
+  },
+  "boundary": [
+    "Only the 中文名称 search value 读取页面目录 was tested; other permission filters, reset behavior, pagination, and page-directory filtering were not tested.",
+    "No database state comparison was performed; no permission or role mutation was attempted."
+  ],
+  "credentials": "No password or token stored in this evidence; no credential-containing snapshots were taken."
+}

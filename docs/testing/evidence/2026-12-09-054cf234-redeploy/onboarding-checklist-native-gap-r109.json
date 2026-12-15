@@ -1,0 +1,73 @@
+{
+  "case_id": "LIVE-UI-ONBOARDING-CHECKLIST-NATIVE-GAP-R109",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "user": "demo.admin",
+    "user_id": 1,
+    "auth": "normal_form_login",
+    "privileged": true
+  },
+  "channel": "真实浏览器+只读DB",
+  "pages_visited": [
+    "/workflow/cases/12（审批案例详情）",
+    "/hr/movements（异动列表）",
+    "/hr/movements → CASE-20261210-000003 异动审批详情",
+    "/hr/employees/1013（员工详情）"
+  ],
+  "observed": {
+    "workflow_case_detail": "只显示申请人摘要、审批链、决定上下文与生效快照；按钮仅为返回流程中心/刷新/账户菜单，无清单任务控件。",
+    "movement_detail": "只读展示异动与审批、前后快照与生效结果、审批时间线；页面明示“本页只读展示异动与审批，不内嵌部门、岗位或合同编辑器”。无清单控件。",
+    "employee_detail": "GET 页面显示“员工不存在或不在你的数据范围内”，因为合成任职 #1013 的 valid_from 为 2026-12-16，在业务日 2026-12-10 尚未生效。",
+    "checklist_api": "GET /v1/employees/{id}/onboarding-checklist 存在于契约，但本轮在已访问的原生页面中未发现调用点（与既有 LIVE-LIFECYCLE-ONBOARDING-READ-R33 的“no UI callsite found”一致）。"
+  },
+  "read_only_db": {
+    "source": "output/playwright/r109-checklist-db.php via docker exec php (read-only)",
+    "observed_at_utc": "2026-12-10T06:00:56Z",
+    "employment_id": 1013,
+    "case_id": 12,
+    "task_count": 5,
+    "tasks": [
+      {"id": 1, "task_code": "ACCOUNT_PROVISION", "title": "开通用户账号与访问权限", "status": "PENDING", "required": true, "assignee_role": "IT", "due_date": "2026-12-16"},
+      {"id": 2, "task_code": "CONTRACT_SIGNATURE", "title": "取得已签署的劳动合同", "status": "PENDING", "required": true, "assignee_role": "HR", "due_date": "2026-12-16"},
+      {"id": 3, "task_code": "EQUIPMENT", "title": "准备办公设备与工位", "status": "PENDING", "required": false, "assignee_role": "IT", "due_date": "2026-12-16"},
+      {"id": 4, "task_code": "PAYROLL_ENROLLMENT", "title": "办理薪资与福利登记", "status": "PENDING", "required": true, "assignee_role": "PAYROLL", "due_date": "2026-12-16"},
+      {"id": 5, "task_code": "PROBATION_END_DATE", "title": "登记试用期结束日期", "status": "PENDING", "required": true, "assignee_role": "HR", "due_date": "2026-12-16"}
+    ],
+    "all_pending": true,
+    "completed_count": 0,
+    "waived_count": 0,
+    "onboarding_task_audits": 0,
+    "audit_event_count": 941
+  },
+  "write_scope": {
+    "non_get_requests": [],
+    "business_writes": 0,
+    "patch_issued": false,
+    "task_status_changed": false,
+    "waiver_issued": false,
+    "api_or_db_bypass": false
+  },
+  "session": {
+    "login": "normal_form_login",
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "status": 200
+    },
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "BLOCKED",
+  "assertion_limit": "仅说明：在已访问的这四个原生页面中，没有可用于完成/豁免入职清单任务（PATCH /v1/onboarding-tasks/{id}）的控件，5 条任务在只读 DB 中仍全为 PENDING、清单审计 0。不推断后端不支持该命令、不判 UI 缺陷、不登记新缺陷号、不判入职流程通过或失败。未执行任何 PATCH，未验证 DONE/WAIVED 状态迁移、必填任务限制、waiver 原因校验、幂等、审计或审批后清单的影响。",
+  "artifacts": {
+    "screenshot": {
+      "path": "output/playwright/r109-onboarding-checklist-no-ui.png",
+      "bytes": 81306,
+      "sha256": "60be0b2b810efe833e1e8a9e6a39237ec39f7b5c121b97b03d9263679f22b493"
+    }
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

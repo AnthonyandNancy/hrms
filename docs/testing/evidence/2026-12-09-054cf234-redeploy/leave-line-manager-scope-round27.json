@@ -1,0 +1,109 @@
+{
+  "record_type": "Real-browser LINE_MANAGER leave object-scope read check; sanitized",
+  "case_id": "LIVE-LEAVE-054-MANAGER-SCOPE-001",
+  "observed_at_utc": {
+    "start": "2026-12-09T11:05:34Z",
+    "end": "2026-12-09T11:06:54Z"
+  },
+  "source": "Isolated playwright-cli session lead-leave-manager-r27; normal UI login as demo.manager; read-only navigation and GET requests.",
+  "deployment": {
+    "environment": "local",
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_login_request_id": "01M9D7PAT29V75APH3X1NY6RDW",
+    "meta_after_logout_request_id": "01M9D7RATE78ZY7VTDT2XFJGYB"
+  },
+  "actor": {
+    "username": "demo.manager",
+    "is_privileged": false,
+    "roles": ["LINE_MANAGER"],
+    "identity_request_id": "01M9D7PATHNEANSCF4K9BC22FJ",
+    "permissions_request_id": "01M9D7PAVSVMXD1282DYDGSEFE",
+    "leave_grants": [
+      {"capability": "time.leave.read", "anchor_type": "MANAGED"},
+      {"capability": "time.leave.ledger.read", "anchor_type": "MANAGED"}
+    ],
+    "authentication": "normal UI login; credential omitted"
+  },
+  "observations": {
+    "leave_page": {
+      "route": "/leave",
+      "ui_access": true,
+      "ui_table_rows": 1,
+      "visible_case_status": "WITHDRAWN",
+      "employee_picker_option_count": 4,
+      "table_and_picker_labels": "Not retained; only identifiers/counts and status recorded."
+    },
+    "managed_roster": {
+      "method": "GET",
+      "path": "/v1/employees?as_of=2026-12-09&page=1&page_size=100&include_archived=0",
+      "http_status": 200,
+      "request_id": "01M9D7QDHRF0Q1JWN888BREBYA",
+      "total": 4,
+      "employment_ids": [2, 3, 4, 5]
+    },
+    "leave_requests": {
+      "managed_list": {
+        "method": "GET",
+        "path": "/v1/time/leave/requests?scope=all&page_size=100",
+        "http_status": 200,
+        "request_id": "01M9D7PX7KSBWSEN46YW835K94",
+        "total": 1,
+        "status_counts": {"WITHDRAWN": 1}
+      },
+      "in_scope_subject": {
+        "path": "/v1/time/leave/requests?scope=all&employment_id=2&page_size=100",
+        "http_status": 200,
+        "request_id": "01M9D7PXA19G93YJX87J077T7P",
+        "total": 1
+      },
+      "out_of_scope_subject": {
+        "path": "/v1/time/leave/requests?scope=all&employment_id=6&page_size=100",
+        "http_status": 404,
+        "business_code": "NOT_FOUND",
+        "request_id": "01M9D7PXC0V6NW588EQ4DACH2D"
+      }
+    },
+    "balance_and_ledger": {
+      "in_scope_balance": {
+        "path": "/v1/time/leave/balances?employment_id=2",
+        "http_status": 200,
+        "request_id": "01M9D7PXDTATTM5MWR6ME51QP1",
+        "row_count": 1
+      },
+      "out_of_scope_balance": {
+        "path": "/v1/time/leave/balances?employment_id=6",
+        "http_status": 404,
+        "business_code": "NOT_FOUND",
+        "request_id": "01M9D7PXFZQ1PAN5R32F1BDTXW"
+      },
+      "in_scope_ledger": {
+        "path": "/v1/time/leave/ledger?leave_type=PERSONAL&employment_id=2",
+        "http_status": 200,
+        "request_id": "01M9D7PXHR2ERXKZ3VE24TT45W",
+        "row_count": 2,
+        "entry_type_counts": {"RESERVE": 1, "RELEASE": 1}
+      },
+      "out_of_scope_ledger": {
+        "path": "/v1/time/leave/ledger?leave_type=PERSONAL&employment_id=6",
+        "http_status": 404,
+        "business_code": "NOT_FOUND",
+        "request_id": "01M9D7PXKKJFYHS9JT3F74SZVM"
+      }
+    }
+  },
+  "result": "PASS for the tested LINE_MANAGER object-scope boundary: leave page and managed-subject reads are accessible; the same request families addressed to employment_id=6 return 404 NOT_FOUND, matching out-of-scope object-hiding behavior. The actor's permitted employee roster contains employment_ids 2-5.",
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "session": "Normal UI account-menu logout returned to /login.",
+    "credentials": "No password, token, cookie, personal field values or browser storage retained."
+  },
+  "boundaries": [
+    "Only LINE_MANAGER, one in-scope subject with existing leave data, and one selected out-of-scope employment id were tested.",
+    "404 responses do not establish the behavior of every object or endpoint; no other role/anchor combination tested.",
+    "No create, approval, rejection, cancellation, revoke, policy/type mutation, import or export was performed; positive leave lifecycle remains untested.",
+    "No nonempty out-of-scope fixture was used; empty/in-scope data presence does not prove all field-level ceilings.",
+    "Three console errors were visible by the end of the browser session; they were not attributed here and no clean-console assertion is made."
+  ]
+}

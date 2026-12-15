@@ -1,0 +1,286 @@
+{
+  "record_type": "Real-browser negative authorization sweep over the 36 remaining non-GET manifest gaps; zero writes",
+  "case_id": "LIVE-API-NONGET-NEG-R63",
+  "observed_at_utc": {
+    "start": "2026-12-09T18:54:59Z",
+    "end": "2026-12-09T18:56:01Z"
+  },
+  "source": "Isolated Playwright CLI session neg-writes-r63; normal UI login as demo.manager (LINE_MANAGER, non-privileged); CSRF token fetched via GET /v1/auth/csrf; each probe issued once with a fresh Idempotency-Key.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "actor": {
+    "username": "demo.manager",
+    "roles": [
+      "LINE_MANAGER"
+    ],
+    "is_privileged": false,
+    "identity_request_id": "01M9E2HMYAHMPHYCCQKF5R54KN"
+  },
+  "observations": {
+    "explicit_capability_denials": [
+      {
+        "method": "POST",
+        "path": "/v1/benefits/transactions/1/reverse",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "benefit.manage",
+        "anchor_type": "COMPANY",
+        "request_id": "01M9E2HWC00WV0Z5FH7VHT1J5T"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/employment-contracts/1/activate",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "people.contract.manage",
+        "anchor_type": "SELF",
+        "request_id": "01M9E2HWDK885N5M8PGR2J2HPH"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/engagement/notices/audience-preview",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "engagement.notice.manage",
+        "anchor_type": "COMPANY",
+        "request_id": "01M9E2HWF002R7XC1CSAFSB0WD"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/engagement/notices/1/remind",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "engagement.notice.manage",
+        "anchor_type": "COMPANY",
+        "request_id": "01M9E2HWGDSHDJZNNYBBW3AKE7"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/items/1/retire",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "payroll.run.prepare",
+        "anchor_type": "COMPANY",
+        "request_id": "01M9E2HWJ1ZVZ9BATPQ7CEE9PT"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/rules/1/publish",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "payroll.run.prepare",
+        "anchor_type": "COMPANY",
+        "request_id": "01M9E2HWKJYHQAW1VYJATKK62A"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/runs/10/members",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "payroll.run.prepare",
+        "anchor_type": "PAYROLL_RUN",
+        "request_id": "01M9E2HWN1NMVR219ZHHH76NVG"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/performance/bonus-mappings",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "performance.result.publish",
+        "anchor_type": "COMPANY",
+        "request_id": "01M9E2HWPEC737MFZY880B6S0W"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/recruitment/candidates/1/applications",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "recruitment.candidate.manage",
+        "anchor_type": "SELF",
+        "request_id": "01M9E2HWVZJ1T4D15ZFXPZBT5J"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/leave/policies",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "time.leave.policy.manage",
+        "anchor_type": "COMPANY",
+        "request_id": "01M9E2HWXCJ3QPW2NVBB809NHF"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/leave/types",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "time.leave.type.manage",
+        "anchor_type": "COMPANY",
+        "request_id": "01M9E2HX03SAN6Q29ZGKPD2DQX"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/time/leave/types/1",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "time.leave.type.manage",
+        "anchor_type": "COMPANY",
+        "request_id": "01M9E2HX1Y8JSET7YSKYFZ71CB"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/overtime/policies",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "time.overtime.manage",
+        "anchor_type": "COMPANY",
+        "request_id": "01M9E2HX3SBJGPRHQG3KRTP83F"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/shifts",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "time.shift.manage",
+        "anchor_type": "COMPANY",
+        "request_id": "01M9E2HX5FXB0VECNXFTHKH1AP"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/time/shifts/1",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "time.shift.manage",
+        "anchor_type": "COMPANY",
+        "request_id": "01M9E2HX6XQYX7ZBQPGDEZK9GC"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/shifts/1/disable",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "time.shift.manage",
+        "anchor_type": "COMPANY",
+        "request_id": "01M9E2HX82QPXXZKQRDN3AAA75"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/training/courses/1",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "training.course.manage",
+        "anchor_type": "COMPANY",
+        "request_id": "01M9E2HX9NR8THPV2KPQP27P0Z"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/training/enrollments/1/cancel",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "training.enrollment.manage",
+        "anchor_type": "SELF",
+        "request_id": "01M9E2HXBEVV4ZTSPEZVVM9YAJ"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/training/exams/1/attempts",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "training.exam.manage",
+        "anchor_type": "COMPANY",
+        "request_id": "01M9E2HXDEHCDN5203KD9YCX32"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/training/programs/1",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "training.program.manage",
+        "anchor_type": "SELF",
+        "request_id": "01M9E2HXF22TPB5GEVYGA0P8SA"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/training/sessions/1",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "training.session.manage",
+        "anchor_type": "SELF",
+        "request_id": "01M9E2HXGK3FDWW8XV6P0CA912"
+      }
+    ],
+    "travel_change_probe": {
+      "path": "/v1/travel/requests/1/change",
+      "method": "POST",
+      "first_attempt": {
+        "http_status": 422,
+        "code": "VALIDATION_FAILED",
+        "note": "payload incomplete, validation ran before object resolution"
+      },
+      "second_attempt": {
+        "http_status": 419,
+        "code": "CSRF_FAILED",
+        "note": "token not supplied on the retry"
+      },
+      "third_attempt": {
+        "http_status": 404,
+        "code": "NOT_FOUND",
+        "request_id": "01M9E2JFX8G2K1PAXQJ6ET8B3G",
+        "note": "valid payload; capability time.travel.request (MANAGED, P0_PUBLIC) was satisfied and resolution failed only because trip id 1 does not exist"
+      },
+      "interpretation": "This route is authorized for this actor (MANAGED binding) and therefore is NOT a capability-denial observation; it remains without a positive-path test because no trip record exists."
+    }
+  },
+  "coverage": {
+    "non_get_manifest_gaps_total": 36,
+    "explicit_capability_denials_observed": 21,
+    "authorized_but_object_missing": 1,
+    "still_unprobed": [
+      "DELETE /v1/employees/{employmentId}/certificates/{id}",
+      "DELETE /v1/employees/{employmentId}/contacts/{id}",
+      "DELETE /v1/employees/{employmentId}/education/{id}",
+      "DELETE /v1/employees/{employmentId}/experiences/{id}",
+      "POST /v1/payroll/items/{id}/versions",
+      "POST /v1/payroll/rules/{id}/retire",
+      "POST /v1/payroll/runs/{id}/corrections/void",
+      "POST /v1/payroll/scheme-items/{id}/rules",
+      "POST /v1/performance/bonus-mappings/{id}/approve",
+      "POST /v1/time/leave/policies/{id}/retire",
+      "POST /v1/time/leave/requests/on-behalf",
+      "POST /v1/time/leave/requests/{caseId}/revoke",
+      "POST /v1/time/overtime/policies/{id}/retire",
+      "POST /v1/time/overtime/requests/{id}/approve"
+    ]
+  },
+  "assessment": {
+    "result": "PASS_LIMITED_NEGATIVE_SWEEP",
+    "claim": "21 of the 36 remaining non-GET manifest-gap routes were exercised once by a single non-privileged LINE_MANAGER and each returned HTTP 403 FORBIDDEN with an explicit reason=CAPABILITY_DENIED plus capability code and anchor type. One further route (travel request change) is authorized for this actor and failed only on a non-existent object. No business or authorization write occurred: all probed tables kept their pre-probe counts and no audit event was written in the window.",
+    "not_claimed": [
+      "14 non-GET gap routes remain unprobed in this round (the four employee child DELETEs, several payroll and performance mutations, leave policy retire, leave on-behalf/revoke and overtime retire/approve).",
+      "These are single-actor negative results; they do not prove denial for every role, anchor or payload combination, nor do they validate any positive path.",
+      "Capability denial does not prove the endpoint's business validation, idempotency or state machine behaviour.",
+      "The travel request change route is noted as authorized-but-unresolved, not as a pass for its business flow."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "zero_write_evidence": {
+      "leave_types": 3,
+      "shift_templates": 2,
+      "overtime_policy_versions": 0,
+      "leave_policy_versions": 3,
+      "performance_bonus_mappings": 0,
+      "training_programs": 1,
+      "travel_request_changes": 0,
+      "audit_events_since_probe_start": 0
+    },
+    "session": "Normal UI logout returned to /login; browser closed.",
+    "console": {
+      "errors_observed": 25,
+      "warnings_observed": 0
+    }
+  }
+}

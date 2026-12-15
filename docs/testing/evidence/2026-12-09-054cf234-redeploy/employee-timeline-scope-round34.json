@@ -1,0 +1,90 @@
+{
+  "record_type": "Real-browser read-only employment timeline scope check; sanitized",
+  "case_id": "LIVE-EMP-TIMELINE-SCOPE-R34",
+  "observed_at_utc": {
+    "start": "2026-12-09T12:26:48Z",
+    "end": "2026-12-09T12:27:56Z"
+  },
+  "source": "Independent Playwright CLI session lead-timeline-r34; normal UI login; no MCP tab selection.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "meta_http": 200,
+    "meta_request_id": "01M9DCAKM6Z0QSYG0X7DXFDBRD",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "actor": {
+    "username": "demo.manager",
+    "roles": ["LINE_MANAGER"],
+    "is_privileged": false,
+    "identity_http": 200,
+    "identity_request_id": "01M9DCB38RP65WY7W38PTJ7NMG",
+    "authentication": "Normal UI login; credential read from container environment and not retained."
+  },
+  "route_discovery": {
+    "frontend_path": "Employee detail API calls GET /v1/employments/{employment_id}/timeline through the visible 任职与异动 tab.",
+    "backend_route": "GET /v1/employments/{employment_id}/timeline",
+    "route_capability": "people.employee.read",
+    "controller_scope_behavior": "Controller applies Authorizer::constrain to the employment query and returns not-found-or-forbidden when the object is outside scope.",
+    "sources": [
+      "frontend/src/modules/people/employees/detailApi.ts",
+      "backend/routes/api.php",
+      "backend/app/Modules/People/Http/Controllers/EmployeeController.php"
+    ]
+  },
+  "method": {
+    "page": "/hr/employees/2",
+    "page_title": "员工档案详情 · HRMS",
+    "ui_action": "Clicked the visible 任职与异动 tab, which rendered the timeline list and triggered the timeline GET.",
+    "in_scope_subject": "employment_id=2; previously documented managed employee.",
+    "out_of_scope_subject": "employment_id=6; previously documented existing company employee outside this LINE_MANAGER's managed set.",
+    "captured_data": "Only status, request ID, row count and response key names; no timeline row values retained."
+  },
+  "observations": {
+    "in_scope_ui_timeline": {
+      "method": "GET (UI-triggered; followed by a sanitized same-origin corroboration GET)",
+      "path": "/v1/employments/2/timeline",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DCBJ8DYNCFRBFS0P2HDG39",
+      "total": 3,
+      "item_count": 3,
+      "first_item_key_names": ["effective_date", "event", "id", "metadata", "type"],
+      "ui_state": "任职与异动记录；共 3 条",
+      "resource_timing_match_count": 2
+    },
+    "out_of_scope_timeline": {
+      "method": "GET",
+      "path": "/v1/employments/6/timeline",
+      "http_status": 404,
+      "business_code": "NOT_FOUND",
+      "request_id": "01M9DCBW0H6612GSD07FSME6FX",
+      "response_data_key_names": []
+    },
+    "logout": {
+      "method": "Normal UI account menu",
+      "result": "Returned to /login",
+      "completed": true
+    },
+    "console": {
+      "errors_observed": 1,
+      "warnings_observed": 0,
+      "details": "One pre-existing console error was shown at page open; it was not attributed. No zero-error claim."
+    }
+  },
+  "assessment": {
+    "result": "PASS_LIMITED",
+    "claim": "For this LINE_MANAGER session, the UI-discovered employment timeline route returned 3 rows for documented managed employment_id=2 and 404 NOT_FOUND for documented out-of-scope employment_id=6, consistent with object-scope enforcement.",
+    "not_claimed": [
+      "The timeline row values and correctness were not reviewed or retained.",
+      "One role and one in-scope/out-of-scope subject pair do not establish complete object-scope coverage.",
+      "No field-ceiling or other timeline filters were tested."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "employee_or_timeline_values_retained": false,
+    "session": "Normal UI logout completed; browser closed."
+  }
+}

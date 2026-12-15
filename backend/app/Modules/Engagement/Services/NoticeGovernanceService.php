@@ -9,8 +9,10 @@ use App\Modules\Engagement\Models\Notice;
 use App\Modules\Engagement\Models\NoticeAcknowledgement;
 use App\Modules\Engagement\Models\NoticeAggregate;
 use App\Modules\Engagement\Models\NoticeAudienceSnapshot;
+use App\Modules\Engagement\Models\NoticePublicationIntent;
 use App\Modules\Engagement\Models\NoticeReminder;
 use App\Modules\Engagement\Models\NoticeTemplate;
+use App\Modules\IAM\Contracts\NoticePublicationExecutionContext;
 use App\Modules\IAM\Contracts\Principal;
 use App\Modules\Workflow\Contracts\WorkflowPrincipal;
 use App\Modules\Workflow\Contracts\WorkflowPrincipalResolver;
@@ -126,7 +128,6 @@ final class NoticeGovernanceService
                 'status' => Notice::STATUS_PENDING_APPROVAL,
                 'approval_case_id' => $case['case_id'],
                 'audience_count' => count($recipients),
-                'publish_at' => $this->clock->now(),
             ])->save();
 
             $this->audit->record(
@@ -346,88 +347,176 @@ final class NoticeGovernanceService
                 return $this->noticesPayload($principal, $notice, $today);
             }
 
-            // A revision that already owns publication evidence is immutable.
-            // The PUBLISHED branch above is the only normal replay path. Any
-            // other status with existing evidence is contradictory: fail closed
-            // and never delete, rebuild or silently replace that evidence.
-            $snapshotExists = NoticeAudienceSnapshot::query()
-                ->where('notice_id', (int) $notice->id)
-                ->exists();
-
-            if ($snapshotExists) {
-                throw new ConflictException('Published evidence already exists for this revision.', [
-                    'reason' => 'NOTICE_PUBLICATION_EVIDENCE_EXISTS',
-                    'status' => (string) $notice->status,
-                ]);
-            }
-
-            if ($notice->approval_case_id !== null) {
-                $case = $this->approval->find((int) $notice->approval_case_id);
-
-                if (($case['status'] ?? null) !== 'APPROVED') {
-                    throw new ConflictException('A notice must be approved by its Workflow Case before publication.', [
-                        'reason' => 'NOTICE_NOT_APPROVED',
-                        'notice_status' => (string) $notice->status,
-                        'case_status' => $case['status'] ?? null,
-                    ]);
-                }
-            }
-
-            $caseApproved = $notice->approval_case_id !== null
-                && (($this->approval->find((int) $notice->approval_case_id)['status'] ?? null) === 'APPROVED');
-
-            if ($notice->status === Notice::STATUS_REJECTED) {
-                throw new ConflictException('A rejected notice cannot be published.', [
-                    'reason' => 'NOTICE_NOT_APPROVED',
-                    'notice_status' => (string) $notice->status,
-                ]);
-            }
-
-            if ($notice->status !== Notice::STATUS_APPROVED && ! $caseApproved) {
-                throw new ConflictException('Only an approved notice can be published.', [
-                    'reason' => 'NOTICE_NOT_APPROVED',
-                    'notice_status' => (string) $notice->status,
-                ]);
-            }
-
-            $recipients = $this->audience->recipientsForSnapshot((array) $notice->audience_json, $today);
-            $publishedAt = $this->clock->now();
-            $notice->forceFill([
-                'status' => Notice::STATUS_PUBLISHED,
-                'publish_at' => $publishedAt,
-                'audience_count' => count($recipients),
-            ])->save();
-
-            // Freeze the recipient IDs once. Later reads/reminders/exports use
-            // this set instead of re-resolving a live audience.
-            foreach (array_values(array_unique($recipients)) as $userId) {
-                NoticeAudienceSnapshot::query()->create([
-                    'notice_id' => (int) $notice->id,
-                    'user_id' => (int) $userId,
-                    'recorded_at' => $publishedAt,
-                ]);
-            }
-
-            $this->notifications->notify(
-                userIds: $recipients,
-                type: 'NOTICE_PUBLISHED',
-                payload: [
-                    'notice_id' => (int) $notice->id,
-                    'requires_ack' => (bool) $notice->requires_ack,
-                ],
-                eventKey: 'notice-published:'.(int) $notice->id,
-            );
-
-            $this->audit->record(
-                actorUserId: $principal->userId(),
-                action: 'engagement.notice.published',
-                aggregateType: 'notice',
-                aggregateId: (int) $notice->id,
-                after: ['recipient_count' => count($recipients)],
-            );
+            $this->publishCore($notice, $today, humanActor: $principal);
 
             return $this->noticesPayload($principal, $notice->refresh(), $today);
         });
+    }
+
+    /**
+     * Scheduled publication entry point. The scheduler has already validated
+     * the immutable human authorization intent; this method reuses the same
+     * locked publication core while keeping the non-human executor separate.
+     *
+     * @return array<string, mixed>
+     */
+    public function publishScheduled(
+        NoticePublicationIntent $intent,
+        NoticePublicationExecutionContext $executor,
+        string $businessDate,
+    ): array {
+        if (! $executor->isNonHuman()) {
+            throw new ConflictException('Scheduled publication requires a non-human executor context.', [
+                'reason' => 'NOTICE_SCHEDULER_EXECUTOR_INVALID',
+            ]);
+        }
+
+        $today = $this->businessDates->resolve($businessDate !== '' ? $businessDate : null)->value();
+
+        return DB::transaction(function () use ($intent, $executor, $today): array {
+            $persistedIntent = NoticePublicationIntent::query()
+                ->whereKey((int) $intent->id)
+                ->lockForUpdate()
+                ->first();
+            if ($persistedIntent === null
+                || $persistedIntent->status !== NoticePublicationIntent::STATUS_RUNNING
+                || (int) $persistedIntent->notice_id !== (int) $intent->notice_id
+                || (int) $persistedIntent->revision_no !== (int) $intent->revision_no) {
+                throw new ConflictException('The scheduled publication intent is not running.', [
+                    'reason' => 'NOTICE_PUBLICATION_INTENT_NOT_RUNNING',
+                ]);
+            }
+
+            $intent = $persistedIntent;
+            $this->lockRoleAudienceBeforeNoticeLock((int) $intent->notice_id);
+            $notice = Notice::query()
+                ->whereKey((int) $intent->notice_id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($notice === null
+                || (int) $notice->revision_no !== (int) $intent->revision_no
+                || $notice->planned_publish_at === null
+                || ! $notice->planned_publish_at->utc()->equalTo($intent->planned_publish_at->utc())) {
+                throw new ConflictException('The scheduled notice revision no longer matches its intent.', [
+                    'reason' => 'NOTICE_PUBLICATION_INTENT_STALE',
+                ]);
+            }
+
+            $this->currentRevisionOrFail($notice);
+
+            if ($notice->status === Notice::STATUS_PUBLISHED) {
+                return $this->noticesPayloadForScheduler($notice, $today);
+            }
+
+            $this->publishCore($notice, $today, executor: $executor, intent: $intent);
+
+            return $this->noticesPayloadForScheduler($notice->refresh(), $today);
+        });
+    }
+
+    private function publishCore(
+        Notice $notice,
+        string $today,
+        ?Principal $humanActor = null,
+        ?NoticePublicationExecutionContext $executor = null,
+        ?NoticePublicationIntent $intent = null,
+    ): void {
+        if ($humanActor === null && ($executor === null || ! $executor->isNonHuman())) {
+            throw new ConflictException('Publication requires a recognized executor.', [
+                'reason' => 'NOTICE_PUBLICATION_EXECUTOR_INVALID',
+            ]);
+        }
+
+        $snapshotExists = NoticeAudienceSnapshot::query()
+            ->where('notice_id', (int) $notice->id)
+            ->exists();
+
+        if ($snapshotExists) {
+            throw new ConflictException('Published evidence already exists for this revision.', [
+                'reason' => 'NOTICE_PUBLICATION_EVIDENCE_EXISTS',
+                'status' => (string) $notice->status,
+            ]);
+        }
+
+        $case = $notice->approval_case_id === null ? null : $this->approval->find((int) $notice->approval_case_id);
+        if ($notice->approval_case_id !== null && ($case['status'] ?? null) !== 'APPROVED') {
+            throw new ConflictException('A notice must be approved by its Workflow Case before publication.', [
+                'reason' => 'NOTICE_NOT_APPROVED',
+                'notice_status' => (string) $notice->status,
+                'case_status' => $case['status'] ?? null,
+            ]);
+        }
+
+        if ($notice->status === Notice::STATUS_REJECTED
+            || ($notice->status !== Notice::STATUS_APPROVED && ($case['status'] ?? null) !== 'APPROVED')) {
+            throw new ConflictException('Only an approved notice can be published.', [
+                'reason' => 'NOTICE_NOT_APPROVED',
+                'notice_status' => (string) $notice->status,
+            ]);
+        }
+
+        $recipients = $this->audience->recipientsForSnapshot((array) $notice->audience_json, $today);
+        $publishedAt = $this->clock->now();
+        $notice->forceFill([
+            'status' => Notice::STATUS_PUBLISHED,
+            'publish_at' => $publishedAt,
+            'audience_count' => count($recipients),
+        ])->save();
+
+        foreach (array_values(array_unique($recipients)) as $userId) {
+            NoticeAudienceSnapshot::query()->create([
+                'notice_id' => (int) $notice->id,
+                'user_id' => (int) $userId,
+                'recorded_at' => $publishedAt,
+            ]);
+        }
+
+        $this->notifications->notify(
+            userIds: $recipients,
+            type: 'NOTICE_PUBLISHED',
+            payload: ['notice_id' => (int) $notice->id, 'requires_ack' => (bool) $notice->requires_ack],
+            eventKey: 'notice-published:'.(int) $notice->id,
+        );
+
+        $metadata = [];
+        $after = ['recipient_count' => count($recipients)];
+        $actorUserId = null;
+        if ($humanActor !== null) {
+            $actorUserId = $humanActor->userId();
+            $metadata = ['executor_kind' => 'HUMAN', 'executor_id' => (string) $humanActor->userId()];
+        } elseif ($executor !== null) {
+            $metadata = [
+                'executor_kind' => $executor->executorKind(),
+                'executor_id' => $executor->executorId(),
+            ];
+            $after['initiator_user_id'] = $intent?->initiator_user_id;
+            $after['initiator_auth_version'] = $intent?->initiator_auth_version;
+            $after['authorized_at'] = $intent?->authorized_at?->toIso8601ZuluString();
+            $after['authorization_evidence'] = $intent?->authorization_evidence_json;
+        }
+
+        $this->audit->record(
+            actorUserId: $actorUserId,
+            action: 'engagement.notice.published',
+            aggregateType: 'notice',
+            aggregateId: (int) $notice->id,
+            after: $after,
+            metadata: $metadata,
+        );
+    }
+
+    /** @return array<string, mixed> */
+    private function noticesPayloadForScheduler(Notice $notice, string $today): array
+    {
+        return [
+            'id' => (int) $notice->id,
+            'status' => (string) $notice->status,
+            'revision_no' => (int) $notice->revision_no,
+            'audienceCount' => (int) $notice->audience_count,
+            'publishedAt' => $notice->publish_at?->toIso8601ZuluString(),
+            'resolvedOn' => $today,
+        ];
     }
 
     /**
@@ -441,7 +530,7 @@ final class NoticeGovernanceService
         $today = $this->businessDates->resolve($businessDate !== '' ? $businessDate : null)->value();
         $current = $this->noticeOrFail($noticeId);
 
-        if (! $this->policy->canManage($principal, $current, $today)) {
+        if (! $this->policy->canReadHistory($principal, $current, $today)) {
             throw new NotFoundOrForbiddenException;
         }
 
@@ -457,7 +546,9 @@ final class NoticeGovernanceService
             ->orderByDesc('revision_no')
             ->orderByDesc('id')
             ->get()
+            ->filter(fn (Notice $notice): bool => $this->policy->canReadHistory($principal, $notice, $today))
             ->map(fn (Notice $notice): array => $this->noticesPayload($principal, $notice, $today))
+            ->values()
             ->all();
     }
 
@@ -1159,6 +1250,11 @@ final class NoticeGovernanceService
      */
     private function noticesPayload(Principal $principal, Notice $notice, string $today): array
     {
+        $acknowledged = NoticeAcknowledgement::query()
+            ->where('notice_id', (int) $notice->id)
+            ->where('user_id', $principal->userId())
+            ->exists();
+
         return [
             'id' => (int) $notice->id,
             'title' => (string) $notice->title,
@@ -1176,10 +1272,8 @@ final class NoticeGovernanceService
             'retractedAt' => $notice->retract_at?->toIso8601ZuluString(),
             'authorName' => $this->metadata->authorName($notice),
             'requiresAck' => (bool) $notice->requires_ack,
-            'acknowledged' => NoticeAcknowledgement::query()
-                ->where('notice_id', (int) $notice->id)
-                ->where('user_id', $principal->userId())
-                ->exists(),
+            'acknowledged' => $acknowledged,
+            'allowed' => $this->policy->allowed($principal, $notice, $today, $acknowledged),
             'acknowledgementCount' => (int) NoticeAcknowledgement::query()
                 ->where('notice_id', (int) $notice->id)
                 ->count(),

@@ -1,0 +1,80 @@
+{
+  "case_id": "LIVE-OPS-DELIVERABLE-INTEGRITY-AUDIT-R226",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"type": "read-only deliverable audit", "note": "无浏览器写入，仅文件系统与索引/报告交叉核对"},
+  "channel": "只读文件核对（索引 × 证据目录 × 报告）",
+  "page": "docs/testing/evidence/2026-12-09-054cf234-redeploy/live-case-index-054cf234.tsv 与 报告 §26.216",
+  "purpose": "在审计进入收尾阶段前，对交付物本身做一次完整性自检：索引引用的证据文件是否都真实存在、报告是否覆盖全部用例、链接是否断裂、报告中的 SHA 是否与实际文件一致、统计口径是否与索引自洽。",
+  "checks": {
+    "index_shape": {
+      "bytes": 596911,
+      "sha256": "2654937a50d08bc45032a5932bb50858117a600d3bb65b40568d90d935d6bc96",
+      "wc_l": 375,
+      "internal_blank_lines": 0,
+      "crlf": 0,
+      "ends_with_newline": true,
+      "data_rows": 374,
+      "unique_case_ids": 374,
+      "columns": 7,
+      "counts": {"PASS": 244, "FAIL": 114, "UNVERIFIED": 1, "BLOCKED": 15}
+    },
+    "evidence_files": {
+      "referenced_distinct_files": 291,
+      "missing": 0,
+      "note": "索引 evidence 列按 `;` 拆分后逐个核对存在性，**291 个被引用文件全部存在**"
+    },
+    "evidence_sha_consistency": {
+      "distinct_64hex_in_report": 181,
+      "matching_a_current_file": 169,
+      "unmatched": 12,
+      "unmatched_breakdown": {
+        "historical_index_baselines": 8,
+        "non_evidence_content_hashes": 4
+      },
+      "historical_baseline_note": "8 个为『重建归零证明』中引用的**历史索引版本 SHA**（如 505,380 B / e396a6a8…、510,662 B / 52601546…、521,934 B / 9e042bc6… 等），属**按设计保留的历史基准**，不是当前值",
+      "content_hash_note": "4 个为**非证据文件的哈希**：页面快照 `.playwright-cli/page-….yml`、API 返回的规则 `hash=`、源码文件 `AsOfEmployeeQuery.php`、前端 bundle `/assets/index-….js`",
+      "verdict": "**不存在任何『证据文件 SHA 与磁盘不一致』的漂移**"
+    },
+    "report_coverage": {
+      "case_ids_in_index": 374,
+      "case_ids_missing_from_report": 0,
+      "sections": 303
+    },
+    "links": {"relative_links": 526, "broken": 0},
+    "stats_section_self_consistency": {
+      "section": "§26.216",
+      "claims": {"bytes": 596911, "sha256": "2654937a50d08bc45032a5932bb50858117a600d3bb65b40568d90d935d6bc96", "rows": 374, "PASS": 244, "FAIL": 114, "UNVERIFIED": 1, "BLOCKED": 15},
+      "matches_index": true
+    },
+    "orphan_files": {
+      "json_files_on_disk": 303,
+      "referenced_by_index": 291,
+      "orphans": 18,
+      "with_round_suffix": ["employee-field-projection-readonly-r111.json", "nonget-request-evidence-lower-bound-r74-r100.json", "nonget-request-evidence-lower-bound-r74-r103.json"],
+      "disclosure": "这 18 个 JSON **未被任何索引行引用**；其中 3 个带轮次后缀、2 个看起来是同一系列的中间版本（r100/r103）。本轮**仅披露、不判定为缺陷**，也不擅自删除（属证据留档清理问题，需授权）。"
+    },
+    "recent_evidence_registration": {
+      "scope": "本会话 R199–R225 产出的证据文件",
+      "files": 27,
+      "all_referenced": true,
+      "note": "**27/27 全部已被索引引用**，无『产出未登记』"
+    }
+  },
+  "findings": {
+    "integrity_passed": "交付物结构完整：**291 个被引用证据文件 0 缺失**、**374 条用例 100% 出现在报告**、**526 个相对链接 0 断裂**、**§26.216 的 6 项统计与索引逐一相符**、**无证据文件 SHA 漂移**、**R199–R225 的 27 个证据全部已登记**。",
+    "orphans_disclosed_not_judged": "另有 **18 个 JSON 文件未被索引引用**（含 3 个带轮次后缀、2 个疑似同系列中间版本）。本轮**只披露不判定**：它们不影响索引 374 条用例的完整性，但若要清理须经授权，且**不得**通过删文件来『修复』任何统计。",
+    "acceptance_state_unchanged": "**本审计不改变报告状态**：报告仍**非 ACCEPTED**，总体 API 行为仍 **UNVERIFIED**——完整性自检通过 ≠ 功能审计通过。"
+  },
+  "defect": null,
+  "defect_note": "本条为交付物完整性自检（含 18 个孤儿文件的披露），不新开缺陷号。",
+  "write_scope": {"non_get_requests": [], "business_writes": 0, "note": "纯只读：文件系统、索引与报告交叉核对；未改动任何文件", "permission_changed": false, "api_or_db_bypass": false},
+  "residual_state": {"fact": "无任何变更：索引、报告与证据目录均未改动；18 个孤儿文件保持原样", "note": "本轮仅核对与披露"},
+  "session": {"login": "none", "logout": "not_applicable", "post_logout_me_status": "NOT_APPLICABLE", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判交付物完整性：①索引 374 行/唯一 374/7 列/无内部空行/CRLF=0，计数 244 PASS + 114 FAIL + 1 UNVERIFIED + 15 BLOCKED；②**291 个被引用证据文件全部存在（0 缺失）**；③**374 条 case_id 全部出现在报告**；④**526 个相对链接 0 断裂**；⑤§26.216 的字节/SHA/行数/四类计数**与索引逐一相符**；⑥报告 181 个 64-hex 中 169 个匹配当前文件，未匹配的 12 个为**8 个历史索引基准 + 4 个内容哈希**，**无证据文件 SHA 漂移**；⑦**R199–R225 的 27 个证据全部已被索引引用**；⑧披露 **18 个未被索引引用的 JSON**（不判缺陷、不删除）。**未验证**：孤儿文件是否应清理（需授权）；报告内容层面的业务正确性（属各用例的 assertion_limit 范畴）。",
+  "artifacts": {"note": "本轮为只读完整性自检，未新增截图"},
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

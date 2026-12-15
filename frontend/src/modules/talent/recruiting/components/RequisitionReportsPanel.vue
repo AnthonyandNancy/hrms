@@ -48,7 +48,7 @@ onMounted(load)
   <section data-testid="requisition-tab-reports">
     <h3>招聘统计</h3>
     <p class="panel-muted">统计口径来自服务端招聘事实；完整招聘转化报表在报表中心“招聘”类型查看。</p>
-    <a href="/reports?type=RECRUITMENT_FUNNEL" data-testid="requisition-reports-link">打开报表中心 · 招聘漏斗</a>
+    <a href="/reports?report=RECRUITMENT_FUNNEL" data-testid="requisition-reports-link">打开报表中心 · 招聘漏斗</a>
     <p v-if="loading" class="panel-muted">正在加载招聘统计。</p>
     <p v-else-if="error !== ''" class="panel-error" role="alert">{{ error }}</p>
     <p v-else-if="rows.length === 0" class="panel-muted">还没有招聘需求，统计没有可展示的数据。</p>

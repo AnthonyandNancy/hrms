@@ -1,0 +1,69 @@
+{
+  "case_id": "LIVE-UI-FEATURE-FLAGS-NOT-ENFORCED-R128",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+API读回+源码核实",
+  "page": "/system/settings → 参数",
+  "observed_ui": {
+    "panel_heading": "参数与功能开关",
+    "panel_text": "只编辑服务端已登记的类型化参数与运行开关；敏感参数读取时始终遮罩。共 0 项参数。",
+    "flags_shown": [
+      {"label": "薪资核算", "state": "已停用", "risky": true},
+      {"label": "考勤假期", "state": "已停用", "risky": true},
+      {"label": "员工自助", "state": "已停用", "risky": false},
+      {"label": "招聘管理", "state": "已停用", "risky": false},
+      {"label": "报表导出", "state": "已停用", "risky": true}
+    ],
+    "typed_parameters": "服务端当前没有可展示的参数行；页面不会创建未登记的参数"
+  },
+  "api_readback": {
+    "feature_flags": {
+      "method": "GET",
+      "path": "/v1/platform/features",
+      "status": 200,
+      "request_id": "01M9FECBYYN7KE8JE1NW16PM33",
+      "items": [
+        {"flag": "payroll_enabled", "enabled": false, "risky": true},
+        {"flag": "time_enabled", "enabled": false, "risky": true},
+        {"flag": "self_service_enabled", "enabled": false, "risky": false},
+        {"flag": "recruitment_enabled", "enabled": false, "risky": false},
+        {"flag": "export_enabled", "enabled": false, "risky": true}
+      ]
+    }
+  },
+  "contradiction_evidence": [
+    {"module": "payroll", "page": "/payroll", "page_title": "薪资概览 · HRMS", "api": {"method": "GET", "path": "/v1/payroll/runs", "query": "page=1&page_size=20", "status": 200, "request_id": "01M9FEF4QC5XBQVGVEG7629F35"}},
+    {"module": "time", "page": "/attendance", "api": {"method": "GET", "path": "/v1/time/attendance/devices", "query": "page=1&page_size=100&active=true", "status": 200, "request_id": "01M9FEF8VQNFGY4PMX68DWZHX0"}},
+    {"module": "recruitment", "page": "/recruitment/candidates", "api": [
+      {"method": "GET", "path": "/v1/recruitment/requisitions", "status": 200},
+      {"method": "GET", "path": "/v1/recruitment/candidates", "query": "page=1&page_size=100", "status": 200, "request_id": "01M9FEDZ989SZ8Q78D8E65KGEY"}
+    ]}
+  ],
+  "source_facts": {
+    "middleware_exists": "backend/app/Modules/Platform/Features/EnsureFeatureEnabled.php（注释说明：disabled flags return 404）",
+    "middleware_registered": "在平台 Features 模块内注册",
+    "route_usage": "backend/routes/api.php 中 'feature:' 中间件出现次数为 0（grep -c 结果 0）",
+    "implication": "开关值虽由 GET /v1/platform/features 返回 false 且 UI 显示“已停用”，但没有任何路由挂载该中间件，故开关未对业务访问生效",
+    "changed_source": false
+  },
+  "defect": {
+    "id": "BUG-0097",
+    "severity": "P2",
+    "field_class": "F11",
+    "title": "功能开关显示“已停用”但未在任何路由强制，payroll/time/recruitment 等在 false 状态下仍可正常访问",
+    "reproducible": true,
+    "impact": "管理员在“参数与功能开关”看到的停用状态不产生任何访问限制；高风险域（薪资、考勤假期、报表导出）可被继续使用，开关的告警/治理语义失效",
+    "not_claimed": "未切换任何开关（仍全部 false）、未修改路由或中间件、未测试写操作是否另有限制；未验证 self_service/export 两开关"
+  },
+  "write_scope": {"non_get_requests": [], "business_writes": 0, "flag_changed": false, "permission_changed": false, "route_or_code_modified": false, "api_or_db_bypass": false},
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FEG1TN1RTG6PV40M9QFA1C"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅判：在 GET /v1/platform/features 明确返回 payroll_enabled=false、time_enabled=false、recruitment_enabled=false 且原生参数页显示三项“已停用”的同一会话内，/payroll 页面与 GET /v1/payroll/runs 200、/attendance 与 GET /v1/time/attendance/devices 200、/recruitment/candidates 与两条 recruitment GET 200；并核实 backend/routes/api.php 中 feature: 中间件挂载次数为 0。未验证写操作是否另受限制、self_service_enabled 与 export_enabled 两开关、开关切换后的行为、修复后语义，亦未改路由/中间件或切换开关。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r128-feature-flags-not-enforced.png", "bytes": 74812, "sha256": "ab5915eed37b8a45563ee43463b16fbc061aff74d43dee569d31caa726ada0a7"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

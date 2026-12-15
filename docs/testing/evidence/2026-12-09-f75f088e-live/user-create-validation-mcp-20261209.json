@@ -1,0 +1,38 @@
+{
+  "record_type": "Playwright MCP real-browser field validation test; sanitized",
+  "observed_at_utc": "2026-12-09T05:18:01Z to 2026-12-09T05:19:30Z",
+  "browser_timezone": "Asia/Singapore",
+  "deployment": {
+    "environment": "local",
+    "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+    "spa_build_sha": "f75f088e43251a6ac4fbe4cf64c8c599081c5391"
+  },
+  "role": "demo.admin (credential omitted)",
+  "case_id": "LIVE-ADM-015",
+  "precondition": "Normal UI login; /system/users displayed 7 existing accounts.",
+  "steps": [
+    "Open 新增用户 dialog.",
+    "Submit all fields blank.",
+    "Observe field-level validation.",
+    "Enter synthetic username and display name, malformed optional email, and an initial password below the stated minimum; submit again.",
+    "Cancel without saving; normal UI logout."
+  ],
+  "expected": "Required username/display name/password reject empty values; malformed nonempty optional email and password below documented 12-character minimum are blocked; form remains open and no create API write occurs.",
+  "actual": {
+    "blank_submit": {
+      "username": "invalid; visible validation: 请输入用户名。",
+      "display_name": "invalid; visible validation: 请输入显示名称。",
+      "initial_password": "invalid; visible validation: 初始密码至少 12 位。"
+    },
+    "malformed_values_submit": {
+      "email": "invalid; visible validation: 邮箱格式不正确。",
+      "initial_password": "invalid; visible validation: 初始密码至少 12 位。",
+      "dialog": "Remained open; no success notice."
+    },
+    "list_count": "7 accounts before and after; no new account appeared.",
+    "network": "No POST /v1/users create request was observed; only the preceding initial GET /v1/users and normal auth requests. No business write was sent."
+  },
+  "result": "PASS for the tested client-side required/email/minimum-password validations and prevention of submission; not a complete validation of username/email lengths, allowed characters, duplicate constraints, server-side validation, or account creation.",
+  "console": "No post-login JavaScript runtime error observed. Console contained two pre-login anonymous /v1/me 401 messages.",
+  "cleanup": "Dialog canceled, no business data created; logout completed and browser returned to /login. Password test value was not retained in evidence."
+}

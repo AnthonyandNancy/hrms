@@ -25,6 +25,8 @@ vi.mock('@/api/resourceClient', () => ({
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import ContractWorkspacePage from '@/modules/people/contracts/pages/ContractWorkspacePage.vue'
 import ContractDetailPage from '@/modules/people/contracts/pages/ContractDetailPage.vue'
+import ContractVersionList from '@/modules/people/contracts/components/ContractVersionList.vue'
+import { changeTypeLabel, createContract, getContract, listContracts, listContractVersions } from '@/modules/people/contracts/api'
 
 // eslint-disable-next-line vue/one-component-per-file
 const OverlayStub = defineComponent({
@@ -58,7 +60,7 @@ const NativeInputStub = defineComponent({
 // eslint-disable-next-line vue/one-component-per-file
 const NativeSelectStub = defineComponent({
   inheritAttrs: false,
-  props: { modelValue: { type: String, default: '' } },
+  props: { modelValue: { type: [String, Number, Array], default: '' } },
   emits: ['update:modelValue', 'visible-change'],
   setup(_props, { emit }) {
     return {
@@ -73,7 +75,7 @@ const NativeSelectStub = defineComponent({
 
 // eslint-disable-next-line vue/one-component-per-file
 const NativeOptionStub = defineComponent({
-  props: { value: { type: String, default: '' }, label: { type: String, default: '' } },
+  props: { value: { type: [String, Number], default: '' }, label: { type: String, default: '' } },
   template: `<option :value="value">{{ label }}</option>`,
 })
 
@@ -315,6 +317,98 @@ beforeEach(() => {
   })
 
 describe('contract workspace', () => {
+  it('lazily selects an exact published template for native create without copying its body', async () => {
+    const template = { id: 51, code: 'CT-PUBLISHED', name: '合成模板', version: 2, status: 'PUBLISHED', body: 'Synthetic template body' }
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/employments/contracts') return Promise.resolve(projectionEnvelope(CONTRACTS))
+      if (path === '/v1/employees') return Promise.resolve(listEnvelope(EMPLOYEES))
+      if (path === '/v1/contract-templates') return Promise.resolve(projectionEnvelope([template]))
+      return Promise.reject(new Error(`Unexpected GET ${path}`))
+    })
+    const wrapper = await mountPage(ContractWorkspacePage, '/hr/contracts')
+    try {
+      await wrapper.get('[data-testid="contract-create"]').trigger('click')
+      await flushPromises()
+      expect(resource.get.mock.calls.filter(([path]) => path === '/v1/contract-templates')).toHaveLength(0)
+      expect(wrapper.get('[data-testid="contract-template"]').element).toHaveProperty('value', '')
+      await wrapper.get('[data-testid="contract-template"]').trigger('click')
+      await flushPromises()
+      expect(resource.get).toHaveBeenCalledWith('/v1/contract-templates', expect.objectContaining({
+        as_of: expect.any(String), status: 'PUBLISHED', page: 1,
+      }))
+      expect(wrapper.get('[data-testid="contract-template-option-51"]').text()).toContain('合成模板')
+      expect(wrapper.get('[data-testid="contract-template-option-51"]').text()).toContain('第 2 版')
+      expect(wrapper.get('[data-testid="contract-template"]').element).toHaveProperty('value', '')
+      await wrapper.get('[data-testid="contract-template"]').setValue('51')
+      wrapper.findComponent(EmployeePicker).vm.$emit('update:modelValue', 1)
+      await wrapper.get('[data-testid="contract-no"]').setValue('CT-2027-0051')
+      await wrapper.get('[data-testid="contract-start"]').setValue('2027-01-01')
+      await wrapper.get('[data-testid="contract-end"]').setValue('2027-12-31')
+      await wrapper.get('[data-testid="contract-save"]').trigger('click')
+      await flushPromises()
+      expect(resource.post).toHaveBeenCalledWith('/v1/employments/1/contracts', expect.objectContaining({ template_id: 51 }), expect.any(Object))
+      const body = resource.post.mock.calls[0]?.[1] as Record<string, unknown>
+      expect(body).not.toHaveProperty('body')
+      expect(body.terms_summary).toBeNull()
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('clears the optional template reference and maps invalid-template validation inline', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/employments/contracts') return Promise.resolve(projectionEnvelope(CONTRACTS))
+      if (path === '/v1/employees') return Promise.resolve(listEnvelope(EMPLOYEES))
+      if (path === '/v1/contract-templates') return Promise.resolve(projectionEnvelope([
+        { id: 51, code: 'CT-CLEAR', name: '合成可清空模板', version: 1, status: 'PUBLISHED' },
+      ]))
+      return Promise.reject(new Error(`Unexpected GET ${path}`))
+    })
+    const wrapper = await mountPage(ContractWorkspacePage, '/hr/contracts')
+    try {
+      await wrapper.get('[data-testid="contract-create"]').trigger('click')
+      await flushPromises()
+      await wrapper.get('[data-testid="contract-template"]').trigger('click')
+      await flushPromises()
+      await wrapper.get('[data-testid="contract-template"]').setValue('51')
+      wrapper.findComponent(EmployeePicker).vm.$emit('update:modelValue', 1)
+      await wrapper.get('[data-testid="contract-no"]').setValue('CT-2027-CLEAR')
+      await wrapper.get('[data-testid="contract-start"]').setValue('2027-01-01')
+      await wrapper.get('[data-testid="contract-end"]').setValue('2027-12-31')
+      resource.post.mockRejectedValueOnce(new ApiError('VALIDATION_FAILED', '提交内容未通过校验', {
+        status: 422, fieldErrors: { template_id: ['所选合同模板未发布。'] },
+      }))
+      await wrapper.get('[data-testid="contract-save"]').trigger('click')
+      await flushPromises()
+      expect(wrapper.get('[data-testid="contract-template-error"]').text()).toContain('所选合同模板未发布。')
+      expect(wrapper.find('[data-testid="contract-form-drawer"]').exists()).toBe(true)
+      await wrapper.get('[data-testid="contract-template"]').setValue('')
+      await wrapper.get('[data-testid="contract-save"]').trigger('click')
+      await flushPromises()
+      expect(resource.post).toHaveBeenLastCalledWith('/v1/employments/1/contracts', expect.objectContaining({ template_id: null }), expect.any(Object))
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it.each([51, null, undefined])('keeps the optional template reference %s in create and cold-read API boundaries', async (templateId) => {
+    const input = {
+      employment_id: 1,
+      contract_no: 'CT-TEMPLATE-API',
+      contract_type: 'FIXED_TERM' as const,
+      start_date: '2027-01-01', end_date: '2027-12-31', probation_end_date: null,
+      work_location: null, signed_on: null, terms_summary: null, status: 'DRAFT' as const,
+      reason: null, renewal_of_contract_id: null, template_id: templateId,
+    }
+    const expectedId = templateId ?? null
+    resource.post.mockResolvedValueOnce({ ...CONTRACTS[0], template_id: expectedId })
+    const created = await createContract(1, input)
+    expect(resource.post).toHaveBeenCalledWith('/v1/employments/1/contracts', expect.objectContaining({ template_id: expectedId }), expect.any(Object))
+    expect(created).toHaveProperty('template_id', expectedId)
+    resource.get.mockResolvedValueOnce({ ...CONTRACTS[0], template_id: expectedId })
+    expect(await getContract(1, 31)).toHaveProperty('template_id', expectedId)
+  })
+
   it('renders the live ledger with Chinese types, statuses, dates, renewal count and a server-side expiry tab', async () => {
     resource.get.mockImplementation((path: string) => {
       if (path === '/v1/employments/contracts') return Promise.resolve(projectionEnvelope(CONTRACTS))
@@ -348,6 +442,59 @@ describe('contract workspace', () => {
     expect(wrapper.get('[data-testid="contract-table"]').text()).toContain('CT-2026-0031')
     expect(wrapper.get('[data-testid="contract-table"]').text()).not.toContain('CT-2026-0032')
     expect(wrapper.get('[data-testid="contract-table"]').text()).not.toContain('CT-2025-0033')
+  })
+
+  it('requires both contract manage capability and the exact create UI operation for the button and openCreate', async () => {
+    const capabilityOnly = await mountPage(ContractWorkspacePage, '/hr/contracts')
+    useSessionStore().uiBusinessPermissions = [{
+      permission_key: 'people.contract',
+      page_code: 'hr-contracts',
+      operations: ['read'],
+    }]
+    await flushPromises()
+    expect(capabilityOnly.find('[data-testid="contract-create"]').exists()).toBe(false)
+    ;(capabilityOnly.vm as unknown as { openCreate: () => void }).openCreate()
+    await flushPromises()
+    expect(capabilityOnly.find('[data-testid="contract-form-drawer"]').exists()).toBe(false)
+    capabilityOnly.unmount()
+
+    const uiOnly = await mountPage(ContractWorkspacePage, '/hr/contracts', ['people.contract.read'])
+    useSessionStore().uiBusinessPermissions = [{
+      permission_key: 'people.contract',
+      page_code: 'hr-contracts',
+      operations: ['read', 'create'],
+    }]
+    await flushPromises()
+    expect(uiOnly.find('[data-testid="contract-create"]').exists()).toBe(false)
+    ;(uiOnly.vm as unknown as { openCreate: () => void }).openCreate()
+    await flushPromises()
+    expect(uiOnly.find('[data-testid="contract-form-drawer"]').exists()).toBe(false)
+    uiOnly.unmount()
+
+    const both = await mountPage(ContractWorkspacePage, '/hr/contracts')
+    expect(both.find('[data-testid="contract-create"]').exists()).toBe(true)
+    ;(both.vm as unknown as { openCreate: () => void }).openCreate()
+    await flushPromises()
+    expect(both.find('[data-testid="contract-form-drawer"]').exists()).toBe(true)
+    both.unmount()
+  })
+
+  it('uses the Shanghai business day for the employee picker unless a start date is entered', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-10T16:30:00Z'))
+    const wrapper = await mountPage(ContractWorkspacePage, '/hr/contracts')
+    try {
+      await wrapper.get('[data-testid="contract-create"]').trigger('click')
+      await flushPromises()
+      expect(wrapper.findComponent(EmployeePicker).props('asOf')).toBe('2026-12-11')
+      await wrapper.get('[data-testid="contract-start"]').setValue('2027-01-01')
+      expect(wrapper.findComponent(EmployeePicker).props('asOf')).toBe('2027-01-01')
+      await wrapper.get('[data-testid="contract-start"]').setValue('')
+      expect(wrapper.findComponent(EmployeePicker).props('asOf')).toBe('2026-12-11')
+    } finally {
+      wrapper.unmount()
+      vi.useRealTimers()
+    }
   })
 
   it('validates contract dates and probation locally and maps a 422 for the contract number inline', async () => {
@@ -575,3 +722,152 @@ describe('contract workspace', () => {
   })
 })
 
+describe('contract version display boundary', () => {
+  it.each([
+    ['ACTIVATION', '激活', 'PENDING_EFFECTIVE', '待生效'],
+    ['AMENDMENT', '变更', 'ACTIVE', '生效中'],
+  ])('renders %s after fields while keeping metadata on the version row', async (changeType, label, status, statusLabel) => {
+    const after = {
+      status,
+      signer: '合成新签署人',
+      contract_no: 'CT-AFTER-0031',
+      signed_on: '2026-12-01',
+      work_location: '合成新办公室',
+      probation_end_date: '2027-03-01',
+      effective_from: '2099-01-01',
+      effective_to: '2099-12-31',
+      recorded_at: '2099-01-01T00:00:00Z',
+      reason: '不应显示的快照原因',
+    }
+    const snapshot = {
+      before: { status: 'DRAFT', signer: '合成旧签署人', contract_no: 'CT-BEFORE-0031' },
+      after,
+      status: 'TERMINATED',
+      signer: '合成顶层签署人',
+      contract_no: 'CT-TOP-0031',
+      signed_on: '2000-01-01',
+      work_location: '合成顶层办公室',
+      probation_end_date: '2000-04-01',
+    }
+    const rawHistory = JSON.stringify(snapshot)
+    resource.get.mockResolvedValueOnce(projectionEnvelope([{ ...VERSIONS[0], change_type: changeType, snapshot }]))
+
+    const page = await listContractVersions(31)
+    const version = page.items[0]!
+    expect(version.snapshot).toBe(snapshot)
+    expect(version.displaySnapshot).toBe(after)
+    expect(JSON.stringify(version.snapshot)).toBe(rawHistory)
+    expect(version.change_type_label).toBe(label)
+    expect(version.status_label).toBe(statusLabel)
+    expect(version.signer).toBe(after.signer)
+    expect(version.effective_from).toBe(VERSIONS[0]!.effective_from)
+    expect(version.effective_to).toBe(VERSIONS[0]!.effective_to)
+    expect(version.recorded_at).toBe(VERSIONS[0]!.recorded_at)
+    expect(version.reason).toBe(VERSIONS[0]!.reason)
+
+    const wrapper = mount(ContractVersionList, { props: { versions: page.items } })
+    try {
+      const row = wrapper.get('[data-testid="contract-version-101"]')
+      expect(row.get('strong').text()).toBe(label)
+      expect(row.get('.status-badge').text()).toBe(statusLabel)
+      expect(row.get('.contract-versions__dates').text()).toBe('2026年1月1日 至 2026年11月30日')
+      expect(row.findAll('dd').map((cell) => cell.text())).toEqual([
+        '合成新签署人', 'CT-AFTER-0031', '2026年12月1日', '合成新办公室', '2027年3月1日', VERSIONS[0]!.recorded_at,
+      ])
+      expect(row.get('.contract-versions__reason').text()).toBe('原因：首次签订')
+      expect(row.text()).not.toContain('合成旧签署人')
+      expect(row.text()).not.toContain('CT-TOP-0031')
+      expect(row.text()).not.toContain('2099')
+    } finally {
+      wrapper.unmount()
+    }
+    expect(JSON.stringify(snapshot)).toBe(rawHistory)
+    expect(resource.get).toHaveBeenCalledWith('/v1/employment-contracts/31/amendments', { page: 1, page_size: 100 })
+    expect(resource.post).not.toHaveBeenCalled()
+  })
+
+  it('keeps a flat CREATION snapshot as the display snapshot', async () => {
+    const snapshot = { ...VERSIONS[0]!.snapshot, status: 'DRAFT' }
+    resource.get.mockResolvedValueOnce(projectionEnvelope([{ ...VERSIONS[0], snapshot }]))
+    const page = await listContractVersions(31)
+    const version = page.items[0]!
+    expect(version.snapshot).toBe(snapshot)
+    expect(version.displaySnapshot).toBe(snapshot)
+    expect(version.change_type_label).toBe('签订')
+    expect(version.status_label).toBe('草稿')
+    expect(version.signer).toBe('合成签署人')
+    const wrapper = mount(ContractVersionList, { props: { versions: page.items } })
+    try {
+      expect(wrapper.get('[data-testid="contract-version-101"]').findAll('dd').map((cell) => cell.text())).toEqual([
+        '合成签署人', 'CT-2026-0031', '2025年12月20日', '上海合成办公室', '2026年4月1日', VERSIONS[0]!.recorded_at,
+      ])
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it.each([
+    { name: 'null', after: null },
+    { name: 'array', after: [] },
+    { name: 'empty string', after: '' },
+    { name: 'zero', after: 0 },
+  ])('uses the original snapshot when after is not a record: $name', async ({ after }) => {
+    const snapshot = { ...VERSIONS[0]!.snapshot, status: 'DRAFT', after }
+    resource.get.mockResolvedValueOnce(projectionEnvelope([{ ...VERSIONS[0], snapshot }]))
+    const page = await listContractVersions(31)
+    expect(page.items[0]!.snapshot).toBe(snapshot)
+    expect(page.items[0]!.displaySnapshot).toBe(snapshot)
+    expect(page.items[0]!.signer).toBe('合成签署人')
+    expect(page.items[0]!.status_label).toBe('草稿')
+  })
+
+  it.each([{}, { status: null, signer: null, signed_on: null, work_location: '', contract_no: 0, probation_end_date: null }])(
+    'does not recover missing or cleared after fields from before or the top level: %j', async (after) => {
+      const hidden = {
+        status: 'ACTIVE', signer: '合成受限签署人', signed_on: '2026-01-01',
+        work_location: '合成受限地点', contract_no: 'CT-HIDDEN', probation_end_date: '2026-04-01',
+      }
+      const snapshot = { ...hidden, before: { ...hidden }, after }
+      const rawHistory = JSON.stringify(snapshot)
+      resource.get.mockResolvedValueOnce(projectionEnvelope([{ ...VERSIONS[0], change_type: 'AMENDMENT', snapshot }]))
+      const page = await listContractVersions(31)
+      const version = page.items[0]!
+      expect(version.snapshot).toBe(snapshot)
+      expect(version.displaySnapshot).toBe(after)
+      expect(version.signer).toBeNull()
+      expect(version.status_label).toBe('已变更')
+      const wrapper = mount(ContractVersionList, { props: { versions: page.items } })
+      try {
+        expect(wrapper.get('[data-testid="contract-version-101"]').findAll('dd').map((cell) => cell.text())).toEqual([
+          '接口未返回', 'contract_no' in after ? '0' : '—', '—', '—', '—', VERSIONS[0]!.recorded_at,
+        ])
+        expect(wrapper.text()).not.toContain('合成受限')
+        expect(wrapper.text()).not.toContain('CT-HIDDEN')
+      } finally {
+        wrapper.unmount()
+      }
+      expect(JSON.stringify(snapshot)).toBe(rawHistory)
+    },
+  )
+
+  it.each([
+    ['CREATION', '签订'], ['ACTIVATION', '激活'], ['AMENDMENT', '变更'], ['TERMINATION', '终止'], ['RENEWAL', '续签'],
+  ])('labels the Lifecycle change type %s as %s', (changeType, label) => {
+    expect(changeTypeLabel(changeType)).toBe(label)
+  })
+
+  it('maps pending status only for version display without changing the ledger algorithm', async () => {
+    const snapshot = { after: { status: 'PENDING_EFFECTIVE' } }
+    resource.get.mockResolvedValueOnce(projectionEnvelope([{ ...VERSIONS[0], change_type: 'ACTIVATION', snapshot }]))
+    const versions = await listContractVersions(31)
+    expect(versions.items[0]!.status_label).toBe('待生效')
+    expect(versions.items[0]!.snapshot).toBe(snapshot)
+    expect(snapshot.after.status).toBe('PENDING_EFFECTIVE')
+    resource.get.mockResolvedValueOnce(projectionEnvelope([{ ...CONTRACTS[0], status: 'PENDING_EFFECTIVE' }]))
+    const contracts = await listContracts({ asOf: '2026-11-23' })
+    expect(contracts.items[0]!.status).toBe('PENDING_EFFECTIVE')
+    expect(contracts.items[0]!.display_status).toBe('UNKNOWN')
+    expect(contracts.items[0]!.display_status_label).toBe('未知状态')
+    expect(resource.post).not.toHaveBeenCalled()
+  })
+})

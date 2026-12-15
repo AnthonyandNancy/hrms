@@ -1,0 +1,101 @@
+{
+  "case_id": "LIVE-DOC-REPORT-HEADER-STALE-R228",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "type": "read-only deliverable audit",
+    "note": "无浏览器业务写入；仅读取报告首部、索引与 /v1/meta"
+  },
+  "channel": "只读文件核对 + 公开 /v1/meta",
+  "page": "报告首部（front matter）与 /v1/meta",
+  "purpose": "终检时核对报告首部的汇总数字是否与当前索引一致。首部是读者第一眼看到的内容，若残留过期基线会误导读者对审计适用范围的判断。",
+  "checks": {
+    "current_truth": {
+      "meta_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "meta_spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "meta_build_time": "2026-12-09T06:52:00Z",
+      "meta_environment": "local",
+      "meta_server_time": "2026-12-10T16:26:20Z",
+      "index_rows": 376,
+      "index_counts": {
+        "PASS": 246,
+        "FAIL": 114,
+        "UNVERIFIED": 1,
+        "BLOCKED": 15
+      },
+      "bug_count_max": 128
+    },
+    "header_findings": {
+      "stale_version_block_present": true,
+      "stale_version_lines": [
+        "报告版本：V1.3（含薪资、培训与报名深测，截至 2026-12-07 14:06 +08:00）",
+        "代码基线：main / 770d945cb8ba82ae6e72ca45af9ba09d20060177",
+        "部署版本：/v1/meta 返回 commit 770d945cb8ba82ae6e72ca45af9ba09d20060177",
+        "构建时间 2026-12-07T04:12:05Z",
+        "测试数据前缀：AI_TEST_20261207_*"
+      ],
+      "current_totals_in_header": {
+        "376": false,
+        "246": false,
+        "114": false,
+        "15 BLOCKED": false,
+        "128": false
+      },
+      "baseline_contradiction": "首部上方称『由 `f75f088e` 重建为 `054cf234`』，而下方的版本块又称『代码基线 `main` / `770d945c…`』——**两条基线说明互相矛盾**，且两者**都不是**当前 `/v1/meta` 返回的 `054cf234…`",
+      "verdict": "**首部没有任何当前统计**（376 行 / 246 PASS / 114 FAIL / 15 BLOCKED / 128 缺陷均未出现），读者第一眼看到的是 **V1.3 / 2026-12-07 / 770d945c** 这类**过期且与当前部署不符**的信息"
+    },
+    "what_is_correct": {
+      "top_pointer": "首部第一段**确实**指向 §26.305 与『新基线索引』，方向正确",
+      "final_conclusion": "首部『最终结论：**不通过（NOT ACCEPTED）**』与当前真实状态**一致**",
+      "but": "该结论句所附理由为『已确认多个 P1/P2 缺陷，且当前代码质量门禁未通过』——其中**『质量门禁未通过』并非本会话验证过的结论**（本会话未运行 `pnpm gate:all`），属**未经本轮验证的断言**"
+    }
+  },
+  "findings": {
+    "header_stale": "报告首部存在**过期元数据**：版本 V1.3 / 截至 2026-12-07 / 代码基线 `770d945c…` / 构建时间 2026-12-07T04:12:05Z / 测试数据前缀 `AI_TEST_20261207_*`。而当前实际部署 commit 与 SPA build SHA 均为 **`054cf2349b5389ff2cc7aeed424cb4e00367f41a`**（`/v1/meta` 实测），构建时间 `2026-12-09T06:52:00Z`。",
+    "no_current_summary": "首部**完全没有当前总览**——索引的 376 行、246 PASS、114 FAIL、15 BLOCKED、128 个缺陷**一个都没出现**。读者若只看首部，会误以为报告只覆盖到 2026-12-07 的旧基线。",
+    "baseline_self_contradiction": "首部内部对『旧基线』有两种不同说法（`f75f088e` 与 `770d945c…`），**自相矛盾**，需明确区分『历史检查点基线』与『当前部署基线』。",
+    "unverified_gate_claim": "首部结论理由含『当前代码质量门禁未通过』，但**本会话并未运行 `pnpm gate:all` 或任何质量门禁**——该断言**未经本会话验证**，不应作为当前结论的依据（结论『NOT ACCEPTED』本身仍成立，但理由需换成本轮实测依据）。"
+  },
+  "defect": null,
+  "write_scope": {
+    "non_get_requests": [],
+    "business_writes": 0,
+    "note": "纯只读：报告首部、索引与 /v1/meta 核对；未修改任何文件",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "无任何变更；本轮只记录问题，修复由 verifier 在报告首部追加当前总览完成",
+    "note": "修复属文档编辑，不改动任何历史章节内容"
+  },
+  "session": {
+    "login": "none",
+    "logout": "not_applicable",
+    "post_logout_me_status": "NOT_APPLICABLE",
+    "browser_closed": true
+  },
+  "result": "FAIL",
+  "assertion_limit": "仅判交付物首部质量：①`/v1/meta` 实测当前 commit 与 `spa_build_sha` 均为 `054cf234…`、build_time `2026-12-09T06:52:00Z`；②报告首部仍为 V1.3 / 截至 2026-12-07 / 代码基线 `770d945c…` / 构建时间 `2026-12-07T04:12:05Z` / 数据前缀 `AI_TEST_20261207_*`；③首部**不含**任何当前统计（376/246/114/15 BLOCKED/128 均未出现）；④首部对旧基线有两种矛盾说法（`f75f088e` vs `770d945c…`）；⑤首部结论理由含**未经本会话验证**的『质量门禁未通过』。据此判定**首部需修复**（**不新开 BUG 编号**，缺陷以本用例 ID 承载）。**未验证**：报告正文各节内容的业务正确性（属各用例 assertion_limit 范畴）。",
+  "artifacts": {
+    "note": "本轮为只读核对，未新增截图"
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false,
+  "defect_note": "本条为**交付物文档缺陷**，**不新开 BUG 编号**（报告仅有 BUG- 系列，不另设 DOC- 命名空间以免干扰既有编号一致性）；缺陷以用例 ID `LIVE-DOC-REPORT-HEADER-STALE-R228` 承载，并在报告中以『首部过期』条目记录。以下保留原分析供 verifier 引用：",
+  "defect_analysis": {
+    "title": "报告首部残留过期基线（V1.3/2026-12-07/770d945c）且无当前统计，旧基线表述自相矛盾",
+    "severity": "P2",
+    "field_class": "DELIVERABLE",
+    "impact": "首部是审计报告的入口。当前首部会让读者：①误判审计只覆盖到 2026-12-07 的旧基线；②看不到 376 条用例与 128 个缺陷的当前规模；③被两种互相矛盾的旧基线说法困扰；④把未经本轮验证的『质量门禁未通过』当成已核实结论。这会**实质影响报告的可信度与可用性**。",
+    "why_p2": "不涉及系统运行时缺陷，但**直接影响交付物的正确传达**——审计报告若首部即误导，后续 305 节的严谨结论也会被读者打折。",
+    "fix_required": "在首部**新增『当前状态总览』**区块（当前部署 commit、索引行数与四类计数、缺陷总数、报告状态 NOT ACCEPTED、指向 §26.216 为权威计数），并**明确标注** V1.3 版本块为**历史检查点、仅对旧基线成立**；同时**消除 `f75f088e` 与 `770d945c…` 的表述矛盾**，并把『质量门禁未通过』改为**未验证**或删除。",
+    "not_claimed": "本条**不涉及**系统功能正确性；不主张报告正文（§1–§26.305）有误——已核验正文覆盖 376/376 用例且链接 0 断裂。"
+  },
+  "evidence_revision_id_scope": {
+    "at_utc": "2026-12-10T16:28:00Z",
+    "by": "lead（自查后更正）",
+    "change": "初稿曾使用一个自造的 `DOC-` 前缀编号；因报告仅有 `BUG-` 系列编号体系，**新造命名空间会干扰编号一致性检查**，已改为 `defect: null` 并在正文以用例 ID 承载，原分析移入 `defect_analysis`。该自造编号已从全文移除、不再引用。",
+    "verdict_unchanged": true
+  }
+}

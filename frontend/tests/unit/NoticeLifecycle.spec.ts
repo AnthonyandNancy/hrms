@@ -94,6 +94,7 @@ function notice(overrides: Partial<Notice> = {}): Notice {
     authorName: '合成管理员',
     requiresAck: true,
     acknowledged: false,
+    allowed: { acknowledge: false, history: true },
     acknowledgementCount: 0,
     audienceCount: 20,
     approvalCaseId: null,

@@ -1,0 +1,252 @@
+{
+  "record_type": "Goal-43 isolated performance native-UI single review submit + cold readback; sanitized; presence-only for idempotency key; no names, amounts, credentials, raw headers or raw responses",
+  "case_id": "LIVE-UI-PERF-REVIEW-SUBMIT-G43",
+  "observed_at_utc": {
+    "start": "2026-12-10T03:44:53Z",
+    "end": "2026-12-10T03:47:47Z"
+  },
+  "source": "Isolated Playwright CLI session lead-goal43-performance; normal UI login as demo.hr; only native controls; no API or DB supplementation used to write.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "git_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_request_id": "01M9F0VMPYY6R5V4RZKQ6C7KPD"
+  },
+  "actor": {
+    "username": "demo.hr",
+    "user_id": 2,
+    "employment_id": 4,
+    "roles": ["HR_ADMIN", "LINE_MANAGER"],
+    "is_privileged": false,
+    "me_request_id": "01M9F0X86BJ339AD68N5JFEMS9"
+  },
+  "scope_control": {
+    "only_performance_branch": true,
+    "recruitment_touched": false,
+    "reused_existing_synthetic_objects_only": true,
+    "object_ids_selected_via_native_ui_not_guessed": true,
+    "cycle": {
+      "cycle_id": 1,
+      "name": "AI_AUDIT_PR_20261209 Performance Cycle 2026",
+      "status_before": "ACTIVE",
+      "published_before": false
+    },
+    "review": {
+      "review_id": 1,
+      "employment_id": 2,
+      "manager_employment_id": 1,
+      "status_before": "DRAFT",
+      "submitted_before": false,
+      "self_rating_before": null,
+      "manager_rating_before": null,
+      "calibrated_rating_before": null
+    },
+    "goal": {
+      "goal_id": 1,
+      "title": "AUDIT-G42-GOAL",
+      "target_value": "AUDIT-G42-TARGET-100",
+      "weight": 100,
+      "self_score": "88",
+      "manager_score": null,
+      "status_before": "DRAFT"
+    },
+    "precondition_db_read_only": {
+      "performance_reviews": 1,
+      "performance_goals": 1,
+      "performance_cycles": 1,
+      "performance_calibrations": 0,
+      "performance_appeals": 0,
+      "performance_result_snapshots": 0,
+      "performance_bonus_mappings": 0,
+      "workflow_tasks": 11,
+      "lifecycle_tasks": 5,
+      "cases": 11,
+      "notifications": 6,
+      "notification_outbox": 6,
+      "performance_subject_cases": 0
+    }
+  },
+  "pre_write_findings": {
+    "submit_service_scope": "PerformanceService.submitReview only transitions DRAFT review to SUBMITTED, stamps submitted_at, and records audit talent.review.submitted.",
+    "submit_side_effects_observed_in_source": {
+      "workflow_case_created": false,
+      "workflow_task_created": false,
+      "notification_created": false,
+      "publish_cycle": false,
+      "result_snapshot": false,
+      "bonus_mapping": false,
+      "payroll_or_payment": false,
+      "account_creation": false
+    },
+    "ui_initial_state": {
+      "drawer_title": "绩效评分 · 员工 #2",
+      "review_status": "草稿",
+      "weight_total": "100 / 100",
+      "goal_self_score": "88",
+      "top_self_rating": null,
+      "top_manager_rating": null,
+      "final_rating": "待服务端计算",
+      "submit_button_enabled": true,
+      "submit_confirm_copy": "提交后该评估进入主管复核，不能再修改自评与目标。最终等级由服务端计算，页面不会预先写入等级。"
+    },
+    "role_safety": "All participating roles in this sample are already-verified DEMO fixtures selected through the native employee picker; no real person, salary, external send, publication, or account provisioning is involved."
+  },
+  "write": {
+    "method": "POST",
+    "path": "/v1/performance/reviews/1/submit",
+    "http": 200,
+    "code": "OK",
+    "request_id": "01M9F0YHQJGCJ4VYBJQM9TVBRD",
+    "idempotency_key_present": true,
+    "trigger": "one native click 提交主管复核 then one confirmation click 确认提交; no save, score fill, calibration, approval, publish or follow-up action",
+    "request_payload_whitelist": {},
+    "response_whitelist": {
+      "review_id": 1,
+      "cycle_id": 1,
+      "status": "SUBMITTED",
+      "submitted_at": "2026-12-10T03:46:29Z",
+      "self_rating": null,
+      "manager_rating": null,
+      "calibrated_rating": null,
+      "goal_weight": 100,
+      "goal_self_score": "88",
+      "goal_manager_score": null
+    },
+    "write_count_this_round": 1,
+    "retried": false,
+    "score_added_by_this_round": false,
+    "calibration_attempted": false,
+    "approval_attempted": false,
+    "publish_attempted": false
+  },
+  "readback": [
+    {
+      "surface": "native UI immediately after submit",
+      "assertion": "cycle header 评分中; row 员工 #2 / 主管 #1 / 已提交（只读） / AUDIT-G42-GOAL · 100% / 100% 权重已分配 / 自评 — / 主管 — / 待服务端计算",
+      "request_ids": ["01M9F0YHQJGCJ4VYBJQM9TVBRD", "01M9F0YHQJGCJ4VYBJQM9TVBRD"]
+    },
+    {
+      "surface": "cold reload /performance/cycles/1?tab=reviews",
+      "http": 200,
+      "request_ids": ["01M9F0ZCEPH6QPCMSPHM3RZ9QA", "01M9F0ZCHJ72KXS3BVTS1Y8WQG"],
+      "assertion": "cycle ACTIVE, submitted_count=1, draft_count=0, progress=100, published_at=null; review status SUBMITTED with submitted_at set"
+    },
+    {
+      "surface": "cold-read submitted review drawer",
+      "assertion": "已提交 / 只读 banner; inputs disabled; final grade 待服务端计算; goal row AUDIT-G42-GOAL 100% AUDIT-G42-TARGET-100 self score 88; no save or submit controls",
+      "write_performed": false
+    }
+  ],
+  "audit_whitelist": [
+    {
+      "audit_id": 870,
+      "actor_user_id": 2,
+      "action": "talent.review.submitted",
+      "aggregate_type": "performance_review",
+      "aggregate_id": "1",
+      "request_id": "01M9F0YHQJGCJ4VYBJQM9TVBRD",
+      "occurred_at": "2026-12-10 03:46:29",
+      "after": {"status": "SUBMITTED"}
+    }
+  ],
+  "after_state_db_read_only": {
+    "observed_via": "docker exec factoryhr-mysql-1 mysql SELECT only; no SQL write performed",
+    "review": {
+      "id": 1,
+      "cycle_id": 1,
+      "employment_id": 2,
+      "manager_employment_id": 1,
+      "status": "SUBMITTED",
+      "submitted_at": "2026-12-10 03:46:29",
+      "self_rating": null,
+      "manager_rating": null,
+      "calibrated_rating": null
+    },
+    "goal": {
+      "id": 1,
+      "title": "AUDIT-G42-GOAL",
+      "target_value": "AUDIT-G42-TARGET-100",
+      "weight": 100,
+      "status": "DRAFT"
+    },
+    "cycle": {
+      "id": 1,
+      "status": "ACTIVE",
+      "published_at": null,
+      "published_by": null
+    },
+    "performance_calibrations": 0,
+    "performance_appeals": 0,
+    "performance_result_snapshots": 0,
+    "performance_bonus_mappings": 0,
+    "workflow_tasks": 11,
+    "cases": 11,
+    "notifications": 6,
+    "notification_outbox": 6,
+    "new_workflow_tasks_since_round_start": 0,
+    "new_cases_since_round_start": 0,
+    "new_notifications_since_round_start": 0,
+    "new_notification_outbox_since_round_start": 0,
+    "new_users_since_round_start": 0
+  },
+  "stage_separation": {
+    "review_status": "DRAFT -> SUBMITTED",
+    "workflow_instance_created": false,
+    "workflow_task_created_or_assigned": false,
+    "original_self_score_preserved": "goal self_score 88 unchanged",
+    "manager_rating_still_empty": true,
+    "level_or_final_rating_computed": false,
+    "final_rating_ui": "待服务端计算",
+    "result_snapshot_created": false,
+    "bonus_mapping_created": false,
+    "notification_created": false,
+    "http_200_or_202_not_treated_as_approval": true
+  },
+  "collection_totals": {
+    "reviews_before": 1,
+    "reviews_after": 1,
+    "goals_before": 1,
+    "goals_after": 1,
+    "cycles_before": 1,
+    "cycles_after": 1,
+    "calibrations_before": 0,
+    "calibrations_after": 0,
+    "appeals_before": 0,
+    "appeals_after": 0,
+    "snapshots_before": 0,
+    "snapshots_after": 0,
+    "bonus_mappings_before": 0,
+    "bonus_mappings_after": 0,
+    "workflow_tasks_before": 11,
+    "workflow_tasks_after": 11,
+    "unintended_writes": []
+  },
+  "cleanup": {
+    "delete_or_cancel_documented": false,
+    "action": "RETAINED",
+    "reason": "Submitted review is immutable by design and no DELETE/cancel operation exists; audit rows must remain",
+    "retained": {
+      "review_id": 1,
+      "review_state": "SUBMITTED",
+      "goal_id": 1,
+      "cycle_id": 1,
+      "cycle_state": "ACTIVE"
+    }
+  },
+  "session": {
+    "logout": "native account menu 退出登录 -> confirm 退出",
+    "logout_http": 200,
+    "logout_request_id": "01M9F10X6ZBV8RDE7JN0WE20VD",
+    "redirect": "/login",
+    "cookies_after": "none",
+    "browser": "closed"
+  },
+  "not_verified": [
+    "No manager review/approval role, calibration, appeal, cycle publication, result snapshots, bonus mapping, payroll, notification or account provisioning was exercised.",
+    "Final rating remains uncomputed because no approval/publication stage was performed.",
+    "Submission was attempted exactly once with an empty submit payload; no manager score or manager comment was added and no date was fabricated.",
+    "No workflow instance or task was created by this submit; whether a separate review-approval workflow exists is out of scope and was not exercised.",
+    "No cleanup/rollback path exists for the retained SUBMITTED review and its DRAFT goal; both remain."
+  ]
+}

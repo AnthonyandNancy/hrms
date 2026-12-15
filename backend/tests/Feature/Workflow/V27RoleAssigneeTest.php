@@ -14,7 +14,11 @@ use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use App\Modules\IAM\Services\IamAssigneeDirectory;
 use App\Modules\Workflow\Authorization\EloquentCaseMembershipDirectory;
+use App\Modules\Workflow\Contracts\WorkflowPrincipal;
+use App\Modules\Workflow\Domain\AssignedApprovalNode;
 use App\Modules\Workflow\Models\CaseModel;
+use App\Modules\Workflow\Models\WorkflowTemplate;
+use App\Modules\Workflow\Services\CaseService;
 use App\Shared\Authorization\AnchorRef;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\Authorizer;
@@ -179,13 +183,13 @@ final class V27RoleAssigneeTest extends PeopleTestCase
         }
         $directory = app(IamAssigneeDirectory::class);
         $this->assertSame([(int) $approver->id], $directory->managerUserIdsForSubject('employment', (int) $case->subject_id, '2026-11-23', (int) $case->id, (int) $requester->id));
-        $this->assertSame([(int) $approver->id], app(\App\Modules\Workflow\Services\CaseService::class)->resolveAssignees($case, $node));
+        $this->assertSame([(int) $approver->id], app(CaseService::class)->resolveAssignees($case, $node));
         AuthorityBinding::factory()->forPrincipal((int) $ungranted->id)->anchor(AnchorType::CASE, (int) $case->id)->create([
             'capability_code' => 'workflow.case.decide', 'auth_version' => 3,
         ]);
         Cache::flush();
         try {
-            app(\App\Modules\Workflow\Services\CaseService::class)->resolveAssignees($case, $node);
+            app(CaseService::class)->resolveAssignees($case, $node);
             $this->fail('Multiple valid manager accounts must not be selected by id.');
         } catch (\App\Shared\Exceptions\ConflictException $exception) {
             $this->assertSame('WORKFLOW_ASSIGNEE_AMBIGUOUS', $exception->details()['reason']);
@@ -218,7 +222,7 @@ final class V27RoleAssigneeTest extends PeopleTestCase
         $this->assertFalse($authorizer->allows($principal, 'workflow.case.decide', $scope, '2026-11-23'));
         $directory = app(IamAssigneeDirectory::class);
         $this->assertSame([], $directory->managerUserIdsForSubject('employment', (int) $case->subject_id, '2026-11-23', (int) $case->id, (int) $case->requester_user_id));
-        $this->assertSame([(int) $approver->id], app(\App\Modules\Workflow\Services\CaseService::class)->resolveAssignees($case, $node));
+        $this->assertSame([(int) $approver->id], app(CaseService::class)->resolveAssignees($case, $node));
         $case->tasks()->create(['node_key' => 'approval', 'assignee_user_id' => $approver->id, 'status' => 'PENDING']);
         $this->assertTrue($authorizer->allows($principal, 'workflow.case.decide', $scope, '2026-11-23'));
         $this->assertFalse($authorizer->allows($principal, 'workflow.case.decide', new AnchorRef(AnchorType::CASE, (int) $case->id + 1), '2026-11-23'));
@@ -247,6 +251,155 @@ final class V27RoleAssigneeTest extends PeopleTestCase
         ]);
 
         $this->assertSame([], app(IamAssigneeDirectory::class)->managerUserIdsForSubject('employment', (int) $case->subject_id, '2026-11-23', (int) $case->id, (int) $case->requester_user_id, true));
+    }
+
+    public function test_assigned_lifecycle_templates_require_exact_hr_review_role_node(): void
+    {
+        $validNode = [
+            'key' => 'hr_review',
+            'type' => 'APPROVAL',
+            'assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_ADMIN'],
+        ];
+
+        foreach (['lifecycle.assignment_change', 'lifecycle.terms_change', 'lifecycle.offboard'] as $templateCode) {
+            $this->assertTrue(AssignedApprovalNode::matches($templateCode, $validNode), $templateCode);
+        }
+
+        $this->assertFalse(AssignedApprovalNode::matches('lifecycle.contract_renew', $validNode));
+        $this->assertFalse(AssignedApprovalNode::matches('lifecycle.assignment_change', array_replace($validNode, ['key' => 'approval'])));
+        $this->assertFalse(AssignedApprovalNode::matches('lifecycle.assignment_change', array_replace($validNode, ['type' => 'CC'])));
+        $this->assertFalse(AssignedApprovalNode::matches('lifecycle.assignment_change', [
+            'key' => 'hr_review',
+            'type' => 'APPROVAL',
+            'assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_SPECIALIST'],
+        ]));
+    }
+
+    public function test_role_candidates_intersect_requested_role_and_exclude_disabled_fixed_candidates(): void
+    {
+        $requester = User::factory()->create(['auth_version' => 3]);
+        $approver = User::factory()->create(['auth_version' => 3]);
+        $otherRoleUser = User::factory()->create(['auth_version' => 3]);
+        $disabled = User::factory()->create(['status' => User::STATUS_DISABLED, 'auth_version' => 3]);
+        $case = $this->roleCase((int) $requester->id);
+        $this->dynamicRole('HR_ADMIN');
+        $this->dynamicRole('OTHER_DYNAMIC_ROLE');
+        $this->activeRole((int) $requester->id, 'HR_ADMIN', 3);
+        $this->activeRole((int) $approver->id, 'HR_ADMIN', 3);
+        $this->activeRole((int) $otherRoleUser->id, 'OTHER_DYNAMIC_ROLE', 3);
+        $this->activeRole((int) $disabled->id, 'HR_ADMIN', 3);
+        AuthorityBinding::factory()->forPrincipal((int) $disabled->id, 3)->anchor(AnchorType::CASE, (int) $case->id)->create([
+            'capability_code' => 'workflow.case.decide',
+        ]);
+
+        $directory = app(IamAssigneeDirectory::class);
+
+        $this->assertSame(
+            [(int) $requester->id, (int) $approver->id],
+            $directory->userIdsWithRole('HR_ADMIN', '2026-11-23', (int) $case->id),
+        );
+        $this->assertSame([(int) $approver->id], app(CaseService::class)->resolveAssignees($case, $this->roleNode()));
+    }
+
+    public function test_sole_requester_role_candidate_rolls_back_submit_transaction(): void
+    {
+        $requester = User::factory()->create(['auth_version' => 3]);
+        $this->dynamicRole('HR_ADMIN');
+        $this->activeRole((int) $requester->id, 'HR_ADMIN', 3);
+        $template = WorkflowTemplate::query()->create([
+            'code' => 'lifecycle.assignment_change',
+            'name' => 'Synthetic assignment change',
+            'version' => 1,
+            'status' => 'PUBLISHED',
+            'definition_json' => [
+                'nodes' => [
+                    ['key' => 'start', 'type' => 'START', 'sequence' => 1],
+                    ['key' => 'hr_review', 'type' => 'APPROVAL', 'sequence' => 2, 'assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_ADMIN']],
+                    ['key' => 'end', 'type' => 'END', 'sequence' => 3],
+                ],
+            ],
+            'created_at' => $this->clock->now(),
+        ]);
+
+        try {
+            app(CaseService::class)->create(
+                principal: new WorkflowPrincipal((int) $requester->id, null, 3, false),
+                type: 'lifecycle.assignment_change',
+                subjectType: 'person',
+                subjectId: 100,
+                title: 'Synthetic assignment change',
+                payload: [],
+                templateId: (int) $template->id,
+                businessDate: '2026-11-23',
+                submit: true,
+            );
+            $this->fail('A sole requester must leave the approval node unresolved.');
+        } catch (\App\Shared\Exceptions\ConflictException $exception) {
+            $this->assertSame('WORKFLOW_ASSIGNEE_UNRESOLVED', $exception->details()['reason']);
+        }
+
+        $this->assertDatabaseCount('cases', 0);
+        $this->assertDatabaseCount('case_members', 0);
+        $this->assertDatabaseCount('case_events', 0);
+        $this->assertDatabaseCount('workflow_instances', 0);
+        $this->assertDatabaseCount('workflow_tasks', 0);
+    }
+
+    /** @return array<string, mixed> */
+    private function roleNode(): array
+    {
+        return [
+            'key' => 'hr_review',
+            'type' => 'APPROVAL',
+            'assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_ADMIN'],
+        ];
+    }
+
+    private function dynamicRole(string $roleCode): Role
+    {
+        $role = Role::query()->firstOrCreate(
+            ['code' => $roleCode],
+            ['name' => 'Synthetic '.$roleCode, 'purpose' => 'Step12 test', 'status' => 'ACTIVE'],
+        );
+        RoleCapability::query()->firstOrCreate([
+            'role_code' => $roleCode,
+            'capability_code' => 'workflow.case.decide',
+            'anchor_type' => 'CASE',
+            'anchor_mode' => 'DYNAMIC',
+            'anchor_key' => 'assigned_case',
+            'anchor_id' => null,
+        ], ['field_profile' => 'P1_INTERNAL']);
+
+        return $role;
+    }
+
+    private function activeRole(int $userId, string $roleCode, int $authVersion): UserRole
+    {
+        return UserRole::query()->create([
+            'user_id' => $userId,
+            'role_code' => $roleCode,
+            'valid_from' => '2026-11-20 00:00:00',
+            'valid_to' => '2026-11-30 00:00:00',
+            'auth_version' => $authVersion,
+            'reason' => 'Step12 synthetic active role',
+        ]);
+    }
+
+    private function roleCase(int $requesterUserId): CaseModel
+    {
+        return CaseModel::query()->create([
+            'case_no' => 'SYNTH-ROLE-CASE-'.bin2hex(random_bytes(3)),
+            'type' => 'ASSIGNMENT_CHANGE',
+            'subject_type' => 'person',
+            'subject_id' => 100,
+            'title' => 'Synthetic role case',
+            'payload_json' => [],
+            'status' => 'SUBMITTED',
+            'requester_user_id' => $requesterUserId,
+            'template_version' => 1,
+            'template_snapshot_json' => ['code' => 'lifecycle.assignment_change', 'nodes' => [$this->roleNode()]],
+            'business_date' => '2026-11-23',
+        ]);
     }
 
     /** @return array{CaseModel, array<string, mixed>, \App\Modules\People\Models\Employment} */

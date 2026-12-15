@@ -85,6 +85,7 @@ final class EmploymentContractController
             'agreed_salary_cents' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'agreed_currency' => ['sometimes', 'nullable', 'string', 'regex:/^[A-Za-z]{3}$/'],
             'renewal_of_contract_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'template_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'reason' => ['nullable', 'string', 'min:3', 'max:500'],
         ]);
 
@@ -124,6 +125,7 @@ final class EmploymentContractController
                             'work_location' => $data['work_location'] ?? null,
                             'terms_summary' => $data['terms_summary'] ?? null,
                             'previous_contract_id' => $contract['previous_contract_id'],
+                            'template_id' => $contract['template_id'] !== null ? (int) $contract['template_id'] : null,
                             'agreed_salary_cents' => isset($data['agreed_salary_cents']) ? (int) $data['agreed_salary_cents'] : null,
                             'agreed_currency' => isset($data['agreed_currency']) ? strtoupper((string) $data['agreed_currency']) : null,
                         ],

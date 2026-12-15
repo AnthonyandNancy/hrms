@@ -46,6 +46,8 @@ final class ExportScopeTest extends ReportingTestCase
 
         $this->assertSame(2, $report['totalRows']);
         $this->assertCount(2, $report['items']);
+        $this->assertArrayHasKey('rows', $report);
+        $this->assertSame($report['items'], $report['rows']);
         $reportEmployees = array_values(array_map(
             static fn (array $row): string => (string) $row['employee_no'],
             $report['items'],
@@ -284,6 +286,10 @@ final class ExportScopeTest extends ReportingTestCase
         $this->getJson("/v1/reporting/exports/{$jobId}/download?token={$token}")
             ->assertNotFound()
             ->assertJsonPath('code', 'NOT_FOUND');
+        $this->getJson('/v1/reporting/exports?page=1&page_size=20')
+            ->assertOk()
+            ->assertJsonPath('data.total', 0)
+            ->assertJsonPath('data.items', []);
 
         $this->assertSame(0, ExportJob::query()->where('id', $jobId)->value('download_count'));
         $this->assertSame(0, ExportJob::query()->where('id', (int) $otherJob['id'])->value('download_count'));
@@ -329,11 +335,28 @@ final class ExportScopeTest extends ReportingTestCase
         $countCapped = $this->postExport('WORKFORCE_HEADCOUNT', [
             'fields' => ['employee_no'],
         ])->assertAccepted()->json('data');
+        $this->assertSame(0, $countCapped['downloadCount']);
+        $this->assertSame(5, $countCapped['maxDownloads']);
+        $history = $this->getJson('/v1/reporting/exports?page=1&page_size=20')->assertOk();
+        $history->assertJsonStructure(['data' => [
+            'items', 'page', 'page_size', 'total', 'as_of', 'freshness', 'source_hash',
+            'partial', 'partial_reason', 'drilldown',
+        ]]);
+        $history->assertJsonPath('data.total', 1)
+            ->assertJsonPath('data.items.0.id', $countCapped['id'])
+            ->assertJsonPath('data.items.0.status', 'COMPLETED')
+            ->assertJsonPath('data.items.0.downloadCount', 0)
+            ->assertJsonPath('data.items.0.maxDownloads', 5);
 
         for ($download = 1; $download <= 5; $download++) {
             $this->getJson(
                 '/v1/reporting/exports/'.$countCapped['id'].'/download?token='.$countCapped['downloadToken'],
             )->assertOk();
+            $this->getJson('/v1/reporting/exports?page=1&page_size=20')
+                ->assertOk()
+                ->assertJsonPath('data.items.0.id', $countCapped['id'])
+                ->assertJsonPath('data.items.0.downloadCount', $download)
+                ->assertJsonPath('data.items.0.maxDownloads', 5);
         }
 
         $this->assertSame(5, (int) ExportJob::query()->whereKey((int) $countCapped['id'])->value('download_count'));
@@ -341,6 +364,11 @@ final class ExportScopeTest extends ReportingTestCase
         $this->getJson(
             '/v1/reporting/exports/'.$countCapped['id'].'/download?token='.$countCapped['downloadToken'],
         )->assertStatus(409)->assertJsonPath('data.reason', 'EXPORT_DOWNLOAD_LIMIT_REACHED');
+        $this->getJson('/v1/reporting/exports?page=1&page_size=20')
+            ->assertOk()
+            ->assertJsonPath('data.items.0.id', $countCapped['id'])
+            ->assertJsonPath('data.items.0.downloadCount', 5)
+            ->assertJsonPath('data.items.0.maxDownloads', 5);
 
         $expiring = $this->postExport('WORKFORCE_HEADCOUNT', [
             'fields' => ['employee_no'],

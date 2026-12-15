@@ -1,0 +1,344 @@
+{
+  "schema": "training-exam-publication-goal42/v1",
+  "case_id": "LIVE-TRAIN-EXAM-PUBLICATION-GOAL42-20261210",
+  "record_type": "One native-UI publication of the existing synthetic draft exam, with post-publish freeze verification; no report/index/code/authorization changes",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9F0AM8AZGQRSDVX8NDPMBBB",
+      "server_time": "2026-12-10T03:35:36Z",
+      "sha_match": true
+    },
+    "footer_build_sha_visible": true
+  },
+  "actor": {
+    "username": "demo.admin",
+    "user_id": 1,
+    "roles": [
+      "AUDITOR",
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN"
+    ],
+    "is_privileged": true,
+    "tenant_timezone": "Asia/Shanghai",
+    "identity": {
+      "method": "GET",
+      "path": "/v1/me",
+      "http": 200,
+      "request_id": "01M9F0AP9C5CE7EZVMY7YM71GM"
+    },
+    "authentication": "Normal Playwright CLI UI form login in dedicated session lead-goal42-training; credential omitted."
+  },
+  "preflight": {
+    "observed_at_utc": "2026-12-10T03:35:10Z",
+    "exam": {
+      "exam_id": 1,
+      "course_id": 1,
+      "session_id": 2,
+      "code": "AUDIT-G41-TRAINING-EXAM",
+      "version": 1,
+      "passing_score": 60,
+      "max_score": 100,
+      "status": "DRAFT",
+      "published_at": null,
+      "recorded_at": "2026-12-10T03:24:17.000000Z"
+    },
+    "session": {
+      "session_id": 2,
+      "program_id": 1,
+      "course_id": 1,
+      "status": "SCHEDULED",
+      "capacity": 10,
+      "starts_on": "2026-12-10",
+      "location": "AI_AUDIT_TRAIN_GOAL37 Room"
+    },
+    "course": {
+      "course_id": 1,
+      "code": "AI_AUDIT_TRAIN_GOAL36_COURSE1",
+      "status": "ACTIVE"
+    },
+    "enrollments": [
+      {
+        "enrollment_id": 1,
+        "session_id": 2,
+        "employment_id": 2,
+        "status": "ENROLLED"
+      }
+    ],
+    "all_enrolled_subjects_demo_seed": true,
+    "enrolled_subject_verification": {
+      "employment_id": 2,
+      "employee_no": "DEMO-0002",
+      "source_type": "DEMO_SEED",
+      "status": "ACTIVE",
+      "demo_seed_verified": true,
+      "person_name_retained": false
+    },
+    "counts": {
+      "training_exams": 1,
+      "training_exam_attempts": 0,
+      "training_enrollments": 1,
+      "training_checkins": 1,
+      "training_feedback": 0
+    },
+    "existing_cancelled_session_1": {
+      "session_id": 1,
+      "status": "CANCELLED",
+      "touched": false
+    },
+    "checkin_1_before": {
+      "checkin_id": 1,
+      "checked_in_at": "2026-12-10T03:00:45.000000Z",
+      "checked_out_at": null,
+      "updated_at": "2026-12-10T03:00:45.000000Z"
+    },
+    "existing_audit": {
+      "id": 835,
+      "action": "talent.training_exam.created",
+      "request_id": "01M9EZNX1C6E0YMD29PAXPNRQ0"
+    },
+    "side_effect_review": {
+      "service_path": "backend/app/Modules/Talent/Services/TrainingExamService.php:121-145",
+      "write_scope": [
+        "one training_exams row status/published_at update",
+        "one talent.training_exam.published audit event"
+      ],
+      "notification_paths": 0,
+      "payroll_or_expense_paths": 0,
+      "account_provisioning_paths": 0,
+      "external_delivery_paths": 0,
+      "non_synthetic_associations": 0,
+      "interpretation": "The examined publication path only freezes the one synthetic exam version and records audit; no real employee message, payroll, account or external delivery path is present."
+    }
+  },
+  "native_ui_journey": [
+    {
+      "step": 1,
+      "action": "Enter /training through the real navigation and open session 2 → 操作中心 → 考核",
+      "result": "场次考核 rendered for 场次 #2; exam table showed 共 1 条记录 with AUDIT-G41-TRAINING-EXAM, v1, 草稿, and 发布 action",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T03-35-52-905Z.yml"
+    },
+    {
+      "step": 2,
+      "action": "Confirm no training write before publication",
+      "result": "No POST/PUT/PATCH/DELETE for /v1/training/* in the captured request list"
+    },
+    {
+      "step": 3,
+      "action": "Click 发布 exactly once",
+      "result": "Success 考试版本 1 已发布并冻结; row changed to 已发布; 发布 action replaced by 提交成绩",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T03-36-01-256Z.yml"
+    },
+    {
+      "step": 4,
+      "action": "Cold reload the session workspace and reopen 考核",
+      "result": "Cold page still showed the same single row with AUDIT-G41-TRAINING-EXAM, v1, 已发布, and 提交成绩; no edit or publish control for the frozen version",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T03-36-26-417Z.yml"
+    }
+  ],
+  "publication": {
+    "exam_id": 1,
+    "version": 1,
+    "status_before": "DRAFT",
+    "status_after": "PUBLISHED",
+    "published_at": "2026-12-10T03:36:00Z",
+    "request": {
+      "method": "POST",
+      "path": "/v1/training/exams/1/publish",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9F0BBFNJXSQS0XHEB3B6EHH",
+      "request_body": {},
+      "idempotency_key_retained": false,
+      "note": "A generated training-exam-publish Idempotency-Key was present; its value is intentionally omitted."
+    },
+    "response": {
+      "exam_id": 1,
+      "course_id": 1,
+      "session_id": 2,
+      "code": "AUDIT-G41-TRAINING-EXAM",
+      "version": 1,
+      "status": "PUBLISHED",
+      "published_at": "2026-12-10T03:36:00Z"
+    },
+    "cold_readback": {
+      "method": "GET",
+      "path": "/v1/training/exams",
+      "query": {
+        "as_of": "2026-12-10",
+        "session_id": "2"
+      },
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9F0BZAFKDC46GEC88NGCJY3",
+      "total": 1,
+      "status": "PUBLISHED",
+      "published_at": "2026-12-10T03:36:00Z",
+      "source_hash": "4a9e33f892e22d0459cec2dc1614f411ccdadda9897d14627cc73896c0342825"
+    }
+  },
+  "post_publication_controls_observed": {
+    "row_status_zh": "已发布",
+    "available_action": "提交成绩",
+    "publish_action_present": false,
+    "edit_or_question_editor_present": false,
+    "freeze_copy": "考试版本发布后冻结；同一编码再次保存会生成下一版本",
+    "attempt_dialog_opened": false,
+    "interpretation": "The UI presents the published version as frozen and does not expose an in-place edit or publish action; no attempt was opened or submitted."
+  },
+  "read_only_db_verification": {
+    "method": "docker exec factoryhr-php-app-1 php with an Eloquent read-only probe; no INSERT/UPDATE/DELETE",
+    "observed_at_utc": "2026-12-10T03:36:43Z",
+    "exam_row": {
+      "id": 1,
+      "course_id": 1,
+      "session_id": 2,
+      "version": 1,
+      "passing_score": 60,
+      "max_score": 100,
+      "status": "PUBLISHED",
+      "published_at": "2026-12-10T03:36:00.000000Z",
+      "recorded_at": "2026-12-10T03:24:17.000000Z",
+      "updated_at": "2026-12-10T03:36:00.000000Z"
+    },
+    "versions_with_code": [
+      {
+        "id": 1,
+        "version": 1,
+        "status": "PUBLISHED",
+        "published_at": "2026-12-10T03:36:00.000000Z"
+      }
+    ],
+    "counts": {
+      "training_exams": 1,
+      "training_exam_attempts": 0,
+      "training_enrollments": 1,
+      "training_checkins": 1,
+      "training_feedback": 0
+    },
+    "session_2_unchanged": {
+      "id": 2,
+      "course_id": 1,
+      "status": "SCHEDULED",
+      "capacity": 10
+    },
+    "session_1_state": {
+      "id": 1,
+      "status": "CANCELLED",
+      "unchanged": true
+    },
+    "enrollment_1_unchanged": {
+      "id": 1,
+      "status": "ENROLLED",
+      "updated_at": "2026-12-10T02:49:17.000000Z"
+    },
+    "enrolled_subject_still_demo_seed": true,
+    "checkin_1_unchanged": {
+      "id": 1,
+      "checked_in_at": "2026-12-10T03:00:45.000000Z",
+      "checked_out_at": null,
+      "updated_at": "2026-12-10T03:00:45.000000Z"
+    },
+    "audit": [
+      {
+        "id": 835,
+        "action": "talent.training_exam.created",
+        "request_id": "01M9EZNX1C6E0YMD29PAXPNRQ0",
+        "occurred_at": "2026-12-10T03:24:17.000000Z"
+      },
+      {
+        "id": 855,
+        "actor_user_id": 1,
+        "action": "talent.training_exam.published",
+        "aggregate_type": "training_exam",
+        "aggregate_id": "1",
+        "request_id": "01M9F0BBFNJXSQS0XHEB3B6EHH",
+        "occurred_at": "2026-12-10T03:36:00.000000Z"
+      }
+    ]
+  },
+  "boundaries": {
+    "business_writes": 1,
+    "business_write_scope": "POST /v1/training/exams/1/publish only (status/published_at)",
+    "exam_version_created": false,
+    "exam_published": true,
+    "exam_attempts_or_grading": 0,
+    "new_candidates_or_real_employees": 0,
+    "enrollment_or_checkin_modified": false,
+    "session_dates_status_or_capacity_modified": false,
+    "course_modified": false,
+    "notifications_sent": false,
+    "external_delivery": false,
+    "payroll_or_expense_effects": false,
+    "accounts_provisioned": 0,
+    "authorization_or_source_changes": false,
+    "report_or_index_edits": false,
+    "direct_db_writes": false,
+    "probe_api_writes": false,
+    "non_get_requests": [
+      {
+        "method": "POST",
+        "path": "/v1/auth/login",
+        "http": 200,
+        "classification": "normal UI session lifecycle"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/training/exams/1/publish",
+        "http": 200,
+        "classification": "the single authorized native-UI synthetic exam publication"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/logout",
+        "http": 200,
+        "classification": "normal UI session lifecycle"
+      }
+    ],
+    "server_errors_5xx": [],
+    "credentials_or_tokens_retained": false,
+    "personal_values_retained": false
+  },
+  "cleanup": {
+    "published_exam_retained": {
+      "exam_id": 1,
+      "version": 1,
+      "state": "PUBLISHED",
+      "reason": "Published versions are immutable by design and the native UI offers no unpublish or delete control; the marked synthetic version is retained as the frozen fixture."
+    },
+    "existing_records_untouched": [
+      "training_course:1",
+      "training_session:1",
+      "training_session:2 dates/capacity/status",
+      "training_enrollment:1",
+      "training_checkin:1",
+      "training_program:1"
+    ],
+    "browser_session": {
+      "logout_http": 200,
+      "logout_request_id": "01M9F0DMBYZ4VF11CFKRDY8ZDH",
+      "post_logout_me_http": 401,
+      "post_logout_me_code": "UNAUTHENTICATED",
+      "post_logout_me_request_id": "01M9F0DV7F55H4B1PSX7GWR4RY",
+      "closed": true
+    }
+  },
+  "not_verified": [
+    "Exam attempt submission and scoring: intentionally not exercised; attempts remain 0.",
+    "Question editing before publish: no question editor was present in the observed native dialog.",
+    "Re-save/next-version behavior for the same code after publication: not exercised.",
+    "Unpublish/delete: no native control exists for a published version.",
+    "Notification, payroll, account or external delivery: no such path exists in the reviewed service and none was observed; absence is claimed only for the reviewed scope."
+  ],
+  "assessment": {
+    "status": "PASS_LIMITED",
+    "summary": "demo.admin published the existing synthetic exam #1 v1 through the native 发布 action exactly once. The preflight DB confirmed the only exam association and the only enrollment subject were the verified synthetic course/session and DEMO_SEED fixture, and the publication service only updates that exam row and records audit. POST /v1/training/exams/1/publish returned 200 with status PUBLISHED and published_at 2026-12-10T03:36:00Z; the UI showed 已发布 and removed the publish/edit controls; a cold reload and the API projection returned the same frozen version; the read-only DB probe matched one PUBLISHED version with a new talent.training_exam.published audit event and attempts still 0. Existing sessions, enrollment, check-in and course were unchanged. No 5xx.",
+    "formal_index": "Not added; report and index files were not edited."
+  }
+}

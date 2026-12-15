@@ -67,7 +67,7 @@ export const useTabsStore = defineStore('tabs', () => {
     const existing = tabs.value.find((tab) => tab.key === key)
     if (existing !== undefined) {
       existing.title = titleOf(route)
-      existing.path = route.path
+      existing.path = route.fullPath
       activeKey.value = key
       return existing
     }
@@ -75,7 +75,7 @@ export const useTabsStore = defineStore('tabs', () => {
     const tab: NavigationTab = {
       key,
       routeName: name,
-      path: route.path,
+      path: route.fullPath,
       title: titleOf(route),
       cacheKey: key,
       closeable: tabs.value.length > 0,

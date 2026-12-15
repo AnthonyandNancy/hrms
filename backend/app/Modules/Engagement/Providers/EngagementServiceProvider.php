@@ -10,6 +10,7 @@ use App\Modules\Engagement\Console\SeedEngagementWorkflowTemplatesCommand;
 use App\Modules\Engagement\Contracts\ExternalNotificationChannel;
 use App\Modules\Engagement\Contracts\MigrationRoleReferenceReader;
 use App\Modules\Engagement\Contracts\NoticeApprovalPort;
+use App\Modules\Engagement\Contracts\NoticePublicationDispatcher;
 use App\Modules\Engagement\Contracts\NoticeWorkspaceDirectory;
 use App\Modules\Engagement\Contracts\RoleReferenceReader;
 use App\Modules\Engagement\Services\EloquentNoticeWorkspaceDirectory;
@@ -22,6 +23,7 @@ use App\Modules\Engagement\Services\NoticeMetadataPresenter;
 use App\Modules\Engagement\Services\NoticeService;
 use App\Modules\Engagement\Services\NotificationService;
 use App\Modules\Engagement\Services\PayslipNotificationService;
+use App\Modules\Engagement\Services\QueueNoticePublicationDispatcher;
 use App\Modules\Engagement\Services\UnavailableExternalNotificationChannel;
 use App\Modules\IAM\Contracts\UserAudienceDirectory;
 use App\Modules\Payroll\Contracts\PayslipPublicationNotifier;
@@ -36,6 +38,7 @@ final class EngagementServiceProvider extends ServiceProvider
         $this->app->bind(MigrationRoleReferenceReader::class, MigrationRoleReferenceReaderService::class);
         $this->app->bindIf(ExternalNotificationChannel::class, UnavailableExternalNotificationChannel::class);
         $this->app->bind(PayslipPublicationNotifier::class, PayslipPublicationNotifierAdapter::class);
+        $this->app->bind(NoticePublicationDispatcher::class, QueueNoticePublicationDispatcher::class);
         $this->app->bind(NoticeMetadataPresenter::class, fn ($app): NoticeMetadataPresenter => new NoticeMetadataPresenter(
             $app->make(UserAudienceDirectory::class),
             $app->make(\App\Shared\Time\Clock::class),
@@ -74,6 +77,7 @@ final class EngagementServiceProvider extends ServiceProvider
             $app->make(NoticeAudienceDirectory::class),
             $app->make(UserAudienceDirectory::class),
             $app->make(\App\Shared\Time\Clock::class),
+            $app->make(\App\Shared\Time\CompanyBusinessDate::class),
         ));
 
         $this->app->bind(NoticeService::class, fn ($app): NoticeService => new NoticeService(

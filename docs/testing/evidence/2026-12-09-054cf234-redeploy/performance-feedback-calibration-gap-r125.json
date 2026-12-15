@@ -1,0 +1,35 @@
+{
+  "case_id": "LIVE-UI-PERFORMANCE-FEEDBACK-CALIBRATION-GAP-R125",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+只读DB",
+  "page": "/performance/cycles/1 → 360 反馈 / 绩效校准",
+  "observed": {
+    "cycle_state": "周期 #1 已于 R124 发布（PUBLISHED）",
+    "banner": "该周期已发布，全部评估为只读：评分、保存、提交与再次发布均已禁用。最终等级仅展示服务端结果。",
+    "feedback_tab": {"heading": "360 反馈", "empty_state": "还没有 360 反馈 / 记录同级、主管与跨团队反馈后，这里显示反馈类型与匿名标记。", "controls": "仅刷新当前页签与返回工作台；无“新增反馈/记录反馈”按钮，无表单", "http_reads_only": true},
+    "calibration_tab": {"heading": "绩效校准", "empty_state": "还没有校准记录 / 校准只追加证据，不覆盖自评或主管原始分数。", "controls": "无校准按钮或表单（周期已发布且只读）"}
+  },
+  "source_preconditions": {
+    "calibration_guard": "PerformanceCycleService::assertCycleOpen() 在 cycle.status === 'PUBLISHED' 时抛 409 CYCLE_PUBLISHED，因此已发布周期不能新增校准",
+    "feedback_api": "POST /v1/performance/feedback 存在（capability performance.feedback.manage），但本轮已访问的原生 360 反馈页未提供创建控件",
+    "changed_source": false
+  },
+  "read_only_db": {
+    "observed_at_utc": "2026-12-10T07:25:00Z",
+    "cycle_status": "PUBLISHED",
+    "calibration_rows": 0,
+    "feedback_rows": 0
+  },
+  "write_scope": {"non_get_requests": [], "business_writes": 0, "feedback_created": false, "calibration_created": false, "permission_changed": false, "api_or_db_bypass": false},
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FDR03XMAX39FXBG7ZDDWJ7"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "BLOCKED",
+  "assertion_limit": "仅说明两件事：①已发布周期的原生“绩效校准”页无新增校准控件，且服务端 assertCycleOpen 会对 PUBLISHED 返回 409，故无合法校准操作；②已访问的原生“360 反馈”页只有只读列表与空态、无创建控件（契约中存在 POST /v1/performance/feedback，但原生入口缺失）。不判接口失败、不登记新缺陷、不推断功能不可用；未在未发布周期上重试校准，也未用 API 直接创建反馈。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r125-performance-feedback-calibration-readonly.png", "bytes": 61265, "sha256": "49a65236cdf1d80aa36210658d5a0983a32ad5a9bd0ee5fed307d8c8f7866e00"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

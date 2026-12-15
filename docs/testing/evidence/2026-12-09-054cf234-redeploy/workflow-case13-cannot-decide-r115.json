@@ -1,0 +1,47 @@
+{
+  "case_id": "LIVE-UI-WORKFLOW-CASE13-CANNOT-DECIDE-R115",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.hr", "user_id": 2, "employment_id": 4, "non_privileged": true},
+  "channel": "真实浏览器+API读回",
+  "defect_relation": {
+    "id": "BUG-0094",
+    "relation": "同缺陷的影响面扩展复现：R111 已实测 case #14（ASSIGNMENT_CHANGE）不可审批；本条实测 case #13（TERMS_CHANGE）同样不可审批。不新开缺陷号、不重复累加缺陷编号。"
+  },
+  "reproduction": {
+    "steps": [
+      "demo.hr 正常登录",
+      "原生打开 /workflow/cases/13（CASE-20261210-000004 办理薪资变更 · 2）",
+      "读取 GET /v1/cases/13 与页面决策区"
+    ],
+    "observed": {
+      "case_13_http": {
+        "method": "GET",
+        "path": "/v1/cases/13",
+        "status": 200,
+        "request_id": null,
+        "application_status": "SUBMITTED",
+        "current_assignee_user_id": 2,
+        "is_awaiting_me": true,
+        "decision_context": {"is_awaiting_me": true, "can_decide": false, "can_admin_override": false, "requires_reason": false}
+      },
+      "page": "决策区显示“只读查看 / 你可以查看该案例，但没有审批决策权限。”，无同意/驳回控件",
+      "note": "该 GET 的 request_id 未在本轮取证时保留，故不填写"
+    }
+  },
+  "root_cause_same_as_bug_0094": {
+    "file": "backend/app/Modules/Workflow/Domain/AssignedApprovalNode.php",
+    "reason": "matches() 白名单包含 lifecycle.onboarding 等，但不含 lifecycle.terms_change；因此 assignedApprovalCaseIds() 不返回 case #13，动态 CASE 授权不展开 anchor_id，authorizer->allows() 为 false",
+    "changed_source": false
+  },
+  "write_scope": {"non_get_requests": [], "business_writes": 0, "decision_submitted": false, "permission_changed": false, "api_or_db_bypass": false},
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FAHSX27C41EDRG2GB5KSER"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅再确认：同一非特权 HR 账号对 case #13（TERMS_CHANGE）虽被服务端指派（is_awaiting_me=true、current_assignee_user_id=2），仍 can_decide=false，无审批控件，零业务写。这是 BUG-0094 的影响面扩展复现，不新增缺陷号、不重复计入缺陷统计；未验证修复后行为、其他模板、其他角色或审批链。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r115-case13-cannot-decide.png", "bytes": 71685, "sha256": "140d078effd772bacf9ef8eaa7cd6eb0461b3a27c52665e1d4a099be3b3563d6"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

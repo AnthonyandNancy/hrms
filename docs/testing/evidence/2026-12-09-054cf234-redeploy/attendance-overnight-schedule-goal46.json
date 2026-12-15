@@ -1,0 +1,281 @@
+{
+  "round": "G46",
+  "title": "Attendance overnight shift - single-day synthetic schedule assignment",
+  "generated_at_utc": "2026-12-10T04:25:00Z",
+  "scope": "One single-day schedule assignment of synthetic employment DEMO-0002 to synthetic overnight shift template #5 on business date 2026-12-22, created once through the native attendance schedule dialog. No shift definition change, no punch, no attendance recalculation, no period close, no payroll, no notification.",
+  "environment": {
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "local_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http": 200,
+    "meta_request_id": "01M9F2Q2H1SVF93D00CGEZQVW7",
+    "origin": "http://localhost:5180",
+    "business_date": "2026-12-10",
+    "timezone": "Asia/Shanghai"
+  },
+  "actor": {
+    "username": "demo.admin",
+    "user_id": 1,
+    "wildcard": true,
+    "me_http": 200,
+    "me_request_id": "01M9F2Q2GZBG3RERTJXW1PBDVG",
+    "permissions_http": 200,
+    "permissions_request_id": "01M9F2Q2H0T8M22C0VKZBEDBY0",
+    "schedule_capabilities": ["time.shift.read", "time.shift.schedule.manage", "time.shift.schedule.read"]
+  },
+  "safety_preflight": {
+    "evidence": "output/playwright/g46-preflight.json",
+    "observed_at_utc": "2026-12-10T04:16:52Z",
+    "chosen_date": "2026-12-22",
+    "timezone": "Asia/Shanghai",
+    "is_working_day": true,
+    "is_rest_day": false,
+    "holiday": null,
+    "workweek": [1, 2, 3, 4, 5],
+    "subject": {
+      "employment_id": 2,
+      "employee_no": "DEMO-0002",
+      "source_type": "DEMO_SEED",
+      "synthetic_demo_seed_verified": true,
+      "status": "ACTIVE",
+      "valid_from": "2026-01-01",
+      "valid_to": "9999-12-31"
+    },
+    "shift_definition": {
+      "id": 5,
+      "code": "AUDIT-G45-OVERNIGHT",
+      "version": 1,
+      "crosses_midnight": true,
+      "start_local_time": "22:00:00",
+      "end_local_time": "06:00:00",
+      "valid_from": "2026-12-10",
+      "valid_to": "9999-12-31",
+      "superseded_at": null
+    },
+    "shift_marker_count": 1,
+    "existing_schedule_for_subject_date": 0,
+    "all_schedules_on_date": 0,
+    "leave_overlap": 0,
+    "trip_overlap": 0,
+    "closures_for_month": [],
+    "payroll_frozen": false,
+    "schedules_for_shift5": 0
+  },
+  "native_ui_path": {
+    "page": "/attendance?tab=schedules",
+    "create_control": "新增排班",
+    "dialog": "新增排班",
+    "fields": {
+      "employee": "EmployeePicker (native employee search, not raw ID entry) — selected DEMO-0002",
+      "business_date": "AttendanceDateTimePicker — typed 2026-12-22",
+      "shift": "el-select over GET /v1/time/shifts — selected option 'AUDIT-G45-OVERNIGHT · AUDIT-G45 合成跨夜班次（v1）'"
+    },
+    "source": "frontend/src/modules/time/attendance/components/AttendanceSchedulePanel.vue:158-185",
+    "form_submissions": 1,
+    "first_click_was_frontend_guard": {
+      "message": "请选择员工。",
+      "http_requests": 0,
+      "writes": 0,
+      "classification": "employee picker model not committed by the earlier programmatic selection; no retry of the write, only the form selection was redone"
+    }
+  },
+  "schedule_list_before": {
+    "request_id": "01M9F2QQX4382C629VYPDKGVQH",
+    "total": 17,
+    "subject_date_matches": 0,
+    "date_matches": 0
+  },
+  "write": {
+    "method": "POST",
+    "path": "/v1/time/shift-schedules",
+    "http": 201,
+    "code": "CREATED",
+    "request_id": "01M9F2YRGKJEE149P3SKJSN4YX",
+    "idempotency_header_present": true,
+    "payload_whitelisted": {
+      "employment_id": 2,
+      "business_date": "2026-12-22",
+      "shift_template_id": 5
+    },
+    "response_whitelisted": {
+      "schedule_id": 54,
+      "employment_id": 2,
+      "business_date": "2026-12-22",
+      "shift_template_id": 5,
+      "replayed": false
+    },
+    "ui_feedback": "排班已保存 #54",
+    "only_business_post": { "method": "POST", "path": "/v1/time/shift-schedules" },
+    "retry_performed": false
+  },
+  "cold_reads": {
+    "ui_refresh_request_id": "01M9F2YRN7F50TH02AZADR6JQG",
+    "ui_row": {
+      "employment": "#2",
+      "business_date": "2026-12-22",
+      "shift": "AUDIT-G45-OVERNIGHT · AUDIT-G45 合成跨夜班次",
+      "time_range": "22:00:00 – 06:00:00（跨夜）"
+    },
+    "ui_total_after": 18,
+    "api_read_request_id": "01M9F2ZHGF4KRWJ4B95A58RBZZ",
+    "api_row": {
+      "id": 54,
+      "employment_id": 2,
+      "business_date": "2026-12-22",
+      "shift_template_id": 5,
+      "shift_code": "AUDIT-G45-OVERNIGHT",
+      "start_local_time": "22:00:00",
+      "end_local_time": "06:00:00",
+      "crosses_midnight": true,
+      "created_by": 1
+    }
+  },
+  "persisted_facts": {
+    "db_evidence": "output/playwright/g46-final.json observed 2026-12-10T04:22:12Z",
+    "schedule": {
+      "id": 54,
+      "employment_id": 2,
+      "business_date": "2026-12-22",
+      "shift_template_id": 5,
+      "created_by": 1,
+      "created_at": "2026-12-10T04:21:33Z"
+    },
+    "schedule_count_for_subject_date": 1,
+    "schedule_count_for_shift5": 1,
+    "schedules_on_date_total": 1,
+    "audit": {
+      "id": 926,
+      "action": "time.shift.schedule.created",
+      "actor_user_id": 1,
+      "request_id": "01M9F2YRGKJEE149P3SKJSN4YX",
+      "occurred_at": "2026-12-10T04:21:33.000000Z",
+      "after": {
+        "business_date": "2026-12-22",
+        "employment_id": 2,
+        "shift_template_id": 5
+      }
+    },
+    "idempotency_receipts": [
+      {
+        "id": 366,
+        "principal_id": 1,
+        "scope": "POST:v1/time/shift-schedules",
+        "status": "COMPLETED",
+        "response_status": 201,
+        "request_id": "01M9F2YRGKJEE149P3SKJSN4YX",
+        "fixture_schedule_id": 54,
+        "fixture_employment_id": 2,
+        "fixture_business_date": "2026-12-22",
+        "fixture_shift_template_id": 5
+      },
+      {
+        "id": 367,
+        "principal_id": 1,
+        "scope": "CMD:time.shift.schedule.create",
+        "status": "COMPLETED",
+        "response_status": 201,
+        "request_id": "01M9F2YRGKJEE149P3SKJSN4YX",
+        "fixture_schedule_id": 54,
+        "fixture_employment_id": 2,
+        "fixture_business_date": "2026-12-22",
+        "fixture_shift_template_id": 5
+      }
+    ],
+    "shift_definition_unchanged": true,
+    "shift5_audit_history_unchanged": [
+      { "id": 911, "action": "time.shift.created", "request_id": "01M9F28NM2WQ30PY1FJV20ZXCA" }
+    ]
+  },
+  "before_after_counts": {
+    "immediately_before_submit_observed_at_utc": "2026-12-10T04:20:19Z",
+    "after_submit_observed_at_utc": "2026-12-10T04:21:53Z",
+    "final_observed_at_utc": "2026-12-10T04:22:12Z",
+    "shift_schedules": [53, 54, 54],
+    "punch_records": [106, 106, 106],
+    "attendance_days": [540, 540, 540],
+    "attendance_period_closures": [1, 1, 1],
+    "audit_events": [924, 926, 926],
+    "note": "Exactly one shift_schedules row and one time.shift.schedule.created audit row belong to schedule #54. The other audit row in the 924->926 delta is unrelated parallel traffic; no marker-matching extra audit exists."
+  },
+  "isolation_assertions": {
+    "one_employee_one_day": true,
+    "subject_is_synthetic_demo_seed": true,
+    "shift_definition_mutated": false,
+    "existing_schedules_modified": false,
+    "punch_created": false,
+    "attendance_recalculated": false,
+    "period_closed_or_reopened": false,
+    "payroll_or_payslip_written": false,
+    "notification_sent": false,
+    "batch_or_multi_employee_write": false
+  },
+  "source_confirmations": {
+    "route_and_capability": "backend/routes/api.php:764-769",
+    "controller_validation_and_scope": "backend/app/Modules/Time/Http/Controllers/AttendanceOpsController.php:163-200",
+    "schedule_service_conflict_checks": "backend/app/Modules/Time/Services/AttendanceOpsService.php:186-250",
+    "workday_calendar": "backend/app/Modules/Time/Services/BusinessCalendar.php:114-136"
+  },
+  "not_verified": [
+    "No punch or attendance-day calculation was generated for 2026-12-22 (out of scope by instruction)",
+    "No period closing, recalculation, payroll effect, or notification was exercised",
+    "No multi-day or multi-employee assignment and no conflict-path negative test were run",
+    "DST midnight-crossing behavior remains source/unit-test coverage only"
+  ],
+  "findings": [
+    "The schedule dialog is an accessible normal control path; however the Element Plus employee picker requires an actual option click after searching, otherwise saving returns the frontend guard '请选择员工。' with zero requests. This is an automation interaction note, not a product defect observed with a human-style click.",
+    "The schedule list displays employment as '#<id>' rather than the employee number; the row still resolves uniquely and the API projection carried the correct synthetic employment_id."
+  ],
+  "cleanup": {
+    "business_writes": 1,
+    "logout_method": "POST",
+    "logout_path": "/v1/auth/logout",
+    "logout_http": 200,
+    "logout_request_id": "01M9F32RRXVEX58SNTEYN7KPWA",
+    "browser_closed": true,
+    "session_remaining": false,
+    "post_logout_reconciliation": {
+      "evidence": "output/playwright/g46-final-postlogout.json",
+      "observed_at_utc": "2026-12-10T04:23:57Z",
+      "schedule_id": 54,
+      "schedule_count_for_subject_date": 1,
+      "schedule_count_for_shift5": 1,
+      "punch_records": 106,
+      "attendance_days": 540,
+      "attendance_period_closures": 1,
+      "shift5_definition_unchanged": true,
+      "sha256": "fd28900c8142ff595d82e5bffb3cbb9d104680f26024a417f72b7f8671d7f816"
+    }
+  },
+  "whitelist_evidence_files": [
+    {
+      "path": "output/playwright/g46-preflight.json",
+      "observed_at_utc": "2026-12-10T04:16:52Z",
+      "purpose": "safety preflight: workday, active synthetic employment, shift #5 effective, no schedule/leave/trip/closure/freeze conflict",
+      "sha256": "d2c55a7f48b8be90ba7a018a391bbc58f21d24e4592c89937ec2667e6bf9691d"
+    },
+    {
+      "path": "output/playwright/g46-before-submit.json",
+      "observed_at_utc": "2026-12-10T04:20:19Z",
+      "purpose": "immediately-before-submit read-only proof of zero subject/date schedule and unchanged downstream counts",
+      "sha256": "9daf98eb229094626936334f71e71abc035f92dd2b0f3ebc36636e8a0ccee200"
+    },
+    {
+      "path": "output/playwright/g46-after.json",
+      "observed_at_utc": "2026-12-10T04:21:53Z",
+      "purpose": "post-submit schedule row, shift definition, audit and receipts",
+      "sha256": "e7378bf54d4a3aa10d7225279eef94adb3012db817c67ad7273f10ba36a89c60"
+    },
+    {
+      "path": "output/playwright/g46-final.json",
+      "observed_at_utc": "2026-12-10T04:22:12Z",
+      "purpose": "final marker-scoped row, one-per-subject-date, audit, untouched downstream counts",
+      "sha256": "a104db2fd003cf4adb66dbcb4dc12a5e67e34df48c6dbefe73f1b0eb14f654dd"
+    },
+    {
+      "path": "output/playwright/g46-final-postlogout.json",
+      "observed_at_utc": "2026-12-10T04:23:57Z",
+      "purpose": "post-logout reconciliation with no extra schedule, punch, attendance or closure writes",
+      "sha256": "fd28900c8142ff595d82e5bffb3cbb9d104680f26024a417f72b7f8671d7f816"
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "record_type": "Real-browser read-only employee document access check; sanitized",
+  "case_id": "LIVE-EMP-DOCUMENT-ACCESS-R39",
+  "observed_at_utc": {
+    "start": "2026-12-09T12:52:50Z",
+    "end": "2026-12-09T12:55:34Z"
+  },
+  "source": "Isolated Playwright CLI session lead-docscope-r39; sequential normal UI logins; same-origin GET corroboration.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "meta_http": 200,
+    "meta_request_id": "01M9DDT9JS0KFKK6FFSVG485FH",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "route_discovery": {
+    "frontend": "Visible employee-detail tab 证照与附件 loads GET /v1/employments/{employment_id}/document-files?page=1&page_size=20.",
+    "backend_route_capability": "GET /v1/employments/{employment_id}/document-files requires people.document.read.",
+    "object_guard": "EmployeeDocumentController calls DocumentService.assertEmploymentAccess, which constrains both people.employee.read and people.document.read to the target employment before listing.",
+    "write_boundary": "The same route group has a POST upload operation; no POST, upload, delete, signed-download, or content route was called."
+  },
+  "observations": {
+    "manager_limited_actor": {
+      "username": "demo.manager",
+      "roles": ["LINE_MANAGER"],
+      "is_privileged": false,
+      "identity_http": 200,
+      "identity_request_id": "01M9DDTSDSVCMXXKDNZNM4NN7K",
+      "ui": {
+        "page": "/hr/employees/2?tab=credentials",
+        "tab": "证照与附件",
+        "attachment_state": "员工附件区域显示无权查看"
+      },
+      "reads": [
+        {
+          "method": "GET",
+          "path": "/v1/employments/2/document-files?page=1&page_size=20",
+          "http_status": 403,
+          "business_code": "FORBIDDEN",
+          "request_id": "01M9DDVCJ4XA1VWS9PRGRN180A"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/employments/6/document-files?page=1&page_size=20",
+          "http_status": 403,
+          "business_code": "FORBIDDEN",
+          "request_id": "01M9DDVCKWRJ5R355W4R2QBRYN"
+        }
+      ],
+      "interpretation_limit": "Both tested subjects returned 403. This actor's capability denial prevents using these responses to distinguish object-scope outcomes."
+    },
+    "company_granted_hr_actor": {
+      "username": "demo.hr",
+      "roles": ["HR_ADMIN", "LINE_MANAGER"],
+      "is_privileged": false,
+      "identity_http": 200,
+      "identity_request_id": "01M9DDXHY487Q0SF5816N6KQNQ",
+      "capabilities_http": 200,
+      "capabilities_request_id": "01M9DDXJ039ZWGVC53HKASTETV",
+      "relevant_grants": [
+        {"capability": "people.document.read", "anchor_type": "COMPANY", "anchor_id": null},
+        {"capability": "people.employee.read", "anchor_type": "COMPANY", "anchor_id": null},
+        {"capability": "people.employee.read", "anchor_type": "MANAGED", "anchor_id": null}
+      ],
+      "ui": {
+        "page": "/hr/employees/2?tab=credentials",
+        "tab": "证照与附件",
+        "attachment_state": "员工附件列表显示共 0 条记录 / 暂无员工附件"
+      },
+      "reads": [
+        {
+          "method": "GET",
+          "path": "/v1/employments/2/document-files?page=1&page_size=20",
+          "http_status": 200,
+          "business_code": "OK",
+          "request_id": "01M9DDY5SD5AY8YNM9B5AJF0MG",
+          "total": 0,
+          "item_count": 0,
+          "response_keys": ["as_of", "drilldown", "employment_id", "freshness", "items", "page", "page_size", "partial", "partial_reason", "source_hash", "total"]
+        },
+        {
+          "method": "GET",
+          "path": "/v1/employments/6/document-files?page=1&page_size=20",
+          "http_status": 200,
+          "business_code": "OK",
+          "request_id": "01M9DDY5VZCDHWN1TH24VRYRKC",
+          "total": 0,
+          "item_count": 0,
+          "response_keys": ["as_of", "drilldown", "employment_id", "freshness", "items", "page", "page_size", "partial", "partial_reason", "source_hash", "total"]
+        }
+      ],
+      "interpretation_limit": "Both results were empty. Company-level grants and empty lists provide no nonempty ownership proof or useful object-boundary discrimination."
+    },
+    "cleanup": {
+      "manager_logout": "Normal UI logout returned to /login before the next actor login.",
+      "hr_logout": "Normal UI logout returned to /login; browser closed.",
+      "business_or_authorization_writes": 0,
+      "uploads_or_downloads": 0,
+      "credentials_tokens_cookies_or_file_contents_retained": false,
+      "employee_or_document_values_retained": false
+    },
+    "console": {
+      "cumulative_errors_reported": 3,
+      "warnings": 0,
+      "details": "CLI-reported cumulative errors were not individually attributed; no zero-error claim."
+    }
+  },
+  "assessment": {
+    "result": "PASS_LIMITED",
+    "claim": "For the tested page and actor pair, a LINE_MANAGER saw the UI permission-denied state and received 403 for both document-list requests, while a company-granted HR actor received valid empty-list envelopes and the UI rendered the empty attachment state.",
+    "not_claimed": [
+      "No nonempty document metadata or file ownership, field projection, signed download, content delivery, upload or deletion was tested.",
+      "The manager's two 403 responses do not isolate object scope because the request is denied at the document-read capability boundary.",
+      "The HR actor had company-level grants and both collections were empty; this is not evidence of a narrow object-scope rule.",
+      "Only one UI tab, two actors, two known subject IDs and one GET operation were checked; this is not a complete role, object, or API behavior matrix."
+    ]
+  }
+}

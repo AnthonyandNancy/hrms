@@ -1,0 +1,269 @@
+diff --git a/backend/app/Modules/Engagement/Services/NoticeAccessPolicy.php b/backend/app/Modules/Engagement/Services/NoticeAccessPolicy.php
+index f296da72..d6333bb8 100644
+--- a/backend/app/Modules/Engagement/Services/NoticeAccessPolicy.php
++++ b/backend/app/Modules/Engagement/Services/NoticeAccessPolicy.php
+@@ -188,6 +188,43 @@ public function canRead(Principal $principal, Notice $notice, string $businessDa
+             && $this->isTarget($principal, $notice, $businessDate);
+     }
+ 
++    public function canReadHistory(Principal $principal, Notice $notice, string $businessDate): bool
++    {
++        $iamDate = $this->iamAuthorizationDate();
++
++        return $this->authorizer->permits($principal, 'engagement.notice.read', $iamDate)
++            && $this->authorizer->permits($principal, 'engagement.notice.manage', $iamDate)
++            && $this->canManage($principal, $notice, $businessDate);
++    }
++
++    public function canAcknowledge(Principal $principal, Notice $notice, string $businessDate): bool
++    {
++        if (! $this->authorizer->permits($principal, 'engagement.notice.read', $this->iamAuthorizationDate())
++            || $notice->status !== Notice::STATUS_PUBLISHED
++            || $this->isExpired($notice)
++            || $notice->publish_at > $this->clock->now()) {
++            return false;
++        }
++
++        if (! $notice->relationLoaded('aggregate')) {
++            $notice->load('aggregate');
++        }
++
++        return $notice->aggregate !== null
++            && ! $notice->aggregate->isTrashed()
++            && (int) $notice->aggregate->current_revision_id === (int) $notice->id
++            && $this->isTarget($principal, $notice, $businessDate);
++    }
++
++    /** @return array{acknowledge: bool, history: bool} */
++    public function allowed(Principal $principal, Notice $notice, string $businessDate, bool $acknowledged): array
++    {
++        return [
++            'acknowledge' => $notice->requires_ack && ! $acknowledged && $this->canAcknowledge($principal, $notice, $businessDate),
++            'history' => $this->canReadHistory($principal, $notice, $businessDate),
++        ];
++    }
++
+     /**
+      * A notification link is valid only while the referenced notice can still
+      * be read by the same principal. The check is executed on every list/open
+diff --git a/backend/app/Modules/Engagement/Services/NoticeGovernanceService.php b/backend/app/Modules/Engagement/Services/NoticeGovernanceService.php
+index 2fb9634e..9fe9edf7 100644
+--- a/backend/app/Modules/Engagement/Services/NoticeGovernanceService.php
++++ b/backend/app/Modules/Engagement/Services/NoticeGovernanceService.php
+@@ -126,7 +126,6 @@ public function submit(Principal $principal, int $noticeId, string $businessDate
+                 'status' => Notice::STATUS_PENDING_APPROVAL,
+                 'approval_case_id' => $case['case_id'],
+                 'audience_count' => count($recipients),
+-                'publish_at' => $this->clock->now(),
+             ])->save();
+ 
+             $this->audit->record(
+@@ -441,7 +440,7 @@ public function revisions(Principal $principal, int $noticeId, string $businessD
+         $today = $this->businessDates->resolve($businessDate !== '' ? $businessDate : null)->value();
+         $current = $this->noticeOrFail($noticeId);
+ 
+-        if (! $this->policy->canManage($principal, $current, $today)) {
++        if (! $this->policy->canReadHistory($principal, $current, $today)) {
+             throw new NotFoundOrForbiddenException;
+         }
+ 
+@@ -457,7 +456,9 @@ public function revisions(Principal $principal, int $noticeId, string $businessD
+             ->orderByDesc('revision_no')
+             ->orderByDesc('id')
+             ->get()
++            ->filter(fn (Notice $notice): bool => $this->policy->canReadHistory($principal, $notice, $today))
+             ->map(fn (Notice $notice): array => $this->noticesPayload($principal, $notice, $today))
++            ->values()
+             ->all();
+     }
+ 
+@@ -1159,6 +1160,11 @@ public function effectiveStatus(Notice $notice): string
+      */
+     private function noticesPayload(Principal $principal, Notice $notice, string $today): array
+     {
++        $acknowledged = NoticeAcknowledgement::query()
++            ->where('notice_id', (int) $notice->id)
++            ->where('user_id', $principal->userId())
++            ->exists();
++
+         return [
+             'id' => (int) $notice->id,
+             'title' => (string) $notice->title,
+@@ -1176,10 +1182,8 @@ private function noticesPayload(Principal $principal, Notice $notice, string $to
+             'retractedAt' => $notice->retract_at?->toIso8601ZuluString(),
+             'authorName' => $this->metadata->authorName($notice),
+             'requiresAck' => (bool) $notice->requires_ack,
+-            'acknowledged' => NoticeAcknowledgement::query()
+-                ->where('notice_id', (int) $notice->id)
+-                ->where('user_id', $principal->userId())
+-                ->exists(),
++            'acknowledged' => $acknowledged,
++            'allowed' => $this->policy->allowed($principal, $notice, $today, $acknowledged),
+             'acknowledgementCount' => (int) NoticeAcknowledgement::query()
+                 ->where('notice_id', (int) $notice->id)
+                 ->count(),
+diff --git a/backend/app/Modules/Engagement/Services/NoticeMetadataPresenter.php b/backend/app/Modules/Engagement/Services/NoticeMetadataPresenter.php
+index 8e729af3..327e0db5 100644
+--- a/backend/app/Modules/Engagement/Services/NoticeMetadataPresenter.php
++++ b/backend/app/Modules/Engagement/Services/NoticeMetadataPresenter.php
+@@ -11,11 +11,8 @@
+ /**
+  * One read-only projection of notice author and publication provenance.
+  *
+- * `publish_at` is overloaded by the existing schema: on a draft it is the
+- * requested/planned instant, while the publish command replaces it with the
+- * actual publication instant. API consumers therefore receive both facts:
+- * `scheduledAt` always exposes the stored instant, and `publishedAt` is emitted
+- * only when the lifecycle state proves that publication actually happened.
++ * Explicit publication plans are separate from actual publication evidence.
++ * Historical overloaded publish_at values are not inferred to be schedules.
+  */
+ final class NoticeMetadataPresenter
+ {
+@@ -43,10 +40,7 @@ public function authorName(Notice $notice): string
+ 
+     public function scheduledAt(Notice $notice): ?string
+     {
+-        /** @var \Carbon\CarbonImmutable|null $publishAt */
+-        $publishAt = $notice->getAttribute('publish_at');
+-
+-        return $publishAt?->toIso8601ZuluString();
++        return $notice->planned_publish_at?->toIso8601ZuluString();
+     }
+ 
+     public function publishedAt(Notice $notice): ?string
+diff --git a/backend/app/Modules/Engagement/Services/NoticeService.php b/backend/app/Modules/Engagement/Services/NoticeService.php
+index 5730d620..771bcfdb 100644
+--- a/backend/app/Modules/Engagement/Services/NoticeService.php
++++ b/backend/app/Modules/Engagement/Services/NoticeService.php
+@@ -38,7 +38,7 @@ public function __construct(
+     public function create(Principal $principal, array $input, ?string $businessDate = null): array
+     {
+         $today = $this->businessDates->resolve($businessDate)->value();
+-        $publishAt = $this->instant((string) ($input['publishAt'] ?? $input['publish_at'] ?? $this->clock->now()->toIso8601ZuluString()));
++        $plannedAt = $this->plannedInstant($input['publishAt'] ?? $input['publish_at'] ?? null);
+         $expiresAt = $this->optionalInstant($input['expiresAt'] ?? $input['expires_at'] ?? null);
+         $title = trim((string) ($input['title'] ?? ''));
+         $body = trim((string) ($input['body'] ?? ''));
+@@ -51,7 +51,7 @@ public function create(Principal $principal, array $input, ?string $businessDate
+             );
+         }
+ 
+-        $notice = DB::transaction(function () use ($principal, $publishAt, $expiresAt, $title, $body, $input, $today): Notice {
++        $notice = DB::transaction(function () use ($principal, $plannedAt, $expiresAt, $title, $body, $input, $today): Notice {
+             $this->audience->lockRoleAudienceInput($input);
+             $resolved = $this->audience->resolve($input, $today);
+ 
+@@ -63,7 +63,8 @@ public function create(Principal $principal, array $input, ?string $businessDate
+                 'title' => mb_substr($title, 0, 200),
+                 'body' => $body,
+                 'audience_json' => $resolved['audience_json'],
+-                'publish_at' => $publishAt,
++                'publish_at' => $this->clock->now(),
++                'planned_publish_at' => $plannedAt,
+                 'retract_at' => null,
+                 'expires_at' => $expiresAt,
+                 'created_by' => $principal->userId(),
+@@ -296,14 +297,16 @@ public function updateDraft(Principal $principal, int $noticeId, array $input, ?
+                 throw new AuthorizationException('Forbidden.');
+             }
+ 
+-            $publishAt = $this->instant((string) ($input['publishAt'] ?? $input['publish_at'] ?? $this->clock->now()->toIso8601ZuluString()));
++            $plannedAt = array_key_exists('publishAt', $input) || array_key_exists('publish_at', $input)
++                ? $this->plannedInstant($input['publishAt'] ?? $input['publish_at'] ?? null)
++                : $current->planned_publish_at;
+             $expiresAt = $this->optionalInstant($input['expiresAt'] ?? $input['expires_at'] ?? null);
+ 
+             $current->forceFill([
+                 'title' => mb_substr($title, 0, 200),
+                 'body' => $body,
+                 'audience_json' => $resolved['audience_json'],
+-                'publish_at' => $publishAt,
++                'planned_publish_at' => $plannedAt,
+                 'expires_at' => $expiresAt,
+                 'requires_ack' => (bool) ($input['requiresAck'] ?? $input['requires_ack'] ?? $current->requires_ack),
+                 'audience_count' => $resolved['audience_count'],
+@@ -335,28 +338,39 @@ public function updateDraft(Principal $principal, int $noticeId, array $input, ?
+     public function acknowledge(Principal $principal, int $noticeId): array
+     {
+         $today = $this->businessDates->today()->value();
+-        $notice = $this->findVisible($principal, $noticeId, $today);
+ 
+-        if (! $notice->requires_ack) {
+-            throw new ConflictException('This notice does not require acknowledgement.', ['reason' => 'ACK_NOT_REQUIRED']);
+-        }
++        return DB::transaction(function () use ($principal, $noticeId, $today): array {
++            $notice = Notice::query()->whereKey($noticeId)->lockForUpdate()->first();
++            if ($notice === null) {
++                throw new NotFoundOrForbiddenException;
++            }
++            $aggregate = NoticeAggregate::query()->whereKey((int) $notice->aggregate_id)->lockForUpdate()->first();
++            $notice->setRelation('aggregate', $aggregate);
++
++            if (! $this->policy->canAcknowledge($principal, $notice, $today)) {
++                throw new NotFoundOrForbiddenException;
++            }
++            if (! $notice->requires_ack) {
++                throw new ConflictException('This notice does not require acknowledgement.', ['reason' => 'ACK_NOT_REQUIRED']);
++            }
++
++            $acknowledgement = NoticeAcknowledgement::query()->firstOrCreate(
++                ['notice_id' => (int) $notice->id, 'user_id' => $principal->userId()],
++                ['acknowledged_at' => $this->clock->now()],
++            );
+ 
+-        $acknowledgement = NoticeAcknowledgement::query()->firstOrCreate(
+-            ['notice_id' => (int) $notice->id, 'user_id' => $principal->userId()],
+-            [
+-                'acknowledged_at' => $this->clock->now(),
+-            ],
+-        );
+-
+-        $this->audit()->record(
+-            actorUserId: $principal->userId(),
+-            action: 'engagement.notice.acknowledged',
+-            aggregateType: 'notice',
+-            aggregateId: (int) $notice->id,
+-            metadata: ['acknowledgement_id' => (int) $acknowledgement->id],
+-        );
+-
+-        return $this->payload($principal, $notice->refresh(), $today);
++            if ($acknowledgement->wasRecentlyCreated) {
++                $this->audit()->record(
++                    actorUserId: $principal->userId(),
++                    action: 'engagement.notice.acknowledged',
++                    aggregateType: 'notice',
++                    aggregateId: (int) $notice->id,
++                    metadata: ['acknowledgement_id' => (int) $acknowledgement->id],
++                );
++            }
++
++            return $this->payload($principal, $notice->refresh(), $today);
++        });
+     }
+ 
+     /**
+@@ -497,6 +511,7 @@ public function payload(Principal $principal, Notice $notice, string $today, ?ar
+             'authorName' => $this->metadata->authorName($notice),
+             'requiresAck' => (bool) $notice->requires_ack,
+             'acknowledged' => $acknowledged,
++            'allowed' => $this->policy->allowed($principal, $notice, $today, $acknowledged),
+             'acknowledgementCount' => $acknowledgementCount,
+             'audienceCount' => (int) $notice->audience_count,
+             'approvalCaseId' => $notice->approval_case_id !== null ? (int) $notice->approval_case_id : null,
+@@ -583,6 +598,15 @@ private function optionalInstant(mixed $value): ?CarbonImmutable
+         }
+     }
+ 
++    private function plannedInstant(mixed $value): ?CarbonImmutable
++    {
++        if ($value === null || $value === '') {
++            return null;
++        }
++
++        return $this->instant((string) $value);
++    }
++
+     private function instant(string $value): CarbonImmutable
+     {
+         try {

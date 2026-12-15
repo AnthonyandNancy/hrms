@@ -149,7 +149,7 @@ final class V27CapabilityCatalogTest extends TestCase
     {
         $catalog = new CapabilityCatalog;
 
-        $this->assertCount(204, $catalog->codes(), 'V2.7 catalog includes 23 net additional IAM capabilities after broad-capability retirement.');
+        $this->assertCount(206, $catalog->codes(), 'V2.7 catalog includes the approved IAM and Q10 payroll configuration capabilities.');
         $this->assertSame($catalog->codes(), $catalog->activeCodes());
         $this->assertSame(count($catalog->codes()), count(array_unique($catalog->codes())));
 

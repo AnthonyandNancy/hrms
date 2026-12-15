@@ -1,0 +1,107 @@
+{
+  "record_type": "Real-browser read-only employee list pagination verification; sanitized",
+  "case_id": "LIVE-EMP-054-PAGINATION-001",
+  "observed_at_utc": {
+    "start": "2026-12-09T10:52:05Z",
+    "end": "2026-12-09T10:54:00Z"
+  },
+  "source": "Isolated playwright-cli session lead-employee-page-r25; normal UI login as demo.admin; list, page-size and page navigation reads only.",
+  "deployment": {
+    "environment": "local",
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_before_request_id": "01M9D6XMSVX92JMCHHWMY57A6T",
+    "meta_after_logout_request_id": "01M9D70P050D91RQED264E9YZ0"
+  },
+  "actor": {
+    "username": "demo.admin",
+    "is_privileged": true,
+    "roles": [
+      "AUDITOR",
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN"
+    ],
+    "identity_request_id": "01M9D6XMT8Q2M3Z3D57YDTXS17",
+    "authentication": "normal UI login; credential omitted"
+  },
+  "flow": [
+    "Opened /hr/employees; UI showed 18 records on page 1 of 1 at 20/page.",
+    "Changed page size to 10/page; UI showed 18 records on page 1 of 2.",
+    "Selected page 2; UI showed page 2 of 2 with 8 employee detail links and a disabled Next button.",
+    "Compared visible page-2 detail-link employment IDs to a same-session GET for page=2,page_size=10.",
+    "Logged out through the normal account-menu confirmation."
+  ],
+  "page_one_api": {
+    "method": "GET",
+    "path": "/v1/employees?as_of=2026-12-09&page=1&page_size=10&include_archived=0",
+    "http_status": 200,
+    "request_id": "01M9D6YZNGDJ693GDDNAA2CDJB",
+    "total": 18,
+    "page": 1,
+    "page_size": 10,
+    "count": 10,
+    "employment_ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      1001,
+      1002,
+      1003,
+      1004
+    ]
+  },
+  "page_two": {
+    "ui_caption": "员工列表，共 18 条，第 2 页，共 2 页",
+    "ui_visible_detail_link_count": 8,
+    "ui_visible_employment_ids": [
+      1005,
+      1006,
+      1007,
+      1008,
+      1009,
+      1010,
+      1011,
+      1012
+    ],
+    "network_page_request": "/v1/employees?as_of=2026-12-09&page=2&page_size=10&include_archived=0",
+    "api": {
+      "method": "GET",
+      "path": "/v1/employees?as_of=2026-12-09&page=2&page_size=10&include_archived=0",
+      "http_status": 200,
+      "request_id": "01M9D6ZCGCX5FQG3KA2Z436RZ2",
+      "corroborating_read_request_id": "01M9D6ZS4JY4T2JHHT30K3FPM9",
+      "total": 18,
+      "page": 2,
+      "page_size": 10,
+      "count": 8,
+      "employment_ids": [
+        1005,
+        1006,
+        1007,
+        1008,
+        1009,
+        1010,
+        1011,
+        1012
+      ]
+    },
+    "ui_matches_api": true,
+    "disjoint_from_page_one": true,
+    "union_count": 18
+  },
+  "result": "PASS for employee-list page-size and second-page rendering/collection correspondence: UI and API both report total=18; page 2 contains the same 8 employment IDs in the same order.",
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "session": "Normal UI logout returned to /login.",
+    "credentials": "No password, token, cookie, or browser-storage value retained."
+  },
+  "boundaries": [
+    "Only the admin/company-scope employee list was tested; manager-scoped pagination and archived rows were not tested.",
+    "No mutation or export action was invoked.",
+    "One pre-login console error existed; no zero-console-error claim is made."
+  ]
+}

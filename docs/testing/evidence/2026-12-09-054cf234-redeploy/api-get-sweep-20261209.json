@@ -1,0 +1,65 @@
+{
+  "case_ids": ["LIVE-API-054-SWEEP-001"],
+  "source": "Playwright MCP real browser on deployed SHA 054cf234, authenticated demo.admin session, same-origin fetch GET probes",
+  "deployment": {
+    "environment": "local",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "purpose": "Bounded read-only GET probe to look for server faults (5xx) and to separate genuine faults from contract-required validation and anchor-scoped denials. It is NOT a functional pass for any endpoint's business correctness.",
+  "method": {
+    "channel": "same-origin fetch from an authenticated page, Accept: application/json",
+    "denominator_source": "docs/openapi/openapi.yaml parsed for GET operations; export/download/file/stream/attachment/csv/xlsx/ics/receipt paths were excluded",
+    "selection": "All 118 non-parameterized GET paths were targeted; paths requiring a concrete {id} were excluded because no guaranteed-valid sample exists",
+    "accounting": "A 2xx only proves the endpoint answered; it does NOT prove correct payload contents, so this sweep is not counted as per-endpoint PASS"
+  },
+  "sweep": {
+    "batch_1": {"probed": 60, "status_200": 56, "status_422": 4, "server_errors_5xx": 0},
+    "batch_2": {"probed": 33, "status_200": 32, "status_422": 1, "server_errors_5xx": 0},
+    "batch_3": {"probed": 25, "status_200": 18, "status_422": 6, "status_403": 1, "server_errors_5xx": 0},
+    "totals": {"probed": 118, "status_200": 106, "status_422": 11, "status_403": 1, "server_errors_5xx": 0}
+  },
+  "validation_failures_are_contractual": [
+    {"path": "/v1/time/attendance/records", "http": 422, "code": "VALIDATION_FAILED", "requestId": "01M9CT8JB711FF249TBNXBH2AG", "reading": "Missing required query data; contract allows 422."},
+    {"path": "/v1/time/punches", "http": 422, "code": "VALIDATION_FAILED", "requestId": "01M9CT8JFKTM9DNZW2G8CXZ9TM", "reading": "Missing required query data."},
+    {"path": "/v1/time/overtime/requests", "http": 422, "code": "VALIDATION_FAILED", "requestId": "01M9CT8JTKHFJX1ESY4Y07Q8VH", "message": "An explicit employee subject is required for management operations.", "reading": "Deliberate governance rule: management reads must name the employee subject (AGENTS.md rule 11). Not a defect."},
+    {"path": "/v1/travel/requests", "http": 422, "code": "VALIDATION_FAILED", "requestId": "01M9CT8K1VQ9GENA1N59HFF6WS", "message": "An explicit employee subject or team view is required for management travel reads."},
+    {"path": "/v1/payroll/rules", "http": 422, "code": "VALIDATION_FAILED", "reading": "Missing required query data."},
+    {"path": "/v1/time/overtime/settlements", "http": 422, "code": "VALIDATION_FAILED", "requestId": "01M9CT9M9CK7548061Z43TZYK9", "message": "An explicit employee subject is required for management operations."},
+    {"path": "/v1/time/attendance", "http": 422, "code": "VALIDATION_FAILED", "requestId": "01M9CT9PT65YVGKZM388MEQYTA"},
+    {"path": "/v1/time/calendars", "http": 422, "code": "VALIDATION_FAILED", "requestId": "01M9CT9QQPK3TNXYA2T1AHPVTR"},
+    {"path": "/v1/time/leave/balances", "http": 422, "code": "VALIDATION_FAILED", "requestId": "01M9CT9QWH09RJ5EJSVBCJ9QAX", "message": "An explicit employee subject is required for management operations."},
+    {"path": "/v1/time/leave/ledger", "http": 422, "code": "VALIDATION_FAILED", "requestId": "01M9CT9R1TSGJ9REB9V7B6ZNJD", "message": "An explicit employee subject is required for management operations."},
+    {"path": "/v1/time/overtime/timeoff-balances", "http": 422, "code": "VALIDATION_FAILED", "requestId": "01M9CT9R5PRZQS2DS9M2F44576", "message": "An explicit employee subject is required for management operations."}
+  ],
+  "anchor_scoped_denial_investigated": {
+    "path": "/v1/payroll/management/payslips",
+    "without_anchor": {"http": 403, "code": "FORBIDDEN", "requestId": "01M9CT9PHXE8D0SRYK677FW5JN"},
+    "with_anchor": {"query": "run_id=1", "http": 200, "code": "OK", "requestId": "01M9CTABZ4GHXNF08G0QY97332"},
+    "root_cause_evidence": {
+      "route": "backend/routes/api.php:1579-1581 guards with capability:payroll.payslip.read,PAYROLL_RUN,run_id",
+      "contract": "docs/openapi/openapi.yaml:18351-18385 documents payroll.payslip.read plus recorded run membership and lists run_id among parameters",
+      "reading": "The 403 is the designed anchor-scoped refusal when the object anchor (run_id) is absent, not evidence that the wildcard administrator lacks the capability. Supplying run_id returns 200."
+    },
+    "conclusion": "NOT a defect."
+  },
+  "assertions": [
+    "118 non-parameterized GET operations were probed; no endpoint returned a 5xx, so no server fault surfaced in this sweep.",
+    "Every non-2xx response was either a 422 for missing required query data / missing explicit employee subject, or the single anchor-scoped 403 investigated above.",
+    "The 422 'explicit employee subject is required for management operations' responses match the documented management-actor/employee-subject separation rule and are therefore expected, not defects.",
+    "The payroll management payslips 403 is resolved by supplying the run anchor and is not an authorization gap.",
+    "No write was performed; the only POST was the final logout, which returned 200 using a token fetched from /v1/auth/csrf."
+  ],
+  "not_verified": [
+    "Payload correctness, field completeness, sorting, pagination and authorization scoping for all 118 endpoints; a 200 is NOT a business pass.",
+    "The 58 parameterized GET operations remaining after the historical keyword filter (34 have literal {id} path placeholders) and all non-GET operations (202 POST, 24 PATCH, 18 DELETE, 10 PUT). The 19 paths excluded by the keyword filter are not a semantically clean export set.",
+    "Export/download endpoints deliberately excluded from the sweep.",
+    "Non-admin role authorization differential across these endpoints.",
+    "Any endpoint whose behaviour depends on non-empty business fixtures (payroll runs, performance cycles, candidates, contracts, workflow cases).",
+    "No MySQL comparison and no backend log correlation for individual requests."
+  ],
+  "status": "SWEEP COMPLETE for server-fault detection only: 0 of 118 probed GET endpoints returned 5xx. Not a functional pass matrix.",
+  "console": {"errors": "browser console logged expected 4xx resource errors for the 422/403 probes; no JavaScript runtime exception"},
+  "cleanup": {"logout": {"method": "POST", "path": "/v1/auth/logout", "http": 200}, "unexpectedWrites": []},
+  "credentials": "Credentials intentionally omitted."
+}

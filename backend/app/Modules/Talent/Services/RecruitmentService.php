@@ -50,6 +50,9 @@ final class RecruitmentService
         return DB::transaction(function () use ($actorUserId, $input, $businessDate): array {
             $requisition = Requisition::query()->create([
                 'org_unit_id' => (int) $input['org_unit_id'],
+                'owner_employment_id' => array_key_exists('owner_employment_id', $input)
+                    ? ($input['owner_employment_id'] === null ? null : (int) $input['owner_employment_id'])
+                    : null,
                 'requisition_no' => (string) $input['requisition_no'],
                 'title' => (string) $input['title'],
                 'status' => 'PENDING_APPROVAL',

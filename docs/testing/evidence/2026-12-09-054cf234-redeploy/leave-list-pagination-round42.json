@@ -1,0 +1,109 @@
+{
+  "record_type": "Real-browser authorized leave-list pagination and parameter-boundary check; sanitized",
+  "case_id": "LIVE-API-LEAVE-PAGINATION-R42",
+  "observed_at_utc": {
+    "start": "2026-12-09T13:11:36Z",
+    "end": "2026-12-09T13:12:56Z"
+  },
+  "source": "Isolated Playwright CLI session lead-api-pagination-r42; normal UI login as demo.hr; same-origin GET requests only.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http_status": 200,
+    "meta_request_id": "01M9DEWMNZDY7XPMDY8D2WNWNQ"
+  },
+  "actor": {
+    "username": "demo.hr",
+    "roles": ["HR_ADMIN", "LINE_MANAGER"],
+    "is_privileged": false,
+    "identity_http_status": 200,
+    "identity_request_id": "01M9DEX86HB22DH2S8MK456EG3",
+    "authentication": "Normal UI form login; credential omitted."
+  },
+  "ui": {
+    "page": "/leave",
+    "visible_status_counts": {
+      "all": 1,
+      "pending": 0,
+      "approved": 0,
+      "rejected": 0
+    },
+    "result_values_or_personal_details_retained": false
+  },
+  "request_validation_source": {
+    "route": "GET /v1/time/leave/requests",
+    "controller": "LeaveController::requests",
+    "declared_constraints": {
+      "page": "integer, minimum 1",
+      "page_size": "integer, minimum 1, maximum 100"
+    }
+  },
+  "observations": [
+    {
+      "method": "GET",
+      "path": "/v1/time/leave/requests?scope=all&page=1&page_size=1",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DEXCCTVYYGK6NXQNR7EY88",
+      "total": 1,
+      "page": 1,
+      "page_size": 1,
+      "item_count": 1,
+      "item_field_names_only": ["actor_user_id", "applicationStatus", "caseId", "caseNo", "currentNode", "departmentName", "dueAt", "effectStatus", "employeeNo", "employment_id", "fromDate", "id", "leaveTypeId", "leave_policy_version_id", "minutes", "org_unit_id", "state", "subject_employment_id", "title", "toDate"]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/time/leave/requests?scope=all&page=2&page_size=1",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DEXCFEESYECEQRDG6NAGFF",
+      "total": 1,
+      "page": 2,
+      "page_size": 1,
+      "item_count": 0
+    },
+    {
+      "method": "GET",
+      "path": "/v1/time/leave/requests?scope=all&page=0&page_size=1",
+      "http_status": 422,
+      "business_code": "VALIDATION_FAILED",
+      "request_id": "01M9DEXCHRZVKN23W800DH0S45"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/time/leave/requests?scope=all&page=1&page_size=0",
+      "http_status": 422,
+      "business_code": "VALIDATION_FAILED",
+      "request_id": "01M9DEXCMC6JB2139GYSNA5ZDG"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/time/leave/requests?scope=all&page=1&page_size=101",
+      "http_status": 422,
+      "business_code": "VALIDATION_FAILED",
+      "request_id": "01M9DEXCPDNGSM14GYK96555QW"
+    }
+  ],
+  "assessment": {
+    "result": "PASS_LIMITED",
+    "claim": "In one authorized UI session, page=1/page_size=1 returned the single existing row; page=2 retained total=1 and returned zero rows. Invalid lower and upper bounds (page=0, page_size=0, page_size=101) returned HTTP 422 VALIDATION_FAILED, consistent with the controller's declared constraints.",
+    "not_claimed": [
+      "This is a single one-row collection; it does not establish broad multi-page ordering, stable pagination during concurrent updates, or all filters.",
+      "The response field-name inventory is not a field-ceiling or personal-data projection assertion; no row values were retained.",
+      "No business or authorization writes were attempted.",
+      "The full 449-operation API behavior sweep remains UNVERIFIED."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "session": "Normal UI logout returned to /login; isolated browser closed.",
+    "credentials_or_tokens_retained": false,
+    "employee_or_leave_values_retained": false,
+    "console": {
+      "errors_observed": 3,
+      "warnings_observed": 0,
+      "details": "CLI reported three cumulative console errors during the page session; they were not individually attributed."
+    }
+  }
+}

@@ -14,7 +14,7 @@ final class Requisition extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'org_unit_id', 'requisition_no', 'title', 'status',
+        'org_unit_id', 'owner_employment_id', 'requisition_no', 'title', 'status',
         'headcount', 'budget_minor', 'budget_currency', 'case_id', 'target_start_date', 'recorded_at',
     ];
 
@@ -25,6 +25,7 @@ final class Requisition extends Model
     {
         return [
             'org_unit_id' => 'integer',
+            'owner_employment_id' => 'integer',
             'headcount' => 'integer',
             'budget_minor' => 'integer',
             'case_id' => 'integer',

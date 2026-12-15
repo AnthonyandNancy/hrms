@@ -49,6 +49,7 @@ export type Contract = {
   version: number
   previous_contract_id: number | null
   renewed_by_id: number | null
+  template_id: number | null
   days_to_expiry: number | null
   terms_summary: string | null
   display_status: ContractDisplayStatus
@@ -87,6 +88,7 @@ export type ContractVersion = {
   effective_to: string
   reason: string | null
   snapshot: Record<string, unknown>
+  displaySnapshot: Record<string, unknown>
   recorded_at: string | null
   signer: string | null
   status_label: string
@@ -133,6 +135,7 @@ export type ContractFormInput = {
   status: 'DRAFT' | 'ACTIVE'
   reason: string | null
   renewal_of_contract_id: number | null
+  template_id?: number | null
 }
 
 export type ContractAmendmentInput = {
@@ -205,9 +208,10 @@ export const CONTRACT_STATUS_TONES: Readonly<Record<ContractDisplayStatus, strin
 
 const CHANGE_TYPE_LABELS: Readonly<Record<string, string>> = {
   CREATION: '签订',
-  RENEWAL: '续签',
+  ACTIVATION: '激活',
   AMENDMENT: '变更',
   TERMINATION: '终止',
+  RENEWAL: '续签',
 }
 
 type UnknownRecord = Record<string, unknown>
@@ -350,6 +354,7 @@ function normalizeContract(row: UnknownRecord, asOf: string, renewalCount: numbe
     version: integer(row.version) ?? 1,
     previous_contract_id: integer(row.previous_contract_id),
     renewed_by_id: integer(row.renewed_by_id),
+    template_id: integer(row.template_id),
     days_to_expiry: days,
     terms_summary: nullableText(row.terms_summary),
     probation_end_date: nullableText(row.probation_end_date),
@@ -485,6 +490,7 @@ export async function createContract(employmentId: number, input: ContractFormIn
     signed_on: input.signed_on,
     status: input.status,
     terms_summary: input.terms_summary?.trim() || null,
+    template_id: input.template_id ?? null,
   }
   if (input.renewal_of_contract_id !== null) {
     body.renewal_of_contract_id = input.renewal_of_contract_id
@@ -564,8 +570,9 @@ export async function listContractVersions(contractId: number): Promise<Contract
       const employmentId = integer(row.employment_id)
       if (id === null || rowContractId === null || employmentId === null) return null
       const snapshot = isRecord(row.snapshot) ? row.snapshot : {}
+      const displaySnapshot = isRecord(snapshot.after) ? snapshot.after : snapshot
       const changeType = text(row.change_type, 'UNKNOWN')
-      const snapshotStatus = nullableText(snapshot.status)
+      const snapshotStatus = nullableText(displaySnapshot.status)
       return {
         id,
         contract_id: rowContractId,
@@ -578,11 +585,14 @@ export async function listContractVersions(contractId: number): Promise<Contract
         effective_to: text(row.effective_to),
         reason: nullableText(row.reason),
         snapshot,
+        displaySnapshot,
         recorded_at: nullableText(row.recorded_at),
-        signer: snapshotText(snapshot, ['signer', 'signed_by_name', 'signed_by', 'recorded_by_name']),
-        status_label: snapshotStatus !== null
-        ? CONTRACT_STATUS_LABELS[statusFor(snapshotStatus)]
-        : versionStatusLabel(changeType),
+        signer: snapshotText(displaySnapshot, ['signer', 'signed_by_name', 'signed_by', 'recorded_by_name']),
+        status_label: snapshotStatus === 'PENDING_EFFECTIVE'
+          ? '待生效'
+          : snapshotStatus !== null
+            ? CONTRACT_STATUS_LABELS[statusFor(snapshotStatus)]
+            : versionStatusLabel(changeType),
       }
     })
     .filter((row): row is ContractVersion => row !== null)

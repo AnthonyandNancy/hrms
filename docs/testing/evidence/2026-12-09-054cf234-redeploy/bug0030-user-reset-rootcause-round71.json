@@ -1,0 +1,77 @@
+{
+  "record_type": "Real-browser retest of BUG-0030 with front-end root cause; read-only; zero writes",
+  "case_id": "RETEST-054CF234-BUG-0030",
+  "defect": "BUG-0030",
+  "observed_at_utc": {
+    "start": "2026-12-09T19:17:44Z",
+    "end": "2026-12-09T19:19:17Z"
+  },
+  "source": "Isolated Playwright CLI session bug30-r71; normal UI login as demo.admin; /system/users exercised through the visible search, submit and reset controls.",
+  "deployment": {
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "origin": "http://localhost:5180"
+  },
+  "ui_sequence": [
+    {
+      "step": "initial load",
+      "observed": "用户管理 · HRMS; header 共 7 个账号; table paragraph 共 7 条记录"
+    },
+    {
+      "step": "type q=zzz_no_such_user and click 查询",
+      "observed": "table paragraph 共 0 条记录",
+      "detail": "search box retains zzz_no_such_user"
+    },
+    {
+      "step": "click 重置",
+      "observed": "table paragraph STILL 共 0 条记录; search box STILL contains zzz_no_such_user",
+      "dom_check": {
+        "selector": "[data-testid=user-search]",
+        "value": "zzz_no_such_user"
+      }
+    }
+  ],
+  "backend_control": {
+    "path_baseline": "GET /v1/users?page=1&page_size=20",
+    "count": 0,
+    "path_filtered": "GET /v1/users?page=1&page_size=20&q=zzz_no_such_user",
+    "request_id": "01M9E3X9F3RNNJ19AMDJSHMMYN",
+    "interpretation": "Server-side filtering is correct (7 vs 0). The failure is entirely in the front-end reset path."
+  },
+  "root_cause": {
+    "summary": "The search panel emits a normalised reset payload that drops empty values, and the page treats a missing key as 'unchanged', so reset clears nothing.",
+    "chain": [
+      {
+        "file": "frontend/src/shared/ui/SearchPanel.vue",
+        "function": "reset() then normalise()",
+        "detail": "reset() clones defaults {q:'',status:'',roleCode:''} and emits update:modelValue + reset with that value; normalise() then filters out every entry whose value is '' (also null/undefined), producing {} before emit."
+      },
+      {
+        "file": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+        "function": "applyUserFilters()",
+        "detail": "Guards each assignment with typeof value.q === 'string' etc, and the inline comment states 'a missing key means unchanged, so the bound draft remains the source of truth'. With payload {} no assignment happens."
+      },
+      {
+        "file": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+        "function": "resetUserFilters()",
+        "detail": "Simply delegates to applyUserFilters(value); it performs no independent clearing and does not reset search.value, filters.status or filters.roleCode."
+      }
+    ],
+    "why_other_pages_may_differ": "The payload contract is generic across pages; pages whose filter state IS the panel's modelValue receive the normalised {} and their defaults re-apply visually, whereas this page keeps independent refs that the reset payload cannot reach."
+  },
+  "assessment": {
+    "result": "FAIL_REPRODUCED",
+    "claim": "BUG-0030 reproduces on baseline 054cf234: on /system/users a submitted keyword that yields 0 rows is NOT cleared by the visible 重置 button - the input still holds the keyword and the result stays at 0 rows. The backend filter is provably correct (7 unfiltered vs 0 filtered), so the defect is a front-end reset contract failure, now traced to SearchPanel::normalise() dropping empty values combined with applyUserFilters() treating missing keys as unchanged.",
+    "not_claimed": [
+      "Only the keyword field was exercised in this run; the status and role selects were not re-tested for the reset path (an earlier round recorded the status variant).",
+      "No fix was implemented; this is an evidence and root-cause record only.",
+      "Other pages sharing SearchPanel were not checked for the same reset gap in this run.",
+      "The 'initial 7 accounts' count reflects the current local database and is not a product invariant."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "session": "Normal UI logout returned to /login; browser closed."
+  }
+}

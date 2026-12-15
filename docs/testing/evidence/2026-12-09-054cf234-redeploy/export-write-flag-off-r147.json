@@ -1,0 +1,67 @@
+{
+  "case_id": "LIVE-UI-EXPORT-WRITE-FLAG-OFF-R147",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/reports → 导出报表；/system/settings → 参数（只读复核开关）",
+  "purpose": "BUG-0097（功能开关未强制）此前只验证了 payroll/time/recruitment 的**只读**访问；本轮补验 export_enabled=false 下的**写操作**（创建导出任务）。",
+  "flag_state": {
+    "api": {"method": "GET", "path": "/v1/platform/features", "status": 200, "request_id": "01M9FM2M4W12THGKFTX96A50CN"},
+    "flags": [
+      {"flag": "payroll_enabled", "enabled": false, "risky": true},
+      {"flag": "time_enabled", "enabled": false, "risky": true},
+      {"flag": "self_service_enabled", "enabled": false, "risky": false},
+      {"flag": "recruitment_enabled", "enabled": false, "risky": false},
+      {"flag": "export_enabled", "enabled": false, "risky": true}
+    ],
+    "ui": "参数页 5 个开关均显示“已停用”（含高风险标记的薪资核算/考勤假期/报表导出）"
+  },
+  "native_steps": [
+    "demo.admin 打开 /reports，在“导出报表”面板确认导出目的=业务运营、可导出字段默认勾选 员工/组织/到期日/剩余天数/合同状态",
+    "原生“创建导出任务”单击一次（此时 export_enabled=false）"
+  ],
+  "executed": {
+    "method": "POST",
+    "path": "/v1/reporting/exports",
+    "status": 202,
+    "request_id": "01M9FM1MD2CK3ZD8TWT779QNR5",
+    "response": {"id": "2", "reportCode": "CONTRACT_EXPIRY", "reportName": "合同到期报表", "status": "QUEUED", "purpose": "BUSINESS_OPERATION", "fields": ["employee", "org_path", "end_date", "days_remaining", "status"], "rowCount": 0}
+  },
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T09:20:20Z",
+    "export_job_2": {"id": 2, "report_code": "CONTRACT_EXPIRY", "purpose": "BUSINESS_OPERATION", "status": "COMPLETED", "row_count": 0, "file_object_id": 15, "expires_at": "2026-12-11T09:20:13Z", "max_downloads": 5, "download_count": 0, "requested_by": 1, "watermark": "1 · 2026-12-10T09:20:13Z · BUSINESS_OPERATION"},
+    "export_jobs_before": 1,
+    "export_jobs_after": 2,
+    "audit_trail_entries": ["reporting.export.requested", "reporting.export.lease", "reporting.export.candidate"]
+  },
+  "defect_extension": {
+    "id": "BUG-0097",
+    "severity": "P2",
+    "field_class": "F11",
+    "status": "写操作面补充确认（复用既有缺陷号，不新开）",
+    "new_fact": "export_enabled=false 时，原生“创建导出任务”仍成功（202 → 后台 COMPLETED、生成 file_object_id=15、可下载 5 次、带水印），说明该高风险开关同样未强制写路径",
+    "prior_scope": "R128 仅验证 payroll/time/recruitment 的只读 GET 可访问（§26.205）",
+    "still_not_verified": ["下载该导出文件（未点击下载）", "self_service_enabled 对应的读写路径", "开关切换后（true→false）的即时生效语义", "修复后行为"],
+    "not_claimed": "未切换任何开关、未改路由/中间件/源码；不声称发生数据泄露或未授权导出（操作者为授权的 demo.admin）"
+  },
+  "write_scope": {
+    "non_get_requests": 1,
+    "breakdown": [{"method": "POST", "path": "/v1/reporting/exports", "status": 202, "purpose": "在 export_enabled=false 下创建导出任务"}],
+    "business_writes": 1,
+    "export_job_created": true,
+    "file_object_created": true,
+    "flag_changed": false,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FM38GKJ2EBWSCXE4355K9Z"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅判：在 GET /v1/platform/features 返回 export_enabled=false 且参数页显示“报表导出 已停用”的同一会话内，原生“创建导出任务”仍返回 202 并在 DB 生成了 export_job #2（COMPLETED、file_object_id=15、可下载 5 次、带水印）。这是 BUG-0097 影响面扩展到写操作的补充证据；未点击下载、未验证 self_service_enabled、未验证开关切换语义、未改源码或切换开关。不声称数据泄露或未授权导出（操作者为已授权账号）。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r147-export-created-flag-off.png", "bytes": 74812, "sha256": "ab5915eed37b8a45563ee43463b16fbc061aff74d43dee569d31caa726ada0a7", "note": "该截图为参数页 5 个开关“已停用”状态；与 R128 截图为同一页面同一状态，故字节与 SHA 相同。导出任务的落库以 export_job #2 的 DB 记录与 requestID 为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

@@ -1,0 +1,65 @@
+{
+  "case_id": "LIVE-CODE-WORKFLOW-EFFECT-INVENTORY-R224",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"type": "read-only code/runtime audit", "note": "无浏览器写入，仅 DB 读取、容器内反射探针与源码核对"},
+  "channel": "只读DB + 容器内运行时探针 + 源码核实",
+  "page": "workflow_templates（23 条）与 EffectRegistry 全量解析",
+  "purpose": "BUG-0128 又发现一个 workflow.noop 模板后，需量化『审批不落地』缺陷族的真实范围：扫描全部工作流模板的 effect 配置，并用运行时探针验证每个 effect 类型是否真的能解析到处理器。",
+  "supplements": {"bugs": ["BUG-0110", "BUG-0111", "BUG-0112", "BUG-0128"]},
+  "inventory": {
+    "total_templates": 23,
+    "published": 22,
+    "draft": 1,
+    "by_category": {
+      "real_handler": {"count": 12, "ids": [1, 9, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21]},
+      "workflow_noop": {"count": 10, "ids": [2, 3, 4, 5, 6, 7, 8, 10, 22, 23], "published_business": [2, 3, 4, 5, 6, 7, 8, 10, 22], "draft_synthetic": [23]},
+      "empty_effects": {"count": 1, "ids": [19]}
+    },
+    "published_business_total_check": "12 real + 9 noop + 1 empty = 22（另 1 条 DRAFT 合成模板 #23 不计入业务模板）"
+  },
+  "runtime_probe": {
+    "method": "容器内 `EffectRegistry::resolve($type)` + ReflectionClass 读取适配器内部处理器",
+    "all_resolved": true,
+    "resolved_map": {
+      "time.leave.apply": "DomainEffectHandlerAdapter → LeaveApprovalEffectHandler",
+      "workflow.payroll.publish": "PayrollApprovalEffectHandler",
+      "workflow.noop": "NullEffectHandler",
+      "lifecycle.onboarding": "DomainEffectHandlerAdapter → OnboardingEffectHandler",
+      "lifecycle.probation_confirm": "DomainEffectHandlerAdapter → ProbationConfirmEffectHandler",
+      "lifecycle.assignment_change": "DomainEffectHandlerAdapter → TransferEffectHandler",
+      "lifecycle.terms_change": "DomainEffectHandlerAdapter → TermsChangeEffectHandler",
+      "lifecycle.offboard": "DomainEffectHandlerAdapter → OffboardEffectHandler",
+      "lifecycle.contract_renew": "DomainEffectHandlerAdapter → **TermsChangeEffectHandler**",
+      "lifecycle.rehire": "DomainEffectHandlerAdapter → **OnboardingEffectHandler**",
+      "people.employee.change.apply": "DomainEffectHandlerAdapter → EmployeeProfileChangeEffectHandler",
+      "talent.requisition.approve": "DomainEffectHandlerAdapter → RequisitionApprovalEffectHandler",
+      "talent.offer.approve": "DomainEffectHandlerAdapter → OfferApprovalEffectHandler"
+    },
+    "note": "13 个 distinct effect 类型**全部解析成功**，无一 `Unknown effect type`"
+  },
+  "self_correction": {
+    "my_initial_hypothesis": "我最初以为 `lifecycle.contract_renew` 与 `lifecycle.rehire` **没有处理器**——依据是 `LifecycleServiceProvider::EFFECT_HANDLERS` 只列了 5 个类（Onboarding/ProbationConfirm/Transfer/TermsChange/Offboard），而 `EFFECT_TYPES` 列了 7 个类型。",
+    "why_wrong": "处理器是按 `supports()` 动态匹配的，一个处理器可支持多个类型。**反射探针证明**：`lifecycle.contract_renew` → `TermsChangeEffectHandler`、`lifecycle.rehire` → `OnboardingEffectHandler`。",
+    "verdict": "**7 个生命周期类型全部有处理器**，我原先『2 个模板必然失败』的推断**被推翻，未登记为缺陷**。",
+    "lesson": "静态阅读 `EFFECT_HANDLERS` 清单不足以判定覆盖面——必须以运行时 `resolve()` 为准。"
+  },
+  "findings": {
+    "noop_surface_quantified": "22 条已发布业务模板中，**9 条使用 `workflow.noop`**（#2 考勤纠正、#3 出差、#4 加班、#5 转岗申请、#6 合同续签、#7 入职申请、#8 离职申请、#10 通用审批、#22 绩效申诉），执行器均为 `NullEffectHandler`——**审批完成但业务对象不发生任何变更**。",
+    "already_registered_defects": "其中 4 条已被登记为缺陷：**#2 → BUG-0112**（考勤纠正 applied_at 不写）、**#3 → BUG-0110**（出差记录停留 PENDING_APPROVAL）、**#4 → BUG-0111**（加班请求停留 SUBMITTED）、**#22 → BUG-0128**（申诉永久 OPEN、评价永久 APPEALED）。",
+    "not_yet_judged": "其余 5 条 **#5 transfer.request、#6 contract.renewal、#7 onboarding.request、#8 offboarding.request、#10 generic.approval** 本轮**未判定为缺陷**。理由：#10 本就是通用审批（noop 合理）；其余 4 条可能存在**专用业务路径**（如 R222 证明 probation 走 lifecycle.* 真实 effect），是否另有落地点**未验证**。",
+    "notice_approval_empty_effects_not_a_defect": "#19 `notice.approval` 的 `effects` 是**空数组**，但公告发布由**专用控制器**完成——`NoticeGovernanceController::decision` 的 `CommandDefinition` 显式 `effect: null` 并直接调用 `$this->notices->decide(...)`。因此**空 effects 属该路径的设计选择，不登记为缺陷**。",
+    "verified_real_effect": "#12 `lifecycle.probation_confirm` 的真实生效已在 **R222 实测确认**（PROBATION → ACTIVE）。"
+  },
+  "defect": null,
+  "defect_note": "本条为 effect 配置的系统性盘点与自我更正，不新开缺陷号；已登记的 BUG-0110/0111/0112/0128 判定不变。",
+  "write_scope": {"non_get_requests": [], "business_writes": 0, "note": "纯只读：DB 查询、容器内反射探针、源码阅读；未调用任何写接口", "permission_changed": false, "api_or_db_bypass": false},
+  "residual_state": {"fact": "无任何变更；23 条模板与所有 effect 记录均未改动", "note": "本轮仅盘点与探针"},
+  "session": {"login": "none", "logout": "not_applicable", "post_logout_me_status": "NOT_APPLICABLE", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：①`workflow_templates` 共 23 条（22 已发布 + 1 DRAFT 合成）；②按 effect 分类为 **12 real handler / 10 workflow.noop / 1 empty effects**；③运行时 `EffectRegistry::resolve()` 对 **13 个 distinct effect 类型全部解析成功**，其中 `lifecycle.contract_renew`→TermsChangeEffectHandler、`lifecycle.rehire`→OnboardingEffectHandler（**推翻我原先『无处理器』的推断**）；④9 条已发布模板用 `workflow.noop`，其中 4 条已登记缺陷（BUG-0110/0111/0112/0128），**其余 5 条未判定**；⑤#19 空 effects 由专用控制器处理，**不判缺陷**。**未验证**：未判定的 5 条 noop 模板是否另有落地点、是否应视为缺陷。",
+  "artifacts": {"note": "本轮为只读盘点，未新增截图"},
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

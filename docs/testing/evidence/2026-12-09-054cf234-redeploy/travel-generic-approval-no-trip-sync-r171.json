@@ -1,0 +1,123 @@
+{
+  "case_id": "LIVE-API-TRAVEL-GENERIC-APPROVAL-NO-TRIP-SYNC-R171",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actors": {
+    "requester": {"user": "demo.hr", "user_id": 2},
+    "manager": {"user": "demo.manager", "user_id": 3, "roles": ["LINE_MANAGER"]}
+  },
+  "channel": "真实浏览器（会话内 fetch）+原生差旅页+只读DB+源码核实",
+  "page": "POST /v1/travel/requests → POST /v1/cases/{id}/decisions → POST /v1/travel/expenses；POST /v1/travel/requests/{id}/approve",
+  "purpose": "打通差旅费用登记链路，并更正 R170 关于『审批人无法解析』的根因判断。",
+  "correction_to_prior_round": {
+    "prior_case": "LIVE-UI-TRAVEL-EXPENSE-BLOCKED-ASSIGNEE-R170（BLOCKED）",
+    "prior_wrong_conclusion": "R170 判定根因为『全部 7 个演示账号 person_id 为 null，主管无 IAM 用户 → MANAGER_OF_SUBJECT 恒为空』",
+    "why_wrong": "我查的是 `users.person_id`，但主管解析实际走 `employment_user_links` 表。该表**有数据**：user 3 ↔ employment 1、user 4 ↔ employment 2、user 2 ↔ employment 4、user 1 ↔ employment 5。因此主管本可解析。",
+    "actual_root_cause": "真正的阻断是 `AsOfQuery::whereValidOn()` 使用**半开区间** `valid_from <= d AND valid_to > d`；employee 2 的 primary assignment #2 的 `valid_to = 2026-12-11`，因此 12-11 当日及以后都不算有效任职 → 主管解析为空。实测 12-10 有效、12-11/12-12 为空。",
+    "verification": "以 2026-12-10 创建差旅申请 → 201，workflow_tasks.assignee_user_id = 3（demo.manager），证明解析正确",
+    "note": "R170 的 BLOCKED 状态在报告历史中保留不动；本条给出更正后的真实根因与实测通过路径"
+  },
+  "executed": [
+    {
+      "step": "创建差旅申请（12-10，主管有效日）",
+      "method": "POST",
+      "path": "/v1/travel/requests",
+      "status": 201,
+      "request_id": "01M9FVKWKTZEZYGYGC26DA9M4A",
+      "response": {"travel_id": 3, "employment_id": 2, "status": "PENDING_APPROVAL", "case_id": 25, "case_no": "CASE-20261210-000013"}
+    },
+    {
+      "step": "登记费用（未审批时）",
+      "method": "POST",
+      "path": "/v1/travel/expenses",
+      "status": 409,
+      "request_id": "01M9FVM5CA96QSBJX57JGWP3M4",
+      "response": {"reason": "TRIP_NOT_APPROVED", "status": "PENDING_APPROVAL"},
+      "note": "正确防护：未批准不可登记费用"
+    },
+    {
+      "step": "主管经通用入口审批",
+      "method": "POST",
+      "path": "/v1/cases/25/decisions",
+      "status": 200,
+      "request_id": "01M9FVNADDH7T1D6BS3FZXKHR4",
+      "response": {"case_id": 25, "application_status": "APPROVED", "effect_status": "APPLIED", "effects": [{"effect_id": 15, "effect_type": "workflow.noop", "status": "APPLIED"}]}
+    },
+    {
+      "step": "审批后再次登记费用",
+      "method": "POST",
+      "path": "/v1/travel/expenses",
+      "status": 409,
+      "request_id": "01M9FVPG2BYWNAC803TKHQMXC1",
+      "response": {"reason": "TRIP_NOT_APPROVED", "status": "PENDING_APPROVAL"},
+      "note": "案例已 APPROVED 但行程仍 PENDING_APPROVAL → 费用永久无法登记"
+    },
+    {
+      "step": "尝试专用审批入口补救",
+      "method": "POST",
+      "path": "/v1/travel/requests/3/approve",
+      "status": 409,
+      "request_id": "01M9FVS4109YQH18QN9QZGQV6X",
+      "response": {"reason": "TRAVEL_CASE_ALREADY_DECIDED", "application_status": "APPROVED"},
+      "note": "专用入口要求案例未决，但案例已被通用入口审批 → 无法补救；另首次调用因字段名误用 action 得 422（应为 decision），属我方输入错误"
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T11:35:00Z",
+    "case_25": {"id": 25, "status": "APPROVED", "effect_status": "APPLIED"},
+    "trip_3": {"id": 3, "status": "PENDING_APPROVAL", "case_id": 25},
+    "workflow_tasks": [{"node_key": "approval", "assignee_user_id": 3, "status": "PENDING"}],
+    "case_members": [{"user_id": 2, "role": "REQUESTER"}, {"user_id": 3, "role": "APPROVER"}],
+    "travel_expenses_count": 0,
+    "audits": [{"action": "time.travel.requested", "aggregate_id": "3"}, {"action": "workflow.decision.recorded", "aggregate_id": "25"}],
+    "note": "无任何『行程状态更新』审计；effect 为 workflow.noop"
+  },
+  "root_cause_analysis": {
+    "generic_path": {"route": "POST /v1/cases/{id}/decisions", "effect": "travel.request 模板的 effectsFor() 返回 workflow.noop（Seeder 第 62-67 行：除 leave.request 外全部 noop）", "consequence": "案例被标 APPROVED，但 business_trip_records.status 不变"},
+    "dedicated_path": {"route": "POST /v1/travel/requests/{id}/approve", "service": "TravelService::approve() 第 429 行 `$trip->forceFill(['status'=>'APPROVED'])->save()`", "consequence": "唯一会同步行程状态的路径，但它要求案例尚未决定"},
+    "deadlock": "先用通用入口审批 → 案例已决 → 专用入口拒绝（TRAVEL_CASE_ALREADY_DECIDED）→ 行程永为 PENDING_APPROVAL → 费用永久 409 TRIP_NOT_APPROVED"
+  },
+  "defect": {
+    "id": "BUG-0110",
+    "severity": "P2",
+    "field_class": "F11",
+    "title": "差旅审批走通用案例入口时 effect 为 workflow.noop，行程状态不推进，导致审批通过后仍无法登记任何费用",
+    "impact": "工作流中心（通用待办/审批界面）是员工与主管的常规入口；从此处审批差旅后，案例显示 APPROVED 但行程停留 PENDING_APPROVAL，费用登记被 409 永久拒绝；专用补救入口因案例已决而拒绝。差旅费用链路在该路径下完全不可用。",
+    "not_claimed": "未改源码/数据；未验证若先从专用入口审批是否可正常登记费用（因已有重叠行程无法再建同日申请，**本轮未实测专用正向路径**）；未验证其它模块（如 overtime）是否存在同类 noop 不推进状态的问题"
+  },
+  "write_scope": {
+    "non_get_requests": 6,
+    "breakdown": [
+      {"method": "POST", "path": "/v1/travel/requests", "status": 201, "purpose": "创建行程"},
+      {"method": "POST", "path": "/v1/travel/expenses", "status": 409, "purpose": "未审批时登记（被拒）"},
+      {"method": "POST", "path": "/v1/cases/25/decisions", "status": 200, "purpose": "主管通用入口审批"},
+      {"method": "POST", "path": "/v1/travel/expenses", "status": 409, "purpose": "审批后登记（仍被拒）"},
+      {"method": "POST", "path": "/v1/travel/requests/3/approve", "status": 422, "purpose": "字段名误用（我方错误）"},
+      {"method": "POST", "path": "/v1/travel/requests/3/approve", "status": 409, "purpose": "专用入口补救（被拒）"}
+    ],
+    "business_writes": 3,
+    "trip_created": 1,
+    "case_decided": 1,
+    "expense_created": 0,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "travel_id=3 / case #25 永久停留『案例 APPROVED、行程 PENDING_APPROVAL』；travel_expenses 仍 0 行",
+    "note": "未手工改行程状态、未删案例；保留为缺陷复现样本。同日已有活跃行程，后续新建同日申请会被 TRAVEL_OVERLAP 拒绝"
+  },
+  "session": {
+    "login": "normal_form_login（demo.hr / demo.manager 反复切换）",
+    "logout_request_ids": ["01M9FVMMA1WW97D6KT7VARBRYT", "01M9FVNSBCDG4Z62XN1707G36C", "01M9FVTXFH3991Q5X10Z87AWYE"],
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "FAIL",
+  "assertion_limit": "仅判：①差旅申请在主管有效日（2026-12-10）创建成功且审批人正确解析为 user 3；②未审批时费用被 409 TRIP_NOT_APPROVED 正确拒绝；③经通用入口审批后案例 APPROVED/effect APPLIED，但**行程仍 PENDING_APPROVAL**，费用仍 409；④专用入口因 TRAVEL_CASE_ALREADY_DECIDED 拒绝补救；⑤模板 effect 为 workflow.noop 是根因。据此登记 BUG-0110（P2/F11）。**未验证**：专用入口正向路径（同日重叠无法再建申请）、其它模块同类问题、行程状态是否可由其它命令修复。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r171-travel-approved-no-expense.png", "bytes": 71452, "sha256": "8e8c8bf9e70dafe14830f576239b9b5f071ecc0eb54f39ec173f386bac0fd2ed", "note": "该图为出差管理工作台；状态不一致以 cases/business_trip_records 行与两次 409 响应为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

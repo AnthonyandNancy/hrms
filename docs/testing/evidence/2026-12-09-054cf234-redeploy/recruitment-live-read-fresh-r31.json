@@ -1,0 +1,56 @@
+{
+  "record_type": "Independent Playwright CLI authenticated read-only baseline; sanitized",
+  "case_id": "FACTORYHR-RECRUITMENT-LIVE-READ-FRESH-R31",
+  "observed_at_utc": "2026-12-09T11:49:54Z",
+  "status": "BLOCKED",
+  "intended_target": "demo.hr",
+  "expected_baseline": {
+    "meta_sha_prefix": "054cf234",
+    "meta_sha_verification": "UNVERIFIED"
+  },
+  "execution": {
+    "independent_playwright_cli_session": "NOT_STARTED",
+    "reason": "No command execution environment was selected for this turn. exec_command returned 'No execution environment is selected for this turn'; bash could not start (spawn bash ENOENT).",
+    "mcp_browser_used": false
+  },
+  "observations": {
+    "login": "NOT_STARTED",
+    "meta_get": {
+      "status": "NOT_REQUESTED",
+      "http_status": null,
+      "sha": null,
+      "request_id": null
+    },
+    "me_get": {
+      "status": "NOT_REQUESTED",
+      "http_status": null,
+      "request_id": null
+    },
+    "capabilities_get": {
+      "status": "NOT_REQUESTED",
+      "http_status": null,
+      "request_id": null
+    },
+    "recruitment_requests_page": {
+      "status": "NOT_VISITED",
+      "page_status": null,
+      "list_get_http_status": null,
+      "request_ids": [],
+      "request_count": null,
+      "grant_anchor_types": [],
+      "buttons_observed": []
+    },
+    "logout": "NOT_APPLICABLE; login did not start"
+  },
+  "safety_boundaries": [
+    "No business or permission writes were attempted.",
+    "No POST retry or business mutation was attempted.",
+    "No personal fields or secrets were collected or stored.",
+    "No UI login, GET request, button observation, or logout occurred."
+  ],
+  "result": "UNVERIFIED: a fresh authenticated browser baseline could not be performed in this execution context.",
+  "limitations": [
+    "No evidence about the live deployment SHA, current actor, capabilities, recruitment request list, counts, grant anchor types, or page actions can be inferred.",
+    "This record is a blocked execution record, not a pass/fail authorization result."
+  ]
+}

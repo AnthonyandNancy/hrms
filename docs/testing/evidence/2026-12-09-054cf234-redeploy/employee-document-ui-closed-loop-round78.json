@@ -1,0 +1,594 @@
+{
+  "record_type": "Real-browser synthetic employee attachment: upload, role-visible list, short-lived download, cancel/confirm delete and persistence",
+  "source": "Normal UI login in isolated Playwright CLI sessions; visible controls issued all mutations and both download events. Guarded browser fetch is separately identified. Eloquent reconciliation was read-only.",
+  "deployment": {
+    "http": 200,
+    "code": "OK",
+    "path": "/v1/meta",
+    "request_id": "01M9E8X8YKCBJE7NC3H7XR9CHS",
+    "origin": "http://localhost:5180",
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "fixture": {
+    "synthetic": true,
+    "employment_id": 2,
+    "document_id": 1,
+    "category": "OTHER",
+    "retention_class": "GENERAL_2Y",
+    "original_name": "audit-r78-synthetic-attachment.png",
+    "mime": "image/png",
+    "byte_count": 429,
+    "sha256": "50474056a7b53311b26c67856e959abc91ead440ca47c3d86f4baceca9d49449"
+  },
+  "case_results": {
+    "LIVE-UI-EMP-DOCUMENT-LIFECYCLE-R78": {
+      "result": "PASS",
+      "scope": "Normal upload / populated list after reload / cancel delete / confirm delete / list and two descriptor readbacks / metadata and audit."
+    },
+    "LIVE-UI-EMP-DOCUMENT-DOWNLOAD-R78": {
+      "result": "PASS",
+      "scope": "Authorized admin; real UI signed download saves the complete fixture twice; compatible descriptor separate. Filename result evaluated separately."
+    },
+    "LIVE-IAM-EMP-DOCUMENT-ROLE-READ-R78": {
+      "result": "PASS",
+      "scope": "Same nonempty employment attachment with HR allowed read and LINE_MANAGER expected capability denial; no object-scope or role matrix claim."
+    },
+    "LIVE-UI-EMP-DOCUMENT-FILENAME-R78": {
+      "result": "FAIL",
+      "defect_id": "BUG-0051",
+      "severity": "P3",
+      "category": "F15",
+      "scope": "In Chromium, two normal downloads of the synthetic PNG save an extensionless placeholder instead of the original filename."
+    }
+  },
+  "visible_browser_excerpts": {
+    "upload_form": {
+      "original_snapshot": "page-2026-12-09T20-45-18-935Z.yml",
+      "excerpt": [
+        "- dialog \"上传附件\":",
+        "- paragraph: 已选择：audit-r78-synthetic-attachment.png（429 B）",
+        "- generic: 通用 2 年"
+      ]
+    },
+    "upload_response": {
+      "original_snapshot": "page-2026-12-09T20-45-21-582Z.yml",
+      "excerpt": [
+        "- cell \"audit-r78-synthetic-attachment.png\"",
+        "- cell \"429 B\"",
+        "- button \"下载\"",
+        "- button \"删除\"",
+        "- paragraph: 附件已上传。"
+      ]
+    },
+    "after_upload_cold_reload": {
+      "excerpt": [
+        "- heading \"员工附件\" [level=3]",
+        "- cell \"audit-r78-synthetic-attachment.png\"",
+        "- cell \"429 B\"",
+        "- button \"下载\""
+      ]
+    },
+    "delete_dialog": {
+      "original_snapshot": "page-2026-12-09T20-49-20-038Z.yml",
+      "excerpt": [
+        "- paragraph: 确认删除附件「audit-r78-synthetic-attachment.png」？删除后不可恢复，受法律保留保护的附件会被服务端拒绝。",
+        "- button \"取消\"",
+        "- button \"确认删除\" [active]"
+      ]
+    },
+    "after_delete_confirm": {
+      "original_snapshot": "page-2026-12-09T20-49-39-997Z.yml",
+      "excerpt": [
+        "- paragraph: 暂无员工附件",
+        "- paragraph: 附件已删除。"
+      ]
+    },
+    "after_delete_cancel": {
+      "excerpt": [
+        "- cell \"audit-r78-synthetic-attachment.png\""
+      ],
+      "delete_dialog_open": false,
+      "delete_request_observed_at_this_stage": false
+    },
+    "after_delete_cold_reload": {
+      "excerpt": [
+        "- heading \"员工附件\" [level=3]",
+        "- paragraph: 暂无员工附件"
+      ]
+    }
+  },
+  "network_ui_upload_delete": {
+    "initial_list": {
+      "method": "GET",
+      "path": "/v1/employments/2/document-files?page=1&page_size=20",
+      "http": 200,
+      "request_id": "01M9E8TRDKXY60NKM049RRBPR1"
+    },
+    "upload": {
+      "method": "POST",
+      "path": "/v1/employments/2/document-files",
+      "http": 201,
+      "request_id": "01M9E8VD9SB3VXWMWSKHY52JRJ",
+      "code": "CREATED",
+      "document_id": 1,
+      "version": 1
+    },
+    "list_after_upload": {
+      "method": "GET",
+      "path": "/v1/employments/2/document-files?page=1&page_size=20",
+      "http": 200,
+      "request_id": "01M9E8VDE6Q2FEAMYDT97DVND8"
+    },
+    "delete": {
+      "method": "DELETE",
+      "path": "/v1/documents/1",
+      "http": 200,
+      "request_id": "01M9E939NQS7BRESJN1BXF3V50",
+      "deleted": true
+    }
+  },
+  "actual_ui_downloads": [
+    {
+      "pre_click_checks": {
+        "observed_at_utc": "2026-12-09T20:46:21.767Z",
+        "deployment": {
+          "http": 200,
+          "code": "OK",
+          "path": "/v1/meta",
+          "request_id": "01M9E8X8YKCBJE7NC3H7XR9CHS",
+          "origin": "http://localhost:5180",
+          "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+          "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+        },
+        "actor": {
+          "http": 200,
+          "code": "OK",
+          "path": "/v1/me",
+          "request_id": "01M9E8X8YZEFV6NKMWFP2GBMAJ",
+          "username": "demo.admin"
+        },
+        "metadata": {
+          "http": 200,
+          "code": "OK",
+          "path": "/v1/employments/2/document-files?page=1&page_size=20",
+          "request_id": "01M9E8X8ZKWZ6YSZ9J9HA3DW5V",
+          "total": 1,
+          "subject_id": 2,
+          "fixture": {
+            "id": 1,
+            "employment_id": 2,
+            "category": "OTHER",
+            "version": 1,
+            "original_name": "audit-r78-synthetic-attachment.png",
+            "mime": "image/png",
+            "size_bytes": 429,
+            "sha256": "50474056a7b53311b26c67856e959abc91ead440ca47c3d86f4baceca9d49449",
+            "retention_class": "GENERAL_2Y",
+            "legal_hold": false
+          }
+        },
+        "compatibility_descriptor": {
+          "http": 200,
+          "code": "OK",
+          "path": "/v1/documents/1/download",
+          "request_id": "01M9E8X910DRHDDRVXVYJ1QJDD",
+          "document_id": 1,
+          "download_requires_signed_url": true,
+          "returns_nonnull_storage_key": false
+        }
+      },
+      "ui_action": "Click 下载 in the row for the synthetic file; no synthetic click on a constructed URL.",
+      "signing_response_from_ui": {
+        "path": "/v1/documents/1/signed-download",
+        "request_observed": true,
+        "http": 200,
+        "request_id": "01M9E8X93P6VYVA3D06TDCKYF1",
+        "code": "OK",
+        "document_id": 1,
+        "expires_in_minutes": 5,
+        "same_origin_expected_path_and_signature_parameters": true,
+        "returned_url_origin": "http://localhost:5180"
+      },
+      "browser_download_event": {
+        "observed": true,
+        "expected_route": true,
+        "path": "/v1/documents/1/content",
+        "filename": "document-1",
+        "completed": true
+      },
+      "independent_same_signed_target_http_check": {
+        "path": "/v1/documents/1/content",
+        "http": 200,
+        "request_id": "01M9E8X97BT4KBGZ2K90RD1757",
+        "mime": "application/octet-stream",
+        "content_disposition": "attachment; filename=\"document-1\"",
+        "byte_count": 429,
+        "sha256": "50474056a7b53311b26c67856e959abc91ead440ca47c3d86f4baceca9d49449"
+      },
+      "saved_download_fingerprint": {
+        "bytes": 429,
+        "sha256": "50474056a7b53311b26c67856e959abc91ead440ca47c3d86f4baceca9d49449",
+        "identical_to_uploaded_fixture": true
+      }
+    },
+    {
+      "pre_click_checks": {
+        "observed_at_utc": "2026-12-09T20:49:01.530Z",
+        "deployment": {
+          "http": 200,
+          "code": "OK",
+          "path": "/v1/meta",
+          "request_id": "01M9E924YRQ7J1WY5CTQYCC397",
+          "origin": "http://localhost:5180",
+          "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+          "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+        },
+        "actor": {
+          "http": 200,
+          "code": "OK",
+          "path": "/v1/me",
+          "request_id": "01M9E924Z3KTP83K0G806J960D",
+          "username": "demo.admin"
+        },
+        "metadata": {
+          "http": 200,
+          "code": "OK",
+          "path": "/v1/employments/2/document-files?page=1&page_size=20",
+          "request_id": "01M9E92504ND4SHA8X749Y0RB8",
+          "total": 1,
+          "subject_id": 2,
+          "fixture": {
+            "id": 1,
+            "employment_id": 2,
+            "category": "OTHER",
+            "version": 1,
+            "original_name": "audit-r78-synthetic-attachment.png",
+            "mime": "image/png",
+            "size_bytes": 429,
+            "sha256": "50474056a7b53311b26c67856e959abc91ead440ca47c3d86f4baceca9d49449",
+            "retention_class": "GENERAL_2Y",
+            "legal_hold": false
+          }
+        },
+        "compatibility_descriptor": {
+          "http": 200,
+          "code": "OK",
+          "path": "/v1/documents/1/download",
+          "request_id": "01M9E9251VVGAG1634HNH6YTJA",
+          "document_id": 1,
+          "download_requires_signed_url": true,
+          "returns_nonnull_storage_key": false
+        }
+      },
+      "ui_action": "Click 下载 in the row for the synthetic file; no synthetic click on a constructed URL.",
+      "signing_response_from_ui": {
+        "path": "/v1/documents/1/signed-download",
+        "request_observed": true,
+        "http": 200,
+        "request_id": "01M9E9254CBHYTXQR5032XMNW8",
+        "code": "OK",
+        "document_id": 1,
+        "expires_in_minutes": 5,
+        "same_origin_expected_path_and_signature_parameters": true,
+        "returned_url_origin": "http://localhost:5180"
+      },
+      "browser_download_event": {
+        "observed": true,
+        "expected_route": true,
+        "path": "/v1/documents/1/content",
+        "filename": "document-1",
+        "completed": true
+      },
+      "independent_same_signed_target_http_check": {
+        "path": "/v1/documents/1/content",
+        "http": 200,
+        "request_id": "01M9E9257RKJKZSZ4EANWSK5MZ",
+        "mime": "application/octet-stream",
+        "content_disposition": "attachment; filename=\"document-1\"",
+        "byte_count": 429,
+        "sha256": "50474056a7b53311b26c67856e959abc91ead440ca47c3d86f4baceca9d49449"
+      },
+      "saved_download_fingerprint": {
+        "bytes": 429,
+        "sha256": "50474056a7b53311b26c67856e959abc91ead440ca47c3d86f4baceca9d49449",
+        "identical_to_uploaded_fixture": true
+      }
+    }
+  ],
+  "comparative_role_readbacks": {
+    "demo.hr": {
+      "observed_at_utc": "2026-12-09T20:47:27.131Z",
+      "meta": {
+        "path": "/v1/meta",
+        "http": 200,
+        "request_id": "01M9E8Z8SQCZBDXM4Z3XR108EV",
+        "code": "OK",
+        "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+      },
+      "actor": {
+        "path": "/v1/me",
+        "http": 200,
+        "request_id": "01M9E8Z8T3E99NM50DY5R5PVHE",
+        "code": "OK",
+        "username": "demo.hr",
+        "user_id": 2
+      },
+      "listing": {
+        "path": "/v1/employments/2/document-files?page=1&page_size=20",
+        "http": 200,
+        "request_id": "01M9E8Z8V403XG7MAX0BKTMYYY",
+        "code": "OK",
+        "total": 1,
+        "items_array": true,
+        "fixture_rows": [
+          {
+            "id": 1,
+            "subject_id": 2,
+            "name_matched": true,
+            "size_bytes": 429
+          }
+        ]
+      },
+      "ui": {
+        "excerpt": [
+          "- tab \"证照与附件\" [selected]",
+          "- heading \"员工附件\" [level=3]",
+          "- cell \"audit-r78-synthetic-attachment.png\"",
+          "- cell \"429 B\"",
+          "- button \"下载\""
+        ],
+        "fixture_visible": true,
+        "download_control_visible": true,
+        "download_control_clicked": false,
+        "upload_control_visible": false,
+        "delete_control_visible": false
+      }
+    },
+    "demo.manager": {
+      "observed_at_utc": "2026-12-09T20:48:18.229Z",
+      "meta": {
+        "path": "/v1/meta",
+        "http": 200,
+        "request_id": "01M9E90TMY5TA1G3CGQ15DPT93",
+        "code": "OK",
+        "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+      },
+      "actor": {
+        "path": "/v1/me",
+        "http": 200,
+        "request_id": "01M9E90TN9YSXYHHC8AV5C0G1S",
+        "code": "OK",
+        "username": "demo.manager",
+        "user_id": 3
+      },
+      "listing": {
+        "path": "/v1/employments/2/document-files?page=1&page_size=20",
+        "http": 403,
+        "request_id": "01M9E90TRDZ9860MP3VH0887CX",
+        "code": "FORBIDDEN",
+        "total": null,
+        "items_array": false,
+        "fixture_rows": null
+      },
+      "ui": {
+        "excerpt": [
+          "- tab \"证照与附件\" [selected]",
+          "- heading \"员工附件\" [level=3]",
+          "- paragraph: 你没有查看员工附件的权限；员工摘要与其他档案区域仍可使用。"
+        ],
+        "fixture_visible": false,
+        "download_control_visible": false,
+        "page_list_request": {
+          "path": "/v1/employments/2/document-files?page=1&page_size=20",
+          "http": 403,
+          "request_id": "01M9E90TRD53489XCMX7HCQEDZ"
+        },
+        "upload_control_visible": false,
+        "delete_control_visible": false
+      }
+    }
+  },
+  "api_readbacks_after_confirmed_delete": {
+    "observed_at_utc": "2026-12-09T20:50:08.163Z",
+    "actor": {
+      "path": "/v1/me",
+      "http": 200,
+      "request_id": "01M9E946107HBG5Q97KTG012ED",
+      "code": "OK",
+      "username": "demo.admin"
+    },
+    "list": {
+      "path": "/v1/employments/2/document-files?page=1&page_size=20",
+      "http": 200,
+      "request_id": "01M9E9461ZEX7NX5CB5MTWAKMV",
+      "code": "OK",
+      "total": 0,
+      "fixture_count": 0
+    },
+    "compatibility": {
+      "path": "/v1/documents/1/download",
+      "http": 404,
+      "request_id": "01M9E9463G7CSXGMG9EB85R3PK",
+      "code": "NOT_FOUND",
+      "has_document_reference": false
+    },
+    "sign": {
+      "path": "/v1/documents/1/signed-download",
+      "http": 404,
+      "request_id": "01M9E9464NNCZXNE8RY57FPBEN",
+      "code": "NOT_FOUND",
+      "has_ticket": false
+    }
+  },
+  "db_readonly": {
+    "before": {
+      "captured_at_utc": "2026-12-09T20:44:42Z",
+      "subject_id": 2,
+      "subject_document_count": 0,
+      "fixture_file_rows": [],
+      "fixture_document_rows": [],
+      "matched_request_audits": []
+    },
+    "after_upload": {
+      "captured_at_utc": "2026-12-09T20:45:42Z",
+      "subject_id": 2,
+      "subject_document_count": 1,
+      "fixture_file_rows": [
+        {
+          "id": 5,
+          "sha256": "50474056a7b53311b26c67856e959abc91ead440ca47c3d86f4baceca9d49449",
+          "size_bytes": 429,
+          "mime": "image/png",
+          "owner_user_id": 1,
+          "purpose": "EMPLOYEE_DOCUMENT"
+        }
+      ],
+      "fixture_document_rows": [
+        {
+          "id": 1,
+          "owner_type": "EMPLOYMENT",
+          "owner_id": 2,
+          "version": 1,
+          "category": "OTHER",
+          "retention_class": "GENERAL_2Y",
+          "legal_hold": false,
+          "sha256": "50474056a7b53311b26c67856e959abc91ead440ca47c3d86f4baceca9d49449"
+        }
+      ],
+      "matched_request_audits": []
+    },
+    "after_delete_with_audit": {
+      "captured_at_utc": "2026-12-09T20:50:10Z",
+      "subject_id": 2,
+      "subject_document_count": 0,
+      "fixture_file_rows": [],
+      "fixture_document_rows": [],
+      "matched_request_audits": [
+        {
+          "id": 456,
+          "request_id": "01M9E8VD9SB3VXWMWSKHY52JRJ",
+          "actor_user_id": 1,
+          "action": "people.document.attached",
+          "aggregate_type": "employment",
+          "aggregate_id": "2"
+        },
+        {
+          "id": 457,
+          "request_id": "01M9E8X93P6VYVA3D06TDCKYF1",
+          "actor_user_id": 1,
+          "action": "people.document.download_signed",
+          "aggregate_type": "document",
+          "aggregate_id": "1"
+        },
+        {
+          "id": 458,
+          "request_id": "01M9E9254CBHYTXQR5032XMNW8",
+          "actor_user_id": 1,
+          "action": "people.document.download_signed",
+          "aggregate_type": "document",
+          "aggregate_id": "1"
+        },
+        {
+          "id": 459,
+          "request_id": "01M9E939NQS7BRESJN1BXF3V50",
+          "actor_user_id": 1,
+          "action": "people.document.deleted",
+          "aggregate_type": "document",
+          "aggregate_id": "1"
+        }
+      ]
+    },
+    "audit_join_limit": "Only the 4 explicitly selected request IDs were joined to audit_events. The content reads were not queried for per-transfer audit."
+  },
+  "bug0051_control": {
+    "expected": "Browser-suggested filename keeps the file name and usable file type shown for this authorized synthetic attachment.",
+    "observed": "Two separate clicks delivered the correct 429 bytes, but Chromium suggested document-1 rather than the displayed PNG filename.",
+    "why": "EmployeeFileList.vue assigns the original name to anchor.download; the content response declares a different attachment filename with no extension and generic MIME.",
+    "anchors": [
+      "frontend/src/modules/people/employees/components/EmployeeFileList.vue:330–350",
+      "backend/app/Modules/People/Http/Controllers/EmployeeDocumentController.php:158–171"
+    ],
+    "limits": "A filename/extension UX defect; not corrupt file bytes, not a signed-URL authorization failure, and no other browser/format or operating-system open behavior verified."
+  },
+  "coverage_delta": {
+    "r76_crosswalk": "api-path-get-crosswalk-round76.json",
+    "r77_delta": "position-import-ui-closed-loop-round77.json",
+    "status_updates": [
+      {
+        "method": "GET",
+        "operation_id": "downloadDocument",
+        "path_template": "/v1/documents/{document_id}/download",
+        "r76_status": "NOT_RUN_R76",
+        "r78_status": "HTTP_200_ASSERTED_SAMPLE",
+        "http": 200,
+        "path": "/v1/documents/1/download",
+        "request_id": "01M9E8X910DRHDDRVXVYJ1QJDD",
+        "observation_kind": "Authenticated browser fetch of compatibility descriptor; not byte delivery"
+      },
+      {
+        "method": "GET",
+        "operation_id": "signDocumentDownload",
+        "path_template": "/v1/documents/{document_id}/signed-download",
+        "r76_status": "NOT_RUN_R76",
+        "r78_status": "HTTP_200_ASSERTED_SAMPLE",
+        "http": 200,
+        "path": "/v1/documents/1/signed-download",
+        "request_id": "01M9E8X93P6VYVA3D06TDCKYF1",
+        "observation_kind": "Actual UI button GET"
+      },
+      {
+        "method": "GET",
+        "operation_id": "downloadDocumentContent",
+        "path_template": "/v1/documents/{document_id}/content",
+        "r76_status": "NOT_RUN_R76",
+        "r78_status": "HTTP_200_ASSERTED_SAMPLE",
+        "http": 200,
+        "path": "/v1/documents/1/content",
+        "request_id": "01M9E8X97BT4KBGZ2K90RD1757",
+        "observation_kind": "Actual browser download event and byte-for-byte saved file; HTTP status from separate same-target browser fetch"
+      }
+    ],
+    "observed_distinct_get_templates_in_r74_r76_r77_r78": 178,
+    "path_placeholder_get_templates_observed_in_these_rounds": 50,
+    "path_placeholder_templates_outside_these_rounds": 17,
+    "ui_non_get_templates_exercised": [
+      "POST /v1/employments/{employment_id}/document-files",
+      "DELETE /v1/documents/{document_id}"
+    ],
+    "scope_note": "Lower bound of exact observed GET templates, not project-wide behavioral or role coverage. File listing is already counted; duplicate reads and signatures are not counted as new templates."
+  },
+  "cleanup": {
+    "synthetic_document_and_file_metadata_removed": true,
+    "direct_object_store_blob_presence_after_delete_checked": false,
+    "audit_history_retained": true,
+    "sessions": {
+      "lead-doc-r78": {
+        "logout_http": 200,
+        "logout_request_id": "01M9E94ESP348NX88QKGWDNXTH",
+        "landed_on": "/login",
+        "closed": true
+      },
+      "lead-doc-hr-r78": {
+        "logout_http": 200,
+        "logout_request_id": "01M9E8ZHDVDWMTZPWF76Z9B4P8",
+        "landed_on": "/login",
+        "closed": true
+      },
+      "lead-doc-mgr-r78": {
+        "logout_http": 200,
+        "logout_request_id": "01M9E91JSZJMFH1DB0CTG64DW1",
+        "landed_on": "/login",
+        "closed": true
+      }
+    },
+    "credentials_signature_values_storage_keys_and_bytes_in_durable_evidence": false
+  },
+  "limits": [
+    "No legal-hold or retention schedule, file size/type boundary, multi-document pagination, idempotent replay or version-increase assertion.",
+    "No signature expiry/reuse test, no object scope differential or download/delete through HR or manager.",
+    "No authorization configuration change, no business code change, no direct DB write."
+  ]
+}

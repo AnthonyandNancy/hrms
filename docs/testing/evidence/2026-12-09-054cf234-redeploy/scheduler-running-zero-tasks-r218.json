@@ -1,0 +1,118 @@
+{
+  "case_id": "LIVE-OPS-SCHEDULER-RUNNING-ZERO-TASKS-R218",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "type": "read-only ops audit",
+    "note": "无浏览器写入，仅容器/只读DB核对"
+  },
+  "channel": "容器命令 + 容器日志 + 只读DB",
+  "page": "调度容器 factoryhr-php-scheduler-1；notices #3/#4",
+  "purpose": "修正 R217 的表述边界：R217 说『仓库无调度器』，但未验证部署层。本轮直接核对部署 compose 与运行中的调度容器，判断『定时发布不生效』的准确原因究竟是『没有调度器』还是『调度器在跑但没有注册任务』。",
+  "corrects": {
+    "case": "LIVE-API-NOTICE-SCHEDULE-NOT-EXECUTED-R217",
+    "r217_claim": "R217 记录『仓库内不存在任何调度器注册』并留边界『未验证部署层是否有外部 cron』"
+  },
+  "executed": [
+    {
+      "step": "部署 compose 核对",
+      "method": "static read",
+      "path": "deploy/compose/docker-compose.yml",
+      "result": {
+        "scheduler_service": {
+          "name": "php-scheduler",
+          "line": 146,
+          "command": "php backend/artisan schedule:work",
+          "healthcheck": "php -r exit(0)"
+        }
+      },
+      "note": "**部署层确有调度服务**，并非『没有调度器』"
+    },
+    {
+      "step": "运行中容器核对",
+      "method": "docker ps",
+      "result": {
+        "container": "factoryhr-php-scheduler-1",
+        "status": "Up 33 hours (healthy)",
+        "command": "/sbin/tini -- php backend/artisan schedule:work"
+      },
+      "note": "调度容器**真实在运行**"
+    },
+    {
+      "step": "★ 已注册任务核对",
+      "method": "artisan",
+      "command": "php artisan schedule:list",
+      "result": {
+        "output": "INFO  No scheduled tasks have been defined."
+      },
+      "note": "**没有任何已注册的定时任务**"
+    },
+    {
+      "step": "★ 调度执行日志核对",
+      "method": "docker logs",
+      "result": {
+        "total_idle_cycles": 1968,
+        "sample": "INFO  No scheduled commands are ready to run.",
+        "non_idle_lines": [
+          "INFO  Running scheduled tasks."
+        ],
+        "restart_count": 0,
+        "started_at": "2026-12-09T06:59:29Z"
+      },
+      "note": "**1968 次调度周期全部空转**；仅有 1 条『Running scheduled tasks.』而无实际命令"
+    },
+    {
+      "step": "公告 #3/#4 状态复核（R217 之后）",
+      "method": "read-only DB",
+      "result": {
+        "notice_3": {
+          "id": 3,
+          "status": "DRAFT",
+          "publish_at": "2027-06-01 01:00:00"
+        },
+        "notice_4": {
+          "id": 4,
+          "status": "DRAFT",
+          "publish_at": "2026-12-01 01:00:00",
+          "approved_at": null,
+          "updated_at": "2026-12-10 15:42:20"
+        }
+      },
+      "note": "**#4 的 publish_at 已过去 9 天，状态仍 DRAFT、updated_at 未因调度变化**——调度器确实没有处理它"
+    }
+  ],
+  "findings": {
+    "r217_wording_corrected": "R217 说『仓库无调度器』**不准确**：部署层**有** `php-scheduler` 服务并**在运行**（`schedule:work`，已 33 小时、重启 0 次）。准确表述应为：**调度基础设施在运行，但没有任何已注册的定时任务**。",
+    "root_cause_precise": "`php artisan schedule:list` 输出 **『No scheduled tasks have been defined.』**；`backend/routes/console.php` 仅 `inspire` 命令，全仓库无 `withSchedule`/`Schedule::` 调用——**调度器本身健康，但没有任务可跑**。",
+    "runtime_confirmation": "调度日志 **1968 次**均为『No scheduled commands are ready to run.』，无一条实际命令执行；公告 #4（publish_at 已过去 9 天）状态仍 DRAFT、`updated_at` 未因调度改变。",
+    "bug0124_verdict": "BUG-0124 的**结论不变**（定时发布确实不生效），但**原因表述需修正**：不是『没有调度器』，而是『**调度器在运行但未注册任何任务**』。这使缺陷定位更准确——修复方向应是**注册一个定时发布任务**，而非搭建调度基础设施。",
+    "not_inferred": "未验证生产/其它环境的部署是否相同（本机 compose 与容器）；未验证是否存在应用外部的 cron 调用其它入口；未验证 `inspire` 之外的命令是否曾被临时注册"
+  },
+  "defect": null,
+  "defect_note": "本条为 BUG-0124 的原因精化与 R217 表述修正，不新开缺陷号；BUG-0124 判定与 P3/F14 不变。",
+  "write_scope": {
+    "non_get_requests": [],
+    "business_writes": 0,
+    "note": "纯只读：容器命令、日志与 DB 查询，未调用任何写接口",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "无任何变更；notices #3/#4 状态未变（均 DRAFT）",
+    "note": "本轮仅核对"
+  },
+  "session": {
+    "login": "none",
+    "logout": "not_applicable",
+    "post_logout_me_status": "NOT_APPLICABLE",
+    "browser_closed": true
+  },
+  "result": "PASS",
+  "assertion_limit": "仅判：①部署 compose **有** `php-scheduler` 服务（第 146 行 `schedule:work`），容器 `factoryhr-php-scheduler-1` **在运行**（Up 33h、重启 0）；②`php artisan schedule:list` 输出 **『No scheduled tasks have been defined.』**；③调度日志 **1968 次**全为『No scheduled commands are ready to run.』，无实际命令；④公告 #4（publish_at 已过 9 天）仍 **DRAFT**、`updated_at` 未因调度变化。据此**修正 R217 的『无调度器』表述**为『**调度器在运行但未注册任务**』，**BUG-0124 判定与 P3/F14 不变**。**未验证**：其它环境部署是否相同、是否存在应用外 cron、是否曾临时注册命令。",
+  "artifacts": {
+    "note": "本轮为容器/日志/DB 只读核对，未新增截图"
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

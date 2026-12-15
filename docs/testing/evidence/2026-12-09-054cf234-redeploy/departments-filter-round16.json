@@ -1,0 +1,67 @@
+{
+  "record_type": "Real-browser read-only department filter test; sanitized",
+  "observed_at_utc": "2026-12-09T09:35:14Z to 2026-12-09T09:38:49Z",
+  "source": "playwright-cli isolated in-memory browser session departments-filter-round16; normal demo.admin UI login; read-only list/filter; normal UI logout",
+  "deployment": {
+    "environment": "local",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http_status": 200,
+    "meta_request_id": "01M9D2GNZ01MFX4Z9QN085S10Z",
+    "footer_build_label_observed": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "actor": {
+    "username": "demo.admin",
+    "authentication": "normal login form; credential not persisted"
+  },
+  "case": {
+    "page": "/hr/departments",
+    "interaction": "Entered 平台组 in 搜索部门 and clicked 查询.",
+    "query": {
+      "department_search": "平台组",
+      "business_date": "2026-12-09"
+    },
+    "api": {
+      "method": "GET",
+      "request_url": "/v1/departments?as_of=2026-12-09",
+      "filter_query_sent_to_api": false,
+      "http_status": 200,
+      "request_id": "01M9D2P45Z4ZMSV1V0BCWWVVEK",
+      "response_total": 8,
+      "matching_api_items": [
+        {
+          "id": 3,
+          "code": "ORG-PLATFORM",
+          "name": "平台组"
+        }
+      ],
+      "note": "The API returned the full, unfiltered department list (8 total); the search text was not sent as a server-side query parameter. The UI applies this search to the loaded organization tree."
+    },
+    "rendered": {
+      "matching_count_label": "全树匹配 1 个节点",
+      "treeitem_count": 1,
+      "treeitems": [
+        {
+          "name": "平台组",
+          "code": "ORG-PLATFORM"
+        }
+      ],
+      "matches_query": true,
+      "filtered_rendered_count_matches_api_items_matching_query": true,
+      "rendered_count_equals_unfiltered_api_total": false
+    },
+    "result": "PASS for the tested client-side tree search: one of 8 loaded departments matched, and the UI rendered exactly that one matching node. The rendered filtered count is not expected to equal the unfiltered API total of 8."
+  },
+  "read_only_boundary": {
+    "business_mutations": 0,
+    "writes_submitted": [],
+    "logout": {
+      "method": "normal UI account menu -> 退出登录 -> confirmation",
+      "request": "POST /v1/auth/logout",
+      "http_status": 200,
+      "final_url": "http://localhost:5180/login"
+    }
+  },
+  "credentials": "No password, token, or browser storage state saved.",
+  "case_id": "LIVE-HR-054-DEPT-FILTER-ROUND16"
+}

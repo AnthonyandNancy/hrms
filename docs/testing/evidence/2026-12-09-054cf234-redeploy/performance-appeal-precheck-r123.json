@@ -1,0 +1,49 @@
+{
+  "case_id": "LIVE-UI-PERFORMANCE-APPEAL-PRECHECK-R123",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+只读DB",
+  "page": "/performance/cycles/1 → 申诉",
+  "native_steps": [
+    "正常登录后进入绩效周期 #1 详情页",
+    "原生页签“申诉”"
+  ],
+  "observed": {
+    "page_heading": "申诉需要已发布结果",
+    "page_text": "周期发布并生成结果快照后，本人或授权 HR 才能发起申诉。",
+    "controls_present": "无“发起申诉”按钮、无申诉列表行、无表单",
+    "reviews_request": {"method": "GET", "path": "/v1/performance/reviews", "query": "page=1&page_size=100&cycle_id=1", "status": 200, "request_id": null, "note": "该请求的 request_id 未在本轮取证时保留"}
+  },
+  "read_only_db": {
+    "review_row": {
+      "id": 1,
+      "cycle_id": 1,
+      "employment_id": 2,
+      "status": "SUBMITTED",
+      "self_rating": null,
+      "manager_rating": null,
+      "calibrated_rating": null,
+      "updated_at": "2026-12-10T03:46:29Z"
+    },
+    "appeal_cases": [],
+    "appeal_case_count": 0,
+    "note": "唯一评估仍为 SUBMITTED 且三项评分均为 null，未发布结果快照"
+  },
+  "source_precondition": {
+    "route": "POST /v1/performance/reviews/{id}/appeals",
+    "controller": "backend/app/Modules/Talent/Http/Controllers/PerformanceController.php:464 (storeAppeal)",
+    "rule": "reason required min:10 max:4000；要求 company 或 self 范围 performance.appeal.manage；业务上需已发布结果",
+    "precondition_met": false
+  },
+  "write_scope": {"non_get_requests": [], "business_writes": 0, "appeal_created": false, "review_published": false, "permission_changed": false, "api_or_db_bypass": false},
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FD0Y7CPGS485RBZVEYQPMT"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "BLOCKED",
+  "assertion_limit": "仅说明：本轮原生申诉页明确要求“已发布结果”，而唯一绩效评估 #1 仍为 SUBMITTED、self/manager/calibrated 评分均为 null、申诉案例 0 条，故无合法申诉对象与入口，未发起申诉。不判接口失败、不登记缺陷、不推断申诉功能不可用。未执行：发布结果、创建申诉、申诉审批、申诉后评分变更或其他周期/员工/角色。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r123-appeal-precondition.png", "bytes": 52627, "sha256": "17788b6af9f826bcf6c4f190dbba5427499721f22590b0c5e86564b3e02dc7cb"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

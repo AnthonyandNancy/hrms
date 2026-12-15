@@ -1,0 +1,4088 @@
+{
+  "round": 89,
+  "report_section": "26.161",
+  "origin": "http://localhost:5180",
+  "deployment": {
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "business_time": {
+    "date": "2026-12-10",
+    "timezone": "Asia/Shanghai",
+    "audit_storage": "UTC",
+    "fixture_target_start_date": "2026-12-21"
+  },
+  "case_results": {
+    "LIVE-API-REC-REQ-CREATE-BOUNDARY-R89": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/requests → 新建招聘需求",
+      "api_observations": "空部门界面拦截无 POST；管理员正常表单提交一次，201 后数据库保留合成需求 #1、已提交案件 #10 及普通 HR 待办。",
+      "assertion_limit": "只判定服务端创建、预算整数与分派。UI 保存另判 FAIL；非通配 HR 未重试创建，BUG-0044 保持失败。"
+    },
+    "LIVE-UI-REC-REQ-APPROVAL-R89": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/workflow/cases/{id}",
+      "api_observations": "实际指派的非通配 HR 提交同意 200，案件 APPROVED、生效 APPLIED、需求 APPROVED；决定、任务、审计、回执和 outbox 记录吻合。",
+      "assertion_limit": "仅该单节点和正常指派人；未走管理员覆盖、委托、拒绝、撤回或实际事件投递。"
+    },
+    "LIVE-UI-REC-REQUISITION-OPENINGS-R89": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/requests → 详情 → 岗位开放",
+      "api_observations": "同一真实需求审批前 GET 200 空集合且发布禁用；发布后冷刷 GET 200 并显示唯一内部渠道，非通配 HR 实际读到同一行。",
+      "assertion_limit": "仅现有样本和有权读者，不证明隔离、跨部门权限、字段遮罩、多页或后端未审批提交拒绝。"
+    },
+    "LIVE-UI-REC-OPENING-INTERNAL-PUBLISH-R89": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/requests → 详情 → 岗位开放",
+      "api_observations": "需求批准后选内部渠道，POST 201/replayed=false；刷新和只读库均为同一 OPEN 行，匹配一条发布审计。",
+      "assertion_limit": "仅 INTERNAL 产品记录，不验证外部渠道、消息投递或应聘链。"
+    },
+    "LIVE-UI-REC-OPENING-CHANNEL-REPEAT-R89": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/requests → 详情 → 岗位开放",
+      "api_observations": "再次点击发布内部渠道，201/replayed=true，记录 ID、发布时间、只读库和发布审计不变。",
+      "assertion_limit": "按需求和渠道去重，不等于同键重放或并发验证；没有发送受限接口或其他渠道的请求。"
+    },
+    "LIVE-UI-REC-REQ-CLOSE-R89": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/requests → 关闭",
+      "api_observations": "填写合成原因并确认，POST 200；冷刷新需求显示已关闭，编辑/关闭/发布按钮禁用，审批及历史留存。",
+      "assertion_limit": "只判定父需求关闭及 UI 操作；渠道状态另判，未运行关闭后的申请、面试或录用服务端拦截。"
+    },
+    "LIVE-UI-REC-REQ-CREATE-FALSE-ERROR-R89": {
+      "status": "FAIL",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/requests → 新建招聘需求",
+      "api_observations": "BUG-0082：服务端 201 和创建审计已落库，但界面保留表单、无列表行且提示系统暂时无法操作；冷刷新才看到该需求。响应缺 UI 正常化必需的 title、org_unit_id。",
+      "assertion_limit": "同一管理员请求和一次刷新；未重复提交，不宣称产生重复工单。",
+      "defect": {
+        "id": "BUG-0082",
+        "severity": "P2",
+        "category": "F09"
+      }
+    },
+    "LIVE-UI-REC-REQ-OWNER-DROPPED-R89": {
+      "status": "FAIL",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/requests → 新建招聘需求 → 需求负责人",
+      "api_observations": "BUG-0083：普通选择器确实选中已验证 DEMO 人员 #2，随保存请求未发送负责人字段，列表、需求行及案件载荷均无负责人。",
+      "assertion_limit": "只判定可选值未保存，不将需求负责人等同审批人、员工账户或权限锚点。",
+      "defect": {
+        "id": "BUG-0083",
+        "severity": "P2",
+        "category": "F10"
+      }
+    },
+    "LIVE-UI-REC-REQ-PENDING-STATUS-R89": {
+      "status": "FAIL",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/requests → 列表",
+      "api_observations": "BUG-0084：审批前列表 API/库为 PENDING_APPROVAL，发布被 UI 禁用，但状态列与已批准后一样显示“招聘中”。",
+      "assertion_limit": "限定列表状态文案，不表示审批前已经对外发布。",
+      "defect": {
+        "id": "BUG-0084",
+        "severity": "P3",
+        "category": "F15"
+      }
+    },
+    "LIVE-UI-REC-REQ-CLOSED-OPENING-STATUS-R89": {
+      "status": "FAIL",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/requests → 详情 → 岗位开放",
+      "api_observations": "BUG-0085：需求显示已关闭且发布禁用，但冷刷后内部渠道仍为“开放中”，GET/库 channel=INTERNAL/status=OPEN，closed_at=null。",
+      "assertion_limit": "已证实状态冲突；未尝试新增应聘、面试或录用，不能证明渠道仍可接受申请。",
+      "defect": {
+        "id": "BUG-0085",
+        "severity": "P2",
+        "category": "F10"
+      }
+    }
+  },
+  "browser": {
+    "prepare": {
+      "stage": "prepare",
+      "observed_at_utc": "2026-12-10T00:16:29.223Z",
+      "auth": {
+        "http": [
+          200,
+          200,
+          200
+        ],
+        "actor": "demo.admin",
+        "permissions_request_id": "01M9EMY11JMZC5MKJWQZ3QK201",
+        "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "wildcard": true,
+        "relevant_capabilities": [
+          "recruitment.requisition.export",
+          "recruitment.requisition.manage",
+          "recruitment.requisition.read",
+          "workflow.case.admin",
+          "workflow.case.create",
+          "workflow.case.decide",
+          "workflow.case.read"
+        ],
+        "relevant_pages": [
+          "workflow-case-detail",
+          "recruitment-requests",
+          "workflow"
+        ],
+        "relevant_ui": []
+      },
+      "validation_guard": {
+        "dialog_visible": true,
+        "missing_department_error": true,
+        "writes": 0
+      },
+      "form": {
+        "dept_id": 3,
+        "department_selected": true,
+        "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+        "number": "AUDIT-R89-REQ-INTERNAL",
+        "headcount": "2",
+        "budget_yuan": "8731.24",
+        "currency": "CNY",
+        "target_date": "2026-12-21",
+        "owner_selected": true,
+        "synthetic_owner_employment_id": 2
+      },
+      "non_get_requests": []
+    },
+    "create": {
+      "stage": "create",
+      "observed_at_utc": "2026-12-10T00:16:44.531Z",
+      "prepared_owner_selected": true,
+      "post": {
+        "method": "POST",
+        "path": "/v1/recruitment/requisitions",
+        "query": {},
+        "http": 201,
+        "request_id": "01M9EMYG1QDAQJ1XQB2RMQZJSJ",
+        "code": "CREATED",
+        "reason": null,
+        "replay_header": false,
+        "total": null,
+        "item": {
+          "requisition_id": 1,
+          "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+          "status": "PENDING_APPROVAL",
+          "headcount": 2,
+          "budget_minor": 873124,
+          "budget_currency": "CNY",
+          "case_id": 10
+        },
+        "items": [],
+        "data_keys": [
+          "budget_currency",
+          "budget_minor",
+          "case_id",
+          "headcount",
+          "requisition_id",
+          "requisition_no",
+          "status"
+        ]
+      },
+      "payload": {
+        "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+        "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+        "org_unit_id": 3,
+        "headcount": 2,
+        "budget_minor": 873124,
+        "budget_currency": "CNY",
+        "target_start_date": "2026-12-21"
+      },
+      "payload_keys": [
+        "budget_currency",
+        "budget_minor",
+        "headcount",
+        "org_unit_id",
+        "requisition_no",
+        "target_start_date",
+        "title"
+      ],
+      "idempotency_header_present": true,
+      "ui": {
+        "dialog_visible": true,
+        "alerts": [
+          "系统暂时无法完成该操作，请稍后重试并联系管理员。"
+        ],
+        "row_visible": false
+      },
+      "non_get_requests": [
+        {
+          "method": "POST",
+          "path": "/v1/recruitment/requisitions"
+        }
+      ]
+    },
+    "reload": {
+      "stage": "reload",
+      "observed_at_utc": "2026-12-10T00:18:25.667Z",
+      "read": {
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions",
+        "query": {
+          "page": "1",
+          "page_size": "50"
+        },
+        "http": 200,
+        "request_id": "01M9EN1KSMC1MC8Z1ZE5YGPXCW",
+        "code": "OK",
+        "reason": null,
+        "replay_header": false,
+        "total": 1,
+        "item": null,
+        "items": [
+          {
+            "requisition_id": 1,
+            "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+            "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+            "org_unit_id": 3,
+            "status": "PENDING_APPROVAL",
+            "headcount": 2,
+            "budget_minor": 873124,
+            "budget_currency": "CNY",
+            "target_start_date": "2026-12-21",
+            "case_id": 10,
+            "opened_at": "2026-12-10T00:16:44Z"
+          }
+        ],
+        "data_keys": null
+      },
+      "ui": {
+        "row_visible": true,
+        "status_label": "招聘中",
+        "pending_label_visible": false,
+        "create_dialog_visible": false
+      },
+      "non_get_requests": []
+    },
+    "detail-pending": {
+      "stage": "detail-pending",
+      "observed_at_utc": "2026-12-10T00:18:28.682Z",
+      "initial_openings": {
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EN1NR54BVYE1ZW16H5H6CY",
+        "code": "OK",
+        "reason": null,
+        "replay_header": false,
+        "page": {
+          "page": 1,
+          "page_size": 1,
+          "total": 0
+        },
+        "items": [],
+        "item": null,
+        "data_keys": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ]
+      },
+      "approval": {
+        "href": "/workflow/cases/10",
+        "assigned_manager_copy": true
+      },
+      "ui": {
+        "empty": true,
+        "approval_required_notice": true,
+        "publish_visible": true,
+        "publish_disabled": true
+      },
+      "detail_closed": true,
+      "non_get_requests": []
+    },
+    "approve": {
+      "stage": "approve",
+      "observed_at_utc": "2026-12-10T00:20:28.493Z",
+      "auth": {
+        "http": [
+          200,
+          200,
+          200
+        ],
+        "actor": "demo.hr",
+        "permissions_request_id": "01M9EN5APVFPR1S5ZFBHMA18EW",
+        "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "wildcard": false,
+        "relevant_capabilities": [
+          "recruitment.requisition.export",
+          "recruitment.requisition.manage",
+          "recruitment.requisition.read",
+          "workflow.case.create",
+          "workflow.case.decide",
+          "workflow.case.read"
+        ],
+        "relevant_pages": [
+          "workflow-case-detail",
+          "recruitment-requests",
+          "workflow"
+        ],
+        "relevant_ui": []
+      },
+      "before": {
+        "method": "GET",
+        "path": "/v1/cases/10",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EN5CA9NSA7CBPE92XHKCGJ",
+        "code": "OK",
+        "reason": null,
+        "replay_header": false,
+        "case": {
+          "id": 10,
+          "type": "REQUISITION_APPROVAL",
+          "subject_type": "recruitment_requisition",
+          "subject_id": 1,
+          "application_status": "SUBMITTED",
+          "effect_status": "NONE",
+          "requester_user_id": 1,
+          "current_assignee_user_id": 2,
+          "decided_by_user_id": null,
+          "current_node_key": "hr_review",
+          "business_date": "2026-12-10"
+        },
+        "decision_context": {
+          "is_awaiting_me": true,
+          "can_decide": true,
+          "can_admin_override": false,
+          "requires_reason": false
+        },
+        "effects": []
+      },
+      "guard": {
+        "empty_comment_disabled": true,
+        "current_assignee_ui": true,
+        "override_field_visible": false,
+        "writes": 0
+      },
+      "submitted": {
+        "action": "APPROVE",
+        "comment_matches": true,
+        "override_reason_present": false
+      },
+      "post": {
+        "method": "POST",
+        "path": "/v1/cases/10/decisions",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EN5CJYJFB306AH4686MK09",
+        "code": "OK",
+        "reason": null,
+        "replay_header": false,
+        "case": {
+          "case_id": 10,
+          "application_status": "APPROVED",
+          "effect_status": "APPLIED"
+        },
+        "decision_context": {},
+        "effects": [
+          {
+            "effect_id": 7,
+            "effect_type": "talent.requisition.approve",
+            "status": "APPLIED"
+          }
+        ]
+      },
+      "after": {
+        "method": "GET",
+        "path": "/v1/cases/10",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EN5CR2N7ZYQWQYKMJ7VTP7",
+        "code": "OK",
+        "reason": null,
+        "replay_header": false,
+        "case": {
+          "id": 10,
+          "type": "REQUISITION_APPROVAL",
+          "subject_type": "recruitment_requisition",
+          "subject_id": 1,
+          "application_status": "APPROVED",
+          "effect_status": "APPLIED",
+          "requester_user_id": 1,
+          "current_assignee_user_id": null,
+          "decided_by_user_id": 2,
+          "current_node_key": "hr_review",
+          "business_date": "2026-12-10"
+        },
+        "decision_context": {
+          "is_awaiting_me": false,
+          "can_decide": false,
+          "can_admin_override": false,
+          "requires_reason": false
+        },
+        "effects": [
+          {
+            "effect_id": 7,
+            "effect_type": "talent.requisition.approve",
+            "status": "APPLIED"
+          }
+        ]
+      },
+      "ui": {
+        "approved": true,
+        "applied": true,
+        "decision_context_visible": false
+      },
+      "non_get_requests": [
+        {
+          "method": "POST",
+          "path": "/v1/cases/10/decisions"
+        }
+      ]
+    },
+    "openings-first": {
+      "stage": "openings-first",
+      "observed_at_utc": "2026-12-10T00:21:35.710Z",
+      "requisition": {
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions",
+        "query": {
+          "page": "1",
+          "page_size": "50"
+        },
+        "http": 200,
+        "request_id": "01M9EN7DBG4KHH1ZWJYQ5ZPB7G",
+        "code": "OK",
+        "reason": null,
+        "replay_header": false,
+        "total": 1,
+        "item": null,
+        "items": [
+          {
+            "requisition_id": 1,
+            "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+            "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+            "org_unit_id": 3,
+            "status": "APPROVED",
+            "headcount": 2,
+            "budget_minor": 873124,
+            "budget_currency": "CNY",
+            "target_start_date": "2026-12-21",
+            "case_id": 10,
+            "opened_at": "2026-12-10T00:16:44Z"
+          }
+        ],
+        "data_keys": null
+      },
+      "approved_label": "招聘中",
+      "before": {
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EN7DJQHS7Q1PB65M5Q555Q",
+        "code": "OK",
+        "reason": null,
+        "replay_header": false,
+        "page": {
+          "page": 1,
+          "page_size": 1,
+          "total": 0
+        },
+        "items": [],
+        "item": null,
+        "data_keys": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ]
+      },
+      "readiness": {
+        "empty": true,
+        "approval_required_notice": false,
+        "publish_visible": true,
+        "publish_disabled": false
+      },
+      "internal_visible": true,
+      "payload": {
+        "channel": "INTERNAL"
+      },
+      "post": {
+        "method": "POST",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "query": {},
+        "http": 201,
+        "request_id": "01M9EN7EHXTQHMWKX4ZNKZKFV5",
+        "code": "CREATED",
+        "reason": null,
+        "replay_header": false,
+        "page": {},
+        "items": [],
+        "item": {
+          "opening_id": 1,
+          "requisition_id": 1,
+          "channel": "INTERNAL",
+          "status": "OPEN",
+          "published_at": "2026-12-10T00:21:38Z",
+          "replayed": false
+        },
+        "data_keys": [
+          "channel",
+          "opening_id",
+          "published_at",
+          "replayed",
+          "requisition_id",
+          "status"
+        ]
+      },
+      "after": {
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EN7EKZX380BYVJNKKA6F8M",
+        "code": "OK",
+        "reason": null,
+        "replay_header": false,
+        "page": {
+          "page": 1,
+          "page_size": 1,
+          "total": 1
+        },
+        "items": [
+          {
+            "opening_id": 1,
+            "requisition_id": 1,
+            "channel": "INTERNAL",
+            "status": "OPEN",
+            "published_at": "2026-12-10T00:21:38Z"
+          }
+        ],
+        "item": null,
+        "data_keys": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ]
+      },
+      "ui": {
+        "internal_row": true,
+        "open_label": true,
+        "rows": 1
+      },
+      "non_get_requests": [
+        {
+          "method": "POST",
+          "path": "/v1/recruitment/requisitions/1/openings"
+        }
+      ]
+    },
+    "openings-repeat": {
+      "stage": "openings-repeat",
+      "observed_at_utc": "2026-12-10T00:21:55.510Z",
+      "before_row_id": 1,
+      "payload": {
+        "channel": "INTERNAL"
+      },
+      "post": {
+        "method": "POST",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "query": {},
+        "http": 201,
+        "request_id": "01M9EN7ZQBZ6BJW0E6CDAQ0Z84",
+        "code": "CREATED",
+        "reason": null,
+        "replay_header": false,
+        "page": {},
+        "items": [],
+        "item": {
+          "opening_id": 1,
+          "requisition_id": 1,
+          "channel": "INTERNAL",
+          "status": "OPEN",
+          "published_at": "2026-12-10T00:21:38Z",
+          "replayed": true
+        },
+        "data_keys": [
+          "channel",
+          "opening_id",
+          "published_at",
+          "replayed",
+          "requisition_id",
+          "status"
+        ]
+      },
+      "after": {
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EN7ZS1YEA3EGD6W0XKA3TN",
+        "code": "OK",
+        "reason": null,
+        "replay_header": false,
+        "page": {
+          "page": 1,
+          "page_size": 1,
+          "total": 1
+        },
+        "items": [
+          {
+            "opening_id": 1,
+            "requisition_id": 1,
+            "channel": "INTERNAL",
+            "status": "OPEN",
+            "published_at": "2026-12-10T00:21:38Z"
+          }
+        ],
+        "item": null,
+        "data_keys": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ]
+      },
+      "ui": {
+        "same_row_visible": true,
+        "rows": 1
+      },
+      "non_get_requests": [
+        {
+          "method": "POST",
+          "path": "/v1/recruitment/requisitions/1/openings"
+        }
+      ]
+    },
+    "openings-cold": {
+      "stage": "openings-cold",
+      "observed_at_utc": "2026-12-10T00:21:59.545Z",
+      "requisition": {
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions",
+        "query": {
+          "page": "1",
+          "page_size": "50"
+        },
+        "http": 200,
+        "request_id": "01M9EN84NCB282CNAK01NNCM88",
+        "code": "OK",
+        "reason": null,
+        "replay_header": false,
+        "total": 1,
+        "item": null,
+        "items": [
+          {
+            "requisition_id": 1,
+            "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+            "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+            "org_unit_id": 3,
+            "status": "APPROVED",
+            "headcount": 2,
+            "budget_minor": 873124,
+            "budget_currency": "CNY",
+            "target_start_date": "2026-12-21",
+            "case_id": 10,
+            "opened_at": "2026-12-10T00:16:44Z"
+          }
+        ],
+        "data_keys": null
+      },
+      "openings": {
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EN84VZ3PDCD4722JWE5YHP",
+        "code": "OK",
+        "reason": null,
+        "replay_header": false,
+        "page": {
+          "page": 1,
+          "page_size": 1,
+          "total": 1
+        },
+        "items": [
+          {
+            "opening_id": 1,
+            "requisition_id": 1,
+            "channel": "INTERNAL",
+            "status": "OPEN",
+            "published_at": "2026-12-10T00:21:38Z"
+          }
+        ],
+        "item": null,
+        "data_keys": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ]
+      },
+      "ui": {
+        "internal_row": true,
+        "open_label": true,
+        "rows": 1,
+        "readiness": {
+          "empty": false,
+          "approval_required_notice": false,
+          "publish_visible": true,
+          "publish_disabled": false
+        }
+      },
+      "non_get_requests": []
+    },
+    "openings-hr": {
+      "stage": "openings-hr",
+      "observed_at_utc": "2026-12-10T00:22:51.351Z",
+      "auth": {
+        "http": [
+          200,
+          200,
+          200
+        ],
+        "actor": "demo.hr",
+        "permissions_request_id": "01M9EN9P749GM3K6QSXGXGWVCZ",
+        "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "wildcard": false,
+        "relevant_capabilities": [
+          "recruitment.requisition.export",
+          "recruitment.requisition.manage",
+          "recruitment.requisition.read",
+          "workflow.case.create",
+          "workflow.case.decide",
+          "workflow.case.read"
+        ],
+        "relevant_pages": [
+          "workflow-case-detail",
+          "recruitment-requests",
+          "workflow"
+        ],
+        "relevant_ui": []
+      },
+      "requisition": {
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions",
+        "query": {
+          "page": "1",
+          "page_size": "50"
+        },
+        "http": 200,
+        "request_id": "01M9EN9R00P9EYJQ7HS45P69CF",
+        "code": "OK",
+        "reason": null,
+        "replay_header": false,
+        "total": 1,
+        "item": null,
+        "items": [
+          {
+            "requisition_id": 1,
+            "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+            "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+            "org_unit_id": 3,
+            "status": "APPROVED",
+            "headcount": 2,
+            "budget_minor": 873124,
+            "budget_currency": "CNY",
+            "target_start_date": "2026-12-21",
+            "case_id": 10,
+            "opened_at": "2026-12-10T00:16:44Z"
+          }
+        ],
+        "data_keys": null
+      },
+      "openings": {
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EN9R8DZ2YPQG1HQC1XMHCM",
+        "code": "OK",
+        "reason": null,
+        "replay_header": false,
+        "page": {
+          "page": 1,
+          "page_size": 1,
+          "total": 1
+        },
+        "items": [
+          {
+            "opening_id": 1,
+            "requisition_id": 1,
+            "channel": "INTERNAL",
+            "status": "OPEN",
+            "published_at": "2026-12-10T00:21:38Z"
+          }
+        ],
+        "item": null,
+        "data_keys": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ]
+      },
+      "ui": {
+        "internal_row": true,
+        "open_label": true,
+        "rows": 1,
+        "readiness": {
+          "empty": false,
+          "approval_required_notice": false,
+          "publish_visible": true,
+          "publish_disabled": false
+        }
+      },
+      "non_get_requests": []
+    },
+    "close": {
+      "stage": "close",
+      "observed_at_utc": "2026-12-10T00:22:56.766Z",
+      "reason_matches": true,
+      "post": {
+        "method": "POST",
+        "path": "/v1/recruitment/requisitions/1/close",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EN9VVT49VMPCY52KW3NG1A",
+        "code": "OK",
+        "reason": null,
+        "replay_header": false,
+        "total": null,
+        "item": {
+          "requisition_id": 1,
+          "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+          "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+          "org_unit_id": 3,
+          "status": "CLOSED",
+          "headcount": 2,
+          "budget_minor": 873124,
+          "budget_currency": "CNY",
+          "target_start_date": "2026-12-21",
+          "case_id": 10,
+          "opened_at": "2026-12-10T00:16:44Z",
+          "replayed": false
+        },
+        "items": [],
+        "data_keys": [
+          "budget_currency",
+          "budget_minor",
+          "case_id",
+          "headcount",
+          "opened_at",
+          "org_unit_id",
+          "org_unit_name",
+          "replayed",
+          "requisition_id",
+          "requisition_no",
+          "status",
+          "target_start_date",
+          "title"
+        ]
+      },
+      "ui": {
+        "confirmation_closed": true,
+        "status_label": "已关闭",
+        "edit_disabled": true,
+        "close_disabled": true
+      },
+      "non_get_requests": [
+        {
+          "method": "POST",
+          "path": "/v1/recruitment/requisitions/1/close"
+        }
+      ]
+    },
+    "closed-cold": {
+      "stage": "closed-cold",
+      "observed_at_utc": "2026-12-10T00:23:00.366Z",
+      "requisition": {
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions",
+        "query": {
+          "page": "1",
+          "page_size": "50"
+        },
+        "http": 200,
+        "request_id": "01M9ENA03RNS720EJBSRKN5J8J",
+        "code": "OK",
+        "reason": null,
+        "replay_header": false,
+        "total": 1,
+        "item": null,
+        "items": [
+          {
+            "requisition_id": 1,
+            "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+            "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+            "org_unit_id": 3,
+            "status": "CLOSED",
+            "headcount": 2,
+            "budget_minor": 873124,
+            "budget_currency": "CNY",
+            "target_start_date": "2026-12-21",
+            "case_id": 10,
+            "opened_at": "2026-12-10T00:16:44Z"
+          }
+        ],
+        "data_keys": null
+      },
+      "requisition_ui": {
+        "status_label": "已关闭",
+        "edit_disabled": true,
+        "close_disabled": true
+      },
+      "openings": {
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9ENA0B3S5EY5WVN7BV1NDQ7",
+        "code": "OK",
+        "reason": null,
+        "replay_header": false,
+        "page": {
+          "page": 1,
+          "page_size": 1,
+          "total": 1
+        },
+        "items": [
+          {
+            "opening_id": 1,
+            "requisition_id": 1,
+            "channel": "INTERNAL",
+            "status": "OPEN",
+            "published_at": "2026-12-10T00:21:38Z"
+          }
+        ],
+        "item": null,
+        "data_keys": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ]
+      },
+      "openings_ui": {
+        "internal_row": true,
+        "open_label": true,
+        "closed_label": false,
+        "rows": 1,
+        "readiness": {
+          "empty": false,
+          "approval_required_notice": true,
+          "publish_visible": true,
+          "publish_disabled": true
+        }
+      },
+      "non_get_requests": []
+    }
+  },
+  "read_only_db": {
+    "before": {
+      "observed_at_utc": "2026-12-10T00:12:27Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "dept": {
+        "id": 3,
+        "name": "平台组",
+        "code": "ORG-PLATFORM",
+        "status": "ACTIVE",
+        "valid_from": "2021-01-01",
+        "valid_to": "9999-12-31",
+        "superseded_at": null
+      },
+      "owner_picker_seed": {
+        "employment_id": 2,
+        "demo_seed_verified": true,
+        "status": "ACTIVE"
+      },
+      "actor_accounts": [
+        {
+          "id": 1,
+          "username": "demo.admin"
+        },
+        {
+          "id": 2,
+          "username": "demo.hr"
+        }
+      ],
+      "counts": {
+        "requisitions": 0,
+        "openings": 0,
+        "candidates": 1,
+        "applications": 0,
+        "interviews": 0,
+        "offers": 0,
+        "conversions": 0,
+        "workflow_cases": 8,
+        "workflow_templates": 22,
+        "workflow_tasks": 8,
+        "workflow_decisions": 6,
+        "workflow_effects": 6,
+        "employments": 18,
+        "persons": 18,
+        "users": 7,
+        "authority_bindings": 650
+      },
+      "templates": [
+        {
+          "id": 20,
+          "code": "talent.requisition",
+          "version": 1,
+          "status": "PUBLISHED",
+          "approval_rules": [
+            {
+              "key": "hr_review",
+              "type": "APPROVAL",
+              "assignee_rule": {
+                "type": "ROLE",
+                "role_code": "HR_ADMIN"
+              },
+              "required_count": 1
+            }
+          ],
+          "effect_types": [
+            "talent.requisition.approve"
+          ]
+        },
+        {
+          "id": 21,
+          "code": "talent.offer",
+          "version": 1,
+          "status": "PUBLISHED",
+          "approval_rules": [
+            {
+              "key": "hr_review",
+              "type": "APPROVAL",
+              "assignee_rule": {
+                "type": "ROLE",
+                "role_code": "HR_ADMIN"
+              },
+              "required_count": 1
+            }
+          ],
+          "effect_types": [
+            "talent.offer.approve"
+          ]
+        }
+      ],
+      "requisition": null,
+      "case": null,
+      "instance": null,
+      "tasks": [],
+      "members": [],
+      "decisions": [],
+      "effects": [],
+      "timeline": [],
+      "openings": [],
+      "audit": [],
+      "receipts": [],
+      "approval_outbox": []
+    },
+    "before-create": {
+      "observed_at_utc": "2026-12-10T00:16:43Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "dept": {
+        "id": 3,
+        "name": "平台组",
+        "code": "ORG-PLATFORM",
+        "status": "ACTIVE",
+        "valid_from": "2021-01-01",
+        "valid_to": "9999-12-31",
+        "superseded_at": null
+      },
+      "owner_picker_seed": {
+        "employment_id": 2,
+        "demo_seed_verified": true,
+        "status": "ACTIVE"
+      },
+      "actor_accounts": [
+        {
+          "id": 1,
+          "username": "demo.admin"
+        },
+        {
+          "id": 2,
+          "username": "demo.hr"
+        }
+      ],
+      "counts": {
+        "requisitions": 0,
+        "openings": 0,
+        "candidates": 1,
+        "applications": 0,
+        "interviews": 0,
+        "offers": 0,
+        "conversions": 0,
+        "workflow_cases": 8,
+        "workflow_templates": 22,
+        "workflow_tasks": 8,
+        "workflow_decisions": 6,
+        "workflow_effects": 6,
+        "employments": 18,
+        "persons": 18,
+        "users": 7,
+        "authority_bindings": 650
+      },
+      "templates": [
+        {
+          "id": 20,
+          "code": "talent.requisition",
+          "version": 1,
+          "status": "PUBLISHED",
+          "approval_rules": [
+            {
+              "key": "hr_review",
+              "type": "APPROVAL",
+              "assignee_rule": {
+                "type": "ROLE",
+                "role_code": "HR_ADMIN"
+              },
+              "required_count": 1
+            }
+          ],
+          "effect_types": [
+            "talent.requisition.approve"
+          ]
+        },
+        {
+          "id": 21,
+          "code": "talent.offer",
+          "version": 1,
+          "status": "PUBLISHED",
+          "approval_rules": [
+            {
+              "key": "hr_review",
+              "type": "APPROVAL",
+              "assignee_rule": {
+                "type": "ROLE",
+                "role_code": "HR_ADMIN"
+              },
+              "required_count": 1
+            }
+          ],
+          "effect_types": [
+            "talent.offer.approve"
+          ]
+        }
+      ],
+      "requisition": null,
+      "case": null,
+      "instance": null,
+      "tasks": [],
+      "members": [],
+      "decisions": [],
+      "effects": [],
+      "timeline": [],
+      "openings": [],
+      "audit": [],
+      "receipts": [],
+      "approval_outbox": []
+    },
+    "create": {
+      "observed_at_utc": "2026-12-10T00:16:46Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "dept": {
+        "id": 3,
+        "name": "平台组",
+        "code": "ORG-PLATFORM",
+        "status": "ACTIVE",
+        "valid_from": "2021-01-01",
+        "valid_to": "9999-12-31",
+        "superseded_at": null
+      },
+      "owner_picker_seed": {
+        "employment_id": 2,
+        "demo_seed_verified": true,
+        "status": "ACTIVE"
+      },
+      "actor_accounts": [
+        {
+          "id": 1,
+          "username": "demo.admin"
+        },
+        {
+          "id": 2,
+          "username": "demo.hr"
+        }
+      ],
+      "counts": {
+        "requisitions": 1,
+        "openings": 0,
+        "candidates": 1,
+        "applications": 0,
+        "interviews": 0,
+        "offers": 0,
+        "conversions": 0,
+        "workflow_cases": 9,
+        "workflow_templates": 22,
+        "workflow_tasks": 9,
+        "workflow_decisions": 6,
+        "workflow_effects": 6,
+        "employments": 18,
+        "persons": 18,
+        "users": 7,
+        "authority_bindings": 650
+      },
+      "templates": [
+        {
+          "id": 20,
+          "code": "talent.requisition",
+          "version": 1,
+          "status": "PUBLISHED",
+          "approval_rules": [
+            {
+              "key": "hr_review",
+              "type": "APPROVAL",
+              "assignee_rule": {
+                "type": "ROLE",
+                "role_code": "HR_ADMIN"
+              },
+              "required_count": 1
+            }
+          ],
+          "effect_types": [
+            "talent.requisition.approve"
+          ]
+        },
+        {
+          "id": 21,
+          "code": "talent.offer",
+          "version": 1,
+          "status": "PUBLISHED",
+          "approval_rules": [
+            {
+              "key": "hr_review",
+              "type": "APPROVAL",
+              "assignee_rule": {
+                "type": "ROLE",
+                "role_code": "HR_ADMIN"
+              },
+              "required_count": 1
+            }
+          ],
+          "effect_types": [
+            "talent.offer.approve"
+          ]
+        }
+      ],
+      "requisition": {
+        "id": 1,
+        "org_unit_id": 3,
+        "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+        "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+        "status": "PENDING_APPROVAL",
+        "headcount": 2,
+        "budget_minor": 873124,
+        "budget_currency": "CNY",
+        "target_start_date": "2026-12-21",
+        "case_id": 10,
+        "recorded_at": "2026-12-10T00:16:44.000000Z",
+        "updated_at": "2026-12-10T00:16:44.000000Z",
+        "owner_column_present": false,
+        "position_column_present": false,
+        "row_digest": "79c7f2a94c5b22cb3289fd825b54c770048657780a5fb8af72336aa9535a9974"
+      },
+      "case": {
+        "id": 10,
+        "case_no": "CASE-20261210-000001",
+        "type": "REQUISITION_APPROVAL",
+        "subject_type": "recruitment_requisition",
+        "subject_id": 1,
+        "status": "SUBMITTED",
+        "effect_status": "NONE",
+        "requester_user_id": 1,
+        "template_id": 20,
+        "template_version": 1,
+        "business_date": "2026-12-10",
+        "submitted_at": "2026-12-10T00:16:44.000000Z",
+        "closed_at": null,
+        "headcount_payload": 2,
+        "requisition_id_payload": 1,
+        "owner_in_payload": false
+      },
+      "instance": {
+        "id": 9,
+        "case_id": 10,
+        "status": "RUNNING",
+        "current_node_key": "hr_review",
+        "started_at": "2026-12-10T00:16:44.000000Z",
+        "completed_at": null
+      },
+      "tasks": [
+        {
+          "id": 9,
+          "case_id": 10,
+          "node_key": "hr_review",
+          "assignee_user_id": 2,
+          "status": "PENDING",
+          "acted_at": null
+        }
+      ],
+      "members": [
+        {
+          "id": 18,
+          "case_id": 10,
+          "user_id": 1,
+          "role": "REQUESTER"
+        },
+        {
+          "id": 19,
+          "case_id": 10,
+          "user_id": 2,
+          "role": "APPROVER"
+        }
+      ],
+      "decisions": [],
+      "effects": [],
+      "timeline": [
+        {
+          "id": 50,
+          "case_id": 10,
+          "event_type": "case.created",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:16:44.000000Z"
+        },
+        {
+          "id": 51,
+          "case_id": 10,
+          "event_type": "case.submitted",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:16:44.000000Z"
+        }
+      ],
+      "openings": [],
+      "audit": [
+        {
+          "id": 647,
+          "actor_user_id": 1,
+          "action": "talent.requisition.created",
+          "aggregate_type": "recruitment_requisition",
+          "aggregate_id": "1",
+          "request_id": "01M9EMYG1QDAQJ1XQB2RMQZJSJ",
+          "occurred_at": "2026-12-10T00:16:44.000000Z",
+          "before": [],
+          "after": {
+            "case_id": 10,
+            "headcount": 2
+          },
+          "synthetic_close_reason_matches": false
+        }
+      ],
+      "receipts": [
+        {
+          "id": 324,
+          "principal_id": 1,
+          "scope": "POST:/v1/recruitment/requisition",
+          "status": "COMPLETED",
+          "response_status": 201,
+          "resource_type": "talent",
+          "resource_id": "1",
+          "data": {
+            "status": "PENDING_APPROVAL",
+            "case_id": 10,
+            "headcount": 2,
+            "budget_minor": 873124,
+            "requisition_id": 1,
+            "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+            "budget_currency": "CNY"
+          }
+        }
+      ],
+      "approval_outbox": []
+    },
+    "pending-read": {
+      "observed_at_utc": "2026-12-10T00:18:32Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "dept": {
+        "id": 3,
+        "name": "平台组",
+        "code": "ORG-PLATFORM",
+        "status": "ACTIVE",
+        "valid_from": "2021-01-01",
+        "valid_to": "9999-12-31",
+        "superseded_at": null
+      },
+      "owner_picker_seed": {
+        "employment_id": 2,
+        "demo_seed_verified": true,
+        "status": "ACTIVE"
+      },
+      "actor_accounts": [
+        {
+          "id": 1,
+          "username": "demo.admin"
+        },
+        {
+          "id": 2,
+          "username": "demo.hr"
+        }
+      ],
+      "counts": {
+        "requisitions": 1,
+        "openings": 0,
+        "candidates": 1,
+        "applications": 0,
+        "interviews": 0,
+        "offers": 0,
+        "conversions": 0,
+        "workflow_cases": 9,
+        "workflow_templates": 22,
+        "workflow_tasks": 9,
+        "workflow_decisions": 6,
+        "workflow_effects": 6,
+        "employments": 18,
+        "persons": 18,
+        "users": 7,
+        "authority_bindings": 650
+      },
+      "templates": [
+        {
+          "id": 20,
+          "code": "talent.requisition",
+          "version": 1,
+          "status": "PUBLISHED",
+          "approval_rules": [
+            {
+              "key": "hr_review",
+              "type": "APPROVAL",
+              "assignee_rule": {
+                "type": "ROLE",
+                "role_code": "HR_ADMIN"
+              },
+              "required_count": 1
+            }
+          ],
+          "effect_types": [
+            "talent.requisition.approve"
+          ]
+        },
+        {
+          "id": 21,
+          "code": "talent.offer",
+          "version": 1,
+          "status": "PUBLISHED",
+          "approval_rules": [
+            {
+              "key": "hr_review",
+              "type": "APPROVAL",
+              "assignee_rule": {
+                "type": "ROLE",
+                "role_code": "HR_ADMIN"
+              },
+              "required_count": 1
+            }
+          ],
+          "effect_types": [
+            "talent.offer.approve"
+          ]
+        }
+      ],
+      "requisition": {
+        "id": 1,
+        "org_unit_id": 3,
+        "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+        "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+        "status": "PENDING_APPROVAL",
+        "headcount": 2,
+        "budget_minor": 873124,
+        "budget_currency": "CNY",
+        "target_start_date": "2026-12-21",
+        "case_id": 10,
+        "recorded_at": "2026-12-10T00:16:44.000000Z",
+        "updated_at": "2026-12-10T00:16:44.000000Z",
+        "owner_column_present": false,
+        "position_column_present": false,
+        "row_digest": "79c7f2a94c5b22cb3289fd825b54c770048657780a5fb8af72336aa9535a9974"
+      },
+      "case": {
+        "id": 10,
+        "case_no": "CASE-20261210-000001",
+        "type": "REQUISITION_APPROVAL",
+        "subject_type": "recruitment_requisition",
+        "subject_id": 1,
+        "status": "SUBMITTED",
+        "effect_status": "NONE",
+        "requester_user_id": 1,
+        "template_id": 20,
+        "template_version": 1,
+        "business_date": "2026-12-10",
+        "submitted_at": "2026-12-10T00:16:44.000000Z",
+        "closed_at": null,
+        "headcount_payload": 2,
+        "requisition_id_payload": 1,
+        "owner_in_payload": false
+      },
+      "instance": {
+        "id": 9,
+        "case_id": 10,
+        "status": "RUNNING",
+        "current_node_key": "hr_review",
+        "started_at": "2026-12-10T00:16:44.000000Z",
+        "completed_at": null
+      },
+      "tasks": [
+        {
+          "id": 9,
+          "case_id": 10,
+          "node_key": "hr_review",
+          "assignee_user_id": 2,
+          "status": "PENDING",
+          "acted_at": null
+        }
+      ],
+      "members": [
+        {
+          "id": 18,
+          "case_id": 10,
+          "user_id": 1,
+          "role": "REQUESTER"
+        },
+        {
+          "id": 19,
+          "case_id": 10,
+          "user_id": 2,
+          "role": "APPROVER"
+        }
+      ],
+      "decisions": [],
+      "effects": [],
+      "timeline": [
+        {
+          "id": 50,
+          "case_id": 10,
+          "event_type": "case.created",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:16:44.000000Z"
+        },
+        {
+          "id": 51,
+          "case_id": 10,
+          "event_type": "case.submitted",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:16:44.000000Z"
+        }
+      ],
+      "openings": [],
+      "audit": [
+        {
+          "id": 647,
+          "actor_user_id": 1,
+          "action": "talent.requisition.created",
+          "aggregate_type": "recruitment_requisition",
+          "aggregate_id": "1",
+          "request_id": "01M9EMYG1QDAQJ1XQB2RMQZJSJ",
+          "occurred_at": "2026-12-10T00:16:44.000000Z",
+          "before": [],
+          "after": {
+            "case_id": 10,
+            "headcount": 2
+          },
+          "synthetic_close_reason_matches": false
+        }
+      ],
+      "receipts": [
+        {
+          "id": 324,
+          "principal_id": 1,
+          "scope": "POST:/v1/recruitment/requisition",
+          "status": "COMPLETED",
+          "response_status": 201,
+          "resource_type": "talent",
+          "resource_id": "1",
+          "data": {
+            "status": "PENDING_APPROVAL",
+            "case_id": 10,
+            "headcount": 2,
+            "budget_minor": 873124,
+            "requisition_id": 1,
+            "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+            "budget_currency": "CNY"
+          }
+        }
+      ],
+      "approval_outbox": []
+    },
+    "approved-read": {
+      "observed_at_utc": "2026-12-10T00:21:04Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "dept": {
+        "id": 3,
+        "name": "平台组",
+        "code": "ORG-PLATFORM",
+        "status": "ACTIVE",
+        "valid_from": "2021-01-01",
+        "valid_to": "9999-12-31",
+        "superseded_at": null
+      },
+      "owner_picker_seed": {
+        "employment_id": 2,
+        "demo_seed_verified": true,
+        "status": "ACTIVE"
+      },
+      "actor_accounts": [
+        {
+          "id": 1,
+          "username": "demo.admin"
+        },
+        {
+          "id": 2,
+          "username": "demo.hr"
+        }
+      ],
+      "counts": {
+        "requisitions": 1,
+        "openings": 0,
+        "candidates": 1,
+        "applications": 0,
+        "interviews": 0,
+        "offers": 0,
+        "conversions": 0,
+        "workflow_cases": 9,
+        "workflow_templates": 22,
+        "workflow_tasks": 9,
+        "workflow_decisions": 7,
+        "workflow_effects": 7,
+        "employments": 18,
+        "persons": 18,
+        "users": 7,
+        "authority_bindings": 650
+      },
+      "templates": [
+        {
+          "id": 20,
+          "code": "talent.requisition",
+          "version": 1,
+          "status": "PUBLISHED",
+          "approval_rules": [
+            {
+              "key": "hr_review",
+              "type": "APPROVAL",
+              "assignee_rule": {
+                "type": "ROLE",
+                "role_code": "HR_ADMIN"
+              },
+              "required_count": 1
+            }
+          ],
+          "effect_types": [
+            "talent.requisition.approve"
+          ]
+        },
+        {
+          "id": 21,
+          "code": "talent.offer",
+          "version": 1,
+          "status": "PUBLISHED",
+          "approval_rules": [
+            {
+              "key": "hr_review",
+              "type": "APPROVAL",
+              "assignee_rule": {
+                "type": "ROLE",
+                "role_code": "HR_ADMIN"
+              },
+              "required_count": 1
+            }
+          ],
+          "effect_types": [
+            "talent.offer.approve"
+          ]
+        }
+      ],
+      "requisition": {
+        "id": 1,
+        "org_unit_id": 3,
+        "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+        "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+        "status": "APPROVED",
+        "headcount": 2,
+        "budget_minor": 873124,
+        "budget_currency": "CNY",
+        "target_start_date": "2026-12-21",
+        "case_id": 10,
+        "recorded_at": "2026-12-10T00:16:44.000000Z",
+        "updated_at": "2026-12-10T00:20:30.000000Z",
+        "owner_column_present": false,
+        "position_column_present": false,
+        "row_digest": "7f056d6e718e45538144e60b3bff010b2266a200e8d63b331242fb1b2a1f3cc6"
+      },
+      "case": {
+        "id": 10,
+        "case_no": "CASE-20261210-000001",
+        "type": "REQUISITION_APPROVAL",
+        "subject_type": "recruitment_requisition",
+        "subject_id": 1,
+        "status": "APPROVED",
+        "effect_status": "APPLIED",
+        "requester_user_id": 1,
+        "template_id": 20,
+        "template_version": 1,
+        "business_date": "2026-12-10",
+        "submitted_at": "2026-12-10T00:16:44.000000Z",
+        "closed_at": "2026-12-10T00:20:30.000000Z",
+        "headcount_payload": 2,
+        "requisition_id_payload": 1,
+        "owner_in_payload": false
+      },
+      "instance": {
+        "id": 9,
+        "case_id": 10,
+        "status": "COMPLETED",
+        "current_node_key": "hr_review",
+        "started_at": "2026-12-10T00:16:44.000000Z",
+        "completed_at": "2026-12-10T00:20:30.000000Z"
+      },
+      "tasks": [
+        {
+          "id": 9,
+          "case_id": 10,
+          "node_key": "hr_review",
+          "assignee_user_id": 2,
+          "status": "APPROVED",
+          "acted_at": "2026-12-10T00:20:30.000000Z"
+        }
+      ],
+      "members": [
+        {
+          "id": 18,
+          "case_id": 10,
+          "user_id": 1,
+          "role": "REQUESTER"
+        },
+        {
+          "id": 19,
+          "case_id": 10,
+          "user_id": 2,
+          "role": "APPROVER"
+        }
+      ],
+      "decisions": [
+        {
+          "id": 7,
+          "case_id": 10,
+          "node_key": "hr_review",
+          "actor_user_id": 2,
+          "action": "APPROVE",
+          "decision_seq": 1,
+          "template_version": 1,
+          "request_id": "01M9EN5CJYJFB306AH4686MK09",
+          "decided_at": "2026-12-10T00:20:30.000000Z",
+          "synthetic_comment_matches": true,
+          "admin_override": false,
+          "delegated": false
+        }
+      ],
+      "effects": [
+        {
+          "id": 7,
+          "case_id": 10,
+          "decision_id": 7,
+          "aggregate_type": "case",
+          "aggregate_id": "10",
+          "effect_type": "talent.requisition.approve",
+          "status": "APPLIED",
+          "attempts": 1,
+          "applied_at": "2026-12-10T00:20:30.000000Z"
+        }
+      ],
+      "timeline": [
+        {
+          "id": 50,
+          "case_id": 10,
+          "event_type": "case.created",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:16:44.000000Z"
+        },
+        {
+          "id": 51,
+          "case_id": 10,
+          "event_type": "case.submitted",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:16:44.000000Z"
+        },
+        {
+          "id": 52,
+          "case_id": 10,
+          "event_type": "case.approved",
+          "actor_user_id": null,
+          "occurred_at": "2026-12-10T00:20:30.000000Z"
+        },
+        {
+          "id": 53,
+          "case_id": 10,
+          "event_type": "effect.created",
+          "actor_user_id": null,
+          "occurred_at": "2026-12-10T00:20:30.000000Z"
+        },
+        {
+          "id": 54,
+          "case_id": 10,
+          "event_type": "effect.status_changed",
+          "actor_user_id": null,
+          "occurred_at": "2026-12-10T00:20:30.000000Z"
+        },
+        {
+          "id": 55,
+          "case_id": 10,
+          "event_type": "effect.applied",
+          "actor_user_id": null,
+          "occurred_at": "2026-12-10T00:20:30.000000Z"
+        },
+        {
+          "id": 56,
+          "case_id": 10,
+          "event_type": "decision.recorded",
+          "actor_user_id": 2,
+          "occurred_at": "2026-12-10T00:20:30.000000Z"
+        }
+      ],
+      "openings": [],
+      "audit": [
+        {
+          "id": 647,
+          "actor_user_id": 1,
+          "action": "talent.requisition.created",
+          "aggregate_type": "recruitment_requisition",
+          "aggregate_id": "1",
+          "request_id": "01M9EMYG1QDAQJ1XQB2RMQZJSJ",
+          "occurred_at": "2026-12-10T00:16:44.000000Z",
+          "before": [],
+          "after": {
+            "case_id": 10,
+            "headcount": 2
+          },
+          "synthetic_close_reason_matches": false
+        },
+        {
+          "id": 648,
+          "actor_user_id": null,
+          "action": "talent.requisition.approved",
+          "aggregate_type": "recruitment_requisition",
+          "aggregate_id": "1",
+          "request_id": "01M9EN5CJYJFB306AH4686MK09",
+          "occurred_at": "2026-12-10T00:20:30.000000Z",
+          "before": [],
+          "after": {
+            "case_id": 10,
+            "headcount": 2
+          },
+          "synthetic_close_reason_matches": false
+        },
+        {
+          "id": 649,
+          "actor_user_id": 2,
+          "action": "workflow.decision.recorded",
+          "aggregate_type": "case",
+          "aggregate_id": "10",
+          "request_id": "01M9EN5CJYJFB306AH4686MK09",
+          "occurred_at": "2026-12-10T00:20:30.000000Z",
+          "before": [],
+          "after": {
+            "action": "APPROVE",
+            "decision_id": 7,
+            "effect_status": "APPLIED",
+            "application_status": "APPROVED"
+          },
+          "synthetic_close_reason_matches": false
+        }
+      ],
+      "receipts": [
+        {
+          "id": 324,
+          "principal_id": 1,
+          "scope": "POST:/v1/recruitment/requisition",
+          "status": "COMPLETED",
+          "response_status": 201,
+          "resource_type": "talent",
+          "resource_id": "1",
+          "data": {
+            "status": "PENDING_APPROVAL",
+            "case_id": 10,
+            "headcount": 2,
+            "budget_minor": 873124,
+            "requisition_id": 1,
+            "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+            "budget_currency": "CNY"
+          }
+        },
+        {
+          "id": 325,
+          "principal_id": 2,
+          "scope": "CMD:workflow.case.decide.10",
+          "status": "COMPLETED",
+          "response_status": 200,
+          "resource_type": "case",
+          "resource_id": "10",
+          "data": {
+            "case_id": 10,
+            "effect_status": "APPLIED",
+            "application_status": "APPROVED"
+          }
+        }
+      ],
+      "approval_outbox": [
+        {
+          "id": "01m9en5cpt6sb0an7gt2fn4m8m",
+          "event_type": "recruitment.requisition.approved.v1",
+          "aggregate_type": "case",
+          "aggregate_id": "10",
+          "case_id": 10,
+          "effect_id": 7,
+          "decision_id": 7,
+          "fixture_link_matches": true
+        }
+      ]
+    },
+    "openings-first": {
+      "observed_at_utc": "2026-12-10T00:21:39Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "dept": {
+        "id": 3,
+        "name": "平台组",
+        "code": "ORG-PLATFORM",
+        "status": "ACTIVE",
+        "valid_from": "2021-01-01",
+        "valid_to": "9999-12-31",
+        "superseded_at": null
+      },
+      "owner_picker_seed": {
+        "employment_id": 2,
+        "demo_seed_verified": true,
+        "status": "ACTIVE"
+      },
+      "actor_accounts": [
+        {
+          "id": 1,
+          "username": "demo.admin"
+        },
+        {
+          "id": 2,
+          "username": "demo.hr"
+        }
+      ],
+      "counts": {
+        "requisitions": 1,
+        "openings": 1,
+        "candidates": 1,
+        "applications": 0,
+        "interviews": 0,
+        "offers": 0,
+        "conversions": 0,
+        "workflow_cases": 9,
+        "workflow_templates": 22,
+        "workflow_tasks": 9,
+        "workflow_decisions": 7,
+        "workflow_effects": 7,
+        "employments": 18,
+        "persons": 18,
+        "users": 7,
+        "authority_bindings": 650
+      },
+      "templates": [
+        {
+          "id": 20,
+          "code": "talent.requisition",
+          "version": 1,
+          "status": "PUBLISHED",
+          "approval_rules": [
+            {
+              "key": "hr_review",
+              "type": "APPROVAL",
+              "assignee_rule": {
+                "type": "ROLE",
+                "role_code": "HR_ADMIN"
+              },
+              "required_count": 1
+            }
+          ],
+          "effect_types": [
+            "talent.requisition.approve"
+          ]
+        },
+        {
+          "id": 21,
+          "code": "talent.offer",
+          "version": 1,
+          "status": "PUBLISHED",
+          "approval_rules": [
+            {
+              "key": "hr_review",
+              "type": "APPROVAL",
+              "assignee_rule": {
+                "type": "ROLE",
+                "role_code": "HR_ADMIN"
+              },
+              "required_count": 1
+            }
+          ],
+          "effect_types": [
+            "talent.offer.approve"
+          ]
+        }
+      ],
+      "requisition": {
+        "id": 1,
+        "org_unit_id": 3,
+        "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+        "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+        "status": "APPROVED",
+        "headcount": 2,
+        "budget_minor": 873124,
+        "budget_currency": "CNY",
+        "target_start_date": "2026-12-21",
+        "case_id": 10,
+        "recorded_at": "2026-12-10T00:16:44.000000Z",
+        "updated_at": "2026-12-10T00:20:30.000000Z",
+        "owner_column_present": false,
+        "position_column_present": false,
+        "row_digest": "7f056d6e718e45538144e60b3bff010b2266a200e8d63b331242fb1b2a1f3cc6"
+      },
+      "case": {
+        "id": 10,
+        "case_no": "CASE-20261210-000001",
+        "type": "REQUISITION_APPROVAL",
+        "subject_type": "recruitment_requisition",
+        "subject_id": 1,
+        "status": "APPROVED",
+        "effect_status": "APPLIED",
+        "requester_user_id": 1,
+        "template_id": 20,
+        "template_version": 1,
+        "business_date": "2026-12-10",
+        "submitted_at": "2026-12-10T00:16:44.000000Z",
+        "closed_at": "2026-12-10T00:20:30.000000Z",
+        "headcount_payload": 2,
+        "requisition_id_payload": 1,
+        "owner_in_payload": false
+      },
+      "instance": {
+        "id": 9,
+        "case_id": 10,
+        "status": "COMPLETED",
+        "current_node_key": "hr_review",
+        "started_at": "2026-12-10T00:16:44.000000Z",
+        "completed_at": "2026-12-10T00:20:30.000000Z"
+      },
+      "tasks": [
+        {
+          "id": 9,
+          "case_id": 10,
+          "node_key": "hr_review",
+          "assignee_user_id": 2,
+          "status": "APPROVED",
+          "acted_at": "2026-12-10T00:20:30.000000Z"
+        }
+      ],
+      "members": [
+        {
+          "id": 18,
+          "case_id": 10,
+          "user_id": 1,
+          "role": "REQUESTER"
+        },
+        {
+          "id": 19,
+          "case_id": 10,
+          "user_id": 2,
+          "role": "APPROVER"
+        }
+      ],
+      "decisions": [
+        {
+          "id": 7,
+          "case_id": 10,
+          "node_key": "hr_review",
+          "actor_user_id": 2,
+          "action": "APPROVE",
+          "decision_seq": 1,
+          "template_version": 1,
+          "request_id": "01M9EN5CJYJFB306AH4686MK09",
+          "decided_at": "2026-12-10T00:20:30.000000Z",
+          "synthetic_comment_matches": true,
+          "admin_override": false,
+          "delegated": false
+        }
+      ],
+      "effects": [
+        {
+          "id": 7,
+          "case_id": 10,
+          "decision_id": 7,
+          "aggregate_type": "case",
+          "aggregate_id": "10",
+          "effect_type": "talent.requisition.approve",
+          "status": "APPLIED",
+          "attempts": 1,
+          "applied_at": "2026-12-10T00:20:30.000000Z"
+        }
+      ],
+      "timeline": [
+        {
+          "id": 50,
+          "case_id": 10,
+          "event_type": "case.created",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:16:44.000000Z"
+        },
+        {
+          "id": 51,
+          "case_id": 10,
+          "event_type": "case.submitted",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:16:44.000000Z"
+        },
+        {
+          "id": 52,
+          "case_id": 10,
+          "event_type": "case.approved",
+          "actor_user_id": null,
+          "occurred_at": "2026-12-10T00:20:30.000000Z"
+        },
+        {
+          "id": 53,
+          "case_id": 10,
+          "event_type": "effect.created",
+          "actor_user_id": null,
+          "occurred_at": "2026-12-10T00:20:30.000000Z"
+        },
+        {
+          "id": 54,
+          "case_id": 10,
+          "event_type": "effect.status_changed",
+          "actor_user_id": null,
+          "occurred_at": "2026-12-10T00:20:30.000000Z"
+        },
+        {
+          "id": 55,
+          "case_id": 10,
+          "event_type": "effect.applied",
+          "actor_user_id": null,
+          "occurred_at": "2026-12-10T00:20:30.000000Z"
+        },
+        {
+          "id": 56,
+          "case_id": 10,
+          "event_type": "decision.recorded",
+          "actor_user_id": 2,
+          "occurred_at": "2026-12-10T00:20:30.000000Z"
+        }
+      ],
+      "openings": [
+        {
+          "id": 1,
+          "requisition_id": 1,
+          "channel": "INTERNAL",
+          "status": "OPEN",
+          "published_at": "2026-12-10T00:21:38.000000Z",
+          "closed_at": null,
+          "recorded_at": "2026-12-10T00:21:38.000000Z",
+          "updated_at": "2026-12-10T00:21:38.000000Z"
+        }
+      ],
+      "audit": [
+        {
+          "id": 647,
+          "actor_user_id": 1,
+          "action": "talent.requisition.created",
+          "aggregate_type": "recruitment_requisition",
+          "aggregate_id": "1",
+          "request_id": "01M9EMYG1QDAQJ1XQB2RMQZJSJ",
+          "occurred_at": "2026-12-10T00:16:44.000000Z",
+          "before": [],
+          "after": {
+            "case_id": 10,
+            "headcount": 2
+          },
+          "synthetic_close_reason_matches": false
+        },
+        {
+          "id": 648,
+          "actor_user_id": null,
+          "action": "talent.requisition.approved",
+          "aggregate_type": "recruitment_requisition",
+          "aggregate_id": "1",
+          "request_id": "01M9EN5CJYJFB306AH4686MK09",
+          "occurred_at": "2026-12-10T00:20:30.000000Z",
+          "before": [],
+          "after": {
+            "case_id": 10,
+            "headcount": 2
+          },
+          "synthetic_close_reason_matches": false
+        },
+        {
+          "id": 649,
+          "actor_user_id": 2,
+          "action": "workflow.decision.recorded",
+          "aggregate_type": "case",
+          "aggregate_id": "10",
+          "request_id": "01M9EN5CJYJFB306AH4686MK09",
+          "occurred_at": "2026-12-10T00:20:30.000000Z",
+          "before": [],
+          "after": {
+            "action": "APPROVE",
+            "decision_id": 7,
+            "effect_status": "APPLIED",
+            "application_status": "APPROVED"
+          },
+          "synthetic_close_reason_matches": false
+        },
+        {
+          "id": 650,
+          "actor_user_id": 1,
+          "action": "talent.requisition_opening.published",
+          "aggregate_type": "requisition_opening",
+          "aggregate_id": "1",
+          "request_id": "01M9EN7EHXTQHMWKX4ZNKZKFV5",
+          "occurred_at": "2026-12-10T00:21:38.000000Z",
+          "before": [],
+          "after": {
+            "channel": "INTERNAL",
+            "requisition_id": 1
+          },
+          "synthetic_close_reason_matches": false
+        }
+      ],
+      "receipts": [
+        {
+          "id": 324,
+          "principal_id": 1,
+          "scope": "POST:/v1/recruitment/requisition",
+          "status": "COMPLETED",
+          "response_status": 201,
+          "resource_type": "talent",
+          "resource_id": "1",
+          "data": {
+            "status": "PENDING_APPROVAL",
+            "case_id": 10,
+            "headcount": 2,
+            "budget_minor": 873124,
+            "requisition_id": 1,
+            "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+            "budget_currency": "CNY"
+          }
+        },
+        {
+          "id": 325,
+          "principal_id": 2,
+          "scope": "CMD:workflow.case.decide.10",
+          "status": "COMPLETED",
+          "response_status": 200,
+          "resource_type": "case",
+          "resource_id": "10",
+          "data": {
+            "case_id": 10,
+            "effect_status": "APPLIED",
+            "application_status": "APPROVED"
+          }
+        }
+      ],
+      "approval_outbox": [
+        {
+          "id": "01m9en5cpt6sb0an7gt2fn4m8m",
+          "event_type": "recruitment.requisition.approved.v1",
+          "aggregate_type": "case",
+          "aggregate_id": "10",
+          "case_id": 10,
+          "effect_id": 7,
+          "decision_id": 7,
+          "fixture_link_matches": true
+        }
+      ]
+    },
+    "openings-repeat": {
+      "observed_at_utc": "2026-12-10T00:21:58Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "dept": {
+        "id": 3,
+        "name": "平台组",
+        "code": "ORG-PLATFORM",
+        "status": "ACTIVE",
+        "valid_from": "2021-01-01",
+        "valid_to": "9999-12-31",
+        "superseded_at": null
+      },
+      "owner_picker_seed": {
+        "employment_id": 2,
+        "demo_seed_verified": true,
+        "status": "ACTIVE"
+      },
+      "actor_accounts": [
+        {
+          "id": 1,
+          "username": "demo.admin"
+        },
+        {
+          "id": 2,
+          "username": "demo.hr"
+        }
+      ],
+      "counts": {
+        "requisitions": 1,
+        "openings": 1,
+        "candidates": 1,
+        "applications": 0,
+        "interviews": 0,
+        "offers": 0,
+        "conversions": 0,
+        "workflow_cases": 9,
+        "workflow_templates": 22,
+        "workflow_tasks": 9,
+        "workflow_decisions": 7,
+        "workflow_effects": 7,
+        "employments": 18,
+        "persons": 18,
+        "users": 7,
+        "authority_bindings": 650
+      },
+      "templates": [
+        {
+          "id": 20,
+          "code": "talent.requisition",
+          "version": 1,
+          "status": "PUBLISHED",
+          "approval_rules": [
+            {
+              "key": "hr_review",
+              "type": "APPROVAL",
+              "assignee_rule": {
+                "type": "ROLE",
+                "role_code": "HR_ADMIN"
+              },
+              "required_count": 1
+            }
+          ],
+          "effect_types": [
+            "talent.requisition.approve"
+          ]
+        },
+        {
+          "id": 21,
+          "code": "talent.offer",
+          "version": 1,
+          "status": "PUBLISHED",
+          "approval_rules": [
+            {
+              "key": "hr_review",
+              "type": "APPROVAL",
+              "assignee_rule": {
+                "type": "ROLE",
+                "role_code": "HR_ADMIN"
+              },
+              "required_count": 1
+            }
+          ],
+          "effect_types": [
+            "talent.offer.approve"
+          ]
+        }
+      ],
+      "requisition": {
+        "id": 1,
+        "org_unit_id": 3,
+        "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+        "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+        "status": "APPROVED",
+        "headcount": 2,
+        "budget_minor": 873124,
+        "budget_currency": "CNY",
+        "target_start_date": "2026-12-21",
+        "case_id": 10,
+        "recorded_at": "2026-12-10T00:16:44.000000Z",
+        "updated_at": "2026-12-10T00:20:30.000000Z",
+        "owner_column_present": false,
+        "position_column_present": false,
+        "row_digest": "7f056d6e718e45538144e60b3bff010b2266a200e8d63b331242fb1b2a1f3cc6"
+      },
+      "case": {
+        "id": 10,
+        "case_no": "CASE-20261210-000001",
+        "type": "REQUISITION_APPROVAL",
+        "subject_type": "recruitment_requisition",
+        "subject_id": 1,
+        "status": "APPROVED",
+        "effect_status": "APPLIED",
+        "requester_user_id": 1,
+        "template_id": 20,
+        "template_version": 1,
+        "business_date": "2026-12-10",
+        "submitted_at": "2026-12-10T00:16:44.000000Z",
+        "closed_at": "2026-12-10T00:20:30.000000Z",
+        "headcount_payload": 2,
+        "requisition_id_payload": 1,
+        "owner_in_payload": false
+      },
+      "instance": {
+        "id": 9,
+        "case_id": 10,
+        "status": "COMPLETED",
+        "current_node_key": "hr_review",
+        "started_at": "2026-12-10T00:16:44.000000Z",
+        "completed_at": "2026-12-10T00:20:30.000000Z"
+      },
+      "tasks": [
+        {
+          "id": 9,
+          "case_id": 10,
+          "node_key": "hr_review",
+          "assignee_user_id": 2,
+          "status": "APPROVED",
+          "acted_at": "2026-12-10T00:20:30.000000Z"
+        }
+      ],
+      "members": [
+        {
+          "id": 18,
+          "case_id": 10,
+          "user_id": 1,
+          "role": "REQUESTER"
+        },
+        {
+          "id": 19,
+          "case_id": 10,
+          "user_id": 2,
+          "role": "APPROVER"
+        }
+      ],
+      "decisions": [
+        {
+          "id": 7,
+          "case_id": 10,
+          "node_key": "hr_review",
+          "actor_user_id": 2,
+          "action": "APPROVE",
+          "decision_seq": 1,
+          "template_version": 1,
+          "request_id": "01M9EN5CJYJFB306AH4686MK09",
+          "decided_at": "2026-12-10T00:20:30.000000Z",
+          "synthetic_comment_matches": true,
+          "admin_override": false,
+          "delegated": false
+        }
+      ],
+      "effects": [
+        {
+          "id": 7,
+          "case_id": 10,
+          "decision_id": 7,
+          "aggregate_type": "case",
+          "aggregate_id": "10",
+          "effect_type": "talent.requisition.approve",
+          "status": "APPLIED",
+          "attempts": 1,
+          "applied_at": "2026-12-10T00:20:30.000000Z"
+        }
+      ],
+      "timeline": [
+        {
+          "id": 50,
+          "case_id": 10,
+          "event_type": "case.created",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:16:44.000000Z"
+        },
+        {
+          "id": 51,
+          "case_id": 10,
+          "event_type": "case.submitted",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:16:44.000000Z"
+        },
+        {
+          "id": 52,
+          "case_id": 10,
+          "event_type": "case.approved",
+          "actor_user_id": null,
+          "occurred_at": "2026-12-10T00:20:30.000000Z"
+        },
+        {
+          "id": 53,
+          "case_id": 10,
+          "event_type": "effect.created",
+          "actor_user_id": null,
+          "occurred_at": "2026-12-10T00:20:30.000000Z"
+        },
+        {
+          "id": 54,
+          "case_id": 10,
+          "event_type": "effect.status_changed",
+          "actor_user_id": null,
+          "occurred_at": "2026-12-10T00:20:30.000000Z"
+        },
+        {
+          "id": 55,
+          "case_id": 10,
+          "event_type": "effect.applied",
+          "actor_user_id": null,
+          "occurred_at": "2026-12-10T00:20:30.000000Z"
+        },
+        {
+          "id": 56,
+          "case_id": 10,
+          "event_type": "decision.recorded",
+          "actor_user_id": 2,
+          "occurred_at": "2026-12-10T00:20:30.000000Z"
+        }
+      ],
+      "openings": [
+        {
+          "id": 1,
+          "requisition_id": 1,
+          "channel": "INTERNAL",
+          "status": "OPEN",
+          "published_at": "2026-12-10T00:21:38.000000Z",
+          "closed_at": null,
+          "recorded_at": "2026-12-10T00:21:38.000000Z",
+          "updated_at": "2026-12-10T00:21:38.000000Z"
+        }
+      ],
+      "audit": [
+        {
+          "id": 647,
+          "actor_user_id": 1,
+          "action": "talent.requisition.created",
+          "aggregate_type": "recruitment_requisition",
+          "aggregate_id": "1",
+          "request_id": "01M9EMYG1QDAQJ1XQB2RMQZJSJ",
+          "occurred_at": "2026-12-10T00:16:44.000000Z",
+          "before": [],
+          "after": {
+            "case_id": 10,
+            "headcount": 2
+          },
+          "synthetic_close_reason_matches": false
+        },
+        {
+          "id": 648,
+          "actor_user_id": null,
+          "action": "talent.requisition.approved",
+          "aggregate_type": "recruitment_requisition",
+          "aggregate_id": "1",
+          "request_id": "01M9EN5CJYJFB306AH4686MK09",
+          "occurred_at": "2026-12-10T00:20:30.000000Z",
+          "before": [],
+          "after": {
+            "case_id": 10,
+            "headcount": 2
+          },
+          "synthetic_close_reason_matches": false
+        },
+        {
+          "id": 649,
+          "actor_user_id": 2,
+          "action": "workflow.decision.recorded",
+          "aggregate_type": "case",
+          "aggregate_id": "10",
+          "request_id": "01M9EN5CJYJFB306AH4686MK09",
+          "occurred_at": "2026-12-10T00:20:30.000000Z",
+          "before": [],
+          "after": {
+            "action": "APPROVE",
+            "decision_id": 7,
+            "effect_status": "APPLIED",
+            "application_status": "APPROVED"
+          },
+          "synthetic_close_reason_matches": false
+        },
+        {
+          "id": 650,
+          "actor_user_id": 1,
+          "action": "talent.requisition_opening.published",
+          "aggregate_type": "requisition_opening",
+          "aggregate_id": "1",
+          "request_id": "01M9EN7EHXTQHMWKX4ZNKZKFV5",
+          "occurred_at": "2026-12-10T00:21:38.000000Z",
+          "before": [],
+          "after": {
+            "channel": "INTERNAL",
+            "requisition_id": 1
+          },
+          "synthetic_close_reason_matches": false
+        }
+      ],
+      "receipts": [
+        {
+          "id": 324,
+          "principal_id": 1,
+          "scope": "POST:/v1/recruitment/requisition",
+          "status": "COMPLETED",
+          "response_status": 201,
+          "resource_type": "talent",
+          "resource_id": "1",
+          "data": {
+            "status": "PENDING_APPROVAL",
+            "case_id": 10,
+            "headcount": 2,
+            "budget_minor": 873124,
+            "requisition_id": 1,
+            "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+            "budget_currency": "CNY"
+          }
+        },
+        {
+          "id": 325,
+          "principal_id": 2,
+          "scope": "CMD:workflow.case.decide.10",
+          "status": "COMPLETED",
+          "response_status": 200,
+          "resource_type": "case",
+          "resource_id": "10",
+          "data": {
+            "case_id": 10,
+            "effect_status": "APPLIED",
+            "application_status": "APPROVED"
+          }
+        }
+      ],
+      "approval_outbox": [
+        {
+          "id": "01m9en5cpt6sb0an7gt2fn4m8m",
+          "event_type": "recruitment.requisition.approved.v1",
+          "aggregate_type": "case",
+          "aggregate_id": "10",
+          "case_id": 10,
+          "effect_id": 7,
+          "decision_id": 7,
+          "fixture_link_matches": true
+        }
+      ]
+    },
+    "close": {
+      "observed_at_utc": "2026-12-10T00:22:59Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "dept": {
+        "id": 3,
+        "name": "平台组",
+        "code": "ORG-PLATFORM",
+        "status": "ACTIVE",
+        "valid_from": "2021-01-01",
+        "valid_to": "9999-12-31",
+        "superseded_at": null
+      },
+      "owner_picker_seed": {
+        "employment_id": 2,
+        "demo_seed_verified": true,
+        "status": "ACTIVE"
+      },
+      "actor_accounts": [
+        {
+          "id": 1,
+          "username": "demo.admin"
+        },
+        {
+          "id": 2,
+          "username": "demo.hr"
+        }
+      ],
+      "counts": {
+        "requisitions": 1,
+        "openings": 1,
+        "candidates": 1,
+        "applications": 0,
+        "interviews": 0,
+        "offers": 0,
+        "conversions": 0,
+        "workflow_cases": 9,
+        "workflow_templates": 22,
+        "workflow_tasks": 9,
+        "workflow_decisions": 7,
+        "workflow_effects": 7,
+        "employments": 18,
+        "persons": 18,
+        "users": 7,
+        "authority_bindings": 650
+      },
+      "templates": [
+        {
+          "id": 20,
+          "code": "talent.requisition",
+          "version": 1,
+          "status": "PUBLISHED",
+          "approval_rules": [
+            {
+              "key": "hr_review",
+              "type": "APPROVAL",
+              "assignee_rule": {
+                "type": "ROLE",
+                "role_code": "HR_ADMIN"
+              },
+              "required_count": 1
+            }
+          ],
+          "effect_types": [
+            "talent.requisition.approve"
+          ]
+        },
+        {
+          "id": 21,
+          "code": "talent.offer",
+          "version": 1,
+          "status": "PUBLISHED",
+          "approval_rules": [
+            {
+              "key": "hr_review",
+              "type": "APPROVAL",
+              "assignee_rule": {
+                "type": "ROLE",
+                "role_code": "HR_ADMIN"
+              },
+              "required_count": 1
+            }
+          ],
+          "effect_types": [
+            "talent.offer.approve"
+          ]
+        }
+      ],
+      "requisition": {
+        "id": 1,
+        "org_unit_id": 3,
+        "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+        "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+        "status": "CLOSED",
+        "headcount": 2,
+        "budget_minor": 873124,
+        "budget_currency": "CNY",
+        "target_start_date": "2026-12-21",
+        "case_id": 10,
+        "recorded_at": "2026-12-10T00:16:44.000000Z",
+        "updated_at": "2026-12-10T00:22:57.000000Z",
+        "owner_column_present": false,
+        "position_column_present": false,
+        "row_digest": "981b9f0e43c9b91df30168e9b8d89fc4ce93c3a94b15ff04f23c9d76347356c1"
+      },
+      "case": {
+        "id": 10,
+        "case_no": "CASE-20261210-000001",
+        "type": "REQUISITION_APPROVAL",
+        "subject_type": "recruitment_requisition",
+        "subject_id": 1,
+        "status": "APPROVED",
+        "effect_status": "APPLIED",
+        "requester_user_id": 1,
+        "template_id": 20,
+        "template_version": 1,
+        "business_date": "2026-12-10",
+        "submitted_at": "2026-12-10T00:16:44.000000Z",
+        "closed_at": "2026-12-10T00:20:30.000000Z",
+        "headcount_payload": 2,
+        "requisition_id_payload": 1,
+        "owner_in_payload": false
+      },
+      "instance": {
+        "id": 9,
+        "case_id": 10,
+        "status": "COMPLETED",
+        "current_node_key": "hr_review",
+        "started_at": "2026-12-10T00:16:44.000000Z",
+        "completed_at": "2026-12-10T00:20:30.000000Z"
+      },
+      "tasks": [
+        {
+          "id": 9,
+          "case_id": 10,
+          "node_key": "hr_review",
+          "assignee_user_id": 2,
+          "status": "APPROVED",
+          "acted_at": "2026-12-10T00:20:30.000000Z"
+        }
+      ],
+      "members": [
+        {
+          "id": 18,
+          "case_id": 10,
+          "user_id": 1,
+          "role": "REQUESTER"
+        },
+        {
+          "id": 19,
+          "case_id": 10,
+          "user_id": 2,
+          "role": "APPROVER"
+        }
+      ],
+      "decisions": [
+        {
+          "id": 7,
+          "case_id": 10,
+          "node_key": "hr_review",
+          "actor_user_id": 2,
+          "action": "APPROVE",
+          "decision_seq": 1,
+          "template_version": 1,
+          "request_id": "01M9EN5CJYJFB306AH4686MK09",
+          "decided_at": "2026-12-10T00:20:30.000000Z",
+          "synthetic_comment_matches": true,
+          "admin_override": false,
+          "delegated": false
+        }
+      ],
+      "effects": [
+        {
+          "id": 7,
+          "case_id": 10,
+          "decision_id": 7,
+          "aggregate_type": "case",
+          "aggregate_id": "10",
+          "effect_type": "talent.requisition.approve",
+          "status": "APPLIED",
+          "attempts": 1,
+          "applied_at": "2026-12-10T00:20:30.000000Z"
+        }
+      ],
+      "timeline": [
+        {
+          "id": 50,
+          "case_id": 10,
+          "event_type": "case.created",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:16:44.000000Z"
+        },
+        {
+          "id": 51,
+          "case_id": 10,
+          "event_type": "case.submitted",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:16:44.000000Z"
+        },
+        {
+          "id": 52,
+          "case_id": 10,
+          "event_type": "case.approved",
+          "actor_user_id": null,
+          "occurred_at": "2026-12-10T00:20:30.000000Z"
+        },
+        {
+          "id": 53,
+          "case_id": 10,
+          "event_type": "effect.created",
+          "actor_user_id": null,
+          "occurred_at": "2026-12-10T00:20:30.000000Z"
+        },
+        {
+          "id": 54,
+          "case_id": 10,
+          "event_type": "effect.status_changed",
+          "actor_user_id": null,
+          "occurred_at": "2026-12-10T00:20:30.000000Z"
+        },
+        {
+          "id": 55,
+          "case_id": 10,
+          "event_type": "effect.applied",
+          "actor_user_id": null,
+          "occurred_at": "2026-12-10T00:20:30.000000Z"
+        },
+        {
+          "id": 56,
+          "case_id": 10,
+          "event_type": "decision.recorded",
+          "actor_user_id": 2,
+          "occurred_at": "2026-12-10T00:20:30.000000Z"
+        }
+      ],
+      "openings": [
+        {
+          "id": 1,
+          "requisition_id": 1,
+          "channel": "INTERNAL",
+          "status": "OPEN",
+          "published_at": "2026-12-10T00:21:38.000000Z",
+          "closed_at": null,
+          "recorded_at": "2026-12-10T00:21:38.000000Z",
+          "updated_at": "2026-12-10T00:21:38.000000Z"
+        }
+      ],
+      "audit": [
+        {
+          "id": 647,
+          "actor_user_id": 1,
+          "action": "talent.requisition.created",
+          "aggregate_type": "recruitment_requisition",
+          "aggregate_id": "1",
+          "request_id": "01M9EMYG1QDAQJ1XQB2RMQZJSJ",
+          "occurred_at": "2026-12-10T00:16:44.000000Z",
+          "before": [],
+          "after": {
+            "case_id": 10,
+            "headcount": 2
+          },
+          "synthetic_close_reason_matches": false
+        },
+        {
+          "id": 648,
+          "actor_user_id": null,
+          "action": "talent.requisition.approved",
+          "aggregate_type": "recruitment_requisition",
+          "aggregate_id": "1",
+          "request_id": "01M9EN5CJYJFB306AH4686MK09",
+          "occurred_at": "2026-12-10T00:20:30.000000Z",
+          "before": [],
+          "after": {
+            "case_id": 10,
+            "headcount": 2
+          },
+          "synthetic_close_reason_matches": false
+        },
+        {
+          "id": 649,
+          "actor_user_id": 2,
+          "action": "workflow.decision.recorded",
+          "aggregate_type": "case",
+          "aggregate_id": "10",
+          "request_id": "01M9EN5CJYJFB306AH4686MK09",
+          "occurred_at": "2026-12-10T00:20:30.000000Z",
+          "before": [],
+          "after": {
+            "action": "APPROVE",
+            "decision_id": 7,
+            "effect_status": "APPLIED",
+            "application_status": "APPROVED"
+          },
+          "synthetic_close_reason_matches": false
+        },
+        {
+          "id": 650,
+          "actor_user_id": 1,
+          "action": "talent.requisition_opening.published",
+          "aggregate_type": "requisition_opening",
+          "aggregate_id": "1",
+          "request_id": "01M9EN7EHXTQHMWKX4ZNKZKFV5",
+          "occurred_at": "2026-12-10T00:21:38.000000Z",
+          "before": [],
+          "after": {
+            "channel": "INTERNAL",
+            "requisition_id": 1
+          },
+          "synthetic_close_reason_matches": false
+        },
+        {
+          "id": 651,
+          "actor_user_id": 1,
+          "action": "talent.requisition.closed",
+          "aggregate_type": "recruitment_requisition",
+          "aggregate_id": "1",
+          "request_id": "01M9EN9VVT49VMPCY52KW3NG1A",
+          "occurred_at": "2026-12-10T00:22:57.000000Z",
+          "before": {
+            "status": "APPROVED",
+            "case_id": 10,
+            "headcount": 2,
+            "org_unit_id": 3,
+            "budget_minor": 873124,
+            "requisition_id": 1,
+            "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+            "budget_currency": "CNY",
+            "target_start_date": "2026-12-21"
+          },
+          "after": {
+            "status": "CLOSED",
+            "case_id": 10,
+            "headcount": 2,
+            "org_unit_id": 3,
+            "budget_minor": 873124,
+            "requisition_id": 1,
+            "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+            "budget_currency": "CNY",
+            "target_start_date": "2026-12-21"
+          },
+          "synthetic_close_reason_matches": true
+        }
+      ],
+      "receipts": [
+        {
+          "id": 324,
+          "principal_id": 1,
+          "scope": "POST:/v1/recruitment/requisition",
+          "status": "COMPLETED",
+          "response_status": 201,
+          "resource_type": "talent",
+          "resource_id": "1",
+          "data": {
+            "status": "PENDING_APPROVAL",
+            "case_id": 10,
+            "headcount": 2,
+            "budget_minor": 873124,
+            "requisition_id": 1,
+            "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+            "budget_currency": "CNY"
+          }
+        },
+        {
+          "id": 325,
+          "principal_id": 2,
+          "scope": "CMD:workflow.case.decide.10",
+          "status": "COMPLETED",
+          "response_status": 200,
+          "resource_type": "case",
+          "resource_id": "10",
+          "data": {
+            "case_id": 10,
+            "effect_status": "APPLIED",
+            "application_status": "APPROVED"
+          }
+        },
+        {
+          "id": 326,
+          "principal_id": 1,
+          "scope": "POST:/v1/recruitment/requisitions/1/close",
+          "status": "COMPLETED",
+          "response_status": 200,
+          "resource_type": "talent",
+          "resource_id": "1",
+          "data": {
+            "status": "CLOSED",
+            "case_id": 10,
+            "headcount": 2,
+            "org_unit_id": 3,
+            "budget_minor": 873124,
+            "requisition_id": 1,
+            "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+            "budget_currency": "CNY",
+            "target_start_date": "2026-12-21"
+          }
+        }
+      ],
+      "approval_outbox": [
+        {
+          "id": "01m9en5cpt6sb0an7gt2fn4m8m",
+          "event_type": "recruitment.requisition.approved.v1",
+          "aggregate_type": "case",
+          "aggregate_id": "10",
+          "case_id": 10,
+          "effect_id": 7,
+          "decision_id": 7,
+          "fixture_link_matches": true
+        }
+      ]
+    },
+    "final": {
+      "observed_at_utc": "2026-12-10T00:23:41Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "dept": {
+        "id": 3,
+        "name": "平台组",
+        "code": "ORG-PLATFORM",
+        "status": "ACTIVE",
+        "valid_from": "2021-01-01",
+        "valid_to": "9999-12-31",
+        "superseded_at": null
+      },
+      "owner_picker_seed": {
+        "employment_id": 2,
+        "demo_seed_verified": true,
+        "status": "ACTIVE"
+      },
+      "actor_accounts": [
+        {
+          "id": 1,
+          "username": "demo.admin"
+        },
+        {
+          "id": 2,
+          "username": "demo.hr"
+        }
+      ],
+      "counts": {
+        "requisitions": 1,
+        "openings": 1,
+        "candidates": 1,
+        "applications": 0,
+        "interviews": 0,
+        "offers": 0,
+        "conversions": 0,
+        "workflow_cases": 9,
+        "workflow_templates": 22,
+        "workflow_tasks": 9,
+        "workflow_decisions": 7,
+        "workflow_effects": 7,
+        "employments": 18,
+        "persons": 18,
+        "users": 7,
+        "authority_bindings": 650
+      },
+      "templates": [
+        {
+          "id": 20,
+          "code": "talent.requisition",
+          "version": 1,
+          "status": "PUBLISHED",
+          "approval_rules": [
+            {
+              "key": "hr_review",
+              "type": "APPROVAL",
+              "assignee_rule": {
+                "type": "ROLE",
+                "role_code": "HR_ADMIN"
+              },
+              "required_count": 1
+            }
+          ],
+          "effect_types": [
+            "talent.requisition.approve"
+          ]
+        },
+        {
+          "id": 21,
+          "code": "talent.offer",
+          "version": 1,
+          "status": "PUBLISHED",
+          "approval_rules": [
+            {
+              "key": "hr_review",
+              "type": "APPROVAL",
+              "assignee_rule": {
+                "type": "ROLE",
+                "role_code": "HR_ADMIN"
+              },
+              "required_count": 1
+            }
+          ],
+          "effect_types": [
+            "talent.offer.approve"
+          ]
+        }
+      ],
+      "requisition": {
+        "id": 1,
+        "org_unit_id": 3,
+        "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+        "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+        "status": "CLOSED",
+        "headcount": 2,
+        "budget_minor": 873124,
+        "budget_currency": "CNY",
+        "target_start_date": "2026-12-21",
+        "case_id": 10,
+        "recorded_at": "2026-12-10T00:16:44.000000Z",
+        "updated_at": "2026-12-10T00:22:57.000000Z",
+        "owner_column_present": false,
+        "position_column_present": false,
+        "row_digest": "981b9f0e43c9b91df30168e9b8d89fc4ce93c3a94b15ff04f23c9d76347356c1"
+      },
+      "case": {
+        "id": 10,
+        "case_no": "CASE-20261210-000001",
+        "type": "REQUISITION_APPROVAL",
+        "subject_type": "recruitment_requisition",
+        "subject_id": 1,
+        "status": "APPROVED",
+        "effect_status": "APPLIED",
+        "requester_user_id": 1,
+        "template_id": 20,
+        "template_version": 1,
+        "business_date": "2026-12-10",
+        "submitted_at": "2026-12-10T00:16:44.000000Z",
+        "closed_at": "2026-12-10T00:20:30.000000Z",
+        "headcount_payload": 2,
+        "requisition_id_payload": 1,
+        "owner_in_payload": false
+      },
+      "instance": {
+        "id": 9,
+        "case_id": 10,
+        "status": "COMPLETED",
+        "current_node_key": "hr_review",
+        "started_at": "2026-12-10T00:16:44.000000Z",
+        "completed_at": "2026-12-10T00:20:30.000000Z"
+      },
+      "tasks": [
+        {
+          "id": 9,
+          "case_id": 10,
+          "node_key": "hr_review",
+          "assignee_user_id": 2,
+          "status": "APPROVED",
+          "acted_at": "2026-12-10T00:20:30.000000Z"
+        }
+      ],
+      "members": [
+        {
+          "id": 18,
+          "case_id": 10,
+          "user_id": 1,
+          "role": "REQUESTER"
+        },
+        {
+          "id": 19,
+          "case_id": 10,
+          "user_id": 2,
+          "role": "APPROVER"
+        }
+      ],
+      "decisions": [
+        {
+          "id": 7,
+          "case_id": 10,
+          "node_key": "hr_review",
+          "actor_user_id": 2,
+          "action": "APPROVE",
+          "decision_seq": 1,
+          "template_version": 1,
+          "request_id": "01M9EN5CJYJFB306AH4686MK09",
+          "decided_at": "2026-12-10T00:20:30.000000Z",
+          "synthetic_comment_matches": true,
+          "admin_override": false,
+          "delegated": false
+        }
+      ],
+      "effects": [
+        {
+          "id": 7,
+          "case_id": 10,
+          "decision_id": 7,
+          "aggregate_type": "case",
+          "aggregate_id": "10",
+          "effect_type": "talent.requisition.approve",
+          "status": "APPLIED",
+          "attempts": 1,
+          "applied_at": "2026-12-10T00:20:30.000000Z"
+        }
+      ],
+      "timeline": [
+        {
+          "id": 50,
+          "case_id": 10,
+          "event_type": "case.created",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:16:44.000000Z"
+        },
+        {
+          "id": 51,
+          "case_id": 10,
+          "event_type": "case.submitted",
+          "actor_user_id": 1,
+          "occurred_at": "2026-12-10T00:16:44.000000Z"
+        },
+        {
+          "id": 52,
+          "case_id": 10,
+          "event_type": "case.approved",
+          "actor_user_id": null,
+          "occurred_at": "2026-12-10T00:20:30.000000Z"
+        },
+        {
+          "id": 53,
+          "case_id": 10,
+          "event_type": "effect.created",
+          "actor_user_id": null,
+          "occurred_at": "2026-12-10T00:20:30.000000Z"
+        },
+        {
+          "id": 54,
+          "case_id": 10,
+          "event_type": "effect.status_changed",
+          "actor_user_id": null,
+          "occurred_at": "2026-12-10T00:20:30.000000Z"
+        },
+        {
+          "id": 55,
+          "case_id": 10,
+          "event_type": "effect.applied",
+          "actor_user_id": null,
+          "occurred_at": "2026-12-10T00:20:30.000000Z"
+        },
+        {
+          "id": 56,
+          "case_id": 10,
+          "event_type": "decision.recorded",
+          "actor_user_id": 2,
+          "occurred_at": "2026-12-10T00:20:30.000000Z"
+        }
+      ],
+      "openings": [
+        {
+          "id": 1,
+          "requisition_id": 1,
+          "channel": "INTERNAL",
+          "status": "OPEN",
+          "published_at": "2026-12-10T00:21:38.000000Z",
+          "closed_at": null,
+          "recorded_at": "2026-12-10T00:21:38.000000Z",
+          "updated_at": "2026-12-10T00:21:38.000000Z"
+        }
+      ],
+      "audit": [
+        {
+          "id": 647,
+          "actor_user_id": 1,
+          "action": "talent.requisition.created",
+          "aggregate_type": "recruitment_requisition",
+          "aggregate_id": "1",
+          "request_id": "01M9EMYG1QDAQJ1XQB2RMQZJSJ",
+          "occurred_at": "2026-12-10T00:16:44.000000Z",
+          "before": [],
+          "after": {
+            "case_id": 10,
+            "headcount": 2
+          },
+          "synthetic_close_reason_matches": false
+        },
+        {
+          "id": 648,
+          "actor_user_id": null,
+          "action": "talent.requisition.approved",
+          "aggregate_type": "recruitment_requisition",
+          "aggregate_id": "1",
+          "request_id": "01M9EN5CJYJFB306AH4686MK09",
+          "occurred_at": "2026-12-10T00:20:30.000000Z",
+          "before": [],
+          "after": {
+            "case_id": 10,
+            "headcount": 2
+          },
+          "synthetic_close_reason_matches": false
+        },
+        {
+          "id": 649,
+          "actor_user_id": 2,
+          "action": "workflow.decision.recorded",
+          "aggregate_type": "case",
+          "aggregate_id": "10",
+          "request_id": "01M9EN5CJYJFB306AH4686MK09",
+          "occurred_at": "2026-12-10T00:20:30.000000Z",
+          "before": [],
+          "after": {
+            "action": "APPROVE",
+            "decision_id": 7,
+            "effect_status": "APPLIED",
+            "application_status": "APPROVED"
+          },
+          "synthetic_close_reason_matches": false
+        },
+        {
+          "id": 650,
+          "actor_user_id": 1,
+          "action": "talent.requisition_opening.published",
+          "aggregate_type": "requisition_opening",
+          "aggregate_id": "1",
+          "request_id": "01M9EN7EHXTQHMWKX4ZNKZKFV5",
+          "occurred_at": "2026-12-10T00:21:38.000000Z",
+          "before": [],
+          "after": {
+            "channel": "INTERNAL",
+            "requisition_id": 1
+          },
+          "synthetic_close_reason_matches": false
+        },
+        {
+          "id": 651,
+          "actor_user_id": 1,
+          "action": "talent.requisition.closed",
+          "aggregate_type": "recruitment_requisition",
+          "aggregate_id": "1",
+          "request_id": "01M9EN9VVT49VMPCY52KW3NG1A",
+          "occurred_at": "2026-12-10T00:22:57.000000Z",
+          "before": {
+            "status": "APPROVED",
+            "case_id": 10,
+            "headcount": 2,
+            "org_unit_id": 3,
+            "budget_minor": 873124,
+            "requisition_id": 1,
+            "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+            "budget_currency": "CNY",
+            "target_start_date": "2026-12-21"
+          },
+          "after": {
+            "status": "CLOSED",
+            "case_id": 10,
+            "headcount": 2,
+            "org_unit_id": 3,
+            "budget_minor": 873124,
+            "requisition_id": 1,
+            "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+            "budget_currency": "CNY",
+            "target_start_date": "2026-12-21"
+          },
+          "synthetic_close_reason_matches": true
+        }
+      ],
+      "receipts": [
+        {
+          "id": 324,
+          "principal_id": 1,
+          "scope": "POST:/v1/recruitment/requisition",
+          "status": "COMPLETED",
+          "response_status": 201,
+          "resource_type": "talent",
+          "resource_id": "1",
+          "data": {
+            "status": "PENDING_APPROVAL",
+            "case_id": 10,
+            "headcount": 2,
+            "budget_minor": 873124,
+            "requisition_id": 1,
+            "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+            "budget_currency": "CNY"
+          }
+        },
+        {
+          "id": 325,
+          "principal_id": 2,
+          "scope": "CMD:workflow.case.decide.10",
+          "status": "COMPLETED",
+          "response_status": 200,
+          "resource_type": "case",
+          "resource_id": "10",
+          "data": {
+            "case_id": 10,
+            "effect_status": "APPLIED",
+            "application_status": "APPROVED"
+          }
+        },
+        {
+          "id": 326,
+          "principal_id": 1,
+          "scope": "POST:/v1/recruitment/requisitions/1/close",
+          "status": "COMPLETED",
+          "response_status": 200,
+          "resource_type": "talent",
+          "resource_id": "1",
+          "data": {
+            "status": "CLOSED",
+            "case_id": 10,
+            "headcount": 2,
+            "org_unit_id": 3,
+            "budget_minor": 873124,
+            "requisition_id": 1,
+            "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+            "budget_currency": "CNY",
+            "target_start_date": "2026-12-21"
+          }
+        }
+      ],
+      "approval_outbox": [
+        {
+          "id": "01m9en5cpt6sb0an7gt2fn4m8m",
+          "event_type": "recruitment.requisition.approved.v1",
+          "aggregate_type": "case",
+          "aggregate_id": "10",
+          "case_id": 10,
+          "effect_id": 7,
+          "decision_id": 7,
+          "fixture_link_matches": true
+        }
+      ]
+    }
+  },
+  "request_observations": {
+    "get": [
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsIndex",
+        "path": "/v1/recruitment/requisitions",
+        "query": {
+          "page": "1",
+          "page_size": "50"
+        },
+        "http": 200,
+        "request_id": "01M9EN1KSMC1MC8Z1ZE5YGPXCW",
+        "trigger": "创建假失败后冷刷新"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/requisitions/{id}/openings",
+        "operation_id": "listRequisitionOpenings",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EN1NR54BVYE1ZW16H5H6CY",
+        "trigger": "待审批需求详情首次打开"
+      },
+      {
+        "actor": "demo.hr",
+        "method": "GET",
+        "path_template": "/v1/cases/{id}",
+        "operation_id": "workflowCasesShow",
+        "path": "/v1/cases/10",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EN5CA9NSA7CBPE92XHKCGJ",
+        "trigger": "实际指派人冷开审批链接"
+      },
+      {
+        "actor": "demo.hr",
+        "method": "GET",
+        "path_template": "/v1/cases/{id}",
+        "operation_id": "workflowCasesShow",
+        "path": "/v1/cases/10",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EN5CR2N7ZYQWQYKMJ7VTP7",
+        "trigger": "审批后页面刷新"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsIndex",
+        "path": "/v1/recruitment/requisitions",
+        "query": {
+          "page": "1",
+          "page_size": "50"
+        },
+        "http": 200,
+        "request_id": "01M9EN7DBG4KHH1ZWJYQ5ZPB7G",
+        "trigger": "批准后冷刷新"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/requisitions/{id}/openings",
+        "operation_id": "listRequisitionOpenings",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EN7DJQHS7Q1PB65M5Q555Q",
+        "trigger": "批准后打开需求详情"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/requisitions/{id}/openings",
+        "operation_id": "listRequisitionOpenings",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EN7EKZX380BYVJNKKA6F8M",
+        "trigger": "首次发布后重读"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/requisitions/{id}/openings",
+        "operation_id": "listRequisitionOpenings",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EN7ZS1YEA3EGD6W0XKA3TN",
+        "trigger": "同渠道再次发布后重读"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsIndex",
+        "path": "/v1/recruitment/requisitions",
+        "query": {
+          "page": "1",
+          "page_size": "50"
+        },
+        "http": 200,
+        "request_id": "01M9EN84NCB282CNAK01NNCM88",
+        "trigger": "发布后冷刷新"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/requisitions/{id}/openings",
+        "operation_id": "listRequisitionOpenings",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EN84VZ3PDCD4722JWE5YHP",
+        "trigger": "发布后冷开详情"
+      },
+      {
+        "actor": "demo.hr",
+        "method": "GET",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsIndex",
+        "path": "/v1/recruitment/requisitions",
+        "query": {
+          "page": "1",
+          "page_size": "50"
+        },
+        "http": 200,
+        "request_id": "01M9EN9R00P9EYJQ7HS45P69CF",
+        "trigger": "非通配 HR 冷刷新"
+      },
+      {
+        "actor": "demo.hr",
+        "method": "GET",
+        "path_template": "/v1/recruitment/requisitions/{id}/openings",
+        "operation_id": "listRequisitionOpenings",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EN9R8DZ2YPQG1HQC1XMHCM",
+        "trigger": "非通配 HR 打开详情"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsIndex",
+        "path": "/v1/recruitment/requisitions",
+        "query": {
+          "page": "1",
+          "page_size": "50"
+        },
+        "http": 200,
+        "request_id": "01M9ENA03RNS720EJBSRKN5J8J",
+        "trigger": "关闭后冷刷新"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/requisitions/{id}/openings",
+        "operation_id": "listRequisitionOpenings",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9ENA0B3S5EY5WVN7BV1NDQ7",
+        "trigger": "关闭后冷开详情"
+      }
+    ],
+    "non_get": [
+      {
+        "actor": "demo.admin",
+        "method": "POST",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsStore",
+        "path": "/v1/recruitment/requisitions",
+        "query": {},
+        "http": 201,
+        "request_id": "01M9EMYG1QDAQJ1XQB2RMQZJSJ",
+        "trigger": "管理员提交合成招聘需求"
+      },
+      {
+        "actor": "demo.hr",
+        "method": "POST",
+        "path_template": "/v1/cases/{caseId}/decisions",
+        "operation_id": "workflowDecisionsStore",
+        "path": "/v1/cases/10/decisions",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EN5CJYJFB306AH4686MK09",
+        "trigger": "实际指派人提交同意"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "POST",
+        "path_template": "/v1/recruitment/requisitions/{id}/openings",
+        "operation_id": "publishRequisitionOpening",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "query": {},
+        "http": 201,
+        "request_id": "01M9EN7EHXTQHMWKX4ZNKZKFV5",
+        "trigger": "选内部渠道后发布"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "POST",
+        "path_template": "/v1/recruitment/requisitions/{id}/openings",
+        "operation_id": "publishRequisitionOpening",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "query": {},
+        "http": 201,
+        "request_id": "01M9EN7ZQBZ6BJW0E6CDAQ0Z84",
+        "trigger": "再次点发布同一内部渠道"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "POST",
+        "path_template": "/v1/recruitment/requisitions/{id}/close",
+        "operation_id": "closeRequisition",
+        "path": "/v1/recruitment/requisitions/1/close",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EN9VVT49VMPCY52KW3NG1A",
+        "trigger": "二次确认关闭合成需求"
+      }
+    ],
+    "scoped_cli_log": [
+      {
+        "actor": "demo.admin",
+        "cli_no": 79,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsIndex",
+        "http": 200
+      },
+      {
+        "actor": "demo.admin",
+        "cli_no": 98,
+        "method": "POST",
+        "path": "/v1/recruitment/requisitions",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsStore",
+        "http": 201
+      },
+      {
+        "actor": "demo.admin",
+        "cli_no": 144,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsIndex",
+        "http": 200
+      },
+      {
+        "actor": "demo.admin",
+        "cli_no": 191,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsIndex",
+        "http": 200
+      },
+      {
+        "actor": "demo.admin",
+        "cli_no": 193,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "path_template": "/v1/recruitment/requisitions/{id}/openings",
+        "operation_id": "listRequisitionOpenings",
+        "http": 200
+      },
+      {
+        "actor": "demo.admin",
+        "cli_no": 194,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "path_template": "/v1/recruitment/requisitions/{id}/openings",
+        "operation_id": "listRequisitionOpenings",
+        "http": 200
+      },
+      {
+        "actor": "demo.admin",
+        "cli_no": 240,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsIndex",
+        "http": 200
+      },
+      {
+        "actor": "demo.admin",
+        "cli_no": 242,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "path_template": "/v1/recruitment/requisitions/{id}/openings",
+        "operation_id": "listRequisitionOpenings",
+        "http": 200
+      },
+      {
+        "actor": "demo.admin",
+        "cli_no": 243,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "path_template": "/v1/recruitment/requisitions/{id}/openings",
+        "operation_id": "listRequisitionOpenings",
+        "http": 200
+      },
+      {
+        "actor": "demo.admin",
+        "cli_no": 244,
+        "method": "POST",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "path_template": "/v1/recruitment/requisitions/{id}/openings",
+        "operation_id": "publishRequisitionOpening",
+        "http": 201
+      },
+      {
+        "actor": "demo.admin",
+        "cli_no": 245,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "path_template": "/v1/recruitment/requisitions/{id}/openings",
+        "operation_id": "listRequisitionOpenings",
+        "http": 200
+      },
+      {
+        "actor": "demo.admin",
+        "cli_no": 246,
+        "method": "POST",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "path_template": "/v1/recruitment/requisitions/{id}/openings",
+        "operation_id": "publishRequisitionOpening",
+        "http": 201
+      },
+      {
+        "actor": "demo.admin",
+        "cli_no": 247,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "path_template": "/v1/recruitment/requisitions/{id}/openings",
+        "operation_id": "listRequisitionOpenings",
+        "http": 200
+      },
+      {
+        "actor": "demo.admin",
+        "cli_no": 293,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsIndex",
+        "http": 200
+      },
+      {
+        "actor": "demo.admin",
+        "cli_no": 295,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "path_template": "/v1/recruitment/requisitions/{id}/openings",
+        "operation_id": "listRequisitionOpenings",
+        "http": 200
+      },
+      {
+        "actor": "demo.admin",
+        "cli_no": 296,
+        "method": "POST",
+        "path": "/v1/recruitment/requisitions/1/close",
+        "path_template": "/v1/recruitment/requisitions/{id}/close",
+        "operation_id": "closeRequisition",
+        "http": 200
+      },
+      {
+        "actor": "demo.admin",
+        "cli_no": 342,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsIndex",
+        "http": 200
+      },
+      {
+        "actor": "demo.admin",
+        "cli_no": 344,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "path_template": "/v1/recruitment/requisitions/{id}/openings",
+        "operation_id": "listRequisitionOpenings",
+        "http": 200
+      },
+      {
+        "actor": "demo.hr",
+        "cli_no": 79,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsIndex",
+        "http": 200
+      },
+      {
+        "actor": "demo.hr",
+        "cli_no": 112,
+        "method": "GET",
+        "path": "/v1/cases/10",
+        "path_template": "/v1/cases/{id}",
+        "operation_id": "workflowCasesShow",
+        "http": 200
+      },
+      {
+        "actor": "demo.hr",
+        "cli_no": 113,
+        "method": "GET",
+        "path": "/v1/cases/10/timeline",
+        "path_template": "/v1/cases/{id}/timeline",
+        "operation_id": "workflowCasesTimeline",
+        "http": 200
+      },
+      {
+        "actor": "demo.hr",
+        "cli_no": 145,
+        "method": "GET",
+        "path": "/v1/cases/10",
+        "path_template": "/v1/cases/{id}",
+        "operation_id": "workflowCasesShow",
+        "http": 200
+      },
+      {
+        "actor": "demo.hr",
+        "cli_no": 146,
+        "method": "GET",
+        "path": "/v1/cases/10/timeline",
+        "path_template": "/v1/cases/{id}/timeline",
+        "operation_id": "workflowCasesTimeline",
+        "http": 200
+      },
+      {
+        "actor": "demo.hr",
+        "cli_no": 147,
+        "method": "POST",
+        "path": "/v1/cases/10/decisions",
+        "path_template": "/v1/cases/{caseId}/decisions",
+        "operation_id": "workflowDecisionsStore",
+        "http": 200
+      },
+      {
+        "actor": "demo.hr",
+        "cli_no": 148,
+        "method": "GET",
+        "path": "/v1/cases/10",
+        "path_template": "/v1/cases/{id}",
+        "operation_id": "workflowCasesShow",
+        "http": 200
+      },
+      {
+        "actor": "demo.hr",
+        "cli_no": 149,
+        "method": "GET",
+        "path": "/v1/cases/10/timeline",
+        "path_template": "/v1/cases/{id}/timeline",
+        "operation_id": "workflowCasesTimeline",
+        "http": 200
+      },
+      {
+        "actor": "demo.hr",
+        "cli_no": 195,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsIndex",
+        "http": 200
+      },
+      {
+        "actor": "demo.hr",
+        "cli_no": 245,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsIndex",
+        "http": 200
+      },
+      {
+        "actor": "demo.hr",
+        "cli_no": 247,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "path_template": "/v1/recruitment/requisitions/{id}/openings",
+        "operation_id": "listRequisitionOpenings",
+        "http": 200
+      }
+    ]
+  },
+  "audit_reconciliation": {
+    "by_request": {
+      "01M9EMYG1QDAQJ1XQB2RMQZJSJ": [
+        647
+      ],
+      "01M9EN5CJYJFB306AH4686MK09": [
+        648,
+        649
+      ],
+      "01M9EN7EHXTQHMWKX4ZNKZKFV5": [
+        650
+      ],
+      "01M9EN7ZQBZ6BJW0E6CDAQ0Z84": [],
+      "01M9EN9VVT49VMPCY52KW3NG1A": [
+        651
+      ]
+    },
+    "completed_receipt_ids": [
+      324,
+      325,
+      326
+    ],
+    "decision_id": 7,
+    "effect_id": 7,
+    "approval_outbox_id": "01m9en5cpt6sb0an7gt2fn4m8m",
+    "repeat_opening_and_success_audit_unchanged": true,
+    "receipt_join": "scope, actor, HTTP and returned synthetic requisition / approval case identifiers"
+  },
+  "defect_context": {
+    "BUG-0082": [
+      "backend/app/Modules/Talent/Services/RecruitmentService.php:86-94",
+      "frontend/src/modules/talent/recruiting/api.ts:425-431,464-481,515-533",
+      "frontend/src/modules/talent/recruiting/pages/RequisitionWorkspacePage.vue:160-172"
+    ],
+    "BUG-0083": [
+      "frontend/src/modules/talent/recruiting/components/RequisitionFormDrawer.vue:195-228,289-296",
+      "frontend/src/modules/talent/recruiting/api.ts:515-533",
+      "backend/app/Modules/Talent/Http/Controllers/RecruitmentController.php:145-161"
+    ],
+    "BUG-0084": [
+      "frontend/src/modules/talent/recruiting/api.ts:308-316",
+      "frontend/src/modules/talent/recruiting/pages/RequisitionWorkspacePage.vue:338-341",
+      "frontend/src/modules/talent/recruiting/components/RequisitionDetailTabs.vue:169-201"
+    ],
+    "BUG-0085": [
+      "backend/app/Modules/Talent/Http/Controllers/RecruitmentController.php:581-606",
+      "backend/app/Modules/Talent/Services/RequisitionOpeningService.php:71-84",
+      "frontend/src/modules/talent/recruiting/components/RequisitionDetailTabs.vue:207-212"
+    ]
+  },
+  "coverage_delta": {
+    "baseline": "position-import-update-ui-closed-loop-round88.json",
+    "r76_crosswalk": "api-path-get-crosswalk-round76.json",
+    "status_updates": [
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/requisitions/{id}/openings",
+        "operation_id": "listRequisitionOpenings",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EN84VZ3PDCD4722JWE5YHP",
+        "trigger": "冷刷新后从实际需求打开岗位开放",
+        "r76_status": "NOT_RUN_R76",
+        "r89_status": "HTTP_200_ONE_PERSISTED_SYNTHETIC_OPENING",
+        "empty_existing_requisition_sample_request_id": "01M9EN1NR54BVYE1ZW16H5H6CY",
+        "non_wildcard_hr_sample_request_id": "01M9EN9R8DZ2YPQG1HQC1XMHCM"
+      }
+    ],
+    "observed_distinct_get_templates_through_r89": 195,
+    "observed_path_placeholder_get_templates_through_r89": 67,
+    "get_templates_with_selected_samples_in_r89": 3,
+    "selected_get_samples_in_r89": 14,
+    "scoped_network_get_templates_in_r89": 4,
+    "non_get_templates_observed_in_r89": 4,
+    "non_get_requests_in_r89": 5,
+    "outside_these_rounds_get_operation_ids": [],
+    "overall_api_behaviour": "UNVERIFIED"
+  },
+  "cleanup": {
+    "sessions": {
+      "admin": {
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9ENAR2DN37N0KJ5WDWW48P6",
+        "landed_on": "/login",
+        "closed": true
+      },
+      "hr": {
+        "actor": "demo.hr",
+        "http": 200,
+        "request_id": "01M9ENB2C4B41E76CF2ND7N1CH",
+        "landed_on": "/login",
+        "closed": true
+      }
+    },
+    "retained_requisition_id": 1,
+    "retained_requisition_status": "CLOSED",
+    "retained_opening_id": 1,
+    "retained_opening_status": "OPEN",
+    "retained_opening_channel": "INTERNAL",
+    "closed_opening_conflict": "BUG-0085"
+  },
+  "limits": [
+    "Positive creation used the already authorized admin UI; demo.hr did not retry create. BUG-0044 remains FAIL.",
+    "No external channel published; no candidate, application, interview, evaluation, offer, conversion or employee write.",
+    "No simultaneous requests, same-key replay, unapproved/closed direct POST or object/field isolation tests.",
+    "No direct DB writes, business code or grant change, no staging or commit. Full GET request observation is not overall functional or non-GET coverage."
+  ]
+}

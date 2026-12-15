@@ -1,0 +1,85 @@
+{
+  "record_type": "Real-browser sweep of parameterised detail routes; read-only; sanitized",
+  "case_id": "LIVE-UI-DETAIL-SWEEP-R65",
+  "observed_at_utc": {
+    "start": "2026-12-09T19:00:38Z",
+    "end": "2026-12-09T19:01:58Z"
+  },
+  "source": "Isolated Playwright CLI session detail-r65; normal UI login as demo.admin; sequential direct navigation to each detail route.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "actor": {
+    "username": "demo.admin",
+    "roles": [
+      "AUDITOR",
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN"
+    ],
+    "is_privileged": true
+  },
+  "routes": [
+    {
+      "path": "/workflow/cases/2",
+      "title": "审批事项详情 · HRMS",
+      "rendered": true,
+      "content": "审批案例详情 / HR leave request / 只读查看",
+      "note": "case 2 is the approved synthetic leave request; read-only because already decided"
+    },
+    {
+      "path": "/payroll/runs/10",
+      "title": "薪资批次详情 · HRMS",
+      "rendered": true,
+      "content": "2026 年 7 月 工资批次 / 批次操作 / 其他批次操作",
+      "note": "run 10 is the CALCULATED non-empty run"
+    },
+    {
+      "path": "/performance/cycles/1",
+      "title": "绩效周期详情 · HRMS",
+      "rendered": true,
+      "content": "AI_AUDIT_PR_20261209 Performance Cycle 2026"
+    },
+    {
+      "path": "/hr/contracts/1",
+      "title": "合同台账详情 · HRMS",
+      "rendered": true,
+      "rendered_not_found": true,
+      "content": "劳动合同详情 / 未找到该劳动合同",
+      "note": "CORRECT behaviour: employment_contracts row 1 has deleted_at set with deleted_by=2 and delete_reason 'AI_AUDIT_CONTRACT_20261209 cleanup of synthetic contract', so the soft-deleted contract is intentionally not shown."
+    },
+    {
+      "path": "/hr/movements/1",
+      "title": "异动审批详情 · HRMS",
+      "rendered": true,
+      "rendered_not_found": true,
+      "content": "员工异动详情 / 异动案例暂时无法加载 / 未找到该异动案例",
+      "note": "Route resolves a movement CASE id, but the list row '借调' is a different record carrier; id 1 does not denote a movement case, so an empty result is expected rather than a defect. The movement list itself rendered 共 1 条."
+    },
+    {
+      "path": "/recruitment/candidates/1",
+      "title": "候选人详情 · HRMS",
+      "rendered": true,
+      "rendered_not_found": true,
+      "content": "候选人档案 / 未找到该候选人 / 页面不会用演示数据代替",
+      "note": "There are zero rows in candidates, so the empty state is correct."
+    }
+  ],
+  "assessment": {
+    "result": "PASS_LIMITED_DETAIL_REACHABILITY",
+    "claim": "All six parameterised detail routes rendered their route-specific shell with explicit content instead of a blank page or 5xx. Three resolved real objects (workflow case 2, payroll run 10, performance cycle 1). Three correctly showed explicit not-found states for objects that do not exist or are soft-deleted, and each empty state was reconciled against the database rather than assumed to be a defect: contract 1 is soft-deleted, candidate table is empty, and movement id 1 is not a movement case id.",
+    "not_claimed": [
+      "Detail rendering is not detail verification: field values, permissions per field, tabs, embedded child lists, action buttons and their capabilities were not asserted on these pages.",
+      "Only one object id was opened per route; other ids, pagination into neighbouring records and deep-link-without-context behaviour were not tested.",
+      "The contract detail page's not-found state was judged correct from the soft-delete columns only; no UI affordance for viewing deleted contracts was tested.",
+      "The movement list/detail id-space mismatch was observed and explained but not registered as a defect; whether the list should deep-link to a movement case is a product question left open.",
+      "/not-found (catch-all) was not exercised in this round."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "session": "Normal UI logout returned to /login; browser closed."
+  }
+}

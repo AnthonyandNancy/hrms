@@ -86,11 +86,16 @@ final class IamAssigneeDirectory implements AssigneeDirectory
     {
         // IAM membership follows the UTC authorization day.
         $date = $this->clock->now()->utc()->toDateString();
+        $roleMembers = $this->users->userIdsWithRoles([$roleCode], $date);
+
         if ($assignedApprovalCaseId !== null && $this->roleDeclaresAssignedCase($roleCode)) {
-            return $this->assignedCases->candidateIds($assignedApprovalCaseId, $date, 'workflow.case.decide');
+            return array_values(array_intersect(
+                $this->assignedCases->candidateIds($assignedApprovalCaseId, $date, 'workflow.case.decide'),
+                $roleMembers,
+            ));
         }
 
-        return $this->users->userIdsWithRoles([$roleCode], $date);
+        return $roleMembers;
     }
 
     /**

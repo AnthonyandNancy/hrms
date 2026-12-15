@@ -1,0 +1,91 @@
+{
+  "case_ids": ["LIVE-IAM-054-MATRIX-001", "LIVE-IAM-054-DENIAL-001"],
+  "source": "Playwright MCP real browser on deployed SHA 054cf234, demo.admin for matrix reads and demo.manager for denial probes",
+  "deployment": {
+    "environment": "local",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "part_a_role_matrix": {
+    "case_id": "LIVE-IAM-054-MATRIX-001",
+    "directory_request": {"path": "/v1/roles", "http": 200, "roleCount": 14, "requestId": "01M9CTDZEFZMK756BEG3F8CW92"},
+    "method": "For every role code, GET /v1/roles/{code} and GET /v1/roles/{code}/authorization; compare list card, detail counts and authorization array lengths.",
+    "rows": [
+      {"code": "SUPER_ADMIN", "kind": "PROTECTED", "status": "ACTIVE", "protected": true, "caps": 1, "pages": 38, "members": 1, "grants": 1, "uniqueCaps": 1, "authPages": 38, "profiles": ["P3_RESTRICTED"], "anchors": ["COMPANY"], "wildcard": true},
+      {"code": "ATTENDANCE_SPECIALIST", "kind": "NORMAL", "status": "ACTIVE", "caps": 38, "pages": 11, "members": 0, "grants": 38, "uniqueCaps": 38, "authPages": 11, "profiles": ["P0_PUBLIC", "P1_INTERNAL", "P2_SENSITIVE"], "anchors": ["COMPANY", "ORG_UNIT", "SELF"]},
+      {"code": "AUDITOR", "kind": "NORMAL", "status": "ACTIVE", "caps": 8, "pages": 10, "members": 1, "grants": 8, "uniqueCaps": 8, "authPages": 10, "profiles": ["P0_PUBLIC", "P1_INTERNAL", "P2_SENSITIVE"], "anchors": ["COMPANY", "SELF"]},
+      {"code": "BENEFITS_ADMIN", "kind": "NORMAL", "status": "ACTIVE", "caps": 10, "pages": 6, "members": 0, "grants": 10, "uniqueCaps": 10, "authPages": 6, "profiles": ["P0_PUBLIC", "P1_INTERNAL", "P2_SENSITIVE"], "anchors": ["COMPANY", "SELF"]},
+      {"code": "HR_ADMIN", "kind": "NORMAL", "status": "ACTIVE", "caps": 137, "pages": 28, "members": 1, "grants": 137, "uniqueCaps": 137, "authPages": 28, "profiles": ["P0_PUBLIC", "P1_INTERNAL", "P2_SENSITIVE", "P3_RESTRICTED"], "anchors": ["CASE", "COMPANY", "SELF"]},
+      {"code": "HR_SPECIALIST", "kind": "NORMAL", "status": "ACTIVE", "caps": 61, "pages": 19, "members": 0, "grants": 61, "uniqueCaps": 61, "authPages": 19, "profiles": ["P0_PUBLIC", "P1_INTERNAL", "P2_SENSITIVE", "P3_RESTRICTED"], "anchors": ["CASE", "COMPANY", "ORG_UNIT", "SELF"]},
+      {"code": "LINE_MANAGER", "kind": "NORMAL", "status": "ACTIVE", "caps": 34, "pages": 17, "members": 2, "grants": 34, "uniqueCaps": 34, "authPages": 17, "profiles": ["P0_PUBLIC", "P1_INTERNAL", "P2_SENSITIVE"], "anchors": ["MANAGED", "SELF"]},
+      {"code": "ONBOARDING_CLERK", "kind": "NORMAL", "status": "ACTIVE", "caps": 8, "pages": 6, "members": 0, "grants": 8, "uniqueCaps": 8, "authPages": 6, "profiles": ["P0_PUBLIC", "P1_INTERNAL", "P2_SENSITIVE"], "anchors": ["COMPANY", "SELF"]},
+      {"code": "PAYROLL_APPROVER", "kind": "NORMAL", "status": "ACTIVE", "caps": 14, "pages": 7, "members": 2, "grants": 14, "uniqueCaps": 14, "authPages": 7, "profiles": ["P0_PUBLIC", "P1_INTERNAL", "P2_SENSITIVE", "P3_RESTRICTED"], "anchors": ["COMPANY", "PAYROLL_RUN", "SELF"]},
+      {"code": "PAYROLL_SPECIALIST", "kind": "NORMAL", "status": "ACTIVE", "caps": 20, "pages": 8, "members": 1, "grants": 20, "uniqueCaps": 20, "authPages": 8, "profiles": ["P0_PUBLIC", "P1_INTERNAL", "P2_SENSITIVE", "P3_RESTRICTED"], "anchors": ["COMPANY", "PAYROLL_RUN", "SELF"]},
+      {"code": "RECRUITER", "kind": "NORMAL", "status": "ACTIVE", "caps": 29, "pages": 11, "members": 0, "grants": 29, "uniqueCaps": 29, "authPages": 11, "profiles": ["P0_PUBLIC", "P1_INTERNAL", "P2_SENSITIVE", "P3_RESTRICTED"], "anchors": ["CASE", "ORG_UNIT", "SELF"]},
+      {"code": "REPORT_VIEWER", "kind": "NORMAL", "status": "ACTIVE", "caps": 9, "pages": 5, "members": 0, "grants": 9, "uniqueCaps": 9, "authPages": 5, "profiles": ["P0_PUBLIC", "P1_INTERNAL", "P2_SENSITIVE"], "anchors": ["ORG_UNIT", "SELF"]},
+      {"code": "SYSTEM_ADMIN", "kind": "NORMAL", "status": "ACTIVE", "caps": 43, "pages": 8, "members": 1, "grants": 43, "uniqueCaps": 43, "authPages": 8, "profiles": ["P0_PUBLIC", "P1_INTERNAL", "P2_SENSITIVE"], "anchors": ["COMPANY", "SELF"]},
+      {"code": "TRAINING_ADMIN", "kind": "NORMAL", "status": "ACTIVE", "caps": 18, "pages": 7, "members": 0, "grants": 18, "uniqueCaps": 18, "authPages": 7, "profiles": ["P0_PUBLIC", "P1_INTERNAL", "P2_SENSITIVE"], "anchors": ["COMPANY", "SELF"]}
+    ],
+    "assertions": [
+      "All 14 roles were read successfully: 14 list cards, 14 detail reads and 14 authorization reads all returned HTTP 200.",
+      "For every one of the 14 roles, capability_count equals the grant array length and equals the count of distinct capabilities (no duplicate grant rows anywhere).",
+      "For every role, page_count equals the authorization page array length.",
+      "Only SUPER_ADMIN carries a wildcard grant; the other 13 roles carry explicit capabilities, and no non-SUPER_ADMIN role uses '*'.",
+      "Field profiles observed across the matrix are confined to P0_PUBLIC/P1_INTERNAL/P2_SENSITIVE/P3_RESTRICTED; no unknown profile appears.",
+      "Three roles have anchors excluding COMPANY: LINE_MANAGER (MANAGED/SELF), RECRUITER (CASE/ORG_UNIT/SELF), and REPORT_VIEWER (ORG_UNIT/SELF).",
+      "PAYROLL_SPECIALIST and PAYROLL_APPROVER both carry a PAYROLL_RUN anchor alongside COMPANY/SELF, consistent with run-anchored payroll authority."
+    ],
+    "result": "PASS for the read-only matrix consistency assertions above"
+  },
+  "page_list_vs_grant_observation": {
+    "observed": "In the authorization payload several roles list pages whose required_capability is not among their grants (for example several roles list the notices page without engagement.notice.read; AUDITOR lists workflow pages without workflow.case.read).",
+    "why_not_recorded_as_a_defect": "The authorization payload is an editing projection. backend/app/Modules/Iam/Services/RoleAuthorizationService.php:190-228 enforces the page-read rule on SAVE (assertPageReadsGranted, throwing PAGE_READ_REQUIRED), and exempts page codes covered by the submitted ui_permissions. A read projection listing a page that the role does not hold does not by itself grant access.",
+    "empirical_check": "See part B: a role that lists a page without holding its required capability is in fact denied at runtime.",
+    "status": "Observation only; not a defect claim."
+  },
+  "part_b_denial": {
+    "case_id": "LIVE-IAM-054-DENIAL-001",
+    "actor": {"username": "demo.manager", "roles": ["LINE_MANAGER"], "permissionsRequestId": "01M9CTGJWD4WP8T468PB0M3P64"},
+    "scope_used": "An isolated browser context so the admin session could not leak into the denial checks.",
+    "probes": [
+      {"what": "页面访问 /training（该角色授权载荷列出 training 页但未授予 training.program.read）", "outcome": "SPA redirected to /forbidden?from=/training&reason=PAGE_NOT_GRANTED and the API GET /v1/training/programs returned 403 FORBIDDEN (requestId 01M9CTH2MPT421QQC1SVFJV00B)", "reading": "denied as expected"},
+      {"what": "GET /v1/roles", "outcome": "403 FORBIDDEN (01M9CTHMQEM1ZZMCXTMF6AADSS)"},
+      {"what": "GET /v1/users", "outcome": "403 FORBIDDEN (01M9CTHMXGTD18EAHMBF3ERSCJ)"},
+      {"what": "GET /v1/system/pages", "outcome": "403 FORBIDDEN (01M9CTHNAQHG2PXNTC8WN4SGFP)"},
+      {"what": "GET /v1/audit/events", "outcome": "403 FORBIDDEN (01M9CTHNDKY2KEG01WW4G56YP4)"},
+      {"what": "GET /v1/employees?as_of=2026-12-09&page=1&page_size=1", "outcome": "200 OK (01M9CTHNJEKF2S4HK6HZ0ADMVK)"},
+      {"what": "GET /v1/cases?view=my_approvals", "outcome": "200 OK (01M9CTHPQM68M5JM4FVYB0P1TG)"},
+      {"what": "GET /v1/training/programs", "outcome": "403 FORBIDDEN (01M9CTHQ1Z5SNJ1TZ1SS73FAXX)"}
+    ],
+    "assertions": [
+      "A LINE_MANAGER session is allowed the employee roster and its own approval list, and denied all IAM governance reads (roles, users, system pages, audit) with 403 FORBIDDEN.",
+      "A page listed in a role's authorization payload but missing its required capability is genuinely unreachable at runtime, confirming the page/action separation is enforced server-side.",
+      "Denials are returned before data is exposed: no forbidden endpoint returned a payload, and the browser redirected to the product 403 page instead of rendering the workspace."
+    ],
+    "result": "PASS for the denial assertions above"
+  },
+  "incidentals_investigated_not_defects": [
+    {
+      "what": "GET /v1/time/leave/requests returned 404 for the LINE_MANAGER session.",
+      "root_cause": "backend/app/Modules/Time/Http/Controllers/LeaveController.php:66-124 defaults scope to 'self' and resolves the actor's own employment; the seeded demo.manager account has no employment binding, so the self-scope branch throws NotFoundOrForbiddenException.",
+      "verification": "Same session with scope=all returned 200 (01M9CTKM1Q5CE3HECD742W8E6N); scope=self consistently returned 404 (01M9CTKMAXQBRS0AC4PWMPA94G).",
+      "frontend_reality": "frontend/src/modules/time/leave/pages/LeaveWorkspacePage.vue:202 sends scope=all, so the product UI does not take the failing branch.",
+      "conclusion": "Not a defect; a hand-crafted self-scope call against an account with no employment."
+    },
+    {
+      "what": "A probe used SPA route paths (e.g. /system/roles) against the API host and received HTTP 200.",
+      "root_cause": "Those paths are handled by the SPA fallback and return index.html, so the 200 carried no API meaning.",
+      "disposition": "The invalid probe results were discarded; only the corrected /v1/... probes above are used as evidence."
+    }
+  ],
+  "not_verified": [
+    "Any authorization WRITE (role create/copy/rename/disable/activate/delete, member add/remove, authorization save) and its optimistic-lock/audit behaviour.",
+    "Whether each role's actual visible menu and reachable page set equals its grant projection; only LINE_MANAGER and demo.hr were spot-checked at runtime.",
+    "Data-scope differential (COMPANY vs ORG_UNIT vs MANAGED vs SELF) measured as row counts across roles.",
+    "Field-ceiling differential measured as masked-field sets across roles.",
+    "Expired/not-yet-valid role bindings, revoked bindings and last-super-admin protections.",
+    "All remaining 11 roles were not logged in individually; their denial behaviour is unverified."
+  ],
+  "cleanup": {"logout": {"method": "POST", "path": "/v1/auth/logout", "http": 200}, "unexpectedWrites": []},
+  "credentials": "Credentials intentionally omitted."
+}

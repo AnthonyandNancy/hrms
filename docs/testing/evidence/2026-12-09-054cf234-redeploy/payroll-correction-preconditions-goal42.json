@@ -1,0 +1,203 @@
+{
+  "record_type": "Read-only payroll correction precondition UI observation; sanitized",
+  "case_id": "LIVE-UI-PAYROLL-CORRECTION-PRECONDITION-R42",
+  "round": "R42",
+  "statement": "Fresh isolated browser session, normal UI login, real navigation to known synthetic payroll run 10, native 创建更正 control opened and cancelled. No payroll/authorization/source write, no submit, no export/download.",
+  "observed_at_utc": {
+    "start": "2026-12-10T03:35:13Z",
+    "end": "2026-12-10T03:37:46Z"
+  },
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "repo_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http": 200,
+    "meta_request_id": "01M9F0AFF68PRW0J551XHFEVQA",
+    "sha_agreement": true
+  },
+  "actor": {
+    "session": "lead-goal42-payroll-specialist",
+    "test_account": "demo.payroll",
+    "roles": [
+      "PAYROLL_SPECIALIST"
+    ],
+    "me_http": 200,
+    "me_request_id": "01M9F0AFFHE5DPA4DXJYXY1CX2",
+    "permissions_http": 200,
+    "permissions_request_id": "01M9F0AFGF8Q2FSQDKFQ4M5D4P",
+    "payroll_actions_observed": [
+      "payroll.compensation.import",
+      "payroll.compensation.manage",
+      "payroll.compensation.read",
+      "payroll.export",
+      "payroll.parameters.read",
+      "payroll.payslip.read",
+      "payroll.run.correct",
+      "payroll.run.prepare",
+      "payroll.run.read"
+    ],
+    "credentials_recorded": false
+  },
+  "path": {
+    "entry": "Real menu click: 薪资管理 -> 薪资概览 -> 批次 row 2026-07 -> 打开详情",
+    "workspace_url": "/payroll",
+    "detail_url": "/payroll/runs/10",
+    "run_selection": "Only known synthetic run 10 (2026-07, regular run, CLOSED). No other run id was opened, guessed or probed.",
+    "direct_url_entry_used": false
+  },
+  "run_context_observed": {
+    "run_id": 10,
+    "period": "2026-07",
+    "ui_stage_chip": "已发布",
+    "ui_status_chip": "已关闭",
+    "status": "CLOSED",
+    "payslip_status": "PUBLISHED",
+    "disbursement_status": "REGISTERED",
+    "run_type": "REGULAR",
+    "reopen_count": 0,
+    "correction_status": "OPEN",
+    "correction_of_run_id": null,
+    "allowed_actions_observed": [
+      "payroll.run.detail.correct",
+      "payroll.run.detail.void-correction"
+    ],
+    "readonly_banner_text": "该批次已发布，为只读状态：财务数据与计薪输入为只读；服务器授权的关闭或发放登记仍可执行，导出仍可用，如需修正请新建更正批次。",
+    "money_or_employee_values_recorded": false
+  },
+  "requests_observed": [
+    {"method": "GET", "path": "/v1/meta", "http": 200, "request_id": "01M9F0AFF68PRW0J551XHFEVQA"},
+    {"method": "GET", "path": "/v1/me", "http": 200, "request_id": "01M9F0AFFHE5DPA4DXJYXY1CX2"},
+    {"method": "GET", "path": "/v1/me/permissions", "http": 200, "request_id": "01M9F0AFGF8Q2FSQDKFQ4M5D4P"},
+    {"method": "GET", "path": "/v1/payroll/runs?page=1&page_size=20", "http": 200, "request_id": "01M9F0AYPAEP6QVZRCF71DPYZJ"},
+    {"method": "GET", "path": "/v1/payroll/runs/10", "http": 200, "request_id": "01M9F0B8HMNWBYV7SXK6D7C9KH"},
+    {"method": "GET", "path": "/v1/payroll/runs/10/employees", "http": 200, "request_id": "01M9F0B8SDFVWWMS43M7D2B984"},
+    {"method": "GET", "path": "/v1/payroll/runs/10/reconciliation", "http": 200, "request_id": "01M9F0B8SDV3R74D25PK2GB5Z4"},
+    {"method": "GET", "path": "/v1/payroll/runs/10/inputs", "http": 200, "request_id": "01M9F0B8SDCAMNK2KX583WXA0S"},
+    {"method": "GET", "path": "/v1/payroll/runs/10", "http": 200, "request_id": "01M9F0CWAPBT5N4EVNPGD4C1BH", "note": "separate no-money field read for correction metadata"}
+  ],
+  "correction_entry": {
+    "surface": "批次详情 -> 其他批次操作",
+    "control_label": "创建更正",
+    "visible": true,
+    "disabled": false,
+    "enabled_by": "server-returned allowed_actions includes payroll.run.detail.correct",
+    "clicked": true,
+    "click_outcome": "Native dialog 创建更正批次 opened; no network request was emitted by the click (no POST observed)"
+  },
+  "correction_dialog": {
+    "title": "创建更正批次",
+    "opened": true,
+    "field_names": [
+      "更正期间",
+      "原因"
+    ],
+    "controls": [
+      {"label": "更正期间", "type": "text", "readonly": false, "disabled": false, "prefilled": true, "prefill_matches_run_period": true},
+      {"label": "原因", "type": "textarea", "readonly": false, "disabled": false, "empty_on_open": true}
+    ],
+    "buttons": [
+      {"label": "取消", "disabled": false},
+      {"label": "确认", "disabled": false},
+      {"label": "关闭此对话框", "disabled": false}
+    ],
+    "confirm_disabled_while_reason_empty": false,
+    "warning_or_instruction_block_present": false,
+    "read_only_shadow_fields_present": false,
+    "selectable_options_present": false,
+    "selectable_options_note": "No select/list controls were rendered in this dialog; 更正期间 is a free-text input prefilled from the run period.",
+    "value_capture": "Only control type, labels, disabled/readonly/prefill booleans, and presence flags. Period text matches the already-public run period 2026-07; no money, account, employee or reason text was entered or recorded."
+  },
+  "actions_not_executed": {
+    "confirm_clicked": false,
+    "submit_or_save_clicked": false,
+    "approve_or_publish_clicked": false,
+    "close_or_reopen_clicked": false,
+    "void_correction_clicked": false,
+    "export_or_download_clicked": false,
+    "reason_text_entered": false,
+    "cancel_clicked": true,
+    "dialog_closed_after_cancel": true
+  },
+  "write_check": {
+    "payroll_non_get_requests": 0,
+    "post_put_patch_delete_requests_total": 0,
+    "business_records_created_or_changed": 0,
+    "correction_created": false,
+    "run_state_changed": false,
+    "audit_or_receipt_rows_checked": false,
+    "note": "Write absence is asserted from the browser network request list; no database or audit table was queried in this round."
+  },
+  "prior_coverage": {
+    "duplicate_status": "NEW_LIMITED_PRECONDITION_UI_OBSERVATION",
+    "R84": "Covered payslip drawer, bank/tax CSV export, closed-run picker and period-anchor defects. Did not open the correction dialog.",
+    "R91": "Covered run-10 input metadata and reconciliation from demo.payroll. Did not open the correction dialog.",
+    "R68_R69": "Both explicitly state correction was not attempted/completed; no correction dialog UI evidence.",
+    "existing_correction_ui_evidence": "None found in retained evidence/index for the native 创建更正 dialog preconditions on run 10.",
+    "not_a_pass_justification": "No submit, no server-side validation, no correction-chain readback and no state transition was exercised, so this is a precondition/UI observation only."
+  },
+  "session_end": {
+    "logout": "UI account menu -> 退出登录 -> 退出 confirmation",
+    "logout_redirect": "/login",
+    "post_logout_probe": {"http": 401, "code": "UNAUTHENTICATED", "request_id": "01M9F0EM0XHFXDHMZ063WTPN5F"},
+    "session_closed": true,
+    "session_list_after_close": "No entry for lead-goal42-payroll-specialist; an unrelated lead-goal42-performance session remained open and was not touched."
+  },
+  "provenance": {
+    "raw_retained_snapshots": [
+      {"path": ".playwright-cli/page-2026-12-10T03-35-25-653Z.yml", "sha256": "5e6f1ff0fbaea6f3dc86c4f0c37da8466aab42985c9459f048067a7f9612788f", "shows": "post-login dashboard, header demo.payroll"},
+      {"path": ".playwright-cli/page-2026-12-10T03-35-41-348Z.yml", "sha256": "19ae4b1915876e1dbbf181071ed772e7b07e401e6ef75b23c9d018bfac410b6a", "shows": "real 薪资管理 menu expanded, 薪资概览 link present"},
+      {"path": ".playwright-cli/page-2026-12-10T03-35-48-101Z.yml", "sha256": "c54865dfe62d98ba8750017e2f35064dfcd2bf397d25687104528e336ef45895", "shows": "/payroll workspace, 4 run rows, build SHA footer"},
+      {"path": ".playwright-cli/page-2026-12-10T03-35-58-176Z.yml", "sha256": "a20b25eece0129f9eb7c5458c2b440a4cc2abf5d245d84baa2fac11b807a1125", "shows": "run 10 detail, 已发布/已关闭 chips, readonly banner, 创建更正 button, 计薪输入 18 rows, reconciliation passed"},
+      {"path": ".playwright-cli/page-2026-12-10T03-36-04-441Z.yml", "sha256": "32048931e0de4c276c103a7bfab1c20c75a7b04d354efd18bb684e7caf73c42a", "shows": "native dialog 创建更正批次 with 更正期间/原因 fields and 取消/确认 buttons"},
+      {"path": ".playwright-cli/page-2026-12-10T03-37-20-976Z.yml", "sha256": "5db763f42ab10f118aecd061fb9507d51991f5d2952cba6609e2a6405f6f8b88", "shows": "after cancel: dialog absent, run detail still rendered"},
+      {"path": ".playwright-cli/page-2026-12-10T03-37-46-764Z.yml", "sha256": "2af8d57e756701491b587dc09f6ef63ddac8236fd3629a689e38ee134b825159", "shows": "post-logout /login page"}
+    ],
+    "observation_summary_only": [
+      "HTTP status codes, request_id values",
+      "control disabled/readonly booleans queried via DOM",
+      "run correction metadata (status/payslip_status/disbursement_status/correction_status/allowed_actions)",
+      "post-logout 401 body and request id"
+    ],
+    "note": "Snapshot files contain rendered accessibility text only; they do not contain HTTP headers or response bodies."
+  },
+  "retention_whitelist": {
+    "allowed": [
+      "HTTP status and request_id",
+      "field labels and control states",
+      "presence/absence booleans",
+      "run status and correction metadata field names/values",
+      "snapshot paths and hashes"
+    ],
+    "excluded": [
+      "employee names, accounts, personal identifiers",
+      "salary, deduction, net, employer cost or any monetary value",
+      "reason text (none entered)",
+      "raw response bodies",
+      "files, CSV, exports"
+    ]
+  },
+  "not_verified": [
+    "Submit/confirm behavior, server-side validation of empty or invalid reason: NOT RUN",
+    "Correction run creation, correction chain, correction target/delta/baseline fields: NOT RUN",
+    "Whether 确认 enabled with empty reason is a UI defect: NOT ASSESSED (no submit attempted)",
+    "Void correction action and its dialog: NOT RUN",
+    "Other run states, other runs, other roles: NOT RUN",
+    "Database/audit verification of no write: NOT PERFORMED (request-list evidence only)"
+  ],
+  "assessment": {
+    "result": "OBSERVED_LIMITED",
+    "claim": "For the known synthetic CLOSED run 10, a PAYROLL_SPECIALIST session saw an enabled native 创建更正 control, opened the 创建更正批次 dialog, observed 更正期间 (prefilled 2026-07) and empty 原因 fields with enabled 取消/确认 buttons, then cancelled without any payroll write or state change.",
+    "what_this_proves": [
+      "The correction entry is present and enabled on a CLOSED published run for this synthetic actor.",
+      "The dialog renders with exactly two fields and no warning/instruction or read-only shadow block.",
+      "Opening and cancelling the dialog emits no payroll write request."
+    ],
+    "what_this_does_not_prove": [
+      "That the correction can be created",
+      "That empty or short reasons are rejected server-side",
+      "Any state-machine or SoD behavior for corrections",
+      "Any money or correction amount derivation"
+    ]
+  }
+}

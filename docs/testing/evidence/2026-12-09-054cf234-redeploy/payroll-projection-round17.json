@@ -1,0 +1,44 @@
+{
+  "record_type": "Supplemental read-only payroll projection probe; sanitized",
+  "case_id": "LIVE-PAY-054-FIELD-001",
+  "observed_at_utc": "2026-12-09 round 17; exact wall-clock interval not supplied in agent summary",
+  "source": "Fresh isolated agent probe; request IDs and outcomes transcribed from its completion message. Existing round-45/46 dataset discovery is cross-referenced below.",
+  "deployment": {
+    "environment": "local",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_request_id": "01M9CSM9W339DGZEZ84WCG82ZP"
+  },
+  "authentication": {
+    "protected_browser_session": "NOT_ESTABLISHED",
+    "reason": "No trusted credential source was available in the isolated probe; no password was guessed, retrieved, entered, or persisted."
+  },
+  "data_and_reads": {
+    "database_fixture_state": "Deployment record and prior runtime inventory both report zero payroll runs; no payslip rows were available.",
+    "observed_reads": [
+      {
+        "method": "GET",
+        "path": "/v1/payroll/runs",
+        "http_status": 200,
+        "total": 0,
+        "request_id": "01M9CW76E6WPNWZK04SWPEWH6S"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/payroll/payslips",
+        "http_status": 200,
+        "total": 0,
+        "request_id": "01M9CW7RE601YK65TAQ2XXXJR2"
+      }
+    ],
+    "prior_runtime_inventory": "id-get-and-payroll-fields-20261209.json independently records payroll_run_id=null and /v1/payroll/runs total=0; four payroll read collections had total=0."
+  },
+  "result": "BLOCKED / NOT_TESTED for P3 payroll money-field projection: no non-empty run or payslip exists, and no authenticated browser session was established. HTTP 200 empty collections are not a field-projection PASS.",
+  "safety": {
+    "business_writes": 0,
+    "run_or_payslip_created": false,
+    "publish_or_payment_attempted": false,
+    "credentials_retained": false
+  },
+  "required_next_evidence": "Use an explicitly authorized, pre-existing populated payroll fixture and an authenticated role with documented read authority; compare UI/API P3 field projection without changing payroll data."
+}

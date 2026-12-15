@@ -1,0 +1,96 @@
+{
+  "case_id": "LIVE-UI-EFFECT-FAILED-REASON-OPAQUE-R195",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.hr", "user_id": 2, "roles": ["HR_ADMIN", "LINE_MANAGER"], "auth": "normal_form_login"},
+  "channel": "真实浏览器原生页面（异动工作台→入职办理→案例详情）+只读DB+源码核实",
+  "page": "/hr/movements → 入职办理 → 案例详情；对应 DB cases#19 / effects#12",
+  "purpose": "核查 R109 遗留的入职清单阻塞时，在异动工作台发现一例 effect 失败案例，验证其失败原因是否可诊断。",
+  "background_connection": {
+    "trigger": "本意是复核 R109『原生页面无入职清单控件』的阻塞是否仍成立",
+    "unexpected_finding": "在异动列表首行发现 `CASE-20261210-000010` 状态为『已批准 / 生效失败 待生效』，遂转入该缺陷调查",
+    "r109_note": "R109 的清单控件问题本轮**未完成复核**（被本缺陷调查中断）；R109 行状态**保持 BLOCKED 不变**，不在本条内更改"
+  },
+  "executed": [
+    {
+      "step": "异动工作台首行观察",
+      "method": "GET",
+      "path": "/hr/movements",
+      "status": 200,
+      "ui_facts": {"row": {"case": "CASE-20261210-000010", "type": "试用期转正", "employee": "郭欣 E012", "effective_date": "2026-12-31", "applied_status": "已批准", "effect_cell": "生效失败 待生效"}},
+      "note": "同一单元格同时出现『生效失败』与『待生效』两种语义"
+    },
+    {
+      "step": "打开案例详情",
+      "method": "GET",
+      "path": "native case detail (查看详情)",
+      "ui_facts": {
+        "effect_badge": "生效失败 / 未生效",
+        "effective_date": "2026年12月31日",
+        "reason_field": "原因：—（空）",
+        "snapshot_before": "批准前尚未冻结快照。",
+        "snapshot_after": "案例尚未产生生效结果。"
+      },
+      "note": "**UI 明确显示『原因：—』，即无任何可读原因**"
+    }
+  ],
+  "db_facts": {
+    "observed_at_utc": "2026-12-10T13:33:00Z",
+    "case_19": {"id": 19, "case_no": "CASE-20261210-000010", "type": "PROBATION_CONFIRM", "status": "APPROVED", "effect_status": "FAILED", "business_date": "2026-12-10"},
+    "effect_12": {"id": 12, "case_id": 19, "effect_type": "lifecycle.probation_confirm", "status": "FAILED", "attempts": 1, "failure_reason": "The given data was invalid.", "failed_at": "2026-12-10T08:52:34Z", "scheduled_for": null, "applied_at": null},
+    "case_payload": {"submit": true, "comment": "AUDIT-R140 合成试用期转正意见", "employment_id": 1012, "effective_date": "2026-12-31"},
+    "employment_1012": {"id": 1012, "employee_no": "E012", "status": "ACTIVE", "hire_date": "2025-09-01"},
+    "effect_failed_event": {"event_type": "effect.failed", "payload_keys": ["status", "case_id", "attempts", "effect_id", "effect_type", "requires_escalation"], "note": "**payload 中不含 failure_reason**"},
+    "failed_effects_total": 1,
+    "note": "全库仅此 1 例 FAILED effect"
+  },
+  "root_cause": {
+    "primary": {
+      "file": "backend/app/Modules/Workflow/Services/EffectExecutor.php",
+      "method": "recordFailure（约 155-183 行）",
+      "line_160": "`'failure_reason' => mb_substr($exception->getMessage(), 0, 1000)`",
+      "problem": "只持久化 `getMessage()`，**丢弃了 `ValidationException::details()` 中的字段级原因**（该异常把 `fields` 与 `reason` 放在 details 里，默认消息恒为『The given data was invalid.』）",
+      "corroboration": "`grep -rn 'details()' backend/app/Modules/Workflow` = **0 处**，即失败路径从未读取异常的结构化详情"
+    },
+    "secondary": {
+      "file": "backend/app/Modules/Workflow/Services/EffectExecutor.php",
+      "lines": "168-180",
+      "problem": "`effect.failed` 事件 payload **不含 `failure_reason`**（仅 case_id/effect_id/effect_type/status/attempts/requires_escalation），因此事件时间线也无从追溯失败原因"
+    },
+    "likely_business_cause_not_proven": {
+      "hypothesis": "员工 1012 的 `status=ACTIVE` 而处理器 `ProbationConfirmEffectHandler` 要求 `PROBATION`（第 57 行 `if ($employment->status !== 'PROBATION') throw ConflictException('Only a probation employment can be confirmed.')`），故业务上应被该冲突分支拒绝",
+      "why_not_proven": "DB 中记录的是 `ValidationException` 的默认消息而非该 ConflictException 的文本，**静态推理未能解释这一差异**；本轮**未执行复现调用**（会写入业务数据），故**不宣称已定位到具体业务分支**",
+      "honest_status": "业务的**具体失败分支未确证**；但『失败原因不可诊断』这一缺陷**与分支无关**，已被下述三重证据独立确证"
+    }
+  },
+  "defect": {
+    "id": "BUG-0116",
+    "severity": "P3",
+    "field_class": "F11",
+    "title": "effect 失败原因不可诊断：仅存异常 getMessage()，丢弃字段级 details；effect.failed 事件亦不含原因",
+    "impact": "当审批后置生效失败时，运维与 HR 在 UI 上只看到『原因：—』、DB 中只有『The given data was invalid.』这类无信息量文本，**无法定位到底哪个字段/哪个业务前置条件不满足**，也无法自助修复。本例（试用期转正因员工已非 PROBATION 状态而失败）本应给出明确原因。",
+    "why_p3": "不改变业务结果（失败本身可能是正确的业务保护），仅影响**可诊断性/可运维性**；无数据损坏、无越权；故定 P3 而非 P2。",
+    "evidence_triple": [
+      "UI：案例详情『原因：—』（浏览器原生页面实拍）",
+      "DB：effects#12.failure_reason = 'The given data was invalid.'（ValidationException 默认消息）",
+      "源码：EffectExecutor.php:160 仅取 getMessage()；effect.failed 事件 payload 无 failure_reason；Workflow 模块 grep details() = 0"
+    ],
+    "not_claimed": "未复现具体业务失败分支；未验证其它 effect 类型是否同样；未把『员工 ACTIVE 却被转正』本身判为缺陷（该数据为既有合成样本，其成因未追查）"
+  },
+  "secondary_observation_not_defect": {
+    "fact": "异动列表的生效单元格同时显示『生效失败』与『待生效』，详情页显示『生效失败 / 未生效』，而生效日期为未来的 2026-12-31",
+    "assessment": "文字组合存在语义歧义（失败 vs 待生效），但**未确认这是产品缺陷**——也可能是『生效失败，等待人工重试生效』的简写",
+    "status": "仅记录，不登记缺陷"
+  },
+  "write_scope": {"non_get_requests": [], "business_writes": 0, "note": "全程只读浏览与只读 DB 查询；未重试 effect、未修改任何数据", "permission_changed": false, "api_or_db_bypass": false},
+  "residual_state": {"fact": "case #19 仍 APPROVED/FAILED、effect #12 仍 FAILED；未做任何修复或重试", "note": "保留为复现样本"},
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9G2JGHVMJG47PQVKRSE2SHQ"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅判『失败原因不可诊断』：①UI 详情显示『原因：—』；②DB effect#12.failure_reason 仅为 `The given data was invalid.`；③`EffectExecutor.php:160` 只持久化 `getMessage()`，Workflow 模块 `grep details()` = 0，字段级原因被丢弃；④`effect.failed` 事件 payload 不含 failure_reason。据此登记 **BUG-0116（P3/F11）**。**未判**：具体业务失败分支（未复现）、员工 ACTIVE 却被转正的数据成因、『生效失败/待生效』文案歧义。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r195-effect-failed-unauditable.png", "bytes": 78500, "sha256": "d89919911f5fc6747ad3e27cf8ac4b647901c66f511ba15f7d0625cb71b30c98", "note": "该图为案例详情（生效失败/原因：—）；判定以 DB effect 行与源码为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

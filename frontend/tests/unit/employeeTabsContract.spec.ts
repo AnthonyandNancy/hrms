@@ -1,6 +1,24 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const client = vi.hoisted(() => ({ resourceGet: vi.fn() }))
+vi.mock('@/api/resourceClient', () => ({ resourceGet: client.resourceGet, resourcePost: vi.fn() }))
+import { getEmployee } from '@/modules/people/employees/detailApi'
+
+beforeEach(() => { client.resourceGet.mockReset().mockResolvedValue({ employment_id: 7, person_name: '合成员工' }) })
+
+describe('employee detail date adapter', () => {
+  it('sends an explicit as_of as resource query parameters', async () => {
+    await getEmployee(7, '2027-01-02')
+    expect(client.resourceGet).toHaveBeenCalledWith('/v1/employees/7', { as_of: '2027-01-02' })
+  })
+
+  it('preserves the one-argument resource request without a date', async () => {
+    await getEmployee(7)
+    expect(client.resourceGet).toHaveBeenCalledWith('/v1/employees/7')
+  })
+})
 
 /**
  * Static contract check for the frozen employee-detail tab set. These are

@@ -22,12 +22,14 @@ final class TalentServiceProvider extends ServiceProvider
     public const EFFECT_HANDLERS = [
         \App\Modules\Talent\EffectHandlers\RequisitionApprovalEffectHandler::class,
         \App\Modules\Talent\EffectHandlers\OfferApprovalEffectHandler::class,
+        \App\Modules\Talent\EffectHandlers\PerformanceAppealCloseEffectHandler::class,
     ];
 
     /** @var list<string> */
     public const EFFECT_TYPES = [
         'talent.requisition.approve',
         'talent.offer.approve',
+        'talent.performance_appeal.close',
     ];
 
     public function register(): void

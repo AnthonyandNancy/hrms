@@ -1,0 +1,705 @@
+{
+  "record_type": "Functional follow-up for the 15 validation and 2 authorization observations from the no-query GET smoke probe.",
+  "case_ids": [
+    "LIVE-API-GET-VALID-QUERIES-R75",
+    "LIVE-TIME-LEDGER-SPEC-R75"
+  ],
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_request_id": "01M9E63CASAES4WV6ZX87H6RF1"
+  },
+  "source": "Isolated Playwright CLI session lead-functional-r75; normal UI login, then same-origin GET with valid business parameters on existing synthetic fixtures.",
+  "actor": {
+    "url": "/v1/me",
+    "http": 200,
+    "request_id": "01M9E63CFZZ96XPRJSCX00R1ER",
+    "code": "OK",
+    "reason": null,
+    "error_fields": [],
+    "mime": "application/json",
+    "redirected": false,
+    "username": "demo.admin"
+  },
+  "first_pass": {
+    "start": "2026-12-09T19:55:33.372Z",
+    "end": "2026-12-09T19:55:35.602Z",
+    "origin": "http://localhost:5180",
+    "rows": [
+      {
+        "path": "/v1/payroll/rules",
+        "query": {
+          "scheme_item_id": 2
+        },
+        "http": 200,
+        "code": "OK",
+        "reason": null,
+        "request_id": "01M9E6084AGZZ1S3EET8TJYJKC",
+        "mime": "application/json",
+        "redirected": false,
+        "data_keys": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "items": 0,
+        "item_keys": null,
+        "total": 0,
+        "scheme_item_consistent": null
+      },
+      {
+        "path": "/v1/payroll/management/payslips",
+        "query": {
+          "run_id": 10
+        },
+        "http": 200,
+        "code": "OK",
+        "reason": null,
+        "request_id": "01M9E60867C8ZVTXFWN0Z4BT1R",
+        "mime": "application/json",
+        "redirected": false,
+        "data_keys": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "items": 18,
+        "item_keys": [
+          "deductions_cents",
+          "employment_id",
+          "gross_cents",
+          "id",
+          "net_cents",
+          "pay_date",
+          "period",
+          "published_at",
+          "run_id",
+          "version"
+        ],
+        "total": 18,
+        "nonempty_all_published_run_10": true
+      },
+      {
+        "path": "/v1/payroll/management/payslips/export",
+        "query": {
+          "run_id": 10
+        },
+        "http": 200,
+        "code": "OK",
+        "reason": null,
+        "request_id": "01M9E608QJHR0CFY93M8B5NKP5",
+        "mime": "application/json",
+        "redirected": false,
+        "data_keys": [
+          "content",
+          "filename",
+          "sha256"
+        ],
+        "csv": {
+          "has_bom": true,
+          "has_export_comment": true,
+          "columns": [
+            "payslip_id",
+            "run_id",
+            "period",
+            "employment_id",
+            "version",
+            "gross_cents",
+            "deductions_cents",
+            "net_cents",
+            "employer_cost_cents",
+            "published_at"
+          ],
+          "data_lines": 18,
+          "all_run_10": true
+        },
+        "sha256_matches": true,
+        "filename_matches": true
+      },
+      {
+        "path": "/v1/time/attendance",
+        "query": {
+          "month": "2026-12",
+          "employment_id": 2
+        },
+        "http": 200,
+        "code": "OK",
+        "reason": null,
+        "request_id": "01M9E60994BENW3TVZB09TQBW2",
+        "mime": "application/json",
+        "redirected": false,
+        "data_keys": [
+          "days",
+          "employeeName",
+          "employment_id",
+          "exceptions",
+          "month",
+          "summary",
+          "timezone"
+        ],
+        "calendar": {
+          "month": "2026-12",
+          "subject_matches": true,
+          "days": 31,
+          "contiguous_december": true
+        }
+      },
+      {
+        "path": "/v1/time/attendance/records",
+        "query": {
+          "from": "2026-12-01",
+          "to": "2026-12-31",
+          "employment_id": 2,
+          "page_size": 2
+        },
+        "http": 200,
+        "code": "OK",
+        "reason": null,
+        "request_id": "01M9E609ER3CJH0H2XJ3K6V5EB",
+        "mime": "application/json",
+        "redirected": false,
+        "data_keys": [
+          "as_of",
+          "drilldown",
+          "freshness",
+          "items",
+          "page",
+          "page_size",
+          "partial",
+          "partial_reason",
+          "source_hash",
+          "total"
+        ],
+        "items": 0,
+        "item_keys": null,
+        "total": 0
+      },
+      {
+        "path": "/v1/time/attendance/records/export",
+        "query": {
+          "from": "2026-12-01",
+          "to": "2026-12-31",
+          "employment_id": 2
+        },
+        "http": 200,
+        "code": null,
+        "reason": null,
+        "request_id": "01M9E609HYJWKHFYK4RS8X4SFM",
+        "mime": "text/csv",
+        "redirected": false,
+        "csv": {
+          "has_bom": null,
+          "has_export_comment": null,
+          "columns": [
+            "employee_no",
+            "employee_name",
+            "business_date",
+            "status",
+            "first_in",
+            "last_out",
+            "late_minutes",
+            "early_leave_minutes",
+            "absence_minutes"
+          ],
+          "data_lines": 0,
+          "all_run_10": null,
+          "bom_limit": "Response.text() does not preserve the BOM. The November control inspected raw bytes."
+        },
+        "is_attachment": true
+      },
+      {
+        "path": "/v1/time/calendars",
+        "query": {
+          "year": 2026
+        },
+        "http": 200,
+        "code": "OK",
+        "reason": null,
+        "request_id": "01M9E609MF4P7MNR8T8PDB94RZ",
+        "mime": "application/json",
+        "redirected": false,
+        "data_keys": [
+          "holidays",
+          "standard_day_minutes",
+          "timezone",
+          "version",
+          "workweek",
+          "year"
+        ],
+        "calendar": {
+          "year": 2026,
+          "timezone": "Asia/Shanghai",
+          "workweek_length": 5,
+          "holidays_length": 0
+        }
+      },
+      {
+        "path": "/v1/time/leave/balances",
+        "query": {
+          "employment_id": 2,
+          "as_of": "2026-12-15"
+        },
+        "http": 200,
+        "code": "OK",
+        "reason": null,
+        "request_id": "01M9E609PD2Z9DSPFC03FX9DFM",
+        "mime": "application/json",
+        "redirected": false,
+        "data_keys": null,
+        "items": 1,
+        "item_keys": [
+          "asOf",
+          "available",
+          "availableMinutes",
+          "balanceDays",
+          "balanceMinutes",
+          "consumedMinutes",
+          "granted",
+          "grantedMinutes",
+          "leaveTypeCode",
+          "leaveTypeId",
+          "leaveTypeName",
+          "pending",
+          "reservedMinutes",
+          "standardDayMinutes",
+          "unit",
+          "used"
+        ]
+      },
+      {
+        "path": "/v1/time/leave/ledger",
+        "query": {
+          "employment_id": 2,
+          "as_of": "2026-12-15"
+        },
+        "http": 422,
+        "code": "VALIDATION_FAILED",
+        "reason": null,
+        "request_id": "01M9E609RG4EW54SYXQ7T35P1D",
+        "mime": "application/json",
+        "redirected": false,
+        "error_field_keys": [
+          "leave_type"
+        ]
+      },
+      {
+        "path": "/v1/time/leave/reports/summary",
+        "query": {
+          "from": "2026-12-01",
+          "to": "2026-12-31",
+          "employment_id": 2,
+          "as_of": "2026-12-15"
+        },
+        "http": 200,
+        "code": "OK",
+        "reason": null,
+        "request_id": "01M9E609TFWDM81YFGEKPKEHKQ",
+        "mime": "application/json",
+        "redirected": false,
+        "data_keys": [
+          "as_of",
+          "rows",
+          "source_hash",
+          "total"
+        ],
+        "total": 1
+      },
+      {
+        "path": "/v1/time/overtime/requests",
+        "query": {
+          "employment_id": 2
+        },
+        "http": 200,
+        "code": "OK",
+        "reason": null,
+        "request_id": "01M9E609WG50T9YY9294ZDMA1V",
+        "mime": "application/json",
+        "redirected": false,
+        "data_keys": [
+          "as_of",
+          "drilldown",
+          "freshness",
+          "items",
+          "page",
+          "page_size",
+          "partial",
+          "partial_reason",
+          "source_hash",
+          "total",
+          "view"
+        ],
+        "items": 0,
+        "item_keys": null,
+        "total": 0
+      },
+      {
+        "path": "/v1/time/overtime/settlements",
+        "query": {
+          "employment_id": 2
+        },
+        "http": 200,
+        "code": "OK",
+        "reason": null,
+        "request_id": "01M9E609YZ0XQD6MA92Y1ENV3C",
+        "mime": "application/json",
+        "redirected": false,
+        "data_keys": [
+          "as_of",
+          "drilldown",
+          "freshness",
+          "items",
+          "page",
+          "page_size",
+          "partial",
+          "partial_reason",
+          "source_hash",
+          "total"
+        ],
+        "items": 0,
+        "item_keys": null,
+        "total": 0
+      },
+      {
+        "path": "/v1/time/overtime/timeoff-balances",
+        "query": {
+          "employment_id": 2
+        },
+        "http": 200,
+        "code": "OK",
+        "reason": null,
+        "request_id": "01M9E60A12X7JD14QM6RH2JER8",
+        "mime": "application/json",
+        "redirected": false,
+        "data_keys": [
+          "as_of",
+          "available_minutes",
+          "drilldown",
+          "employment_id",
+          "freshness",
+          "items",
+          "page",
+          "page_size",
+          "partial",
+          "partial_reason",
+          "settlement_count",
+          "source_hash",
+          "total"
+        ],
+        "items": 0,
+        "item_keys": null,
+        "total": 0
+      },
+      {
+        "path": "/v1/time/punches",
+        "query": {
+          "from": "2026-12-01",
+          "to": "2026-12-31",
+          "employment_id": 2,
+          "page_size": 2
+        },
+        "http": 200,
+        "code": "OK",
+        "reason": null,
+        "request_id": "01M9E60A395M4TYABP5P3KJ3DA",
+        "mime": "application/json",
+        "redirected": false,
+        "data_keys": [
+          "as_of",
+          "drilldown",
+          "freshness",
+          "items",
+          "page",
+          "page_size",
+          "partial",
+          "partial_reason",
+          "source_hash",
+          "total"
+        ],
+        "items": 0,
+        "item_keys": null,
+        "total": 0
+      },
+      {
+        "path": "/v1/training/records/export",
+        "query": {
+          "employment_id": 2,
+          "fields[]": [
+            "employment_id",
+            "status"
+          ]
+        },
+        "http": 200,
+        "code": "OK",
+        "reason": null,
+        "request_id": "01M9E60A546BVPKXYTYQ6Q0T1Q",
+        "mime": "application/json",
+        "redirected": false,
+        "data_keys": [
+          "as_of",
+          "drilldown",
+          "freshness",
+          "items",
+          "page",
+          "page_size",
+          "partial",
+          "partial_reason",
+          "source_hash",
+          "total"
+        ],
+        "items": 0,
+        "item_keys": null,
+        "total": 0,
+        "requested_fields_match": null,
+        "projection_note": "See follow-up training.drilldown_fields for the metadata location."
+      },
+      {
+        "path": "/v1/travel/reports/summary",
+        "query": {
+          "from": "2026-12-01",
+          "to": "2026-12-31",
+          "employment_id": 2
+        },
+        "http": 200,
+        "code": "OK",
+        "reason": null,
+        "request_id": "01M9E60A6E8ZVQNSH33B1G40FH",
+        "mime": "application/json",
+        "redirected": false,
+        "data_keys": [
+          "as_of",
+          "rows",
+          "source_hash",
+          "total"
+        ],
+        "total": 0
+      },
+      {
+        "path": "/v1/travel/requests",
+        "query": {
+          "employment_id": 2
+        },
+        "http": 200,
+        "code": "OK",
+        "reason": null,
+        "request_id": "01M9E60A88MK8KZFNYQGP7Y5B8",
+        "mime": "application/json",
+        "redirected": false,
+        "data_keys": [
+          "as_of",
+          "drilldown",
+          "freshness",
+          "items",
+          "page",
+          "page_size",
+          "partial",
+          "partial_reason",
+          "source_hash",
+          "total"
+        ],
+        "items": 0,
+        "item_keys": null,
+        "total": 0
+      }
+    ]
+  },
+  "followup": {
+    "start": "2026-12-09T19:57:15.978Z",
+    "end": "2026-12-09T19:57:16.698Z",
+    "deployment": {
+      "url": "/v1/meta",
+      "http": 200,
+      "request_id": "01M9E63CASAES4WV6ZX87H6RF1",
+      "code": "OK",
+      "reason": null,
+      "error_fields": [],
+      "mime": "application/json",
+      "redirected": false,
+      "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+    },
+    "actor": {
+      "url": "/v1/me",
+      "http": 200,
+      "request_id": "01M9E63CFZZ96XPRJSCX00R1ER",
+      "code": "OK",
+      "reason": null,
+      "error_fields": [],
+      "mime": "application/json",
+      "redirected": false,
+      "username": "demo.admin"
+    },
+    "payroll_run": {
+      "url": "/v1/payroll/runs/10",
+      "http": 200,
+      "request_id": "01M9E63CB9NAVV30CE38K6QXBD",
+      "code": "OK",
+      "reason": null,
+      "error_fields": [],
+      "mime": "application/json",
+      "redirected": false,
+      "id": 10,
+      "status": "CLOSED"
+    },
+    "ledger_doc_shape": {
+      "url": "/v1/time/leave/ledger?leave_type=PERSONAL&as_of=2026-12-15",
+      "http": 422,
+      "request_id": "01M9E63CGZKFHG224ZBN8BVBZX",
+      "code": "VALIDATION_FAILED",
+      "reason": "SUBJECT_REQUIRED",
+      "error_fields": [
+        "employment_id"
+      ],
+      "mime": "application/json",
+      "redirected": false
+    },
+    "ledger_scoped": {
+      "url": "/v1/time/leave/ledger?employment_id=2&leave_type=PERSONAL&as_of=2026-12-15",
+      "http": 200,
+      "request_id": "01M9E63CJJQEPW7FSWF01V1A1V",
+      "code": "OK",
+      "reason": null,
+      "error_fields": [],
+      "mime": "application/json",
+      "redirected": false,
+      "leave_type": "PERSONAL",
+      "entries_for_case_2": [
+        {
+          "account": "RESERVE",
+          "minutes": -480,
+          "business_date": "2026-12-09"
+        },
+        {
+          "account": "RELEASE",
+          "minutes": 480,
+          "business_date": "2026-12-15"
+        },
+        {
+          "account": "CONSUME",
+          "minutes": -480,
+          "business_date": "2026-12-15"
+        }
+      ],
+      "total_entries": 5
+    },
+    "ledger_path_alias": {
+      "url": "/v1/leave/ledger/2?leave_type_id=3&as_of=2026-12-15",
+      "http": 200,
+      "request_id": "01M9E63CMPAV14JKWGPGDY7ZNV",
+      "code": "OK",
+      "reason": null,
+      "error_fields": [],
+      "mime": "application/json",
+      "redirected": false,
+      "source_hash_matches": true
+    },
+    "training": {
+      "url": "/v1/training/records/export?employment_id=2&fields%5B%5D=employment_id&fields%5B%5D=status",
+      "http": 200,
+      "request_id": "01M9E63CPG8FXZFTAGW28QAXFW",
+      "code": "OK",
+      "reason": null,
+      "error_fields": [],
+      "mime": "application/json",
+      "redirected": false,
+      "drilldown_fields": [
+        "employment_id",
+        "status"
+      ],
+      "total": 0
+    },
+    "attendance": {
+      "page1": {
+        "url": "/v1/time/attendance/records?from=2026-11-01&to=2026-11-30&employment_id=2&page=1&page_size=2",
+        "http": 200,
+        "request_id": "01M9E63CR6QFZ4EMPGAHBR4SS7",
+        "code": "OK",
+        "reason": null,
+        "error_fields": [],
+        "mime": "application/json",
+        "redirected": false,
+        "total": 30,
+        "page": 1,
+        "size": 2,
+        "items": 2,
+        "all_subject_match": true,
+        "dates": [
+          "2026-11-01",
+          "2026-11-02"
+        ]
+      },
+      "page2": {
+        "url": "/v1/time/attendance/records?from=2026-11-01&to=2026-11-30&employment_id=2&page=2&page_size=2",
+        "http": 200,
+        "request_id": "01M9E63CTRMB2V82TD6369MJK0",
+        "code": "OK",
+        "reason": null,
+        "error_fields": [],
+        "mime": "application/json",
+        "redirected": false,
+        "total": 30,
+        "page": 2,
+        "size": 2,
+        "items": 2,
+        "all_subject_match": true,
+        "dates": [
+          "2026-11-03",
+          "2026-11-04"
+        ]
+      },
+      "csv": {
+        "url": "/v1/time/attendance/records/export?from=2026-11-01&to=2026-11-30&employment_id=2",
+        "http": 200,
+        "request_id": "01M9E63CWG1QWM6S1FEFDZMH64",
+        "code": null,
+        "reason": null,
+        "error_fields": [],
+        "mime": "text/csv",
+        "redirected": false,
+        "has_utf8_bom": true,
+        "columns": [
+          "employee_no",
+          "employee_name",
+          "business_date",
+          "status",
+          "first_in",
+          "last_out",
+          "late_minutes",
+          "early_leave_minutes",
+          "absence_minutes"
+        ],
+        "data_lines": 30,
+        "line_count_matches_list_total": true,
+        "exact_filename": true
+      }
+    }
+  },
+  "summary": {
+    "distinct_target_operations": 17,
+    "distinct_target_operations_with_http_200_after_followup": 17,
+    "first_pass_http_200": 16,
+    "first_pass_http_422": 1,
+    "http_5xx": 0,
+    "previous_bare_query_status_422": 15,
+    "previous_bare_query_status_403": 2
+  },
+  "assessments": {
+    "positive_samples": "PASS LIMITED: all 17 paths each returned HTTP 200 with sufficient input, with targeted assertions on sampled responses.",
+    "ledger_contract": "FAIL (BUG-0047): /v1/time/leave/ledger lists leave_type and as_of but omits employment_id and still describes signed-in employee usage. Management must supply an explicit subject; the documented path-param alias also works.",
+    "limits": [
+      "Training export returned zero rows; field-name metadata only, not non-empty row whitelisting.",
+      "Empty projections did not prove non-empty result correctness.",
+      "Payroll export verified the run 10 API JSON/CSV contents, filename and hash, not a UI payroll download or bank/PDF integration.",
+      "These 17 operation templates were already observed in R74 and are not additive to its 128. The leave alias was separately exercised; no aggregate claim on all parameterized operations."
+    ]
+  },
+  "cleanup": {
+    "business_mutations_performed": 0,
+    "normal_access_audit_side_effects_possible": true,
+    "ui_logout_http": 200,
+    "landing_after_logout": "/login",
+    "session_closed": true
+  }
+}

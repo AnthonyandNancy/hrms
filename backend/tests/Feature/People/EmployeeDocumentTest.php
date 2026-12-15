@@ -17,6 +17,8 @@ use App\Modules\Platform\Contracts\FileObjectReader;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\Authorizer;
 use App\Shared\Authorization\Contracts\PersonEmploymentDirectory;
+use App\Shared\Files\FileMetadata;
+use App\Shared\Files\FileMetadataReader;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
@@ -78,6 +80,97 @@ final class EmployeeDocumentTest extends PeopleTestCase
 
         // Without a valid signature the same bytes are unreachable.
         $this->getJson("/v1/documents/{$documentId}/content")->assertForbidden();
+    }
+
+    public function test_download_uses_platform_metadata_for_mime_and_safe_utf8_filename(): void
+    {
+        $employment = $this->employment('DOC-METADATA');
+        $bytes = 'metadata-backed bytes';
+
+        $documentId = (int) $this->postMultipart("/v1/employments/{$employment->id}/document-files", [
+            'category' => 'OTHER',
+            'retention_class' => 'GENERAL_2Y',
+            'file' => $this->fakeUpload('upload.pdf', $bytes),
+        ], ['Idempotency-Key' => 'doc-metadata'])->assertCreated()->json('data.id');
+
+        $this->assertSame(hash('sha256', $bytes), (string) Document::query()->whereKey($documentId)->value('sha256'));
+        $fileObjectId = (int) Document::query()->whereKey($documentId)->value('file_object_id');
+        $this->app->instance(FileMetadataReader::class, new class($fileObjectId) implements FileMetadataReader
+        {
+            public function __construct(private readonly int $fileObjectId) {}
+
+            public function metadata(int $fileObjectId): ?FileMetadata
+            {
+                if ($fileObjectId !== $this->fileObjectId) {
+                    return null;
+                }
+
+                return new FileMetadata(
+                    id: $fileObjectId,
+                    sha256: hash('sha256', 'metadata-backed bytes'),
+                    mime: 'application/x-employee-document',
+                    sizeBytes: strlen('metadata-backed bytes'),
+                    retentionClass: 'GENERAL_2Y',
+                    legalHold: false,
+                    originalName: "合同/版本\\版本\"签署\".pdf\r\n\u{0001}",
+                );
+            }
+        });
+
+        $url = $this->getJson("/v1/documents/{$documentId}/signed-download")
+            ->assertOk()
+            ->json('data.url');
+
+        $download = $this->get($url)->assertOk();
+        $this->assertSame($bytes, $download->getContent());
+        $this->assertSame('application/x-employee-document', $download->headers->get('Content-Type'));
+        $disposition = (string) $download->headers->get('Content-Disposition');
+        $this->assertStringStartsWith('attachment; ', $disposition);
+        preg_match('/filename\\*=utf-8\'\'([^;]+)/', $disposition, $matches);
+        $this->assertSame('版本"签署".pdf', rawurldecode($matches[1] ?? ''));
+        $this->assertStringContainsString('filename="', $disposition);
+        $this->assertStringNotContainsString('/', $disposition);
+        $this->assertStringNotContainsString('\\\\', $disposition);
+        $this->assertStringNotContainsString("\r", $disposition);
+        $this->assertStringNotContainsString("\n", $disposition);
+        $this->assertStringNotContainsString('%01', $disposition);
+    }
+
+    public function test_download_returns_not_found_when_platform_metadata_is_missing(): void
+    {
+        $employment = $this->employment('DOC-METADATA-MISSING');
+        $documentId = (int) $this->postMultipart("/v1/employments/{$employment->id}/document-files", [
+            'category' => 'OTHER',
+            'retention_class' => 'GENERAL_2Y',
+            'file' => $this->fakeUpload('missing.pdf', 'metadata missing bytes'),
+        ], ['Idempotency-Key' => 'doc-metadata-missing'])->assertCreated()->json('data.id');
+
+        $url = $this->getJson("/v1/documents/{$documentId}/signed-download")
+            ->assertOk()
+            ->json('data.url');
+        $this->app->instance(FileMetadataReader::class, new class implements FileMetadataReader
+        {
+            public function metadata(int $fileObjectId): ?FileMetadata
+            {
+                return null;
+            }
+        });
+
+        $this->get($url)->assertNotFound();
+    }
+
+    public function test_expired_signed_document_url_remains_denied(): void
+    {
+        $employment = $this->employment('DOC-EXPIRED');
+        $documentId = (int) $this->postMultipart("/v1/employments/{$employment->id}/document-files", [
+            'category' => 'OTHER',
+            'retention_class' => 'GENERAL_2Y',
+            'file' => $this->fakeUpload('expired.pdf', 'expired bytes'),
+        ], ['Idempotency-Key' => 'doc-expired'])->assertCreated()->json('data.id');
+
+        $expired = URL::temporarySignedRoute('documents.content', now()->subMinute(), ['document_id' => $documentId]);
+
+        $this->get($expired)->assertForbidden();
     }
 
     public function test_a_document_under_legal_hold_cannot_be_deleted(): void

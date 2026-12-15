@@ -1,0 +1,91 @@
+{
+  "case_ids": ["RETEST-054CF234-BUG-0030", "RETEST-054CF234-BUG-0037"],
+  "source": "Playwright MCP real browser on the freshly redeployed SHA 054cf234, normal UI login as demo.admin",
+  "deployment": {
+    "environment": "local",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "build_time": "2026-12-09T06:52:00Z",
+    "meta_request_id": "01M9CSKGZCGW2Q8PD2D39901BM",
+    "health_ready": {"status": "ready", "db": true, "cache": true, "storage": true, "migrations": true, "installation": true, "administrator": true, "workflow_assignees": "missing_configuration"},
+    "redeploy_note": "The audited deployment was switched from f75f088e to 054cf234 by an external deploy during this round. The site was unreachable for roughly 7 minutes (06:52-06:59 UTC) and came back with matching backend/spa SHA. All observations below are from the NEW baseline only."
+  },
+  "scope": "Read-only defect retests. No user/role/page/authorization write was submitted.",
+  "retests": [
+    {
+      "defect": "BUG-0037",
+      "title": "页面目录“所属目录”只接受内部 page_code/id，不接受目录显示名",
+      "page": "/system/pages",
+      "steps": [
+        "Open /system/pages and confirm the filter control type.",
+        "Type 员工档案 into data-testid system-pages-filter-parent and submit."
+      ],
+      "observations": {
+        "control": {"tag": "INPUT", "type": "text", "readOnly": false, "role": null, "note": "still a free-text input, no picker"},
+        "baseline_request": {"networkIndex": 1043, "query": "page=1&page_size=20&sort=sort_order&direction=asc", "http": 200},
+        "filtered_request": {"networkIndex": 1046, "query": "parent=%E5%91%98%E5%B7%A5%E6%A1%A3%E6%A1%88", "http": 200, "code": "OK", "total": 0, "items": 0, "requestId": "01M9CSM8C5Y6YVGTKVH7HF2DF7"}
+      },
+      "result": "STILL REPRODUCED on 054cf234",
+      "boundary": "Only the display-name input was retested. The internal page_code path and a numeric parent id were not re-submitted on this baseline, so 'the code path still works' is not re-asserted here."
+    },
+    {
+      "defect": "BUG-0030",
+      "title": "用户管理搜索面板“重置”保留已提交条件并重复旧查询",
+      "page": "/system/users",
+      "steps": [
+        "Open /system/users with the baseline list.",
+        "Type AI_AUDIT_NO_MATCH_20261209 into data-testid user-search and click data-testid user-filter-submit.",
+        "Click data-testid user-filter-reset and inspect the input value, the table total and the resulting request."
+      ],
+      "observations": {
+        "baseline_request": {"networkIndex": 1087, "query": "page=1&page_size=20", "http": 200},
+        "search_request": {"networkIndex": 1089, "query": "page=1&page_size=20&q=AI_AUDIT_NO_MATCH_20261209", "http": 200},
+        "after_reset_request": {"networkIndex": 1090, "query": "page=1&page_size=20&q=AI_AUDIT_NO_MATCH_20261209", "http": 200, "note": "the reset re-issued the SAME stale q parameter"},
+        "inputAfterReset": "AI_AUDIT_NO_MATCH_20261209",
+        "tableAfterReset": "共 0 个账号"
+      },
+      "result": "STILL REPRODUCED on 054cf234",
+      "expected": "Reset should clear the keyword, drop q from the request and restore the default account list.",
+      "boundary": "Status/role filters and the second-page reset path were not re-exercised on this baseline."
+    }
+  ],
+  "additional_read_only_confirmation": {
+    "captured_at_utc": "2026-12-09T09:18Z",
+    "case": "BUG-0030 user search/reset on /system/users",
+    "actor": "demo.admin",
+    "source": "playwright-cli isolated session admin-filter-audit on deployed SHA 054cf234",
+    "steps": [
+      "Opened /system/users; settled baseline UI showed 共 7 个账号 / 共 7 条.",
+      "Filled user-search with demo.payroll and submitted user-filter-submit.",
+      "UI then showed the unchanged submitted keyword and 共 3 条, with exactly demo.payroll, demo.payroll.approver, demo.payroll.publisher.",
+      "A same-origin read-only GET for /v1/users?page=1&page_size=20&q=demo.payroll returned HTTP 200, request_id 01M9D1HSAVMNQRRR304880WMNT, total=3 and those three usernames.",
+      "Clicked user-filter-reset; after waiting, the input still contained demo.payroll, the UI remained at 共 3 个账号 / 共 3 条, and PerformanceResourceTiming recorded the post-reset request URL as /v1/users?page=1&page_size=20&q=demo.payroll rather than dropping q."
+    ],
+    "result": "BUG-0030 reconfirmed FAIL; no business write was sent.",
+    "limits": [
+      "The post-reset UI request URL was observed in browser PerformanceResourceTiming; no request ID was captured for that specific browser-triggered request.",
+      "Status and role filter reset, and reset from a later pagination page, remain untested."
+    ],
+    "cleanup": {
+      "method": "real UI account menu -> 退出登录 -> confirmation 退出",
+      "final_url": "http://localhost:5180/login",
+      "business_writes": 0
+    }
+  },
+  "assertions": [
+    "The new deployment reports commit and spa_build_sha 054cf2349b5389ff2cc7aeed424cb4e00367f41a via /v1/meta, so these retests belong to the new baseline and not to the earlier f75f088e evidence.",
+    "BUG-0037 is still present on 054cf234: the parent filter remains a free-text input and a directory display name still yields total=0.",
+    "BUG-0030 is still present on 054cf234: reset leaves the keyword in the input, re-sends the stale q parameter and leaves the table at 0 accounts."
+  ],
+  "not_verified": [
+    "No internal page_code or numeric parent id retest on this baseline.",
+    "No status/role filter reset retest, and no second-page reset retest.",
+    "No role-switched or permission-negative retest on this baseline.",
+    "No backend log or direct MySQL query was performed on the new baseline.",
+    "Because the database volume was rebuilt during redeploy, earlier row counts (7/8 users, 18 employments) must NOT be assumed to carry over; this round did not re-count rows."
+  ],
+  "status": "Two defects re-confirmed as NOT FIXED on 054cf234; both remain FAIL",
+  "console": {"errors": 0, "warnings": 0},
+  "cleanup": {"logout": {"method": "POST", "path": "/v1/auth/logout", "http": 200, "networkIndex": 1091}, "finalPath": "/login", "unexpectedWrites": []},
+  "credentials": "demo.admin password intentionally omitted from this evidence file."
+}

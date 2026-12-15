@@ -93,6 +93,7 @@ function notice(overrides: Partial<Notice> = {}): Notice {
     authorName: null,
     requiresAck: true,
     acknowledged: false,
+    allowed: { acknowledge: false, history: true },
     acknowledgementCount: 0,
     audienceCount: 20,
     approvalCaseId: 31,

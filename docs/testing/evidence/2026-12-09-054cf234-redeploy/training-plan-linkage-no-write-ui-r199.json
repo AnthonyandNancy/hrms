@@ -1,0 +1,92 @@
+{
+  "case_id": "LIVE-UI-TRAINING-PLAN-LINKAGE-NO-WRITE-UI-R199",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.hr", "user_id": 2, "roles": ["HR_ADMIN", "LINE_MANAGER"], "auth": "normal_form_login"},
+  "channel": "真实浏览器原生培训工作台+会话内 API 探测+前端源码核实",
+  "page": "/training → 页签「场次」、场次编辑表单、场次操作抽屉；GET /v1/training/sessions、/v1/training/plans",
+  "purpose": "复核 R105『培训计划关联无原生可写入口』的 BLOCKED 结论：区分『完全没有计划概念』与『只有只读筛选、无写入控件』。",
+  "relates_to": {
+    "r109_analogue": "与 R196（入职清单）类似的复核方法：先看前端是否有渲染，再看运行时是否可用",
+    "r105_row": "LIVE-UI-TRAINING-PLAN-LINKAGE-R105"
+  },
+  "executed": [
+    {
+      "step": "培训工作台结构",
+      "method": "browser",
+      "path": "/training",
+      "result": {"tabs": ["计划", "场次", "报名", "反馈", "档案", "报表"], "top_filters": ["培训项目（combobox）", "培训计划（combobox，disabled）"]},
+      "note": "顶部有『培训项目』『培训计划』两个筛选下拉；计划下拉在未选项目时为 **disabled**"
+    },
+    {
+      "step": "场次页签操作入口",
+      "method": "browser",
+      "path": "/training → 场次",
+      "result": {"create_button_present": false, "row_action": "操作中心 → 编辑"},
+      "note": "场次列表**没有『新建』按钮**，只能在行内『操作中心 → 编辑』；页面说明称『场次必须有项目和容量』"
+    },
+    {
+      "step": "场次编辑表单字段扫描",
+      "method": "browser snapshot",
+      "result": {"bound_fields": ["courseId", "startsOn", "endsOn", "startsAt", "endsAt", "capacity", "location"], "plan_field_present": false},
+      "note": "编辑表单绑定 7 个字段，**无计划/项目字段**"
+    },
+    {
+      "step": "场次操作抽屉源码核查",
+      "method": "source",
+      "path": "frontend/src/modules/talent/training/components/SessionOperationDrawer.vue",
+      "result": {"planId_occurrences": 0},
+      "note": "操作抽屉内 **planId 命中 0**，不含计划字段"
+    },
+    {
+      "step": "提交逻辑源码核查",
+      "method": "source",
+      "path": "frontend/src/modules/talent/training/components/TrainingSessionsPanel.vue",
+      "result": {
+        "draft_planId_declared": "第 65 行 `planId: '' as string`",
+        "draft_planId_reset": "第 141 行",
+        "draft_planId_prefill": "第 161 行（编辑时从 item.planId 回填）",
+        "submitted": "第 207 行 `const planId = draft.value.planId === '' ? null : Number(...)`；第 214/227 行随 create/update 一并提交",
+        "template_binding": "`grep -n 'draft.planId' TrainingSessionsPanel.vue` → **仅命中以上 JS 行，模板中 0 处 v-model 绑定**"
+      },
+      "note": "**死字段**：draft.planId 有声明、有回填、有提交，但**没有任何 UI 输入控件给它赋值** → 新建时恒为 ''，提交恒为 null；编辑时仅能保留原值、无法修改"
+    },
+    {
+      "step": "数据层现状",
+      "method": "GET",
+      "paths": ["/v1/training/sessions", "/v1/training/plans"],
+      "status": 200,
+      "response_facts": {
+        "sessions": [{"plan_id": null, "course_id": 1}, {"plan_id": 1, "course_id": null}],
+        "plans": [{"title": "AI_AUDIT_TRAIN_20261209 Training Plan"}, {"title": "AUDIT-R145 合成年度培训计划"}]
+      },
+      "note": "库中**已存在一条 plan_id=1 的场次**，证明后端支持该关联；但该值不是经由本页 UI 写入的"
+    }
+  ],
+  "defect": {
+    "id": "BUG-0118",
+    "severity": "P3",
+    "field_class": "F14",
+    "title": "培训场次的 plan_id 无任何 UI 写入控件：draft.planId 为死字段，模板零绑定",
+    "impact": "HR 无法在原生界面上把培训场次归入某个培训计划：新建场次时 plan_id 恒为 null；编辑已有场次也无法修改其计划归属。培训计划无法通过 UI 汇总其下属场次（报表按 planId 分组），计划-场次的关联只能靠后端接口手工维护。",
+    "why_p3_not_p2": "功能仍有替代路径——场次本身可正常创建/编辑（课程、时间、容量、地点均可用），且培训报表/计划页面本身可访问；缺失的是『计划归属』这一个关联字段的写入口，不影响场次主流程可用性，故 P3。",
+    "distinguish_from_absence": "**不是『系统没有计划概念』**：顶部有『培训计划』筛选下拉（只读过滤），运行端 /v1/training/plans 返回计划列表，库中亦存在 plan_id=1 的场次。缺的是**写入控件**。",
+    "not_claimed": "未判断应把该控件放在场次表单还是操作抽屉；未验证后端 createSession/updateSession 是否接受 plan_id（仅知库中存在该值、前端会提交该字段）；未验证报表按 planId 汇总的实际正确性"
+  },
+  "resolves_prior_blocked": {
+    "r105_question": "R105 当时 BLOCKED 于『计划行、课程新建/编辑、场次新建/编辑、工作台筛选均无控件可持久化 plan_id』",
+    "answer": "**结论成立且已定位到具体原因**：`TrainingSessionsPanel.vue` 的 `draft.planId` 有声明/回填/提交逻辑，但**模板中零处 v-model 绑定**，属死字段；`SessionOperationDrawer.vue` 中 planId 命中 0。因此不存在可写入 plan_id 的 UI 控件。",
+    "new_status_recommendation": "建议把 R105 由 BLOCKED 改判为 **FAIL** 并关联 BUG-0118（与 R109→R196 的处理方式一致）。**本条不自动改 R105 行**，由 verifier 按规则处置"
+  },
+  "write_scope": {"non_get_requests": [], "business_writes": 0, "note": "纯只读：仅浏览页面与 GET 探测，未创建或编辑任何场次", "permission_changed": false, "api_or_db_bypass": false},
+  "residual_state": {"fact": "未做任何写入；场次 #2（plan_id=null）与 plan_id=1 的场次均保持原状", "note": "本轮只读"},
+  "session": {"login": "normal_form_login", "logout": "POST /v1/auth/logout 200", "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅判『无 UI 写入控件』：①顶部有『培训计划』筛选下拉但为只读过滤（未选项目时 disabled）；②场次页签**无新建按钮**，仅行内『操作中心→编辑』；③编辑表单绑定 7 字段**无计划字段**；④`SessionOperationDrawer.vue` 中 planId 命中 **0**；⑤`TrainingSessionsPanel.vue` 的 `draft.planId` 有声明(65)/重置(141)/回填(161)/提交(207,214,227) 但**模板零 v-model 绑定**；⑥库中存在 plan_id=1 的场次，证明后端支持但非本页 UI 写入。据此登记 **BUG-0118（P3/F14）**。**未验证**：后端 createSession/updateSession 是否接受 plan_id、报表按 planId 汇总的正确性、应放置该控件的页面位置。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r199-training-plan-linkage-ui.png", "bytes": 73015, "sha256": "e8ee1fb2a9d96c289d22b31187baf4dc78fbd83b736b5ded80076f07ae958a07", "note": "培训工作台（可见『培训项目』『培训计划』筛选与场次页签）；『无写入控件』以表单字段扫描与源码 grep 为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

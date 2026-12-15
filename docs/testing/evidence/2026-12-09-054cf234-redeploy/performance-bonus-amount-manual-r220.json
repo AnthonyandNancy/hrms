@@ -1,0 +1,121 @@
+{
+  "case_id": "LIVE-API-PERFORMANCE-BONUS-AMOUNT-MANUAL-R220",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "user": "demo.admin",
+    "user_id": 1,
+    "roles": [
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN",
+      "AUDITOR"
+    ],
+    "auth": "normal_form_login"
+  },
+  "channel": "真实浏览器（会话内 fetch）+只读DB+源码核实",
+  "page": "POST /v1/performance/bonus-mappings（对 grade=\"0\" 的快照创建非零金额映射）",
+  "purpose": "R219 在 BUG-0127 中写道『grade=0 可能直接导致奖金为零』，但未验证。本轮专门验证奖金金额是否由 grade 推导，以确认或推翻该断言。",
+  "corrects": {
+    "bug": "BUG-0127",
+    "r219_claim": "『下游风险：performance_result_snapshots 是 storeBonusMapping(snapshot_id) 的输入，grade=0 可能直接导致奖金为零』"
+  },
+  "precondition": {
+    "snapshot_1": {
+      "id": 1,
+      "final_rating": "0",
+      "grade": "0",
+      "score_scaled": null,
+      "published_at": "2026-12-10 07:20:40"
+    },
+    "bonus_mappings_before": []
+  },
+  "executed": [
+    {
+      "step": "★ 对零分快照创建非零金额的奖金映射",
+      "method": "POST",
+      "path": "/v1/performance/bonus-mappings",
+      "status": 201,
+      "request_id": "01M9GAPCHF2XC0PJ3W03X0Y7R6",
+      "request_body": {
+        "snapshot_id": 1,
+        "payroll_item_code": "AUDIT_R220_BONUS",
+        "period": "2027-01",
+        "amount_cents": 123456,
+        "mapping_version": "V1"
+      },
+      "response": {
+        "id": 1,
+        "performance_snapshot_id": 1,
+        "amount_cents": 123456,
+        "status": "DRAFT"
+      },
+      "note": "**201 CREATED**——系统接受了『零分快照 + 非零奖金』的组合，证明金额由调用方直接指定"
+    },
+    {
+      "step": "DB 核对",
+      "method": "read-only DB",
+      "result": {
+        "row": {
+          "id": 1,
+          "performance_snapshot_id": 1,
+          "payroll_item_code": "AUDIT_R220_BONUS",
+          "amount_cents": 123456,
+          "status": "DRAFT"
+        }
+      },
+      "note": "映射已落库为 DRAFT，金额 123456 与 grade=\"0\" 无关"
+    }
+  ],
+  "source_facts": {
+    "amount_is_client_input": "PerformanceController.php:149-179 —— `amount_cents => ['required','integer','min:0']` **由请求直接传入**；控制器不再做任何 grade 相关换算",
+    "service_does_not_read_grade": "PerformanceBonusMappingService.php:23-56 —— createDraft 仅校验 payroll_item_code 格式、period 格式、amountCents>=0、mappingVersion 非空，以及快照**存在且已发布**（`published_at === null` 抛 404）；**完全不读取 grade / final_rating**",
+    "no_payroll_grade_logic": "`grep grade` 于 `backend/app/Modules/Payroll` 结合 amount/bonus 过滤 → **0 命中**；Talent 模块内亦无『按 grade 计算金额』的分支",
+    "conclusion": "**奖金金额是人工输入的业务数值，与绩效等级 grade 之间不存在自动换算**"
+  },
+  "findings": {
+    "r219_claim_refuted": "R219 写的『grade=0 可能直接导致奖金为零』**被本轮实测推翻**：对 grade=\"0\" 的快照可以创建 **amount_cents=123456** 的非零映射并成功（201）。金额不由 grade 推导。",
+    "actual_impact_of_bug0127": "BUG-0127 的真实影响应收窄为：**已发布的绩效结果快照记录了错误/误导性的等级值（把『未评估』写成确定的 \"0\"），且发布后两条写路径均 409，常规途径不可修正**。属**发布数据质量问题**，**不涉及自动的奖金金额计算**。",
+    "residual_risk_that_does_exist": "另观察到：系统**不校验奖金金额与等级的一致性**——对 grade=\"0\" 的快照也能建非零奖金映射。但这是**人工决定的业务数值**，是否应有合理性校验属产品决定，本轮**不判定为缺陷**。",
+    "severity_note": "BUG-0127 的严重度依据从『下游奖金风险』更正为『**发布数据被固化为错误等级且不可修正**』；是否仍维持 P2 由 verifier 依现有判据决定，本轮**不主张因本条而下调或上调**。"
+  },
+  "defect": null,
+  "defect_note": "本条为 BUG-0127 的影响面更正（推翻我自己的下游奖金断言），不新开缺陷号。",
+  "write_scope": {
+    "non_get_requests": 1,
+    "breakdown": [
+      {
+        "method": "POST",
+        "path": "/v1/performance/bonus-mappings",
+        "status": 201,
+        "purpose": "对零分快照创建非零金额映射（验证金额独立性）"
+      }
+    ],
+    "business_writes": 1,
+    "business_writes_note": "创建奖金映射 #1（DRAFT，未审批、未发放）；**未触发任何工资计算**",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "**新增合成奖金映射 #1（performance_snapshot_id=1, payroll_item_code=AUDIT_R220_BONUS, amount_cents=123456, status=DRAFT）未删除**",
+    "note": "DRAFT 状态、未审批、未发放，不进入工资计算；保留作为『金额独立于等级』的证据。如需清理应走正常删除/作废路径（本轮不动）。"
+  },
+  "session": {
+    "login": "normal_form_login",
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "status": 200,
+      "request_id": "01M9GAPV4DZMADQDHQK8QS3QX2"
+    },
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "FAIL",
+  "assertion_limit": "仅判：①对 `grade=\"0\"` 的快照创建 `amount_cents=123456` 的奖金映射 → **201**（requestID 01M9GAPCHF2XC0PJ3W03X0Y7R6），DB 落库为 DRAFT；②源码 `amount_cents` **由请求直接传入**，`createDraft` **不读取 grade**；③Payroll 模块无 `grade` 相关金额逻辑（grep 0 命中）。据此**推翻 R219/BUG-0127 中『grade=0 可能直接导致奖金为零』的下游断言**，把 BUG-0127 影响收窄为『发布数据被固化为错误等级且常规途径不可修正』。**未验证**：是否存在报表/界面把 grade 用于展示或导出；是否应有金额-等级一致性校验（产品决定）。",
+  "artifacts": {
+    "note": "本轮为 API+DB+源码核对，未新增截图"
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

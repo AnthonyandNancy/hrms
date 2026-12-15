@@ -1,0 +1,87 @@
+{
+  "case_id": "LIVE-API-COMPENSATION-VERSION-OVERLAP-R168",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.payroll", "user_id": 5, "roles": ["PAYROLL_SPECIALIST"], "auth": "normal_form_login"},
+  "channel": "真实浏览器（会话内 fetch）+原生薪资工作台+只读DB+源码核实",
+  "page": "POST /v1/payroll/employee-plans（此前零覆盖）→ 版本链；只读验证 SnapshotService 解析结果",
+  "purpose": "覆盖薪酬档案写路径，验证新建版本是否正确收口旧版本（版本链 supersede 语义）。",
+  "precondition": {
+    "employment_1_plans_before": [
+      {"id": 2, "effective_from": "2026-01-01", "effective_to": "2026-10-31", "status": "ENDED", "supersedes_id": null},
+      {"id": 20, "effective_from": "2026-11-01", "effective_to": null, "status": "ACTIVE", "supersedes_id": 2}
+    ]
+  },
+  "executed": {
+    "step": "创建新薪酬版本",
+    "method": "POST",
+    "path": "/v1/payroll/employee-plans",
+    "status": 201,
+    "request_id": "01M9FTN53FCPSQNN32RXPF6EH5",
+    "request_body": {"employment_id": 1, "effective_from": "2027-01-01", "base_salary_cents": 1850000, "currency": "CNY", "salary_scheme_code": "AUDITSCHEME2"},
+    "response": {"id": 37, "employment_id": 1, "effective_from": "2027-01-01", "status": "ACTIVE", "supersedes_id": 20, "content_hash": "37eb356af56bd3c54e9409b4e592a96e2c123306ea96fb59dfaaa5511f4b5094", "base_salary_cents": 1850000}
+  },
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T11:16:00Z",
+    "plan_37": {"id": 37, "effective_from": "2027-01-01", "effective_to": null, "status": "ACTIVE", "supersedes_id": 20},
+    "plan_20_after": {"id": 20, "effective_from": "2026-11-01", "effective_to": null, "status": "ACTIVE", "supersedes_id": 2},
+    "employment_1_plans_after": [
+      {"id": 2, "effective_from": "2026-01-01", "effective_to": "2026-10-31", "status": "ENDED"},
+      {"id": 20, "effective_from": "2026-11-01", "effective_to": null, "status": "ACTIVE"},
+      {"id": 37, "effective_from": "2027-01-01", "effective_to": null, "status": "ACTIVE"}
+    ],
+    "audits": [
+      {"id": 1138, "action": "payroll.compensation.versioned", "aggregate_type": "employee_compensation", "aggregate_id": "37"},
+      {"id": 1139, "action": "sensitive_field_access", "aggregate_type": "employee_compensation", "aggregate_id": "37"}
+    ],
+    "finding": "新版本写入 supersedes_id=20 指向旧版本，但旧版本 #20 **未被置为 SUPERSEDED、effective_to 仍为 null** → 同一员工出现两条 status=ACTIVE 且期间无界的记录"
+  },
+  "runtime_proof_via_resolver": {
+    "method": "只读调用 App\\Modules\\Payroll\\Contracts\\CompensationVersionDirectory::segmentsForPeriod(1, ...)",
+    "period_2026_12": [{"compensation_id": 20, "segment_from": "2026-12-01", "segment_to": "2026-12-31", "base_salary_cents": 900000}],
+    "period_2027_01": [
+      {"compensation_id": 20, "segment_from": "2027-01-01", "segment_to": "2027-01-31", "base_salary_cents": 900000},
+      {"compensation_id": 37, "segment_from": "2027-01-01", "segment_to": "2027-01-31", "base_salary_cents": 1850000}
+    ],
+    "note": "2027-01 期间解析器返回**两条并行记录**（900,000 与 1,850,000）"
+  },
+  "downstream_guard_found": {
+    "code": "SnapshotService::compensationSegmentBlockers() 检测 segment 重叠 → 返回 blocker COMPENSATION_SEGMENT_OVERLAP（'Execution compensation segments overlap; payroll cannot choose a single rate.'）",
+    "effect": "计薪会**被阻断**，不是静默双付",
+    "evidence": "backend/app/Modules/Payroll/Services/SnapshotService.php:511-532（overlap 判定与 blocker 构造）",
+    "significance": "这是重要的减轻因素，决定了本缺陷的严重级别：数据不一致导致计薪停摆，但不产生错误金额"
+  },
+  "defect": {
+    "id": "BUG-0109",
+    "severity": "P2",
+    "field_class": "F11",
+    "title": "新建薪酬版本只写 supersedes_id 而不收口旧版本，导致同一员工出现两条并行 ACTIVE 记录并使后续计薪被 COMPENSATION_SEGMENT_OVERLAP 阻断",
+    "root_cause": {
+      "file": "backend/app/Modules/Payroll/Services/CompensationService.php",
+      "lines": "248-285",
+      "finding": "创建新版本时计算 $previousId 并写入 supersedes_id，但**未对前一条版本执行 status=SUPERSEDED / effective_to 收口**；旧记录保持 ACTIVE 且 effective_to=null"
+    },
+    "impact": "薪酬档案版本链在数据层不自洽：同一员工同一期间存在多个 ACTIVE 基数。计薪时解析器取到重叠段 → 该员工该期计薪被 blocker 阻断（COMPENSATION_SEGMENT_OVERLAP），批次进入 CALCULATED_WITH_BLOCKERS；运营需手工修数据才能继续。不是静默双付。",
+    "not_claimed": "未改源码/数据；未实际跑 2027-01 计薪（该期尚未创建批次）以观测 blocker 出现在批次里——blocker 的存在由源码与解析器输出证明，**未在真实批次上看到该 blocker 文案**；未验证通过 approved_case_id/薪资调整（adjustments）路径创建时是否同样不收口；未验证 SUPERSEDED 状态是否由其它命令（如 activation）负责收口"
+  },
+  "write_scope": {
+    "non_get_requests": 1,
+    "breakdown": [{"method": "POST", "path": "/v1/payroll/employee-plans", "status": 201, "purpose": "创建薪酬版本 #37"}],
+    "business_writes": 1,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "employee_compensations 新增 #37（ACTIVE, effective_from=2027-01-01, supersedes_id=20）；#20 仍 ACTIVE/effective_to=null",
+    "note": "未回滚、未手工置 SUPERSEDED、未创建 2027-01 批次；保留该重叠样本作为缺陷复现依据"
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FTQ91S60AXRQR60XZHZZNA"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅判：①薪酬版本创建成功（201，#37，supersedes_id=20，审计 #1138）；②旧版本 #20 **未收口**（status 仍 ACTIVE、effective_to 仍 null）；③只读调用解析器证明 2027-01 期间返回两条并行薪酬段（900,000 与 1,850,000）；④源码确认 SnapshotService 有 COMPENSATION_SEGMENT_OVERLAP blocker 兜底 → 后果是计薪阻断而非静默双付。据此登记 BUG-0109（P2/F11）。**未验证**：真实 2027-01 批次上该 blocker 的实际呈现、adjustments 路径是否同样不收口、SUPERSEDED 是否由其它命令负责。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r168-compensation-version-chain.png", "bytes": 61492, "sha256": "d7ec2ed263e78729b183150f442ce3ad973e32d2482f596bb2b752eb2f5dab17", "note": "该图为薪资概览页（薪酬档案有原生入口）；版本链与重叠判定以 DB 行、解析器输出与源码为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

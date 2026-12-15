@@ -1,0 +1,1513 @@
+{
+  "record_type": "Live position import preview, commit, job details, error CSV, history and template controls",
+  "deployment": {
+    "path": "/v1/meta",
+    "http": 200,
+    "request_id": "01M9E8D546WKZR4XC5AMEJ22SF",
+    "code": "OK",
+    "mime": "application/json",
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "origin": "http://localhost:5180"
+  },
+  "actor": {
+    "username": "demo.admin",
+    "user_id": 1,
+    "identity_request_id": "01M9E8D54HT569610JBBN5MXDF"
+  },
+  "business_date": "2026-12-10",
+  "channel": "Normal UI login and UI actions in isolated Playwright CLI lead-import-r77; separate authenticated API reads and attachment navigation; read-only Eloquent for cross-check.",
+  "case_results": {
+    "LIVE-UI-IMPORT-POSITION-R77": {
+      "result": "PASS",
+      "scope": "Synthetic positions CSV create, invalid/ready preview target counts, explicit valid commit, populated position catalog row after reload, audit linkage, normal disable cleanup."
+    },
+    "LIVE-API-IMPORT-JOB-READS-R77": {
+      "result": "PASS",
+      "scope": "Admin job detail and populated error list, plus authorized CSV response and browser attachment download from the documented route. UI error button not exercised."
+    },
+    "LIVE-UI-IMPORT-HISTORY-R77": {
+      "result": "PASS",
+      "scope": "History lists the four created jobs with matching filenames, statuses and execution counters after normal refresh; batch number links not tested."
+    },
+    "LIVE-UI-IMPORT-INVALID-FOOTER-R77": {
+      "result": "FAIL",
+      "defect_id": "BUG-0049",
+      "severity": "P3",
+      "category": "F15",
+      "scope": "Preview footer exposes an enabled duplicate confirm for INVALID batch; no commit request or result after click."
+    },
+    "LIVE-UI-IMPORT-CSV-TEMPLATE-R77": {
+      "result": "FAIL",
+      "defect_id": "BUG-0050",
+      "severity": "P2",
+      "category": "F04",
+      "scope": "The downloadable position create CSV embeds instructions that are imported as ordinary data. Template download itself is valid; populated same-file round trip fails until instruction rows are removed."
+    }
+  },
+  "visible_browser_excerpts": {
+    "mixed_preview": {
+      "original_snapshot": "page-2026-12-09T20-30-38-917Z.yml",
+      "excerpt": [
+        "- generic: \"批次 #1\"",
+        "- generic: 总计 2 行",
+        "- generic: 可导入 1 行",
+        "- generic: 错误 1 行",
+        "- cell \"岗位名称为必填项。\"",
+        "- paragraph: 存在校验失败行，修正文件后重新上传；当前批次不能提交。",
+        "- button \"确认提交导入\" [disabled]"
+      ]
+    },
+    "mixed_after_footer_click": {
+      "original_snapshot": "page-2026-12-09T20-31-13-775Z.yml",
+      "excerpt": [
+        "- generic: \"批次 #1\"",
+        "- generic: 总计 2 行",
+        "- generic: 可导入 1 行",
+        "- generic: 错误 1 行",
+        "- cell \"岗位名称为必填项。\"",
+        "- paragraph: 存在校验失败行，修正文件后重新上传；当前批次不能提交。",
+        "- button \"确认提交导入\" [disabled]",
+        "- button \"确认提交导入\" [active]"
+      ]
+    },
+    "ready_preview": {
+      "original_snapshot": "page-2026-12-09T20-34-14-714Z.yml",
+      "excerpt": [
+        "- generic: \"批次 #2\"",
+        "- generic: 可提交",
+        "- generic: 总计 1 行",
+        "- generic: 可导入 1 行",
+        "- generic: 错误 0 行"
+      ]
+    },
+    "commit_success": {
+      "original_snapshot": "page-2026-12-09T20-34-31-574Z.yml",
+      "excerpt": [
+        "- generic: 导入全部成功：成功 1 行，失败 0 行。",
+        "- cell \"SUCCEEDED\"",
+        "- cell \"position\"",
+        "- cell \"AUDIT-R77-IMPORT-OK\""
+      ]
+    },
+    "template_kept_preview": {
+      "original_snapshot": "page-2026-12-09T20-37-08-421Z.yml",
+      "excerpt": [
+        "- generic: \"批次 #3\"",
+        "- generic: 校验未通过",
+        "- generic: 总计 9 行",
+        "- generic: 可导入 1 行",
+        "- generic: 错误 8 行",
+        "- paragraph: 存在校验失败行，修正文件后重新上传；当前批次不能提交。"
+      ]
+    },
+    "template_removed_preview": {
+      "original_snapshot": "page-2026-12-09T20-37-18-986Z.yml",
+      "excerpt": [
+        "- generic: \"批次 #4\"",
+        "- generic: 可提交",
+        "- generic: 总计 1 行",
+        "- generic: 可导入 1 行",
+        "- generic: 错误 0 行"
+      ]
+    },
+    "cold_position": {
+      "original_snapshot": "page-2026-12-09T20-38-23-788Z.yml",
+      "same_row_excerpt": [
+        "cell \"AUDIT-R77-IMPORT-OK\"",
+        "- cell \"审计 R77 岗位导入样本\"",
+        "- cell \"核定 2 人·在岗 0 人·空缺 2 人\"",
+        "- cell \"启用\""
+      ]
+    },
+    "disabled_position": {
+      "original_snapshot": "page-2026-12-09T20-38-26-409Z.yml",
+      "same_row_excerpt": [
+        "cell \"AUDIT-R77-IMPORT-OK\"",
+        "- cell \"审计 R77 岗位导入样本\"",
+        "- cell \"核定 2 人·在岗 0 人·空缺 2 人\"",
+        "- cell \"停用\""
+      ]
+    }
+  },
+  "ui_write_requests": [
+    {
+      "network_event_no": 78,
+      "method": "POST",
+      "path": "/v1/imports/jobs",
+      "http": 201,
+      "request_id": "01M9E80FENFA1VP7X2S3K2VZHR",
+      "matched_audit_ids": [
+        445
+      ]
+    },
+    {
+      "network_event_no": 79,
+      "method": "POST",
+      "path": "/v1/imports/jobs/1/validate",
+      "http": 200,
+      "request_id": "01M9E80FM32TW2GN2GXSCFGNCT",
+      "matched_audit_ids": [
+        446
+      ]
+    },
+    {
+      "network_event_no": 87,
+      "method": "POST",
+      "path": "/v1/imports/jobs",
+      "http": 201,
+      "request_id": "01M9E8724V0PWZAK9PSZ53XHK8",
+      "matched_audit_ids": [
+        447
+      ]
+    },
+    {
+      "network_event_no": 88,
+      "method": "POST",
+      "path": "/v1/imports/jobs/2/validate",
+      "http": 200,
+      "request_id": "01M9E87285C3B04XM7T2F1DYFG",
+      "matched_audit_ids": [
+        448
+      ]
+    },
+    {
+      "network_event_no": 89,
+      "method": "POST",
+      "path": "/v1/imports/jobs/2/commit",
+      "http": 200,
+      "request_id": "01M9E87JH7XZQ39HBJWNKGEX0M",
+      "matched_audit_ids": [
+        449,
+        450
+      ]
+    },
+    {
+      "network_event_no": 103,
+      "method": "POST",
+      "path": "/v1/imports/jobs",
+      "http": 201,
+      "request_id": "01M9E8CBSAMFJ0MKM9XKZZH3NQ",
+      "matched_audit_ids": [
+        451
+      ]
+    },
+    {
+      "network_event_no": 104,
+      "method": "POST",
+      "path": "/v1/imports/jobs/3/validate",
+      "http": 200,
+      "request_id": "01M9E8CBX2JTZVHKQ70A411XCN",
+      "matched_audit_ids": [
+        452
+      ]
+    },
+    {
+      "network_event_no": 106,
+      "method": "POST",
+      "path": "/v1/imports/jobs",
+      "http": 201,
+      "request_id": "01M9E8CP3J2AJJ4AW9CW84WE79",
+      "matched_audit_ids": [
+        453
+      ]
+    },
+    {
+      "network_event_no": 107,
+      "method": "POST",
+      "path": "/v1/imports/jobs/4/validate",
+      "http": 200,
+      "request_id": "01M9E8CP6ZTZCGEJ9HGH46ZT0V",
+      "matched_audit_ids": [
+        454
+      ]
+    },
+    {
+      "network_event_no": 163,
+      "method": "PATCH",
+      "path": "/v1/positions/2",
+      "http": 200,
+      "request_id": "01M9E8EQVQGZS7KR990CWRVYVY",
+      "matched_audit_ids": [
+        455
+      ]
+    }
+  ],
+  "storage_readonly": {
+    "stages": {
+      "before": {
+        "captured_at_utc": "2026-12-09T20:29:49Z",
+        "fixture_target_count": 0,
+        "fixture_job_counts": []
+      },
+      "mixed_preview": {
+        "captured_at_utc": "2026-12-09T20:30:40Z",
+        "fixture_target_count": 0,
+        "fixture_job_counts": [
+          {
+            "id": 1,
+            "status": "INVALID",
+            "total_rows": 2,
+            "valid_rows": 1,
+            "invalid_rows": 1,
+            "committed_rows": 0,
+            "failed_rows": 0
+          }
+        ]
+      },
+      "valid_preview": {
+        "captured_at_utc": "2026-12-09T20:34:16Z",
+        "fixture_target_count": 0,
+        "fixture_job_counts": [
+          {
+            "id": 1,
+            "status": "INVALID",
+            "total_rows": 2,
+            "valid_rows": 1,
+            "invalid_rows": 1,
+            "committed_rows": 0,
+            "failed_rows": 0
+          },
+          {
+            "id": 2,
+            "status": "READY",
+            "total_rows": 1,
+            "valid_rows": 1,
+            "invalid_rows": 0,
+            "committed_rows": 0,
+            "failed_rows": 0
+          }
+        ]
+      },
+      "committed": {
+        "captured_at_utc": "2026-12-09T20:34:33Z",
+        "fixture_target_count": 1,
+        "fixture_job_counts": [
+          {
+            "id": 1,
+            "status": "INVALID",
+            "total_rows": 2,
+            "valid_rows": 1,
+            "invalid_rows": 1,
+            "committed_rows": 0,
+            "failed_rows": 0
+          },
+          {
+            "id": 2,
+            "status": "SUCCEEDED",
+            "total_rows": 1,
+            "valid_rows": 1,
+            "invalid_rows": 0,
+            "committed_rows": 1,
+            "failed_rows": 0
+          }
+        ]
+      },
+      "template_previews": {
+        "captured_at_utc": "2026-12-09T20:37:21Z",
+        "fixture_target_count": 1,
+        "fixture_job_counts": [
+          {
+            "id": 1,
+            "status": "INVALID",
+            "total_rows": 2,
+            "valid_rows": 1,
+            "invalid_rows": 1,
+            "committed_rows": 0,
+            "failed_rows": 0
+          },
+          {
+            "id": 2,
+            "status": "SUCCEEDED",
+            "total_rows": 1,
+            "valid_rows": 1,
+            "invalid_rows": 0,
+            "committed_rows": 1,
+            "failed_rows": 0
+          },
+          {
+            "id": 3,
+            "status": "INVALID",
+            "total_rows": 9,
+            "valid_rows": 1,
+            "invalid_rows": 8,
+            "committed_rows": 0,
+            "failed_rows": 0
+          },
+          {
+            "id": 4,
+            "status": "READY",
+            "total_rows": 1,
+            "valid_rows": 1,
+            "invalid_rows": 0,
+            "committed_rows": 0,
+            "failed_rows": 0
+          }
+        ]
+      },
+      "cleanup": {
+        "captured_at_utc": "2026-12-09T20:38:28Z",
+        "fixture_target_count": 1,
+        "fixture_job_counts": [
+          {
+            "id": 1,
+            "status": "INVALID",
+            "total_rows": 2,
+            "valid_rows": 1,
+            "invalid_rows": 1,
+            "committed_rows": 0,
+            "failed_rows": 0
+          },
+          {
+            "id": 2,
+            "status": "SUCCEEDED",
+            "total_rows": 1,
+            "valid_rows": 1,
+            "invalid_rows": 0,
+            "committed_rows": 1,
+            "failed_rows": 0
+          },
+          {
+            "id": 3,
+            "status": "INVALID",
+            "total_rows": 9,
+            "valid_rows": 1,
+            "invalid_rows": 8,
+            "committed_rows": 0,
+            "failed_rows": 0
+          },
+          {
+            "id": 4,
+            "status": "READY",
+            "total_rows": 1,
+            "valid_rows": 1,
+            "invalid_rows": 0,
+            "committed_rows": 0,
+            "failed_rows": 0
+          }
+        ]
+      }
+    },
+    "position_after_commit": {
+      "id": 2,
+      "org_unit_id": 108,
+      "code": "AUDIT-R77-IMPORT-OK",
+      "title": "审计 R77 岗位导入样本",
+      "status": "ACTIVE",
+      "headcount_limit": 2,
+      "valid_from": "2026-12-10",
+      "valid_to": "9999-12-31"
+    },
+    "position_after_cleanup": {
+      "id": 2,
+      "org_unit_id": 108,
+      "code": "AUDIT-R77-IMPORT-OK",
+      "title": "审计 R77 岗位导入样本",
+      "status": "DISABLED",
+      "headcount_limit": 2,
+      "valid_from": "2026-12-10",
+      "valid_to": "9999-12-31"
+    },
+    "final_jobs": [
+      {
+        "id": 1,
+        "type": "positions",
+        "mode": "create",
+        "format": "csv",
+        "status": "INVALID",
+        "original_name": "audit-r77-position-mixed.csv",
+        "file_hash": "d5d14a40e9e12d99a65fab2f250db4e6a9c42d1ed5e1f1d395a4b62f38f874db",
+        "file_size": 203,
+        "uploaded_by": 1,
+        "total_rows": 2,
+        "valid_rows": 1,
+        "invalid_rows": 1,
+        "committed_rows": 0,
+        "failed_rows": 0,
+        "committed_at": null
+      },
+      {
+        "id": 2,
+        "type": "positions",
+        "mode": "create",
+        "format": "csv",
+        "status": "SUCCEEDED",
+        "original_name": "audit-r77-position-valid.csv",
+        "file_hash": "618e85ceeacee1e4169412b13ceb231134269c767405bbaa36fc98c5fad99f21",
+        "file_size": 160,
+        "uploaded_by": 1,
+        "total_rows": 1,
+        "valid_rows": 1,
+        "invalid_rows": 0,
+        "committed_rows": 1,
+        "failed_rows": 0,
+        "committed_at": "2026-12-09T20:34:30.000000Z"
+      },
+      {
+        "id": 3,
+        "type": "positions",
+        "mode": "create",
+        "format": "csv",
+        "status": "INVALID",
+        "original_name": "audit-r77-position-template-kept.csv",
+        "file_hash": "d1533cfdc8aaf55b3688dd0fde600b0b4c0af13a33251fd5f9d5c96a658cee43",
+        "file_size": 776,
+        "uploaded_by": 1,
+        "total_rows": 9,
+        "valid_rows": 1,
+        "invalid_rows": 8,
+        "committed_rows": 0,
+        "failed_rows": 0,
+        "committed_at": null
+      },
+      {
+        "id": 4,
+        "type": "positions",
+        "mode": "create",
+        "format": "csv",
+        "status": "READY",
+        "original_name": "audit-r77-position-template-removed.csv",
+        "file_hash": "17d77a121c3057c8206f0ee11842f608a49267add55b229fd73ccac6df671461",
+        "file_size": 165,
+        "uploaded_by": 1,
+        "total_rows": 1,
+        "valid_rows": 1,
+        "invalid_rows": 0,
+        "committed_rows": 0,
+        "failed_rows": 0,
+        "committed_at": null
+      }
+    ],
+    "final_job_rows": [
+      {
+        "job_id": 1,
+        "source_row": 2,
+        "validation_status": "VALID",
+        "action": "new",
+        "error_code": null,
+        "error_field": null,
+        "entity_id": null,
+        "result_status": null
+      },
+      {
+        "job_id": 1,
+        "source_row": 3,
+        "validation_status": "INVALID",
+        "action": null,
+        "error_code": "REQUIRED_FIELD",
+        "error_field": "title",
+        "entity_id": null,
+        "result_status": null
+      },
+      {
+        "job_id": 2,
+        "source_row": 2,
+        "validation_status": "VALID",
+        "action": "new",
+        "error_code": null,
+        "error_field": null,
+        "entity_id": 2,
+        "result_status": "SUCCEEDED"
+      },
+      {
+        "job_id": 3,
+        "source_row": 2,
+        "validation_status": "INVALID",
+        "action": null,
+        "error_code": "INVALID_INTEGER",
+        "error_field": "headcount_limit",
+        "entity_id": null,
+        "result_status": null
+      },
+      {
+        "job_id": 3,
+        "source_row": 3,
+        "validation_status": "INVALID",
+        "action": null,
+        "error_code": "INVALID_INTEGER",
+        "error_field": "headcount_limit",
+        "entity_id": null,
+        "result_status": null
+      },
+      {
+        "job_id": 3,
+        "source_row": 4,
+        "validation_status": "INVALID",
+        "action": null,
+        "error_code": "INVALID_INTEGER",
+        "error_field": "headcount_limit",
+        "entity_id": null,
+        "result_status": null
+      },
+      {
+        "job_id": 3,
+        "source_row": 5,
+        "validation_status": "INVALID",
+        "action": null,
+        "error_code": "INVALID_INTEGER",
+        "error_field": "headcount_limit",
+        "entity_id": null,
+        "result_status": null
+      },
+      {
+        "job_id": 3,
+        "source_row": 6,
+        "validation_status": "INVALID",
+        "action": null,
+        "error_code": "INVALID_INTEGER",
+        "error_field": "headcount_limit",
+        "entity_id": null,
+        "result_status": null
+      },
+      {
+        "job_id": 3,
+        "source_row": 7,
+        "validation_status": "INVALID",
+        "action": null,
+        "error_code": "INVALID_INTEGER",
+        "error_field": "headcount_limit",
+        "entity_id": null,
+        "result_status": null
+      },
+      {
+        "job_id": 3,
+        "source_row": 8,
+        "validation_status": "INVALID",
+        "action": null,
+        "error_code": "INVALID_INTEGER",
+        "error_field": "headcount_limit",
+        "entity_id": null,
+        "result_status": null
+      },
+      {
+        "job_id": 3,
+        "source_row": 9,
+        "validation_status": "INVALID",
+        "action": null,
+        "error_code": "INVALID_INTEGER",
+        "error_field": "headcount_limit",
+        "entity_id": null,
+        "result_status": null
+      },
+      {
+        "job_id": 3,
+        "source_row": 10,
+        "validation_status": "VALID",
+        "action": "new",
+        "error_code": null,
+        "error_field": null,
+        "entity_id": null,
+        "result_status": null
+      },
+      {
+        "job_id": 4,
+        "source_row": 2,
+        "validation_status": "VALID",
+        "action": "new",
+        "error_code": null,
+        "error_field": null,
+        "entity_id": null,
+        "result_status": null
+      }
+    ],
+    "matched_audit_events": [
+      {
+        "id": 445,
+        "request_id": "01M9E80FENFA1VP7X2S3K2VZHR",
+        "actor_user_id": 1,
+        "action": "platform.import.uploaded",
+        "aggregate_type": "import_job",
+        "aggregate_id": "1"
+      },
+      {
+        "id": 446,
+        "request_id": "01M9E80FM32TW2GN2GXSCFGNCT",
+        "actor_user_id": 1,
+        "action": "platform.import.validated",
+        "aggregate_type": "import_job",
+        "aggregate_id": "1"
+      },
+      {
+        "id": 447,
+        "request_id": "01M9E8724V0PWZAK9PSZ53XHK8",
+        "actor_user_id": 1,
+        "action": "platform.import.uploaded",
+        "aggregate_type": "import_job",
+        "aggregate_id": "2"
+      },
+      {
+        "id": 448,
+        "request_id": "01M9E87285C3B04XM7T2F1DYFG",
+        "actor_user_id": 1,
+        "action": "platform.import.validated",
+        "aggregate_type": "import_job",
+        "aggregate_id": "2"
+      },
+      {
+        "id": 449,
+        "request_id": "01M9E87JH7XZQ39HBJWNKGEX0M",
+        "actor_user_id": 1,
+        "action": "org.position.created",
+        "aggregate_type": "position",
+        "aggregate_id": "2"
+      },
+      {
+        "id": 450,
+        "request_id": "01M9E87JH7XZQ39HBJWNKGEX0M",
+        "actor_user_id": 1,
+        "action": "platform.import.committed",
+        "aggregate_type": "import_job",
+        "aggregate_id": "2"
+      },
+      {
+        "id": 451,
+        "request_id": "01M9E8CBSAMFJ0MKM9XKZZH3NQ",
+        "actor_user_id": 1,
+        "action": "platform.import.uploaded",
+        "aggregate_type": "import_job",
+        "aggregate_id": "3"
+      },
+      {
+        "id": 452,
+        "request_id": "01M9E8CBX2JTZVHKQ70A411XCN",
+        "actor_user_id": 1,
+        "action": "platform.import.validated",
+        "aggregate_type": "import_job",
+        "aggregate_id": "3"
+      },
+      {
+        "id": 453,
+        "request_id": "01M9E8CP3J2AJJ4AW9CW84WE79",
+        "actor_user_id": 1,
+        "action": "platform.import.uploaded",
+        "aggregate_type": "import_job",
+        "aggregate_id": "4"
+      },
+      {
+        "id": 454,
+        "request_id": "01M9E8CP6ZTZCGEJ9HGH46ZT0V",
+        "actor_user_id": 1,
+        "action": "platform.import.validated",
+        "aggregate_type": "import_job",
+        "aggregate_id": "4"
+      },
+      {
+        "id": 455,
+        "request_id": "01M9E8EQVQGZS7KR990CWRVYVY",
+        "actor_user_id": 1,
+        "action": "org.position.disabled",
+        "aggregate_type": "position",
+        "aggregate_id": "2"
+      }
+    ]
+  },
+  "guarded_browser_readbacks": {
+    "observed_at_utc": "2026-12-09T20:37:33.977Z",
+    "initial_invalid_job": {
+      "detail": {
+        "path": "/v1/imports/jobs/1",
+        "http": 200,
+        "request_id": "01M9E85HGAGFVWAAMR5SFQGD9G",
+        "code": "OK",
+        "mime": "application/json",
+        "data": {
+          "id": 1,
+          "type": "positions",
+          "mode": "create",
+          "format": "csv",
+          "schema_version": "v1",
+          "status": "INVALID",
+          "original_name": "audit-r77-position-mixed.csv",
+          "file_hash": "d5d14a40e9e12d99a65fab2f250db4e6a9c42d1ed5e1f1d395a4b62f38f874db",
+          "file_size": 203,
+          "total_rows": 2,
+          "valid_rows": 1,
+          "invalid_rows": 1,
+          "committed_rows": 0,
+          "failed_rows": 0,
+          "validated_at": "2026-12-09T20:30:38Z",
+          "committed_at": null,
+          "has_preview_hash": true,
+          "rows": [
+            {
+              "source_row": 2,
+              "external_key": "AUDIT-R77-IMPORT-OK",
+              "validation_status": "VALID",
+              "action": "new",
+              "error_code": null,
+              "error_field": null,
+              "error_message": null,
+              "result_status": null,
+              "entity_type": null,
+              "entity_id": null,
+              "retryable": false
+            },
+            {
+              "source_row": 3,
+              "external_key": "AUDIT-R77-IMPORT-BAD",
+              "validation_status": "INVALID",
+              "action": null,
+              "error_code": "REQUIRED_FIELD",
+              "error_field": "title",
+              "error_message": "岗位名称为必填项。",
+              "result_status": null,
+              "entity_type": null,
+              "entity_id": null,
+              "retryable": true
+            }
+          ]
+        }
+      },
+      "errors": {
+        "path": "/v1/imports/jobs/1/errors",
+        "http": 200,
+        "request_id": "01M9E85HHEZDZTZ86KP0FPGR1D",
+        "code": "OK",
+        "mime": "application/json",
+        "total": 1,
+        "items": [
+          {
+            "source_row": 3,
+            "external_key": "AUDIT-R77-IMPORT-BAD",
+            "validation_status": "INVALID",
+            "action": null,
+            "error_code": "REQUIRED_FIELD",
+            "error_field": "title",
+            "error_message": "岗位名称为必填项。",
+            "result_status": null,
+            "entity_type": null,
+            "entity_id": null,
+            "retryable": true
+          }
+        ]
+      },
+      "errors_csv": {
+        "path": "/v1/imports/jobs/1/errors.csv",
+        "http": 200,
+        "request_id": "01M9E85HKVCGJ7JH6YWJS1P9AC",
+        "code": null,
+        "mime": "text/csv; charset=UTF-8",
+        "bytes": 109,
+        "sha256": "57bc1276b727186639bbbc345ca949cde2b4f4a7308c8f718ac109a4c281a073",
+        "bom": true,
+        "content_disposition": "attachment; filename=\"import-1-errors.csv\"",
+        "cache_control": "no-store, private"
+      }
+    },
+    "first_read_observed_at_utc": "2026-12-09T20:33:24.118Z",
+    "final_listing": {
+      "path": "/v1/imports/jobs?type=positions&page=1&page_size=20",
+      "http": 200,
+      "request_id": "01M9E8D567ZX3RP1BDQBP5SH7Y",
+      "code": "OK",
+      "mime": "application/json"
+    },
+    "four_job_results": {
+      "4": {
+        "detail": {
+          "path": "/v1/imports/jobs/4",
+          "http": 200,
+          "request_id": "01M9E8D5A8QPN6MGBGTBKMPC5B",
+          "code": "OK",
+          "mime": "application/json",
+          "data": {
+            "id": 4,
+            "type": "positions",
+            "mode": "create",
+            "format": "csv",
+            "schema_version": "v1",
+            "status": "READY",
+            "original_name": "audit-r77-position-template-removed.csv",
+            "file_hash": "17d77a121c3057c8206f0ee11842f608a49267add55b229fd73ccac6df671461",
+            "file_size": 165,
+            "total_rows": 1,
+            "valid_rows": 1,
+            "invalid_rows": 0,
+            "committed_rows": 0,
+            "failed_rows": 0,
+            "validated_at": "2026-12-09T20:37:18Z",
+            "committed_at": null,
+            "has_preview_hash": true,
+            "rows": [
+              {
+                "source_row": 2,
+                "external_key": "AUDIT-R77-IMPORT-TEMPLATE",
+                "validation_status": "VALID",
+                "action": "new",
+                "error_code": null,
+                "error_field": null,
+                "error_message": null,
+                "result_status": null,
+                "entity_type": null,
+                "entity_id": null,
+                "retryable": false
+              }
+            ]
+          }
+        },
+        "errors": {
+          "path": "/v1/imports/jobs/4/errors",
+          "http": 200,
+          "request_id": "01M9E8D5BBACBBYXNFNB2VGER6",
+          "code": "OK",
+          "mime": "application/json",
+          "total": 0,
+          "items": []
+        }
+      },
+      "3": {
+        "detail": {
+          "path": "/v1/imports/jobs/3",
+          "http": 200,
+          "request_id": "01M9E8D5CD3R99P2THPWSXN3JC",
+          "code": "OK",
+          "mime": "application/json",
+          "data": {
+            "id": 3,
+            "type": "positions",
+            "mode": "create",
+            "format": "csv",
+            "schema_version": "v1",
+            "status": "INVALID",
+            "original_name": "audit-r77-position-template-kept.csv",
+            "file_hash": "d1533cfdc8aaf55b3688dd0fde600b0b4c0af13a33251fd5f9d5c96a658cee43",
+            "file_size": 776,
+            "total_rows": 9,
+            "valid_rows": 1,
+            "invalid_rows": 8,
+            "committed_rows": 0,
+            "failed_rows": 0,
+            "validated_at": "2026-12-09T20:37:07Z",
+            "committed_at": null,
+            "has_preview_hash": true,
+            "rows": [
+              {
+                "source_row": 2,
+                "external_key": "字段",
+                "validation_status": "INVALID",
+                "action": null,
+                "error_code": "INVALID_INTEGER",
+                "error_field": "headcount_limit",
+                "error_message": "编制上限必须是非负整数。",
+                "result_status": null,
+                "entity_type": null,
+                "entity_id": null,
+                "retryable": true
+              },
+              {
+                "source_row": 3,
+                "external_key": "code",
+                "validation_status": "INVALID",
+                "action": null,
+                "error_code": "INVALID_INTEGER",
+                "error_field": "headcount_limit",
+                "error_message": "编制上限必须是非负整数。",
+                "result_status": null,
+                "entity_type": null,
+                "entity_id": null,
+                "retryable": true
+              },
+              {
+                "source_row": 4,
+                "external_key": "title",
+                "validation_status": "INVALID",
+                "action": null,
+                "error_code": "INVALID_INTEGER",
+                "error_field": "headcount_limit",
+                "error_message": "编制上限必须是非负整数。",
+                "result_status": null,
+                "entity_type": null,
+                "entity_id": null,
+                "retryable": true
+              },
+              {
+                "source_row": 5,
+                "external_key": "org_unit_code",
+                "validation_status": "INVALID",
+                "action": null,
+                "error_code": "INVALID_INTEGER",
+                "error_field": "headcount_limit",
+                "error_message": "编制上限必须是非负整数。",
+                "result_status": null,
+                "entity_type": null,
+                "entity_id": null,
+                "retryable": true
+              },
+              {
+                "source_row": 6,
+                "external_key": "grade",
+                "validation_status": "INVALID",
+                "action": null,
+                "error_code": "INVALID_INTEGER",
+                "error_field": "headcount_limit",
+                "error_message": "编制上限必须是非负整数。",
+                "result_status": null,
+                "entity_type": null,
+                "entity_id": null,
+                "retryable": true
+              },
+              {
+                "source_row": 7,
+                "external_key": "headcount_limit",
+                "validation_status": "INVALID",
+                "action": null,
+                "error_code": "INVALID_INTEGER",
+                "error_field": "headcount_limit",
+                "error_message": "编制上限必须是非负整数。",
+                "result_status": null,
+                "entity_type": null,
+                "entity_id": null,
+                "retryable": true
+              },
+              {
+                "source_row": 8,
+                "external_key": "valid_from",
+                "validation_status": "INVALID",
+                "action": null,
+                "error_code": "INVALID_INTEGER",
+                "error_field": "headcount_limit",
+                "error_message": "编制上限必须是非负整数。",
+                "result_status": null,
+                "entity_type": null,
+                "entity_id": null,
+                "retryable": true
+              },
+              {
+                "source_row": 9,
+                "external_key": "valid_to",
+                "validation_status": "INVALID",
+                "action": null,
+                "error_code": "INVALID_INTEGER",
+                "error_field": "headcount_limit",
+                "error_message": "编制上限必须是非负整数。",
+                "result_status": null,
+                "entity_type": null,
+                "entity_id": null,
+                "retryable": true
+              },
+              {
+                "source_row": 10,
+                "external_key": "AUDIT-R77-IMPORT-TEMPLATE",
+                "validation_status": "VALID",
+                "action": "new",
+                "error_code": null,
+                "error_field": null,
+                "error_message": null,
+                "result_status": null,
+                "entity_type": null,
+                "entity_id": null,
+                "retryable": false
+              }
+            ]
+          }
+        },
+        "errors": {
+          "path": "/v1/imports/jobs/3/errors",
+          "http": 200,
+          "request_id": "01M9E8D5DJMVBKWEAY3982KDJA",
+          "code": "OK",
+          "mime": "application/json",
+          "total": 8,
+          "items": [
+            {
+              "source_row": 2,
+              "external_key": "字段",
+              "validation_status": "INVALID",
+              "action": null,
+              "error_code": "INVALID_INTEGER",
+              "error_field": "headcount_limit",
+              "error_message": "编制上限必须是非负整数。",
+              "result_status": null,
+              "entity_type": null,
+              "entity_id": null,
+              "retryable": true
+            },
+            {
+              "source_row": 3,
+              "external_key": "code",
+              "validation_status": "INVALID",
+              "action": null,
+              "error_code": "INVALID_INTEGER",
+              "error_field": "headcount_limit",
+              "error_message": "编制上限必须是非负整数。",
+              "result_status": null,
+              "entity_type": null,
+              "entity_id": null,
+              "retryable": true
+            },
+            {
+              "source_row": 4,
+              "external_key": "title",
+              "validation_status": "INVALID",
+              "action": null,
+              "error_code": "INVALID_INTEGER",
+              "error_field": "headcount_limit",
+              "error_message": "编制上限必须是非负整数。",
+              "result_status": null,
+              "entity_type": null,
+              "entity_id": null,
+              "retryable": true
+            },
+            {
+              "source_row": 5,
+              "external_key": "org_unit_code",
+              "validation_status": "INVALID",
+              "action": null,
+              "error_code": "INVALID_INTEGER",
+              "error_field": "headcount_limit",
+              "error_message": "编制上限必须是非负整数。",
+              "result_status": null,
+              "entity_type": null,
+              "entity_id": null,
+              "retryable": true
+            },
+            {
+              "source_row": 6,
+              "external_key": "grade",
+              "validation_status": "INVALID",
+              "action": null,
+              "error_code": "INVALID_INTEGER",
+              "error_field": "headcount_limit",
+              "error_message": "编制上限必须是非负整数。",
+              "result_status": null,
+              "entity_type": null,
+              "entity_id": null,
+              "retryable": true
+            },
+            {
+              "source_row": 7,
+              "external_key": "headcount_limit",
+              "validation_status": "INVALID",
+              "action": null,
+              "error_code": "INVALID_INTEGER",
+              "error_field": "headcount_limit",
+              "error_message": "编制上限必须是非负整数。",
+              "result_status": null,
+              "entity_type": null,
+              "entity_id": null,
+              "retryable": true
+            },
+            {
+              "source_row": 8,
+              "external_key": "valid_from",
+              "validation_status": "INVALID",
+              "action": null,
+              "error_code": "INVALID_INTEGER",
+              "error_field": "headcount_limit",
+              "error_message": "编制上限必须是非负整数。",
+              "result_status": null,
+              "entity_type": null,
+              "entity_id": null,
+              "retryable": true
+            },
+            {
+              "source_row": 9,
+              "external_key": "valid_to",
+              "validation_status": "INVALID",
+              "action": null,
+              "error_code": "INVALID_INTEGER",
+              "error_field": "headcount_limit",
+              "error_message": "编制上限必须是非负整数。",
+              "result_status": null,
+              "entity_type": null,
+              "entity_id": null,
+              "retryable": true
+            }
+          ]
+        }
+      },
+      "2": {
+        "detail": {
+          "path": "/v1/imports/jobs/2",
+          "http": 200,
+          "request_id": "01M9E8D5EQR57Q7AH4C39MNCH8",
+          "code": "OK",
+          "mime": "application/json",
+          "data": {
+            "id": 2,
+            "type": "positions",
+            "mode": "create",
+            "format": "csv",
+            "schema_version": "v1",
+            "status": "SUCCEEDED",
+            "original_name": "audit-r77-position-valid.csv",
+            "file_hash": "618e85ceeacee1e4169412b13ceb231134269c767405bbaa36fc98c5fad99f21",
+            "file_size": 160,
+            "total_rows": 1,
+            "valid_rows": 1,
+            "invalid_rows": 0,
+            "committed_rows": 1,
+            "failed_rows": 0,
+            "validated_at": "2026-12-09T20:34:13Z",
+            "committed_at": "2026-12-09T20:34:30Z",
+            "has_preview_hash": true,
+            "rows": [
+              {
+                "source_row": 2,
+                "external_key": "AUDIT-R77-IMPORT-OK",
+                "validation_status": "VALID",
+                "action": "new",
+                "error_code": null,
+                "error_field": null,
+                "error_message": null,
+                "result_status": "SUCCEEDED",
+                "entity_type": "position",
+                "entity_id": 2,
+                "retryable": false
+              }
+            ]
+          }
+        },
+        "errors": {
+          "path": "/v1/imports/jobs/2/errors",
+          "http": 200,
+          "request_id": "01M9E8D5FYV4X6D8Q7RN2YV9WM",
+          "code": "OK",
+          "mime": "application/json",
+          "total": 0,
+          "items": []
+        }
+      },
+      "1": {
+        "detail": {
+          "path": "/v1/imports/jobs/1",
+          "http": 200,
+          "request_id": "01M9E8D5H8V08A39FT5JB07AJ1",
+          "code": "OK",
+          "mime": "application/json",
+          "data": {
+            "id": 1,
+            "type": "positions",
+            "mode": "create",
+            "format": "csv",
+            "schema_version": "v1",
+            "status": "INVALID",
+            "original_name": "audit-r77-position-mixed.csv",
+            "file_hash": "d5d14a40e9e12d99a65fab2f250db4e6a9c42d1ed5e1f1d395a4b62f38f874db",
+            "file_size": 203,
+            "total_rows": 2,
+            "valid_rows": 1,
+            "invalid_rows": 1,
+            "committed_rows": 0,
+            "failed_rows": 0,
+            "validated_at": "2026-12-09T20:30:38Z",
+            "committed_at": null,
+            "has_preview_hash": true,
+            "rows": [
+              {
+                "source_row": 2,
+                "external_key": "AUDIT-R77-IMPORT-OK",
+                "validation_status": "VALID",
+                "action": "new",
+                "error_code": null,
+                "error_field": null,
+                "error_message": null,
+                "result_status": null,
+                "entity_type": null,
+                "entity_id": null,
+                "retryable": false
+              },
+              {
+                "source_row": 3,
+                "external_key": "AUDIT-R77-IMPORT-BAD",
+                "validation_status": "INVALID",
+                "action": null,
+                "error_code": "REQUIRED_FIELD",
+                "error_field": "title",
+                "error_message": "岗位名称为必填项。",
+                "result_status": null,
+                "entity_type": null,
+                "entity_id": null,
+                "retryable": true
+              }
+            ]
+          }
+        },
+        "errors": {
+          "path": "/v1/imports/jobs/1/errors",
+          "http": 200,
+          "request_id": "01M9E8D5JEZPG7TYTNS6YT3C6B",
+          "code": "OK",
+          "mime": "application/json",
+          "total": 1,
+          "items": [
+            {
+              "source_row": 3,
+              "external_key": "AUDIT-R77-IMPORT-BAD",
+              "validation_status": "INVALID",
+              "action": null,
+              "error_code": "REQUIRED_FIELD",
+              "error_field": "title",
+              "error_message": "岗位名称为必填项。",
+              "result_status": null,
+              "entity_type": null,
+              "entity_id": null,
+              "retryable": true
+            }
+          ]
+        }
+      }
+    }
+  },
+  "errors_csv_artifact": {
+    "api_read": {
+      "path": "/v1/imports/jobs/1/errors.csv",
+      "http": 200,
+      "request_id": "01M9E85HKVCGJ7JH6YWJS1P9AC",
+      "code": null,
+      "mime": "text/csv; charset=UTF-8",
+      "bytes": 109,
+      "sha256": "57bc1276b727186639bbbc345ca949cde2b4f4a7308c8f718ac109a4c281a073",
+      "bom": true,
+      "content_disposition": "attachment; filename=\"import-1-errors.csv\"",
+      "cache_control": "no-store, private"
+    },
+    "attachment_event": {
+      "observed_at_utc": "2026-12-09T20:33:50.594Z",
+      "path": "/v1/imports/jobs/1/errors.csv",
+      "filename": "import-1-errors.csv",
+      "download_event": true,
+      "method": "direct attachment navigation in the same authenticated browser context; no UI download control in the sampled INVALID preview"
+    },
+    "saved_file_check": {
+      "byte_count": 109,
+      "sha256": "57bc1276b727186639bbbc345ca949cde2b4f4a7308c8f718ac109a4c281a073",
+      "utf8_bom": true,
+      "csv_rows": [
+        [
+          "源行",
+          "错误代码",
+          "字段",
+          "错误信息",
+          "结果"
+        ],
+        [
+          "3",
+          "REQUIRED_FIELD",
+          "title",
+          "岗位名称为必填项。",
+          "INVALID"
+        ]
+      ],
+      "same_bytes_as_separate_api_response": true
+    },
+    "not_a_ui_click": "In the INVALID preview no download errors control was visible. The tested successful attachment was opened through the documented guarded GET in the same browser context. The visible post-execution failure-path download was not exercised."
+  },
+  "history_ui": {
+    "page": "/system/audit",
+    "method": "Open page then click 刷新导入历史. Validate rows within 导入批次历史, not the authentication event table.",
+    "real_requests": [
+      {
+        "method": "GET",
+        "path": "/v1/imports/jobs?page=1&page_size=10",
+        "http": 200,
+        "during": "initial page load",
+        "request_id": "01M9E8FBPV4KT3JJ7731X5JY0Q"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/imports/jobs?page=1&page_size=10",
+        "http": 200,
+        "during": "visible refresh button",
+        "request_id": "01M9E8FMDS5KBXKF9KNV7XQ5K0"
+      }
+    ],
+    "original_snapshot": "page-2026-12-09T20-39-12-530Z.yml",
+    "visible_rows": [
+      {
+        "job_id": 4,
+        "file_name": "audit-r77-position-template-removed.csv",
+        "visible_status": "可提交",
+        "success_failure_total": "0 / 0 / 1"
+      },
+      {
+        "job_id": 3,
+        "file_name": "audit-r77-position-template-kept.csv",
+        "visible_status": "校验未通过",
+        "success_failure_total": "0 / 0 / 9"
+      },
+      {
+        "job_id": 2,
+        "file_name": "audit-r77-position-valid.csv",
+        "visible_status": "全部成功",
+        "success_failure_total": "1 / 0 / 1"
+      },
+      {
+        "job_id": 1,
+        "file_name": "audit-r77-position-mixed.csv",
+        "visible_status": "校验未通过",
+        "success_failure_total": "0 / 0 / 2"
+      }
+    ],
+    "not_tested": [
+      "Batch number navigation to detail",
+      "Different uploader/role",
+      "More than one page of history"
+    ]
+  },
+  "bug0049_control": {
+    "expected": "When validation fails, no enabled control should invite the operator to submit the batch.",
+    "before_both_buttons": [
+      "- button \"确认提交导入\" [disabled]",
+      "- button \"确认提交导入\""
+    ],
+    "after_both_buttons": [
+      "- button \"确认提交导入\" [disabled]",
+      "- button \"确认提交导入\" [active]"
+    ],
+    "observed_after_visible_click": {
+      "job_id": 1,
+      "status": "INVALID",
+      "post_commit_request_observed": false,
+      "new_feedback_observed": false
+    },
+    "interpretation": "UI enabled-state and feedback defect only; do not infer unauthorized submission or a tested server-level negative command.",
+    "anchors": [
+      "frontend/src/shared/ui/ImportWizard.vue:85,237,335–337,474–480",
+      "frontend/src/shared/ui/FormDrawer.vue:148–154"
+    ]
+  },
+  "bug0050_control": {
+    "expected": "After appending a valid business row to the supplied CSV template, only that row should be previewed as business input, or the template should give a usable CSV data sheet without instruction rows.",
+    "template_ui_download": {
+      "observed_at_utc": "2026-12-09T20:35:55.833Z",
+      "path": "/v1/imports/types/positions/template?mode=create&format=csv",
+      "http": 200,
+      "request_id": "01M9E8A5MKCHY0RP7WETAKX816",
+      "mime": "text/csv; charset=UTF-8",
+      "filename": "positions-template.csv",
+      "content_disposition": "attachment; filename=\"positions-template.csv\"",
+      "schema_version": "v1",
+      "mode": "create",
+      "download_event": true,
+      "byte_count": 699,
+      "sha256": "73a21850249a4b0aa2b3c554c186451b2ef8577ecf569e8a88d013809e65e6b0",
+      "utf8_bom": true,
+      "ordered_headers": [
+        "岗位编码",
+        "岗位名称",
+        "部门编码",
+        "职级",
+        "编制上限",
+        "生效日期",
+        "失效日期"
+      ],
+      "instruction_heading": [
+        "字段",
+        "中文表头",
+        "必填",
+        "类型",
+        "说明",
+        "可选字典"
+      ],
+      "instruction_rows_including_heading": 8
+    },
+    "same_appended_data_row": [
+      "AUDIT-R77-IMPORT-TEMPLATE",
+      "审计 R77 模板验证样本",
+      "AUDIT-R74-DEPT",
+      "",
+      "2",
+      "",
+      ""
+    ],
+    "only_control_difference": "Both files have byte-identical header and appended business row; control drops only the eight generated instruction rows.",
+    "preserved_instructions": {
+      "byte_count": 776,
+      "sha256": "d1533cfdc8aaf55b3688dd0fde600b0b4c0af13a33251fd5f9d5c96a658cee43",
+      "job_id": 3,
+      "preview_state": "INVALID",
+      "valid_source_row": 10,
+      "error_source_rows": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "errors_all": "INVALID_INTEGER/headcount_limit"
+    },
+    "removed_instructions": {
+      "byte_count": 165,
+      "sha256": "17d77a121c3057c8206f0ee11842f608a49267add55b229fd73ccac6df671461",
+      "job_id": 4,
+      "preview_state": "READY",
+      "valid_source_row": 2,
+      "error_source_rows": []
+    },
+    "anchors": [
+      "backend/app/Modules/Platform/Imports/Support/ImportTemplateWriter.php:58–75,89–102",
+      "backend/app/Modules/Platform/Imports/Support/ImportFileParser.php:45–101",
+      "frontend/src/shared/ui/ImportWizard.vue:398–406"
+    ],
+    "scope_limit": "Only positions create CSV was exercised. Neither template control was committed. No confirmed result for XLSX, update CSV or other domains."
+  },
+  "coverage_delta": {
+    "r76_matrix_file": "api-path-get-crosswalk-round76.json",
+    "status_updates": [
+      {
+        "method": "GET",
+        "path_template": "/v1/imports/jobs/{id}",
+        "operation_id": "importJobsShow",
+        "r76_status": "NOT_RUN_R76",
+        "r77_status": "HTTP_200_ASSERTED_SAMPLE",
+        "request_id": "01M9E85HGAGFVWAAMR5SFQGD9G",
+        "sample_http": 200,
+        "resolved_path": "/v1/imports/jobs/1"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/imports/jobs/{id}/errors",
+        "operation_id": "importJobsErrors",
+        "r76_status": "NOT_RUN_R76",
+        "r77_status": "HTTP_200_ASSERTED_SAMPLE",
+        "request_id": "01M9E85HHEZDZTZ86KP0FPGR1D",
+        "sample_http": 200,
+        "resolved_path": "/v1/imports/jobs/1/errors"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/imports/jobs/{id}/errors.csv",
+        "operation_id": "importJobsErrorsDownload",
+        "r76_status": "NOT_RUN_R76",
+        "r77_status": "HTTP_200_ASSERTED_SAMPLE",
+        "request_id": "01M9E85HKVCGJ7JH6YWJS1P9AC",
+        "sample_http": 200,
+        "resolved_path": "/v1/imports/jobs/1/errors.csv"
+      }
+    ],
+    "r74_r76_r77_distinct_get_templates_observed": 175,
+    "path_placeholder_get_templates_observed_for_these_rounds": 47,
+    "path_placeholder_get_templates_remaining_in_this_reconciliation": 20,
+    "r77_non_get_operation_templates_exercised_from_ui": [
+      "POST /v1/imports/jobs",
+      "POST /v1/imports/jobs/{id}/validate",
+      "POST /v1/imports/jobs/{id}/commit",
+      "PATCH /v1/positions/{id}"
+    ],
+    "limits": "R76 template endpoint already counted. No assumption that all 20 remaining templates were uncalled historically, or that 175 are verified business flows. Global per-role/non-GET reconciliation remains open."
+  },
+  "cleanup": {
+    "position_id": 2,
+    "position_status": "DISABLED",
+    "job_history_preserved": true,
+    "audit_trail_preserved": true,
+    "job_ids_uncommitted": [
+      1,
+      3,
+      4
+    ],
+    "ready_control_not_committed": 4,
+    "ui_logout_http": 200,
+    "logout_request_id": "01M9E8G958WQYQJ5NF0KJ3N7B7",
+    "landed_on": "/login",
+    "isolated_session_closed": true
+  },
+  "other_limits": [
+    "No XLSX or update-mode import, post-commit partial/failure, retry, idempotency replay, concurrent commit, expiry, effect of permissions/scope changes, formula escaping payload, other roles or import domains verified here.",
+    "No business source change, no manual writes to DB. Only synthetic audited app actions."
+  ]
+}

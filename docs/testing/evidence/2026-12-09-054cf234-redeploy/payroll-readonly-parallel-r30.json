@@ -1,0 +1,124 @@
+{
+  "record_type": "read_only_payroll_p3_projection_audit",
+  "case_id": "payroll-readonly-parallel-r30",
+  "observed_at_utc": {
+    "start": "2026-12-09T11:27:10Z",
+    "end": "2026-12-09T11:30:53Z"
+  },
+  "source": "Playwright CLI real browser, isolated session payroll-readonly-r30; normal UI login using the container-provided DEMO_SEED_PASSWORD without printing, logging, or retaining its value.",
+  "baseline": {
+    "commit": "054cf234",
+    "origin": "http://localhost:5180",
+    "meta": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http_status": 200,
+      "code": "OK",
+      "request_id": "01M9D8XC4CBW2FQWYWVMC5F436",
+      "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+    }
+  },
+  "actor": {
+    "authenticated_user_match": true,
+    "role_codes": ["PAYROLL_SPECIALIST"],
+    "is_privileged": false,
+    "identity": {
+      "method": "GET",
+      "path": "/v1/me",
+      "http_status": 200,
+      "code": "OK",
+      "request_id": "01M9D8YTSPCD6AFE8X6237NCRZ",
+      "field_names": [
+        "auth_version",
+        "company_name",
+        "email",
+        "employment_id",
+        "has_mfa",
+        "id",
+        "is_privileged",
+        "mfa_verified",
+        "roles",
+        "tenant_timezone",
+        "username"
+      ]
+    },
+    "authentication": "Normal UI form login; no credential value retained."
+  },
+  "steps": [
+    {
+      "action": "Open /v1/meta in isolated browser before authentication.",
+      "result": "HTTP 200; baseline commit and SPA build matched 054cf234."
+    },
+    {
+      "action": "Login through /login UI, then read /v1/me in the authenticated browser context.",
+      "result": "HTTP 200; actor role is PAYROLL_SPECIALIST; non-privileged."
+    },
+    {
+      "action": "Use the visible 薪资管理 > 薪资概览 navigation; inspect 批次 tab.",
+      "result": "UI shows no wage batches. Only the UI-discovered authorized run list was read."
+    },
+    {
+      "action": "Select the visible 工资条 tab; inspect its empty state and discovered published-batch list.",
+      "result": "UI shows 管理工资条 and 请先选择查询条件; no employee, run, or period was selected or entered."
+    },
+    {
+      "action": "Use normal account-menu logout.",
+      "result": "Logout succeeded and browser returned to /login."
+    }
+  ],
+  "authorized_payroll_reads": [
+    {
+      "method": "GET",
+      "path": "/v1/payroll/runs?page=1&page_size=20",
+      "ui_discovery": "批次 tab",
+      "http_status": 200,
+      "code": "OK",
+      "request_id": "01M9D929M7MTJ3EKJ5D6C99A3H",
+      "data_field_names": ["items", "page", "page_size", "total"],
+      "total": 0,
+      "item_count": 0,
+      "item_field_names": []
+    },
+    {
+      "method": "GET",
+      "path": "/v1/payroll/runs?page=1&page_size=100&status=PUBLISHED",
+      "ui_discovery": "工资条 tab published-batch selector",
+      "http_status": 200,
+      "code": "OK",
+      "request_id": "01M9D92A0Y09S79CZ3MPDR2CJD",
+      "data_field_names": ["items", "page", "page_size", "total"],
+      "total": 0,
+      "item_count": 0,
+      "item_field_names": []
+    }
+  ],
+  "projection_assessment": {
+    "status": "NOT_TESTED",
+    "finding": "No non-empty authorized payroll run or published-batch sample was available. The UI required an employee, published batch, or period for payslip querying; none was selected or guessed.",
+    "interpretation": "Empty HTTP 200 list responses do not establish payroll P3 field projection behavior. No payroll projection pass is claimed.",
+    "sensitive_field_names_observed": []
+  },
+  "cleanup": {
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "http_status": 200,
+      "code": "OK",
+      "request_id": "01M9D9454BJ76YH5MM58EGSPT3",
+      "logged_out": true,
+      "final_url": "/login"
+    },
+    "business_writes": 0,
+    "payroll_writes": 0,
+    "payroll_create_calculate_publish_pay_export_or_change_attempted": false,
+    "business_data_changed": false,
+    "credentials_retained": false,
+    "salary_names_or_other_personal_values_retained": false
+  },
+  "limitations": [
+    "No non-empty authorized payroll object was available for a projection-field comparison.",
+    "No employee ID, payroll run ID, or period was guessed or entered.",
+    "No payslip API query was made without a UI-selected authorized filter."
+  ]
+}

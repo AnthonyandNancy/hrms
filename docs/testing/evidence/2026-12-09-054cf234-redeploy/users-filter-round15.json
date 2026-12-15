@@ -1,0 +1,76 @@
+{
+  "record_type": "Real-browser read-only test of user role/status filters; sanitized",
+  "observed_at_utc": "2026-12-09T09:27:39Z to 2026-12-09T09:30:59Z",
+  "source": "playwright-cli isolated session admin-role-status-audit; normal demo.admin UI login; no mutation requests intentionally submitted",
+  "deployment": {
+    "environment": "local",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_request_id": "01M9D28MK371GK9TCM0H8N1074",
+    "footer_build_label_observed": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "actor": {
+    "username": "demo.admin",
+    "authentication": "normal login form; capability projection not independently queried in this run"
+  },
+  "cases": [
+    {
+      "case_id": "LIVE-ADM-054-ROLE-FILTER-002",
+      "page": "/system/users",
+      "steps": [
+        "Opened the settled user list; UI showed 7 accounts.",
+        "Selected status 在职 and role 薪资专员 (PAYROLL_SPECIALIST), then clicked 查询.",
+        "The UI rendered one account, demo.payroll, with status 在职 and role 薪资专员."
+      ],
+      "browser_request_url": "GET /v1/users?page=1&page_size=20&status=ACTIVE&role_code=PAYROLL_SPECIALIST",
+      "corroborating_same_origin_get": {
+        "path": "/v1/users?page=1&page_size=20&status=ACTIVE&role_code=PAYROLL_SPECIALIST",
+        "http": 200,
+        "request_id": "01M9D24XV77GG26V1B7YSERYWE",
+        "total": 1,
+        "items": [
+          {
+            "username": "demo.payroll",
+            "status": "ACTIVE",
+            "role_codes": [
+              "PAYROLL_SPECIALIST"
+            ]
+          }
+        ]
+      },
+      "result": "PASS for the tested ACTIVE + PAYROLL_SPECIALIST intersection only",
+      "boundary": [
+        "This is one combined-filter combination; role-only, locked status, role expiration/revocation and pagination remain untested.",
+        "No database state comparison was performed."
+      ]
+    },
+    {
+      "case_id": "LIVE-ADM-054-STATUS-FILTER-002",
+      "page": "/system/users",
+      "steps": [
+        "Cleared the role selector to 全部角色, selected 已停用 and clicked 查询.",
+        "The UI displayed 共 0 个账号 / 共 0 条记录 and the empty state 当前筛选下没有用户."
+      ],
+      "browser_request_url": "GET /v1/users?page=1&page_size=20&status=DISABLED",
+      "corroborating_same_origin_get": {
+        "path": "/v1/users?page=1&page_size=20&status=DISABLED",
+        "http": 200,
+        "request_id": "01M9D26CE829Z8GVX76TMFY17M",
+        "total": 0,
+        "items": []
+      },
+      "result": "PASS for the disabled-status empty-result state; no disabled account existed in the 7-row baseline list",
+      "boundary": [
+        "The baseline list displayed seven active users; a populated disabled row was not available, so a positive DISABLED-row assertion remains NOT_TESTED.",
+        "Status LOCKED and reset behavior for status/role selectors remain untested."
+      ]
+    }
+  ],
+  "cleanup": {
+    "logout": "Real UI account menu -> 退出登录 -> confirmation 退出",
+    "final_url": "http://localhost:5180/login",
+    "business_writes": 0
+  },
+  "console": "Console errors were not separately attributed for this run; no runtime-error assertion is made.",
+  "credentials": "No password or token stored."
+}

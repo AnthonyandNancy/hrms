@@ -155,9 +155,15 @@ final class AttendanceCorrectionService
                 throw new ConflictException('The attendance correction was not found.');
             }
 
-            $this->freezeGuard->lockAndAssertOpen($correction->business_date->format('Y-m'));
+            if ($case->type !== 'ATTENDANCE_CORRECTION' || $case->subjectType !== 'employment'
+                || $case->subjectId !== (int) $correction->employment_id
+                || (int) ($case->payload['employment_id'] ?? 0) !== (int) $correction->employment_id) {
+                throw new ConflictException('The attendance case does not match its correction.', [
+                    'reason' => 'CORRECTION_CASE_SUBJECT_MISMATCH', 'case_id' => $caseId,
+                ]);
+            }
 
-            if (! $case->isApproved() && $correction->applied_at === null) {
+            if (! $case->isApproved()) {
                 throw new ConflictException('The attendance correction has not been approved.');
             }
 
@@ -175,6 +181,7 @@ final class AttendanceCorrectionService
                 ];
             }
 
+            $this->freezeGuard->lockAndAssertOpen($correction->business_date->format('Y-m'));
             $correction->forceFill(['applied_at' => $this->clock->now()])->save();
             $day = $this->calculator->recalculate(
                 (int) $correction->employment_id,

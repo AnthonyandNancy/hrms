@@ -1,0 +1,136 @@
+{
+  "record_type": "benefits_readonly_retest_goal36",
+  "case_id": "benefits-readonly-goal36",
+  "observed_at_utc": {
+    "start": "2026-12-10T02:22:56Z",
+    "end": "2026-12-10T02:27:47Z"
+  },
+  "source": "Playwright CLI isolated real browser; session lead-goal36-benefits-hr; normal UI sign-in with container-provided seed password (never printed, logged, or retained).",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "git_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http_status": 200,
+      "code": "OK",
+      "request_id": "01M9EW5JDE4XVN3F59ZRG4ACD8"
+    }
+  },
+  "actor": {
+    "normal_ui_login": true,
+    "role_codes": ["HR_ADMIN", "LINE_MANAGER"],
+    "is_privileged": false,
+    "identity": {
+      "method": "GET",
+      "path": "/v1/me",
+      "http_status": 200,
+      "code": "OK",
+      "request_id": "01M9EW6C9X74BQSW1W1P6GM59P"
+    },
+    "authorization_projection": {
+      "method": "GET",
+      "path": "/v1/me/permissions",
+      "http_status": 200,
+      "request_id": "01M9EW7GVMDVH9PWH5FVTT3BH8",
+      "benefits_page_accessible": true,
+      "benefits_menu_visible": true
+    }
+  },
+  "steps": [
+    {
+      "action": "Check the checked-out commit and /v1/meta before sign-in.",
+      "result": "Git HEAD, backend commit, and SPA build matched 054cf234."
+    },
+    {
+      "action": "Sign in normally, inspect /v1/me, and open System Management > Social Insurance, Housing Fund and Benefits from the rendered menu.",
+      "result": "The authorized HR actor reached /benefits via the normal menu; no direct-route access or permission change was used."
+    },
+    {
+      "action": "Re-read the existing synthetic plan, enrollment, and contribution ledger list views.",
+      "result": "The UI-discovered lists were non-empty; only counts, synthetic marker, statuses, and request IDs were retained."
+    },
+    {
+      "action": "Use the account menu's normal logout confirmation and close the browser.",
+      "result": "Logout succeeded; browser returned to /login and the named session was closed."
+    }
+  ],
+  "retest_observations": {
+    "existing_synthetic_marker": "AUDIT_R81_BENEFIT",
+    "plan_list": {
+      "ui_path": "/benefits?tab=plans",
+      "method": "GET",
+      "path": "/v1/benefits/plans?page=1&page_size=100",
+      "http_status": 200,
+      "code": "OK",
+      "request_id": "01M9EWCXKXG3EP4QE9972GDCWW",
+      "ui_primary_table_rows": 2,
+      "api_total": 2,
+      "item_count": 2,
+      "synthetic_marker_visible": true
+    },
+    "enrollment_list": {
+      "ui_path": "/benefits?tab=enrollments",
+      "method": "GET",
+      "path": "/v1/benefits/enrollments?page=1&page_size=100",
+      "http_status": 200,
+      "code": "OK",
+      "request_id": "01M9EW9XVRYBZMC39JM25FFYVB",
+      "ui_primary_table_rows": 1,
+      "api_total": 1,
+      "item_count": 1
+    },
+    "contribution_ledger": {
+      "ui_path": "/benefits?tab=transactions",
+      "method": "GET",
+      "path": "/v1/benefits/transactions?page=1&page_size=100",
+      "http_status": 200,
+      "code": "OK",
+      "request_id": "01M9EWBVCMEK4BVNABXRQRX3NP",
+      "ui_primary_table_rows": 2,
+      "api_total": 2,
+      "item_count": 2,
+      "status_counts": {
+        "RECORDED": 1,
+        "REVERSAL": 1
+      },
+      "payroll_run_reference_field_present": true,
+      "rows_with_nonempty_payroll_run_reference": 0
+    }
+  },
+  "assessment": {
+    "result": "RETEST_ONLY_NO_NEW_COVERAGE",
+    "prior_evidence": "docs/testing/evidence/2026-12-09-054cf234-redeploy/benefit-enrollment-ui-closed-loop-round81.json",
+    "new_semantic_passes_added": 0,
+    "current_reads_reconfirm_nonempty_authorized_ui_and_http_rows": true,
+    "current_run_direct_database_read": false,
+    "interpretation": "The synthetic rows remain visible in the current authorized UI and corresponding GET list responses. The prior round-81 evidence already covered the plan/enrollment/transaction UI/API/DB flow; this run is a count/status-only re-test and does not expand that PASS.",
+    "published_or_frozen_payroll_batch_association": "NOT_TESTED_NO_LINKED_SAMPLE"
+  },
+  "cleanup": {
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "http_status": 200,
+      "code": "OK",
+      "request_id": "01M9EWEDZ0RCSF846Y08WXFDXN",
+      "logged_out": true,
+      "final_url": "/login"
+    },
+    "business_write_requests": 0,
+    "payroll_write_requests": 0,
+    "exports_or_downloads": 0,
+    "authorization_changes": 0,
+    "business_data_changed": false,
+    "credentials_retained": false,
+    "salary_or_personal_values_retained": false
+  },
+  "limitations": [
+    "No non-empty payroll-run association was present in the existing ledger rows; no published/frozen batch relationship was available to inspect.",
+    "No payroll configuration or payroll run list was opened.",
+    "No new persistence assertion is claimed; current run did not query the database.",
+    "Existing report/index entries already cover the displayed plan, enrollment, ledger, and reversal behavior."
+  ]
+}

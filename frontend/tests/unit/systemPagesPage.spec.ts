@@ -441,6 +441,30 @@ beforeEach(() => {
   })
 
 describe('DB-published page management workspace', () => {
+  it('selects a directory by its Chinese label and submits its exact page code', async () => {
+    const wrapper = mountWith(['iam.page.read'])
+    await flushPromises()
+    resource.get.mockClear()
+
+    const parent = wrapper.findAllComponents({ name: 'ElSelect' })
+      .find((component) => component.attributes('data-testid') === 'system-pages-filter-parent')!
+    expect(parent.vm.$options.name).toBe('ElSelect')
+    const options = parent.findAllComponents({ name: 'ElOption' })
+    expect(options.map((option) => ({ label: option.props('label'), value: option.props('value') })))
+      .toEqual([{ label: '员工目录', value: 'dir-people' }])
+    await options[0]!.get('li').trigger('click')
+    await flushPromises()
+    expect(resource.get).not.toHaveBeenCalled()
+    expect(parent.props('modelValue')).toBe('dir-people')
+
+    await wrapper.get('[data-testid="system-pages-search-submit"]').trigger('click')
+    await flushPromises()
+    expect(resource.get).toHaveBeenCalledExactlyOnceWith('/v1/system/pages', {
+      parent: 'dir-people', page: 1, page_size: 20, sort: 'sort_order', direction: 'asc',
+    })
+    wrapper.unmount()
+  })
+
   it('restores a filtered result under its same-version directory without granting actions on the locator', async () => {
     const [employee, directory] = pageRows
     resource.get.mockImplementation((path: string, params?: Record<string, unknown>) => {
@@ -467,6 +491,38 @@ describe('DB-published page management workspace', () => {
     expect(wrapper.find('[data-testid="page-edit-dir-people"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="page-edit-hr-employees"]').exists()).toBe(true)
   })
+  it('selects same-named directories by code and clears the parent filter on reset', async () => {
+    resource.get.mockImplementation((path: string, params?: Record<string, unknown>) => {
+      if (path !== '/v1/system/pages') return defaultGet(path, params)
+      const rows = [...pageRows, { ...pageRows[1], id: 3, page_code: 'dir-people-other' }]
+      return Promise.resolve({ items: rows, tree: rows, total: rows.length, page: 1, page_size: 20, catalog_version: 9 })
+    })
+    const wrapper = mountWith(['iam.page.read'])
+    await flushPromises()
+    const select = wrapper.findAllComponents({ name: 'ElSelect' })
+      .find((component) => component.attributes('data-testid') === 'system-pages-filter-parent')!
+    expect(select).toBeDefined()
+    expect(select.vm.$options.name).toBe('ElSelect')
+    const options = select.findAllComponents({ name: 'ElOption' })
+    expect(options.map((option) => ({ label: option.props('label'), value: option.props('value') })))
+      .toEqual([
+        { label: '员工目录', value: 'dir-people' },
+        { label: '员工目录', value: 'dir-people-other' },
+      ])
+    resource.get.mockClear()
+    select.vm.$emit('update:modelValue', 'dir-people-other')
+    await flushPromises()
+    expect(resource.get).not.toHaveBeenCalled()
+    await wrapper.get('[data-testid="system-pages-search-submit"]').trigger('click')
+    await flushPromises()
+    expect(resource.get).toHaveBeenLastCalledWith('/v1/system/pages', expect.objectContaining({ parent: 'dir-people-other' }))
+    await wrapper.get('[data-testid="system-pages-search-reset"]').trigger('click')
+    await flushPromises()
+    expect(resource.get.mock.calls.at(-1)?.[1]).not.toHaveProperty('parent')
+    expect(select.props('modelValue')).toBe('')
+    wrapper.unmount()
+  })
+
   it('loads the page list with server filters, pagination and server sort keys', async () => {
     const wrapper = mountWith(['iam.page.read'])
     await flushPromises()
@@ -485,7 +541,7 @@ describe('DB-published page management workspace', () => {
     await wrapper.get('[data-testid="system-pages-filter-module"]').setValue('people')
     ;(wrapper.getComponent('[data-testid="system-pages-filter-type"]') as VueWrapper).vm.$emit('update:modelValue', 'PAGE')
     ;(wrapper.getComponent('[data-testid="system-pages-filter-state"]') as VueWrapper).vm.$emit('update:modelValue', 'ACTIVE')
-    await wrapper.get('[data-testid="system-pages-filter-parent"]').setValue('dir-people')
+    ;(wrapper.getComponent('[data-testid="system-pages-filter-parent"]') as VueWrapper).vm.$emit('update:modelValue', 'dir-people')
     await wrapper.get('[data-testid="system-pages-search-submit"]').trigger('click')
     await flushPromises()
 

@@ -6,6 +6,7 @@ namespace Tests\Feature\Organization;
 
 use App\Modules\Organization\Models\OrgUnit;
 use App\Modules\People\Models\Assignment;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\PeopleTestCase;
 
 /**
@@ -98,6 +99,119 @@ final class DepartmentWriteTest extends PeopleTestCase
             'id' => (int) $assignment->id,
             'valid_to' => '2026-07-01',
         ]);
+    }
+
+    public function test_backdated_removal_changes_the_effective_interval_and_preserves_a_scheduled_return(): void
+    {
+        $scenario = $this->scenario();
+        $unit = $scenario->orgUnit('REMOVE-INTERVAL-DEPT');
+        $away = $scenario->orgUnit('REMOVE-INTERVAL-AWAY');
+        $employment = $scenario->employment($scenario->person(), 'REMOVE-INTERVAL-EMP');
+        $assignment = $scenario->assignment($employment, $unit, ['valid_from' => '2026-01-01']);
+        $assignmentsBefore = Assignment::query()->count();
+        $auditsBefore = DB::table('audit_events')->count();
+
+        $awayMove = $this->postJson("/v1/departments/{$away->id}/members", [
+            'employment_id' => $employment->id,
+            'effective_from' => '2026-12-01',
+            'reason' => 'Synthetic scheduled department departure.',
+        ], ['X-CSRF-Token' => 'test-csrf', 'Idempotency-Key' => 'dept-member-scheduled-departure'])
+            ->assertCreated();
+        $awayAssignment = Assignment::query()->findOrFail((int) $awayMove->json('data.assignment_id'));
+        $returnMove = $this->postJson("/v1/departments/{$unit->id}/members", [
+            'employment_id' => $employment->id,
+            'effective_from' => '2027-01-01',
+            'reason' => 'Synthetic scheduled department return.',
+        ], ['X-CSRF-Token' => 'test-csrf', 'Idempotency-Key' => 'dept-member-scheduled-return'])
+            ->assertCreated();
+        $future = Assignment::query()->findOrFail((int) $returnMove->json('data.assignment_id'));
+        $awayBefore = $awayAssignment->refresh()->getRawOriginal();
+        $futureBefore = $future->getRawOriginal();
+        $this->assertSame('2026-12-01', (string) $assignment->refresh()->valid_to);
+        $this->assertSame('2026-12-01', (string) $awayAssignment->valid_from);
+        $this->assertSame('2027-01-01', (string) $awayAssignment->valid_to);
+        $this->assertSame('2027-01-01', (string) $future->valid_from);
+        $this->assertSame('9999-12-31', (string) $future->valid_to);
+        $this->assertSame($assignmentsBefore + 2, Assignment::query()->count());
+        $this->assertSame($auditsBefore + 2, DB::table('audit_events')->count());
+
+        $uri = "/v1/departments/{$unit->id}/members/{$employment->id}";
+        $payload = ['effective_from' => '2026-11-01', 'reason' => 'Synthetic backdated department removal.'];
+        $headers = ['X-CSRF-Token' => 'test-csrf', 'Idempotency-Key' => 'dept-member-backdated-remove'];
+        $this->deleteJson($uri, $payload, $headers)
+            ->assertOk()
+            ->assertJsonPath('data.assignment_id', $assignment->id)
+            ->assertJsonPath('data.effective_from', '2026-11-01');
+
+        $this->assertDatabaseHas('assignments', [
+            'id' => $assignment->id,
+            'org_unit_id' => $unit->id,
+            'valid_from' => '2026-01-01',
+            'valid_to' => '2026-11-01',
+            'superseded_at' => null,
+        ]);
+        $this->assertSame($awayBefore, $awayAssignment->refresh()->getRawOriginal());
+        $this->assertSame($futureBefore, $future->refresh()->getRawOriginal());
+        $this->assertSame($assignmentsBefore + 2, Assignment::query()->count());
+        $this->assertSame($auditsBefore + 3, DB::table('audit_events')->count());
+        $assignmentsAfter = Assignment::query()->orderBy('id')->get()->toArray();
+
+        $this->deleteJson($uri, $payload, $headers)
+            ->assertOk()
+            ->assertHeader('Idempotency-Replayed', 'true')
+            ->assertJsonPath('data.assignment_id', $assignment->id);
+
+        $this->assertSame($assignmentsAfter, Assignment::query()->orderBy('id')->get()->toArray());
+        $this->assertSame($auditsBefore + 3, DB::table('audit_events')->count());
+    }
+
+    public function test_remove_rejects_effective_from_at_or_before_assignment_start_without_writes(): void
+    {
+        foreach (['2026-01-01', '2025-12-31'] as $index => $effectiveFrom) {
+            $scenario = $this->scenario();
+            $unit = $scenario->orgUnit('REMOVE-INVALID-DEPT-'.$index);
+            $employment = $scenario->employment($scenario->person(), 'REMOVE-INVALID-EMP-'.$index);
+            $scenario->assignment($employment, $unit, ['valid_from' => '2026-01-01']);
+            $assignmentsBefore = Assignment::query()->count();
+            $auditsBefore = DB::table('audit_events')->count();
+
+            $this->deleteJson(
+                '/v1/departments/'.$unit->id.'/members/'.$employment->id,
+                ['effective_from' => $effectiveFrom, 'reason' => 'Synthetic invalid department removal.'],
+                ['X-CSRF-Token' => 'test-csrf', 'Idempotency-Key' => 'dept-member-invalid-remove-'.$index],
+            )->assertStatus(422)
+                ->assertJsonPath('data.fields.effective_from.0', 'The effective date must be after the current assignment start.');
+
+            $this->assertSame($assignmentsBefore, Assignment::query()->count());
+            $this->assertSame($auditsBefore, DB::table('audit_events')->count());
+        }
+    }
+
+    public function test_remove_at_assignment_valid_to_or_in_a_gap_remains_not_found_without_writes(): void
+    {
+        foreach ([
+            '2026-12-31' => 'valid-to',
+            '2027-01-15' => 'gap',
+        ] as $effectiveFrom => $case) {
+            $scenario = $this->scenario();
+            $unit = $scenario->orgUnit('REMOVE-VALID-TO-DEPT-'.$case);
+            $employment = $scenario->employment($scenario->person(), 'REMOVE-VALID-TO-EMP-'.$case);
+            $scenario->assignment($employment, $unit, ['valid_from' => '2026-01-01', 'valid_to' => '2026-12-31']);
+            $future = $scenario->assignment($employment, $unit, ['valid_from' => '2027-02-01']);
+            $futureBefore = $future->refresh()->getRawOriginal();
+            $assignmentsBefore = Assignment::query()->count();
+            $auditsBefore = DB::table('audit_events')->count();
+
+            $this->deleteJson(
+                '/v1/departments/'.$unit->id.'/members/'.$employment->id,
+                ['effective_from' => $effectiveFrom, 'reason' => 'Synthetic boundary department removal.'],
+                ['X-CSRF-Token' => 'test-csrf', 'Idempotency-Key' => 'dept-member-valid-to-remove-'.$case],
+            )->assertNotFound();
+
+            $this->assertSame($futureBefore, $future->refresh()->getRawOriginal());
+            $this->assertSame($assignmentsBefore, Assignment::query()->count());
+            $this->assertSame($auditsBefore, DB::table('audit_events')->count());
+        }
     }
 
     public function test_mutating_departments_requires_the_manage_capability(): void

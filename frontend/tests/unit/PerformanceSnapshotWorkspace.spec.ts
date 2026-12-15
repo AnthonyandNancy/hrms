@@ -189,6 +189,44 @@ describe('performance snapshot workspace', () => {
     expect(wrapper.get('[data-testid="performance-result-31"]').text()).toContain('发布快照')
   })
 
+  it.each([
+    ['missing', undefined],
+    ['null', null],
+  ] as const)('shows the projection contract error and does not post when result review_id is %s', async (_label, reviewId) => {
+    resource.get.mockImplementation((path: unknown) => {
+      if (path === '/v1/performance/cycles') return Promise.resolve(page([cycle()]))
+      if (path === '/v1/performance/results') {
+        const resultRow: Record<string, unknown> = {
+          id: 999,
+          cycle_id: 9,
+          employment_id: 21,
+          cycle_status: 'PUBLISHED',
+          status: 'PUBLISHED',
+          self_rating: '85',
+          manager_rating: '90',
+          calibrated_rating: '88',
+          final_rating: '88',
+          snapshot: true,
+          published_at: '2026-11-27T08:00:00Z',
+          published_by: 10,
+        }
+        if (reviewId !== undefined) resultRow.review_id = reviewId
+        return Promise.resolve(projection([resultRow], { snapshot: true, pending: false }))
+      }
+      return Promise.resolve(page([]))
+    })
+
+    const wrapper = await mountDetail('results')
+    await flushPromises()
+
+    const error = wrapper.get('[data-testid="performance-tab-error"]')
+    expect(error.isVisible()).toBe(true)
+    expect(error.text()).toContain('服务端返回的绩效数据不符合契约：result.review_id。')
+    expect(wrapper.find('[data-testid="performance-result-table"]').exists()).toBe(false)
+    expect(resource.post).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
   it('labels a draft projection pending and offers no snapshot appeal action', async () => {
     resource.get.mockImplementation((path: unknown) => {
       if (path === '/v1/performance/cycles') return Promise.resolve(page([cycle({ status: 'ACTIVE', published_at: null, published_by: null })]))

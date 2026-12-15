@@ -1,0 +1,139 @@
+{
+  "record_type": "Non-empty payroll payslip field-ceiling differential; authorized synthetic data; sanitized",
+  "case_id": "LIVE-PAY-054-FIELD-001",
+  "observed_at_utc": {
+    "start": "2026-12-09T18:47:37Z",
+    "end": "2026-12-09T18:51:26Z"
+  },
+  "authorization": "User authorized creating test data for the full back-office audit.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "data_creation": {
+    "method": "Official artisan seeders: payroll:seed-parameters --year=2026 --approved-by=1, then payroll:seed-demo-run --period=2026-07",
+    "run_id": 10,
+    "period": "2026-07",
+    "status": "CALCULATED",
+    "gross_cents": 36420000,
+    "net_cents": 29333300,
+    "calculated_employees": 18,
+    "failed_employees": 0,
+    "payslip_rows": 18,
+    "payslip_line_rows": 126,
+    "note": "Earlier manual configuration attempts produced CALCULATED_WITH_BLOCKERS with zero payslips; the failure was traced to a TAX parameter version that had no bracket rows and to a scheme with an empty item list. The official seeders created a complete, itemised scheme plus 4 tax brackets, after which the run calculated 18/18 successfully."
+  },
+  "field_ceiling_differential": {
+    "endpoint": "GET /v1/payroll/runs/10 (employees embedded) and GET /v1/payroll/runs/10/employees",
+    "principals": {
+      "demo.payroll": {
+        "user_id": 5,
+        "roles": [
+          "PAYROLL_SPECIALIST"
+        ],
+        "effective_payroll_bindings": [
+          {
+            "capability": "payroll.compensation.import",
+            "anchor": "COMPANY",
+            "field_profile": "P3_RESTRICTED"
+          },
+          {
+            "capability": "payroll.compensation.manage",
+            "anchor": "COMPANY",
+            "field_profile": "P2_SENSITIVE"
+          },
+          {
+            "capability": "payroll.compensation.read",
+            "anchor": "COMPANY",
+            "field_profile": "P2_SENSITIVE"
+          },
+          {
+            "capability": "payroll.parameters.read",
+            "anchor": "COMPANY",
+            "field_profile": "P2_SENSITIVE"
+          }
+        ],
+        "has_payroll_payslip_read_binding": false,
+        "max_profile_for_payslip_read": "NONE"
+      },
+      "demo.admin": {
+        "user_id": 1,
+        "roles": [
+          "AUDITOR",
+          "SUPER_ADMIN",
+          "SYSTEM_ADMIN"
+        ],
+        "is_privileged": true,
+        "wildcard_bindings": "COMPANY P3_RESTRICTED (x5)"
+      }
+    },
+    "observations": [
+      {
+        "actor": "demo.admin",
+        "path": "/v1/payroll/runs/10",
+        "http_status": 200,
+        "request_id": "01M9E291NNZPJW931A8M580DX6",
+        "run_money_visible": true,
+        "employee_money_visible": true,
+        "sample_employee_fields": [
+          "employment_id",
+          "status",
+          "failure_reason",
+          "gross_cents",
+          "taxable_cents",
+          "deductions_cents",
+          "net_cents",
+          "employer_cost_cents"
+        ]
+      },
+      {
+        "actor": "demo.payroll",
+        "path": "/v1/payroll/runs/10",
+        "http_status": 200,
+        "request_id": "01M9E29X4D5YW786RQJVZRV6HF",
+        "run_money_visible": true,
+        "employee_money_visible": true,
+        "sample_gross_cents": 2700000,
+        "sample_net_cents": 2185500,
+        "sample_employer_cost_cents": 3321000
+      },
+      {
+        "actor": "demo.payroll",
+        "path": "/v1/payroll/runs/10/employees",
+        "http_status": 200,
+        "request_id": "01M9E26PT41TZRKNPSA00JH4VN",
+        "total": 18,
+        "money_visible": true,
+        "sample_gross_cents": 2700000,
+        "sample_net_cents": 2185500
+      },
+      {
+        "actor": "demo.payroll",
+        "path": "/v1/payroll/management/payslips?run_id=10",
+        "http_status": 200,
+        "request_id": "01M9E2A9DDSKN1DA1GY21YDVBN",
+        "total": 0
+      }
+    ],
+    "expected_by_code": "PayrollRunController::employees() resolves a FieldSet via authorizer->fields(principal,'payroll.payslip.read',ResourceRef). CapabilityAuthorizer::fields() raises NotFoundOrForbiddenException when no covering grant exists, and the controller catch returns a FieldSet containing only employment_id/status/failure_reason. Therefore a caller with no payroll.payslip.read binding should receive no gross/net/deductions/employer_cost keys.",
+    "observed_mismatch": "demo.payroll has no payroll.payslip.read binding at all, yet both the run detail and the employees projection returned gross_cents, net_cents, deductions_cents and employer_cost_cents with concrete values identical to the privileged P3 administrator response."
+  },
+  "assessment": {
+    "result": "FAIL",
+    "claim": "With a genuinely non-empty calculated payroll run (run 10: 18 employees, gross 36420000, net 29333300, 18 payslips, 126 lines), the payroll money fields are returned to a principal whose only payroll bindings are P2/P3-on-compensation and which holds NO payroll.payslip.read grant. The privileged P3 administrator receives the same money keys and values. The intended field-ceiling gate described in the controller source is therefore not effective on this path.",
+    "previously": "NOT_TESTED (no non-empty payroll sample existed; all earlier runs were CALCULATED_WITH_BLOCKERS with zero payslips)",
+    "not_claimed": [
+      "This is one run, one non-privileged account and one privileged comparison; it is not an exhaustive matrix of every payroll read surface or every role.",
+      "Management payslip listing returned total=0 for the same account; whether that is due to unpublished payslips, run membership, or the missing binding was not separated in this round.",
+      "Publication, review, approval, export and disbursement were not executed on run 10.",
+      "The earlier zero-payslip runs are attributed to missing TAX bracket rows and an empty scheme item list in the synthetic setup, not registered as a product defect."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": "Synthetic payroll artefacts: run 10 (CALCULATED) with 18 payslips and 126 lines; official DEMO statutory parameters incl. 4 tax brackets; DEMO-MONTHLY scheme; my earlier audit items/schemes/plans retained.",
+    "rollback": "None; data retained for follow-up.",
+    "credentials_or_tokens_retained": false,
+    "sessions": "All browser sessions logged out normally; browser closed."
+  }
+}

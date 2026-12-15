@@ -1,0 +1,358 @@
+{
+  "schema": "training-controls-goal36/v1",
+  "case_id": "LIVE-TRAIN-CONTROLS-GOAL36-20261210",
+  "record_type": "Real-browser native-UI training control verification with one synthetic course write; no report/index/business-code/authorization changes",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9EVY02482VQ980KBEGKPMRF",
+      "server_time": "2026-12-10T02:18:48Z",
+      "sha_match": true
+    },
+    "footer_build_sha_visible": true
+  },
+  "actor": {
+    "username": "demo.admin",
+    "user_id": 1,
+    "roles": [
+      "AUDITOR",
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN"
+    ],
+    "is_privileged": true,
+    "identity": {
+      "method": "GET",
+      "path": "/v1/me",
+      "http": 200,
+      "request_id": "01M9EVY245T7GYN60AHYS5QPQP"
+    },
+    "authentication": "Normal Playwright CLI UI form login in dedicated session lead-goal36-training-admin; credential omitted.",
+    "session": "lead-goal36-training-admin"
+  },
+  "scope": {
+    "selected": "Native UI course creation and readback, plus canceled-session enrollment control inspection without submitting any enrollment.",
+    "prior_evidence": "R92 HR-authored synthetic training report readback was already PASS; the Reports tab was not re-tested in this round.",
+    "history_checked_before_write": [
+      "docs/testing/evidence/2026-12-09-054cf234-redeploy/leave-onbehalf-and-training-20261209.json",
+      "docs/testing/evidence/2026-12-09-054cf234-redeploy/live-case-index-054cf234.tsv"
+    ],
+    "deduplication": {
+      "course_baseline_total": 0,
+      "course_list_requests": [
+        {
+          "method": "GET",
+          "path": "/v1/training/courses",
+          "query": {
+            "as_of": "2026-12-10"
+          },
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9EVY902JYKH7AQ32HQ5GJTM",
+          "total": 0
+        },
+        {
+          "method": "GET",
+          "path": "/v1/training/courses",
+          "query": {
+            "as_of": "2026-12-10"
+          },
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9EVY9ACVCEXEWMJJ6NQ3X3S",
+          "total": 0
+        }
+      ],
+      "marker_checked": "AI_AUDIT_TRAIN_GOAL36",
+      "no_preexisting_marker_row": true
+    }
+  },
+  "native_ui_journey": [
+    {
+      "step": 1,
+      "action": "Open /training?tab=courses in the dedicated admin session",
+      "result": "课程库 rendered; empty state 还没有课程; 新建课程 button visible",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T02-18-56-129Z.yml"
+    },
+    {
+      "step": 2,
+      "action": "Click 新建课程",
+      "result": "Native dialog 新建课程 rendered with code, title, instructor, delivery mode, duration, cost and materials fields",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T02-19-16-272Z.yml"
+    },
+    {
+      "step": 3,
+      "action": "Fill marked synthetic values and click 保存",
+      "result": "Dialog closed; course table showed 共 1 条记录 with the marked course",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T02-19-40-426Z.yml",
+      "no_write_before_save": "Before clicking 保存, network listing contained no POST/PUT/PATCH/DELETE requests."
+    },
+    {
+      "step": 4,
+      "action": "Reload /training?tab=courses and read back the row",
+      "result": "Row persisted: code AI_AUDIT_TRAIN_GOAL36_COURSE1, title AI_AUDIT_TRAIN_GOAL36 合成培训课程, instructor AI_AUDIT_TRAIN_GOAL36 合成讲师, 线下, 60 分钟, ¥50.00, 启用中",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T02-21-29-922Z.yml",
+      "snapshot_note": "The named artifact is empty; the DOM state is captured in command output and corroborated by readback request IDs below."
+    },
+    {
+      "step": 5,
+      "action": "Open /training?tab=sessions&program=1 and inspect the existing canceled session",
+      "result": "Existing synthetic session #1 rendered 已取消; only 操作中心 and 编辑 actions shown; no 结束/取消 action for CANCELLED state",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T02-20-12-533Z.yml"
+    },
+    {
+      "step": 6,
+      "action": "Open 场次操作中心 → 报名 → 报名",
+      "result": "Native 报名培训 dialog opened; no employee selected and 确认报名 not clicked",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T02-20-47-501Z.yml",
+      "write": false
+    },
+    {
+      "step": 7,
+      "action": "Click 取消 to close the enrollment dialog",
+      "result": "Dialog closed; no training POST was issued",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T02-21-04-571Z.yml",
+      "write": false
+    }
+  ],
+  "course_created": {
+    "course_id": 1,
+    "plan_id": null,
+    "code": "AI_AUDIT_TRAIN_GOAL36_COURSE1",
+    "title": "AI_AUDIT_TRAIN_GOAL36 合成培训课程",
+    "instructor": "AI_AUDIT_TRAIN_GOAL36 合成讲师",
+    "delivery_mode": "ONSITE",
+    "duration_minutes": 60,
+    "cost_cents": 5000,
+    "currency": "CNY",
+    "materials": "AI_AUDIT_TRAIN_GOAL36 合成课程资料",
+    "status": "ACTIVE",
+    "recorded_at": "2026-12-10T02:19:39Z",
+    "create_request": {
+      "method": "POST",
+      "path": "/v1/training/courses",
+      "http": 201,
+      "code": "CREATED",
+      "request_id": "01M9EVZJ089JQQFMVP3X2JFT0G",
+      "idempotency_key_retained": false,
+      "idempotency_key_note": "A generated training-course key was present in the captured request; its value is intentionally omitted."
+    },
+    "readback_requests": [
+      {
+        "method": "GET",
+        "path": "/v1/training/courses",
+        "query": {
+          "as_of": "2026-12-10"
+        },
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EW0617YMG0MFW53GCJM0K9",
+        "total": 1
+      },
+      {
+        "method": "GET",
+        "path": "/v1/training/courses",
+        "query": {
+          "as_of": "2026-12-10"
+        },
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EW2Z40HRT5MZSSZXC54NYD",
+        "total": 1
+      }
+    ],
+    "final_readback": {
+      "method": "GET",
+      "path": "/v1/training/courses",
+      "query": {
+        "as_of": "2026-12-10"
+      },
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9EW2ZABJWHH0H3Y8P6P813P",
+      "total": 1,
+      "status": "ACTIVE",
+      "source_hash": "59e42b699a921ed6c82b51143fd3544596d0910c9cd505f331d99d06a3b76927"
+    }
+  },
+  "canceled_session_controls": {
+    "session_id": 1,
+    "existing_state": "CANCELLED",
+    "read_only": true,
+    "existing_record_modified": false,
+    "ui_observations": {
+      "row_status_zh": "已取消",
+      "available_row_actions": [
+        "操作中心",
+        "编辑"
+      ],
+      "finish_or_cancel_actions_hidden_for_cancelled_state": true,
+      "enrollment_button_visible_in_operation_center": true,
+      "enrollment_dialog_opens_without_selected_employee": true,
+      "enrollment_confirmation_clicked": false,
+      "employee_count_asserted": false
+    },
+    "server_side_observation_from_source": {
+      "path": "backend/app/Modules/Talent/Services/TrainingService.php:457-512",
+      "finding": "enroll() checks capacity but does not reject a CANCELLED session, so the native UI still exposes 报名 for a canceled session. This round did not submit an enrollment and did not attempt exploitation; it is recorded as an unverified control gap candidate, not a confirmed runtime defect.",
+      "runtime_confirmation": false
+    },
+    "requests": [
+      {
+        "method": "GET",
+        "path": "/v1/training/sessions",
+        "query": {
+          "as_of": "2026-12-10",
+          "program_id": "1"
+        },
+        "http": 200,
+        "code": "OK",
+        "request_id": null,
+        "request_id_note": "The CLI session was closed before these read IDs were transcribed; nginx access log confirms HTTP 200. DOM showed 共 1 条记录.",
+        "total": 1
+      },
+      {
+        "method": "GET",
+        "path": "/v1/training/enrollments",
+        "query": {
+          "session_id": "1"
+        },
+        "http": 200,
+        "code": "OK",
+        "request_id": null,
+        "request_id_note": "The CLI session was closed before this read ID was transcribed; nginx access log confirms HTTP 200. DOM showed 该场次还没有报名 and 剩余 10 / 容量 10; response total was not transcribed and is not asserted.",
+        "total": null
+      },
+      {
+        "method": "GET",
+        "path": "/v1/employees",
+        "query": {
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "100",
+          "include_archived": "0"
+        },
+        "http": 200,
+        "code": "OK",
+        "request_id": null,
+        "request_id_note": "The CLI session was closed before this read ID was transcribed; nginx access log confirms HTTP 200. Employee count was not transcribed and is not asserted.",
+        "total": null
+      },
+      {
+        "method": "GET",
+        "path": "/v1/training/sessions/1/checkins",
+        "query": {
+          "as_of": "2026-12-10"
+        },
+        "http": 200,
+        "code": "OK",
+        "request_id": null,
+        "request_id_note": "Observed in nginx access log while opening the operation center; response not transcribed.",
+        "total": null
+      }
+    ]
+  },
+  "read_only_db_verification": {
+    "method": "docker exec factoryhr-php-app-1 php with an Eloquent read-only probe; no INSERT/UPDATE/DELETE",
+    "observed_at_utc": "2026-12-10T02:22:32Z",
+    "counts": {
+      "training_courses": 1,
+      "training_plans": 1,
+      "training_sessions": 1,
+      "training_enrollments": 0
+    },
+    "course_row": {
+      "id": 1,
+      "code": "AI_AUDIT_TRAIN_GOAL36_COURSE1",
+      "status": "ACTIVE",
+      "cost_cents": 5000
+    },
+    "marker_rows": [
+      "AI_AUDIT_TRAIN_GOAL36_COURSE1"
+    ],
+    "enrollments_for_session_1": 0,
+    "audit": {
+      "id": 794,
+      "actor_user_id": 1,
+      "action": "talent.training_course.created",
+      "aggregate_type": "training_course",
+      "aggregate_id": "1",
+      "request_id": "01M9EVZJ089JQQFMVP3X2JFT0G",
+      "occurred_at": "2026-12-10T02:19:39.000000Z",
+      "request_id_matches_create": true
+    },
+    "interpretation": "Exactly one course row and one matching audit event exist; plans, sessions and enrollments are unchanged."
+  },
+  "boundaries": {
+    "training_writes": 1,
+    "training_write_scope": "POST /v1/training/courses only",
+    "published_externally": false,
+    "notifications_sent": false,
+    "real_person_enrolled": false,
+    "payments_or_cost_transactions": false,
+    "authorization_changes": false,
+    "report_or_index_edits": false,
+    "changes_to_existing_samples": false,
+    "direct_db_writes": false,
+    "guessed_ids_or_patched_apis": false,
+    "exploit_development_or_reproduction": false,
+    "non_get_requests": [
+      {
+        "method": "POST",
+        "path": "/v1/auth/login",
+        "http": 200,
+        "classification": "normal UI session lifecycle"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/training/courses",
+        "http": 201,
+        "classification": "the single authorized native-UI synthetic course creation"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/logout",
+        "http": 200,
+        "classification": "normal UI session lifecycle"
+      }
+    ],
+    "server_errors_5xx": [],
+    "credentials_or_tokens_retained": false,
+    "personal_values_retained": false,
+    "request_id_transcription_note": "All request IDs in this file were copied from captured CLI request headers or responses. The four canceled-session read request IDs were not transcribed before the dedicated session closed; they are recorded as null rather than reconstructed."
+  },
+  "cleanup": {
+    "course_retained": {
+      "course_id": 1,
+      "code": "AI_AUDIT_TRAIN_GOAL36_COURSE1",
+      "state": "ACTIVE",
+      "reason": "No documented course DELETE; the native course dialog offers 编辑 and 停用 only. The marked synthetic row is retained as the positive fixture for the tested control."
+    },
+    "existing_plan_session_untouched": true,
+    "browser_session": {
+      "logout_http": 200,
+      "logout_request_id": "01M9EW4D698ZRW7WW6EB09PRK8",
+      "post_logout_me_http": 401,
+      "post_logout_me_code": "UNAUTHENTICATED",
+      "post_logout_me_request_id": "01M9EW4KVB2BWYSD5N5RS33MRK",
+      "closed": true
+    }
+  },
+  "not_verified": [
+    "Whether submitting enrollment on a CANCELLED session succeeds or is rejected at runtime: the dialog was opened and canceled without submitting.",
+    "Course archive/disable behavior: 停用 was visible but not clicked.",
+    "Course edit behavior: 编辑 was visible but not clicked.",
+    "Native session creation with the newly created course: not attempted.",
+    "Exam, check-in and feedback controls: not exercised."
+  ],
+  "assessment": {
+    "status": "PASS_LIMITED_WITH_CONTROL_GAP_CANDIDATE",
+    "summary": "demo.admin created exactly one clearly marked synthetic course through the native Courses UI, read it back in both the UI and the API, and the read-only DB probe matched one row and one audit event. The existing canceled synthetic session remained untouched. The canceled session still exposes an enrollment dialog in the native UI, and source inspection shows no CANCELLED-state guard in enroll(); the dialog was canceled without submitting, so this is an unverified control gap candidate rather than a confirmed defect.",
+    "formal_index": "Not added; report and index files were not edited."
+  }
+}

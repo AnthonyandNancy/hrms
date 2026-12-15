@@ -1,0 +1,170 @@
+{
+  "record_type": "Real-browser read-only role-directory filter audit; sanitized",
+  "case_id": "LIVE-IAM-054-ROLE-FILTER-ROUND16",
+  "observed_at_utc": "2026-12-09T09:35:08Z to 2026-12-09T09:38:25Z",
+  "source": "New isolated playwright-cli session roles-filter-round16; real browser at http://localhost:5180; normal demo.admin login form; no role or authorization writes.",
+  "deployment": {
+    "environment": "local",
+    "route": "/system/roles",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_request": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http_status": 200,
+      "request_id": "01M9D2HNQE923BTWWCMJN1W8BX",
+      "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+    },
+    "footer_build_label": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "actor": {
+    "username": "demo.admin",
+    "authentication": "normal UI login form; password omitted and not retained"
+  },
+  "scope": "Only role-directory reads and local UI filtering (not user administration). No role changes, authorization writes, or mutation attempts.",
+  "steps": [
+    "Created isolated playwright-cli session roles-filter-round16 and opened /login.",
+    "Checked /v1/meta in the browser; commit and SPA SHA both matched 054cf2349b5389ff2cc7aeed424cb4e00367f41a.",
+    "Logged in through the normal demo.admin form and navigated to /system/roles.",
+    "Observed the initial directory, then entered exact keyword SUPER_ADMIN and clicked 查询.",
+    "Observed the one matching SUPER_ADMIN row and its protected-role presentation.",
+    "Replaced the keyword with synthetic unmatched AI_AUDIT_ROLE_NO_MATCH_R16 and clicked 查询; observed the empty state.",
+    "Clicked 重置; observed blank keyword and all 14 roles restored.",
+    "Used account menu -> 退出登录 -> confirmation 退出; browser returned to /login."
+  ],
+  "api_and_consistency": {
+    "initial_role_directory_request": {
+      "method": "GET",
+      "path": "/v1/roles",
+      "http_status": 200,
+      "duration_ms": 91,
+      "request_id": "01M9D2JZTG96HGV6DYCKMNA3AQ",
+      "source": "Role page initial XHR"
+    },
+    "corroborating_read_request": {
+      "method": "GET",
+      "path": "/v1/roles",
+      "http_status": 200,
+      "business_code": "OK",
+      "duration_ms": 139,
+      "request_id": "01M9D2KQM3GX8B9KA8PF2V75PN",
+      "count": 14,
+      "total": 14,
+      "rows": [
+        {
+          "code": "SUPER_ADMIN",
+          "status": "ACTIVE",
+          "kind": "PROTECTED"
+        },
+        {
+          "code": "ATTENDANCE_SPECIALIST",
+          "status": "ACTIVE",
+          "kind": "NORMAL"
+        },
+        {
+          "code": "AUDITOR",
+          "status": "ACTIVE",
+          "kind": "NORMAL"
+        },
+        {
+          "code": "BENEFITS_ADMIN",
+          "status": "ACTIVE",
+          "kind": "NORMAL"
+        },
+        {
+          "code": "HR_ADMIN",
+          "status": "ACTIVE",
+          "kind": "NORMAL"
+        },
+        {
+          "code": "HR_SPECIALIST",
+          "status": "ACTIVE",
+          "kind": "NORMAL"
+        },
+        {
+          "code": "LINE_MANAGER",
+          "status": "ACTIVE",
+          "kind": "NORMAL"
+        },
+        {
+          "code": "ONBOARDING_CLERK",
+          "status": "ACTIVE",
+          "kind": "NORMAL"
+        },
+        {
+          "code": "PAYROLL_APPROVER",
+          "status": "ACTIVE",
+          "kind": "NORMAL"
+        },
+        {
+          "code": "PAYROLL_SPECIALIST",
+          "status": "ACTIVE",
+          "kind": "NORMAL"
+        },
+        {
+          "code": "RECRUITER",
+          "status": "ACTIVE",
+          "kind": "NORMAL"
+        },
+        {
+          "code": "REPORT_VIEWER",
+          "status": "ACTIVE",
+          "kind": "NORMAL"
+        },
+        {
+          "code": "SYSTEM_ADMIN",
+          "status": "ACTIVE",
+          "kind": "NORMAL"
+        },
+        {
+          "code": "TRAINING_ADMIN",
+          "status": "ACTIVE",
+          "kind": "NORMAL"
+        }
+      ]
+    },
+    "ui_filter_observations": [
+      {
+        "keyword": "SUPER_ADMIN",
+        "ui_count": 1,
+        "ui_rows": [
+          {
+            "code": "SUPER_ADMIN",
+            "protected_role_presentation_observed": true
+          }
+        ],
+        "api_row_match": true
+      },
+      {
+        "keyword": "AI_AUDIT_ROLE_NO_MATCH_R16",
+        "ui_count": 0,
+        "ui_rows": [],
+        "empty_state": "没有匹配的记录"
+      },
+      {
+        "operation": "Reset",
+        "keyword_cleared": true,
+        "ui_count_after_reset": 14,
+        "ui_rows_after_reset": 14
+      }
+    ],
+    "filter_transport": "The role directory was fetched by GET /v1/roles; keyword filtering and reset were client-side. Network log showed no additional filter/reset request. The two observed GET /v1/roles responses were the page load and the explicit read-only corroborating fetch."
+  },
+  "logout": {
+    "method": "POST",
+    "path": "/v1/auth/logout",
+    "http_status": 200,
+    "duration_ms": 67,
+    "request_id": "01M9D2P794DXQWXXR8A3N4DHV5",
+    "final_url": "http://localhost:5180/login"
+  },
+  "result": "PASS for the specifically tested initial role-directory load, exact SUPER_ADMIN keyword filter, unmatched-keyword empty state, and reset, with visible row counts consistent with the corroborating GET /v1/roles payload. This is not a general IAM/business PASS and does not cover status/type filters, pagination boundaries, role details, authorization editing, permission negatives, or database state.",
+  "evidence_limits": [
+    "No screenshot or video was retained; browser snapshots and request summaries were inspected during the run.",
+    "No backend logs or database were queried.",
+    "Status/type combinations and other filter boundaries were not tested.",
+    "An anonymous initialization GET /v1/me returned 401 before the successful normal login; no post-login JavaScript/runtime error or warning was reported by the final console check."
+  ],
+  "credentials": "No password, token, or cookie value was written to this evidence file."
+}

@@ -1,0 +1,53 @@
+{
+  "record_type": "Playwright MCP real-browser combined-filter empty-result test; summarized and sanitized",
+  "case_id": "LIVE-ADM-021",
+  "observed_at": {
+    "local": "2026-12-09 13:42–13:43 Asia/Singapore",
+    "utc": "2026-12-09T05:42Z–2026-12-09T05:43Z"
+  },
+  "deployment": {
+    "environment": "local",
+    "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+    "spa_build_sha": "f75f088e43251a6ac4fbe4cf64c8c599081c5391"
+  },
+  "role": "demo.admin (credential omitted)",
+  "scope": "Read-only negative combination of status and role filters; no business data mutations.",
+  "source_expectation": [
+    {
+      "file": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "lines": "174-190,518-530",
+      "behavior": "Send selected nonempty status and role_code filters together and show the returned empty state."
+    },
+    {
+      "file": "backend/app/Modules/Iam/Http/Controllers/UserAdminController.php",
+      "lines": "53-105",
+      "behavior": "Apply exact status and effective role-membership predicates as an intersection."
+    }
+  ],
+  "precondition": "Normal UI login. Prior read-only checks showed two ACTIVE accounts with PAYROLL_APPROVER and one disabled test account with no role assigned.",
+  "steps": [
+    "Open /system/users.",
+    "Select status 已停用.",
+    "Select role 薪资审批人 (PAYROLL_APPROVER).",
+    "Submit and verify both query parameters, returned total, and UI empty state.",
+    "Log out using the UI confirmation."
+  ],
+  "expected": "No user matches both DISABLED and effective PAYROLL_APPROVER; the API returns an empty collection and the page displays a no-results state.",
+  "actual": {
+    "request": "GET /v1/users?page=1&page_size=20&status=DISABLED&role_code=PAYROLL_APPROVER",
+    "http_status": 200,
+    "business_code": "OK",
+    "request_id": "01M9CN6WNP51KRFJRZ2XP5TV23",
+    "total": 0,
+    "items": [],
+    "ui": "共 0 个账号; table displays 当前筛选下没有用户.",
+    "logout": {
+      "request": "POST /v1/auth/logout",
+      "http_status": 200,
+      "browser_location": "/login"
+    },
+    "console": "No JS runtime error was observed for this query. The cumulative browser error log retained two earlier anonymous /v1/me 401 entries and the expected duplicate-username /v1/users 422; no error corresponded to this successful query."
+  },
+  "result": "PASS for the tested DISABLED AND PAYROLL_APPROVER empty-result combination only. Other zero-result conditions, LOCKED status, pagination, and direct database state were not tested.",
+  "evidence_limit": "MCP snapshots were generated under D:\\Develop\\playwright-mcp\\output and were not copied into the repository; this JSON records observed results and request ID, not a screenshot. Database was not queried."
+}

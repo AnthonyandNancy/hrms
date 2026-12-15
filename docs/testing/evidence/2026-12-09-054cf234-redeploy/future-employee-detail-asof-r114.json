@@ -1,0 +1,43 @@
+{
+  "case_id": "LIVE-UI-FUTURE-EMPLOYEE-DETAIL-ASOF-R114",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+API读回",
+  "defect": {
+    "id": "BUG-0092",
+    "relation": "独立复现（既有登记），不新开缺陷号、不重复计入 FAIL 计数",
+    "title": "未来生效员工从列表打开详情时不携带 as_of，导致同日列表可见但详情 404"
+  },
+  "reproduction": {
+    "steps": [
+      "正常登录后进入员工列表，原生业务日期控件选 2026-12-16，点原生“查询”",
+      "列表 200 返回 19 条（含 AUDIT_G36_ONBOARD_20261210 / 任职 #1013）",
+      "点击该行链接进入 /hr/employees/1013（URL 不带 as_of）",
+      "详情页显示“员工不存在或不在你的数据范围内”，并独立发出 GET /v1/employees/1013"
+    ],
+    "observed_http": [
+      {"method": "GET", "path": "/v1/employees", "query": "as_of=2026-12-16&page=1&page_size=20&include_archived=0", "status": 200, "total": 19, "contains_employee_1013": true},
+      {"method": "GET", "path": "/v1/employees/1013", "query": null, "status": 404, "request_id": "01M9FAC7V6P1Z0FHRTT8XNF42Y", "code": "NOT_FOUND"}
+    ],
+    "root_cause_code_fact": {
+      "frontend": [
+        "frontend/src/modules/people/employees/pages/EmployeeListPage.vue:173 生成 /hr/employees/${row.employment_id} 时不附加 as_of",
+        "frontend/src/modules/people/employees/pages/EmployeeDetailPage.vue:214 调用 getEmployee(id)",
+        "frontend/src/modules/people/employees/detailApi.ts:126-132 仅传 id，无 as_of"
+      ],
+      "backend": "backend/app/Modules/People/Http/Controllers/EmployeeController.php:140-156 以公司当日为默认 as_of 并按半开区间校验，2026-12-16 才生效的任职在 2026-12-10 因此 404",
+      "changed_source": false
+    }
+  },
+  "write_scope": {"non_get_requests": [], "business_writes": 0, "api_or_db_bypass": false},
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FAD8N594RRQCJSSDQRDKM1"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅再确认：同一浏览器会话中，按业务日期 2026-12-16 查询的列表可见未来生效员工 #1013，但点击进入详情时 URL 与详情请求均不带 as_of，服务端按默认公司日 2026-12-10 判定并将 GET /v1/employees/1013 返回 404。这是已登记 BUG-0092 的独立复现，不新增缺陷号、不重复计入统计；未验证修复后行为、其他日期、其他角色或其他详情入口。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r114-future-employee-detail-404.png", "bytes": 55067, "sha256": "656efb93dc1ad2b543e85406e538fea9161d73e04a906cac977b367a0411c871"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

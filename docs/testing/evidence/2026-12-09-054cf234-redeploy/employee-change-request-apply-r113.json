@@ -1,0 +1,84 @@
+{
+  "case_id": "LIVE-UI-EMPLOYEE-CHANGE-REQUEST-APPLY-R113",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actors": {
+    "admin": {"user": "demo.admin", "user_id": 1, "role": "requester", "privileged": true},
+    "hr": {"user": "demo.hr", "user_id": 2, "role": "approver", "non_privileged": true}
+  },
+  "channel": "真实浏览器+API读回+只读DB",
+  "closed_loop_steps": [
+    {"step": "创建合成教育经历", "method": "POST", "path": "/v1/employees/2/education", "status": 201, "request_id": "01M9FA01QTSBXCRHJB9FXDC6AR", "result": "education id=1, school=AUDIT-R113 合成大学, degree=BACHELOR, major=AUDIT-R113 合成专业, start_date=2026-12-01"},
+    {"step": "创建变更申请草稿", "method": "POST", "path": "/v1/employees/2/change_requests", "status": 201, "request_id": "01M9FA175R9G09MHRRKJ5R2QSD", "result": "change_request id=1, status=DRAFT, case_id=null"},
+    {"step": "提交变更申请", "method": "POST", "path": "/v1/employees/2/change_requests/1/submit", "status": 200, "request_id": "01M9FA266Z31KSNRXYG0ECE3CG", "result": "status=SUBMITTED, case_id=15, case_no=CASE-20261210-000006"},
+    {"step": "HR 原生审批同意", "method": "POST", "path": "/v1/cases/15/decisions", "status": 200, "request_id": "01M9FA4YWZE64M2VEY5P4ZMVFW", "result": "case APPROVED/APPLIED, effect_id=10 status APPLIED attempts=1"}
+  ],
+  "approval_context": {
+    "case_15_detail": {"application_status": "SUBMITTED", "current_assignee_user_id": 2, "is_awaiting_me": true, "decision_context": {"is_awaiting_me": true, "can_decide": true, "can_admin_override": false, "requires_reason": false}},
+    "contrast_note": "同一 demo.hr 对 case #15（template code employee.profile.change，在白名单内）can_decide=true，而对 case #13/#14（lifecycle.terms_change / lifecycle.assignment_change，不在白名单）can_decide=false，与 BUG-0094 一致"
+  },
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T06:27:40Z",
+    "change_request": {
+      "id": 1,
+      "employment_id": 2,
+      "requested_by": 1,
+      "status": "APPROVED",
+      "case_id": 15,
+      "submitted_at": "2026-12-10T06:25:45Z",
+      "decided_at": "2026-12-10T06:27:16Z",
+      "diff": {"change_type": "PROFILE_CORRECTION", "resource": "education", "record_id": 1, "changes": {"major": "AUDIT-R113 合成更正专业"}}
+    },
+    "case": {
+      "id": 15,
+      "case_no": "CASE-20261210-000006",
+      "type": "EMPLOYEE_PROFILE_CHANGE",
+      "status": "APPROVED",
+      "effect_status": "APPLIED",
+      "template_code": "employee.profile.change",
+      "template_effect": "people.employee.change.apply (LOCAL)"
+    },
+    "decision": {"id": 10, "case_id": 15, "node_key": "hr_review", "actor_user_id": 2, "action": "APPROVE", "comments_recorded": true, "request_id": "01M9FA4YWZE64M2VEY5P4ZMVFW"},
+    "effect": {"id": 10, "case_id": 15, "decision_id": 10, "effect_type": "people.employee.change.apply", "status": "APPLIED", "attempts": 1, "failure_reason": null},
+    "education_rows": [
+      {"id": 1, "major": "AUDIT-R113 合成专业", "superseded_at": "2026-12-10T06:27:16Z", "is_history_preserved": true},
+      {"id": 2, "major": "AUDIT-R113 合成更正专业", "superseded_at": null, "recorded_at": "2026-12-10T06:27:16Z", "is_current": true}
+    ],
+    "education_row_count": 2,
+    "append_only_verified": "原行 #1 未被改写为更正值，仅补 superseded_at；新行 #2 承载更正后专业",
+    "counts": {"employee_educations": 2, "employee_change_requests": 1, "cases": 14, "audit_events": 949},
+    "audit_rows": [
+      {"id": 947, "action": "people.change.submitted", "aggregate_type": "employee_change_request", "aggregate_id": "1", "request_id": "01M9FA266Z31KSNRXYG0ECE3CG"},
+      {"id": 949, "action": "people.employee.change.applied", "aggregate_type": "employee_change_request", "aggregate_id": "1", "request_id": "01M9FA4YWZE64M2VEY5P4ZMVFW"}
+    ]
+  },
+  "write_scope": {
+    "business_writes": 4,
+    "paths": [
+      "POST /v1/employees/2/education",
+      "POST /v1/employees/2/change_requests",
+      "POST /v1/employees/2/change_requests/1/submit",
+      "POST /v1/cases/15/decisions"
+    ],
+    "intentional_synthetic_fixture": true,
+    "not_rolled_back": true,
+    "permission_changed": false,
+    "api_or_db_bypass": false,
+    "retry": false
+  },
+  "sessions": {
+    "admin_logout": {"status": 200, "request_id": "01M9FA35YMRQ7MB2VG3Z5JXV23"},
+    "hr_logout": {"status": 200, "request_id": "01M9FA6A6W0N7AWQ0BNB8ADEB7"},
+    "post_logout_me_status": "NOT_RECORDED",
+    "browsers_closed": true
+  },
+  "result": "PASS",
+  "assertion_limit": "仅判：一条合成教育经历 → 档案信息更正变更申请的草稿/提交 → demo.hr 原生一次审批同意 → effect APPLIED，且 DB 呈现 append-only 结果（原行 #1 保留并 superseded，新行 #2 承载更正后专业）。未验证：驳回/退回补充、编辑草稿后重提、并发、幂等重放、其他子档案类型、字段上限、审批后二次更正、外部通知或薪资影响。",
+  "artifacts": {
+    "submitted_screenshot": {"path": "output/playwright/r113-change-request-submitted.png", "bytes": 65881, "sha256": "16cffecf40ef6c8ed460e606c6a437cfc8f5a7179dcc48d47aa0fac0df348833"},
+    "applied_screenshot": {"path": "output/playwright/r113-change-request-applied.png", "bytes": 70628, "sha256": "142a28809c79ba75d8db72503fccf6fd0af3101bd7a9b322563dd042b962b97a"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

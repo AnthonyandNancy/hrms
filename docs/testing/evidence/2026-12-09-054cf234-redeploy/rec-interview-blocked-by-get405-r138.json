@@ -1,0 +1,55 @@
+{
+  "case_id": "LIVE-UI-REC-INTERVIEW-BLOCKED-BY-GET-405-R138",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.hr", "user_id": 2},
+  "channel": "真实浏览器+API读回+源码核实",
+  "page": "/recruitment/candidates/1?tab=interviews → 安排面试",
+  "precondition": {
+    "requisition": "#2 REQ-2026-451488 状态 APPROVED（R137 审批通过）",
+    "opening": "#2 EXTERNAL 状态 OPEN",
+    "candidate": "#1 AUDIT_R85_CANDIDATE_20261210 存在",
+    "applications_existing": 0
+  },
+  "native_steps": [
+    "demo.hr 打开候选人 #1 的原生“面试安排”页签",
+    "原生“安排面试”打开对话框；顶部提示“没有已批准的应聘需求，先在该候选人的‘应聘申请’Tab 添加申请。”",
+    "展开“应聘需求”下拉，只有占位项“请选择”，无任何可选需求"
+  ],
+  "observed": {
+    "applications_read": {"method": "GET", "path": "/v1/recruitment/candidates/1/applications", "status": 405, "code": "METHOD_NOT_ALLOWED", "request_id": "01M9FHS74B16W100D20EDE7YM2"},
+    "dialog_hint": "没有已批准的应聘需求，先在该候选人的“应聘申请”Tab 添加申请。",
+    "requisition_options": ["请选择"],
+    "post_attempts": 0,
+    "note": "尽管需求 #2 已 APPROVED，对话框仍判定无可用需求"
+  },
+  "root_cause_from_source": {
+    "file": "frontend/src/modules/talent/recruiting/components/CandidateInterviewsPanel.vue",
+    "load_function": "第 54 行 `const [rows, appRows] = await Promise.all([ listInterviews(...), listApplications(props.candidateId) ])`",
+    "consequence": "GET …/applications 的 405 使 Promise.all 整体拒绝，后续以申请为依据的需求选项构造无法完成，下拉为空",
+    "related": "与 R137 记录的 CandidateApplicationsPanel 同一根因（BUG0075），此处为第二个受影响面板",
+    "changed_source": false
+  },
+  "defect_relationship": {
+    "primary": "BUG0075（既有）：GET /v1/recruitment/candidates/{id}/applications 返回 405",
+    "aggravated_effect": "本轮新增证据：该 405 同时阻断“面试安排”面板的需求下拉，即使存在 APPROVED 需求也无法安排面试",
+    "registration": "复用 BUG0075，不新开缺陷号"
+  },
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T08:37:00Z",
+    "candidate_applications": 0,
+    "interviews": 0,
+    "requisition_2_status": "APPROVED",
+    "opening_2_status": "OPEN"
+  },
+  "write_scope": {"non_get_requests": [], "business_writes": 0, "interview_created": false, "application_created": false, "permission_changed": false, "api_or_db_bypass": false},
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FHTK526J6S8N1RK3R5HFB7"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅判：在需求已 APPROVED、岗位 OPEN、候选人存在的前提下，原生“安排面试”对话框仍无可选需求且提示无已批准需求，根因为 GET /v1/recruitment/candidates/1/applications 405 令 CandidateInterviewsPanel 的 Promise.all 失败；零 POST、零写入。不判后端 POST /interviews 不可用（未直调绕过 UI），不新开缺陷号，不声称面试或评价链路已打通。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r138-interview-requisition-empty.png", "bytes": 60139, "sha256": "18cd634e7e45f428171504b12ae9470f8a733188a5921b42161ad206af30d8e5"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

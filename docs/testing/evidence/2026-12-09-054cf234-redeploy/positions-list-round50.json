@@ -1,0 +1,99 @@
+{
+  "record_type": "Real-browser read-only positions workspace and list-parameter check; sanitized",
+  "case_id": "LIVE-POS-054-LIST-R50",
+  "observed_at_utc": {
+    "start": "2026-12-09T13:49:03Z",
+    "end": "2026-12-09T13:49:51Z"
+  },
+  "source": "Isolated Playwright CLI session lead-positions-r50; normal UI login as demo.admin; same-origin GET requests only.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http_status": 200,
+    "meta_request_id": "01M9DH16M2EHB9YFGYFTSHAZ5C"
+  },
+  "actor": {
+    "username": "demo.admin",
+    "roles": ["AUDITOR", "SUPER_ADMIN", "SYSTEM_ADMIN"],
+    "is_privileged": true,
+    "identity_http_status": 200,
+    "identity_request_id": "01M9DH1JXS4XBB1SVZ5RCDAMVQ",
+    "authentication": "Normal UI form login; credential omitted."
+  },
+  "implementation_inspection": {
+    "route": "GET /v1/positions",
+    "middleware": "capability:org.position.read",
+    "controller_validation": {
+      "q": "nullable string, maxLength 160",
+      "status": "ACTIVE or DISABLED",
+      "page": "integer, minimum 1",
+      "page_size": "integer, minimum 1, maximum 100"
+    },
+    "source": "backend/routes/api.php and Organization\\Http\\Controllers\\PositionController::index; source review only for the validation table."
+  },
+  "ui": {
+    "page": "/hr/positions",
+    "title": "岗位目录 · HRMS",
+    "heading": "岗位工作台",
+    "empty_state": "暂无岗位",
+    "controls_observed": ["搜索岗位", "业务日期", "按状态筛选", "按部门筛选", "排序"],
+    "business_records_present": 0
+  },
+  "observations": [
+    {
+      "method": "GET",
+      "path": "/v1/positions?page=1&page_size=20",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DH1W7Y5CVSB3EPFWD89HYM",
+      "total": 0,
+      "page": 1,
+      "page_size": 20,
+      "item_count": 0
+    },
+    {
+      "method": "GET",
+      "path": "/v1/positions?q=AI_AUDIT_NO_MATCH_R50&page=1&page_size=20",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DH23666KBP55SJCX1916DP",
+      "total": 0,
+      "item_count": 0
+    },
+    {
+      "method": "GET",
+      "path": "/v1/positions?page=0&page_size=20",
+      "http_status": 422,
+      "business_code": "VALIDATION_FAILED",
+      "request_id": "01M9DH1WD5TWA39X7CGQ6AYXKJ"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/positions?page=1&page_size=101",
+      "http_status": 422,
+      "business_code": "VALIDATION_FAILED",
+      "request_id": "01M9DH1WG778FW9F19698EG1DB"
+    }
+  ],
+  "assessment": {
+    "result": "PASS_LIMITED_POSITION_LIST",
+    "claim": "The authenticated administrator could open /hr/positions, which rendered its workspace, filter controls and the empty state 暂无岗位. Position-list GETs returned 200 with total=0 for the default page and for a synthetic no-match query, while page=0 and page_size=101 returned 422 VALIDATION_FAILED.",
+    "not_claimed": [
+      "The database currently contains no positions, so non-empty row rendering, real field values, pagination across pages, sorting, status and department filters, and position detail are NOT tested.",
+      "Empty results do not prove object scope, narrow scope, or field projection for positions.",
+      "Create, update, disable, staff listing, grades, requirements and export paths were not exercised; no writes were made.",
+      "This does not advance the employee field-ceiling or full API sweep cases."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "session": "Normal UI account-menu logout returned to /login; isolated browser closed.",
+    "console": {
+      "errors_observed": 2,
+      "warnings_observed": 0,
+      "details": "Two cumulative console errors were reported and not attributed; no zero-error claim."
+    }
+  }
+}

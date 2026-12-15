@@ -1,0 +1,152 @@
+{
+  "case_id": "LIVE-API-NOTICE-SCHEDULE-NOT-EXECUTED-R217",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "user": "demo.admin",
+    "user_id": 1,
+    "roles": [
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN",
+      "AUDITOR"
+    ],
+    "auth": "normal_form_login"
+  },
+  "channel": "真实浏览器（会话内 fetch）+只读DB+源码核实",
+  "page": "POST /v1/engagement/notices（publishAt 设为过去时间）；GET /v1/engagement/notices?filter=managed",
+  "purpose": "R213 遗留的未验证项：『调度器是否真会在到期时自动发布』。本轮用**过去的 publishAt** 构造一个本应立即生效的计划发布，验证系统是否会自动把 DRAFT 转为 PUBLISHED。",
+  "supplements": {
+    "bug": "BUG-0124",
+    "r213_gap": "R213 明确写『未验证调度器是否真会在到期时自动发布』"
+  },
+  "executed": [
+    {
+      "step": "★ 创建 publishAt 为过去时间的公告",
+      "method": "POST",
+      "path": "/v1/engagement/notices",
+      "status": 201,
+      "request_id": "01M9G9XA2N96KCMMQVJRVRKRVX",
+      "request_body": {
+        "title": "AUDIT-R217 过去时间合成公告",
+        "body": "AUDIT-R217 纯合成测试信息，publishAt 设为过去时间以验证是否自动发布。",
+        "audience": "ROLE",
+        "roleCodes": [
+          "LINE_MANAGER"
+        ],
+        "publishAt": "2026-12-01T01:00:00Z",
+        "business_date": "2026-12-10",
+        "requiresAck": false
+      },
+      "response": {
+        "id": 4,
+        "title": "AUDIT-R217 过去时间合成公告"
+      },
+      "note": "**201**；publishAt 比公司业务日期（2026-12-10）早 **9 天**，属「本该已发布」"
+    },
+    {
+      "step": "DB 核对状态是否自动变为 PUBLISHED",
+      "method": "read-only DB",
+      "result": {
+        "notice_4": {
+          "id": 4,
+          "status": "DRAFT",
+          "publish_at": "2026-12-01 01:00:00",
+          "approved_at": null
+        },
+        "notice_3": {
+          "id": 3,
+          "status": "DRAFT",
+          "publish_at": "2027-06-01 01:00:00"
+        }
+      },
+      "note": "**过去时间的公告状态仍为 DRAFT**——没有任何自动发布发生"
+    },
+    {
+      "step": "管理列表复核",
+      "method": "GET",
+      "path": "/v1/engagement/notices?filter=managed",
+      "status": 200,
+      "result": {
+        "count": 2,
+        "items": [
+          {
+            "id": 3,
+            "status": "DRAFT"
+          },
+          {
+            "id": 4,
+            "status": "DRAFT"
+          }
+        ]
+      },
+      "note": "**两条均为 DRAFT**，无自动发布迹象"
+    }
+  ],
+  "source_facts": {
+    "no_scheduler": "backend/routes/console.php 仅定义 `inspire` 命令；`backend/app/Console/` 下只有 `Commands` 目录；全仓库 grep `withSchedule`/`everyMinute`/`schedule:run` **0 命中**——**没有任何调度注册**",
+    "publish_at_is_only_a_timestamp": "NoticeService.php:41 读入 publishAt 作为发布时间戳；create 不因 publishAt 在过去而改变 status",
+    "visibility_requires_published": "NoticeAccessPolicy.php:186-188 —— 可见性要求 `status === STATUS_PUBLISHED && publish_at <= now()`；EloquentNoticeWorkspaceDirectory.php:42 同样要求 `status=PUBLISHED` 且 `publish_at <= now()`。**因此 DRAFT 永远不可见，无论 publish_at 是否已过**",
+    "manual_publish_only": "NoticeGovernanceService.php:328 `publish(Principal, int, string)` 是唯一的 DRAFT→PUBLISHED 转换入口，需**显式调用**；第 345 行 `if ($notice->status === STATUS_PUBLISHED) return ...` 为幂等重放",
+    "metadata_note": "NoticeMetadataPresenter.php:14 注释写明『`publish_at` is overloaded by the existing schema: on a draft it is the ...』——印证 publish_at 在草稿上仅作时间戳用途"
+  },
+  "findings": {
+    "scheduler_confirmed_absent": "**仓库内不存在任何调度器注册**（无 `withSchedule`、无 `Schedule::` 调用、console.php 仅 inspire）。",
+    "publish_at_does_not_drive_state": "把 `publishAt` 设为**过去 9 天**，公告仍保持 `DRAFT`、`approved_at=null`；管理列表也显示 DRAFT。**没有任何自动发布发生。**",
+    "therefore_scheduled_publish_is_not_implemented": "结合可见性规则（要求 `status=PUBLISHED`），**『计划发布』在运行时并不成立**——`publish_at` 只是一个被存储的时间戳，草稿不会因时间到达而变成已发布，也不会对受众可见。",
+    "scope_note": "BUG-0124 原记为『UI 无入口』；本轮进一步证明**即使经由 API 设置 publishAt，也不会在到期时生效**——即**后端也缺少调度执行**，而不仅是 UI 缺控件。",
+    "not_inferred": "未验证是否存在**部署层面**的外部 cron/计划任务（容器内未见，但生产环境可能有外部调度）；未验证 `publish` 是否会被其它业务流自动调用；未验证 `approved_at`/审批流是否会在审批通过时即发布"
+  },
+  "defect": {
+    "id": "BUG-0124",
+    "severity": "P3",
+    "field_class": "F14",
+    "title": "通知『计划发布』未实现：publish_at 仅作时间戳存储，草稿不会因到期自动发布（仓库无调度器）",
+    "impact": "设置 `publishAt` 后，公告**不会在到期时自动发布**——即便 publishAt 已在过去 9 天，状态仍为 DRAFT、`approved_at` 为 null，受众也永远看不到（可见性要求 `status=PUBLISHED`）。要真正发布必须另行**手动调用 publish()**。因此『计划发布』对用户而言是一个**不生效的字段**。",
+    "why_p3_still": "公告的**手动创建与手动发布**主流程可用；缺失的是『按时自动发布』这一自动化能力。且当前 UI 本就没有该控件（BUG-0124 原范围），尚无用户-facing 损害路径。",
+    "scope_expansion": "R213 记录为『UI 无控件』；本条证明**后端也无调度执行**——`publish_at` 是**存储但不生效**的字段。故 BUG-0124 的定性应补强为『**前后端均未实现定时发布**』，**P3/F14 不变**。",
+    "evidence_triple": [
+      "实测：publishAt=2026-12-01（过去 9 天）的公告 #4 状态仍为 **DRAFT**、approved_at=null，管理列表亦为 DRAFT",
+      "源码：全仓库**无调度注册**（console.php 仅 inspire；grep withSchedule/everyMinute 0 命中）",
+      "可见性：NoticeAccessPolicy:186-188 与 WorkspaceDirectory:42 均要求 **status=PUBLISHED** 且 publish_at<=now()，故 DRAFT 永不可见"
+    ],
+    "not_claimed": "**未验证部署层是否存在外部 cron/计划任务**（容器内未见，生产环境可能另有调度）；未验证 publish 是否会被其它业务流自动调用；未验证审批通过是否触发发布。若外部确有调度调用 publish，则本条结论需修正为『应用内无调度、依赖外部触发』。"
+  },
+  "write_scope": {
+    "non_get_requests": 1,
+    "breakdown": [
+      {
+        "method": "POST",
+        "path": "/v1/engagement/notices",
+        "status": 201,
+        "purpose": "创建 publishAt 为过去时间的公告"
+      }
+    ],
+    "business_writes": 1,
+    "business_writes_note": "创建公告 #4（1 次真实写入）；未触发任何自动发布",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "**新增合成公告 #4（AUDIT-R217 过去时间合成公告, DRAFT, publish_at=2026-12-01 01:00:00）未删除**",
+    "note": "与 R213 的 #3 一并保留，作为『计划发布未生效』的持久证据；提示：二者均为 DRAFT，未对任何受众产生可见内容"
+  },
+  "session": {
+    "login": "normal_form_login",
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "status": 200,
+      "request_id": "01M9G9Y4VDX6X0G6A827XXDHNB"
+    },
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "FAIL",
+  "assertion_limit": "仅判：①创建 `publishAt=2026-12-01T01:00:00Z`（早于业务日 9 天）的公告 → **201**（#4）；②DB 中 #4 状态仍 **DRAFT**、`approved_at=null`；③`GET ?filter=managed` 显示 #3/#4 均 **DRAFT**；④源码全仓库**无调度注册**（console.php 仅 inspire，grep withSchedule/everyMinute 0）；⑤可见性要求 `status=PUBLISHED && publish_at<=now()`（NoticeAccessPolicy:186-188、WorkspaceDirectory:42）。据此判定 **BUG-0124 应补强为『前后端均未实现定时发布』**，P3/F14 不变。**未验证**：部署层是否存在外部 cron、publish 是否被其它流自动调用、审批通过是否触发发布。",
+  "artifacts": {
+    "note": "本轮为 API+DB+源码核对，未新增截图"
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

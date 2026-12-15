@@ -99,6 +99,19 @@ final class TrainingController
 
     public function updateCourse(Request $request, int $courseId): JsonResponse
     {
+        $immutableFields = [];
+        $input = $request->all();
+        foreach (['code', 'plan_id', 'delivery_mode', 'cost_cents', 'currency'] as $field) {
+            if (array_key_exists($field, $input)) {
+                $immutableFields[$field] = ['The training course '.$field.' field is immutable after creation.'];
+            }
+        }
+        if ($immutableFields !== []) {
+            throw new \App\Shared\Exceptions\ValidationException($immutableFields, 'The given data was invalid.', [
+                'reason' => 'TRAINING_COURSE_IMMUTABLE_FIELD',
+            ]);
+        }
+
         $data = $request->validate([
             'title' => ['sometimes', 'string', 'max:160'],
             'instructor' => ['sometimes', 'nullable', 'string', 'max:120'],

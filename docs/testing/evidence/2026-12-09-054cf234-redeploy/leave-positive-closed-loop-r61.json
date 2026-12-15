@@ -1,0 +1,148 @@
+{
+  "record_type": "Real-browser positive leave approval closed loop with DB/audit assertions; uses authorized synthetic business write",
+  "case_id": "LIVE-PAY-LEAVE-054-CLOSED-001",
+  "observed_at_utc": {
+    "start": "2026-12-09T14:28:22Z",
+    "end": "2026-12-09T14:34:34Z"
+  },
+  "source": "Three isolated Playwright CLI sessions: lead-leave-loop-r61 (demo.hr requester), lead-leave-approver-r61 (demo.manager approver), verify-leave-r61 (demo.hr UI re-read). Business data was created deliberately on user authorization; all writes went through the real capability-guarded API/UI, not direct DB manipulation.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http_status": 200,
+    "meta_request_id": "01M9DK96E7RQ56DC96Y25490NE"
+  },
+  "synthetic_data": {
+    "table": "leave_request / case 2",
+    "subject_employment_id": 2,
+    "leave_type_code": "PERSONAL",
+    "from_date": "2026-12-15",
+    "to_date": "2026-12-15",
+    "half_day": false,
+    "minutes": 480,
+    "reason": "AI audit synthetic leave R61",
+    "identifiers_synthetic": true,
+    "no_real_personal_data": true
+  },
+  "steps": [
+    {
+      "step": 1,
+      "actor": "demo.hr",
+      "action": "GET /v1/meta and normal UI login",
+      "result": "backend/SPA SHA confirmed 054cf234..."
+    },
+    {
+      "step": 2,
+      "actor": "demo.hr",
+      "action": "POST /v1/time/leave/requests/on-behalf (CSRF token from GET /v1/auth/csrf, fresh Idempotency-Key)",
+      "http_status": 201,
+      "business_code": "CREATED",
+      "request_id": "01M9DKDM0YR60EJ5E4334DYNTJ",
+      "case_id": 2
+    },
+    {
+      "step": 3,
+      "actor": "system",
+      "action": "workflow task assignment",
+      "result": "workflow_tasks id=2, node_key=approval, status=PENDING, assignee_user_id=3 (demo.manager)"
+    },
+    {
+      "step": 4,
+      "actor": "demo.manager",
+      "action": "GET /v1/me and GET /v1/tasks/my in separate isolated session",
+      "result": "roles=[LINE_MANAGER], pending task total=1 for case 2"
+    },
+    {
+      "step": 5,
+      "actor": "demo.manager",
+      "action": "Open /workflow, click 查看详情 for CASE-20261209-000002, select 同意, fill comment, click 提交同意",
+      "result": "UI rendered 已通过 / 已生效; case detail switched to read-only"
+    },
+    {
+      "step": 6,
+      "actor": "demo.hr",
+      "action": "Re-open /leave in third session",
+      "result": "全部 2 / 已通过 1; row CASE-20261209-000002 事假 shows 已通过"
+    }
+  ],
+  "db_assertions": {
+    "cases": {
+      "id": 2,
+      "status": "APPROVED",
+      "effect_status": "APPLIED"
+    },
+    "workflow_tasks": {
+      "id": 2,
+      "status": "APPROVED",
+      "acted_at": "2026-12-09 14:33:07"
+    },
+    "leave_request_projections": {
+      "case_id": 2,
+      "state": "APPROVED",
+      "minutes": 480
+    },
+    "leave_ledger_entries": [
+      {
+        "id": 15,
+        "account": "RESERVE",
+        "quantity_minutes": -480,
+        "source_type": "LEAVE_REQUEST",
+        "reason": "AI audit synthetic leave R61"
+      },
+      {
+        "id": 16,
+        "account": "RELEASE",
+        "quantity_minutes": 480,
+        "source_type": "LEAVE_REQUEST",
+        "reason": "Leave approved"
+      },
+      {
+        "id": 17,
+        "account": "CONSUME",
+        "quantity_minutes": -480,
+        "source_type": "LEAVE_REQUEST",
+        "reason": "Leave approved"
+      }
+    ]
+  },
+  "audit_assertions": [
+    {
+      "action": "time.leave.request.on_behalf_submitted",
+      "aggregate_type": "leave_request",
+      "occurred_at": "2026-12-09 14:30:50"
+    },
+    {
+      "action": "time.leave.request.approved",
+      "aggregate_type": "leave_request",
+      "occurred_at": "2026-12-09 14:33:07"
+    },
+    {
+      "action": "workflow.decision.recorded",
+      "aggregate_type": "case",
+      "occurred_at": "2026-12-09 14:33:07"
+    }
+  ],
+  "assessment": {
+    "result": "PASS",
+    "claim": "A full positive leave loop was executed on the deployed SHA: HR created an on-behalf request through the real guarded API (HTTP 201, case 2); the workflow assigned the approval task to demo.manager; the manager approved it through the real UI; and the case reached APPROVED/APPLIED with task APPROVED, projection APPROVED, three ledger entries (RESERVE/RELEASE/CONSUME) of 480 minutes, and the matching audit events. A final UI re-read showed 已通过 1 and the approved row.",
+    "previous_status": "BLOCKED (no pending sample existed; the only request was withdrawn/revoked)",
+    "not_claimed": [
+      "This validates one synthetic PERSONAL one-day request and one approval node; multi-level approval, delegation, rejection, return-for-supplement, cancellation after approval, and payroll-freeze interaction remain untested.",
+      "The negative-balance PERSONAL grant was allowed by policy as configured; this is not a judgement that the leave policy itself is correct.",
+      "It does not resolve the separate payroll P3 field case, employee field-ceiling defects, or the full API behavior sweep."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 1,
+    "write_type": "intentional authorized synthetic leave request plus its approval",
+    "rollback": "Not rolled back; leave case 2 and its ledger entries remain for subsequent audit assertions.",
+    "credentials_or_tokens_retained": false,
+    "csrf_token_value_retained": false,
+    "sessions": "All three isolated sessions logged out normally via the account menu; browsers closed.",
+    "console": {
+      "errors_observed": 1,
+      "warnings_observed": 0
+    }
+  }
+}

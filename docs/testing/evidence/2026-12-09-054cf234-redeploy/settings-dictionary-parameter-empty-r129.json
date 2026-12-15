@@ -1,0 +1,73 @@
+{
+  "case_id": "LIVE-UI-SETTINGS-DICTIONARY-PARAMETER-EMPTY-R129",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "user": "demo.admin",
+    "user_id": 1,
+    "auth": "normal_form_login",
+    "privileged": true
+  },
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/system/settings → 字典（同时只读核对 参数）",
+  "observed": {
+    "dictionaries": {
+      "panel": "字典项",
+      "description": "字典类型与代码由服务端目录定义；这里只修改已存在条目的名称、排序与启停。共 0 项。",
+      "empty_text": "服务端当前没有可展示的字典条目；页面不会创建未登记的类型或代码。",
+      "api": {
+        "method": "GET",
+        "path": "/v1/system/dictionaries",
+        "status": 200,
+        "request_id": "01M9FEP290NGB55Q8EWE52CBG9",
+        "total": 0,
+        "items": []
+      }
+    },
+    "parameters_prior_round": {
+      "note": "同页“参数”页签已在 R128 只读观察到共 0 项参数且提示“页面只编辑已有参数的当前值，不提供任意键值写入”；本轮只读 DB 复核 sys_parameters=0"
+    }
+  },
+  "read_only_db": {
+    "observed_at_utc": "2026-12-10T07:46:51Z",
+    "sys_dictionaries": 0,
+    "sys_parameters": 0,
+    "company_profile_count": 1,
+    "audit_max_id": 996
+  },
+  "write_scope": {
+    "non_get_requests": [],
+    "business_writes": 0,
+    "dictionary_created": false,
+    "parameter_created": false,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "session": {
+    "login": "normal_form_login",
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "status": 200,
+      "request_id": "01M9FEQ33Z99ZSPVA8PJ6FSHTE"
+    },
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "BLOCKED",
+  "assertion_limit": "仅说明：原生“字典”页签在服务端目录为空时只显示空态，且明确声明“不会创建未登记的类型或代码”；只读 DB sys_dictionaries=0、sys_parameters=0。因此本轮没有可编辑的既有条目，无法验证名称/排序/启停修改或参数值更新。不判接口失败、不登记缺陷、不推断字典或参数功能不可用。未提交任何创建或修改请求，未切换功能开关。",
+  "artifacts": {
+    "screenshot": {
+      "path": "output/playwright/r129-settings-dictionaries-empty.png",
+      "bytes": 51454,
+      "sha256": "ae039560267388923d0592fc49bd340886a2edfdcaf5d1c72aa8b42d59c3be6c"
+    }
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false,
+  "evidence_revision": {
+    "revised_at_utc": "2026-12-10T07:48:00Z",
+    "change": "修正 session.logout.request_id 笔误（01M9FEZ33…→01M9FEQ33…），未改动其他实测事实"
+  }
+}

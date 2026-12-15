@@ -136,9 +136,9 @@ final class OvertimeRequestService
     }
 
     /**
-     * Move APPROVED -> CONFIRMED exactly once and materialise the overtime
-     * record used by the settlement command. The policy snapshot is written in
-     * the same transaction as the state transition and record.
+     * Record the Workflow decision only. Do not lock the Time owner before
+     * Workflow's case/effect locks; the handler alone applies the outcome and
+     * period guard. Confirmation and settlement remain separate commands.
      */
     public function approve(int $overtimeRequestId, string $decision, string $comment, int $actorUserId): OvertimeRequest
     {
@@ -147,8 +147,8 @@ final class OvertimeRequestService
             throw new ValidationException(['decision' => ['The decision must be APPROVE or REJECT.']]);
         }
 
-        return DB::transaction(function () use ($overtimeRequestId, $action, $comment, $actorUserId): OvertimeRequest {
-            $request = OvertimeRequest::query()->whereKey($overtimeRequestId)->lockForUpdate()->first();
+        return DB::transaction(function () use ($overtimeRequestId, $action, $comment): OvertimeRequest {
+            $request = OvertimeRequest::query()->whereKey($overtimeRequestId)->first();
             if ($request === null) {
                 throw new NotFoundOrForbiddenException;
             }
@@ -183,17 +183,61 @@ final class OvertimeRequestService
                 ]);
             }
 
-            $request->forceFill([
-                'status' => $action === 'APPROVE' ? OvertimeRequest::STATUS_APPROVED : OvertimeRequest::STATUS_REJECTED,
-                'updated_at' => $this->clock->now(),
-            ])->save();
+            return $request->refresh();
+        });
+    }
 
+    /**
+     * Apply a recorded Workflow outcome once. Confirmation and settlement are
+     * separate commands; a replay must not regress a CONFIRMED request.
+     */
+    public function applyDecidedCase(int $caseId, ?int $actorUserId, string $comment = ''): ?OvertimeRequest
+    {
+        return DB::transaction(function () use ($caseId, $actorUserId, $comment): ?OvertimeRequest {
+            $case = $this->workflow->case($caseId);
+
+            if ($case === null || $case->type !== 'OVERTIME_REQUEST') {
+                throw new ConflictException('The overtime approval case was not found.', [
+                    'reason' => 'OVERTIME_CASE_MISSING', 'case_id' => $caseId,
+                ]);
+            }
+
+            if (! in_array($case->status, ['APPROVED', 'REJECTED'], true)) {
+                return null;
+            }
+
+            $request = OvertimeRequest::query()->where('case_id', $caseId)->lockForUpdate()->first();
+
+            if ($request === null || $case->subjectType !== 'employment'
+                || $case->subjectId !== (int) $request->employment_id
+                || (int) ($case->payload['employment_id'] ?? 0) !== (int) $request->employment_id) {
+                throw new ConflictException('The overtime case does not match its owning request.', [
+                    'reason' => 'OVERTIME_CASE_SUBJECT_MISMATCH', 'case_id' => $caseId,
+                ]);
+            }
+
+            $target = $case->status === 'APPROVED' ? OvertimeRequest::STATUS_APPROVED : OvertimeRequest::STATUS_REJECTED;
+
+            if ($request->status === $target
+                || ($target === OvertimeRequest::STATUS_APPROVED && $request->status === OvertimeRequest::STATUS_CONFIRMED)
+                || $request->status === OvertimeRequest::STATUS_CANCELLED) {
+                return $request;
+            }
+
+            if ($request->status !== OvertimeRequest::STATUS_SUBMITTED) {
+                throw new ConflictException('The overtime request cannot apply this case outcome.', [
+                    'reason' => 'OVERTIME_REQUEST_NOT_SUBMITTED', 'status' => $request->status,
+                ]);
+            }
+
+            $this->freezeGuard->lockAndAssertOpen($request->business_date->format('Y-m'));
+            $request->forceFill(['status' => $target, 'updated_at' => $this->clock->now()])->save();
             $this->audit->record(
                 $actorUserId,
                 'time.overtime.decided',
                 'overtime_request',
                 (int) $request->id,
-                after: ['decision' => $action, 'case_id' => (int) $request->case_id, 'comment' => $comment],
+                after: ['decision' => $target === OvertimeRequest::STATUS_APPROVED ? 'APPROVE' : 'REJECT', 'case_id' => $caseId, 'comment' => $comment],
             );
 
             return $request->refresh();

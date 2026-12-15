@@ -197,7 +197,7 @@ async function submit(): Promise<void> {
     </p>
 
     <BusinessForm :model="form" :columns="1" data-testid="travel-request-form" @submit="submit">
-      <BusinessField label="{{ isChange ? '出差员工' : '员工' }}" prop="travel_request_employee">
+      <BusinessField :label="isChange ? '出差员工' : '员工'" prop="travel_request_employee">
         <EmployeePicker
           v-model="form.employmentId"
           :as-of="pickerDate"

@@ -1,0 +1,74 @@
+{
+  "case_id": "LIVE-API-LEAVE-REVOKE-REVERSE-EFFECT-R176",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.hr", "user_id": 2, "roles": ["HR_ADMIN", "LINE_MANAGER"], "auth": "normal_form_login"},
+  "channel": "真实浏览器（会话内 fetch）+原生请假页+只读DB+源码核实",
+  "page": "POST /v1/time/leave/requests/30/revoke；对照 effects / leave_ledger_entries / leave_balances",
+  "purpose": "验证请假撤销是否真正冲正业务状态与余额，并收口 R175 留下的『审批后余额 −480』待查观察。",
+  "precondition": {
+    "case_30_before": {"id": 30, "status": "APPROVED", "effect_status": "APPLIED"},
+    "projection_3_before": {"state": "APPROVED", "minutes": 480},
+    "balance_before": {"granted": 0, "reserved": 1440, "consumed": 480, "released": 960, "reversed": 480, "balance": -480},
+    "ledger_before": [{"id": 20, "account": "RESERVE", "quantity_minutes": -480}, {"id": 21, "account": "RELEASE", "quantity_minutes": 480}, {"id": 22, "account": "CONSUME", "quantity_minutes": -480}]
+  },
+  "executed": {
+    "step": "撤销已批准的请假",
+    "method": "POST",
+    "path": "/v1/time/leave/requests/30/revoke",
+    "status": 200,
+    "request_id": "01M9FX7VZMY6QFEMGH6S6RMTVE",
+    "request_body": {"reason": "AUDIT-R176 合成撤销请假，验证 reverse effect"},
+    "response": {"caseId": 30, "state": "REVOKED", "releasedMinutes": 480, "reversedMinutes": 480, "replayed": false}
+  },
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T12:01:00Z",
+    "case_30": {"id": 30, "status": "APPROVED", "effect_status": "REVERSED"},
+    "projection_3": {"id": 3, "state": "REVOKED", "minutes": 480},
+    "ledger_after": [
+      {"id": 20, "account": "RESERVE", "quantity_minutes": -480},
+      {"id": 21, "account": "RELEASE", "quantity_minutes": 480},
+      {"id": 22, "account": "CONSUME", "quantity_minutes": -480},
+      {"id": 23, "account": "REVERSE", "quantity_minutes": 480}
+    ],
+    "balance_after": {"granted": 0, "reserved": 1440, "consumed": 480, "released": 960, "reversed": 960, "balance": 0},
+    "effects": [
+      {"id": 18, "effect_type": "time.leave.apply", "status": "REVERSED", "reversal_of_id": null},
+      {"id": 19, "effect_type": "time.leave.reverse", "status": "REVERSED", "reversal_of_id": 18}
+    ],
+    "audits": [
+      {"action": "time.leave.request.revoked", "aggregate_type": "leave_request", "aggregate_id": "30"},
+      {"action": "workflow.effect.reversed", "aggregate_type": "workflow_effect", "aggregate_id": "19"},
+      {"action": "time.leave.request.revoked", "aggregate_type": "leave_request", "aggregate_id": "30"}
+    ],
+    "note": "台账追加 REVERSE +480，reversed 480→960，**balance −480 → 0**"
+  },
+  "closes_prior_open_observation": {
+    "prior": "R175（§26.253）记录了一条待查观察：审批后 type 3 余额 balance 由 0 变为 −480，未断言是否符合设计",
+    "resolution": "本条实测撤销后 balance 回归 **0**，说明 −480 是『RESERVE/RELEASE/CONSUME 记账后、尚未冲正』的中间态，**撤销链路可正确收口**；因此该观察**不构成缺陷**，可在报告中标注为已解释",
+    "limitation": "本条只证明『可经撤销收口』，**未断言在未撤销期间显示负余额是否符合产品对用户展示的本意**（该问题未测）"
+  },
+  "defect": null,
+  "defect_note": "撤销链路行为正确（effect 反向、台账追加、余额归零、审计齐全），不判缺陷；R175 的负余额观察经本条解释后不作为缺陷。",
+  "write_scope": {
+    "non_get_requests": 1,
+    "breakdown": [{"method": "POST", "path": "/v1/time/leave/requests/30/revoke", "status": 200, "purpose": "撤销已批准请假"}],
+    "business_writes": 1,
+    "ledger_entries_written": 1,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "case #30 effect_status=REVERSED（status 仍 APPROVED，为既有设计）、projection #3 REVOKED、台账共 4 条、余额 balance=0",
+    "note": "未再新建请假；该样本已完整走完『申请→审批→撤销』闭环"
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FX94SG8MR9YMKXES4KQH55"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判请假撤销反向链路：①撤销 200（state=REVOKED、releasedMinutes=480、reversedMinutes=480）；②effect #18 转 REVERSED 并新增反向 effect #19（time.leave.reverse、reversal_of_id=18）；③台账追加 REVERSE +480；④balance 由 −480 回归 0；⑤三条审计齐全。据此判 PASS，并把 R175 的负余额观察解释为可收口的中间态。**未验证**：未撤销期间负余额的展示是否符合产品本意、重复撤销/已撤销再撤销、其它假别的撤销。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r176-leave-revoked-reversed.png", "bytes": 72877, "sha256": "645f9ad047594ab6e4954e08a2f4f6b55c5e30c6c1fb3a55f345ff5872edb19f", "note": "该图为请假管理页；撤销与冲正以 effects/ledger/balance 行与 200 响应为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

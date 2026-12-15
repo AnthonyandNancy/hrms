@@ -1,0 +1,130 @@
+{
+  "case_id": "LIVE-API-TRAINING-COURSE-PLAN-ID-SILENT-IGNORE-R201",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "roles": ["SYSTEM_ADMIN", "SUPER_ADMIN", "AUDITOR"], "auth": "normal_form_login"},
+  "channel": "真实浏览器（会话内 fetch）+只读DB+源码核实",
+  "page": "PATCH /v1/training/courses/{id}、POST /v1/training/courses（plan_id 能力边界）",
+  "purpose": "补齐 R200 未验证项『课程 PATCH 的 plan_id 运行时行为』，并确认创建/更新在 plan_id 上是否对称。",
+  "supplements": {"bug": "BUG-0118", "r200_gap": "R200 明确未验证『课程 PATCH 的 plan_id 运行时行为（本轮未对课程发写请求）』"},
+  "precondition": {
+    "course_1": {"id": 1, "plan_id": null},
+    "course_2": {"id": 2, "plan_id": null, "code": "AUDIT-R146-COURSE", "title": "AUDIT-R146 合成课程"},
+    "note": "两门课程 plan_id 均为 null"
+  },
+  "executed": [
+    {
+      "step": "作为 demo.hr 尝试 PATCH 课程",
+      "method": "PATCH",
+      "path": "/v1/training/courses/2",
+      "status": 403,
+      "request_id": "01M9G450MZT0GZT5TZJK2JE75J",
+      "response": {"reason": "CAPABILITY_DENIED", "capability": "training.course.manage", "anchor_type": "COMPANY"},
+      "note": "demo.hr 无 `training.course.manage`，换 demo.admin"
+    },
+    {
+      "step": "★ 作为 demo.admin PATCH 课程，仅传 plan_id=2",
+      "method": "PATCH",
+      "path": "/v1/training/courses/2",
+      "status": 200,
+      "request_id": "01M9G460CP4H6K91VGK5CQMZTW",
+      "request_body": {"plan_id": 2},
+      "response": {"course_id": 2, "plan_id": null, "title": "AUDIT-R146 合成课程", "status": "ACTIVE"},
+      "note": "**HTTP 200，但响应里 plan_id 仍为 null——静默忽略**"
+    },
+    {
+      "step": "对照组：PATCH 同一课程改 title",
+      "method": "PATCH",
+      "path": "/v1/training/courses/2",
+      "status": 200,
+      "request_id": "01M9G46AYZENBY4J554D8VHTZ9",
+      "request_body": {"title": "AUDIT-R201 改名验证"},
+      "response": {"course_id": 2, "title": "AUDIT-R201 改名验证"},
+      "note": "**对照组生效**——证明端点本身可用，缺失仅限 plan_id"
+    },
+    {
+      "step": "复原标题",
+      "method": "PATCH",
+      "path": "/v1/training/courses/2",
+      "status": 200,
+      "request_id": "01M9G46GVCVMRR54H9BSG6F64M",
+      "request_body": {"title": "AUDIT-R146 合成课程"},
+      "response": {"title": "AUDIT-R146 合成课程"}
+    },
+    {
+      "step": "创建课程时传 plan_id=2",
+      "method": "POST",
+      "path": "/v1/training/courses",
+      "status": 201,
+      "request_id": "01M9G46QATNG2BW393RAC2DQHD",
+      "request_body": {"plan_id": 2, "code": "AUDIT-R201-COURSE", "title": "AUDIT-R201 带计划的课程", "duration_minutes": 60},
+      "response": {"course_id": 3, "plan_id": 2, "code": "AUDIT-R201-COURSE"},
+      "note": "**创建时 plan_id 生效**（201 且 plan_id=2）"
+    }
+  ],
+  "db_facts": {
+    "observed_at_utc": "2026-12-10T14:03:00Z",
+    "course_2_final": {"id": 2, "plan_id": null, "title": "AUDIT-R146 合成课程"},
+    "course_3_created": {"id": 3, "plan_id": 2, "code": "AUDIT-R201-COURSE", "title": "AUDIT-R201 带计划的课程"},
+    "audit_for_plan_id_request": [],
+    "audits_present": [
+      {"action": "talent.training_course.updated", "aggregate_id": "2", "note": "对应 title 修改请求"},
+      {"action": "talent.training_course.created", "aggregate_id": "3", "note": "对应课程创建请求"}
+    ],
+    "note": "**plan_id 那次 PATCH 无任何审计**——说明命令层未执行任何实际逻辑（空操作）"
+  },
+  "root_cause": {
+    "file": "backend/app/Modules/Talent/Http/Controllers/TrainingController.php",
+    "method": "updateCourse（第 100-115 行）",
+    "code_fact": "validate 仅允许 `title` / `instructor` / `duration_minutes` / `materials` / `status`——**不含 `plan_id`**；请求中携带的 `plan_id` 被 Laravel 校验直接丢弃，也不报错（因为字段未声明为禁止）",
+    "contrast_store": "`storeCourse`（第 80-98 行）**显式包含** `'plan_id' => ['nullable','integer','min:1']`，故创建时生效",
+    "why_200": "命令仍以（空的）合法载荷执行并返回当前课程快照，因此客户端看到 200 + 未变的 plan_id；**无审计**因命令未产生实际变更"
+  },
+  "defect": {
+    "id": "BUG-0119",
+    "severity": "P3",
+    "field_class": "F11",
+    "title": "课程 PATCH 静默忽略 plan_id：返回 200 但字段与审计均无变化（创建可设、更新不可改）",
+    "impact": "调用方（含未来补齐 UI 的实现）若通过 PATCH 修改课程所属计划，会收到 **200 OK** 却**什么都没发生**——既不报错也无审计。这属于『看似成功实则空操作』，比显式拒绝更难排查：UI 可能显示保存成功、刷新后却回退；运维也无法从审计追溯。且形成**创建可设、更新不可改**的不对称。",
+    "why_p3": "当前 UI 本就不提供该字段（BUG-0118），故尚无用户-facing 的实际损害路径；但一旦按 BUG-0118 补 UI 而沿用 PATCH，将立即变成静默失败陷阱。定 P3。",
+    "evidence_triple": [
+      "PATCH 仅传 plan_id=2 → **200** 但响应 plan_id 仍 null",
+      "DB 复核 course#2.plan_id **仍 null**，且该 requestID **无任何审计**（空操作）",
+      "源码：updateCourse 白名单**不含 plan_id**；而 storeCourse 白名单**含 plan_id**（不对称）"
+    ],
+    "not_claimed": "未验证 PUT/POST 等其它方法是否也如此；未验证前端将来是否会改用 PATCH；未主张必须支持更新 plan_id（这是产品决定），**缺陷点是『静默忽略而非显式拒绝』**"
+  },
+  "relation_to_bug0118": {
+    "bug_0118": "前端无 plan 写入控件（死字段）",
+    "bug_0119": "后端更新接口静默丢弃 plan_id（创建可设、更新不可改）",
+    "relation": "两者叠加意味着：即便将来只补前端控件，若沿用 PATCH 仍不会生效——修复 BUG-0118 时必须同时处理本条的接口不对称",
+    "independence": "缺陷点不同（前端无控件 vs 后端静默忽略），故**独立编号**，不合并"
+  },
+  "write_scope": {
+    "non_get_requests": 5,
+    "breakdown": [
+      {"method": "PATCH", "path": "/v1/training/courses/2", "status": 403, "purpose": "demo.hr 无权限（正确拒绝）"},
+      {"method": "PATCH", "path": "/v1/training/courses/2", "status": 200, "purpose": "传 plan_id（静默忽略）"},
+      {"method": "PATCH", "path": "/v1/training/courses/2", "status": 200, "purpose": "改 title（对照组，生效）"},
+      {"method": "PATCH", "path": "/v1/training/courses/2", "status": 200, "purpose": "复原 title"},
+      {"method": "POST", "path": "/v1/training/courses", "status": 201, "purpose": "创建带 plan_id 的课程"}
+    ],
+    "business_writes": 3,
+    "business_writes_note": "实际变更 3 次：title 改名(200)、title 复原(200)、课程创建(201)；`plan_id` 那次 PATCH **未产生任何变更**（空操作）",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "course#2 已复原为原标题、plan_id 仍 null（与测试前一致）；**新增 course#3（AUDIT-R201-COURSE，plan_id=2）未删除**",
+    "note": "course#3 为验证『创建可设 plan_id』而建立的合成数据，保留以便后续验证计划汇总；course#2 状态完全复原"
+  },
+  "session": {"login": "normal_form_login ×2（demo.hr → demo.admin）", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9G47D6BP9211E95RRES2ECV"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅判：①`PATCH /v1/training/courses/2` 仅传 `plan_id=2` → **200** 但响应 `plan_id` 仍 **null**；②DB course#2.plan_id **仍 null** 且该 requestID **无审计**（空操作）；③**对照组**改 `title` 生效（200 且标题变化、有审计 `talent.training_course.updated`）→ 证明端点可用、缺失仅限 plan_id；④`POST /v1/training/courses` 带 `plan_id=2` → **201 且 plan_id=2**（创建生效、有审计 `talent.training_course.created`）；⑤源码 `updateCourse` 白名单不含 `plan_id`、`storeCourse` 含之。据此登记 **BUG-0119（P3/F11）**。**未验证**：其它 HTTP 方法是否同样静默；前端将来改用何方法；产品是否要求支持更新 plan_id。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r201-course-plan-silent-ignore.png", "bytes": 74085, "sha256": "5772e991c4a487129c91b4aec958357d160e4cd87a59f6952fcaac2a9b884044", "note": "培训工作台页面；静默忽略判定以 PATCH 响应、DB course 行与审计缺失三重证据为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

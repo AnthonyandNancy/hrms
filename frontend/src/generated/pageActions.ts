@@ -1369,6 +1369,38 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
     },
     {
       "pageCode": "notices",
+      "key": "engagement.notices.schedule",
+      "label": "安排公告发布时间",
+      "capability": "engagement.notice.publish",
+      "api": "POST /v1/engagement/notices/{notice}/schedule",
+      "ui": "primary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "notices",
+      "key": "engagement.notices.schedule.cancel",
+      "label": "取消公告定时发布",
+      "capability": "engagement.notice.publish",
+      "api": "POST /v1/engagement/notices/{notice}/schedule/cancel",
+      "ui": "danger",
+      "confirm": "danger",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "notices",
       "key": "engagement.notices.submit",
       "label": "提交公告审批",
       "capability": "engagement.notice.manage",
@@ -1587,13 +1619,12 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "pageCode": "payroll",
       "key": "payroll.item.create",
       "label": "新增薪资项目",
-      "capability": "payroll.run.prepare",
+      "capability": "payroll.configuration.manage",
       "api": "POST /v1/payroll/items",
       "ui": "primary",
       "confirm": "none",
       "disposition": "PAGE_ACTION",
       "anchorTypes": [
-        "PAYROLL_RUN",
         "COMPANY"
       ],
       "fieldProfileMax": "P2_SENSITIVE"
@@ -1602,13 +1633,12 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "pageCode": "payroll",
       "key": "payroll.item.retire",
       "label": "停用薪资项目",
-      "capability": "payroll.run.prepare",
+      "capability": "payroll.configuration.manage",
       "api": "POST /v1/payroll/items/{id}/retire",
       "ui": "danger",
       "confirm": "danger",
       "disposition": "PAGE_ACTION",
       "anchorTypes": [
-        "PAYROLL_RUN",
         "COMPANY"
       ],
       "fieldProfileMax": "P2_SENSITIVE"
@@ -1617,13 +1647,12 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "pageCode": "payroll",
       "key": "payroll.item.version",
       "label": "复制薪资项目为新版本",
-      "capability": "payroll.run.prepare",
+      "capability": "payroll.configuration.manage",
       "api": "POST /v1/payroll/items/{id}/versions",
       "ui": "secondary",
       "confirm": "none",
       "disposition": "PAGE_ACTION",
       "anchorTypes": [
-        "PAYROLL_RUN",
         "COMPANY"
       ],
       "fieldProfileMax": "P2_SENSITIVE"
@@ -1632,13 +1661,12 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "pageCode": "payroll",
       "key": "payroll.rule-version.create",
       "label": "创建薪酬规则版本",
-      "capability": "payroll.run.prepare",
+      "capability": "payroll.configuration.manage",
       "api": "POST /v1/payroll/scheme-items/{id}/rules",
       "ui": "primary",
       "confirm": "none",
       "disposition": "PAGE_ACTION",
       "anchorTypes": [
-        "PAYROLL_RUN",
         "COMPANY"
       ],
       "fieldProfileMax": "P2_SENSITIVE"
@@ -1647,13 +1675,12 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "pageCode": "payroll",
       "key": "payroll.rule-version.publish",
       "label": "发布薪酬规则版本",
-      "capability": "payroll.run.prepare",
+      "capability": "payroll.configuration.publish",
       "api": "POST /v1/payroll/rules/{id}/publish",
       "ui": "danger",
       "confirm": "danger",
       "disposition": "PAGE_ACTION",
       "anchorTypes": [
-        "PAYROLL_RUN",
         "COMPANY"
       ],
       "fieldProfileMax": "P2_SENSITIVE"
@@ -1662,13 +1689,12 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "pageCode": "payroll",
       "key": "payroll.rule-version.retire",
       "label": "退役薪酬规则版本",
-      "capability": "payroll.run.prepare",
+      "capability": "payroll.configuration.manage",
       "api": "POST /v1/payroll/rules/{id}/retire",
       "ui": "danger",
       "confirm": "danger",
       "disposition": "PAGE_ACTION",
       "anchorTypes": [
-        "PAYROLL_RUN",
         "COMPANY"
       ],
       "fieldProfileMax": "P2_SENSITIVE"
@@ -1722,13 +1748,12 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "pageCode": "payroll",
       "key": "payroll.scheme.create",
       "label": "新建薪酬方案",
-      "capability": "payroll.run.prepare",
+      "capability": "payroll.configuration.manage",
       "api": "POST /v1/payroll/schemes",
       "ui": "primary",
       "confirm": "none",
       "disposition": "PAGE_ACTION",
       "anchorTypes": [
-        "PAYROLL_RUN",
         "COMPANY"
       ],
       "fieldProfileMax": "P2_SENSITIVE"

@@ -1,0 +1,60 @@
+{
+  "case_id": "LIVE-UI-NOTIFICATION-READ-R130",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/notifications（消息与通知中心）",
+  "native_steps": [
+    "正常登录后进入“消息与通知中心”",
+    "只读确认未读 1 条 · 共 1 条 · 当前筛选 1 条；唯一通知为 PAYSLIP_PUBLISHED（工资条发布，2026-12-10 03:16）",
+    "原生行级“标记已读”单击一次"
+  ],
+  "executed": {
+    "method": "POST",
+    "path": "/v1/engagement/notifications/4/read",
+    "status": 200,
+    "request_id": "01M9FEX1MYBN5N8CDHF67WK6SB",
+    "response": {"id": 4, "type": "PAYSLIP_PUBLISHED", "payload": {"payslip_id": 5}, "read": true, "valid": true, "invalidReason": null, "delivery": null},
+    "ui_feedback": "已标记为已读；未读 1 条→未读 0 条（共 1 条）"
+  },
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T07:51:08Z",
+    "notification_4": {"id": 4, "user_id": 1, "event_key": "payslip-published:5", "type": "PAYSLIP_PUBLISHED", "read_at": "2026-12-10T07:50:20Z"},
+    "notifications_total": 6,
+    "unread_user1": 0,
+    "other_users_read_at_unchanged": true,
+    "audit_rows": [
+      {"id": 997, "action": "engagement.notification.read", "aggregate_type": "notification", "aggregate_id": "4", "request_id": "01M9FEX1MYBN5N8CDHF67WK6SB", "after_summary": {"read": true}, "metadata_summary": {"type": "PAYSLIP_PUBLISHED"}}
+    ]
+  },
+  "write_scope": {
+    "non_get_requests": 1,
+    "post_path": "/v1/engagement/notifications/4/read",
+    "business_writes": 1,
+    "read_flag_changed": true,
+    "notification_created_or_deleted": false,
+    "other_users_notifications_modified": false,
+    "permission_changed": false,
+    "api_or_db_bypass": false,
+    "retry": false
+  },
+  "observed_channel_preference_unavailable": {
+    "ui_text": "渠道偏好设置：该功能暂不可用。当前仅支持站内消息查看与已读标记，邮件、短信等通知渠道无法在此页面配置。",
+    "status": "仅记录页面自述，不判缺陷"
+  },
+  "observed_no_notification_template_ui": {
+    "fact": "本页只有读取与已读操作；已访问页面未出现“通知模板/投递管理”入口，且前端代码中仅 generated/api.ts 提及 /v1/notification-templates，无 Vue 调用点",
+    "db_fact": "notification_templates=0",
+    "status": "仅记录“已访问页面无原生模板管理入口”，不判接口失败、不登记缺陷"
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FEZ144YEA79RZTQ2NVJZKX"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：一次原生“标记已读”使该账号唯一通知的 read_at 落库、未读计数 1→0、写 1 条 engagement.notification.read 审计并与 requestID 对账，且未改动其他用户通知或新建/删除通知。未验证“全部标记已读”、筛选与分页、越权读取他人通知、渠道偏好、通知模板管理、投递重试、并发或幂等重放。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r130-notification-read.png", "bytes": 62072, "sha256": "4f25fd0a5d6133c1e3d53d65526c3263f6d367f6dd5a0cdb0b522a277fe533cd"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

@@ -1,0 +1,175 @@
+{
+  "round": "G49",
+  "title": "Attendance single-employee single-month native CSV export and file inspection",
+  "generated_at_utc": "2026-12-10T04:57:00Z",
+  "scope": "One native click on 导出 CSV in the attendance detail tab with an already-applied single-employee, single-business-month filter. Read-only inspection of the produced local file and of the export audit. Zero business writes; no manual API call, no second attempt.",
+  "environment": {
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "local_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http": 200,
+    "meta_request_id": "01M9F4RQ0G5F2ZHNAESD45818T",
+    "origin": "http://localhost:5180",
+    "business_timezone": "Asia/Shanghai"
+  },
+  "actor": {
+    "username": "demo.admin",
+    "wildcard": true,
+    "me_http": 200,
+    "me_request_id": "01M9F4RQ07R0DDN4EXT775M9NM",
+    "permissions_http": 200,
+    "permissions_request_id": "01M9F4RQ05WNJXEPGC6JN4P2SC",
+    "has_time_attendance_export": true,
+    "attendance_ui_operations": ["create", "delete", "export", "import", "read", "update"]
+  },
+  "deduplication": {
+    "prior_equivalent": "BUG-0045 / LIVE-UI-ATTENDANCE-EXPORT-R75",
+    "prior_evidence": "docs/testing/evidence/2026-12-09-054cf234-redeploy/attendance-ui-details-export-reset-round75.json",
+    "prior_finding": "UI export with the same subject/month produced a 674-byte SPA HTML file with HTTP 200 because the client requested /time/attendance/records/export without the /v1 prefix; the correctly prefixed backend endpoint returned real CSV (UTF-8 BOM, 9 columns, 30 rows).",
+    "this_round_relationship": "Independent re-verification of the same defect on the same deployment and same synthetic subject/month. Not a new defect; no BUG number assigned."
+  },
+  "safety_preconditions": {
+    "single_employee_scope": {
+      "employment_id": 2,
+      "employee_no": "DEMO-0002",
+      "synthetic_demo_seed_verified": true,
+      "selected_via": "native EmployeePicker search + option click"
+    },
+    "single_month_scope": {
+      "business_month": "2026-11",
+      "derived_range": { "from": "2026-11-01", "to": "2026-11-30" },
+      "entered_via": "native 业务月份 control + 查询"
+    },
+    "server_side_proof_of_filter": {
+      "source": "backend/app/Modules/Time/Services/AttendanceRecordQuery.php:152-168",
+      "behavior": "attendanceQuery applies actor employment scope, asserts the explicit employment_id is in scope, and adds where employment_id; exportRows reuses that same query.",
+      "export_fields_source": "backend/app/Modules/Time/Services/AttendanceRecordQuery.php:37-47"
+    },
+    "frontend_wrapper_source": {
+      "source": "frontend/src/modules/time/attendance/api.ts:489-509",
+      "behavior": "Only adds employment_id when the current selection is non-null; sends from/to from the loaded business month."
+    },
+    "deployed_bundle_literal": "frontend/dist/assets/AttendanceWorkspacePage-uYfOuoll.js contains \"/v1/time/attendance/records/export\"",
+    "native_query_before_export": {
+      "records_request_id": "01M9F4TXCRAX6D73TRNZ42SBS0",
+      "records_path": "/v1/time/attendance/records?from=2026-11-01&to=2026-11-30&employment_id=2&page=1&page_size=20",
+      "records_http": 200,
+      "records_total": 30,
+      "punches_request_id": "01M9F4TXCQE605634GXT8C8YMW",
+      "punches_http": 200
+    }
+  },
+  "native_export_action": {
+    "control": "导出 CSV",
+    "clicks": 1,
+    "retried": false,
+    "result_toast": "考勤明细 CSV 已生成并下载。",
+    "network": {
+      "method": "GET",
+      "path": "/time/attendance/records/export",
+      "query": { "from": "2026-11-01", "to": "2026-11-30", "employment_id": "2" },
+      "http": 200,
+      "content_type": "text/html; charset=utf-8",
+      "request_id_header_present": false,
+      "classification": "MISSING_V1_PREFIX_ROUTE"
+    },
+    "expected_backend_path": "/v1/time/attendance/records/export",
+    "manual_api_fallback_attempted": false
+  },
+  "downloaded_file_inspection": {
+    "local_filename": "attendance-2026-11-01-2026-11-30-1.csv",
+    "bytes": 674,
+    "sha256": "5da5cb8f2a3ab325ac2f79661b215b9f0ccbc688bb0f1c0a53c014754ea2c521",
+    "detected_format": "HTML document (UTF-8 text, CRLF/CR/LF)",
+    "spa_mount_markers_found": true,
+    "has_expected_csv_header": false,
+    "is_real_csv": false,
+    "rows_read": 0,
+    "content_retained_in_evidence": false,
+    "byte_identical_to_prior_r75_artifact": true,
+    "cleanup": "deleted by this agent after inspection"
+  },
+  "csv_content_checks": {
+    "mime": "text/html (not text/csv)",
+    "bom_present": false,
+    "header_columns": [],
+    "record_count": 0,
+    "distinct_business_month_in_file": null,
+    "distinct_employee_in_file": null,
+    "sample_rows_2026_11_02_03": [],
+    "verdict": "NOT_VERIFIABLE — the exported artifact is an SPA HTML fallback, so file-level month/employee/column/row assertions cannot be made."
+  },
+  "audit_observation": {
+    "evidence": "output/playwright/g49-audit.json",
+    "observed_at_utc": "2026-12-10T04:55:25Z",
+    "export_audit_count_total": 2,
+    "latest_export_audit": {
+      "id": 417,
+      "actor_user_id": 1,
+      "action": "time.attendance.exported",
+      "request_id": "01M9E63CWG1QWM6S1FEFDZMH64",
+      "occurred_at": "2026-12-09T19:57:16.000000Z",
+      "scope": { "employment_id": 2, "from": "2026-11-01", "to": "2026-11-30", "row_count": 30, "format": "CSV" }
+    },
+    "new_export_audit_for_this_click": false,
+    "explanation": "The mis-addressed HTML request never reached the backend export controller, so no new time.attendance.exported audit row was created by this click. The existing id=417 row belongs to the earlier correctly-addressed R75 control call.",
+    "claim_limit": "No claim is made that database audit state was untouched in general; only that this click produced no new export audit row."
+  },
+  "state_read_only_check": {
+    "evidence": "output/playwright/g49-state.json",
+    "observed_at_utc": "2026-12-10T04:55:36Z",
+    "attendance_days": 540,
+    "punch_records": 106,
+    "schedule_rows": 54,
+    "period_closures": 1,
+    "audit_events_total": 936,
+    "export_audits_total": 2,
+    "subject_2026_11_days": 30,
+    "business_writes": 0
+  },
+  "business_writes": {
+    "count": 0,
+    "non_get_requests": [],
+    "punch_or_correction": false,
+    "recalculation_or_closing": false,
+    "payroll": false,
+    "upload": false,
+    "authorization_change": false
+  },
+  "not_verified": [
+    "Real CSV bytes, header, BOM, row count, and per-employee/per-month uniqueness (blocked by the missing /v1 prefix; not retried and no manual API call substituted)",
+    "Whether the export includes per-punch rows (the contract export fields are day-level: employee_no, employee_name, business_date, status, first_in, last_out, late/early/absence minutes — no per-punch column)",
+    "Any cross-employee leak (the produced file contained no business data at all)"
+  ],
+  "findings": [
+    "BUG-0045 reproduces unchanged on the audited deployment: the native export wrapper resolves the path to /time/attendance/records/export, Nginx SPA fallback answers 200 text/html, and the browser saves that HTML as a .csv while the UI reports success.",
+    "Because the request never reached the guarded backend endpoint, this round cannot make any statement about exported row scope, columns, or content; the file-level assertions are NOT_VERIFIED, not failed.",
+    "Source-level evidence supports the requested single-employee/month scope only for the correctly-addressed endpoint: AttendanceRecordQuery::attendanceQuery asserts and filters employment_id and the export reuses the same query and field whitelist."
+  ],
+  "cleanup": {
+    "own_temp_file_deleted": true,
+    "own_temp_file_path": ".playwright-cli/attendance-2026-11-01-2026-11-30-1.csv",
+    "pre_existing_file_untouched": ".playwright-cli/attendance-2026-11-01-2026-11-30.csv (674 bytes, same sha256, mtime unchanged)",
+    "other_sessions_or_paths_touched": false,
+    "logout_method": "POST",
+    "logout_path": "/v1/auth/logout",
+    "logout_http": 200,
+    "logout_request_id": "01M9F4Y3RKHDDADCRASVYT4HSH",
+    "browser_closed": true,
+    "session_remaining": false
+  },
+  "whitelist_evidence_files": [
+    {
+      "path": "output/playwright/g49-audit.json",
+      "observed_at_utc": "2026-12-10T04:55:25Z",
+      "purpose": "existing time.attendance.exported audit rows with whitelisted scope/row_count/format; proves no new export audit for the HTML request",
+      "sha256": "755681208fedacaa55fccff360e5c7992ecbdc433c0887e6c5962333b13807bf"
+    },
+    {
+      "path": "output/playwright/g49-state.json",
+      "observed_at_utc": "2026-12-10T04:55:36Z",
+      "purpose": "read-only counts confirming no attendance/punch/schedule/closure writes after the export click",
+      "sha256": "9b59480be5935f91d6062f727d5708abe3647b79493320820fe9ee8333978c07"
+    }
+  ]
+}

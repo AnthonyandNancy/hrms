@@ -233,25 +233,42 @@ final class CompensationService
             $scheme,
             $contentHash,
         ): EmployeeCompensation {
-            $existing = EmployeeCompensation::query()
+            $versions = EmployeeCompensation::query()
                 ->where('employment_id', $employmentId)
-                ->where('effective_from', $effectiveFrom->value())
+                ->orderBy('effective_from')
+                ->orderBy('id')
                 ->lockForUpdate()
-                ->exists();
+                ->get();
 
-            if ($existing) {
+            if ($versions->contains(static fn (EmployeeCompensation $version): bool => (string) $version->effective_from === $effectiveFrom->value())) {
                 throw new ConflictException('A compensation version already exists for that effective date.', [
                     'reason' => 'COMPENSATION_EFFECTIVE_DATE_EXISTS',
                 ]);
             }
 
-            $previousId = $data['supersedes_id']
-                ?? EmployeeCompensation::query()
-                    ->where('employment_id', $employmentId)
-                    ->where('effective_from', '<', $effectiveFrom->value())
-                    ->orderByDesc('effective_from')
-                    ->orderByDesc('id')
-                    ->value('id');
+            if ($status === 'ACTIVE'
+                && $versions->contains(static fn (EmployeeCompensation $version): bool => (string) $version->status === 'ACTIVE'
+                    && (string) $version->effective_from > $effectiveFrom->value())) {
+                throw new ConflictException('An active successor already exists after that effective date.', [
+                    'reason' => 'COMPENSATION_SUCCESSOR_EXISTS',
+                ]);
+            }
+
+            $previous = $versions
+                ->filter(static fn (EmployeeCompensation $version): bool => (string) $version->effective_from < $effectiveFrom->value()
+                    && ($status !== 'ACTIVE' || (string) $version->status === 'ACTIVE'))
+                ->last();
+            $previousId = $previous?->id;
+
+            if ($status === 'ACTIVE'
+                && isset($data['supersedes_id'])
+                && ($previousId === null || (int) $data['supersedes_id'] !== (int) $previousId)) {
+                throw new ConflictException('An active successor must reference its latest active predecessor for the same employment.', [
+                    'reason' => 'COMPENSATION_PREDECESSOR_MISMATCH',
+                ]);
+            }
+
+            $previousId = $data['supersedes_id'] ?? $previousId;
 
             $compensation = EmployeeCompensation::query()->create([
                 'employment_id' => $employmentId,

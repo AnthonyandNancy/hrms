@@ -38,7 +38,7 @@ final class NoticeService
     public function create(Principal $principal, array $input, ?string $businessDate = null): array
     {
         $today = $this->businessDates->resolve($businessDate)->value();
-        $publishAt = $this->instant((string) ($input['publishAt'] ?? $input['publish_at'] ?? $this->clock->now()->toIso8601ZuluString()));
+        $plannedAt = $this->plannedInstant($input['publishAt'] ?? $input['publish_at'] ?? null);
         $expiresAt = $this->optionalInstant($input['expiresAt'] ?? $input['expires_at'] ?? null);
         $title = trim((string) ($input['title'] ?? ''));
         $body = trim((string) ($input['body'] ?? ''));
@@ -51,7 +51,7 @@ final class NoticeService
             );
         }
 
-        $notice = DB::transaction(function () use ($principal, $publishAt, $expiresAt, $title, $body, $input, $today): Notice {
+        $notice = DB::transaction(function () use ($principal, $plannedAt, $expiresAt, $title, $body, $input, $today): Notice {
             $this->audience->lockRoleAudienceInput($input);
             $resolved = $this->audience->resolve($input, $today);
 
@@ -63,7 +63,8 @@ final class NoticeService
                 'title' => mb_substr($title, 0, 200),
                 'body' => $body,
                 'audience_json' => $resolved['audience_json'],
-                'publish_at' => $publishAt,
+                'publish_at' => $this->clock->now(),
+                'planned_publish_at' => $plannedAt,
                 'retract_at' => null,
                 'expires_at' => $expiresAt,
                 'created_by' => $principal->userId(),
@@ -296,14 +297,16 @@ final class NoticeService
                 throw new AuthorizationException('Forbidden.');
             }
 
-            $publishAt = $this->instant((string) ($input['publishAt'] ?? $input['publish_at'] ?? $this->clock->now()->toIso8601ZuluString()));
+            $plannedAt = array_key_exists('publishAt', $input) || array_key_exists('publish_at', $input)
+                ? $this->plannedInstant($input['publishAt'] ?? $input['publish_at'] ?? null)
+                : $current->planned_publish_at;
             $expiresAt = $this->optionalInstant($input['expiresAt'] ?? $input['expires_at'] ?? null);
 
             $current->forceFill([
                 'title' => mb_substr($title, 0, 200),
                 'body' => $body,
                 'audience_json' => $resolved['audience_json'],
-                'publish_at' => $publishAt,
+                'planned_publish_at' => $plannedAt,
                 'expires_at' => $expiresAt,
                 'requires_ack' => (bool) ($input['requiresAck'] ?? $input['requires_ack'] ?? $current->requires_ack),
                 'audience_count' => $resolved['audience_count'],
@@ -335,28 +338,39 @@ final class NoticeService
     public function acknowledge(Principal $principal, int $noticeId): array
     {
         $today = $this->businessDates->today()->value();
-        $notice = $this->findVisible($principal, $noticeId, $today);
 
-        if (! $notice->requires_ack) {
-            throw new ConflictException('This notice does not require acknowledgement.', ['reason' => 'ACK_NOT_REQUIRED']);
-        }
+        return DB::transaction(function () use ($principal, $noticeId, $today): array {
+            $notice = Notice::query()->whereKey($noticeId)->lockForUpdate()->first();
+            if ($notice === null) {
+                throw new NotFoundOrForbiddenException;
+            }
+            $aggregate = NoticeAggregate::query()->whereKey((int) $notice->aggregate_id)->lockForUpdate()->first();
+            $notice->setRelation('aggregate', $aggregate);
 
-        $acknowledgement = NoticeAcknowledgement::query()->firstOrCreate(
-            ['notice_id' => (int) $notice->id, 'user_id' => $principal->userId()],
-            [
-                'acknowledged_at' => $this->clock->now(),
-            ],
-        );
+            if (! $this->policy->canAcknowledge($principal, $notice, $today)) {
+                throw new NotFoundOrForbiddenException;
+            }
+            if (! $notice->requires_ack) {
+                throw new ConflictException('This notice does not require acknowledgement.', ['reason' => 'ACK_NOT_REQUIRED']);
+            }
 
-        $this->audit()->record(
-            actorUserId: $principal->userId(),
-            action: 'engagement.notice.acknowledged',
-            aggregateType: 'notice',
-            aggregateId: (int) $notice->id,
-            metadata: ['acknowledgement_id' => (int) $acknowledgement->id],
-        );
+            $acknowledgement = NoticeAcknowledgement::query()->firstOrCreate(
+                ['notice_id' => (int) $notice->id, 'user_id' => $principal->userId()],
+                ['acknowledged_at' => $this->clock->now()],
+            );
 
-        return $this->payload($principal, $notice->refresh(), $today);
+            if ($acknowledgement->wasRecentlyCreated) {
+                $this->audit()->record(
+                    actorUserId: $principal->userId(),
+                    action: 'engagement.notice.acknowledged',
+                    aggregateType: 'notice',
+                    aggregateId: (int) $notice->id,
+                    metadata: ['acknowledgement_id' => (int) $acknowledgement->id],
+                );
+            }
+
+            return $this->payload($principal, $notice->refresh(), $today);
+        });
     }
 
     /**
@@ -497,6 +511,7 @@ final class NoticeService
             'authorName' => $this->metadata->authorName($notice),
             'requiresAck' => (bool) $notice->requires_ack,
             'acknowledged' => $acknowledged,
+            'allowed' => $this->policy->allowed($principal, $notice, $today, $acknowledged),
             'acknowledgementCount' => $acknowledgementCount,
             'audienceCount' => (int) $notice->audience_count,
             'approvalCaseId' => $notice->approval_case_id !== null ? (int) $notice->approval_case_id : null,
@@ -581,6 +596,15 @@ final class NoticeService
                 ['reason' => 'INVALID_EXPIRES_AT'],
             );
         }
+    }
+
+    private function plannedInstant(mixed $value): ?CarbonImmutable
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return $this->instant((string) $value);
     }
 
     private function instant(string $value): CarbonImmutable

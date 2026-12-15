@@ -1,0 +1,74 @@
+{
+  "case_id": "LIVE-API-HEALTH-PROBES-PUBLIC-R191",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"type": "unauthenticated", "note": "三个探针均为公开端点，未携带任何会话或凭据"},
+  "channel": "真实浏览器会话发起同源请求 + curl 直连 + 源码核实",
+  "page": "GET /v1/health、/v1/health/live、/v1/health/ready（此前零覆盖）",
+  "purpose": "覆盖三个公开健康探针，验证：①可用性与语义分层；②未认证可访问是设计允许；③对外暴露信息是否最小化；④失败时语义是否正确。",
+  "executed": [
+    {
+      "step": "综合健康检查",
+      "method": "GET",
+      "path": "/v1/health",
+      "auth": "none",
+      "status": 200,
+      "request_id": "01M9G1SCRJZ9R3MZWG8SJX22V9",
+      "response": {"status": "ok", "version": "1.0.0", "checks": {"db": true, "cache": true, "storage": true}, "time": "2026-12-10T13:20:23Z"}
+    },
+    {
+      "step": "存活探针",
+      "method": "GET",
+      "path": "/v1/health/live",
+      "auth": "none",
+      "status": 200,
+      "request_id": "01M9G1SD9ZG6E7SNFDYS2RZZ0J",
+      "response": {"status": "ok", "version": "1.0.0", "time": "2026-12-10T13:20:23Z"},
+      "note": "只报进程存活，不做依赖检查——语义正确"
+    },
+    {
+      "step": "就绪探针",
+      "method": "GET",
+      "path": "/v1/health/ready",
+      "auth": "none",
+      "status": 200,
+      "response": {"status": "ready", "version": "1.0.0", "checks": {"db": true, "cache": true, "storage": true, "migrations": true, "installation": true, "administrator": true}, "workflow_assignees": "configured", "time": "2026-12-10T13:20:28Z"}
+    },
+    {
+      "step": "对照：受保护端点未认证",
+      "method": "GET",
+      "path": "/v1/users",
+      "auth": "none",
+      "status": 401,
+      "note": "证明公开范围仅限探针（及 /v1/meta），业务端点仍需认证"
+    }
+  ],
+  "source_facts": {
+    "routes": "backend/routes/api.php:105-108 —— `/health`、`/health/live`、`/health/ready`、`/meta` 均**无认证中间件**（公开允许清单）",
+    "readiness_semantics": {
+      "file": "backend/app/Modules/Platform/Http/Controllers/ReadinessController.php",
+      "line": 40,
+      "fact": "`$ready` 为 false 时返回 `ErrorCode::SERVICE_UNAVAILABLE->status()`（**503**）并给出 `status=not_ready`；`workflow_assignees` 在未就绪时返回 `unverified`",
+      "comment": "文件内注释明确：cache 或 storage 失败返回 503（区别于 legacy /v1/health）"
+    }
+  },
+  "exposure_assessment": {
+    "returned_fields": ["status", "version", "checks(布尔)", "time", "workflow_assignees(状态字符串)"],
+    "not_returned": ["数据库主机/端口/库名", "凭据或密钥", "账号邮箱", "堆栈", "任何员工/业务数据"],
+    "assessment": "**信息最小化得当**——仅布尔健康状态与版本号；version 与 workflow_assignees 为部署可观测性所需，未见敏感信息",
+    "note": "未把 `version: 1.0.0` 判为信息泄露缺陷；如产品要求隐藏版本号应另立需求，本轮不作缺陷认定"
+  },
+  "defect": null,
+  "defect_note": "三探针可用、语义分层正确、公开范围受控、失败返回 503 语义正确、暴露信息最小化——未发现缺陷。",
+  "write_scope": {"non_get_requests": [], "business_writes": 0, "note": "纯只读探测", "permission_changed": false, "api_or_db_bypass": false},
+  "residual_state": {"fact": "无任何写入；未创建/修改数据", "note": "本轮为只读探测"},
+  "session": {"login": "none（公开端点）", "logout": "not_applicable", "post_logout_me_status": "NOT_APPLICABLE", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：①`/v1/health` 200（db/cache/storage 均 true）；②`/v1/health/live` 200（仅存活）；③`/v1/health/ready` 200（含 migrations/installation/administrator 检查与 workflow_assignees=configured）；④三者**未认证即可访问**且路由确无认证中间件；⑤对照 `/v1/users` 未认证 401，公开范围仅限探针；⑥源码确认未就绪返回 **503 not_ready**；⑦响应仅含布尔检查与版本号，**无主机/凭据/账号/堆栈**。据此判 PASS，不登记缺陷。**未验证**：真实依赖故障下的 503 行为（本轮未注入故障）、探针的缓存/TTL 行为、`/v1/meta` 响应内容。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r191-health-ready.png", "bytes": 14807, "sha256": "35e08eb561ebe0a22f539e821d24f988095918362efbd5c5ac7930a60c5385e1", "note": "该图为 /v1/health/ready 的 JSON 响应页；各状态码与字段以 curl/session 响应为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

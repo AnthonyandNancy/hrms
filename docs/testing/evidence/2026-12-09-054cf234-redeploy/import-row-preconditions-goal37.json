@@ -1,0 +1,190 @@
+{
+  "round": 37,
+  "record_type": "Read-only browser assertion for import failed-row retry preconditions",
+  "observed_at": "2026-12-10T10:42:51+08:00",
+  "observed_at_utc": "2026-12-10T02:42:51Z",
+  "origin": "http://localhost:5180",
+  "session": {
+    "name": "lead-goal37-import-auditor37",
+    "isolation": "Dedicated Playwright CLI session; no other agent session opened, reused or closed.",
+    "login": "Normal UI form login as demo.admin",
+    "logout": "Normal UI account menu -> 退出登录 -> confirm 退出"
+  },
+  "deployment": {
+    "path": "/v1/meta",
+    "http": 200,
+    "code": "OK",
+    "request_id": "01M9EWYQCARRB8KD7C3TAM8HMZ",
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "matches_expected": true
+  },
+  "actor": {
+    "path": "/v1/me",
+    "http": 200,
+    "code": "OK",
+    "request_id": "01M9EWZG5XYZAW86WB2R2PBBJQ",
+    "user_id": 1,
+    "username": "demo.admin",
+    "roles": ["AUDITOR", "SUPER_ADMIN", "SYSTEM_ADMIN"],
+    "matches_expected": true
+  },
+  "precondition_question": "Is there an already-committed synthetic import batch with a genuine execution FAILED row, so the import failed-row retry precondition can be asserted from the normal audit/import workspace without creating data?",
+  "observed_browser_assertion": {
+    "is_new_assertion": true,
+    "page": "/system/audit",
+    "section": "导入批次历史",
+    "assertion": "The normal audit page shows the known R88 synthetic batch #6 as 校验未通过 (INVALID) with counts 0 / 0 / 2, and exposes no retry control for it. An INVALID validation batch is not an execution-failed batch.",
+    "dom_evidence": {
+      "table_summary": "共 8 条记录，第 1 页，共 1 页",
+      "rows": [
+        "#8 audit-r88-pos-repeat.csv positions 全部成功 1 / 0 / 1 2026-12-10 08:00",
+        "#7 audit-r88-pos-clear.csv positions 全部成功 1 / 0 / 1 2026-12-10 07:59",
+        "#6 audit-r88-pos-duplicate.csv positions 校验未通过 0 / 0 / 2 2026-12-10 07:59",
+        "#5 audit-r85-candidate-create.xlsx candidates 全部成功 1 / 0 / 1 2026-12-10 07:08",
+        "#4 audit-r77-position-template-removed.csv positions 可提交 0 / 0 / 1 2026-12-10 04:37",
+        "#3 audit-r77-position-template-kept.csv positions 校验未通过 0 / 0 / 9 2026-12-10 04:37",
+        "#2 audit-r77-position-valid.csv positions 全部成功 1 / 0 / 1 2026-12-10 04:34",
+        "#1 audit-r77-position-mixed.csv positions 校验未通过 0 / 0 / 2 2026-12-10 04:30"
+      ],
+      "retry_buttons_found_on_audit_page": [],
+      "batch_links_present": ["#8", "#7", "#6", "#5", "#4", "#3", "#2", "#1"],
+      "bug_0081_link_click_not_retested": true
+    }
+  },
+  "observed_api_reads": [
+    {
+      "step": "list_import_jobs",
+      "method": "GET",
+      "path": "/v1/imports/jobs?page=1&page_size=20",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9EX1MWM2ANHGA1GAFHVWE5E",
+      "result_summary": "8 jobs; #6 positions INVALID total=2 valid=0 invalid=2 committed=0 failed=0."
+    },
+    {
+      "step": "read_r88_invalid_job_detail",
+      "method": "GET",
+      "path": "/v1/imports/jobs/6",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9EX24BM3E0CK3C3WSV3F0WC",
+      "result_summary": "Job #6 mode=update status=INVALID preview_hash present; rows 2 and 3 are validation_status=INVALID, error_code=IMPORT_DUPLICATE_KEY, error_field=code, result_status=null, retryable=true."
+    },
+    {
+      "step": "browser_network_audit_page",
+      "method": "GET",
+      "path": "/v1/audit/events?page=1&page_size=20",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9EX05DEFSVYVB161M92XDCP",
+      "result_summary": "Security audit event list loaded by the normal page."
+    },
+    {
+      "step": "browser_network_import_history",
+      "method": "GET",
+      "path": "/v1/imports/jobs?page=1&page_size=10",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9EX05D89E9QKCA7C4CGWCKK",
+      "result_summary": "Import history table data loaded by the normal page."
+    }
+  ],
+  "db_assertions": {
+    "access": "Read-only DB::select via docker exec factoryhr-php-app-1 artisan tinker; no writes.",
+    "r88_batch_6": {
+      "id": 6,
+      "type": "positions",
+      "status": "INVALID",
+      "original_name": "audit-r88-pos-duplicate.csv",
+      "total_rows": 2,
+      "valid_rows": 0,
+      "invalid_rows": 2,
+      "committed_rows": 0,
+      "failed_rows": 0,
+      "committed_at": null,
+      "rows": [
+        {
+          "source_row": 2,
+          "external_key": "AUDIT-R88-POSITION-UPDATE",
+          "validation_status": "INVALID",
+          "result_status": null,
+          "error_code": "IMPORT_DUPLICATE_KEY",
+          "error_field": "code",
+          "retryable": true
+        },
+        {
+          "source_row": 3,
+          "external_key": "AUDIT-R88-POSITION-UPDATE",
+          "validation_status": "INVALID",
+          "result_status": null,
+          "error_code": "IMPORT_DUPLICATE_KEY",
+          "error_field": "code",
+          "retryable": true
+        }
+      ]
+    },
+    "r88_position_fixture": {
+      "id": 3,
+      "code": "AUDIT-R88-POSITION-UPDATE",
+      "title": "AUDIT_R88_SYNTHETIC_POSITION",
+      "status": "DISABLED",
+      "headcount_limit": null,
+      "valid_from": "2026-12-10",
+      "valid_to": "2026-12-11",
+      "updated_at": "2026-12-10 00:01:08.000000",
+      "unchanged_since_before_this_session": true
+    },
+    "no_owning_domain_write_proof": {
+      "session_started_at": "2026-12-10 02:36:00",
+      "import_jobs_max_created_at": "2026-12-10 00:00:28.000000",
+      "import_jobs_max_updated_at": "2026-12-10 00:00:31.000000",
+      "import_rows_max_updated_at": "2026-12-10 00:00:31.000000",
+      "synthetic_positions_max_updated_at": "2026-12-10 00:01:08.000000",
+      "import_or_position_audit_events_since_session_start": 0,
+      "interpretation": "No import job, import row, synthetic position or import/position audit event was created or modified during this session. The only writes observed elsewhere in audit_events belong to other agents' unrelated modules and were not touched here."
+    }
+  },
+  "retry_precondition_assessment": {
+    "true_execution_failed_row_found": false,
+    "why_not": "Batch #6 is status INVALID with two validation failures (IMPORT_DUPLICATE_KEY) and result_status=null. Its failed_rows=0. The import UI only offers retry for status PARTIAL/FAILED with at least one resultStatus=FAILED and retryable row. No such row exists in the available synthetic batches.",
+    "bug_0080_0081_distinction": "Batch #6's preview/detail is the BUG-0080 content-diff subject from R88, while BUG-0081 is the audit history link not opening detail. This session did not re-test either defect and does not treat a validation INVALID batch as an execution FAILED row.",
+    "upload_or_preview_performed": false,
+    "commit_retry_publish_performed": false,
+    "reason_for_no_upload": "A one-off upload/preview could only create another validation batch; it could not produce a genuine execution-failed row without commit, which is prohibited. Existing verified synthetic batches already answered the precondition question negatively."
+  },
+  "assessment": {
+    "result": "UNVERIFIED_NO_TRUE_FAILED_ROW",
+    "claim": "In the normal /system/audit import history, the known synthetic R88 batch #6 is visible and is INVALID with 2 validation failures and 0 execution failures. No genuine execution-failed row exists in the available synthetic import history, so failed-row retry preconditions could not be verified. All access was read-only; no upload, preview, commit, retry, publish or DB write was performed.",
+    "not_claimed": [
+      "No claim that retry-failed works, is disabled correctly, or has correct preconditions for a real FAILED row.",
+      "No claim that INVALID validation errors are retryable through the execution retry endpoint, despite import_rows.retryable=1 for the validation rows; the UI canRetry predicate requires PARTIAL/FAILED plus resultStatus=FAILED.",
+      "No new BUG-0080 or BUG-0081 verification; prior R88 findings are referenced only, not re-tested.",
+      "No browser upload/preview was performed and no unverified file was downloaded or output.",
+      "No claim about other import domains, other batches, or overall API behavior."
+    ]
+  },
+  "cleanup": {
+    "writes_performed": [],
+    "rolled_back": false,
+    "reason": "No writes were made.",
+    "browser_session": {
+      "logout_auth_event": {
+        "id": 388,
+        "user_id": 1,
+        "event_type": "logout",
+        "result": "SUCCESS",
+        "request_id": "01M9EXA1G2VT482E15X6FV73MD",
+        "occurred_at": "2026-12-10 02:42:51"
+      },
+      "post_logout_url": "http://localhost:5180/login",
+      "session_invalidated": "GET /v1/me returned HTTP 401 UNAUTHENTICATED, request_id 01M9EXAD4JYP35DYBJWQENWP4G",
+      "browser_closed": true
+    }
+  },
+  "limits": [
+    "Only normal UI navigation and GET requests; no writes.",
+    "The audit page's import history is a platform projection; its batch link behavior was not clicked in this session.",
+    "DB checks used whitelisted tables/columns only and returned aggregates/identifiers, not file or personal content."
+  ]
+}

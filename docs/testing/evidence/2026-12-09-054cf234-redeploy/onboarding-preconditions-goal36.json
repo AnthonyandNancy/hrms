@@ -1,0 +1,342 @@
+{
+  "record_type": "real-browser onboarding precondition and submit-boundary evidence",
+  "case_id": "LIVE-UI-ONBOARDING-PRECONDITIONS-GOAL36",
+  "recorded_at": "2026-12-10T02:31:40Z",
+  "deployment": {
+    "target": "http://localhost:5180",
+    "head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http": 200,
+    "meta_request_id": "01M9EW9KVZ0F2T1Y53G5JC9S6T",
+    "meta_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "commit_matches": true,
+    "spa_matches": true
+  },
+  "sessions": [
+    {
+      "browser_session": "lead-goal36-onboarding-hr",
+      "actor": "demo.hr",
+      "me_http": 200,
+      "me_request_id": "01M9EVXXEMDA5WAPZH34KSJGHA",
+      "user_id": 2,
+      "roles": ["HR_ADMIN", "LINE_MANAGER"],
+      "result": "Read-only role entry check. Movement create controls absent for this actor although lifecycle.onboarding.manage is present; no write attempted.",
+      "logout_http": 200,
+      "logout_request_id": "01M9EW86ZW277MP91YX6MNQ5RP",
+      "post_logout_me_http": 401,
+      "post_logout_me_request_id": "01M9EW88NHWPXF9J92DQF2NRDA",
+      "closed": true
+    },
+    {
+      "browser_session": "lead-goal36-onboarding-admin",
+      "actor": "demo.admin",
+      "me_http": 200,
+      "me_request_id": "01M9EW9KWEVCF1GMY7AQ6RNX2Q",
+      "user_id": 1,
+      "roles": ["AUDITOR", "SUPER_ADMIN", "SYSTEM_ADMIN"],
+      "result": "Normal UI draft creation and submission; no decision, approval, withdrawal or effect.",
+      "logout_http": 200,
+      "logout_request_id": "01M9EWN2P33W3S8YDS7ZYWQNQ9",
+      "post_logout_me_http": 401,
+      "post_logout_me_request_id": "01M9EWN8619ZJ0MND00FP8T0D9",
+      "closed": true
+    }
+  ],
+  "history_review": {
+    "index": "docs/testing/evidence/2026-12-09-054cf234-redeploy/live-case-index-054cf234.tsv",
+    "r83_evidence": "docs/testing/evidence/2026-12-09-054cf234-redeploy/lifecycle-onboarding-ui-closed-loop-round83.json",
+    "r83_case": {
+      "case_id": 8,
+      "case_no": "CASE-20261209-000008",
+      "terminal_status": "WITHDRAWN",
+      "reusable_for_positive_approval": false
+    },
+    "duplicate_avoidance": "R83 already covers missing-required-input guard, DRAFT creation, detail, submit to the HR_ADMIN review node, withdrawal and terminal readback for case #8. This round makes no new PASS assertion for those same behaviours. The distinct precondition probe below is the empty-form UI guard without POST plus direct database task/effect/downstream reconciliation for a fresh submitted case.",
+    "no_other_verified_submittable_fixture": true,
+    "no_id_guess": true
+  },
+  "fixture": {
+    "case_id": 12,
+    "case_no": "CASE-20261210-000003",
+    "case_type": "ONBOARDING",
+    "synthetic_legal_name": "审计合成G36入职",
+    "synthetic_employee_no": "AUDIT_G36_ONBOARD_20261210",
+    "hire_date": "2026-12-16",
+    "org_unit_id": 3,
+    "org_unit_label": "锦禾人事管理系统总部 / 研发部 / 平台组",
+    "work_location": "合成审计场地G36",
+    "work_schedule": "STANDARD",
+    "manager_employment_id": null,
+    "compensation": "omitted / pending",
+    "onboarding_draft_id": 2,
+    "created_in_this_round": true
+  },
+  "ui_path": [
+    "/login",
+    "account menu only via normal form",
+    "/dashboard",
+    "主导航 → 员工档案 → 异动列表",
+    "/hr/movements",
+    "发起异动",
+    "入职办理 drawer",
+    "empty 提交审批 precondition",
+    "fill synthetic fields",
+    "保存草稿",
+    "list row 查看详情",
+    "/hr/movements/12",
+    "提交审批"
+  ],
+  "precondition_probe": {
+    "action": "Clicked 提交审批 with all form fields empty",
+    "http_requests_emitted": 0,
+    "client_message": "请填写员工姓名、工号与入职日期。",
+    "post_observed": false,
+    "assertion": "The normal onboarding drawer enforces required name, employee number and hire date client-side before any write.",
+    "r83_overlap": "R83 also observed a missing-required-input guard. This observation is recorded as corroboration and not as a new independently scored PASS."
+  },
+  "business_writes": [
+    {
+      "ordinal": 1,
+      "action": "Save one synthetic onboarding draft",
+      "method": "POST",
+      "path": "/v1/lifecycle/onboarding",
+      "http": 201,
+      "request_id": "01M9EWBZWWPEN87BNWDG2H43XP",
+      "response": {
+        "case_id": 12,
+        "case_no": "CASE-20261210-000003",
+        "case_type": "ONBOARDING",
+        "application_status": "DRAFT",
+        "effect_status": "NONE",
+        "onboarding_draft_id": 2
+      },
+      "channel": "normal UI 保存草稿 button",
+      "note": "This was a real business write, not a read-only probe. It created the Case, lifecycle intent and encrypted People onboarding draft. No Person, Employment, Assignment, Terms, IAM account, notification or effect was created."
+    },
+    {
+      "ordinal": 2,
+      "action": "Submit the same draft for approval",
+      "method": "POST",
+      "path": "/v1/cases/12/submit",
+      "http": 200,
+      "request_id": "01M9EWERF304RM0FZQQ58T458C",
+      "response": {
+        "id": 12,
+        "application_status": "SUBMITTED",
+        "effect_status": "NONE"
+      },
+      "channel": "normal UI 提交审批 button on case detail",
+      "note": "This was a real business write and moved the case from DRAFT to SUBMITTED. It also created one RUNNING workflow instance and one PENDING hr_review task assigned to user 2. No decision, approval, withdrawal, effect or downstream person/employment was performed."
+    }
+  ],
+  "reads": [
+    {
+      "method": "GET",
+      "path": "/v1/employees?as_of=2026-12-10&page=1&page_size=100&include_archived=0",
+      "actor": "demo.admin",
+      "http": 200,
+      "request_id": "01M9EWAQGA7NYB8A2FESHXK2BW",
+      "total": 18,
+      "note": "Pre-write baseline; no AUDIT_G36_ONBOARD_20261210 employee number present."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/lifecycle/cases?page=1&page_size=100&as_of=2026-12-10&kind=onboarding",
+      "actor": "demo.admin",
+      "http": 200,
+      "request_id": "01M9EWAXJCWZYNVE17V2DHQY25",
+      "total": 1,
+      "note": "Pre-write baseline contained only case #8."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/lifecycle/cases/12",
+      "actor": "demo.admin",
+      "http": 200,
+      "request_id": "01M9EWDAMMCS5MKJ3A00YGQ857",
+      "note": "Real row 查看详情 after DRAFT save. DRAFT/NONE, no employment, no result employment, before/after/effect arrays empty."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/cases/12",
+      "actor": "demo.admin",
+      "http": 200,
+      "request_id": "01M9EWDAS5PEMX146B8TB98WY1",
+      "note": "DRAFT, current_node_key null, decision_context can_decide false."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/cases/12/timeline",
+      "actor": "demo.admin",
+      "http": 200,
+      "request_id": "01M9EWDAS5G7DD4T16291BRX5G",
+      "count": 1,
+      "note": "Only case.created before submission."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/lifecycle/cases/12",
+      "actor": "demo.admin",
+      "http": 200,
+      "request_id": "01M9EWERS3E96KYBQQA9N10PMH",
+      "note": "Post-submit read: SUBMITTED/NONE, current_node_key hr_review, current assignee user 2 demo.hr, employment null."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/cases/12",
+      "actor": "demo.admin",
+      "http": 200,
+      "request_id": "01M9EWERWEJYEVHC4430AJCC83",
+      "note": "Post-submit workflow read: SUBMITTED/NONE, current assignee user 2, can_decide false for admin, effects empty."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/cases/12/timeline",
+      "actor": "demo.admin",
+      "http": 200,
+      "request_id": "01M9EWERWF8AJBTAPKD1QWRDPM",
+      "count": 2,
+      "note": "Exactly case.created and case.submitted; no decision, approval, effect or withdrawal event."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/audit/events?page=1&page_size=40",
+      "actor": "demo.admin",
+      "http": 200,
+      "request_id": "01M9EWGHEGYGH5JBD3BSMCSY2V",
+      "note": "Recent audit projection did not expose the two subject business actions in the first 40 rows, so direct audit reconciliation used the read-only DB instead."
+    }
+  ],
+  "database_reconciliation": {
+    "access": "Read-only SELECT queries against the live factoryhr MySQL container. No INSERT, UPDATE, DELETE, migration or schema operation.",
+    "case": {
+      "id": 12,
+      "case_no": "CASE-20261210-000003",
+      "type": "ONBOARDING",
+      "status": "SUBMITTED",
+      "effect_status": "NONE",
+      "requester_user_id": 1,
+      "submitted_at": "2026-12-10T02:27:57Z",
+      "closed_at": null
+    },
+    "lifecycle_intent": {
+      "id": 3,
+      "case_id": 12,
+      "status": "DRAFT",
+      "planned_effective_on": "2026-12-16",
+      "employment_id": null,
+      "result_employment_id": null,
+      "effective_at": null
+    },
+    "people_onboarding_draft": {
+      "id": 2,
+      "employee_no": "AUDIT_G36_ONBOARD_20261210",
+      "case_id": 12,
+      "status": "PENDING",
+      "created_by": 1,
+      "consumed_at": null
+    },
+    "workflow_instance": {
+      "id": 11,
+      "case_id": 12,
+      "current_node_key": "hr_review",
+      "status": "RUNNING",
+      "started_at": "2026-12-10T02:27:57Z",
+      "completed_at": null
+    },
+    "workflow_task": {
+      "id": 11,
+      "case_id": 12,
+      "node_key": "hr_review",
+      "assignee_user_id": 2,
+      "status": "PENDING",
+      "due_at": "2026-12-12T02:27:57Z",
+      "acted_at": null,
+      "created_at": "2026-12-10T02:27:57Z"
+    },
+    "case_members": [
+      {"user_id": 1, "role": "REQUESTER", "created_at": "2026-12-10T02:26:27Z"},
+      {"user_id": 2, "role": "APPROVER", "created_at": "2026-12-10T02:27:57Z"}
+    ],
+    "case_events": [
+      {"id": 64, "event_type": "case.created", "actor_user_id": 1, "occurred_at": "2026-12-10T02:26:27Z"},
+      {"id": 65, "event_type": "case.submitted", "actor_user_id": 1, "occurred_at": "2026-12-10T02:27:57Z"}
+    ],
+    "business_audit": [
+      {
+        "id": 795,
+        "actor_user_id": 1,
+        "action": "lifecycle.case.created",
+        "aggregate_type": "lifecycle_intent",
+        "aggregate_id": 3,
+        "request_id": "01M9EWBZWWPEN87BNWDG2H43XP",
+        "occurred_at": "2026-12-10T02:26:27Z"
+      },
+      {
+        "id": 796,
+        "actor_user_id": 1,
+        "action": "workflow.case.submitted",
+        "aggregate_type": "case",
+        "aggregate_id": 12,
+        "request_id": "01M9EWERF304RM0FZQQ58T458C",
+        "occurred_at": "2026-12-10T02:27:57Z"
+      }
+    ],
+    "downstream_absence": {
+      "employments_with_employee_no": 0,
+      "persons_matching_G36_name": 0,
+      "users_matching_G36": 0,
+      "employment_user_links_for_employee_no": 0,
+      "lifecycle_result_employment_id": null,
+      "effect_count": 0,
+      "case_status_approved": 0,
+      "workflow_instances_completed": 0,
+      "withdrawal_events": 0
+    },
+    "notification_check": {
+      "notifications_matching_G36": 0,
+      "notification_outbox_matching_G36_or_lifecycle": 0,
+      "notification_deliveries_matching_G36": 0,
+      "outbox_events_for_case_12_or_intent_3": 0,
+      "assertion": "No matching notification or lifecycle notification-outbox row was found. This is a direct database observation for this fixture only. A broader claim that no notification was ever sent by any channel is not made."
+    }
+  },
+  "assertions": {
+    "new_distinct_assertion": "For a fresh synthetic onboarding Case submitted through the normal UI, the backend creates exactly one RUNNING hr_review instance and one PENDING task assigned to the HR_ADMIN user, records matching lifecycle.case.created and workflow.case.submitted audit rows with the same request IDs, and does not create Person, Employment, Assignment, Terms, IAM user/link, effect, approval or lifecycle notification-outbox rows before approval.",
+    "not_recounted_as_new_pass": [
+      "DRAFT creation itself is already covered by R83 LIVE-UI-LIFECYCLE-DRAFT-R83.",
+      "Detail read and submit-to-HR_ADMIN are already covered by R83 LIVE-UI-LIFECYCLE-DETAIL-R83 and LIVE-UI-LIFECYCLE-SUBMIT-R83.",
+      "This evidence does not alter or upgrade those historical assertions."
+    ],
+    "status": "PASS_PRECONDITION_AND_SUBMIT_BOUNDARY"
+  },
+  "not_verified": [
+    "No approval, rejection, override, withdrawal or effect materialization was performed. Case #12 is intentionally left SUBMITTED with a PENDING hr_review task.",
+    "No notification delivery to an external channel was exercised or inferred.",
+    "The HR-role session did not expose movement create controls despite holding lifecycle.onboarding.manage; this UI/capability mismatch was observed but not scored as a new defect here.",
+    "Only one synthetic fixture, one org, one assigned HR_ADMIN account and one company business date were checked.",
+    "No cross-role decision authorization, field ceiling or concurrency/idempotency replay test was executed.",
+    "The direct database reads are observations of the live container tables, not a substitute for audit-log export."
+  ],
+  "safety": {
+    "business_writes_performed": 2,
+    "business_write_paths": [
+      "POST /v1/lifecycle/onboarding (draft save)",
+      "POST /v1/cases/12/submit (approval submission)"
+    ],
+    "final_case_state": "SUBMITTED / effect NONE / PENDING hr_review task assigned to user 2",
+    "post_logout_verification": {
+      "admin_me_http": 401,
+      "admin_me_request_id": "01M9EWN8619ZJ0MND00FP8T0D9"
+    },
+    "authorization_changed": false,
+    "field_policy_changed": false,
+    "source_openapi_report_or_index_changed": false,
+    "credentials_or_tokens_recorded": false
+  },
+  "cleanup": {
+    "both_sessions_logged_out": true,
+    "both_browsers_closed": true,
+    "temporary_snapshots_removed": true
+  }
+}

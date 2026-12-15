@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Workflow\Services;
 
+use App\Modules\People\Contracts\OnboardingDraftStore;
 use App\Modules\Workflow\Contracts\AssigneeDirectory;
 use App\Modules\Workflow\Contracts\WorkflowPrincipal;
 use App\Modules\Workflow\Domain\AssignedApprovalNode;
@@ -33,6 +34,7 @@ final class CaseService
         private readonly Clock $clock,
         private readonly AssigneeDirectory $assignees,
         private readonly EffectService $effects,
+        private readonly OnboardingDraftStore $onboardingDrafts,
     ) {}
 
     /**
@@ -204,6 +206,18 @@ final class CaseService
                 'case_id' => $locked->id,
                 'comment' => $comment,
             ], $now);
+
+            $rawOnboardingDraftId = ((array) $locked->payload_json)['onboarding_draft_id'] ?? null;
+            $hasValidOnboardingDraftIdType = is_int($rawOnboardingDraftId)
+                || (is_string($rawOnboardingDraftId) && preg_match('/^[1-9][0-9]*$/D', $rawOnboardingDraftId) === 1);
+            $onboardingDraftId = $hasValidOnboardingDraftIdType
+                ? filter_var($rawOnboardingDraftId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
+                : false;
+
+            if (strtolower((string) $locked->type) === 'onboarding' && $onboardingDraftId !== false) {
+                $this->onboardingDrafts->releaseForCase((int) $locked->id, $principal->userId);
+            }
+
             $this->effects->materializeOutcome($locked);
 
             return $locked->fresh() ?? $locked;
@@ -340,11 +354,14 @@ final class CaseService
                 AssignedApprovalNode::matches($case->template_snapshot_json['code'] ?? null, $node),
             ),
             'ORG_HEAD' => $this->assignees->orgHeadUserIdsForSubject($case->subject_type, $subjectId, $date),
-            'ROLE' => isset($rule['role_code']) ? $this->assignees->userIdsWithRole(
-                (string) $rule['role_code'],
-                $date,
-                AssignedApprovalNode::matches($case->template_snapshot_json['code'] ?? null, $node) ? (int) $case->id : null,
-            ) : [],
+            'ROLE' => isset($rule['role_code']) ? array_values(array_filter(
+                $this->assignees->userIdsWithRole(
+                    (string) $rule['role_code'],
+                    $date,
+                    AssignedApprovalNode::matches($case->template_snapshot_json['code'] ?? null, $node) ? (int) $case->id : null,
+                ),
+                static fn (int $userId): bool => $userId !== (int) $case->requester_user_id,
+            )) : [],
             'CASE_MEMBER' => $this->caseMemberIds($case, $rule),
             default => throw new ValidationException(
                 ['assignee_rule' => ['Unsupported assignee rule type.']],

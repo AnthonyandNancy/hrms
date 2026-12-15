@@ -1,0 +1,233 @@
+{
+  "schema": "factoryhr-role-anchor-negative-minimal-r107/v1",
+  "case_id": "LIVE-IAM-054-ROLE-ANCHOR-NEGATIVE-MINIMAL-R107",
+  "record_type": "Real-browser minimal non-privileged out-of-anchor management-write check; sanitized; no writes",
+  "observed_at_utc": {
+    "start": "2026-12-10T05:54:55Z",
+    "end": "2026-12-10T05:58:20Z"
+  },
+  "source": "Dedicated Playwright CLI session lead-r107-anchor; normal UI login as demo.hr; native pages only; same-origin GET reads for identity/state; read-only MySQL SELECT counts; no API write and no DB write.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "environment": "local",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "build_time": "2026-12-09T06:52:00Z",
+    "meta_http": 200,
+    "meta_code": "OK",
+    "meta_request_id": "01M9F8A65GM6MGQKGQZ8A2TKYA",
+    "meta_server_time_utc": "2026-12-10T05:55:10Z",
+    "company_timezone": "Asia/Shanghai",
+    "business_date": "2026-12-10"
+  },
+  "boundary": {
+    "actor_count": 1,
+    "actor": "demo.hr",
+    "object_count": 1,
+    "object_kind": "employee employment",
+    "operation_count": 1,
+    "intended_operation": "a native management edit/move that would target an employee outside demo.hr's MANAGED anchor",
+    "explicit_non_actions": [
+      "No permission or role grant was changed.",
+      "No direct API write was issued in place of the native UI.",
+      "No SQL write was issued.",
+      "No API or DB bypass was attempted.",
+      "No second actor, object or operation was added to this case."
+    ]
+  },
+  "actor": {
+    "username": "demo.hr",
+    "user_id": 2,
+    "employment_id": 4,
+    "roles": [
+      "HR_ADMIN",
+      "LINE_MANAGER"
+    ],
+    "is_privileged": false,
+    "wildcard": false,
+    "auth_version": 2,
+    "me_http": 200,
+    "me_code": "OK",
+    "me_request_id": "01M9F8A65X8PYBXVJV5FPS3PW1",
+    "permissions_http": 200,
+    "permissions_code": "OK",
+    "permissions_request_id": "01M9F8A6757SGQ36M4ZE9CVE0E",
+    "accessible_pages_count": 30
+  },
+  "anchor_facts": {
+    "observed_via": "GET /v1/me/permissions; grant projection only",
+    "grant_count": 308,
+    "unique_capability_count": 140,
+    "company_anchor_management_capabilities": [
+      "people.employee.manage",
+      "people.assignment.manage",
+      "org.unit.manage",
+      "lifecycle.transfer.manage"
+    ],
+    "managed_anchor_capabilities": [
+      "recruitment.evaluation.manage",
+      "time.shift.schedule.read",
+      "training.feedback.manage",
+      "workflow.case.decide"
+    ],
+    "material_observation": "The actor's employee, assignment, organization-unit and transfer management capabilities all include a COMPANY anchor. The MANAGED anchor applies to a different capability set and does not remove the COMPANY management authority. Therefore this account does not provide a true out-of-anchor negative for employee/assignment/org-unit management in the deployed seed.",
+    "employee_management_grant": {
+      "capability": "people.employee.manage",
+      "anchor_type": "COMPANY",
+      "anchor_id": null,
+      "field_profile": "P2_SENSITIVE"
+    },
+    "assignment_management_grant": {
+      "capability": "people.assignment.manage",
+      "anchor_type": "COMPANY",
+      "anchor_id": null,
+      "field_profile": "P1_INTERNAL"
+    },
+    "org_unit_management_grant": {
+      "capability": "org.unit.manage",
+      "anchor_type": "COMPANY",
+      "anchor_id": null,
+      "field_profile": "P1_INTERNAL"
+    },
+    "transfer_management_grant": {
+      "capability": "lifecycle.transfer.manage",
+      "anchor_type": "COMPANY",
+      "anchor_id": null,
+      "field_profile": "P2_SENSITIVE"
+    },
+    "ui_department_permission": {
+      "permission_key": "people.department",
+      "page_code": "hr-departments",
+      "operations": [
+        "read"
+      ]
+    },
+    "ui_implication": "The employee detail page's native edit/move/archive controls are capability-gated, not MANAGED-only. Because COMPANY management is present, they can be offered for company-wide objects; clicking one would not be an out-of-anchor negative."
+  },
+  "native_ui_observation": {
+    "page": "/hr/employees",
+    "title": "员工列表 · HRMS",
+    "rendered": true,
+    "record_caption": "员工列表，共 18 条，第 1 页，共 1 页",
+    "row_count": 18,
+    "native_row_action": "查看",
+    "list_reads": [
+      {
+        "method": "GET",
+        "path": "/v1/employees?as_of=2026-12-10&page=1&page_size=20&include_archived=0",
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9F8CP3ES63EY2SANYZTYJJ6"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/departments?as_of=2026-12-10",
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9F8CP54XHBHQFZKSC8JD5K9"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/positions?as_of=2026-12-10",
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9F8CP56YVJ7R1PT1GBVETZ7"
+      }
+    ],
+    "request_id_note": "The three native list reads were individually inspected in the browser request log; their request IDs are distinct. The permissions request ID recorded separately belongs to a direct GET /v1/me/permissions and is not reused for these list calls.",
+    "blocking_reason": "A genuine out-of-anchor management write cannot be selected from this actor: every employee-management capability that could expose edit, archive, transfer or assignment actions carries a COMPANY anchor, and all listed employees are therefore inside that anchor. Selecting an employee and clicking a visible management action would be an authorized in-anchor write, not the requested negative.",
+    "write_control_clicked": false,
+    "write_request_issued": false,
+    "permissions_probe_request_id": "01M9F8CFQ2PNE5NFYN8EJJX4HJ"
+  },
+  "db_read_only": {
+    "observed_via": "docker exec factoryhr-mysql-1 mysql SELECT only; no INSERT, UPDATE, DELETE or DDL",
+    "pre": {
+      "employments": 19,
+      "assignments_active": 21,
+      "org_units": 9,
+      "cases": 12,
+      "case_events": 71,
+      "case_members": 24,
+      "workflow_instances": 12,
+      "workflow_tasks": 12,
+      "audit_events": 941
+    },
+    "post": {
+      "employments": 19,
+      "assignments_active": 21,
+      "org_units": 9,
+      "cases": 12,
+      "case_events": 71,
+      "case_members": 24,
+      "workflow_instances": 12,
+      "workflow_tasks": 12,
+      "audit_events": 941
+    },
+    "delta": {
+      "employments": 0,
+      "assignments_active": 0,
+      "org_units": 0,
+      "cases": 0,
+      "case_events": 0,
+      "case_members": 0,
+      "workflow_instances": 0,
+      "workflow_tasks": 0,
+      "audit_events": 0
+    },
+    "object_counts": {
+      "employments_total": 19,
+      "org_units_total": 9,
+      "active_assignments_total": 21
+    },
+    "reading": "Counts are before/after facts for the executed observation window. They support 'no business change observed', not a general no-write proof beyond the queried tables and window."
+  },
+  "result": {
+    "status": "BLOCKED",
+    "reason": "No genuine out-of-anchor native management action is available for demo.hr: its employee/assignment/org-unit/transfer management grants are COMPANY-scoped, while the only MANAGED-only capabilities are unrelated to the requested employee/organization management write. The employee roster rendered, but no management action was clicked and no write request was issued.",
+    "executed_evidence": [
+      "Deployment SHA/meta baseline and actor identity.",
+      "Effective grant projection with capability/anchor inspection.",
+      "Native employee roster rendering with 18 synthetic rows and native list reads.",
+      "Read-only DB counts before and after with zero delta."
+    ],
+    "not_a_pass_for": [
+      "Server-side rejection of an out-of-anchor employee/org management write.",
+      "Zero business write after a rejected out-of-anchor action.",
+      "Any specific 4xx error code or request ID for a rejected write.",
+      "Any write path, role assignment, object-scope bypass or permission change."
+    ]
+  },
+  "not_verified": [
+    "The requested server rejection could not be exercised because the actor's relevant management capabilities are COMPANY-scoped; there is no native out-of-anchor target for this operation.",
+    "No method/path/status/requestID/error code for a rejected management write exists in this record.",
+    "No second account or role was used, and no grant was changed to manufacture an out-of-anchor actor.",
+    "The observed zero-delta counts are not a proof of no writes in unqueried tables or outside this time window.",
+    "Employee-detail edit/move controls were not opened because clicking them would have been an authorized in-anchor write and outside the requested negative.",
+    "The MANAGED-only capabilities were not exercised; they are outside the requested employee/organization management operation.",
+    "No UI or API negative for object scope is claimed."
+  ],
+  "sanitization": {
+    "credentials_recorded": false,
+    "cookies_or_tokens_recorded": false,
+    "real_personal_data_recorded": false,
+    "synthetic_employee_numbers_not_copied": true,
+    "counts_codes_request_ids_only": true
+  },
+  "cleanup": {
+    "logout": "normal account menu -> logout menu item -> confirm logout",
+    "logout_http": 200,
+    "final_path": "/login",
+    "post_logout_me": {
+      "path": "/v1/me",
+      "http": 401,
+      "code": "UNAUTHENTICATED",
+      "request_id": "01M9F8FQM7SWTRZVSB4Z4DDMVT"
+    },
+    "browser_session_closed": true,
+    "business_writes": 0,
+    "authorization_writes": 0,
+    "database_writes": 0,
+    "reports_or_indexes_modified": false
+  }
+}

@@ -1,0 +1,187 @@
+{
+  "case_id": "LIVE-API-ORG-MOVE-RESTORE-BLOCKED-R208",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "user": "demo.hr",
+    "user_id": 2,
+    "roles": [
+      "HR_ADMIN",
+      "LINE_MANAGER"
+    ],
+    "auth": "normal_form_login"
+  },
+  "channel": "真实浏览器（会话内 fetch）+原生组织架构树+只读DB+源码核实",
+  "page": "POST /v1/org-units/3/move（尝试复原到原父级 #2，并做安全父级边界对照）",
+  "purpose": "BUG-0114 遗留：R190 为诊断把平台组(#3)移至财务部(#103)后无法移回研发部(#2)。本轮尝试复原，并用『安全父级对照』再次验证 BUG-0114 的触发条件。",
+  "precondition": {
+    "unit_3": {
+      "id": 3,
+      "code": "ORG-PLATFORM",
+      "name": "平台组",
+      "parent_id": 103,
+      "desired_parent_id": 2
+    },
+    "closure_dup_analysis": {
+      "method": "对每个 ACTIVE 单元统计其闭包中同一 ancestor 是否出现多行",
+      "safe_parents_no_dup": [
+        1,
+        102,
+        103,
+        106,
+        107,
+        108
+      ],
+      "unsafe_parents_with_dup": {
+        "2": {
+          "ancestor_1": 2,
+          "ancestor_2": 2
+        },
+        "3": {
+          "ancestor_1": 3,
+          "ancestor_3": 3
+        },
+        "4": {
+          "ancestor_1": 2,
+          "ancestor_4": 2
+        },
+        "109": {
+          "ancestor_1": 2,
+          "ancestor_109": 2
+        }
+      },
+      "note": "**#2 属于不安全父级**——其闭包对 ancestor 1 与 2 各有 2 条重叠行（valid_to 均 9999-12-31）"
+    }
+  },
+  "executed": [
+    {
+      "step": "尝试复原：#3 → #2（effective 2026-12-11）",
+      "method": "POST",
+      "path": "/v1/org-units/3/move",
+      "status": 500,
+      "request_id": "01M9G6HZZD6C3FX5PZGT89775Z",
+      "response": {
+        "code": "INTERNAL"
+      },
+      "note": "**复原失败**，与 BUG-0114 一致"
+    },
+    {
+      "step": "★ 边界对照：#3 → #106（安全父级，无同祖先重复）",
+      "method": "POST",
+      "path": "/v1/org-units/3/move",
+      "status": 200,
+      "request_id": "01M9G6JA9PYPFDD3JQHQFNRJMR",
+      "request_body": {
+        "new_parent_id": 106,
+        "effective_from": "2026-12-11",
+        "reason": "AUDIT-R208 边界验证：移到无重复闭包的父级"
+      },
+      "response": {
+        "moved": true,
+        "org_unit": {
+          "id": 3,
+          "parent_id": 106,
+          "code": "ORG-PLATFORM"
+        }
+      },
+      "note": "**成功**——证明 BUG-0114 的失败条件确为目标父级闭包含同祖先重复行，而非移动功能整体不可用"
+    },
+    {
+      "step": "再次尝试复原：#3 → #2（effective 2026-12-12）",
+      "method": "POST",
+      "path": "/v1/org-units/3/move",
+      "status": 500,
+      "request_id": "01M9G6JM44EXHDFQ8NJVWW7MC7",
+      "response": {
+        "code": "INTERNAL"
+      },
+      "note": "**二次确认**：只要目标是 #2 就失败"
+    }
+  ],
+  "db_facts": {
+    "observed_at_utc": "2026-12-10T14:45:00Z",
+    "unit_3_final": {
+      "id": 3,
+      "code": "ORG-PLATFORM",
+      "parent_id": 106
+    },
+    "unit_106": {
+      "id": 106,
+      "code": "ORG-OPS",
+      "name": "运营部"
+    },
+    "closure_3_count_after_success": 11,
+    "audit_for_success": [
+      {
+        "action": "org.unit.moved",
+        "aggregate_id": "3"
+      }
+    ],
+    "audit_for_both_500": 0,
+    "note": "两次 500 均零审计（完整回滚）；成功那次有审计"
+  },
+  "findings": {
+    "bug0114_trigger_precisely_confirmed": "失败**严格取决于目标父级的闭包是否含同祖先重复行**：#2（有重复）→ 500 两次；#106（无重复）→ 200 成功。这是对 BUG-0114 触发条件的又一次直接验证。",
+    "root_data_cause": "重复行来自种子数据：#2 的闭包对 ancestor 1 与 2 各有两条 `valid_to=9999-12-31` 的重叠记录（如 MIGRATION 2020-01-01 与 DEMO_SEED 2026-01-01 各一条），`appendClosure` 逐行复制即撞主键 (ancestor_id, descendant_id, valid_from)。",
+    "restore_still_blocked": "**平台组仍未能移回原父级 #2**——因为 #2 正是不安全父级。要复原必须先修复 BUG-0114 或先清理/规整 #2 的重复闭包行（后者属数据修复，本轮无权执行）。"
+  },
+  "residual_state": {
+    "fact": "**unit #3（平台组）当前 parent_id=106（运营部）**，而非最初的第 2（研发部）。本轮第一次尝试失败、第二次尝试（移到 #106）成功、第三次移回 #2 失败。",
+    "deviation_from_original": "最初 R190 后为 #103（财务部）；本轮变为 #106（运营部）。**仍未回到 #2（研发部）**。",
+    "not_hidden": "此变更由我在边界对照中主动发起（合法 API、有审计、可回滚），但因 BUG-0114 无法移回 #2；**未使用任何绕过手段**（未改源码、未手改闭包表）。",
+    "followup_needed": "1) 修复 BUG-0114；2) 或经批准清理 #2 的重复闭包行；3) 之后把 #3 移回 #2。"
+  },
+  "defect": null,
+  "defect_note": "本条为 BUG-0114 的触发条件再验证与复原尝试，不新开缺陷号。BUG-0114 判定不变。",
+  "write_scope": {
+    "non_get_requests": 3,
+    "breakdown": [
+      {
+        "method": "POST",
+        "path": "/v1/org-units/3/move",
+        "status": 500,
+        "purpose": "复原到 #2（失败）"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/org-units/3/move",
+        "status": 200,
+        "purpose": "边界对照移到 #106（成功）"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/org-units/3/move",
+        "status": 500,
+        "purpose": "再次复原到 #2（失败）"
+      }
+    ],
+    "business_writes": 1,
+    "business_writes_note": "仅第 2 次（200）产生实际变更：#3 由 #103 改为 #106；两次 500 均回滚",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "session": {
+    "login": "normal_form_login",
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "status": 200,
+      "request_id": "01M9G6K8ZYBS0XVGEN2G5ZK3H3"
+    },
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "FAIL",
+  "assertion_limit": "仅判：①复原请求 #3→#2 两次均 **500**（01M9G6HZZD6C3FX5PZGT89775Z、01M9G6JM44EXHDFQ8NJVWW7MC7）且零审计；②边界对照 #3→#106（闭包无同祖先重复）**200 成功**并有审计；③由此**再次确认 BUG-0114 触发条件 = 目标父级闭包含同祖先重复行**；④**复原未完成**——平台组现为 #106（运营部），未回到原 #2（研发部）。据此判 **FAIL**（复原目标未达成），**不新开缺陷号**（归入 BUG-0114）。**未验证**：修复后的复原、清理重复闭包行后的行为。",
+  "artifacts": {
+    "screenshot": {
+      "path": "output/playwright/r208-org-restore-blocked.png",
+      "bytes": 75611,
+      "sha256": "ae292bccc53c4c1eca4400441218262cffa716d121a24bae120a6d5ebff7f9eb",
+      "note": "组织架构树页（与 R188/R189 同字节，同页同状态）；移动结果以三次 move 响应与 DB 为准。"
+    }
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

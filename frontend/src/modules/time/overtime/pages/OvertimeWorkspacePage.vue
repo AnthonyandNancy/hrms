@@ -187,12 +187,13 @@ async function load(): Promise<void> {
   const failures: string[] = []
   const partialReasons: string[] = []
   const subjectId = selectedEmploymentId.value
-  const selfSubjectRead = subjectId !== null || (!teamView.value && hasEmployment.value)
+  // Business reads require an applied employee, never the actor employment.
+  const selfSubjectRead = subjectId !== null
   const [policyResult, requestResult, timeoffResult, settlementResult] = await Promise.all([
     getOvertimePolicies().then((value) => ({ ok: true as const, value })).catch((reason: unknown) => ({ ok: false as const, reason })),
     Promise.all([
       selfSubjectRead
-        ? getOvertimeRequests({ view: 'self', ...(subjectId !== null ? { employmentId: subjectId } : {}) }).then((value) => ({ ok: true as const, value })).catch((reason: unknown) => ({ ok: false as const, reason }))
+        ? getOvertimeRequests({ employmentId: subjectId }).then((value) => ({ ok: true as const, value })).catch((reason: unknown) => ({ ok: false as const, reason }))
         : Promise.resolve({ ok: true as const, value: null }),
       teamView.value
         ? getOvertimeRequests({ view: 'team', ...(subjectId !== null ? { employmentId: subjectId } : {}) }).then((value) => ({ ok: true as const, value })).catch((reason: unknown) => ({ ok: false as const, reason }))

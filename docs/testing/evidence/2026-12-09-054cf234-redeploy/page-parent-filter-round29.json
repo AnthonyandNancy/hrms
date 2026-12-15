@@ -1,0 +1,93 @@
+{
+  "record_type": "Real-browser read-only page-directory parent filter retest; sanitized",
+  "case_id": "RETEST-054CF234-BUG-0037",
+  "observed_at_utc": {
+    "start": "2026-12-09T11:15:51Z",
+    "end": "2026-12-09T11:17:13Z"
+  },
+  "source": "Isolated playwright-cli session lead-bug0037-r29; normal UI login as demo.admin; only directory filter and same-origin GETs.",
+  "deployment": {
+    "environment": "local",
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "login_meta_request_id": "01M9D896ZWKFH39VZM4N4F4MAP",
+    "logout_meta_request_id": "01M9D8B6PHCPJK2723PZS3VMCJ"
+  },
+  "actor": {
+    "username": "demo.admin",
+    "is_privileged": true,
+    "roles": [
+      "AUDITOR",
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN"
+    ],
+    "identity_request_id": "01M9D897087VM9R79P119RWBE6",
+    "authentication": "normal UI login; credential omitted"
+  },
+  "retest": {
+    "page": "/system/pages",
+    "baseline_ui": "The page-directory panel showed 55 records before filtering.",
+    "visible_name_input": {
+      "label": "所属目录",
+      "control": "editable text input",
+      "value_submitted": "员工档案"
+    },
+    "visible_name_filter": {
+      "ui_result": "The page-directory panel rendered its no-results empty state.",
+      "observed_ui_request": "GET /v1/system/pages?parent=%E5%91%98%E5%B7%A5%E6%A1%A3%E6%A1%88&page=1&page_size=20&sort=sort_order&direction=asc",
+      "corroborating_get": {
+        "method": "GET",
+        "path": "/v1/system/pages?parent=%E5%91%98%E5%B7%A5%E6%A1%88&page=1&page_size=100",
+        "http_status": 200,
+        "business_code": "OK",
+        "request_id": "01M9D89S78H0N3DTS7GGDQFSKA",
+        "total": 0,
+        "items_count": 0
+      }
+    },
+    "directory_reference": {
+      "method": "GET",
+      "path": "/v1/system/pages?page=1&page_size=100",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9D89SAHDEM2A7MD1YQRZT63",
+      "total": 55,
+      "matching_directory": {
+        "id": 3,
+        "page_code": "menu-group-f60282c6d68918d5",
+        "type": "DIRECTORY"
+      }
+    },
+    "numeric_id_workaround": {
+      "ui_input_value": "3",
+      "ui_result": "Two child rows rendered in the page-directory panel.",
+      "corroborating_get": {
+        "method": "GET",
+        "path": "/v1/system/pages?parent=3&page=1&page_size=100",
+        "http_status": 200,
+        "business_code": "OK",
+        "request_id": "01M9D8AERP47RDN5K4J0GGVWR9",
+        "total": 2,
+        "child_page_codes": [
+          "hr-employees",
+          "hr-movements"
+        ]
+      }
+    },
+    "assessment": "BUG-0037 remains reproduced: a visible directory name is not resolved to the directory identifier, yielding zero children although the directory exists and filtering by its numeric id returns two."
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "session": "Normal account-menu logout returned to /login.",
+    "credentials": "No password, token, cookie, browser storage or personal data retained.",
+    "console": "One pre-login console error was observed; no zero-error claim."
+  },
+  "boundaries": [
+    "One administrator actor and one directory were tested.",
+    "The exact page_code input was not repeated in this round; other directory names and pages remain untested.",
+    "No directory or page records were created, edited or deleted.",
+    "This is a usability/filter retest, not proof of authorization scope or a fix."
+  ],
+  "result": "FAIL_REPRODUCED"
+}

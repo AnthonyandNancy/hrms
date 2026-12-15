@@ -9,6 +9,7 @@ use App\Modules\Talent\Services\TalentEffectSupport;
 use App\Modules\Workflow\Contracts\DomainEffectCommand;
 use App\Modules\Workflow\Contracts\DomainEffectHandler;
 use App\Modules\Workflow\Contracts\DomainEffectResult;
+use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundException;
 
 final class RequisitionApprovalEffectHandler implements DomainEffectHandler
@@ -32,6 +33,13 @@ final class RequisitionApprovalEffectHandler implements DomainEffectHandler
 
             if ($requisition === null) {
                 throw NotFoundException::forResource();
+            }
+
+            if ($requisition->status === 'CLOSED') {
+                throw new ConflictException('A closed requisition cannot be approved by a late effect.', [
+                    'reason' => 'REQUISITION_CLOSED',
+                    'status' => 'CLOSED',
+                ]);
             }
 
             if ($requisition->status === 'APPROVED') {

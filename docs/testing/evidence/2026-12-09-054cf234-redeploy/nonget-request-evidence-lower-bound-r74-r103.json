@@ -1,0 +1,1667 @@
+{
+  "record_type": "bounded_non_get_request_evidence_lower_bound_r74_r103",
+  "deployment": {
+    "git_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "scope": {
+    "sections_screened": [
+      "26.174",
+      "26.175",
+      "26.176"
+    ],
+    "R101_R103_cited_files_screened": 9,
+    "files_with_exact_SHA": 9,
+    "qualifying_source_files": 7,
+    "qualifying_event_records": 7,
+    "window_unique_tuples": 7,
+    "overlap_with_old_62": 1,
+    "new_unique_tuples": 6,
+    "new_by_method": {
+      "POST": 6,
+      "PATCH": 0,
+      "DELETE": 0,
+      "PUT": 0
+    },
+    "old_tuples": 62,
+    "combined_tuples": 68,
+    "openapi_operations": 449,
+    "openapi_non_get_denominator": 254,
+    "denominator_by_method": {
+      "POST": 202,
+      "PATCH": 24,
+      "DELETE": 18,
+      "PUT": 10
+    },
+    "untested_count": "Not inferred; 254 is only the OpenAPI denominator.",
+    "cross_source_exact_request_id_confirmations": 3
+  },
+  "method": {
+    "deduplication_key": [
+      "method",
+      "path_template",
+      "operationId"
+    ],
+    "inclusion": "Report-linked JSON event with explicit non-GET method, OpenAPI-matching path, numeric HTTP status and non-empty request_id, with exact SHA in deployment/environment metadata.",
+    "excluded": "GET, auth/session events, missing method/status/request_id, unexecuted or non-matching records.",
+    "classification": "2xx/4xx are request categories only, not PASS or proof of expectedness/business effect; GET readbacks are not credited to writes.",
+    "privacy": "Only OpenAPI tuples, numeric status, source filename and JSON pointer; no concrete URL/query, headers/key values, credentials, payload or personal data.",
+    "cross_source_resolution": "The three payroll action JSON records provide a single observed click, numeric HTTP status and request_id but no method/API path. Each linked report section contains the actual observed POST endpoint, same status, and exactly matching request_id on that event line. The request_id match links the two observations; OpenAPI is used only afterward to normalize the already-observed concrete route, not to infer whether a request occurred."
+  },
+  "increment": {
+    "new_tuples": [
+      {
+        "method": "POST",
+        "path_template": "/v1/time/shift-schedules",
+        "operationId": "timeShiftSchedulesStore",
+        "http_status_codes_observed": [
+          201
+        ],
+        "evidence_references": [
+          {
+            "file": "attendance-overnight-schedule-goal46.json",
+            "record_position": "$.write"
+          }
+        ]
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/training/enrollments/{id}/complete",
+        "operationId": "trainingEnrollmentsComplete",
+        "http_status_codes_observed": [
+          200
+        ],
+        "evidence_references": [
+          {
+            "file": "training-enrollment-completion-goal44.json",
+            "record_position": "$.completion.request"
+          }
+        ]
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/training/feedback",
+        "operationId": "trainingFeedbackStore",
+        "http_status_codes_observed": [
+          201
+        ],
+        "evidence_references": [
+          {
+            "file": "training-completed-feedback-goal45.json",
+            "record_position": "$.feedback_created.create_request"
+          }
+        ]
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/payroll/runs/{id}/corrections",
+        "operationId": "payrollv1_payroll_runs_id_corrections_post",
+        "http_status_codes_observed": [
+          201
+        ],
+        "evidence_references": [
+          {
+            "file": "payroll-correction-draft-goal44.json",
+            "record_position": "$.native_action",
+            "cross_confirmed_report": {
+              "file": "后台管理系统全量测试与缺陷审计报告.md",
+              "section": "26.174",
+              "line": 5019
+            }
+          }
+        ]
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/payroll/runs/{id}/lock-inputs",
+        "operationId": "payrollv1_payroll_runs_id_lock_inputs_post",
+        "http_status_codes_observed": [
+          200
+        ],
+        "evidence_references": [
+          {
+            "file": "payroll-correction-input-lock-goal45.json",
+            "record_position": "$.native_action",
+            "cross_confirmed_report": {
+              "file": "后台管理系统全量测试与缺陷审计报告.md",
+              "section": "26.175",
+              "line": 5030
+            }
+          }
+        ]
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/payroll/runs/{id}/calculate",
+        "operationId": "payrollv1_payroll_runs_id_calculate_post",
+        "http_status_codes_observed": [
+          200
+        ],
+        "evidence_references": [
+          {
+            "file": "payroll-correction-calculate-goal46.json",
+            "record_position": "$.native_action",
+            "cross_confirmed_report": {
+              "file": "后台管理系统全量测试与缺陷审计报告.md",
+              "section": "26.176",
+              "line": 5047
+            }
+          }
+        ]
+      }
+    ],
+    "added_by_method": {
+      "POST": 6,
+      "PATCH": 0,
+      "DELETE": 0,
+      "PUT": 0
+    }
+  },
+  "combined_counts": {
+    "unique_tuples": 68,
+    "by_method": {
+      "DELETE": 2,
+      "PATCH": 4,
+      "POST": 62
+    },
+    "with_2xx": 67,
+    "with_4xx": 4,
+    "with_both": 3
+  },
+  "baseline": {
+    "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+    "sha256": "eeaf9b7e27be481ea58fac09968486675e66fe7459728ad85240a81b2b90329a",
+    "unique_tuples": 62
+  },
+  "limitations": [
+    "Only nine JSON files explicitly linked in §§26.174–26.176 were screened.",
+    "No untested count or coverage rate is derived from 254.",
+    "Three payroll native_action entries were included only after exact request_id equality with the actual POST/status/path observation in the corresponding linked report section; their source JSON alone is methodless and pathless. No header, request ID value, payroll amount, or concrete URL is retained."
+  ],
+  "operations": [
+    {
+      "method": "DELETE",
+      "path_template": "/v1/documents/{document_id}",
+      "operationId": "deleteDocument",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[0]",
+          "underlying_files": [
+            [
+              "employee-document-ui-closed-loop-round78.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path_template": "/v1/engagement/notices/{notice}",
+      "operationId": "engagementNoticesTrash",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[1]",
+          "underlying_files": [
+            [
+              "notice-directed-ui-closed-loop-round79.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path_template": "/v1/departments/{id}",
+      "operationId": "moveDepartment",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[2]",
+          "underlying_files": [
+            [
+              "reference-crud-loop-round74.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path_template": "/v1/positions/{id}",
+      "operationId": "updatePosition",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[3]",
+          "underlying_files": [
+            [
+              "position-import-ui-closed-loop-round77.json",
+              "position-import-update-ui-closed-loop-round88.json",
+              "position-ui-and-qualification-round76.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path_template": "/v1/time/leave/types/{id}",
+      "operationId": "updateLeaveType",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[4]",
+          "underlying_files": [
+            [
+              "reference-crud-loop-round74.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path_template": "/v1/time/shifts/{id}",
+      "operationId": "updateShift",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[5]",
+          "underlying_files": [
+            [
+              "reference-crud-loop-round74.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/benefits/enrollments",
+      "operationId": "benefitsEnrollmentsStore",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[6]",
+          "underlying_files": [
+            [
+              "benefit-enrollment-ui-closed-loop-round81.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/benefits/plans",
+      "operationId": "benefitsPlansStore",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[7]",
+          "underlying_files": [
+            [
+              "benefit-enrollment-ui-closed-loop-round81.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/benefits/transactions",
+      "operationId": "benefitsTransactionsStore",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[8]",
+          "underlying_files": [
+            [
+              "benefit-enrollment-ui-closed-loop-round81.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/benefits/transactions/{id}/reverse",
+      "operationId": "benefitsTransactionsReverse",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[9]",
+          "underlying_files": [
+            [
+              "benefit-enrollment-ui-closed-loop-round81.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/cases/{caseId}/decisions",
+      "operationId": "workflowDecisionsStore",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[10]",
+          "underlying_files": [
+            [
+              "notice-directed-ui-closed-loop-round79.json",
+              "overtime-application-workflow-handoff-round91.json",
+              "recruitment-requisition-opening-ui-closed-loop-round89.json",
+              "travel-directed-ui-closed-loop-round80.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/cases/{id}/submit",
+      "operationId": "workflowCasesSubmit",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[11]",
+          "underlying_files": [
+            [
+              "lifecycle-onboarding-ui-closed-loop-round83.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/cases/{id}/withdraw",
+      "operationId": "workflowCasesWithdraw",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[12]",
+          "underlying_files": [
+            [
+              "lifecycle-onboarding-ui-closed-loop-round83.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/contract-templates",
+      "operationId": "createContractTemplate",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[13]",
+          "underlying_files": [
+            []
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/contract-templates/{id}/publish",
+      "operationId": "publishContractTemplate",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[14]",
+          "underlying_files": [
+            []
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/departments",
+      "operationId": "createDepartment",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[15]",
+          "underlying_files": [
+            [
+              "reference-crud-loop-round74.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/employment-contracts/{id}/activate",
+      "operationId": "activateEmploymentContract",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[16]",
+          "underlying_files": [
+            [
+              "employment-contract-ui-closed-loop-round86.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/employment-contracts/{id}/amendments",
+      "operationId": "amendEmploymentContract",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[17]",
+          "underlying_files": [
+            [
+              "employment-contract-ui-closed-loop-round86.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/employment-contracts/{id}/terminate",
+      "operationId": "terminateEmploymentContract",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[18]",
+          "underlying_files": [
+            [
+              "employment-contract-ui-closed-loop-round86.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/employments/{employmentId}/contracts",
+      "operationId": "createEmploymentContract",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[19]",
+          "underlying_files": [
+            [
+              "employment-contract-ui-closed-loop-round86.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/employments/{employment_id}/document-files",
+      "operationId": "uploadEmploymentDocumentFile",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[20]",
+          "underlying_files": [
+            [
+              "employee-document-ui-closed-loop-round78.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/engagement/notices",
+      "operationId": "engagementNoticesStore",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[21]",
+          "underlying_files": [
+            [
+              "notice-directed-ui-closed-loop-round79.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/engagement/notices/audience-preview",
+      "operationId": "previewNoticeAudience",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[22]",
+          "underlying_files": [
+            [
+              "notice-directed-ui-closed-loop-round79.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/engagement/notices/{notice}/acknowledge",
+      "operationId": "engagementNoticesAcknowledge",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[23]",
+          "underlying_files": [
+            [
+              "notice-directed-ui-closed-loop-round79.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/engagement/notices/{notice}/publish",
+      "operationId": "engagementNoticesPublish",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[24]",
+          "underlying_files": [
+            [
+              "notice-directed-ui-closed-loop-round79.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/engagement/notices/{notice}/restore-trash",
+      "operationId": "engagementNoticesRestoreTrash",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[25]",
+          "underlying_files": [
+            [
+              "notice-directed-ui-closed-loop-round79.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/engagement/notices/{notice}/retract",
+      "operationId": "engagementNoticesRetract",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[26]",
+          "underlying_files": [
+            [
+              "notice-directed-ui-closed-loop-round79.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/engagement/notices/{notice}/revisions",
+      "operationId": "engagementNoticesRevisionsStore",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[27]",
+          "underlying_files": [
+            [
+              "notice-directed-ui-closed-loop-round79.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/engagement/notices/{notice}/submit",
+      "operationId": "engagementNoticesSubmit",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[28]",
+          "underlying_files": [
+            [
+              "notice-directed-ui-closed-loop-round79.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/imports/jobs",
+      "operationId": "importJobsStore",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[29]",
+          "underlying_files": [
+            [
+              "position-import-ui-closed-loop-round77.json",
+              "position-import-update-ui-closed-loop-round88.json",
+              "recruitment-candidate-ui-closed-loop-round85.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/imports/jobs/{id}/commit",
+      "operationId": "importJobsCommit",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[30]",
+          "underlying_files": [
+            [
+              "position-import-ui-closed-loop-round77.json",
+              "position-import-update-ui-closed-loop-round88.json",
+              "recruitment-candidate-ui-closed-loop-round85.json"
+            ],
+            []
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/imports/jobs/{id}/validate",
+      "operationId": "importJobsValidate",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[31]",
+          "underlying_files": [
+            [
+              "position-import-ui-closed-loop-round77.json",
+              "position-import-update-ui-closed-loop-round88.json",
+              "recruitment-candidate-ui-closed-loop-round85.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/lifecycle/onboarding",
+      "operationId": "lifecycleOnboardingStore",
+      "http_status_codes_observed": [
+        201,
+        409
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[32]",
+          "underlying_files": [
+            [
+              "lifecycle-onboarding-ui-closed-loop-round83.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed",
+        "http_4xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/payroll/runs/{id}/calculate",
+      "operationId": "payrollv1_payroll_runs_id_calculate_post",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "payroll-correction-calculate-goal46.json",
+          "record_position": "$.native_action",
+          "cross_confirmed_report": {
+            "file": "后台管理系统全量测试与缺陷审计报告.md",
+            "section": "26.176",
+            "line": 5047
+          }
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/payroll/runs/{id}/corrections",
+      "operationId": "payrollv1_payroll_runs_id_corrections_post",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "payroll-correction-draft-goal44.json",
+          "record_position": "$.native_action",
+          "cross_confirmed_report": {
+            "file": "后台管理系统全量测试与缺陷审计报告.md",
+            "section": "26.174",
+            "line": 5019
+          }
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/payroll/runs/{id}/lock-inputs",
+      "operationId": "payrollv1_payroll_runs_id_lock_inputs_post",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "payroll-correction-input-lock-goal45.json",
+          "record_position": "$.native_action",
+          "cross_confirmed_report": {
+            "file": "后台管理系统全量测试与缺陷审计报告.md",
+            "section": "26.175",
+            "line": 5030
+          }
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/performance/reviews",
+      "operationId": "performanceReviewsStore",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[33]",
+          "underlying_files": [
+            [],
+            []
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/performance/reviews/{id}/submit",
+      "operationId": "performanceReviewsSubmit",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[34]",
+          "underlying_files": [
+            []
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/positions",
+      "operationId": "createPosition",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[35]",
+          "underlying_files": [
+            [
+              "position-import-update-ui-closed-loop-round88.json",
+              "position-ui-and-qualification-round76.json"
+            ],
+            []
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/positions/{id}/requirements",
+      "operationId": "versionPositionRequirements",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[36]",
+          "underlying_files": [
+            [
+              "position-ui-and-qualification-round76.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/recruitment/candidates/{id}/communications",
+      "operationId": "recruitmentCandidateCommunicationsStore",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[37]",
+          "underlying_files": [
+            [
+              "recruitment-candidate-ui-closed-loop-round85.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/recruitment/candidates/{id}/convert",
+      "operationId": "recruitmentCandidateConvert",
+      "http_status_codes_observed": [
+        409
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[38]",
+          "underlying_files": [
+            [
+              "recruitment-downstream-and-funnel-ui-round90.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_4xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/recruitment/candidates/{id}/talent-pool",
+      "operationId": "recruitmentCandidateTalentPoolStore",
+      "http_status_codes_observed": [
+        201,
+        409
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[39]",
+          "underlying_files": [
+            [
+              "recruitment-candidate-ui-closed-loop-round85.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed",
+        "http_4xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/recruitment/requisitions",
+      "operationId": "recruitmentRequisitionsStore",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[40]",
+          "underlying_files": [
+            [
+              "recruitment-requisition-opening-ui-closed-loop-round89.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/recruitment/requisitions/{id}/close",
+      "operationId": "closeRequisition",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[41]",
+          "underlying_files": [
+            [
+              "recruitment-requisition-opening-ui-closed-loop-round89.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/recruitment/requisitions/{id}/openings",
+      "operationId": "publishRequisitionOpening",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[42]",
+          "underlying_files": [
+            [
+              "recruitment-requisition-opening-ui-closed-loop-round89.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/reporting/exports",
+      "operationId": "reportingExportsStore",
+      "http_status_codes_observed": [
+        202
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[43]",
+          "underlying_files": [
+            [
+              "report-export-ui-closed-loop-round82.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/reporting/run",
+      "operationId": "reportingRun",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[44]",
+          "underlying_files": [
+            [
+              "recruitment-downstream-and-funnel-ui-round90.json",
+              "report-export-ui-closed-loop-round82.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/time/leave/types",
+      "operationId": "createLeaveType",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[45]",
+          "underlying_files": [
+            [
+              "reference-crud-loop-round74.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/time/overtime/policies",
+      "operationId": "createOvertimePolicyVersion",
+      "http_status_codes_observed": [
+        201,
+        409
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[46]",
+          "underlying_files": [
+            [
+              "overtime-policy-ui-closed-loop-round87.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed",
+        "http_4xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/time/overtime/policies/{id}/retire",
+      "operationId": "retireOvertimePolicyVersion",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[47]",
+          "underlying_files": [
+            [
+              "overtime-policy-ui-closed-loop-round87.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/time/overtime/requests",
+      "operationId": "timeOvertimeRequestsStore",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[48]",
+          "underlying_files": [
+            [
+              "overtime-application-workflow-handoff-round91.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/time/shift-schedules",
+      "operationId": "timeShiftSchedulesStore",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "attendance-overnight-schedule-goal46.json",
+          "record_position": "$.write"
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/time/shifts",
+      "operationId": "createShift",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[49]",
+          "underlying_files": [
+            [
+              "reference-crud-loop-round74.json"
+            ]
+          ]
+        },
+        {
+          "file": "attendance-overnight-shift-goal45.json",
+          "record_position": "$.write"
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/time/shifts/{id}/disable",
+      "operationId": "disableShift",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[50]",
+          "underlying_files": [
+            [
+              "reference-crud-loop-round74.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/training/courses",
+      "operationId": "trainingCoursesStore",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[51]",
+          "underlying_files": [
+            []
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/training/enrollments",
+      "operationId": "trainingEnrollmentsStore",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[52]",
+          "underlying_files": [
+            []
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/training/enrollments/{id}/complete",
+      "operationId": "trainingEnrollmentsComplete",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "training-enrollment-completion-goal44.json",
+          "record_position": "$.completion.request"
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/training/exams",
+      "operationId": "trainingExamsStore",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[53]",
+          "underlying_files": [
+            []
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/training/exams/{id}/attempts",
+      "operationId": "trainingExamAttemptStore",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[54]",
+          "underlying_files": [
+            []
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/training/exams/{id}/publish",
+      "operationId": "trainingExamsPublish",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[55]",
+          "underlying_files": [
+            []
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/training/feedback",
+      "operationId": "trainingFeedbackStore",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "training-completed-feedback-goal45.json",
+          "record_position": "$.feedback_created.create_request"
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/training/sessions",
+      "operationId": "trainingSessionsStore",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[56]",
+          "underlying_files": [
+            []
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/training/sessions/{id}/checkins",
+      "operationId": "trainingSessionCheckinsStore",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[57]",
+          "underlying_files": [
+            []
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/travel/requests",
+      "operationId": "createTravelRequest",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[58]",
+          "underlying_files": [
+            [
+              "travel-directed-ui-closed-loop-round80.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/travel/requests/{id}/approve",
+      "operationId": "approveTravelRequest",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[59]",
+          "underlying_files": [
+            [
+              "travel-directed-ui-closed-loop-round80.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/travel/requests/{id}/cancel",
+      "operationId": "cancelTravelRequest",
+      "http_status_codes_observed": [
+        200
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[60]",
+          "underlying_files": [
+            [
+              "travel-directed-ui-closed-loop-round80.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path_template": "/v1/travel/requests/{id}/change",
+      "operationId": "changeTravelRequest",
+      "http_status_codes_observed": [
+        201
+      ],
+      "evidence_references": [
+        {
+          "file": "nonget-request-evidence-lower-bound-r74-r100.json",
+          "record_position": "$.operations[61]",
+          "underlying_files": [
+            [
+              "travel-directed-ui-closed-loop-round80.json"
+            ]
+          ]
+        }
+      ],
+      "status_categories": [
+        "http_2xx_response_observed"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "case_id": "LIVE-API-SWEEP-DENOMINATOR-RECHECK-R207",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "type": "read-only audit",
+    "note": "本轮无浏览器业务写入，仅契约/路由/索引核对"
+  },
+  "channel": "源码与契约静态核对（OpenAPI 3.1 + 实际路由 + 索引既有记录）",
+  "page": "GET 覆盖分母复核（针对索引中唯一 UNVERIFIED 行 LIVE-API-054-SWEEP-001）",
+  "purpose": "该行记录了『195/195 GET、67/67 路径占位符已观测』的结论。本轮独立复核这些分母是否与当前 OpenAPI 契约一致，判断该聚合结论是否仍成立，并明确为何该行不应被改判。",
+  "executed": [
+    {
+      "step": "OpenAPI 契约 GET 操作计数",
+      "method": "static parse",
+      "path": "docs/openapi/openapi.yaml",
+      "result": {
+        "total_get_ops": 195,
+        "get_paths_with_placeholder": 67
+      },
+      "note": "与历史记录 195/195、67/67 逐字吻合"
+    },
+    {
+      "step": "实际路由文件 GET 计数",
+      "method": "static parse",
+      "paths": [
+        "backend/routes/api.php",
+        "backend/routes/web.php"
+      ],
+      "result": {
+        "api_php_get": 194,
+        "web_php_get": 1,
+        "combined": 195
+      },
+      "note": "api.php 194 + web.php 1（根路径 GET / 指向 MetaController）= 195，与契约一致；若只数 api.php 会得到 194 的偏差，属统计范围问题而非缺陷"
+    },
+    {
+      "step": "索引 UNVERIFIED 行的覆盖陈述",
+      "method": "read index row",
+      "result": {
+        "claims": [
+          "R74/R76-R89 cover 195/195 GET templates including 67/67 path-placeholder",
+          "overall API behaviour remains UNVERIFIED",
+          "254 is the total non-GET denominator, not its untested count"
+        ]
+      },
+      "note": "该行明确说明 254 是分母而非未测数量，且明确声明请求级证据不构成完整业务验证"
+    }
+  ],
+  "findings": {
+    "denominator_verified": "GET 覆盖率分母（195 总数 / 67 占位符）与当前 OpenAPI 契约完全一致，历史覆盖结论的分母仍然有效",
+    "why_not_reclassify": "该行状态为 UNVERIFIED 是设计使然、不是遗漏：其自身 assertion_limit 写明『Requests do not establish complete business, role, object or field behavior』——即请求级覆盖不等于业务/角色/对象/字段级验收。因此即便 GET 分母核对无误，也不能据此把该行改为 PASS。",
+    "meta_row_nature": "这是聚合元结论行（API 全量行为），其达成条件是所有模块的业务/权限/字段行为均获验证——本轮及此前各轮新增的 BUG 正说明该条件远未满足。",
+    "correction_to_my_own_check": "我最初只统计 api.php 得到 194 条 GET，与历史 195 不符，一度怀疑历史数字有误；补上 web.php 的 1 条根路径后恰好为 195，证明历史记录正确、是我的统计范围不全。"
+  },
+  "defect": null,
+  "defect_note": "分母核对一致、该行 UNVERIFIED 定性正确，不新开缺陷、不改判该行。",
+  "write_scope": {
+    "non_get_requests": [],
+    "business_writes": 0,
+    "note": "纯静态/只读核对：未调用任何写接口、未改任何数据",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "无任何变更；索引与报告均未改动",
+    "note": "本轮仅为复核，产出独立证据供后续引用"
+  },
+  "session": {
+    "login": "none",
+    "logout": "not_applicable",
+    "post_logout_me_status": "NOT_APPLICABLE",
+    "browser_closed": true
+  },
+  "result": "PASS",
+  "assertion_limit": "仅判三件事：①OpenAPI 契约 GET 总数 195、含路径占位符 67，与索引历史结论逐字一致；②实际路由 api.php 194 + web.php 1 = 195，此前 194 的偏差源于未计入 web.php 根路径，非缺陷；③该 UNVERIFIED 行的状态不应改判——其自身声明请求级证据不构成业务/角色/对象/字段级验收，且本轮新增的多个 BUG 恰说明该条件未满足。据此判 PASS（指分母复核通过、定性正确），不新开缺陷、不改该行状态。未验证：195 个 GET 模板的逐条业务断言、243+ 非 GET 模板的逐条行为。",
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

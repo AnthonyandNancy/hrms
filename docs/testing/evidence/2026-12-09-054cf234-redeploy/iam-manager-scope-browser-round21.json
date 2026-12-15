@@ -1,0 +1,93 @@
+{
+  "record_type": "Real-browser read-only LINE_MANAGER object-scope check; sanitized",
+  "case_id": "LIVE-IAM-054-SCOPE-001",
+  "observed_at_utc": {
+    "start": "2026-12-09T10:24:58Z",
+    "end": "2026-12-09T10:26:42Z"
+  },
+  "source": "Primary agent isolated playwright-cli session lead-manager-scope-r21; normal UI login as demo.manager; same-origin GET requests only.",
+  "deployment": {
+    "environment": "local",
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_request": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http_status": 200,
+      "request_id": "01M9D5CG94RSQCQESBZFGB4GM5"
+    }
+  },
+  "actor": {
+    "username": "demo.manager",
+    "is_privileged": false,
+    "roles": [
+      "LINE_MANAGER"
+    ],
+    "identity_request": {
+      "method": "GET",
+      "path": "/v1/me",
+      "http_status": 200,
+      "request_id": "01M9D5CG9QFNQWZ3XCZ45MRPVW"
+    },
+    "authentication": "normal UI login; credential omitted"
+  },
+  "roster": {
+    "page": "/hr/employees",
+    "ui": {
+      "http_page": "loaded",
+      "displayed_count": 4,
+      "caption": "共 4 条记录"
+    },
+    "api": {
+      "method": "GET",
+      "path": "/v1/employees",
+      "http_status": 200,
+      "request_id": "01M9D5CGCT7KMAEK10J3PBJWB7",
+      "total": 4,
+      "employment_ids": [
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "result": "The real browser roster count matches the authenticated API total; returned employment IDs are the four-item managed subset recorded in the companion scope differential."
+  },
+  "object_reads": [
+    {
+      "id": 2,
+      "method": "GET",
+      "path": "/v1/employees/2",
+      "http_status": 200,
+      "code": "OK",
+      "request_id": "01M9D5D69M5WCYZTTQFXAKX29R",
+      "object_returned": true,
+      "note": "Recorded only that an object projection was returned; no names, contacts, compensation or other personal fields copied into evidence."
+    },
+    {
+      "id": 6,
+      "method": "GET",
+      "path": "/v1/employees/6",
+      "http_status": 404,
+      "code": "NOT_FOUND",
+      "request_id": "01M9D5D6G895JTN9P78TZRE1ND",
+      "object_returned": false
+    }
+  ],
+  "result": "PASS for this LINE_MANAGER roster/object-scope slice: UI and API both show four managed employees; an in-scope detail read returns 200 while the selected out-of-scope employment id returns 404. This supplements, and does not broaden, the existing scope differential.",
+  "cleanup": {
+    "logout": "normal account menu and confirmation",
+    "final_url": "http://localhost:5180/login",
+    "business_writes": 0,
+    "authority_writes": 0
+  },
+  "boundaries": [
+    "This tests one LINE_MANAGER account and the current managed set only; no inference for other actors, org-unit, SELF or COMPANY scopes.",
+    "A 404 for this selected identifier alone is not a proof against all existence side channels.",
+    "No database or audit table was queried.",
+    "Console had one error entry, not independently attributed; no zero-error claim.",
+    "Only request status, IDs and collection count were retained; no personal or monetary field values were stored."
+  ],
+  "credentials": "No password, token, cookie or browser storage value was recorded."
+}

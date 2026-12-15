@@ -1,0 +1,65 @@
+{
+  "case_id": "LIVE-UI-TRAINING-COURSE-NO-PLAN-LINK-R146",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+API读回+只读DB+源码核实",
+  "page": "/training?tab=courses → 新建课程",
+  "purpose": "追查 R105「计划联动」BLOCKED 的具体阻塞点：在已有 ACTIVE 计划 #2 的前提下，验证原生课程表单能否把课程关联到计划。",
+  "precondition": {
+    "training_plans": [{"id": 1, "code": "AI_AUDIT_TRAIN_20261209-PLAN1", "status": "ACTIVE"}, {"id": 2, "code": "AUDIT-R145-PLAN", "status": "ACTIVE"}],
+    "courses_before": 1
+  },
+  "native_steps": [
+    "demo.admin 打开 /training?tab=courses，列表显示既有课程 #1（plan_id=null）",
+    "原生“新建课程”打开对话框，逐项读取字段：课程编码、课程名称、讲师、交付形式、时长（分钟）、成本（整数分）、资源说明",
+    "确认对话框内**不存在**“培训计划/所属计划”选择器",
+    "填写 课程编码 AUDIT-R146-COURSE、课程名称 AUDIT-R146 合成课程、时长 90，原生“保存”"
+  ],
+  "executed": {
+    "method": "POST",
+    "path": "/v1/training/courses",
+    "status": 201,
+    "request_id": "01M9FKV778PXCZGYGNB29GB9KF",
+    "response": {"course_id": 2, "plan_id": null, "code": "AUDIT-R146-COURSE", "title": "AUDIT-R146 合成课程", "instructor": null, "delivery_mode": "ONSITE", "duration_minutes": 90, "cost_cents": 0, "currency": "CNY", "materials": null, "status": "ACTIVE"}
+  },
+  "gap_observation": {
+    "type": "原生入口缺口（记录，不登记新缺陷号）",
+    "fact": "在存在 ACTIVE 培训计划（#1、#2）的情况下，原生“新建课程”对话框仍无计划选择控件；提交后 plan_id 为 null",
+    "source_cross_check": {
+      "file": "frontend/src/modules/talent/training/components/TrainingCoursesPanel.vue",
+      "findings": [
+        "组件内部确有 planId 字段：draft 初始化 planId=null（第 58、104 行）、编辑回填 planId=course.planId（第 123 行）",
+        "但模板区域未渲染任何与 planId 绑定的表单项（模板中检索“计划”命中 0 处）",
+        "因此该字段既无法由用户选择，也不会被提交"
+      ],
+      "backend_support": "TrainingController 的 storeCourse/updateCourse 均接受可选 plan_id（nullable integer min:1），即接口层支持关联",
+      "changed_source": false
+    },
+    "relationship_to_existing_cases": "R105「LIVE-UI-TRAINING-PLAN-LINKAGE-R105」为 BLOCKED；本条定位其阻塞点为**前端表单缺少计划字段渲染**，而非后端不支持",
+    "status": "仅说明已访问页面无入口；不判后端不支持关联（未直调 API 传 plan_id）；不声称计划联动功能不可用"
+  },
+  "write_scope": {
+    "non_get_requests": 1,
+    "breakdown": [{"method": "POST", "path": "/v1/training/courses", "status": 201, "purpose": "新建课程（无计划关联）"}],
+    "business_writes": 1,
+    "course_created": true,
+    "plan_linked": false,
+    "permission_changed": false,
+    "api_or_db_bypass": false,
+    "retry": false
+  },
+  "residual_state": {
+    "fact": "课程 #2 为 ACTIVE、plan_id=null；课程 #1 亦 plan_id=null；计划 #1/#2 均 ACTIVE 但无关联课程",
+    "note": "该合成课程保留为样本，未停用、未删除；未按 API 直传 plan_id 绕过 UI"
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FKVS9WS535WJFABCYXNZ0S"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "本用例 PASS 仅判：原生“新建课程”可成功创建课程（201、course #2 ACTIVE、duration 90、cost_cents 0、CNY），并记录「表单无计划字段、plan_id 为 null」这一入口缺口（含源码与后端契约对照）。不登记新缺陷号、不判后端不支持关联、不声称计划联动不可用。未验证：直传 plan_id 后关联是否成立、计划—课程—场次—报表的完整联动、课程编辑时回填 planId、其他角色。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r146-course-no-plan-field.png", "bytes": 81031, "sha256": "3907c19043b278879cea1d2063c524b0b54b8f8964d12b6ef9f8074fad3728ed"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

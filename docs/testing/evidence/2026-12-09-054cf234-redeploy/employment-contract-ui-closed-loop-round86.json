@@ -1,0 +1,4906 @@
+{
+  "round": 86,
+  "report_section": "26.158",
+  "origin": "http://localhost:5180",
+  "deployment": {
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "business_time": {
+    "date": "2026-12-10",
+    "timezone": "Asia/Shanghai",
+    "audit_storage": "UTC"
+  },
+  "case_results": {
+    "LIVE-UI-CONTRACT-CREATE-R86": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/hr/contracts",
+      "api_observations": "未选员工及结束日等于开始日均在界面拦截、没有 POST；正常选择合成任职 #2 后保存草稿 201，台账回显、落库和创建版本对账。",
+      "assertion_limit": "限正常草稿流程；选择员工前的业务日期偏差另见 BUG-0076。"
+    },
+    "LIVE-UI-CONTRACT-ACTIVATE-R86": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/hr/contracts/:id",
+      "api_observations": "合同行进入详情，确认激活 200，DRAFT→ACTIVE，派生状态“即将到期”；追加 ACTIVATION，旧版本不变。",
+      "assertion_limit": "限与起始日相同的激活；未验证未来激活、重放或重叠冲突。"
+    },
+    "LIVE-UI-CONTRACT-AMEND-R86": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/hr/contracts/:id",
+      "api_observations": "无变更提交不发 POST；同日变更截止日、工作地点和条款 201，详情与刷新后值一致，AMENDMENT 追加且旧版未改。",
+      "assertion_limit": "限本次变更字段和同日生效；版本行字段呈现另见 BUG-0077。"
+    },
+    "LIVE-UI-CONTRACT-EXPIRY-R86": {
+      "status": "PASS",
+      "channel": "真实浏览器+API",
+      "page_templates": "/hr/contracts → 到期管理",
+      "api_observations": "初始距到期 20 天，60 天窗命中、7 天窗不命中；变更后距到期 5 天，7 天窗纳入；终止后 60 天窗排除。",
+      "assertion_limit": "限固定公司业务日和一个合成合同，不代表临界日、全量筛选或看板下钻通过。"
+    },
+    "LIVE-UI-CONTRACT-TERMINATE-R86": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/hr/contracts/:id",
+      "api_observations": "缺终止原因界面拦截；合成合同 POST 200、TERMINATED、终止日落库，刷新显示四条历史，按钮停止提供后续变更／终止。",
+      "assertion_limit": "只终止本轮合成合同；未删除历史或执行员工离职、模板、归档、续签。"
+    },
+    "LIVE-IAM-CONTRACT-HR-P2-READ-R86": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/hr/contracts → /hr/contracts/:id",
+      "api_observations": "普通 HR 有 COMPANY/P2 read，正常台账行、详情和时间线读到合成条款；请求 ID 匹配两条 P2 访问审计，未发写请求。",
+      "assertion_limit": "P2 对该 P2 字段的正向观察；薪资值为空，不证明薪资遮蔽、P0/P1 字段上限或跨组织隔离。"
+    },
+    "LIVE-IAM-CONTRACT-MANAGER-PAGE-R86": {
+      "status": "PASS",
+      "channel": "真实浏览器+API",
+      "page_templates": "/hr/contracts",
+      "api_observations": "经理无合同页面授权，正常导航到 /forbidden(PAGE_NOT_GRANTED)，无目标合同台账或详情请求。",
+      "assertion_limit": "仅页面门控，不证明受限角色的数据或字段隔离；未直调受限 API。"
+    },
+    "LIVE-UI-CONTRACT-PICKER-BUSINESS-DATE-R86": {
+      "status": "FAIL",
+      "channel": "真实浏览器+API+源码",
+      "page_templates": "/hr/contracts → 新建劳动合同",
+      "api_observations": "BUG-0076：公司业务日与台账均为 2026-12-10，未指定开始日期时员工选择器 GET 使用 UTC 2026-12-09；填公司日期后发正确日期。",
+      "assertion_limit": "同一合成任职两次均可选；未测跨日员工档案变更对可选集的影响。",
+      "defect": {
+        "id": "BUG-0076",
+        "severity": "P3",
+        "category": "F05"
+      }
+    },
+    "LIVE-UI-CONTRACT-TIMELINE-SNAPSHOT-R86": {
+      "status": "FAIL",
+      "channel": "真实浏览器+API+只读DB+源码",
+      "page_templates": "/hr/contracts/:id → 版本时间线",
+      "api_observations": "BUG-0077：刷新后激活、变更、终止条目的合同号、工作地点和签署日均显示 —；接口相应 snapshot.after 有值，签订条目正常。",
+      "assertion_limit": "只确认字段渲染缺陷；时间线版本记录存在，未观察到数据丢失。",
+      "defect": {
+        "id": "BUG-0077",
+        "severity": "P3",
+        "category": "F15"
+      }
+    },
+    "LIVE-IAM-CONTRACT-HR-CREATE-UI-R86": {
+      "status": "FAIL",
+      "channel": "真实浏览器+API+源码",
+      "page_templates": "/hr/contracts",
+      "api_observations": "BUG-0078：HR 的合同 UI 操作只有 read，却可见新建合同按钮；实现只检查 manage capability，未按登记的 people.contract:create 门控。",
+      "assertion_limit": "仅 UI 差异；该角色有 manage capability，未点击新建或提交，不判断服务端越权。",
+      "defect": {
+        "id": "BUG-0078",
+        "severity": "P2",
+        "category": "F11"
+      }
+    }
+  },
+  "preparation": {
+    "identity": {
+      "actor": "demo.admin",
+      "me_http": 200,
+      "permissions_http": 200,
+      "permissions_id": "01M9EJB5YFQAPG32PPWX8CXD03",
+      "meta_http": 200,
+      "meta_id": "01M9EJB5YFQ6E7RRQ273PVJQX6",
+      "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "wildcard": true,
+      "codes": [
+        "people.contract.amend",
+        "people.contract.delete",
+        "people.contract.export",
+        "people.contract.import",
+        "people.contract.manage",
+        "people.contract.read",
+        "people.contract.restore",
+        "people.contract.template.manage",
+        "people.contract.terminate"
+      ],
+      "grants": [
+        [
+          "people.contract.amend",
+          "COMPANY",
+          null,
+          "P3_RESTRICTED"
+        ],
+        [
+          "people.contract.delete",
+          "COMPANY",
+          null,
+          "P3_RESTRICTED"
+        ],
+        [
+          "people.contract.export",
+          "COMPANY",
+          null,
+          "P3_RESTRICTED"
+        ],
+        [
+          "people.contract.import",
+          "COMPANY",
+          null,
+          "P3_RESTRICTED"
+        ],
+        [
+          "people.contract.manage",
+          "COMPANY",
+          null,
+          "P3_RESTRICTED"
+        ],
+        [
+          "people.contract.read",
+          "COMPANY",
+          null,
+          "P3_RESTRICTED"
+        ],
+        [
+          "people.contract.restore",
+          "COMPANY",
+          null,
+          "P3_RESTRICTED"
+        ],
+        [
+          "people.contract.template.manage",
+          "COMPANY",
+          null,
+          "P3_RESTRICTED"
+        ],
+        [
+          "people.contract.terminate",
+          "COMPANY",
+          null,
+          "P3_RESTRICTED"
+        ]
+      ]
+    },
+    "known_empty_ledger": true,
+    "no_employee": {
+      "ui": true,
+      "writes": 0
+    },
+    "picker_before_start": {
+      "method": "GET",
+      "path": "/v1/employees",
+      "query": {
+        "as_of": "2026-12-09",
+        "q": "DEMO-0002",
+        "page": "1",
+        "page_size": "50",
+        "include_archived": "0"
+      },
+      "http": 200,
+      "request_id": "01M9EJB7NRNNJGS6JHBFWJ4YPR",
+      "rows": 1,
+      "verified_choice": true
+    },
+    "picker_after_start": {
+      "method": "GET",
+      "path": "/v1/employees",
+      "query": {
+        "as_of": "2026-12-10",
+        "q": "DEMO-0002",
+        "page": "1",
+        "page_size": "50",
+        "include_archived": "0"
+      },
+      "http": 200,
+      "request_id": "01M9EJB8FNAXE8ZVP2WRFE9AV0",
+      "rows": 1,
+      "verified_choice": true
+    },
+    "invalid_equal_dates": {
+      "ui": true,
+      "writes": 0
+    },
+    "prepared": {
+      "selected_synthetic_employee": true,
+      "marker": "AUDIT-R86-CONTRACT-20261210",
+      "start_date": "2026-12-10",
+      "end_date": "2026-12-30",
+      "signed_on": "2026-12-10",
+      "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+      "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+      "draft_button_visible": true
+    },
+    "non_get_requests": []
+  },
+  "initial_ledger": {
+    "method": "GET",
+    "path": "/v1/employments/contracts",
+    "query": {
+      "as_of": "2026-12-10",
+      "page": "1",
+      "page_size": "20"
+    },
+    "http": 200,
+    "request_id": "01M9EJ72NTPMFQQKT68CS2P0KM"
+  },
+  "request_observations": {
+    "get": [
+      {
+        "method": "GET",
+        "path_template": "/v1/employments/contracts",
+        "operation_id": "listEmploymentContractLedger",
+        "actual_path": "/v1/employments/contracts",
+        "query": {
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "20"
+        },
+        "http": 200,
+        "request_id": "01M9EJ72NTPMFQQKT68CS2P0KM",
+        "actor": "demo.admin",
+        "browser_action": "contract workspace initial load (network and empty-state UI)"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employees",
+        "operation_id": "listEmployees",
+        "actual_path": "/v1/employees",
+        "query": {
+          "as_of": "2026-12-09",
+          "q": "DEMO-0002",
+          "page": "1",
+          "page_size": "50",
+          "include_archived": "0"
+        },
+        "http": 200,
+        "request_id": "01M9EJB7NRNNJGS6JHBFWJ4YPR",
+        "actor": "demo.admin",
+        "browser_action": "employee picker search before setting start_date"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employees",
+        "operation_id": "listEmployees",
+        "actual_path": "/v1/employees",
+        "query": {
+          "as_of": "2026-12-10",
+          "q": "DEMO-0002",
+          "page": "1",
+          "page_size": "50",
+          "include_archived": "0"
+        },
+        "http": 200,
+        "request_id": "01M9EJB8FNAXE8ZVP2WRFE9AV0",
+        "actor": "demo.admin",
+        "browser_action": "employee picker search after setting start_date"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employments/contracts",
+        "operation_id": "listEmploymentContractLedger",
+        "actual_path": "/v1/employments/contracts",
+        "query": {
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "20"
+        },
+        "http": 200,
+        "request_id": "01M9EJF87M75KF6D85FGFWWG2R",
+        "actor": "demo.admin",
+        "browser_action": "draft reappears on refreshed ledger"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employments/{employmentId}/contracts/{id}",
+        "operation_id": "getEmploymentContract",
+        "actual_path": "/v1/employments/2/contracts/2",
+        "query": {
+          "as_of": "2026-12-10"
+        },
+        "http": 200,
+        "request_id": "01M9EJGF4W3HXNMFWKG3H6TBCG",
+        "actor": "demo.admin",
+        "browser_action": "row refresh after activate"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employment-contracts/{id}/amendments",
+        "operation_id": "listEmploymentContractAmendments",
+        "actual_path": "/v1/employment-contracts/2/amendments",
+        "query": {
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EJGFAWSRXZPYSN0PQDFHMM",
+        "actor": "demo.admin",
+        "browser_action": "version history refresh after activate"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employments/{employmentId}/contracts/{id}",
+        "operation_id": "getEmploymentContract",
+        "actual_path": "/v1/employments/2/contracts/2",
+        "query": {
+          "as_of": "2026-12-10"
+        },
+        "http": 200,
+        "request_id": "01M9EJJH2FA4G8JCEY6GTN7DVY",
+        "actor": "demo.admin",
+        "browser_action": "row refresh after amend"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employment-contracts/{id}/amendments",
+        "operation_id": "listEmploymentContractAmendments",
+        "actual_path": "/v1/employment-contracts/2/amendments",
+        "query": {
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EJJH9FKFS54CW1WZM3WQ6W",
+        "actor": "demo.admin",
+        "browser_action": "version history refresh after amend"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employments/{employmentId}/contracts/{id}",
+        "operation_id": "getEmploymentContract",
+        "actual_path": "/v1/employments/2/contracts/2",
+        "query": {
+          "as_of": "2026-12-10"
+        },
+        "http": 200,
+        "request_id": "01M9EJQQWV40VFD0BJQ296RGGN",
+        "actor": "demo.admin",
+        "browser_action": "row refresh after terminate"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employment-contracts/{id}/amendments",
+        "operation_id": "listEmploymentContractAmendments",
+        "actual_path": "/v1/employment-contracts/2/amendments",
+        "query": {
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EJQR155SBEC7V66M2AR26X",
+        "actor": "demo.admin",
+        "browser_action": "version history refresh after terminate"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employments/{employmentId}/contracts/{id}",
+        "operation_id": "getEmploymentContract",
+        "actual_path": "/v1/employments/2/contracts/2",
+        "query": {
+          "as_of": "2026-12-10"
+        },
+        "http": 200,
+        "request_id": "01M9EJFN892VE54NPYEH15CC8R",
+        "actor": "demo.admin",
+        "browser_action": "detail-draft via UI or reload"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employment-contracts/{id}/amendments",
+        "operation_id": "listEmploymentContractAmendments",
+        "actual_path": "/v1/employment-contracts/2/amendments",
+        "query": {
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EJFNDCM3H181AGE10XYHMP",
+        "actor": "demo.admin",
+        "browser_action": "detail-draft via UI or reload"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employments/{employmentId}/contracts/{id}",
+        "operation_id": "getEmploymentContract",
+        "actual_path": "/v1/employments/2/contracts/2",
+        "query": {
+          "as_of": "2026-12-10"
+        },
+        "http": 200,
+        "request_id": "01M9EJJCY4C17NKPQ7XS2Q7WVD",
+        "actor": "demo.admin",
+        "browser_action": "detail-active via UI or reload"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employment-contracts/{id}/amendments",
+        "operation_id": "listEmploymentContractAmendments",
+        "actual_path": "/v1/employment-contracts/2/amendments",
+        "query": {
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EJJD59HN0C8W5G4MCQP60N",
+        "actor": "demo.admin",
+        "browser_action": "detail-active via UI or reload"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employments/{employmentId}/contracts/{id}",
+        "operation_id": "getEmploymentContract",
+        "actual_path": "/v1/employments/2/contracts/2",
+        "query": {
+          "as_of": "2026-12-10"
+        },
+        "http": 200,
+        "request_id": "01M9EJKVB2XX2GW1WKYHENCXMT",
+        "actor": "demo.admin",
+        "browser_action": "cold-amended via UI or reload"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employment-contracts/{id}/amendments",
+        "operation_id": "listEmploymentContractAmendments",
+        "actual_path": "/v1/employment-contracts/2/amendments",
+        "query": {
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EJKVFE6FBMYAJGKHW3ZQTD",
+        "actor": "demo.admin",
+        "browser_action": "cold-amended via UI or reload"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employments/{employmentId}/contracts/{id}",
+        "operation_id": "getEmploymentContract",
+        "actual_path": "/v1/employments/2/contracts/2",
+        "query": {
+          "as_of": "2026-12-10"
+        },
+        "http": 200,
+        "request_id": "01M9EJRA4KTD5WQBMVEZV2PM87",
+        "actor": "demo.admin",
+        "browser_action": "cold via UI or reload"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employment-contracts/{id}/amendments",
+        "operation_id": "listEmploymentContractAmendments",
+        "actual_path": "/v1/employment-contracts/2/amendments",
+        "query": {
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EJRA9V06KFBGM22VN3RZJR",
+        "actor": "demo.admin",
+        "browser_action": "cold via UI or reload"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employments/contracts/expiring",
+        "operation_id": "listExpiringEmploymentContracts",
+        "actual_path": "/v1/employments/contracts/expiring",
+        "query": {
+          "within_days": "60",
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EJGYC8QPWNTXDPZKERRY8T",
+        "actor": "demo.admin",
+        "browser_action": "expiry active initial"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employments/contracts/expiring",
+        "operation_id": "listExpiringEmploymentContracts",
+        "actual_path": "/v1/employments/contracts/expiring",
+        "query": {
+          "within_days": "7",
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EJGYNJCH182S3G1RXKNSYS",
+        "actor": "demo.admin",
+        "browser_action": "expiry active seven"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employments/contracts/expiring",
+        "operation_id": "listExpiringEmploymentContracts",
+        "actual_path": "/v1/employments/contracts/expiring",
+        "query": {
+          "within_days": "60",
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EJKY4RPAPHN3FW04EMXJ73",
+        "actor": "demo.admin",
+        "browser_action": "expiry amended initial"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employments/contracts/expiring",
+        "operation_id": "listExpiringEmploymentContracts",
+        "actual_path": "/v1/employments/contracts/expiring",
+        "query": {
+          "within_days": "7",
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EJKYEPXHFG4B5R9ZRVM054",
+        "actor": "demo.admin",
+        "browser_action": "expiry amended seven"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employments/contracts/expiring",
+        "operation_id": "listExpiringEmploymentContracts",
+        "actual_path": "/v1/employments/contracts/expiring",
+        "query": {
+          "within_days": "60",
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EJRCR9SBHBMEKP8EJKECX5",
+        "actor": "demo.admin",
+        "browser_action": "expiry terminated initial"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employments/contracts",
+        "operation_id": "listEmploymentContractLedger",
+        "actual_path": "/v1/employments/contracts",
+        "query": {
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "20"
+        },
+        "http": 200,
+        "request_id": "01M9EJNYRFHF2VZBSZVR4317YF",
+        "actor": "demo.hr",
+        "browser_action": "HR ledger"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employments/{employmentId}/contracts/{id}",
+        "operation_id": "getEmploymentContract",
+        "actual_path": "/v1/employments/2/contracts/2",
+        "query": {
+          "as_of": "2026-12-10"
+        },
+        "http": 200,
+        "request_id": "01M9EJNZC1Y7JF5WD34C438KA1",
+        "actor": "demo.hr",
+        "browser_action": "HR detail"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/employment-contracts/{id}/amendments",
+        "operation_id": "listEmploymentContractAmendments",
+        "actual_path": "/v1/employment-contracts/2/amendments",
+        "query": {
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EJNZZ7PR2S8FBAW90N7D50",
+        "actor": "demo.hr",
+        "browser_action": "HR history"
+      }
+    ],
+    "post": [
+      {
+        "method": "POST",
+        "path_template": "/v1/employments/{employmentId}/contracts",
+        "operation_id": "createEmploymentContract",
+        "actual_path": "/v1/employments/2/contracts",
+        "query": {},
+        "http": 201,
+        "request_id": "01M9EJF81B9N5S3D1WQZ8VBCZP",
+        "actor": "demo.admin",
+        "browser_action": "confirm create using ordinary UI"
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/employment-contracts/{id}/activate",
+        "operation_id": "activateEmploymentContract",
+        "actual_path": "/v1/employment-contracts/2/activate",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EJGEZKC68Y6D3JYK4FA4NJ",
+        "actor": "demo.admin",
+        "browser_action": "confirm activate using ordinary UI"
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/employment-contracts/{id}/amendments",
+        "operation_id": "amendEmploymentContract",
+        "actual_path": "/v1/employment-contracts/2/amendments",
+        "query": {},
+        "http": 201,
+        "request_id": "01M9EJJGXJT9YXTFRTHMDV7AM4",
+        "actor": "demo.admin",
+        "browser_action": "confirm amend using ordinary UI"
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/employment-contracts/{id}/terminate",
+        "operation_id": "terminateEmploymentContract",
+        "actual_path": "/v1/employment-contracts/2/terminate",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EJQQRDFA7MKACB1J4C1XAH",
+        "actor": "demo.admin",
+        "browser_action": "confirm terminate using ordinary UI"
+      }
+    ]
+  },
+  "mutation_flow": {
+    "create": {
+      "stage": "create",
+      "observed_at_utc": "2026-12-09T23:33:27.642Z",
+      "post": {
+        "method": "POST",
+        "path": "/v1/employments/2/contracts",
+        "query": {},
+        "http": 201,
+        "request_id": "01M9EJF81B9N5S3D1WQZ8VBCZP",
+        "code": "CREATED",
+        "reason": null,
+        "replayed": false,
+        "total": null,
+        "as_of": null,
+        "partial": null,
+        "fixture": {
+          "id": 2,
+          "employment_id": 2,
+          "contract_no": "AUDIT-R86-CONTRACT-20261210",
+          "contract_type": "FIXED_TERM",
+          "status": "DRAFT",
+          "display_status": "DRAFT",
+          "display_status_label": "草稿",
+          "start_date": "2026-12-10",
+          "end_date": "2026-12-30",
+          "signed_on": "2026-12-10",
+          "terminated_on": null,
+          "version": 1,
+          "previous_contract_id": null,
+          "renewed_by_id": null,
+          "days_to_expiry": 20,
+          "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+          "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+          "salary_key_present": false,
+          "salary_value_present": false,
+          "allowed_contract_actions": null
+        },
+        "version": null,
+        "versions": []
+      },
+      "read_after": {
+        "method": "GET",
+        "path": "/v1/employments/contracts",
+        "query": {
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "20"
+        },
+        "http": 200,
+        "request_id": "01M9EJF87M75KF6D85FGFWWG2R",
+        "code": "OK",
+        "reason": null,
+        "replayed": false,
+        "total": 1,
+        "as_of": "2026-12-10",
+        "partial": false,
+        "fixture": {
+          "id": 2,
+          "employment_id": 2,
+          "contract_no": "AUDIT-R86-CONTRACT-20261210",
+          "contract_type": "FIXED_TERM",
+          "status": "DRAFT",
+          "display_status": "DRAFT",
+          "display_status_label": "草稿",
+          "start_date": "2026-12-10",
+          "end_date": "2026-12-30",
+          "signed_on": "2026-12-10",
+          "terminated_on": null,
+          "version": 1,
+          "previous_contract_id": null,
+          "renewed_by_id": null,
+          "days_to_expiry": 20,
+          "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+          "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+          "salary_key_present": false,
+          "salary_value_present": false,
+          "allowed_contract_actions": null
+        },
+        "version": null,
+        "versions": []
+      },
+      "ui": {
+        "closed": true,
+        "row_visible": true,
+        "draft_badge": true
+      },
+      "non_get_requests": [
+        {
+          "method": "POST",
+          "path": "/v1/employments/2/contracts"
+        }
+      ]
+    },
+    "activate": {
+      "stage": "activate",
+      "observed_at_utc": "2026-12-09T23:34:07.081Z",
+      "baseline": {
+        "status": "草稿",
+        "versions": 1
+      },
+      "post": {
+        "method": "POST",
+        "path": "/v1/employment-contracts/2/activate",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EJGEZKC68Y6D3JYK4FA4NJ",
+        "code": "OK",
+        "reason": null,
+        "replayed": false,
+        "total": null,
+        "as_of": null,
+        "partial": null,
+        "fixture": {
+          "id": 2,
+          "employment_id": 2,
+          "contract_no": "AUDIT-R86-CONTRACT-20261210",
+          "contract_type": "FIXED_TERM",
+          "status": "ACTIVE",
+          "display_status": "EXPIRING",
+          "display_status_label": "即将到期",
+          "start_date": "2026-12-10",
+          "end_date": "2026-12-30",
+          "signed_on": "2026-12-10",
+          "terminated_on": null,
+          "version": 1,
+          "previous_contract_id": null,
+          "renewed_by_id": null,
+          "days_to_expiry": 20,
+          "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+          "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+          "salary_key_present": false,
+          "salary_value_present": false,
+          "allowed_contract_actions": null
+        },
+        "version": {
+          "id": 4,
+          "contract_id": 2,
+          "employment_id": 2,
+          "change_type": "ACTIVATION",
+          "terms_version": 4,
+          "document_version": 2,
+          "effective_from": "2026-12-10",
+          "effective_to": "2026-12-30",
+          "reason": "AUDIT_R86_ACTIVATE_SYNTHETIC",
+          "salary_value_present": false,
+          "snapshot": {
+            "before": {
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "status": "DRAFT",
+              "start_date": "2026-12-10",
+              "end_date": "2026-12-30",
+              "signed_on": "2026-12-10",
+              "terminated_on": null,
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+            },
+            "after": {
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "status": "ACTIVE",
+              "start_date": "2026-12-10",
+              "end_date": "2026-12-30",
+              "signed_on": "2026-12-10",
+              "terminated_on": null,
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+            }
+          }
+        },
+        "versions": []
+      },
+      "read_after": {
+        "method": "GET",
+        "path": "/v1/employments/2/contracts/2",
+        "query": {
+          "as_of": "2026-12-10"
+        },
+        "http": 200,
+        "request_id": "01M9EJGF4W3HXNMFWKG3H6TBCG",
+        "code": "OK",
+        "reason": null,
+        "replayed": false,
+        "total": null,
+        "as_of": null,
+        "partial": null,
+        "fixture": {
+          "id": 2,
+          "employment_id": 2,
+          "contract_no": "AUDIT-R86-CONTRACT-20261210",
+          "contract_type": "FIXED_TERM",
+          "status": "ACTIVE",
+          "state": "ACTIVE",
+          "display_status": "EXPIRING",
+          "display_status_label": "即将到期",
+          "start_date": "2026-12-10",
+          "end_date": "2026-12-30",
+          "signed_on": "2026-12-10",
+          "terminated_on": null,
+          "version": 1,
+          "previous_contract_id": null,
+          "renewed_by_id": null,
+          "days_to_expiry": 20,
+          "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+          "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+          "salary_key_present": true,
+          "salary_value_present": false,
+          "allowed_contract_actions": [
+            "people.contract.detail.amend",
+            "people.contract.detail.terminate"
+          ]
+        },
+        "version": null,
+        "versions": []
+      },
+      "history_after": {
+        "method": "GET",
+        "path": "/v1/employment-contracts/2/amendments",
+        "query": {
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EJGFAWSRXZPYSN0PQDFHMM",
+        "code": "OK",
+        "reason": null,
+        "replayed": false,
+        "total": 2,
+        "as_of": "2026-12-10",
+        "partial": false,
+        "fixture": null,
+        "version": null,
+        "versions": [
+          {
+            "id": 3,
+            "contract_id": 2,
+            "employment_id": 2,
+            "change_type": "CREATION",
+            "terms_version": 3,
+            "document_version": 1,
+            "effective_from": "2026-12-10",
+            "effective_to": "2026-12-30",
+            "reason": null,
+            "salary_value_present": false,
+            "snapshot": {
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "status": "DRAFT",
+              "start_date": "2026-12-10",
+              "end_date": "2026-12-30",
+              "signed_on": "2026-12-10",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+            }
+          },
+          {
+            "id": 4,
+            "contract_id": 2,
+            "employment_id": 2,
+            "change_type": "ACTIVATION",
+            "terms_version": 4,
+            "document_version": 2,
+            "effective_from": "2026-12-10",
+            "effective_to": "2026-12-30",
+            "reason": "AUDIT_R86_ACTIVATE_SYNTHETIC",
+            "salary_value_present": false,
+            "snapshot": {
+              "before": {
+                "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                "status": "DRAFT",
+                "start_date": "2026-12-10",
+                "end_date": "2026-12-30",
+                "signed_on": "2026-12-10",
+                "terminated_on": null,
+                "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+                "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+              },
+              "after": {
+                "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                "status": "ACTIVE",
+                "start_date": "2026-12-10",
+                "end_date": "2026-12-30",
+                "signed_on": "2026-12-10",
+                "terminated_on": null,
+                "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+                "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+              }
+            }
+          }
+        ]
+      },
+      "ui": {
+        "closed": true,
+        "status": "即将到期",
+        "version_rows": 2,
+        "activate": false,
+        "amend": true,
+        "terminate": true,
+        "amended_terms_visible": false
+      },
+      "non_get_requests": [
+        {
+          "method": "POST",
+          "path": "/v1/employment-contracts/2/activate"
+        }
+      ]
+    },
+    "amend": {
+      "stage": "amend",
+      "observed_at_utc": "2026-12-09T23:35:14.309Z",
+      "baseline": {
+        "status": "即将到期",
+        "versions": 2
+      },
+      "no_change_guard": {
+        "visible": true,
+        "writes": 0
+      },
+      "post": {
+        "method": "POST",
+        "path": "/v1/employment-contracts/2/amendments",
+        "query": {},
+        "http": 201,
+        "request_id": "01M9EJJGXJT9YXTFRTHMDV7AM4",
+        "code": "CREATED",
+        "reason": null,
+        "replayed": false,
+        "total": null,
+        "as_of": null,
+        "partial": null,
+        "fixture": {
+          "id": 2,
+          "employment_id": 2,
+          "contract_no": "AUDIT-R86-CONTRACT-20261210",
+          "contract_type": "FIXED_TERM",
+          "status": "ACTIVE",
+          "display_status": "EXPIRING",
+          "display_status_label": "即将到期",
+          "start_date": "2026-12-10",
+          "end_date": "2026-12-15",
+          "signed_on": "2026-12-10",
+          "terminated_on": null,
+          "version": 1,
+          "previous_contract_id": null,
+          "renewed_by_id": null,
+          "days_to_expiry": 5,
+          "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+          "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B",
+          "salary_key_present": false,
+          "salary_value_present": false,
+          "allowed_contract_actions": null
+        },
+        "version": {
+          "id": 5,
+          "contract_id": 2,
+          "employment_id": 2,
+          "change_type": "AMENDMENT",
+          "terms_version": 5,
+          "document_version": 3,
+          "effective_from": "2026-12-10",
+          "effective_to": "2026-12-15",
+          "reason": "AUDIT_R86_AMEND_SYNTHETIC",
+          "salary_value_present": false,
+          "snapshot": {
+            "before": {
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "status": "ACTIVE",
+              "start_date": "2026-12-10",
+              "end_date": "2026-12-30",
+              "signed_on": "2026-12-10",
+              "terminated_on": null,
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+            },
+            "after": {
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "status": "ACTIVE",
+              "start_date": "2026-12-10",
+              "end_date": "2026-12-15",
+              "signed_on": "2026-12-10",
+              "terminated_on": null,
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B"
+            },
+            "changes": {
+              "end_date": "2026-12-15",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B"
+            }
+          }
+        },
+        "versions": []
+      },
+      "read_after": {
+        "method": "GET",
+        "path": "/v1/employments/2/contracts/2",
+        "query": {
+          "as_of": "2026-12-10"
+        },
+        "http": 200,
+        "request_id": "01M9EJJH2FA4G8JCEY6GTN7DVY",
+        "code": "OK",
+        "reason": null,
+        "replayed": false,
+        "total": null,
+        "as_of": null,
+        "partial": null,
+        "fixture": {
+          "id": 2,
+          "employment_id": 2,
+          "contract_no": "AUDIT-R86-CONTRACT-20261210",
+          "contract_type": "FIXED_TERM",
+          "status": "ACTIVE",
+          "state": "ACTIVE",
+          "display_status": "EXPIRING",
+          "display_status_label": "即将到期",
+          "start_date": "2026-12-10",
+          "end_date": "2026-12-15",
+          "signed_on": "2026-12-10",
+          "terminated_on": null,
+          "version": 1,
+          "previous_contract_id": null,
+          "renewed_by_id": null,
+          "days_to_expiry": 5,
+          "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+          "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B",
+          "salary_key_present": true,
+          "salary_value_present": false,
+          "allowed_contract_actions": [
+            "people.contract.detail.amend",
+            "people.contract.detail.terminate"
+          ]
+        },
+        "version": null,
+        "versions": []
+      },
+      "history_after": {
+        "method": "GET",
+        "path": "/v1/employment-contracts/2/amendments",
+        "query": {
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EJJH9FKFS54CW1WZM3WQ6W",
+        "code": "OK",
+        "reason": null,
+        "replayed": false,
+        "total": 3,
+        "as_of": "2026-12-10",
+        "partial": false,
+        "fixture": null,
+        "version": null,
+        "versions": [
+          {
+            "id": 3,
+            "contract_id": 2,
+            "employment_id": 2,
+            "change_type": "CREATION",
+            "terms_version": 3,
+            "document_version": 1,
+            "effective_from": "2026-12-10",
+            "effective_to": "2026-12-30",
+            "reason": null,
+            "salary_value_present": false,
+            "snapshot": {
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "status": "DRAFT",
+              "start_date": "2026-12-10",
+              "end_date": "2026-12-30",
+              "signed_on": "2026-12-10",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+            }
+          },
+          {
+            "id": 4,
+            "contract_id": 2,
+            "employment_id": 2,
+            "change_type": "ACTIVATION",
+            "terms_version": 4,
+            "document_version": 2,
+            "effective_from": "2026-12-10",
+            "effective_to": "2026-12-30",
+            "reason": "AUDIT_R86_ACTIVATE_SYNTHETIC",
+            "salary_value_present": false,
+            "snapshot": {
+              "before": {
+                "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                "status": "DRAFT",
+                "start_date": "2026-12-10",
+                "end_date": "2026-12-30",
+                "signed_on": "2026-12-10",
+                "terminated_on": null,
+                "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+                "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+              },
+              "after": {
+                "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                "status": "ACTIVE",
+                "start_date": "2026-12-10",
+                "end_date": "2026-12-30",
+                "signed_on": "2026-12-10",
+                "terminated_on": null,
+                "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+                "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+              }
+            }
+          },
+          {
+            "id": 5,
+            "contract_id": 2,
+            "employment_id": 2,
+            "change_type": "AMENDMENT",
+            "terms_version": 5,
+            "document_version": 3,
+            "effective_from": "2026-12-10",
+            "effective_to": "2026-12-15",
+            "reason": "AUDIT_R86_AMEND_SYNTHETIC",
+            "salary_value_present": false,
+            "snapshot": {
+              "before": {
+                "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                "status": "ACTIVE",
+                "start_date": "2026-12-10",
+                "end_date": "2026-12-30",
+                "signed_on": "2026-12-10",
+                "terminated_on": null,
+                "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+                "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+              },
+              "after": {
+                "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                "status": "ACTIVE",
+                "start_date": "2026-12-10",
+                "end_date": "2026-12-15",
+                "signed_on": "2026-12-10",
+                "terminated_on": null,
+                "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+                "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B"
+              },
+              "changes": {
+                "end_date": "2026-12-15",
+                "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+                "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B"
+              }
+            }
+          }
+        ]
+      },
+      "ui": {
+        "closed": true,
+        "status": "即将到期",
+        "version_rows": 3,
+        "activate": false,
+        "amend": true,
+        "terminate": true,
+        "amended_terms_visible": true
+      },
+      "non_get_requests": [
+        {
+          "method": "POST",
+          "path": "/v1/employment-contracts/2/amendments"
+        }
+      ]
+    },
+    "terminate": {
+      "stage": "terminate",
+      "observed_at_utc": "2026-12-09T23:38:05.415Z",
+      "baseline": {
+        "status": "即将到期",
+        "versions": 3
+      },
+      "no_reason_guard": {
+        "visible": true,
+        "writes": 0
+      },
+      "post": {
+        "method": "POST",
+        "path": "/v1/employment-contracts/2/terminate",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EJQQRDFA7MKACB1J4C1XAH",
+        "code": "OK",
+        "reason": null,
+        "replayed": false,
+        "total": null,
+        "as_of": null,
+        "partial": null,
+        "fixture": {
+          "id": 2,
+          "employment_id": 2,
+          "contract_no": "AUDIT-R86-CONTRACT-20261210",
+          "contract_type": "FIXED_TERM",
+          "status": "TERMINATED",
+          "display_status": "TERMINATED",
+          "display_status_label": "已终止",
+          "start_date": "2026-12-10",
+          "end_date": "2026-12-10",
+          "signed_on": "2026-12-10",
+          "terminated_on": "2026-12-10",
+          "version": 1,
+          "previous_contract_id": null,
+          "renewed_by_id": null,
+          "days_to_expiry": 0,
+          "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+          "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B",
+          "salary_key_present": false,
+          "salary_value_present": false,
+          "allowed_contract_actions": null
+        },
+        "version": {
+          "id": 6,
+          "contract_id": 2,
+          "employment_id": 2,
+          "change_type": "TERMINATION",
+          "terms_version": 6,
+          "document_version": 4,
+          "effective_from": "2026-12-10",
+          "effective_to": "2026-12-10",
+          "reason": "AUDIT_R86_TERMINATE_SYNTHETIC",
+          "salary_value_present": false,
+          "snapshot": {
+            "before": {
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "status": "ACTIVE",
+              "start_date": "2026-12-10",
+              "end_date": "2026-12-15",
+              "signed_on": "2026-12-10",
+              "terminated_on": null,
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B"
+            },
+            "after": {
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "status": "TERMINATED",
+              "start_date": "2026-12-10",
+              "end_date": "2026-12-10",
+              "signed_on": "2026-12-10",
+              "terminated_on": "2026-12-10",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B"
+            }
+          }
+        },
+        "versions": []
+      },
+      "read_after": {
+        "method": "GET",
+        "path": "/v1/employments/2/contracts/2",
+        "query": {
+          "as_of": "2026-12-10"
+        },
+        "http": 200,
+        "request_id": "01M9EJQQWV40VFD0BJQ296RGGN",
+        "code": "OK",
+        "reason": null,
+        "replayed": false,
+        "total": null,
+        "as_of": null,
+        "partial": null,
+        "fixture": {
+          "id": 2,
+          "employment_id": 2,
+          "contract_no": "AUDIT-R86-CONTRACT-20261210",
+          "contract_type": "FIXED_TERM",
+          "status": "TERMINATED",
+          "state": "TERMINATED",
+          "display_status": "TERMINATED",
+          "display_status_label": "已终止",
+          "start_date": "2026-12-10",
+          "end_date": "2026-12-10",
+          "signed_on": "2026-12-10",
+          "terminated_on": "2026-12-10",
+          "version": 1,
+          "previous_contract_id": null,
+          "renewed_by_id": null,
+          "days_to_expiry": 0,
+          "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+          "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B",
+          "salary_key_present": true,
+          "salary_value_present": false,
+          "allowed_contract_actions": []
+        },
+        "version": null,
+        "versions": []
+      },
+      "history_after": {
+        "method": "GET",
+        "path": "/v1/employment-contracts/2/amendments",
+        "query": {
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EJQR155SBEC7V66M2AR26X",
+        "code": "OK",
+        "reason": null,
+        "replayed": false,
+        "total": 4,
+        "as_of": "2026-12-10",
+        "partial": false,
+        "fixture": null,
+        "version": null,
+        "versions": [
+          {
+            "id": 3,
+            "contract_id": 2,
+            "employment_id": 2,
+            "change_type": "CREATION",
+            "terms_version": 3,
+            "document_version": 1,
+            "effective_from": "2026-12-10",
+            "effective_to": "2026-12-30",
+            "reason": null,
+            "salary_value_present": false,
+            "snapshot": {
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "status": "DRAFT",
+              "start_date": "2026-12-10",
+              "end_date": "2026-12-30",
+              "signed_on": "2026-12-10",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+            }
+          },
+          {
+            "id": 4,
+            "contract_id": 2,
+            "employment_id": 2,
+            "change_type": "ACTIVATION",
+            "terms_version": 4,
+            "document_version": 2,
+            "effective_from": "2026-12-10",
+            "effective_to": "2026-12-30",
+            "reason": "AUDIT_R86_ACTIVATE_SYNTHETIC",
+            "salary_value_present": false,
+            "snapshot": {
+              "before": {
+                "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                "status": "DRAFT",
+                "start_date": "2026-12-10",
+                "end_date": "2026-12-30",
+                "signed_on": "2026-12-10",
+                "terminated_on": null,
+                "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+                "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+              },
+              "after": {
+                "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                "status": "ACTIVE",
+                "start_date": "2026-12-10",
+                "end_date": "2026-12-30",
+                "signed_on": "2026-12-10",
+                "terminated_on": null,
+                "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+                "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+              }
+            }
+          },
+          {
+            "id": 5,
+            "contract_id": 2,
+            "employment_id": 2,
+            "change_type": "AMENDMENT",
+            "terms_version": 5,
+            "document_version": 3,
+            "effective_from": "2026-12-10",
+            "effective_to": "2026-12-15",
+            "reason": "AUDIT_R86_AMEND_SYNTHETIC",
+            "salary_value_present": false,
+            "snapshot": {
+              "before": {
+                "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                "status": "ACTIVE",
+                "start_date": "2026-12-10",
+                "end_date": "2026-12-30",
+                "signed_on": "2026-12-10",
+                "terminated_on": null,
+                "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+                "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+              },
+              "after": {
+                "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                "status": "ACTIVE",
+                "start_date": "2026-12-10",
+                "end_date": "2026-12-15",
+                "signed_on": "2026-12-10",
+                "terminated_on": null,
+                "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+                "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B"
+              },
+              "changes": {
+                "end_date": "2026-12-15",
+                "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+                "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B"
+              }
+            }
+          },
+          {
+            "id": 6,
+            "contract_id": 2,
+            "employment_id": 2,
+            "change_type": "TERMINATION",
+            "terms_version": 6,
+            "document_version": 4,
+            "effective_from": "2026-12-10",
+            "effective_to": "2026-12-10",
+            "reason": "AUDIT_R86_TERMINATE_SYNTHETIC",
+            "salary_value_present": false,
+            "snapshot": {
+              "before": {
+                "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                "status": "ACTIVE",
+                "start_date": "2026-12-10",
+                "end_date": "2026-12-15",
+                "signed_on": "2026-12-10",
+                "terminated_on": null,
+                "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+                "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B"
+              },
+              "after": {
+                "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                "status": "TERMINATED",
+                "start_date": "2026-12-10",
+                "end_date": "2026-12-10",
+                "signed_on": "2026-12-10",
+                "terminated_on": "2026-12-10",
+                "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+                "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B"
+              }
+            }
+          }
+        ]
+      },
+      "ui": {
+        "closed": true,
+        "status": "已终止",
+        "version_rows": 4,
+        "activate": false,
+        "amend": false,
+        "terminate": false,
+        "amended_terms_visible": true
+      },
+      "non_get_requests": [
+        {
+          "method": "POST",
+          "path": "/v1/employment-contracts/2/terminate"
+        }
+      ]
+    }
+  },
+  "detail_and_history": {
+    "detail-draft": {
+      "stage": "detail",
+      "observed_at_utc": "2026-12-09T23:33:40.956Z",
+      "read": {
+        "detail": {
+          "method": "GET",
+          "path": "/v1/employments/2/contracts/2",
+          "query": {
+            "as_of": "2026-12-10"
+          },
+          "http": 200,
+          "request_id": "01M9EJFN892VE54NPYEH15CC8R",
+          "code": "OK",
+          "reason": null,
+          "replayed": false,
+          "total": null,
+          "as_of": null,
+          "partial": null,
+          "fixture": {
+            "id": 2,
+            "employment_id": 2,
+            "contract_no": "AUDIT-R86-CONTRACT-20261210",
+            "contract_type": "FIXED_TERM",
+            "status": "DRAFT",
+            "state": "DRAFT",
+            "display_status": "DRAFT",
+            "display_status_label": "草稿",
+            "start_date": "2026-12-10",
+            "end_date": "2026-12-30",
+            "signed_on": "2026-12-10",
+            "terminated_on": null,
+            "version": 1,
+            "previous_contract_id": null,
+            "renewed_by_id": null,
+            "days_to_expiry": 20,
+            "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+            "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+            "salary_key_present": true,
+            "salary_value_present": false,
+            "allowed_contract_actions": [
+              "people.contract.detail.activate"
+            ]
+          },
+          "version": null,
+          "versions": []
+        },
+        "history": {
+          "method": "GET",
+          "path": "/v1/employment-contracts/2/amendments",
+          "query": {
+            "page": "1",
+            "page_size": "100"
+          },
+          "http": 200,
+          "request_id": "01M9EJFNDCM3H181AGE10XYHMP",
+          "code": "OK",
+          "reason": null,
+          "replayed": false,
+          "total": 1,
+          "as_of": "2026-12-10",
+          "partial": false,
+          "fixture": null,
+          "version": null,
+          "versions": [
+            {
+              "id": 3,
+              "contract_id": 2,
+              "employment_id": 2,
+              "change_type": "CREATION",
+              "terms_version": 3,
+              "document_version": 1,
+              "effective_from": "2026-12-10",
+              "effective_to": "2026-12-30",
+              "reason": null,
+              "salary_value_present": false,
+              "snapshot": {
+                "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                "status": "DRAFT",
+                "start_date": "2026-12-10",
+                "end_date": "2026-12-30",
+                "signed_on": "2026-12-10",
+                "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+                "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+              }
+            }
+          ]
+        },
+        "ui": {
+          "status": "草稿",
+          "version_rows": 1,
+          "dates_visible": false,
+          "previous_terms_visible": true,
+          "amended_terms_visible": false,
+          "activate": true,
+          "amend": false,
+          "terminate": false,
+          "versions": [
+            {
+              "id": 3,
+              "row_visible": true,
+              "no_visible": true,
+              "site_a_visible": true,
+              "site_b_visible": false
+            }
+          ]
+        }
+      },
+      "route": "/hr/contracts/2",
+      "query": {
+        "employment_id": "2"
+      },
+      "non_get_requests": []
+    },
+    "detail-active": {
+      "stage": "detail",
+      "observed_at_utc": "2026-12-09T23:35:10.961Z",
+      "read": {
+        "detail": {
+          "method": "GET",
+          "path": "/v1/employments/2/contracts/2",
+          "query": {
+            "as_of": "2026-12-10"
+          },
+          "http": 200,
+          "request_id": "01M9EJJCY4C17NKPQ7XS2Q7WVD",
+          "code": "OK",
+          "reason": null,
+          "replayed": false,
+          "total": null,
+          "as_of": null,
+          "partial": null,
+          "fixture": {
+            "id": 2,
+            "employment_id": 2,
+            "contract_no": "AUDIT-R86-CONTRACT-20261210",
+            "contract_type": "FIXED_TERM",
+            "status": "ACTIVE",
+            "state": "ACTIVE",
+            "display_status": "EXPIRING",
+            "display_status_label": "即将到期",
+            "start_date": "2026-12-10",
+            "end_date": "2026-12-30",
+            "signed_on": "2026-12-10",
+            "terminated_on": null,
+            "version": 1,
+            "previous_contract_id": null,
+            "renewed_by_id": null,
+            "days_to_expiry": 20,
+            "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+            "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+            "salary_key_present": true,
+            "salary_value_present": false,
+            "allowed_contract_actions": [
+              "people.contract.detail.amend",
+              "people.contract.detail.terminate"
+            ]
+          },
+          "version": null,
+          "versions": []
+        },
+        "history": {
+          "method": "GET",
+          "path": "/v1/employment-contracts/2/amendments",
+          "query": {
+            "page": "1",
+            "page_size": "100"
+          },
+          "http": 200,
+          "request_id": "01M9EJJD59HN0C8W5G4MCQP60N",
+          "code": "OK",
+          "reason": null,
+          "replayed": false,
+          "total": 2,
+          "as_of": "2026-12-10",
+          "partial": false,
+          "fixture": null,
+          "version": null,
+          "versions": [
+            {
+              "id": 3,
+              "contract_id": 2,
+              "employment_id": 2,
+              "change_type": "CREATION",
+              "terms_version": 3,
+              "document_version": 1,
+              "effective_from": "2026-12-10",
+              "effective_to": "2026-12-30",
+              "reason": null,
+              "salary_value_present": false,
+              "snapshot": {
+                "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                "status": "DRAFT",
+                "start_date": "2026-12-10",
+                "end_date": "2026-12-30",
+                "signed_on": "2026-12-10",
+                "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+                "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+              }
+            },
+            {
+              "id": 4,
+              "contract_id": 2,
+              "employment_id": 2,
+              "change_type": "ACTIVATION",
+              "terms_version": 4,
+              "document_version": 2,
+              "effective_from": "2026-12-10",
+              "effective_to": "2026-12-30",
+              "reason": "AUDIT_R86_ACTIVATE_SYNTHETIC",
+              "salary_value_present": false,
+              "snapshot": {
+                "before": {
+                  "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                  "status": "DRAFT",
+                  "start_date": "2026-12-10",
+                  "end_date": "2026-12-30",
+                  "signed_on": "2026-12-10",
+                  "terminated_on": null,
+                  "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+                  "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+                },
+                "after": {
+                  "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                  "status": "ACTIVE",
+                  "start_date": "2026-12-10",
+                  "end_date": "2026-12-30",
+                  "signed_on": "2026-12-10",
+                  "terminated_on": null,
+                  "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+                  "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+                }
+              }
+            }
+          ]
+        },
+        "ui": {
+          "status": "即将到期",
+          "version_rows": 2,
+          "dates_visible": false,
+          "previous_terms_visible": true,
+          "amended_terms_visible": false,
+          "activate": false,
+          "amend": true,
+          "terminate": true,
+          "versions": [
+            {
+              "id": 3,
+              "row_visible": true,
+              "no_visible": true,
+              "site_a_visible": true,
+              "site_b_visible": false
+            },
+            {
+              "id": 4,
+              "row_visible": true,
+              "no_visible": false,
+              "site_a_visible": false,
+              "site_b_visible": false
+            }
+          ]
+        }
+      },
+      "route": "/hr/contracts/2",
+      "query": {
+        "employment_id": "2"
+      },
+      "non_get_requests": []
+    },
+    "cold-amended": {
+      "stage": "cold",
+      "observed_at_utc": "2026-12-09T23:35:57.124Z",
+      "read": {
+        "detail": {
+          "method": "GET",
+          "path": "/v1/employments/2/contracts/2",
+          "query": {
+            "as_of": "2026-12-10"
+          },
+          "http": 200,
+          "request_id": "01M9EJKVB2XX2GW1WKYHENCXMT",
+          "code": "OK",
+          "reason": null,
+          "replayed": false,
+          "total": null,
+          "as_of": null,
+          "partial": null,
+          "fixture": {
+            "id": 2,
+            "employment_id": 2,
+            "contract_no": "AUDIT-R86-CONTRACT-20261210",
+            "contract_type": "FIXED_TERM",
+            "status": "ACTIVE",
+            "state": "ACTIVE",
+            "display_status": "EXPIRING",
+            "display_status_label": "即将到期",
+            "start_date": "2026-12-10",
+            "end_date": "2026-12-15",
+            "signed_on": "2026-12-10",
+            "terminated_on": null,
+            "version": 1,
+            "previous_contract_id": null,
+            "renewed_by_id": null,
+            "days_to_expiry": 5,
+            "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+            "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B",
+            "salary_key_present": true,
+            "salary_value_present": false,
+            "allowed_contract_actions": [
+              "people.contract.detail.amend",
+              "people.contract.detail.terminate"
+            ]
+          },
+          "version": null,
+          "versions": []
+        },
+        "history": {
+          "method": "GET",
+          "path": "/v1/employment-contracts/2/amendments",
+          "query": {
+            "page": "1",
+            "page_size": "100"
+          },
+          "http": 200,
+          "request_id": "01M9EJKVFE6FBMYAJGKHW3ZQTD",
+          "code": "OK",
+          "reason": null,
+          "replayed": false,
+          "total": 3,
+          "as_of": "2026-12-10",
+          "partial": false,
+          "fixture": null,
+          "version": null,
+          "versions": [
+            {
+              "id": 3,
+              "contract_id": 2,
+              "employment_id": 2,
+              "change_type": "CREATION",
+              "terms_version": 3,
+              "document_version": 1,
+              "effective_from": "2026-12-10",
+              "effective_to": "2026-12-30",
+              "reason": null,
+              "salary_value_present": false,
+              "snapshot": {
+                "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                "status": "DRAFT",
+                "start_date": "2026-12-10",
+                "end_date": "2026-12-30",
+                "signed_on": "2026-12-10",
+                "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+                "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+              }
+            },
+            {
+              "id": 4,
+              "contract_id": 2,
+              "employment_id": 2,
+              "change_type": "ACTIVATION",
+              "terms_version": 4,
+              "document_version": 2,
+              "effective_from": "2026-12-10",
+              "effective_to": "2026-12-30",
+              "reason": "AUDIT_R86_ACTIVATE_SYNTHETIC",
+              "salary_value_present": false,
+              "snapshot": {
+                "before": {
+                  "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                  "status": "DRAFT",
+                  "start_date": "2026-12-10",
+                  "end_date": "2026-12-30",
+                  "signed_on": "2026-12-10",
+                  "terminated_on": null,
+                  "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+                  "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+                },
+                "after": {
+                  "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                  "status": "ACTIVE",
+                  "start_date": "2026-12-10",
+                  "end_date": "2026-12-30",
+                  "signed_on": "2026-12-10",
+                  "terminated_on": null,
+                  "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+                  "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+                }
+              }
+            },
+            {
+              "id": 5,
+              "contract_id": 2,
+              "employment_id": 2,
+              "change_type": "AMENDMENT",
+              "terms_version": 5,
+              "document_version": 3,
+              "effective_from": "2026-12-10",
+              "effective_to": "2026-12-15",
+              "reason": "AUDIT_R86_AMEND_SYNTHETIC",
+              "salary_value_present": false,
+              "snapshot": {
+                "before": {
+                  "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                  "status": "ACTIVE",
+                  "start_date": "2026-12-10",
+                  "end_date": "2026-12-30",
+                  "signed_on": "2026-12-10",
+                  "terminated_on": null,
+                  "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+                  "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+                },
+                "after": {
+                  "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                  "status": "ACTIVE",
+                  "start_date": "2026-12-10",
+                  "end_date": "2026-12-15",
+                  "signed_on": "2026-12-10",
+                  "terminated_on": null,
+                  "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+                  "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B"
+                },
+                "changes": {
+                  "end_date": "2026-12-15",
+                  "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+                  "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B"
+                }
+              }
+            }
+          ]
+        },
+        "ui": {
+          "status": "即将到期",
+          "version_rows": 3,
+          "period_ui": "2026年12月10日 至 2026年12月15日",
+          "previous_terms_visible": false,
+          "amended_terms_visible": true,
+          "activate": false,
+          "amend": true,
+          "terminate": true,
+          "versions": [
+            {
+              "id": 3,
+              "row_visible": true,
+              "no_visible": true,
+              "site_a_visible": true,
+              "site_b_visible": false,
+              "contract_no_text": "AUDIT-R86-CONTRACT-20261210",
+              "work_location_text": "AUDIT_R86_SYNTHETIC_SITE_A",
+              "signed_on_text": "2026年12月10日"
+            },
+            {
+              "id": 4,
+              "row_visible": true,
+              "no_visible": false,
+              "site_a_visible": false,
+              "site_b_visible": false,
+              "contract_no_text": "—",
+              "work_location_text": "—",
+              "signed_on_text": "—"
+            },
+            {
+              "id": 5,
+              "row_visible": true,
+              "no_visible": false,
+              "site_a_visible": false,
+              "site_b_visible": false,
+              "contract_no_text": "—",
+              "work_location_text": "—",
+              "signed_on_text": "—"
+            }
+          ]
+        }
+      },
+      "non_get_requests": []
+    },
+    "cold": {
+      "stage": "cold",
+      "observed_at_utc": "2026-12-09T23:38:23.630Z",
+      "read": {
+        "detail": {
+          "method": "GET",
+          "path": "/v1/employments/2/contracts/2",
+          "query": {
+            "as_of": "2026-12-10"
+          },
+          "http": 200,
+          "request_id": "01M9EJRA4KTD5WQBMVEZV2PM87",
+          "code": "OK",
+          "reason": null,
+          "replayed": false,
+          "total": null,
+          "as_of": null,
+          "partial": null,
+          "fixture": {
+            "id": 2,
+            "employment_id": 2,
+            "contract_no": "AUDIT-R86-CONTRACT-20261210",
+            "contract_type": "FIXED_TERM",
+            "status": "TERMINATED",
+            "state": "TERMINATED",
+            "display_status": "TERMINATED",
+            "display_status_label": "已终止",
+            "start_date": "2026-12-10",
+            "end_date": "2026-12-10",
+            "signed_on": "2026-12-10",
+            "terminated_on": "2026-12-10",
+            "version": 1,
+            "previous_contract_id": null,
+            "renewed_by_id": null,
+            "days_to_expiry": 0,
+            "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+            "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B",
+            "salary_key_present": true,
+            "salary_value_present": false,
+            "allowed_contract_actions": []
+          },
+          "version": null,
+          "versions": []
+        },
+        "history": {
+          "method": "GET",
+          "path": "/v1/employment-contracts/2/amendments",
+          "query": {
+            "page": "1",
+            "page_size": "100"
+          },
+          "http": 200,
+          "request_id": "01M9EJRA9V06KFBGM22VN3RZJR",
+          "code": "OK",
+          "reason": null,
+          "replayed": false,
+          "total": 4,
+          "as_of": "2026-12-10",
+          "partial": false,
+          "fixture": null,
+          "version": null,
+          "versions": [
+            {
+              "id": 3,
+              "contract_id": 2,
+              "employment_id": 2,
+              "change_type": "CREATION",
+              "terms_version": 3,
+              "document_version": 1,
+              "effective_from": "2026-12-10",
+              "effective_to": "2026-12-30",
+              "reason": null,
+              "salary_value_present": false,
+              "snapshot": {
+                "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                "status": "DRAFT",
+                "start_date": "2026-12-10",
+                "end_date": "2026-12-30",
+                "signed_on": "2026-12-10",
+                "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+                "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+              }
+            },
+            {
+              "id": 4,
+              "contract_id": 2,
+              "employment_id": 2,
+              "change_type": "ACTIVATION",
+              "terms_version": 4,
+              "document_version": 2,
+              "effective_from": "2026-12-10",
+              "effective_to": "2026-12-30",
+              "reason": "AUDIT_R86_ACTIVATE_SYNTHETIC",
+              "salary_value_present": false,
+              "snapshot": {
+                "before": {
+                  "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                  "status": "DRAFT",
+                  "start_date": "2026-12-10",
+                  "end_date": "2026-12-30",
+                  "signed_on": "2026-12-10",
+                  "terminated_on": null,
+                  "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+                  "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+                },
+                "after": {
+                  "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                  "status": "ACTIVE",
+                  "start_date": "2026-12-10",
+                  "end_date": "2026-12-30",
+                  "signed_on": "2026-12-10",
+                  "terminated_on": null,
+                  "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+                  "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+                }
+              }
+            },
+            {
+              "id": 5,
+              "contract_id": 2,
+              "employment_id": 2,
+              "change_type": "AMENDMENT",
+              "terms_version": 5,
+              "document_version": 3,
+              "effective_from": "2026-12-10",
+              "effective_to": "2026-12-15",
+              "reason": "AUDIT_R86_AMEND_SYNTHETIC",
+              "salary_value_present": false,
+              "snapshot": {
+                "before": {
+                  "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                  "status": "ACTIVE",
+                  "start_date": "2026-12-10",
+                  "end_date": "2026-12-30",
+                  "signed_on": "2026-12-10",
+                  "terminated_on": null,
+                  "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+                  "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A"
+                },
+                "after": {
+                  "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                  "status": "ACTIVE",
+                  "start_date": "2026-12-10",
+                  "end_date": "2026-12-15",
+                  "signed_on": "2026-12-10",
+                  "terminated_on": null,
+                  "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+                  "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B"
+                },
+                "changes": {
+                  "end_date": "2026-12-15",
+                  "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+                  "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B"
+                }
+              }
+            },
+            {
+              "id": 6,
+              "contract_id": 2,
+              "employment_id": 2,
+              "change_type": "TERMINATION",
+              "terms_version": 6,
+              "document_version": 4,
+              "effective_from": "2026-12-10",
+              "effective_to": "2026-12-10",
+              "reason": "AUDIT_R86_TERMINATE_SYNTHETIC",
+              "salary_value_present": false,
+              "snapshot": {
+                "before": {
+                  "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                  "status": "ACTIVE",
+                  "start_date": "2026-12-10",
+                  "end_date": "2026-12-15",
+                  "signed_on": "2026-12-10",
+                  "terminated_on": null,
+                  "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+                  "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B"
+                },
+                "after": {
+                  "contract_no": "AUDIT-R86-CONTRACT-20261210",
+                  "status": "TERMINATED",
+                  "start_date": "2026-12-10",
+                  "end_date": "2026-12-10",
+                  "signed_on": "2026-12-10",
+                  "terminated_on": "2026-12-10",
+                  "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+                  "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B"
+                }
+              }
+            }
+          ]
+        },
+        "ui": {
+          "status": "已终止",
+          "version_rows": 4,
+          "period_ui": "2026年12月10日 至 2026年12月10日",
+          "previous_terms_visible": false,
+          "amended_terms_visible": true,
+          "activate": false,
+          "amend": false,
+          "terminate": false,
+          "versions": [
+            {
+              "id": 3,
+              "row_visible": true,
+              "no_visible": true,
+              "site_a_visible": true,
+              "site_b_visible": false,
+              "contract_no_text": "AUDIT-R86-CONTRACT-20261210",
+              "work_location_text": "AUDIT_R86_SYNTHETIC_SITE_A",
+              "signed_on_text": "2026年12月10日"
+            },
+            {
+              "id": 4,
+              "row_visible": true,
+              "no_visible": false,
+              "site_a_visible": false,
+              "site_b_visible": false,
+              "contract_no_text": "—",
+              "work_location_text": "—",
+              "signed_on_text": "—"
+            },
+            {
+              "id": 5,
+              "row_visible": true,
+              "no_visible": false,
+              "site_a_visible": false,
+              "site_b_visible": false,
+              "contract_no_text": "—",
+              "work_location_text": "—",
+              "signed_on_text": "—"
+            },
+            {
+              "id": 6,
+              "row_visible": true,
+              "no_visible": false,
+              "site_a_visible": false,
+              "site_b_visible": false,
+              "contract_no_text": "—",
+              "work_location_text": "—",
+              "signed_on_text": "—"
+            }
+          ]
+        }
+      },
+      "non_get_requests": []
+    }
+  },
+  "expiry_windows": {
+    "active": {
+      "stage": "expiry-active",
+      "observed_at_utc": "2026-12-09T23:34:22.894Z",
+      "initial": {
+        "method": "GET",
+        "path": "/v1/employments/contracts/expiring",
+        "query": {
+          "within_days": "60",
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EJGYC8QPWNTXDPZKERRY8T",
+        "code": "OK",
+        "reason": null,
+        "replayed": false,
+        "total": 1,
+        "as_of": null,
+        "partial": null,
+        "fixture": {
+          "id": 2,
+          "employment_id": 2,
+          "contract_no": "AUDIT-R86-CONTRACT-20261210",
+          "contract_type": "FIXED_TERM",
+          "status": "ACTIVE",
+          "display_status": "EXPIRING",
+          "display_status_label": "即将到期",
+          "start_date": "2026-12-10",
+          "end_date": "2026-12-30",
+          "signed_on": "2026-12-10",
+          "terminated_on": null,
+          "version": 1,
+          "previous_contract_id": null,
+          "renewed_by_id": null,
+          "days_to_expiry": 20,
+          "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+          "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+          "salary_key_present": false,
+          "salary_value_present": false,
+          "allowed_contract_actions": null
+        },
+        "version": null,
+        "versions": []
+      },
+      "initial_ui": {
+        "fixture_visible": true,
+        "empty": false
+      },
+      "seven": {
+        "method": "GET",
+        "path": "/v1/employments/contracts/expiring",
+        "query": {
+          "within_days": "7",
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EJGYNJCH182S3G1RXKNSYS",
+        "code": "OK",
+        "reason": null,
+        "replayed": false,
+        "total": 0,
+        "as_of": null,
+        "partial": null,
+        "fixture": null,
+        "version": null,
+        "versions": []
+      },
+      "ui_seven": {
+        "fixture_visible": false,
+        "empty": true
+      },
+      "non_get_requests": []
+    },
+    "amended": {
+      "stage": "expiry-amended",
+      "observed_at_utc": "2026-12-09T23:36:00.846Z",
+      "initial": {
+        "method": "GET",
+        "path": "/v1/employments/contracts/expiring",
+        "query": {
+          "within_days": "60",
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EJKY4RPAPHN3FW04EMXJ73",
+        "code": "OK",
+        "reason": null,
+        "replayed": false,
+        "total": 1,
+        "as_of": null,
+        "partial": null,
+        "fixture": {
+          "id": 2,
+          "employment_id": 2,
+          "contract_no": "AUDIT-R86-CONTRACT-20261210",
+          "contract_type": "FIXED_TERM",
+          "status": "ACTIVE",
+          "display_status": "EXPIRING",
+          "display_status_label": "即将到期",
+          "start_date": "2026-12-10",
+          "end_date": "2026-12-15",
+          "signed_on": "2026-12-10",
+          "terminated_on": null,
+          "version": 1,
+          "previous_contract_id": null,
+          "renewed_by_id": null,
+          "days_to_expiry": 5,
+          "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+          "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B",
+          "salary_key_present": false,
+          "salary_value_present": false,
+          "allowed_contract_actions": null
+        },
+        "version": null,
+        "versions": []
+      },
+      "initial_ui": {
+        "fixture_visible": true,
+        "empty": false
+      },
+      "seven": {
+        "method": "GET",
+        "path": "/v1/employments/contracts/expiring",
+        "query": {
+          "within_days": "7",
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EJKYEPXHFG4B5R9ZRVM054",
+        "code": "OK",
+        "reason": null,
+        "replayed": false,
+        "total": 1,
+        "as_of": null,
+        "partial": null,
+        "fixture": {
+          "id": 2,
+          "employment_id": 2,
+          "contract_no": "AUDIT-R86-CONTRACT-20261210",
+          "contract_type": "FIXED_TERM",
+          "status": "ACTIVE",
+          "display_status": "EXPIRING",
+          "display_status_label": "即将到期",
+          "start_date": "2026-12-10",
+          "end_date": "2026-12-15",
+          "signed_on": "2026-12-10",
+          "terminated_on": null,
+          "version": 1,
+          "previous_contract_id": null,
+          "renewed_by_id": null,
+          "days_to_expiry": 5,
+          "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+          "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B",
+          "salary_key_present": false,
+          "salary_value_present": false,
+          "allowed_contract_actions": null
+        },
+        "version": null,
+        "versions": []
+      },
+      "ui_seven": {
+        "fixture_visible": true,
+        "empty": false
+      },
+      "non_get_requests": []
+    },
+    "terminated": {
+      "stage": "expiry-terminated",
+      "observed_at_utc": "2026-12-09T23:38:26.887Z",
+      "initial": {
+        "method": "GET",
+        "path": "/v1/employments/contracts/expiring",
+        "query": {
+          "within_days": "60",
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EJRCR9SBHBMEKP8EJKECX5",
+        "code": "OK",
+        "reason": null,
+        "replayed": false,
+        "total": 0,
+        "as_of": null,
+        "partial": null,
+        "fixture": null,
+        "version": null,
+        "versions": []
+      },
+      "initial_ui": {
+        "fixture_visible": false,
+        "empty": true
+      },
+      "non_get_requests": []
+    }
+  },
+  "role_controls": {
+    "hr": {
+      "auth": {
+        "who": "demo.hr",
+        "who_http": 200,
+        "permissions_http": 200,
+        "meta_http": 200,
+        "permissions_request_id": "01M9EJNTNGVBKS3CQ42Q5MFJFR",
+        "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "pages": [
+          {
+            "code": "hr-contracts-by-id",
+            "state": "ACTIVE"
+          },
+          {
+            "code": "hr-contracts",
+            "state": "ACTIVE"
+          }
+        ],
+        "ui": [
+          {
+            "key": "people.contract",
+            "operations": [
+              "read"
+            ]
+          },
+          {
+            "key": "people.contract.detail",
+            "operations": [
+              "read"
+            ]
+          }
+        ],
+        "codes": [
+          "people.contract.amend",
+          "people.contract.delete",
+          "people.contract.export",
+          "people.contract.import",
+          "people.contract.manage",
+          "people.contract.read",
+          "people.contract.restore",
+          "people.contract.template.manage",
+          "people.contract.terminate"
+        ],
+        "wildcard": false,
+        "grants": [
+          [
+            "people.contract.amend",
+            "COMPANY",
+            null,
+            "P2_SENSITIVE"
+          ],
+          [
+            "people.contract.delete",
+            "COMPANY",
+            null,
+            "P2_SENSITIVE"
+          ],
+          [
+            "people.contract.export",
+            "COMPANY",
+            null,
+            "P2_SENSITIVE"
+          ],
+          [
+            "people.contract.import",
+            "COMPANY",
+            null,
+            "P2_SENSITIVE"
+          ],
+          [
+            "people.contract.manage",
+            "COMPANY",
+            null,
+            "P2_SENSITIVE"
+          ],
+          [
+            "people.contract.read",
+            "COMPANY",
+            null,
+            "P2_SENSITIVE"
+          ],
+          [
+            "people.contract.restore",
+            "COMPANY",
+            null,
+            "P2_SENSITIVE"
+          ],
+          [
+            "people.contract.template.manage",
+            "COMPANY",
+            null,
+            "P1_INTERNAL"
+          ],
+          [
+            "people.contract.terminate",
+            "COMPANY",
+            null,
+            "P2_SENSITIVE"
+          ]
+        ]
+      },
+      "menu_contract_visible": true,
+      "ledger": {
+        "method": "GET",
+        "path": "/v1/employments/contracts",
+        "query": {
+          "as_of": "2026-12-10",
+          "page": "1",
+          "page_size": "20"
+        },
+        "http": 200,
+        "request_id": "01M9EJNYRFHF2VZBSZVR4317YF",
+        "code": "OK",
+        "total": 1,
+        "known_fixture": true,
+        "terms_key": true,
+        "terms_matches": true,
+        "salary_key": false,
+        "salary_non_null": false,
+        "fixture_versions": []
+      },
+      "ledger_create_visible": true,
+      "detail": {
+        "method": "GET",
+        "path": "/v1/employments/2/contracts/2",
+        "query": {
+          "as_of": "2026-12-10"
+        },
+        "http": 200,
+        "request_id": "01M9EJNZC1Y7JF5WD34C438KA1",
+        "code": "OK",
+        "total": null,
+        "known_fixture": true,
+        "terms_key": true,
+        "terms_matches": true,
+        "salary_key": true,
+        "salary_non_null": false,
+        "fixture_versions": []
+      },
+      "history": {
+        "method": "GET",
+        "path": "/v1/employment-contracts/2/amendments",
+        "query": {
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EJNZZ7PR2S8FBAW90N7D50",
+        "code": "OK",
+        "total": 3,
+        "known_fixture": false,
+        "terms_key": false,
+        "terms_matches": false,
+        "salary_key": false,
+        "salary_non_null": false,
+        "fixture_versions": [
+          {
+            "id": 3,
+            "change_type": "CREATION",
+            "after_has_fixture_terms": false
+          },
+          {
+            "id": 4,
+            "change_type": "ACTIVATION",
+            "after_has_fixture_terms": false
+          },
+          {
+            "id": 5,
+            "change_type": "AMENDMENT",
+            "after_has_fixture_terms": true
+          }
+        ]
+      },
+      "detail_ui": {
+        "terms_visible": true,
+        "amend_visible": false,
+        "terminate_visible": false
+      },
+      "contract_activity": [
+        {
+          "method": "GET",
+          "path": "/v1/employments/contracts"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/employments/2/contracts/2"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/employment-contracts/2/amendments"
+        }
+      ]
+    },
+    "mgr": {
+      "auth": {
+        "who": "demo.manager",
+        "who_http": 200,
+        "permissions_http": 200,
+        "meta_http": 200,
+        "permissions_request_id": "01M9EJPGR6M2JSVP3J5ZQR888W",
+        "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "pages": [],
+        "ui": [],
+        "codes": [],
+        "wildcard": false,
+        "grants": []
+      },
+      "menu_contract_visible": false,
+      "page_denial": {
+        "path": "/forbidden",
+        "ledger_visible": false,
+        "create_visible": false,
+        "fixture_visible": false,
+        "reason": "PAGE_NOT_GRANTED"
+      },
+      "contract_activity": []
+    }
+  },
+  "read_only_db": {
+    "before": {
+      "observed_at_utc": "2026-12-09T23:32:19Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "subject": {
+        "id": 2,
+        "demo_seed_verified": true,
+        "employment_status": "ACTIVE"
+      },
+      "counts": {
+        "live_contracts": 0,
+        "soft_deleted_contracts": 1,
+        "total_versions": 2,
+        "templates": 0,
+        "persons": 18,
+        "employments": 18,
+        "users": 7,
+        "authority_bindings": 650,
+        "workflow_cases": 8,
+        "subject_terms": 1,
+        "subject_assignments": 1
+      },
+      "fixture": null,
+      "versions": [],
+      "audit": [],
+      "command_receipts": []
+    },
+    "create": {
+      "observed_at_utc": "2026-12-09T23:33:30Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "subject": {
+        "id": 2,
+        "demo_seed_verified": true,
+        "employment_status": "ACTIVE"
+      },
+      "counts": {
+        "live_contracts": 1,
+        "soft_deleted_contracts": 1,
+        "total_versions": 3,
+        "templates": 0,
+        "persons": 18,
+        "employments": 18,
+        "users": 7,
+        "authority_bindings": 650,
+        "workflow_cases": 8,
+        "subject_terms": 1,
+        "subject_assignments": 1
+      },
+      "fixture": {
+        "id": 2,
+        "employment_id": 2,
+        "contract_no": "AUDIT-R86-CONTRACT-20261210",
+        "contract_type": "FIXED_TERM",
+        "status": "DRAFT",
+        "start_date": "2026-12-10",
+        "end_date": "2026-12-30",
+        "signed_on": "2026-12-10",
+        "terminated_on": null,
+        "version": 1,
+        "previous_contract_id": null,
+        "renewed_by_id": null,
+        "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+        "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+        "deleted_at": null
+      },
+      "versions": [
+        {
+          "id": 3,
+          "contract_id": 2,
+          "employment_id": 2,
+          "change_type": "CREATION",
+          "terms_version": 3,
+          "document_version": 1,
+          "effective_from": "2026-12-10",
+          "effective_to": "2026-12-30",
+          "recorded_at": "2026-12-09T23:33:27.000000Z",
+          "activated_at": null,
+          "activated_by": null,
+          "reason": null,
+          "salary_value_present": false,
+          "snapshot": {
+            "status": "DRAFT",
+            "end_date": "2026-12-30",
+            "signed_on": "2026-12-10",
+            "start_date": "2026-12-10",
+            "contract_no": "AUDIT-R86-CONTRACT-20261210",
+            "contract_type": "FIXED_TERM",
+            "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+            "work_location": "AUDIT_R86_SYNTHETIC_SITE_A"
+          },
+          "row_digest": "0dac2c6f7a91578d2f3e4d98ced856c754424332911469eca7c8e009deec5c56"
+        }
+      ],
+      "audit": [
+        {
+          "id": 601,
+          "action": "people.contract.created",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJF81B9N5S3D1WQZ8VBCZP",
+          "occurred_at": "2026-12-09T23:33:27.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 602,
+          "action": "people.contract.version.appended",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJF81B9N5S3D1WQZ8VBCZP",
+          "occurred_at": "2026-12-09T23:33:27.000000Z",
+          "version_id": 3,
+          "change_type": "CREATION",
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 603,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJF81B9N5S3D1WQZ8VBCZP",
+          "occurred_at": "2026-12-09T23:33:27.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 604,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJF87M75KF6D85FGFWWG2R",
+          "occurred_at": "2026-12-09T23:33:27.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        }
+      ],
+      "command_receipts": []
+    },
+    "activate": {
+      "observed_at_utc": "2026-12-09T23:34:10Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "subject": {
+        "id": 2,
+        "demo_seed_verified": true,
+        "employment_status": "ACTIVE"
+      },
+      "counts": {
+        "live_contracts": 1,
+        "soft_deleted_contracts": 1,
+        "total_versions": 4,
+        "templates": 0,
+        "persons": 18,
+        "employments": 18,
+        "users": 7,
+        "authority_bindings": 650,
+        "workflow_cases": 8,
+        "subject_terms": 1,
+        "subject_assignments": 1
+      },
+      "fixture": {
+        "id": 2,
+        "employment_id": 2,
+        "contract_no": "AUDIT-R86-CONTRACT-20261210",
+        "contract_type": "FIXED_TERM",
+        "status": "ACTIVE",
+        "start_date": "2026-12-10",
+        "end_date": "2026-12-30",
+        "signed_on": "2026-12-10",
+        "terminated_on": null,
+        "version": 1,
+        "previous_contract_id": null,
+        "renewed_by_id": null,
+        "work_location": "AUDIT_R86_SYNTHETIC_SITE_A",
+        "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+        "deleted_at": null
+      },
+      "versions": [
+        {
+          "id": 3,
+          "contract_id": 2,
+          "employment_id": 2,
+          "change_type": "CREATION",
+          "terms_version": 3,
+          "document_version": 1,
+          "effective_from": "2026-12-10",
+          "effective_to": "2026-12-30",
+          "recorded_at": "2026-12-09T23:33:27.000000Z",
+          "activated_at": null,
+          "activated_by": null,
+          "reason": null,
+          "salary_value_present": false,
+          "snapshot": {
+            "status": "DRAFT",
+            "end_date": "2026-12-30",
+            "signed_on": "2026-12-10",
+            "start_date": "2026-12-10",
+            "contract_no": "AUDIT-R86-CONTRACT-20261210",
+            "contract_type": "FIXED_TERM",
+            "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+            "work_location": "AUDIT_R86_SYNTHETIC_SITE_A"
+          },
+          "row_digest": "0dac2c6f7a91578d2f3e4d98ced856c754424332911469eca7c8e009deec5c56"
+        },
+        {
+          "id": 4,
+          "contract_id": 2,
+          "employment_id": 2,
+          "change_type": "ACTIVATION",
+          "terms_version": 4,
+          "document_version": 2,
+          "effective_from": "2026-12-10",
+          "effective_to": "2026-12-30",
+          "recorded_at": "2026-12-09T23:34:07.000000Z",
+          "activated_at": "2026-12-09T23:34:07.000000Z",
+          "activated_by": 1,
+          "reason": "AUDIT_R86_ACTIVATE_SYNTHETIC",
+          "salary_value_present": false,
+          "snapshot": {
+            "before": {
+              "status": "DRAFT",
+              "end_date": "2026-12-30",
+              "signed_on": "2026-12-10",
+              "start_date": "2026-12-10",
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "contract_type": "FIXED_TERM",
+              "terminated_on": null,
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_A"
+            },
+            "after": {
+              "status": "ACTIVE",
+              "end_date": "2026-12-30",
+              "signed_on": "2026-12-10",
+              "start_date": "2026-12-10",
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "contract_type": "FIXED_TERM",
+              "terminated_on": null,
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_A"
+            }
+          },
+          "row_digest": "6e17a13e2ade555425311e1978c2528a52fbed3ff97f8d63fba9e7326916c92b"
+        }
+      ],
+      "audit": [
+        {
+          "id": 601,
+          "action": "people.contract.created",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJF81B9N5S3D1WQZ8VBCZP",
+          "occurred_at": "2026-12-09T23:33:27.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 602,
+          "action": "people.contract.version.appended",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJF81B9N5S3D1WQZ8VBCZP",
+          "occurred_at": "2026-12-09T23:33:27.000000Z",
+          "version_id": 3,
+          "change_type": "CREATION",
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 603,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJF81B9N5S3D1WQZ8VBCZP",
+          "occurred_at": "2026-12-09T23:33:27.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 604,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJF87M75KF6D85FGFWWG2R",
+          "occurred_at": "2026-12-09T23:33:27.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 605,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJFN892VE54NPYEH15CC8R",
+          "occurred_at": "2026-12-09T23:33:41.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary",
+            "agreed_salary_cents"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 606,
+          "action": "people.contract.version.appended",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJGEZKC68Y6D3JYK4FA4NJ",
+          "occurred_at": "2026-12-09T23:34:07.000000Z",
+          "version_id": 4,
+          "change_type": "ACTIVATION",
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 607,
+          "action": "people.contract.activated",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJGEZKC68Y6D3JYK4FA4NJ",
+          "occurred_at": "2026-12-09T23:34:07.000000Z",
+          "version_id": 4,
+          "change_type": null,
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 608,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJGEZKC68Y6D3JYK4FA4NJ",
+          "occurred_at": "2026-12-09T23:34:07.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 609,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJGF4W3HXNMFWKG3H6TBCG",
+          "occurred_at": "2026-12-09T23:34:07.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary",
+            "agreed_salary_cents"
+          ],
+          "profile": "P3_RESTRICTED"
+        }
+      ],
+      "command_receipts": [
+        {
+          "id": 305,
+          "scope": "CMD:people.contract.activate",
+          "status": "COMPLETED",
+          "response_status": 200,
+          "version_id": 4
+        }
+      ]
+    },
+    "amend": {
+      "observed_at_utc": "2026-12-09T23:35:17Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "subject": {
+        "id": 2,
+        "demo_seed_verified": true,
+        "employment_status": "ACTIVE"
+      },
+      "counts": {
+        "live_contracts": 1,
+        "soft_deleted_contracts": 1,
+        "total_versions": 5,
+        "templates": 0,
+        "persons": 18,
+        "employments": 18,
+        "users": 7,
+        "authority_bindings": 650,
+        "workflow_cases": 8,
+        "subject_terms": 1,
+        "subject_assignments": 1
+      },
+      "fixture": {
+        "id": 2,
+        "employment_id": 2,
+        "contract_no": "AUDIT-R86-CONTRACT-20261210",
+        "contract_type": "FIXED_TERM",
+        "status": "ACTIVE",
+        "start_date": "2026-12-10",
+        "end_date": "2026-12-15",
+        "signed_on": "2026-12-10",
+        "terminated_on": null,
+        "version": 1,
+        "previous_contract_id": null,
+        "renewed_by_id": null,
+        "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+        "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B",
+        "deleted_at": null
+      },
+      "versions": [
+        {
+          "id": 3,
+          "contract_id": 2,
+          "employment_id": 2,
+          "change_type": "CREATION",
+          "terms_version": 3,
+          "document_version": 1,
+          "effective_from": "2026-12-10",
+          "effective_to": "2026-12-30",
+          "recorded_at": "2026-12-09T23:33:27.000000Z",
+          "activated_at": null,
+          "activated_by": null,
+          "reason": null,
+          "salary_value_present": false,
+          "snapshot": {
+            "status": "DRAFT",
+            "end_date": "2026-12-30",
+            "signed_on": "2026-12-10",
+            "start_date": "2026-12-10",
+            "contract_no": "AUDIT-R86-CONTRACT-20261210",
+            "contract_type": "FIXED_TERM",
+            "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+            "work_location": "AUDIT_R86_SYNTHETIC_SITE_A"
+          },
+          "row_digest": "0dac2c6f7a91578d2f3e4d98ced856c754424332911469eca7c8e009deec5c56"
+        },
+        {
+          "id": 4,
+          "contract_id": 2,
+          "employment_id": 2,
+          "change_type": "ACTIVATION",
+          "terms_version": 4,
+          "document_version": 2,
+          "effective_from": "2026-12-10",
+          "effective_to": "2026-12-30",
+          "recorded_at": "2026-12-09T23:34:07.000000Z",
+          "activated_at": "2026-12-09T23:34:07.000000Z",
+          "activated_by": 1,
+          "reason": "AUDIT_R86_ACTIVATE_SYNTHETIC",
+          "salary_value_present": false,
+          "snapshot": {
+            "before": {
+              "status": "DRAFT",
+              "end_date": "2026-12-30",
+              "signed_on": "2026-12-10",
+              "start_date": "2026-12-10",
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "contract_type": "FIXED_TERM",
+              "terminated_on": null,
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_A"
+            },
+            "after": {
+              "status": "ACTIVE",
+              "end_date": "2026-12-30",
+              "signed_on": "2026-12-10",
+              "start_date": "2026-12-10",
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "contract_type": "FIXED_TERM",
+              "terminated_on": null,
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_A"
+            }
+          },
+          "row_digest": "6e17a13e2ade555425311e1978c2528a52fbed3ff97f8d63fba9e7326916c92b"
+        },
+        {
+          "id": 5,
+          "contract_id": 2,
+          "employment_id": 2,
+          "change_type": "AMENDMENT",
+          "terms_version": 5,
+          "document_version": 3,
+          "effective_from": "2026-12-10",
+          "effective_to": "2026-12-15",
+          "recorded_at": "2026-12-09T23:35:15.000000Z",
+          "activated_at": null,
+          "activated_by": null,
+          "reason": "AUDIT_R86_AMEND_SYNTHETIC",
+          "salary_value_present": false,
+          "snapshot": {
+            "before": {
+              "status": "ACTIVE",
+              "end_date": "2026-12-30",
+              "signed_on": "2026-12-10",
+              "start_date": "2026-12-10",
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "contract_type": "FIXED_TERM",
+              "terminated_on": null,
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_A"
+            },
+            "after": {
+              "status": "ACTIVE",
+              "end_date": "2026-12-15",
+              "signed_on": "2026-12-10",
+              "start_date": "2026-12-10",
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "contract_type": "FIXED_TERM",
+              "terminated_on": null,
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_B"
+            },
+            "changes": {
+              "end_date": "2026-12-15",
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_B"
+            }
+          },
+          "row_digest": "730c50c4ef8b77cada5a9a380bd12369735f7dd71f89a03ed3dab0f84dd38dc1"
+        }
+      ],
+      "audit": [
+        {
+          "id": 601,
+          "action": "people.contract.created",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJF81B9N5S3D1WQZ8VBCZP",
+          "occurred_at": "2026-12-09T23:33:27.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 602,
+          "action": "people.contract.version.appended",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJF81B9N5S3D1WQZ8VBCZP",
+          "occurred_at": "2026-12-09T23:33:27.000000Z",
+          "version_id": 3,
+          "change_type": "CREATION",
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 603,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJF81B9N5S3D1WQZ8VBCZP",
+          "occurred_at": "2026-12-09T23:33:27.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 604,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJF87M75KF6D85FGFWWG2R",
+          "occurred_at": "2026-12-09T23:33:27.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 605,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJFN892VE54NPYEH15CC8R",
+          "occurred_at": "2026-12-09T23:33:41.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary",
+            "agreed_salary_cents"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 606,
+          "action": "people.contract.version.appended",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJGEZKC68Y6D3JYK4FA4NJ",
+          "occurred_at": "2026-12-09T23:34:07.000000Z",
+          "version_id": 4,
+          "change_type": "ACTIVATION",
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 607,
+          "action": "people.contract.activated",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJGEZKC68Y6D3JYK4FA4NJ",
+          "occurred_at": "2026-12-09T23:34:07.000000Z",
+          "version_id": 4,
+          "change_type": null,
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 608,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJGEZKC68Y6D3JYK4FA4NJ",
+          "occurred_at": "2026-12-09T23:34:07.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 609,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJGF4W3HXNMFWKG3H6TBCG",
+          "occurred_at": "2026-12-09T23:34:07.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary",
+            "agreed_salary_cents"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 610,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJGYC8QPWNTXDPZKERRY8T",
+          "occurred_at": "2026-12-09T23:34:23.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 611,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJHJDPGFMMGMZQ5JSH1FRT",
+          "occurred_at": "2026-12-09T23:34:43.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 612,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJJCXX6G8NC9CMG0V9HZ9Y",
+          "occurred_at": "2026-12-09T23:35:11.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 613,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJJCY4C17NKPQ7XS2Q7WVD",
+          "occurred_at": "2026-12-09T23:35:11.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary",
+            "agreed_salary_cents"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 614,
+          "action": "people.contract.version.appended",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJJGXJT9YXTFRTHMDV7AM4",
+          "occurred_at": "2026-12-09T23:35:15.000000Z",
+          "version_id": 5,
+          "change_type": "AMENDMENT",
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 615,
+          "action": "people.contract.amended",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJJGXJT9YXTFRTHMDV7AM4",
+          "occurred_at": "2026-12-09T23:35:15.000000Z",
+          "version_id": 5,
+          "change_type": null,
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 616,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJJGXJT9YXTFRTHMDV7AM4",
+          "occurred_at": "2026-12-09T23:35:15.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 617,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJJH2FA4G8JCEY6GTN7DVY",
+          "occurred_at": "2026-12-09T23:35:15.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary",
+            "agreed_salary_cents"
+          ],
+          "profile": "P3_RESTRICTED"
+        }
+      ],
+      "command_receipts": [
+        {
+          "id": 305,
+          "scope": "CMD:people.contract.activate",
+          "status": "COMPLETED",
+          "response_status": 200,
+          "version_id": 4
+        },
+        {
+          "id": 306,
+          "scope": "CMD:people.contract.amend",
+          "status": "COMPLETED",
+          "response_status": 201,
+          "version_id": 5
+        }
+      ]
+    },
+    "terminate": {
+      "observed_at_utc": "2026-12-09T23:38:08Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "subject": {
+        "id": 2,
+        "demo_seed_verified": true,
+        "employment_status": "ACTIVE"
+      },
+      "counts": {
+        "live_contracts": 1,
+        "soft_deleted_contracts": 1,
+        "total_versions": 6,
+        "templates": 0,
+        "persons": 18,
+        "employments": 18,
+        "users": 7,
+        "authority_bindings": 650,
+        "workflow_cases": 8,
+        "subject_terms": 1,
+        "subject_assignments": 1
+      },
+      "fixture": {
+        "id": 2,
+        "employment_id": 2,
+        "contract_no": "AUDIT-R86-CONTRACT-20261210",
+        "contract_type": "FIXED_TERM",
+        "status": "TERMINATED",
+        "start_date": "2026-12-10",
+        "end_date": "2026-12-10",
+        "signed_on": "2026-12-10",
+        "terminated_on": "2026-12-10",
+        "version": 1,
+        "previous_contract_id": null,
+        "renewed_by_id": null,
+        "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+        "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B",
+        "deleted_at": null
+      },
+      "versions": [
+        {
+          "id": 3,
+          "contract_id": 2,
+          "employment_id": 2,
+          "change_type": "CREATION",
+          "terms_version": 3,
+          "document_version": 1,
+          "effective_from": "2026-12-10",
+          "effective_to": "2026-12-30",
+          "recorded_at": "2026-12-09T23:33:27.000000Z",
+          "activated_at": null,
+          "activated_by": null,
+          "reason": null,
+          "salary_value_present": false,
+          "snapshot": {
+            "status": "DRAFT",
+            "end_date": "2026-12-30",
+            "signed_on": "2026-12-10",
+            "start_date": "2026-12-10",
+            "contract_no": "AUDIT-R86-CONTRACT-20261210",
+            "contract_type": "FIXED_TERM",
+            "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+            "work_location": "AUDIT_R86_SYNTHETIC_SITE_A"
+          },
+          "row_digest": "0dac2c6f7a91578d2f3e4d98ced856c754424332911469eca7c8e009deec5c56"
+        },
+        {
+          "id": 4,
+          "contract_id": 2,
+          "employment_id": 2,
+          "change_type": "ACTIVATION",
+          "terms_version": 4,
+          "document_version": 2,
+          "effective_from": "2026-12-10",
+          "effective_to": "2026-12-30",
+          "recorded_at": "2026-12-09T23:34:07.000000Z",
+          "activated_at": "2026-12-09T23:34:07.000000Z",
+          "activated_by": 1,
+          "reason": "AUDIT_R86_ACTIVATE_SYNTHETIC",
+          "salary_value_present": false,
+          "snapshot": {
+            "before": {
+              "status": "DRAFT",
+              "end_date": "2026-12-30",
+              "signed_on": "2026-12-10",
+              "start_date": "2026-12-10",
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "contract_type": "FIXED_TERM",
+              "terminated_on": null,
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_A"
+            },
+            "after": {
+              "status": "ACTIVE",
+              "end_date": "2026-12-30",
+              "signed_on": "2026-12-10",
+              "start_date": "2026-12-10",
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "contract_type": "FIXED_TERM",
+              "terminated_on": null,
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_A"
+            }
+          },
+          "row_digest": "6e17a13e2ade555425311e1978c2528a52fbed3ff97f8d63fba9e7326916c92b"
+        },
+        {
+          "id": 5,
+          "contract_id": 2,
+          "employment_id": 2,
+          "change_type": "AMENDMENT",
+          "terms_version": 5,
+          "document_version": 3,
+          "effective_from": "2026-12-10",
+          "effective_to": "2026-12-15",
+          "recorded_at": "2026-12-09T23:35:15.000000Z",
+          "activated_at": null,
+          "activated_by": null,
+          "reason": "AUDIT_R86_AMEND_SYNTHETIC",
+          "salary_value_present": false,
+          "snapshot": {
+            "before": {
+              "status": "ACTIVE",
+              "end_date": "2026-12-30",
+              "signed_on": "2026-12-10",
+              "start_date": "2026-12-10",
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "contract_type": "FIXED_TERM",
+              "terminated_on": null,
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_A"
+            },
+            "after": {
+              "status": "ACTIVE",
+              "end_date": "2026-12-15",
+              "signed_on": "2026-12-10",
+              "start_date": "2026-12-10",
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "contract_type": "FIXED_TERM",
+              "terminated_on": null,
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_B"
+            },
+            "changes": {
+              "end_date": "2026-12-15",
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_B"
+            }
+          },
+          "row_digest": "730c50c4ef8b77cada5a9a380bd12369735f7dd71f89a03ed3dab0f84dd38dc1"
+        },
+        {
+          "id": 6,
+          "contract_id": 2,
+          "employment_id": 2,
+          "change_type": "TERMINATION",
+          "terms_version": 6,
+          "document_version": 4,
+          "effective_from": "2026-12-10",
+          "effective_to": "2026-12-10",
+          "recorded_at": "2026-12-09T23:38:06.000000Z",
+          "activated_at": null,
+          "activated_by": null,
+          "reason": "AUDIT_R86_TERMINATE_SYNTHETIC",
+          "salary_value_present": false,
+          "snapshot": {
+            "before": {
+              "status": "ACTIVE",
+              "end_date": "2026-12-15",
+              "signed_on": "2026-12-10",
+              "start_date": "2026-12-10",
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "contract_type": "FIXED_TERM",
+              "terminated_on": null,
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_B"
+            },
+            "after": {
+              "status": "TERMINATED",
+              "end_date": "2026-12-10",
+              "signed_on": "2026-12-10",
+              "start_date": "2026-12-10",
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "contract_type": "FIXED_TERM",
+              "terminated_on": "2026-12-10",
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_B"
+            }
+          },
+          "row_digest": "5611107f9d7aae140a99557ad014d03c095adf6db0366e9ac29a1b5fca734dce"
+        }
+      ],
+      "audit": [
+        {
+          "id": 601,
+          "action": "people.contract.created",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJF81B9N5S3D1WQZ8VBCZP",
+          "occurred_at": "2026-12-09T23:33:27.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 602,
+          "action": "people.contract.version.appended",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJF81B9N5S3D1WQZ8VBCZP",
+          "occurred_at": "2026-12-09T23:33:27.000000Z",
+          "version_id": 3,
+          "change_type": "CREATION",
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 603,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJF81B9N5S3D1WQZ8VBCZP",
+          "occurred_at": "2026-12-09T23:33:27.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 604,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJF87M75KF6D85FGFWWG2R",
+          "occurred_at": "2026-12-09T23:33:27.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 605,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJFN892VE54NPYEH15CC8R",
+          "occurred_at": "2026-12-09T23:33:41.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary",
+            "agreed_salary_cents"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 606,
+          "action": "people.contract.version.appended",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJGEZKC68Y6D3JYK4FA4NJ",
+          "occurred_at": "2026-12-09T23:34:07.000000Z",
+          "version_id": 4,
+          "change_type": "ACTIVATION",
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 607,
+          "action": "people.contract.activated",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJGEZKC68Y6D3JYK4FA4NJ",
+          "occurred_at": "2026-12-09T23:34:07.000000Z",
+          "version_id": 4,
+          "change_type": null,
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 608,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJGEZKC68Y6D3JYK4FA4NJ",
+          "occurred_at": "2026-12-09T23:34:07.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 609,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJGF4W3HXNMFWKG3H6TBCG",
+          "occurred_at": "2026-12-09T23:34:07.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary",
+            "agreed_salary_cents"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 610,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJGYC8QPWNTXDPZKERRY8T",
+          "occurred_at": "2026-12-09T23:34:23.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 611,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJHJDPGFMMGMZQ5JSH1FRT",
+          "occurred_at": "2026-12-09T23:34:43.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 612,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJJCXX6G8NC9CMG0V9HZ9Y",
+          "occurred_at": "2026-12-09T23:35:11.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 613,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJJCY4C17NKPQ7XS2Q7WVD",
+          "occurred_at": "2026-12-09T23:35:11.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary",
+            "agreed_salary_cents"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 614,
+          "action": "people.contract.version.appended",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJJGXJT9YXTFRTHMDV7AM4",
+          "occurred_at": "2026-12-09T23:35:15.000000Z",
+          "version_id": 5,
+          "change_type": "AMENDMENT",
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 615,
+          "action": "people.contract.amended",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJJGXJT9YXTFRTHMDV7AM4",
+          "occurred_at": "2026-12-09T23:35:15.000000Z",
+          "version_id": 5,
+          "change_type": null,
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 616,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJJGXJT9YXTFRTHMDV7AM4",
+          "occurred_at": "2026-12-09T23:35:15.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 617,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJJH2FA4G8JCEY6GTN7DVY",
+          "occurred_at": "2026-12-09T23:35:15.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary",
+            "agreed_salary_cents"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 618,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJKVB2XX2GW1WKYHENCXMT",
+          "occurred_at": "2026-12-09T23:35:58.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary",
+            "agreed_salary_cents"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 619,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJKXTHF8NHN94T5DZWKSSC",
+          "occurred_at": "2026-12-09T23:36:01.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 620,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJKY4RPAPHN3FW04EMXJ73",
+          "occurred_at": "2026-12-09T23:36:01.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 621,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJKYEPXHFG4B5R9ZRVM054",
+          "occurred_at": "2026-12-09T23:36:01.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 622,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 2,
+          "request_id": "01M9EJNT5WARTCHQV0QMEAC3H9",
+          "occurred_at": "2026-12-09T23:37:03.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P2_SENSITIVE"
+        },
+        {
+          "id": 623,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 2,
+          "request_id": "01M9EJNYRFHF2VZBSZVR4317YF",
+          "occurred_at": "2026-12-09T23:37:07.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P2_SENSITIVE"
+        },
+        {
+          "id": 624,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 2,
+          "request_id": "01M9EJNZC1Y7JF5WD34C438KA1",
+          "occurred_at": "2026-12-09T23:37:08.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary",
+            "agreed_salary_cents"
+          ],
+          "profile": "P2_SENSITIVE"
+        },
+        {
+          "id": 625,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJQJWW115NYVVDVB65HRQC",
+          "occurred_at": "2026-12-09T23:38:01.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 626,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJQMTTM76HXN1CNVW6JEXG",
+          "occurred_at": "2026-12-09T23:38:03.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 627,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJQMTZQDDE95GD0VDD2TPF",
+          "occurred_at": "2026-12-09T23:38:03.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary",
+            "agreed_salary_cents"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 628,
+          "action": "people.contract.version.appended",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJQQRDFA7MKACB1J4C1XAH",
+          "occurred_at": "2026-12-09T23:38:06.000000Z",
+          "version_id": 6,
+          "change_type": "TERMINATION",
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 629,
+          "action": "people.contract.terminated",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJQQRDFA7MKACB1J4C1XAH",
+          "occurred_at": "2026-12-09T23:38:06.000000Z",
+          "version_id": 6,
+          "change_type": null,
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 630,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJQQRDFA7MKACB1J4C1XAH",
+          "occurred_at": "2026-12-09T23:38:06.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 631,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJQQWV40VFD0BJQ296RGGN",
+          "occurred_at": "2026-12-09T23:38:06.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary",
+            "agreed_salary_cents"
+          ],
+          "profile": "P3_RESTRICTED"
+        }
+      ],
+      "command_receipts": [
+        {
+          "id": 305,
+          "scope": "CMD:people.contract.activate",
+          "status": "COMPLETED",
+          "response_status": 200,
+          "version_id": 4
+        },
+        {
+          "id": 306,
+          "scope": "CMD:people.contract.amend",
+          "status": "COMPLETED",
+          "response_status": 201,
+          "version_id": 5
+        },
+        {
+          "id": 307,
+          "scope": "CMD:people.contract.terminate",
+          "status": "COMPLETED",
+          "response_status": 200,
+          "version_id": 6
+        }
+      ]
+    },
+    "final": {
+      "observed_at_utc": "2026-12-09T23:39:15Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "subject": {
+        "id": 2,
+        "demo_seed_verified": true,
+        "employment_status": "ACTIVE"
+      },
+      "counts": {
+        "live_contracts": 1,
+        "soft_deleted_contracts": 1,
+        "total_versions": 6,
+        "templates": 0,
+        "persons": 18,
+        "employments": 18,
+        "users": 7,
+        "authority_bindings": 650,
+        "workflow_cases": 8,
+        "subject_terms": 1,
+        "subject_assignments": 1
+      },
+      "fixture": {
+        "id": 2,
+        "employment_id": 2,
+        "contract_no": "AUDIT-R86-CONTRACT-20261210",
+        "contract_type": "FIXED_TERM",
+        "status": "TERMINATED",
+        "start_date": "2026-12-10",
+        "end_date": "2026-12-10",
+        "signed_on": "2026-12-10",
+        "terminated_on": "2026-12-10",
+        "version": 1,
+        "previous_contract_id": null,
+        "renewed_by_id": null,
+        "work_location": "AUDIT_R86_SYNTHETIC_SITE_B",
+        "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B",
+        "deleted_at": null
+      },
+      "versions": [
+        {
+          "id": 3,
+          "contract_id": 2,
+          "employment_id": 2,
+          "change_type": "CREATION",
+          "terms_version": 3,
+          "document_version": 1,
+          "effective_from": "2026-12-10",
+          "effective_to": "2026-12-30",
+          "recorded_at": "2026-12-09T23:33:27.000000Z",
+          "activated_at": null,
+          "activated_by": null,
+          "reason": null,
+          "salary_value_present": false,
+          "snapshot": {
+            "status": "DRAFT",
+            "end_date": "2026-12-30",
+            "signed_on": "2026-12-10",
+            "start_date": "2026-12-10",
+            "contract_no": "AUDIT-R86-CONTRACT-20261210",
+            "contract_type": "FIXED_TERM",
+            "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+            "work_location": "AUDIT_R86_SYNTHETIC_SITE_A"
+          },
+          "row_digest": "0dac2c6f7a91578d2f3e4d98ced856c754424332911469eca7c8e009deec5c56"
+        },
+        {
+          "id": 4,
+          "contract_id": 2,
+          "employment_id": 2,
+          "change_type": "ACTIVATION",
+          "terms_version": 4,
+          "document_version": 2,
+          "effective_from": "2026-12-10",
+          "effective_to": "2026-12-30",
+          "recorded_at": "2026-12-09T23:34:07.000000Z",
+          "activated_at": "2026-12-09T23:34:07.000000Z",
+          "activated_by": 1,
+          "reason": "AUDIT_R86_ACTIVATE_SYNTHETIC",
+          "salary_value_present": false,
+          "snapshot": {
+            "before": {
+              "status": "DRAFT",
+              "end_date": "2026-12-30",
+              "signed_on": "2026-12-10",
+              "start_date": "2026-12-10",
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "contract_type": "FIXED_TERM",
+              "terminated_on": null,
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_A"
+            },
+            "after": {
+              "status": "ACTIVE",
+              "end_date": "2026-12-30",
+              "signed_on": "2026-12-10",
+              "start_date": "2026-12-10",
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "contract_type": "FIXED_TERM",
+              "terminated_on": null,
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_A"
+            }
+          },
+          "row_digest": "6e17a13e2ade555425311e1978c2528a52fbed3ff97f8d63fba9e7326916c92b"
+        },
+        {
+          "id": 5,
+          "contract_id": 2,
+          "employment_id": 2,
+          "change_type": "AMENDMENT",
+          "terms_version": 5,
+          "document_version": 3,
+          "effective_from": "2026-12-10",
+          "effective_to": "2026-12-15",
+          "recorded_at": "2026-12-09T23:35:15.000000Z",
+          "activated_at": null,
+          "activated_by": null,
+          "reason": "AUDIT_R86_AMEND_SYNTHETIC",
+          "salary_value_present": false,
+          "snapshot": {
+            "before": {
+              "status": "ACTIVE",
+              "end_date": "2026-12-30",
+              "signed_on": "2026-12-10",
+              "start_date": "2026-12-10",
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "contract_type": "FIXED_TERM",
+              "terminated_on": null,
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_A",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_A"
+            },
+            "after": {
+              "status": "ACTIVE",
+              "end_date": "2026-12-15",
+              "signed_on": "2026-12-10",
+              "start_date": "2026-12-10",
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "contract_type": "FIXED_TERM",
+              "terminated_on": null,
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_B"
+            },
+            "changes": {
+              "end_date": "2026-12-15",
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_B"
+            }
+          },
+          "row_digest": "730c50c4ef8b77cada5a9a380bd12369735f7dd71f89a03ed3dab0f84dd38dc1"
+        },
+        {
+          "id": 6,
+          "contract_id": 2,
+          "employment_id": 2,
+          "change_type": "TERMINATION",
+          "terms_version": 6,
+          "document_version": 4,
+          "effective_from": "2026-12-10",
+          "effective_to": "2026-12-10",
+          "recorded_at": "2026-12-09T23:38:06.000000Z",
+          "activated_at": null,
+          "activated_by": null,
+          "reason": "AUDIT_R86_TERMINATE_SYNTHETIC",
+          "salary_value_present": false,
+          "snapshot": {
+            "before": {
+              "status": "ACTIVE",
+              "end_date": "2026-12-15",
+              "signed_on": "2026-12-10",
+              "start_date": "2026-12-10",
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "contract_type": "FIXED_TERM",
+              "terminated_on": null,
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_B"
+            },
+            "after": {
+              "status": "TERMINATED",
+              "end_date": "2026-12-10",
+              "signed_on": "2026-12-10",
+              "start_date": "2026-12-10",
+              "contract_no": "AUDIT-R86-CONTRACT-20261210",
+              "contract_type": "FIXED_TERM",
+              "terminated_on": "2026-12-10",
+              "terms_summary": "AUDIT_R86_SYNTHETIC_TERMS_B",
+              "work_location": "AUDIT_R86_SYNTHETIC_SITE_B"
+            }
+          },
+          "row_digest": "5611107f9d7aae140a99557ad014d03c095adf6db0366e9ac29a1b5fca734dce"
+        }
+      ],
+      "audit": [
+        {
+          "id": 601,
+          "action": "people.contract.created",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJF81B9N5S3D1WQZ8VBCZP",
+          "occurred_at": "2026-12-09T23:33:27.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 602,
+          "action": "people.contract.version.appended",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJF81B9N5S3D1WQZ8VBCZP",
+          "occurred_at": "2026-12-09T23:33:27.000000Z",
+          "version_id": 3,
+          "change_type": "CREATION",
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 603,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJF81B9N5S3D1WQZ8VBCZP",
+          "occurred_at": "2026-12-09T23:33:27.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 604,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJF87M75KF6D85FGFWWG2R",
+          "occurred_at": "2026-12-09T23:33:27.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 605,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJFN892VE54NPYEH15CC8R",
+          "occurred_at": "2026-12-09T23:33:41.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary",
+            "agreed_salary_cents"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 606,
+          "action": "people.contract.version.appended",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJGEZKC68Y6D3JYK4FA4NJ",
+          "occurred_at": "2026-12-09T23:34:07.000000Z",
+          "version_id": 4,
+          "change_type": "ACTIVATION",
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 607,
+          "action": "people.contract.activated",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJGEZKC68Y6D3JYK4FA4NJ",
+          "occurred_at": "2026-12-09T23:34:07.000000Z",
+          "version_id": 4,
+          "change_type": null,
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 608,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJGEZKC68Y6D3JYK4FA4NJ",
+          "occurred_at": "2026-12-09T23:34:07.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 609,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJGF4W3HXNMFWKG3H6TBCG",
+          "occurred_at": "2026-12-09T23:34:07.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary",
+            "agreed_salary_cents"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 610,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJGYC8QPWNTXDPZKERRY8T",
+          "occurred_at": "2026-12-09T23:34:23.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 611,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJHJDPGFMMGMZQ5JSH1FRT",
+          "occurred_at": "2026-12-09T23:34:43.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 612,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJJCXX6G8NC9CMG0V9HZ9Y",
+          "occurred_at": "2026-12-09T23:35:11.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 613,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJJCY4C17NKPQ7XS2Q7WVD",
+          "occurred_at": "2026-12-09T23:35:11.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary",
+            "agreed_salary_cents"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 614,
+          "action": "people.contract.version.appended",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJJGXJT9YXTFRTHMDV7AM4",
+          "occurred_at": "2026-12-09T23:35:15.000000Z",
+          "version_id": 5,
+          "change_type": "AMENDMENT",
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 615,
+          "action": "people.contract.amended",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJJGXJT9YXTFRTHMDV7AM4",
+          "occurred_at": "2026-12-09T23:35:15.000000Z",
+          "version_id": 5,
+          "change_type": null,
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 616,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJJGXJT9YXTFRTHMDV7AM4",
+          "occurred_at": "2026-12-09T23:35:15.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 617,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJJH2FA4G8JCEY6GTN7DVY",
+          "occurred_at": "2026-12-09T23:35:15.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary",
+            "agreed_salary_cents"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 618,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJKVB2XX2GW1WKYHENCXMT",
+          "occurred_at": "2026-12-09T23:35:58.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary",
+            "agreed_salary_cents"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 619,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJKXTHF8NHN94T5DZWKSSC",
+          "occurred_at": "2026-12-09T23:36:01.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 620,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJKY4RPAPHN3FW04EMXJ73",
+          "occurred_at": "2026-12-09T23:36:01.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 621,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJKYEPXHFG4B5R9ZRVM054",
+          "occurred_at": "2026-12-09T23:36:01.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 622,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 2,
+          "request_id": "01M9EJNT5WARTCHQV0QMEAC3H9",
+          "occurred_at": "2026-12-09T23:37:03.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P2_SENSITIVE"
+        },
+        {
+          "id": 623,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 2,
+          "request_id": "01M9EJNYRFHF2VZBSZVR4317YF",
+          "occurred_at": "2026-12-09T23:37:07.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P2_SENSITIVE"
+        },
+        {
+          "id": 624,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 2,
+          "request_id": "01M9EJNZC1Y7JF5WD34C438KA1",
+          "occurred_at": "2026-12-09T23:37:08.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary",
+            "agreed_salary_cents"
+          ],
+          "profile": "P2_SENSITIVE"
+        },
+        {
+          "id": 625,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJQJWW115NYVVDVB65HRQC",
+          "occurred_at": "2026-12-09T23:38:01.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 626,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJQMTTM76HXN1CNVW6JEXG",
+          "occurred_at": "2026-12-09T23:38:03.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 627,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJQMTZQDDE95GD0VDD2TPF",
+          "occurred_at": "2026-12-09T23:38:03.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary",
+            "agreed_salary_cents"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 628,
+          "action": "people.contract.version.appended",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJQQRDFA7MKACB1J4C1XAH",
+          "occurred_at": "2026-12-09T23:38:06.000000Z",
+          "version_id": 6,
+          "change_type": "TERMINATION",
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 629,
+          "action": "people.contract.terminated",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJQQRDFA7MKACB1J4C1XAH",
+          "occurred_at": "2026-12-09T23:38:06.000000Z",
+          "version_id": 6,
+          "change_type": null,
+          "sensitive_fields": [],
+          "profile": null
+        },
+        {
+          "id": 630,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJQQRDFA7MKACB1J4C1XAH",
+          "occurred_at": "2026-12-09T23:38:06.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 631,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJQQWV40VFD0BJQ296RGGN",
+          "occurred_at": "2026-12-09T23:38:06.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary",
+            "agreed_salary_cents"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 632,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJRA4KTD5WQBMVEZV2PM87",
+          "occurred_at": "2026-12-09T23:38:24.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary",
+            "agreed_salary_cents"
+          ],
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "id": 633,
+          "action": "sensitive_field_access",
+          "aggregate_id": "2",
+          "actor_user_id": 1,
+          "request_id": "01M9EJRCEMFRAEAZ0G74SDEYCF",
+          "occurred_at": "2026-12-09T23:38:27.000000Z",
+          "version_id": null,
+          "change_type": null,
+          "sensitive_fields": [
+            "terms_summary"
+          ],
+          "profile": "P3_RESTRICTED"
+        }
+      ],
+      "command_receipts": [
+        {
+          "id": 305,
+          "scope": "CMD:people.contract.activate",
+          "status": "COMPLETED",
+          "response_status": 200,
+          "version_id": 4
+        },
+        {
+          "id": 306,
+          "scope": "CMD:people.contract.amend",
+          "status": "COMPLETED",
+          "response_status": 201,
+          "version_id": 5
+        },
+        {
+          "id": 307,
+          "scope": "CMD:people.contract.terminate",
+          "status": "COMPLETED",
+          "response_status": 200,
+          "version_id": 6
+        }
+      ]
+    }
+  },
+  "audit_reconciliation": {
+    "matched_write_transactions": {
+      "create": {
+        "request_id": "01M9EJF81B9N5S3D1WQZ8VBCZP",
+        "contract_id": 2,
+        "version_id": 3,
+        "audit_ids": [
+          601,
+          602
+        ]
+      },
+      "activate": {
+        "request_id": "01M9EJGEZKC68Y6D3JYK4FA4NJ",
+        "contract_id": 2,
+        "version_id": 4,
+        "audit_ids": [
+          606,
+          607
+        ]
+      },
+      "amend": {
+        "request_id": "01M9EJJGXJT9YXTFRTHMDV7AM4",
+        "contract_id": 2,
+        "version_id": 5,
+        "audit_ids": [
+          614,
+          615
+        ]
+      },
+      "terminate": {
+        "request_id": "01M9EJQQRDFA7MKACB1J4C1XAH",
+        "contract_id": 2,
+        "version_id": 6,
+        "audit_ids": [
+          628,
+          629
+        ]
+      }
+    },
+    "write_events": 8,
+    "sensitive_access_events": 25,
+    "sensitive_access_on_projected_write_responses": 4,
+    "sensitive_access_from_gets": 21,
+    "hr_read_request_audit_ids": [
+      623,
+      624
+    ],
+    "matched_completed_command_receipts": 3,
+    "receipt_join": "scope, synthetic contract ID/marker, version ID and response status"
+  },
+  "defect_context": {
+    "BUG-0076": [
+      "frontend/src/modules/people/contracts/components/ContractFormDrawer.vue:123,350",
+      "frontend/src/utils/format.ts:196-207"
+    ],
+    "BUG-0077": [
+      "frontend/src/modules/people/contracts/components/ContractVersionList.vue:20-25,72-85",
+      "frontend/src/modules/people/contracts/api.ts:566-589",
+      "backend/app/Modules/People/Services/ContractLifecycleService.php:226,488,558"
+    ],
+    "BUG-0078": [
+      "frontend/src/modules/people/contracts/pages/ContractWorkspacePage.vue:318-323,431-450",
+      "frontend/src/generated/uiBusinessPermissions.ts:21",
+      "frontend/src/modules/people/contracts/pages/ContractDetailPage.vue:338-368"
+    ],
+    "BUG-0039_reobserved": {
+      "contract_enum": [
+        "AMENDMENT",
+        "TERMINATION",
+        "RENEWAL"
+      ],
+      "real_values": [
+        "CREATION",
+        "ACTIVATION",
+        "AMENDMENT",
+        "TERMINATION"
+      ],
+      "missing_from_enum": [
+        "ACTIVATION",
+        "CREATION"
+      ],
+      "detail": "Existing defect remains FAIL; scoped lifecycle append checks do not require schema conformance.",
+      "historical_evidence": "write-loops-and-negatives-20261209.json"
+    }
+  },
+  "coverage_delta": {
+    "baseline": "recruitment-candidate-ui-closed-loop-round85.json",
+    "status_updates": [],
+    "observed_distinct_get_templates_through_r86": 194,
+    "observed_path_placeholder_get_templates_through_r86": 66,
+    "get_templates_observed_in_r86": 5,
+    "non_get_templates_observed_in_r86": 4,
+    "contract_non_get_requests_in_r86": 4,
+    "outside_these_rounds_get_operation_ids": [
+      "listRequisitionOpenings"
+    ],
+    "overall_api_behaviour": "UNVERIFIED"
+  },
+  "cleanup": {
+    "sessions": {
+      "admin": {
+        "actor": "demo.admin",
+        "status": 200,
+        "request_id": "01M9EJSP8DT4SACH1CPPRMG0FN",
+        "landed_on": "/login",
+        "closed": true
+      },
+      "hr": {
+        "actor": "demo.hr",
+        "status": 200,
+        "request_id": "01M9EJSC3E2W9030Z7MZ235KFH",
+        "landed_on": "/login",
+        "closed": true
+      },
+      "mgr": {
+        "actor": "demo.manager",
+        "status": 200,
+        "request_id": "01M9EJS1ZGMW2Y46MVRG3H6JEV",
+        "landed_on": "/login",
+        "closed": true
+      }
+    },
+    "retained_terminated_synthetic_contract": true,
+    "history_and_audit_preserved": true
+  },
+  "limits": [
+    "No change to business code/grants, staging, commits or direct database writes.",
+    "Tests used normal UI with explicit synthetic employment selection. HR and manager comparisons did not submit business writes.",
+    "No verified P0/P1 contract read binding, non-null salary, object isolation, renewal, templates, archive, concurrency or idempotency replay.",
+    "No additional personnel, employment, IAM binding/user, subject terms/assignment or Workflow case counts were seen; this is a count comparison."
+  ]
+}

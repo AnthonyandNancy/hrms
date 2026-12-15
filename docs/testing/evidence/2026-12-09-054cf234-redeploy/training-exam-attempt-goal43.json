@@ -1,0 +1,358 @@
+{
+  "schema": "training-exam-attempt-goal43/v1",
+  "case_id": "LIVE-TRAIN-EXAM-ATTEMPT-GOAL43-20261210",
+  "record_type": "One native-UI synthetic exam attempt submission with server-computed pass flag; no publish/edit/report/index/code/authorization changes",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9F0WZ5EBY42QS75H7BTK682",
+      "server_time": "2026-12-10T03:45:37Z",
+      "sha_match": true
+    },
+    "footer_build_sha_visible": true
+  },
+  "actor": {
+    "username": "demo.admin",
+    "user_id": 1,
+    "roles": [
+      "AUDITOR",
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN"
+    ],
+    "is_privileged": true,
+    "tenant_timezone": "Asia/Shanghai",
+    "identity": {
+      "method": "GET",
+      "path": "/v1/me",
+      "http": 200,
+      "request_id": "01M9F0X15G6Y7SESV3B3MEA45R"
+    },
+    "authentication": "Normal Playwright CLI UI form login in dedicated session lead-goal43-training; credential omitted."
+  },
+  "preflight": {
+    "observed_at_utc": "2026-12-10T03:45:04Z",
+    "exam": {
+      "exam_id": 1,
+      "course_id": 1,
+      "session_id": 2,
+      "code": "AUDIT-G41-TRAINING-EXAM",
+      "version": 1,
+      "passing_score": 60,
+      "max_score": 100,
+      "status": "PUBLISHED",
+      "published_at": "2026-12-10T03:36:00.000000Z"
+    },
+    "enrollment": {
+      "enrollment_id": 1,
+      "session_id": 2,
+      "employment_id": 2,
+      "status": "ENROLLED",
+      "attended": false,
+      "completion_result": null,
+      "score": null,
+      "completed_at": null,
+      "updated_at": "2026-12-10T02:49:17.000000Z"
+    },
+    "enrolled_subject_verified": {
+      "employment_id": 2,
+      "employee_no": "DEMO-0002",
+      "source_type": "DEMO_SEED",
+      "status": "ACTIVE",
+      "demo_seed_verified": true,
+      "person_name_retained": false
+    },
+    "checkin_present": true,
+    "attempts_before": {
+      "total": 0,
+      "for_exam": 0,
+      "for_pair": 0
+    },
+    "no_real_candidate_or_other_enrollment": true,
+    "existing_exam_audit": [
+      {
+        "id": 835,
+        "action": "talent.training_exam.created",
+        "request_id": "01M9EZNX1C6E0YMD29PAXPNRQ0"
+      },
+      {
+        "id": 855,
+        "action": "talent.training_exam.published",
+        "request_id": "01M9F0BBFNJXSQS0XHEB3B6EHH"
+      }
+    ],
+    "side_effect_review": {
+      "service_path": "backend/app/Modules/Talent/Services/TrainingExamAttemptService.php:31-113",
+      "required_guards": [
+        "exam PUBLISHED with published_at",
+        "enrollment ENROLLED or ATTENDED",
+        "score within exam max",
+        "exam session matches enrollment session",
+        "a check-in exists for the pair"
+      ],
+      "write_scope": [
+        "one training_exam_attempts row",
+        "one talent.training_exam.attempted audit event"
+      ],
+      "notification_paths": 0,
+      "payroll_or_expense_paths": 0,
+      "account_provisioning_paths": 0,
+      "external_delivery_paths": 0,
+      "enrollment_completion_effect": false,
+      "interpretation": "The attempt service persists only the attempt and its audit event; it validates against the published exam and active enrollment and does not complete the enrollment, notify, pay or provision accounts."
+    }
+  },
+  "native_ui_journey": [
+    {
+      "step": 1,
+      "action": "Enter /training through the real navigation and open session 2 → 操作中心 → 考核",
+      "result": "场次考核 showed 共 1 条记录 with AUDIT-G41-TRAINING-EXAM, 已发布, and 提交成绩",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T03-45-55-273Z.yml"
+    },
+    {
+      "step": 2,
+      "action": "Click 提交成绩",
+      "result": "Native 提交考试成绩 dialog opened, labelled 考试 #1 · AUDIT-G41-TRAINING-EXAM 合成培训考试草稿 · 满分 100, with 报名记录 and 得分 fields",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T03-46-04-549Z.yml"
+    },
+    {
+      "step": 3,
+      "action": "Open 报名记录 options",
+      "result": "Exactly one option: 报名 #1 · 任职 #2 · ENROLLED",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T03-46-12-079Z.yml"
+    },
+    {
+      "step": 4,
+      "action": "Select 报名 #1 and enter integer score 78",
+      "result": "Dialog showed 报名 #1 · 任职 #2 · ENROLLED and 得分 78; no training write yet",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T03-46-19-664Z.yml"
+    },
+    {
+      "step": 5,
+      "action": "Click 提交成绩 exactly once",
+      "result": "Status 考试尝试 #1 已记录，通过。 and inline result 尝试 #1 · 78 分 · 通过 · 摘要 b8c0ce57503a",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T03-46-32-559Z.yml"
+    },
+    {
+      "step": 6,
+      "action": "Close the attempt dialog and cold reload the session workspace, then reopen 考核",
+      "result": "Cold page showed the same published exam row; no second attempt dialog was opened",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T03-47-09-160Z.yml"
+    }
+  ],
+  "attempt_created": {
+    "attempt_id": 1,
+    "exam_id": 1,
+    "enrollment_id": 1,
+    "employment_id": 2,
+    "attempt_no": 1,
+    "score": 78,
+    "passed": true,
+    "passing_score": 60,
+    "max_score": 100,
+    "answers_submitted": false,
+    "source_hash_prefix": "b8c0ce57503a",
+    "submitted_at": "2026-12-10T03:46:31Z",
+    "create_request": {
+      "method": "POST",
+      "path": "/v1/training/exams/1/attempts",
+      "http": 201,
+      "code": "CREATED",
+      "request_id": "01M9F0YKZB2K5ANF586JNSZ9J3",
+      "request_body_whitelist": {
+        "enrollment_id": 1,
+        "score": 78
+      },
+      "idempotency_key_retained": false,
+      "note": "A generated training-exam-attempt Idempotency-Key was present; its value is intentionally omitted."
+    },
+    "response": {
+      "attempt_id": 1,
+      "exam_id": 1,
+      "enrollment_id": 1,
+      "employment_id": 2,
+      "attempt_no": 1,
+      "score": 78,
+      "passed": true,
+      "source_hash_prefix": "b8c0ce57503a",
+      "submitted_at": "2026-12-10T03:46:31Z",
+      "pass_flag_returned_by_server": true
+    },
+    "cold_exam_readback": {
+      "method": "GET",
+      "path": "/v1/training/exams",
+      "query": {
+        "as_of": "2026-12-10",
+        "session_id": "2"
+      },
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9F0ZJKQP6MTZQX2FWREBGNB",
+      "total": 1,
+      "status": "PUBLISHED",
+      "published_at": "2026-12-10T03:36:00Z",
+      "source_hash": "4a9e33f892e22d0459cec2dc1614f411ccdadda9897d14627cc73896c0342825"
+    }
+  },
+  "read_only_db_verification": {
+    "method": "docker exec factoryhr-php-app-1 php with an Eloquent read-only probe; no INSERT/UPDATE/DELETE",
+    "observed_at_utc": "2026-12-10T03:47:27Z",
+    "attempt_row": {
+      "id": 1,
+      "exam_id": 1,
+      "session_id": 2,
+      "enrollment_id": 1,
+      "employment_id": 2,
+      "attempt_no": 1,
+      "score": 78,
+      "passed": true,
+      "answers_absent": true,
+      "source_hash_prefix": "b8c0ce57503a",
+      "submitted_at": "2026-12-10T03:46:31.000000Z",
+      "recorded_by": 1
+    },
+    "attempts_for_pair": [
+      {
+        "id": 1,
+        "attempt_no": 1,
+        "score": 78,
+        "passed": true
+      }
+    ],
+    "counts": {
+      "training_exams": 1,
+      "training_exam_attempts": 1,
+      "training_enrollments": 1,
+      "training_checkins": 1,
+      "training_feedback": 0
+    },
+    "exam_unchanged": {
+      "id": 1,
+      "version": 1,
+      "status": "PUBLISHED",
+      "published_at": "2026-12-10T03:36:00.000000Z",
+      "updated_at": "2026-12-10T03:36:00.000000Z"
+    },
+    "enrollment_unchanged": {
+      "id": 1,
+      "status": "ENROLLED",
+      "attended": false,
+      "completion_result": null,
+      "score": null,
+      "completed_at": null,
+      "updated_at": "2026-12-10T02:49:17.000000Z"
+    },
+    "enrolled_subject_still_demo_seed": true,
+    "checkin_1_unchanged": {
+      "id": 1,
+      "checked_in_at": "2026-12-10T03:00:45.000000Z",
+      "checked_out_at": null,
+      "updated_at": "2026-12-10T03:00:45.000000Z"
+    },
+    "session_2_unchanged": {
+      "id": 2,
+      "course_id": 1,
+      "status": "SCHEDULED"
+    },
+    "session_1_state": {
+      "id": 1,
+      "status": "CANCELLED",
+      "unchanged": true
+    },
+    "audit": {
+      "id": 871,
+      "actor_user_id": 1,
+      "action": "talent.training_exam.attempted",
+      "aggregate_type": "training_exam_attempt",
+      "aggregate_id": "1",
+      "request_id": "01M9F0YKZB2K5ANF586JNSZ9J3",
+      "occurred_at": "2026-12-10T03:46:31.000000Z",
+      "request_id_matches_create": true
+    },
+    "exam_audit_unchanged": true
+  },
+  "boundaries": {
+    "business_writes": 1,
+    "business_write_scope": "POST /v1/training/exams/1/attempts only",
+    "attempts_created": 1,
+    "second_attempt": false,
+    "score_overwrite": false,
+    "exam_modified": false,
+    "exam_republished_or_unpublished": false,
+    "questions_modified": false,
+    "enrollment_status_or_completion_modified": false,
+    "checkin_modified": false,
+    "session_course_or_dates_modified": false,
+    "notifications_sent": false,
+    "external_delivery": false,
+    "payroll_or_expense_effects": false,
+    "accounts_provisioned": 0,
+    "authorization_or_source_changes": false,
+    "report_or_index_edits": false,
+    "direct_db_writes": false,
+    "non_get_requests": [
+      {
+        "method": "POST",
+        "path": "/v1/auth/login",
+        "http": 200,
+        "classification": "normal UI session lifecycle"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/training/exams/1/attempts",
+        "http": 201,
+        "classification": "the single authorized native-UI synthetic exam attempt"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/logout",
+        "http": 200,
+        "classification": "normal UI session lifecycle"
+      }
+    ],
+    "server_errors_5xx": [],
+    "credentials_or_tokens_retained": false,
+    "personal_values_retained": false
+  },
+  "cleanup": {
+    "attempt_retained": {
+      "attempt_id": 1,
+      "state": "attempt_no 1, score 78, passed true",
+      "reason": "The native UI has no undo/delete for a submitted attempt and score overwrite is out of scope; the marked synthetic attempt is the positive fixture."
+    },
+    "existing_records_untouched": [
+      "training_exam:1 v1 PUBLISHED",
+      "training_course:1",
+      "training_session:1",
+      "training_session:2 dates/capacity/status",
+      "training_enrollment:1",
+      "training_checkin:1",
+      "training_program:1"
+    ],
+    "browser_session": {
+      "logout_http": 200,
+      "logout_request_id": "01M9F119NHJ3YJYHFZM6DX9XAX",
+      "post_logout_me_http": 401,
+      "post_logout_me_code": "UNAUTHENTICATED",
+      "post_logout_me_request_id": "01M9F11HCEGDVS1CJERMA0C0EY",
+      "closed": true
+    }
+  },
+  "not_verified": [
+    "Other score bands and a failing attempt were intentionally not submitted.",
+    "A second attempt or score overwrite was intentionally not exercised.",
+    "Real online exam delivery, answers capture and question-level grading were not exercised; no answers were submitted.",
+    "Enrollment completion/attendance and feedback flows were not exercised.",
+    "Notification, payroll, account or external-delivery absence is claimed only for the reviewed service paths."
+  ],
+  "assessment": {
+    "status": "PASS_LIMITED",
+    "summary": "demo.admin submitted exactly one native-UI attempt for the existing published synthetic exam #1 v1 and the verified synthetic enrollment #1. The native dialog offered exactly one option (报名 #1 · 任职 #2 · ENROLLED) and a 78/100 integer score was submitted once. POST /v1/training/exams/1/attempts returned 201 with attempt_no 1, score 78, passed true and a server-returned attempt id/request id; the UI showed 尝试 #1 · 78 分 · 通过. A cold reload returned the same published exam and the read-only DB probe matched one attempt row, one talent.training_exam.attempted audit event and no enrollment completion, exam edit, checkin change or notification/payroll/account effect. No 5xx.",
+    "formal_index": "Not added; report and index files were not edited."
+  }
+}

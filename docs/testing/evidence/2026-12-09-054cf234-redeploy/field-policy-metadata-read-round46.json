@@ -1,0 +1,81 @@
+{
+  "record_type": "Real-browser read-only field-policy metadata availability recheck; sanitized",
+  "case_id": "LIVE-IAM-054-FIELD-002",
+  "observed_at_utc": {
+    "browser_start": "2026-12-09T13:29:00Z",
+    "browser_end": "2026-12-09T13:30:12Z",
+    "stored_row_count": "2026-12-09T13:30:12Z"
+  },
+  "source": "Isolated Playwright CLI session lead-field-policy-r46; normal UI login as demo.admin; authenticated same-origin GET; aggregate-only database count after normal logout.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http_status": 200,
+    "meta_request_id": "01M9DFWJF8PZ7YAKMJ1BMJ2QTQ"
+  },
+  "actor": {
+    "username": "demo.admin",
+    "roles": ["AUDITOR", "SUPER_ADMIN", "SYSTEM_ADMIN"],
+    "is_privileged": true,
+    "identity_http_status": 200,
+    "identity_request_id": "01M9DFX93A299BTFTWAS66SYR6",
+    "authentication": "Normal UI form login; credential not retained."
+  },
+  "route": {
+    "method": "GET",
+    "path": "/v1/system/field-policies?page=1&page_size=100",
+    "route_capability": "iam.field.manage anchored to COMPANY, with MFA-enrolled route middleware",
+    "write_operation_called": false
+  },
+  "observations": {
+    "metadata_read": {
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DFXBA6A3PPFH88GB8SCY71",
+      "total": 13,
+      "page": 1,
+      "page_size": 100,
+      "item_count": 13,
+      "response_field_names_only": ["can_tighten", "declared_profile", "field_key", "profile"],
+      "declared_profile_counts": {
+        "P1_INTERNAL": 3,
+        "P2_SENSITIVE": 3,
+        "P3_RESTRICTED": 7
+      },
+      "field_values_or_employee_values_retained": false
+    },
+    "stored_override_count": {
+      "method": "Read-only SELECT COUNT(*)",
+      "table": "iam_field_policies",
+      "count": 0
+    },
+    "logout": {
+      "method": "Normal UI account menu and confirmation",
+      "final_url": "http://localhost:5180/login",
+      "completed": true,
+      "browser_closed": true
+    },
+    "console": {
+      "errors_observed": 1,
+      "warnings_observed": 0,
+      "details": "One console error was reported at browser open; unattributed and no zero-error claim."
+    }
+  },
+  "assessment": {
+    "result": "PASS_LIMITED_METADATA_ONLY",
+    "claim": "At the checked deployment SHA, the admin-authorized field-policy GET still returns 13 catalog declarations (3 P1_INTERNAL, 3 P2_SENSITIVE, 7 P3_RESTRICTED), while the current backing table count is zero. This is consistent with the previously recorded code-owned default-catalog behavior and no persisted overrides.",
+    "not_claimed": [
+      "This does not prove that any employee or other business read path consumes these declarations.",
+      "It does not show that changing policy settings affects API or UI field projection.",
+      "No employee field values, policy writes, or policy mutations were performed.",
+      "The existing BUG-0038 field-policy enforcement defect remains FAIL; this metadata read does not resolve or independently reproduce that business-read defect."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "field_policy_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "session": "Normal UI logout returned to /login; browser closed."
+  }
+}

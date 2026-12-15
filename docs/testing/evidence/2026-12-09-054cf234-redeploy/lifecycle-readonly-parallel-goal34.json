@@ -1,0 +1,229 @@
+{
+  "record_type": "independent read-only browser revalidation of an existing synthetic lifecycle onboarding case",
+  "case_id": "LIVE-UI-LIFECYCLE-READONLY-PARALLEL-GOAL34",
+  "recorded_at": "2026-12-10T02:05:52Z",
+  "deployment": {
+    "target": "http://localhost:5180",
+    "expected_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http": 200,
+    "meta_request_id": "01M9EV0R1YFR2ZNV7KC7P9AY1D",
+    "meta_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "commit_matches": true,
+    "spa_matches": true
+  },
+  "session": {
+    "browser_session": "lead-goal34-hr-read",
+    "actor": "demo.hr",
+    "me_http": 200,
+    "me_request_id": "01M9EV0R2BNNEM2RRXVMKK3PS6",
+    "user_id": 2,
+    "roles": [
+      "HR_ADMIN",
+      "LINE_MANAGER"
+    ],
+    "is_privileged": false,
+    "company_timezone": "Asia/Shanghai"
+  },
+  "history_review": {
+    "index": "docs/testing/evidence/2026-12-09-054cf234-redeploy/live-case-index-054cf234.tsv",
+    "index_rows_reviewed": [
+      "LIVE-UI-LIFECYCLE-DRAFT-R83",
+      "LIVE-UI-LIFECYCLE-DETAIL-R83",
+      "LIVE-UI-LIFECYCLE-SUBMIT-R83",
+      "LIVE-UI-LIFECYCLE-WITHDRAW-R83",
+      "LIVE-IAM-LIFECYCLE-REQUESTER-PROJECTION-R83",
+      "LIVE-UI-LIFECYCLE-TERMINAL-LANE-R83"
+    ],
+    "source_evidence": "docs/testing/evidence/2026-12-09-054cf234-redeploy/lifecycle-onboarding-ui-closed-loop-round83.json",
+    "selection_basis": "Existing R83 evidence names synthetic onboarding case #8 / CASE-20261209-000008 and its terminal WITHDRAWN state. No case identifier was guessed and no fixture was created.",
+    "non_duplication": "This run independently re-executed the current-deployment read path. It does not count overlapping list/detail/timeline observations as new R83 assertions."
+  },
+  "fixture": {
+    "case_id": 8,
+    "case_no": "CASE-20261209-000008",
+    "case_type": "ONBOARDING",
+    "synthetic_employee_no": "AUDIT_R83_ONBOARD_20261210",
+    "planned_effective_on": "2026-12-16",
+    "application_status_at_read": "WITHDRAWN",
+    "effect_status_at_read": "NONE",
+    "source": "existing R83 synthetic fixture, not created in this round"
+  },
+  "ui_path": [
+    "/login",
+    "/dashboard",
+    "主导航 → 员工档案 → 异动列表",
+    "/hr/movements",
+    "real row button 查看详情",
+    "/hr/movements/8",
+    "real detail button 刷新"
+  ],
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http": 200,
+      "request_id": "01M9EV0R1YFR2ZNV7KC7P9AY1D",
+      "note": "Verified commit and spa_build_sha."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/me",
+      "http": 200,
+      "request_id": "01M9EV0R2BNNEM2RRXVMKK3PS6",
+      "note": "Actor demo.hr, user_id 2, roles HR_ADMIN and LINE_MANAGER."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/me/permissions",
+      "http": 200,
+      "request_id": "01M9EV0H756M787XWP29ZPMRKF",
+      "note": "Initial page-load permission projection."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/me/permissions",
+      "http": 200,
+      "request_id": "01M9EV4V06M64YFPVNDPDK1B3F",
+      "note": "Explicit read-only projection check. hr-movements and hr-movements-by-id ACTIVE; people.movement operations only read; wildcard false."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/lifecycle/cases?page=1&page_size=10&as_of=2026-12-10",
+      "http": 200,
+      "request_id": "01M9EV1C0B30YNYC4SFNNS1FKS",
+      "total": 2,
+      "note": "Normal menu navigation loaded the list. Returned case #8 ONBOARDING plus existing secondment row #4."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/lifecycle/cases/8",
+      "http": 200,
+      "request_id": "01M9EV27X8G6005ZRRVQ0PFZ05",
+      "note": "Triggered by real row button 查看详情. case_no CASE-20261209-000008, application WITHDRAWN, effect NONE, domain DRAFT, is_mine true."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/cases/8",
+      "http": 200,
+      "request_id": "01M9EV282E9TYC1JBSGBMSFTPT",
+      "note": "Triggered by the same real detail navigation. application WITHDRAWN, effect NONE, is_mine false, can_decide false."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/cases/8/timeline",
+      "http": 200,
+      "request_id": "01M9EV282CYYYT9M1BHG172KEK",
+      "count": 3,
+      "note": "Triggered by the same real detail navigation. Events: case.created, case.submitted, case.withdrawn."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/lifecycle/cases/8",
+      "http": 200,
+      "request_id": "01M9EV3BCWV3H2CZ16NB6BDHH2",
+      "note": "Triggered by the real detail button 刷新."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/cases/8",
+      "http": 200,
+      "request_id": "01M9EV3BFVBHFH1J885RKQMYDM",
+      "note": "Triggered by the real detail button 刷新."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/cases/8/timeline",
+      "http": 200,
+      "request_id": "01M9EV3BFTM922WFCMPSEZR9PX",
+      "note": "Triggered by the real detail button 刷新; same three terminal events."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/auth/csrf",
+      "http": 200,
+      "request_id": "01M9EV529CXV87P3K7B0G1KDNJ",
+      "note": "CSRF token presence checked without recording the token."
+    },
+    {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "http": 200,
+      "request_id": "01M9EV57N701TQGB7RXNV4R6A0",
+      "note": "Normal logout with CSRF and X-Requested-With headers; logged_out true."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/me",
+      "http": 401,
+      "request_id": "01M9EV5CA815Q4E5D1EAWE734K",
+      "note": "Post-logout check returned UNAUTHENTICATED."
+    }
+  ],
+  "ui_observations": {
+    "list_rendered": true,
+    "list_total": 2,
+    "fixture_row_visible": true,
+    "fixture_row": {
+      "case_no": "CASE-20261209-000008",
+      "label": "入职办理 · AUDIT_R83_ONBOARD_20261210",
+      "effective_date": "2026年12月16日",
+      "requester": "demo.admin",
+      "application_status": "已撤回",
+      "effect_status": "未生效",
+      "lane_badge": "待审批"
+    },
+    "detail_rendered": true,
+    "detail_title": "入职办理 · AUDIT_R83_ONBOARD_20261210",
+    "detail_case_no": "CASE-20261209-000008",
+    "detail_statuses": [
+      "已撤回",
+      "未生效",
+      "未生效"
+    ],
+    "detail_timeline_events": 3,
+    "terminal_readonly_notice": "该案例已结束，只读",
+    "detail_had_no_approve_reject_submit_or_withdraw_action": true
+  },
+  "projection_corroboration": {
+    "lifecycle_case_actor_projection": {
+      "actor": "demo.hr",
+      "is_mine": true,
+      "is_awaiting_me": false
+    },
+    "workflow_case_actor_projection": {
+      "actor": "demo.hr",
+      "is_mine": false,
+      "is_awaiting_me": false,
+      "can_decide": false
+    },
+    "note": "The differing is_mine values corroborate previously indexed BUG-0067; this round does not count it as a new assertion."
+  },
+  "status": "PASS_READONLY_CURRENT_DEPLOYMENT_REPLAY",
+  "not_verified": [
+    "No new approval, rejection, submit, withdraw, create, publish or update was executed.",
+    "The selected case is terminal WITHDRAWN, so a positive APPROVED/APPLIED path was not executed.",
+    "No current DRAFT or pending-approval fixture was available from the reviewed index; no fixture was created.",
+    "Only the demo.hr role was used in this independent session; no other-role differential was run.",
+    "No direct database inspection was performed in this round.",
+    "Only case #8 detail was opened; the existing secondment row was observed in the list but not opened.",
+    "No token, password, cookie, real personal data or raw session secret is recorded here."
+  ],
+  "write_safety": {
+    "business_write_performed": false,
+    "authorization_or_policy_change": false,
+    "source_report_or_index_change": false,
+    "allowed_artifact": "This single new evidence JSON only.",
+    "auth_posts_only": [
+      "POST /v1/auth/logout"
+    ],
+    "note": "Login occurred through the normal browser form. The only API POST captured in this evidence run is logout; no business endpoint POST/PATCH/DELETE was issued."
+  },
+  "cleanup": {
+    "logout_http": 200,
+    "logout_request_id": "01M9EV57N701TQGB7RXNV4R6A0",
+    "post_logout_me_http": 401,
+    "post_logout_me_request_id": "01M9EV5CA815Q4E5D1EAWE734K",
+    "browser_session_closed": true
+  }
+}

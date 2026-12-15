@@ -1,0 +1,1268 @@
+{
+  "record_type": "static_code_and_document_inventory_not_test_execution",
+  "created_date": "2026-12-09",
+  "case_id": "LIVE-API-054-SWEEP-001",
+  "purpose": "Read-only quantitative inventory of backend route declarations, OpenAPI operations, prior sweep scope, and explicit live-case-index API observations. Not a test run; no PASS is inferred.",
+  "method": {
+    "sources": [
+      "backend/routes/api.php",
+      "docs/openapi/openapi.yaml",
+      "docs/testing/evidence/2026-12-09-054cf234-redeploy/api-get-sweep-20261209.json",
+      "docs/testing/evidence/2026-12-09-054cf234-redeploy/live-case-index-054cf234.tsv"
+    ],
+    "technique": "In-memory Python regex/counting, PyYAML OpenAPI parse, TSV operation observations normalized to matching OpenAPI templates.",
+    "not_performed": [
+      "HTTP/API requests",
+      "application boot or route:list",
+      "business writes",
+      "source/main-report/TSV edits"
+    ],
+    "meaning": "An explicit request observation is not endpoint correctness/PASS evidence."
+  },
+  "route_inventory": {
+    "syntactic_route_method_calls": 437,
+    "syntactic_counts": {
+      "GET": 194,
+      "POST": 198,
+      "PATCH": 20,
+      "DELETE": 15,
+      "PUT": 10
+    },
+    "foreach_expansion": {
+      "additional": 15,
+      "calculation": "5 profile resources x GET/POST/PATCH plus 4 DELETE registrations; 4 syntactic call sites expand to 19 routes."
+    },
+    "static_expanded_route_method_registrations": 452,
+    "static_expanded_counts": {
+      "GET": 198,
+      "POST": 202,
+      "PATCH": 24,
+      "DELETE": 18,
+      "PUT": 10
+    },
+    "limit": "Static expanded declaration count, not runtime route:list output."
+  },
+  "openapi_inventory": {
+    "operations": 449,
+    "method_counts": {
+      "GET": 195,
+      "POST": 202,
+      "PATCH": 24,
+      "DELETE": 18,
+      "PUT": 10
+    },
+    "GET_total": 195,
+    "GET_parameterized": 67,
+    "GET_nonparameterized": 128,
+    "non_GET_write_total": 254
+  },
+  "count_delta": {
+    "static_expanded_routes_minus_openapi_operations": 3,
+    "method_deltas_routes_minus_openapi": {
+      "GET": 3,
+      "POST": 0,
+      "PATCH": 0,
+      "DELETE": 0,
+      "PUT": 0
+    },
+    "note": "Count discrepancy is static inventory only, not runtime failure evidence."
+  },
+  "sweep_scope": {
+    "probed": 118,
+    "results": {
+      "probed": 118,
+      "status_200": 106,
+      "status_422": 11,
+      "status_403": 1,
+      "server_errors_5xx": 0
+    },
+    "documented_nonparameterized_targeted": 118,
+    "documented_parameterized_not_verified": 58,
+    "legacy_keyword_filter": {
+      "terms": [
+        "export",
+        "download",
+        "file",
+        "stream",
+        "attachment",
+        "csv",
+        "xlsx",
+        "ics",
+        "receipt"
+      ],
+      "full_GET": 195,
+      "excluded": 19,
+      "excluded_nonparameterized": 10,
+      "excluded_parameterized": 9,
+      "eligible_GET": 176,
+      "eligible_nonparameterized": 118,
+      "eligible_parameterized": 58,
+      "excluded_paths": [
+        "/v1/documents/{document_id}/download",
+        "/v1/documents/{document_id}/signed-download",
+        "/v1/employees/export",
+        "/v1/employments/contracts/export",
+        "/v1/employments/{employment_id}/document-files",
+        "/v1/engagement/notices/{notice}/reads/export",
+        "/v1/imports/jobs/{id}/errors.csv",
+        "/v1/org-units/export",
+        "/v1/payroll/management/payslips/export",
+        "/v1/payroll/runs/{id}/exports/bank",
+        "/v1/payroll/runs/{id}/exports/tax",
+        "/v1/positions/export",
+        "/v1/recruitment/requisitions/export",
+        "/v1/reporting/dashboard/metrics/{metric}",
+        "/v1/reporting/exports",
+        "/v1/reporting/exports/{jobId}/download",
+        "/v1/system/company-profile",
+        "/v1/time/attendance/records/export",
+        "/v1/training/records/export"
+      ],
+      "caveat": "Lexical filter is not a semantic export classification; substring file also matches /v1/system/company-profile."
+    },
+    "parameterized_gap": {
+      "eligible": 58,
+      "explicit_index_templates": 8,
+      "without_explicit_endpoint-identified_index_observation": 50,
+      "paths_without_explicit_index_observation": [
+        "/v1/benefits/references/enrollments/{id}",
+        "/v1/cases/{id}/timeline",
+        "/v1/departments/{id}/members",
+        "/v1/documents/{document_id}/content",
+        "/v1/employees/{employmentId}/certificates",
+        "/v1/employees/{employmentId}/contacts",
+        "/v1/employees/{employmentId}/education",
+        "/v1/employees/{employmentId}/experiences",
+        "/v1/employees/{employment_id}/onboarding-checklist",
+        "/v1/employment-contracts/{id}/amendments",
+        "/v1/employments/{employmentId}/contract-versions",
+        "/v1/employments/{employmentId}/contracts/{id}",
+        "/v1/engagement/notices/{notice}",
+        "/v1/engagement/notices/{notice}/audience",
+        "/v1/engagement/notices/{notice}/reads",
+        "/v1/engagement/notices/{notice}/revisions",
+        "/v1/imports/jobs/{id}",
+        "/v1/imports/jobs/{id}/errors",
+        "/v1/imports/types/{type}/template",
+        "/v1/leave/balances/{employment_id}",
+        "/v1/leave/ledger/{employment_id}",
+        "/v1/lifecycle/cases/{caseId}",
+        "/v1/org-units/{id}/impact",
+        "/v1/payroll/management/payslips/{id}",
+        "/v1/payroll/payslips/{id}",
+        "/v1/payroll/runs/{id}",
+        "/v1/payroll/runs/{id}/employees",
+        "/v1/payroll/runs/{id}/inputs",
+        "/v1/payroll/runs/{id}/reconciliation",
+        "/v1/positions/{id}",
+        "/v1/positions/{id}/requirements",
+        "/v1/positions/{id}/staff",
+        "/v1/recruitment/candidates/{id}/communications",
+        "/v1/recruitment/candidates/{id}/evaluations",
+        "/v1/recruitment/candidates/{id}/interviews",
+        "/v1/recruitment/candidates/{id}/talent-pool",
+        "/v1/recruitment/requisitions/{id}/openings",
+        "/v1/roles/{id}/disable-preview",
+        "/v1/roles/{id}/members",
+        "/v1/roles/{id}/pages",
+        "/v1/system/pages/{pageCode}",
+        "/v1/system/pages/{pageCode}/permissions",
+        "/v1/system/pages/{pageCode}/ui-permissions",
+        "/v1/system/permissions/{code}",
+        "/v1/time/attendance/recalculations/{id}",
+        "/v1/time/attendance/{employment_id}",
+        "/v1/training/sessions/{id}/checkins",
+        "/v1/travel/requests/{id}",
+        "/v1/users/{id}/bindings",
+        "/v1/users/{id}/role-bindings"
+      ],
+      "note": "The prior sweep identifies all 58 as not verified; 8 are explicitly observed in the index. No PASS inference."
+    },
+    "118_path_roster_limit": "Artifacts record O GET×118 and aggregate totals but omit the per-path roster, so the exact 118 targets cannot be reconstructed."
+  },
+  "index_coverage": {
+    "case_rows": 42,
+    "status_counts": {
+      "FAIL": 5,
+      "PASS": 32,
+      "UNVERIFIED": 3,
+      "NOT_TESTED": 1,
+      "BLOCKED": 1
+    },
+    "explicit_observation_occurrences": 126,
+    "unique_raw_method_path_pairs": 48,
+    "unique_openapi_templates_matched": 42,
+    "templates_by_method": {
+      "GET": 41,
+      "PUT": 1
+    },
+    "parameterized_GET_templates": [
+      "/v1/cases/{id}",
+      "/v1/employees/{employmentId}/change_requests",
+      "/v1/employees/{employment_id}",
+      "/v1/employments/{employmentId}/contracts",
+      "/v1/employments/{employment_id}/timeline",
+      "/v1/roles/{id}",
+      "/v1/roles/{id}/authorization",
+      "/v1/users/{id}/permissions-preview"
+    ],
+    "nonparameterized_GET_template_count": 33,
+    "explicit_non_GET_templates": [
+      {
+        "method": "PUT",
+        "path": "/v1/system/field-policies/{field_key}",
+        "case_ids": [
+          "LIVE-IAM-054-FIELD-002"
+        ]
+      }
+    ],
+    "note": "Case-level PASS/FAIL/UNVERIFIED is not projected to every observed endpoint."
+  },
+  "non_GET_write_gap": {
+    "total": 254,
+    "by_method": {
+      "POST": 202,
+      "PATCH": 24,
+      "DELETE": 18,
+      "PUT": 10
+    },
+    "index_explicit_templates": 1,
+    "index_explicit": [
+      {
+        "method": "PUT",
+        "path": "/v1/system/field-policies/{field_key}"
+      }
+    ],
+    "without_index_operation_observation": 253,
+    "sweep_cleanup_observation": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "http": 200
+    },
+    "without_index_or_sweep_cleanup_observation": 252,
+    "all_operations": [
+      {
+        "method": "DELETE",
+        "path": "/v1/auth/sessions/{id}"
+      },
+      {
+        "method": "DELETE",
+        "path": "/v1/bindings/{id}"
+      },
+      {
+        "method": "DELETE",
+        "path": "/v1/delegations/{id}"
+      },
+      {
+        "method": "DELETE",
+        "path": "/v1/departments/{id}/members/{employmentId}"
+      },
+      {
+        "method": "DELETE",
+        "path": "/v1/documents/{document_id}"
+      },
+      {
+        "method": "DELETE",
+        "path": "/v1/employees/{employmentId}/certificates/{id}"
+      },
+      {
+        "method": "DELETE",
+        "path": "/v1/employees/{employmentId}/contacts/{id}"
+      },
+      {
+        "method": "DELETE",
+        "path": "/v1/employees/{employmentId}/education/{id}"
+      },
+      {
+        "method": "DELETE",
+        "path": "/v1/employees/{employmentId}/experiences/{id}"
+      },
+      {
+        "method": "DELETE",
+        "path": "/v1/employees/{employment_id}"
+      },
+      {
+        "method": "DELETE",
+        "path": "/v1/employment-contracts/{id}"
+      },
+      {
+        "method": "DELETE",
+        "path": "/v1/engagement/notices/{notice}"
+      },
+      {
+        "method": "DELETE",
+        "path": "/v1/reporting/subscriptions/{subscriptionId}"
+      },
+      {
+        "method": "DELETE",
+        "path": "/v1/roles/{id}"
+      },
+      {
+        "method": "DELETE",
+        "path": "/v1/system/menus/{page_code}"
+      },
+      {
+        "method": "DELETE",
+        "path": "/v1/system/pages/{pageCode}"
+      },
+      {
+        "method": "DELETE",
+        "path": "/v1/system/permissions/{code}"
+      },
+      {
+        "method": "DELETE",
+        "path": "/v1/users/{id}/roles/{roleCode}"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/departments/{id}"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/employees/{employmentId}/certificates/{id}"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/employees/{employmentId}/change_requests/{id}"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/employees/{employmentId}/contacts/{id}"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/employees/{employmentId}/education/{id}"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/employees/{employmentId}/experiences/{id}"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/engagement/notices/{notice}"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/onboarding-tasks/{id}"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/positions/{id}"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/recruitment/candidates/{id}/stage"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/recruitment/requisitions/{id}"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/reporting/subscriptions/{subscriptionId}"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/roles/{id}"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/system/company-profile"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/system/dictionaries/{id}"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/system/menus/{page_code}"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/system/pages/{pageCode}"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/system/permissions/{code}"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/time/leave/types/{id}"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/time/shifts/{id}"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/training/courses/{id}"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/training/programs/{id}"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/training/sessions/{id}"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/users/{id}"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/audit/events/export"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/break-glass"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/break-glass/{id}/revoke"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/login"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/logout"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/logout-all"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/mfa/challenge"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/mfa/step-up"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/mfa/totp/confirm"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/mfa/totp/disable"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/mfa/totp/enroll"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/password"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/webauthn/assert/options"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/webauthn/register/options"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/benefits/enrollments"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/benefits/plans"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/benefits/transactions"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/benefits/transactions/{id}/reverse"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/cases"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/cases/{caseId}/decisions"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/cases/{id}/submit"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/cases/{id}/withdraw"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/contract-templates"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/contract-templates/{id}/publish"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/delegations"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/departments"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/departments/{id}/members"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/effects/{id}/retry"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/employees/onboard"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/employees/{employmentId}/certificates"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/employees/{employmentId}/change_requests"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/employees/{employmentId}/change_requests/{id}/submit"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/employees/{employmentId}/contacts"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/employees/{employmentId}/education"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/employees/{employmentId}/experiences"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/employees/{employment_id}/restore"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/employment-contracts/{id}/activate"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/employment-contracts/{id}/amendments"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/employment-contracts/{id}/restore"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/employment-contracts/{id}/terminate"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/employments"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/employments/{employmentId}/contracts"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/employments/{employment_id}/assignments"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/employments/{employment_id}/document-files"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/employments/{employment_id}/documents"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/employments/{employment_id}/terms"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/employments/{employment_id}/transfer"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/engagement/notice-templates"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/engagement/notices"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/engagement/notices/audience-preview"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/engagement/notices/{notice}/acknowledge"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/engagement/notices/{notice}/archive"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/engagement/notices/{notice}/decision"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/engagement/notices/{notice}/publish"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/engagement/notices/{notice}/remind"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/engagement/notices/{notice}/restore"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/engagement/notices/{notice}/restore-trash"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/engagement/notices/{notice}/retract"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/engagement/notices/{notice}/revisions"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/engagement/notices/{notice}/submit"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/engagement/notifications/{notification}/read"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/imports/jobs"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/imports/jobs/{id}/commit"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/imports/jobs/{id}/retry-failed"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/imports/jobs/{id}/validate"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/leave/requests"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/leave/requests/{caseId}/cancel"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/lifecycle/contract-renewals"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/lifecycle/offboardings"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/lifecycle/onboarding"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/lifecycle/probation-confirmations"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/lifecycle/rehires"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/lifecycle/salary-changes"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/lifecycle/secondments"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/lifecycle/transfers"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/notification-templates"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/notifications/deliveries/{id}/retry"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/notifications/dispatch"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/org-units"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/org-units/{id}/move"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/overtime/records/{recordId}/settlements"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/adjustments"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/employee-plans"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/items"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/items/{id}/retire"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/items/{id}/versions"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/rules/{id}/publish"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/rules/{id}/retire"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/runs"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/runs/{id}/approve"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/runs/{id}/calculate"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/runs/{id}/cancel"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/runs/{id}/close"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/runs/{id}/corrections"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/runs/{id}/corrections/void"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/runs/{id}/lock-inputs"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/runs/{id}/mark-paid"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/runs/{id}/members"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/runs/{id}/publish"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/runs/{id}/reopen"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/runs/{id}/review"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/scheme-items/{id}/rules"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/schemes"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/statutory-parameters"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/performance/bonus-mappings"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/performance/bonus-mappings/{id}/approve"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/performance/cycles"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/performance/cycles/{id}/publish"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/performance/feedback"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/performance/goals"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/performance/indicators"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/performance/reviews"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/performance/reviews/{id}/appeals"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/performance/reviews/{id}/calibration"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/performance/reviews/{id}/submit"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/performance/templates"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/persons"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/positions"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/positions/grades"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/positions/{id}/requirements"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/recruitment/candidates"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/recruitment/candidates/imports"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/recruitment/candidates/{id}/applications"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/recruitment/candidates/{id}/communications"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/recruitment/candidates/{id}/convert"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/recruitment/candidates/{id}/evaluations"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/recruitment/candidates/{id}/interviews"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/recruitment/candidates/{id}/talent-pool"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/recruitment/offers"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/recruitment/offers/{id}/accept"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/recruitment/requisitions"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/recruitment/requisitions/{id}/close"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/recruitment/requisitions/{id}/openings"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/reporting/definitions"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/reporting/exports"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/reporting/run"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/reporting/subscriptions"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/roles"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/roles/{id}/activate"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/roles/{id}/copy"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/roles/{id}/disable"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/roles/{id}/member-changes"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/system/authorization/preview-change"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/system/calendars/publish"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/system/dictionaries"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/system/menus"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/system/pages"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/system/pages/sync"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/system/pages/{pageCode}/disable"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/system/pages/{pageCode}/publish"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/system/permissions"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/system/permissions/{code}/activate"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/system/permissions/{code}/retire"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/attendance/closings"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/attendance/closings/{id}/reopen"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/attendance/corrections"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/attendance/recalculate"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/attendance/recalculations/{id}/retry"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/attendance/rules"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/leave/policies"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/leave/policies/{id}/retire"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/leave/preview"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/leave/requests"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/leave/requests/on-behalf"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/leave/requests/{caseId}/cancel"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/leave/requests/{caseId}/revoke"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/leave/types"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/overtime/policies"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/overtime/policies/{id}/retire"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/overtime/requests"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/overtime/requests/{id}/approve"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/overtime/requests/{id}/confirm"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/punches/import"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/shift-schedules"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/shifts"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/shifts/{id}/disable"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/training/courses"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/training/enrollments"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/training/enrollments/{id}/cancel"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/training/enrollments/{id}/complete"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/training/exams"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/training/exams/{id}/attempts"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/training/exams/{id}/publish"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/training/feedback"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/training/plans"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/training/programs"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/training/sessions"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/training/sessions/{id}/checkins"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/travel/expenses"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/travel/policies"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/travel/requests"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/travel/requests/{id}/approve"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/travel/requests/{id}/cancel"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/travel/requests/{id}/change"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/users"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/users/{id}/bindings"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/users/{id}/disable"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/users/{id}/enable"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/users/{id}/reset-password"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/users/{id}/revoke-sessions"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/users/{id}/roles"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/workflow/templates"
+      },
+      {
+        "method": "PUT",
+        "path": "/v1/platform/features/{flag}"
+      },
+      {
+        "method": "PUT",
+        "path": "/v1/roles/{id}/authorization"
+      },
+      {
+        "method": "PUT",
+        "path": "/v1/roles/{id}/capabilities"
+      },
+      {
+        "method": "PUT",
+        "path": "/v1/roles/{id}/pages"
+      },
+      {
+        "method": "PUT",
+        "path": "/v1/system/data-scopes/{id}"
+      },
+      {
+        "method": "PUT",
+        "path": "/v1/system/field-policies/{field_key}"
+      },
+      {
+        "method": "PUT",
+        "path": "/v1/system/pages/{pageCode}/permissions"
+      },
+      {
+        "method": "PUT",
+        "path": "/v1/system/pages/{pageCode}/ui-permissions"
+      },
+      {
+        "method": "PUT",
+        "path": "/v1/system/parameters"
+      },
+      {
+        "method": "PUT",
+        "path": "/v1/users/{id}/role-bindings"
+      }
+    ],
+    "note": "Requests, including 422 and logout, do not establish successful mutation or functional PASS; historical sweep reports no business writes."
+  },
+  "conclusion": {
+    "parameterized_GET": "58 after historical lexical filter; 8 explicit index observations and 50 without explicit path-identified index observations; all 58 listed as not verified in sweep.",
+    "non_GET": "254 OpenAPI POST/PATCH/DELETE/PUT operations; 1 explicitly represented in index, plus the sweep cleanup POST /v1/auth/logout; 252 have no operation-specific observation in either artifact.",
+    "classification": "Static code/document inventory only; not execution testing."
+  }
+}

@@ -43,8 +43,15 @@ final class ReportFieldProjectionTest extends ReportingTestCase
         $this->assertNotEmpty($result['items']);
         $this->assertArrayHasKey('employee', $result['items'][0]);
         $this->assertArrayHasKey('currency_code', $result['items'][0]);
-        foreach (['gross_cents', 'net_cents', 'employer_cost_cents', 'salary'] as $key) {
-            $this->assertArrayNotHasKey($key, $result['items'][0]);
+        $this->assertArrayHasKey('rows', $result);
+        $this->assertSame($result['items'], $result['rows']);
+        foreach (['items', 'rows'] as $collection) {
+            foreach ($result[$collection] as $row) {
+                $this->assertSame(array_column($result['columns'], 'key'), array_keys($row));
+                foreach (['gross_cents', 'net_cents', 'employer_cost_cents', 'salary'] as $key) {
+                    $this->assertArrayNotHasKey($key, $row);
+                }
+            }
         }
         $this->assertSame(0, (int) $result['total']);
         $this->assertSame(count($result['items']), (int) $result['totalRows']);

@@ -1,0 +1,231 @@
+{
+  "case_id": "LIVE-API-TRAINING-PLAN-ID-RUNTIME-ACCEPTED-R200",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "user": "demo.hr",
+    "user_id": 2,
+    "roles": [
+      "HR_ADMIN",
+      "LINE_MANAGER"
+    ],
+    "auth": "normal_form_login"
+  },
+  "channel": "真实浏览器（会话内 fetch）+只读DB+前端源码核实",
+  "page": "PATCH /v1/training/sessions/{id}（plan_id 写入路径）；frontend TrainingCoursesPanel.vue",
+  "purpose": "补齐 R199/BUG-0118 的未验证项：①后端**运行时**是否真的接受 plan_id；②课程侧是否同样存在死字段；③计划-课程一致性是否有服务端校验。",
+  "supplements": {
+    "bug": "BUG-0118",
+    "r199_gap": "R199 明确写到『未验证后端 createSession/updateSession 是否接受 plan_id』——本条即为该缺口"
+  },
+  "precondition": {
+    "session_1": {
+      "id": 1,
+      "plan_id": 1,
+      "course_id": null,
+      "status": "CANCELLED"
+    },
+    "session_2": {
+      "id": 2,
+      "plan_id": null,
+      "course_id": 1,
+      "status": "SCHEDULED"
+    },
+    "plans": [
+      {
+        "id": 1,
+        "title": "AI_AUDIT_TRAIN_20261209 Training Plan"
+      },
+      {
+        "id": 2,
+        "title": "AUDIT-R145 合成年度培训计划"
+      }
+    ],
+    "courses": [
+      {
+        "id": 1,
+        "plan_id": null
+      },
+      {
+        "id": 2,
+        "plan_id": null
+      }
+    ]
+  },
+  "executed": [
+    {
+      "step": "PATCH 场次 2 设 plan_id=2（未带幂等键）",
+      "method": "PATCH",
+      "path": "/v1/training/sessions/2",
+      "status": 422,
+      "request_id": "01M9G3YK0ZHNA2XD2GB7XCN74N",
+      "response": {
+        "reason": "IDEMPOTENCY_KEY_REQUIRED"
+      },
+      "note": "我方遗漏幂等头，输入错误非缺陷"
+    },
+    {
+      "step": "PATCH 场次 2 设 plan_id=2（场次仍有 course_id=1）",
+      "method": "PATCH",
+      "path": "/v1/training/sessions/2",
+      "status": 422,
+      "request_id": "01M9G3YQR3TCJCY0Z1AX5F5S8Y",
+      "response": {
+        "fields": {
+          "course_id": [
+            "The training course does not belong to the selected plan."
+          ]
+        }
+      },
+      "note": "**服务端做了计划-课程一致性校验**：课程 1 的 plan_id 为 null，不属于计划 2，故拒绝。这是比预期更强的保护"
+    },
+    {
+      "step": "PATCH 场次 2：清空课程并设 plan_id=2",
+      "method": "PATCH",
+      "path": "/v1/training/sessions/2",
+      "status": 200,
+      "request_id": "01M9G3Z5F2D2R64M7DC7TE3NAQ",
+      "request_body": {
+        "course_id": null,
+        "plan_id": 2
+      },
+      "response": {
+        "session_id": 2,
+        "program_id": 1,
+        "plan_id": 2,
+        "course_id": null,
+        "status": "SCHEDULED"
+      },
+      "note": "**后端运行时接受 plan_id 并成功落库**"
+    },
+    {
+      "step": "复原场次 2 到原状",
+      "method": "PATCH",
+      "path": "/v1/training/sessions/2",
+      "status": 200,
+      "request_id": "01M9G3ZEMF6QXWVZX7SDAEQ5TA",
+      "request_body": {
+        "course_id": 1,
+        "plan_id": null
+      },
+      "response": {
+        "plan_id": null,
+        "course_id": 1
+      },
+      "note": "已完全复原（plan_id=null、course_id=1），与测试前一致"
+    }
+  ],
+  "db_facts": {
+    "after_set": {
+      "session_2": {
+        "id": 2,
+        "plan_id": 2,
+        "course_id": null,
+        "status": "SCHEDULED"
+      },
+      "audit": {
+        "action": "talent.training_session.updated",
+        "aggregate_id": "2"
+      },
+      "sessions_by_plan": [
+        {
+          "plan_id": 1,
+          "count": 1
+        },
+        {
+          "plan_id": 2,
+          "count": 1
+        }
+      ]
+    },
+    "after_restore": {
+      "session_2": {
+        "id": 2,
+        "plan_id": null,
+        "course_id": 1
+      }
+    },
+    "note": "写入与复原均已由只读 DB 复核；复原后与 precondition 完全一致"
+  },
+  "course_panel_finding": {
+    "file": "frontend/src/modules/talent/training/components/TrainingCoursesPanel.vue",
+    "planId_occurrences": [
+      58,
+      104,
+      123
+    ],
+    "detail": "`planId: null`（第 58/104 行声明与重置）、`planId: course.planId`（第 123 行回填）",
+    "template_binding": "模板 `v-model=\"draft.*\"` 仅绑定 code/title/instructor/deliveryMode/durationMinutes/costCents/materials —— **无 planId**",
+    "conclusion": "**课程侧同样是死字段**：有字段声明与回填，但无 UI 输入控件"
+  },
+  "defect_scope_update": {
+    "target": "BUG-0118",
+    "prior_scope": "R199 只记录了**场次**的 plan_id 无写入控件",
+    "updated_scope": "复测发现**课程**（TrainingCoursesPanel.vue）存在**同一模式**的死字段：planId 有声明/回填、模板无绑定。因此 BUG-0118 的影响面应扩展为『场次与课程的 plan 归属均无法通过 UI 设置』",
+    "verdict_unchanged": "BUG-0118 仍成立（P3/F14）；本条补充了影响面与后端能力证据",
+    "backend_capability_confirmed": "后端 PATCH 接受 plan_id（200 落库 + 审计 talent.training_session.updated），且具备计划-课程一致性校验——故缺陷**纯属前端缺口**，非后端不支持"
+  },
+  "write_scope": {
+    "non_get_requests": 4,
+    "breakdown": [
+      {
+        "method": "PATCH",
+        "path": "/v1/training/sessions/2",
+        "status": 422,
+        "purpose": "缺幂等键（我方输入错误）"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/training/sessions/2",
+        "status": 422,
+        "purpose": "计划-课程不一致（正确拒绝）"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/training/sessions/2",
+        "status": 200,
+        "purpose": "设 plan_id=2（成功）"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/training/sessions/2",
+        "status": 200,
+        "purpose": "复原原状"
+      }
+    ],
+    "business_writes": 2,
+    "net_state_change": "无——第二次写入已完全复原（plan_id 回到 null、course_id 回到 1）",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "training_sessions#2 最终 plan_id=null、course_id=1（与测试前一致）；审计保留 2 条 talent.training_session.updated（无法回滚审计，属正常）",
+    "note": "已复原业务状态；未删除审计记录"
+  },
+  "session": {
+    "login": "normal_form_login",
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "status": 200,
+      "request_id": "01M9G400B6RSQRRZ7NCY5ME2TW"
+    },
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "PASS",
+  "assertion_limit": "仅判：①后端 **运行时接受 plan_id**——PATCH 场次 2 设 plan_id=2 返回 200 并落库（DB 复核 plan_id=2），审计 `talent.training_session.updated`；②服务端有**计划-课程一致性校验**（course 1 不属于 plan 2 → 422『The training course does not belong to the selected plan.』）；③**课程侧同样存在死字段**（TrainingCoursesPanel.vue planId 仅 58/104/123 行，模板无绑定）；④场次已**完全复原**。据此把 BUG-0118 影响面扩展为『场次与课程的计划归属均无 UI 写入口』，**判定与级别不变**。**未验证**：报表按 planId 汇总的正确性、课程 PATCH 的 plan_id 运行时行为（本轮未对课程发写请求）。",
+  "artifacts": {
+    "screenshot": {
+      "path": "output/playwright/r200-training-course-plan-deadfield.png",
+      "bytes": 71370,
+      "sha256": "786381950d4c8eabd676612a5fc97553f5cacac45eb6eb9bbcea58b1a56e2264",
+      "note": "培训工作台页面；后端接受性以 PATCH 响应与 DB 为准。"
+    }
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false,
+  "defect": null,
+  "defect_note": "本条为 BUG-0118 的补充验证（后端能力确认 + 影响面扩展），不新开缺陷号。"
+}

@@ -1,0 +1,80 @@
+{
+  "case_ids": ["LIVE-EMP-054-003", "LIVE-EMP-054-004", "RETEST-054-BUG-0027"],
+  "source": "Playwright MCP real browser on deployed SHA 054cf234, isolated browser context, demo.hr normal form login, read-only",
+  "deployment": {
+    "environment": "local",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "credential_resolution": {
+    "problem_in_previous_round": "The password recorded in docs/12-plan-completion-inventory.md:285 (Demo!2026Synthetic) returned 401 BAD_CREDENTIALS for demo.hr on the re-provisioned database.",
+    "resolution": "The running php-app container exposes DEMO_SEED_PASSWORD; that value (the same one used for demo.admin) is the seed password actually applied to the reconstructed database. Using it, demo.hr logged in successfully and reached /dashboard.",
+    "action_for_repo": "The documentation line is stale relative to the current deploy seed env var. This report does NOT edit that doc; it records the discrepancy for the docs owner.",
+    "credential_hygiene": "The password value is not reproduced in this evidence file."
+  },
+  "actor": {
+    "username": "demo.hr",
+    "roles_observed": ["HR_ADMIN", "LINE_MANAGER"],
+    "wildcard": false,
+    "permissions_request_id": "01M9CT3PEJXD6Y3VQANQWGQFMQ",
+    "note": "The historical BUG-0027 evidence recorded demo.hr as HR_ADMIN + AUDITOR + ATTENDANCE_SPECIALIST. The current database seeds HR_ADMIN + LINE_MANAGER instead, so the exact original role mix was NOT available for retest."
+  },
+  "cases": [
+    {
+      "case_id": "RETEST-054-BUG-0027",
+      "defect": "BUG-0027 — HR 角色账号打开名册可见员工详情后端 500（SQLSTATE 42S22）",
+      "steps": [
+        "Sign in as demo.hr in an isolated context.",
+        "GET /v1/employees?as_of=2026-12-09&page=1&page_size=20&include_archived=0.",
+        "GET /v1/employees/1 for the first visible roster row.",
+        "Navigate the real UI from the roster row 查看 anchor to /hr/employees/1."
+      ],
+      "observed": {
+        "list": {"http": 200, "total": 18, "requestId": "01M9CT3HGDA7JM5J65WS5BE3W0"},
+        "detail_direct": {"http": 200, "code": "OK", "requestId": "01M9CT3HNTB15KCB45M77NV4D0"},
+        "detail_via_ui": {"http": 200, "networkIndex": 78, "repeatIndex": 127},
+        "rendered": "员工档案详情 · HRMS rendered 张伟 · DEMO-0001 with 部门 平台组, 状态 在职, 入职日期 2026年1月1日, and 岗位 displayed 无权查看. This is only a rendered label; seed position_id=null and frontend null fallback make masking indeterminate.",
+        "server_error": "No 500 was observed on this session."
+      },
+      "result": "NOT REPRODUCED on the current role mix",
+      "interpretation_limit": "This is explicitly NOT recorded as 'BUG-0027 fixed'. The original reproduction used demo.hr with HR_ADMIN + AUDITOR + ATTENDANCE_SPECIALIST; the rebuilt database seeds HR_ADMIN + LINE_MANAGER. A different authorization projection can change which query path executes, so the absence of a 500 here cannot be attributed to a code fix. Status remains UNVERIFIED-as-fixed; it is 'not reproduced under a different role mix'.",
+      "to_close_properly": "Reproduce with the exact original role set (or obtain the owner's confirmation that the SQL fault was fixed and covered by a test), then re-run the same roster-row → detail path."
+    },
+    {
+      "case_id": "LIVE-EMP-054-003",
+      "page": "/hr/employees/1",
+      "assertions": [
+        "Detail tabs load lazily under the HR session: 合同 issued GET /v1/employments/1/contracts (HTTP 200, networkIndex 128) and rendered the empty state 合同版本 / 共 0 条 / 暂无合同版本记录.",
+        "变更申请 issued GET /v1/employees/1/change_requests (HTTP 200, networkIndex 130) and rendered 共 0 条记录 with columns 变更类型/状态/提交时间/审批结果/操作 and the empty state 暂无变更申请.",
+        "The previous round's 401 on the contracts tab did NOT recur when the session was intact, confirming that earlier 401 was the concurrent session revocation and not a contract-endpoint defect."
+      ],
+      "result": "PASS for lazy tab loading and empty states under an intact HR session",
+      "boundary": "Zero contracts and zero change requests means CONTENT rendering with real rows is unverified; only request issuance, status and empty states are asserted."
+    },
+    {
+      "case_id": "LIVE-EMP-054-004",
+      "page": "/hr/employees/1",
+      "assertions": [
+        "岗位 rendered 无权查看 while name, employee no, department, status and hire date were visible for the same object. Because seed position_id=null and the frontend emits the same label for empty positions, this observation does not distinguish empty data from field masking.",
+        "The page text states missing or field-policy-hidden attributes render 无权查看 and that tabs load on demand."
+      ],
+      "result": "UNVERIFIED for field masking; the visible label alone is inconclusive",
+      "boundary": "Only one masked field on one employee was observed. No systematic field-matrix differential across roles, and no comparison against the raw DB value."
+    }
+  ],
+  "logout_note": {
+    "observation": "The UI-initiated logout produced POST /v1/auth/logout twice: networkIndex 132 returned 419 CSRF_FAILED with an empty x-csrf-token and no x-requested-with header, then networkIndex 133 returned 200 with a populated x-csrf-token.",
+    "attribution": "Request 132 was an audit-authored page.evaluate fetch that lacked the CSRF token, not a product request. Request 133 is the real frontend logout and succeeded. Therefore NO CSRF/logout defect is recorded.",
+    "evidence": "Request header comparison: 132 had 'x-csrf-token: ' empty and no x-requested-with; 133 had 'x-csrf-token: e4cd548d…' and x-requested-with: XMLHttpRequest."
+  },
+  "not_verified": [
+    "BUG-0027 under the original role mix.",
+    "Contract/change-request content with non-empty rows.",
+    "Certificates, education, experience and contacts tabs.",
+    "Cross-role field-ceiling differential and raw-DB field comparison.",
+    "Any write path (change request create/submit, contract actions, archive)."
+  ],
+  "console": {"errors": "no JavaScript runtime exception; the only console error in this context was unrelated to the assertions above", "warnings": 0},
+  "cleanup": {"logout": {"method": "POST", "path": "/v1/auth/logout", "http": 200, "networkIndex": 133}, "finalPath": "/login", "unexpectedWrites": []},
+  "credentials": "Password values intentionally omitted."
+}

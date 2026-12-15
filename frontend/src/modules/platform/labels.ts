@@ -231,11 +231,11 @@ export function timezoneLabel(code: string): string {
 }
 
 const FEATURE_FLAGS: Record<string, string> = {
-  payroll_enabled: '薪资核算',
-  time_enabled: '考勤假期',
-  self_service_enabled: '员工自助',
-  recruitment_enabled: '招聘管理',
-  export_enabled: '报表导出',
+  payroll_enabled: '薪资核算参考标记',
+  time_enabled: '考勤假期参考标记',
+  self_service_enabled: '员工自助历史标记',
+  recruitment_enabled: '招聘管理参考标记',
+  export_enabled: '报表导出参考标记',
 }
 
 export function featureFlagLabel(code: string): string {
@@ -243,15 +243,15 @@ export function featureFlagLabel(code: string): string {
 }
 
 const FEATURE_DESCRIPTIONS: Record<string, string> = {
-  payroll_enabled: '控制薪资批次、工资条与薪资报表的访问。',
-  time_enabled: '控制考勤、请假、加班与出差模块的访问。',
-  self_service_enabled: '控制员工自助门户的访问。',
-  recruitment_enabled: '控制招聘需求、候选人与 Offer 流程的访问。',
-  export_enabled: '控制报表与敏感数据导出任务的创建。',
+  payroll_enabled: '薪资功能标记仅作参考，未接入业务路由；不改变薪资批次、工资条或薪资报表的访问权限。变更会写入审计记录。',
+  time_enabled: '考勤假期功能标记仅作参考，未接入业务路由；不改变考勤、请假、加班或出差的访问权限。变更会写入审计记录。',
+  self_service_enabled: '历史功能标记仅作参考，未接入业务路由；不开放员工自助门户，也不授予员工自助业务权限。变更会写入审计记录。',
+  recruitment_enabled: '招聘功能标记仅作参考，未接入业务路由；不改变招聘需求、候选人或录用流程的访问权限。变更会写入审计记录。',
+  export_enabled: '导出功能标记仅作参考，未接入业务路由；不影响导出任务创建、已入队任务执行或已有文件下载。变更会写入审计记录。',
 }
 
 export function featureFlagDescription(code: string): string {
-  return pick(FEATURE_DESCRIPTIONS, code, '平台运行开关。修改后会写入审计记录。')
+  return pick(FEATURE_DESCRIPTIONS, code, '平台功能标记仅作参考，未接入业务路由；变更会写入审计记录。')
 }
 
 const PARAMETER_SCOPES: Record<string, string> = {

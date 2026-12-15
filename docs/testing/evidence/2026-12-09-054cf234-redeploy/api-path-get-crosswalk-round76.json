@@ -1,0 +1,2623 @@
+{
+  "record_type": "Current-baseline crosswalk of every OpenAPI GET template with a path placeholder and scoped browser observations.",
+  "case_id": "LIVE-API-GET-PATH-R76",
+  "deployment": {
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "request_id": "01M9E7681SKQTC4P2FK6D5GGJQ",
+    "origin": "http://localhost:5180"
+  },
+  "method": "Isolated Playwright CLI lead-param-r76 with normal UI login. Read-only same-origin GET probes in the authenticated browser, then actual position UI writes recorded separately.",
+  "actor": {
+    "username": "demo.admin",
+    "request_id": "01M9E7682847EW4B7B0JW3C7PA"
+  },
+  "observation_times_utc": {
+    "main_probe_end": "2026-12-09T20:16:24.203Z",
+    "position_control_end": "2026-12-09T20:22:32.923Z"
+  },
+  "summary": {
+    "openapi_operations": 449,
+    "all_get_templates": 195,
+    "non_get_templates": 254,
+    "get_templates_with_path_placeholders": 67,
+    "path_templates_executed_round76": 44,
+    "http_distribution_per_template": {
+      "200": 42,
+      "404": 2,
+      "5xx": 0
+    },
+    "not_run_round76": 23,
+    "per_template_classification": {
+      "ASSERTED_SOFT_DELETED_FIXTURE_404": 2,
+      "HTTP_200_ASSERTED_SAMPLE": 17,
+      "HTTP_200_EMPTY_SAMPLE": 11,
+      "HTTP_200_SHAPE_ONLY": 13,
+      "HTTP_200_WITH_UI_DEFECT": 1,
+      "NOT_RUN_R76": 23
+    },
+    "overlap_with_id_get_and_payroll_fields_record": 23,
+    "r74_plus_r76_distinct_request_templates": 172,
+    "r74_plus_r76_meaning": "128 distinct GET templates without placeholders in R74 + 44 with placeholders in R76. This is a lower bound on exact observed templates on the baseline, not a business pass fraction; R75 retests are not added again."
+  },
+  "important_controls": {
+    "case_timeline": {
+      "event_rows": 9,
+      "types": [
+        "DECISION",
+        "EFFECT",
+        "WORKFLOW_EVENT"
+      ]
+    },
+    "leave_balances": {
+      "item_count": 1
+    },
+    "leave_ledger": {
+      "entries_count": 5,
+      "case2": [
+        [
+          "RESERVE",
+          -480
+        ],
+        [
+          "RELEASE",
+          480
+        ],
+        [
+          "CONSUME",
+          -480
+        ]
+      ]
+    },
+    "payroll_reconciliation": {
+      "passed": true,
+      "differences_count": 0
+    },
+    "attendance_sample_dates": {
+      "min": "2026-11-01",
+      "max": "2026-11-30"
+    }
+  },
+  "fixture_discovery": {
+    "sanitized_browser_list_observations": {
+      "meta": {
+        "path": "/v1/meta",
+        "http": 200,
+        "request_id": "01M9E723J1ZE83RVK2MJJQ4FEM",
+        "code": "OK",
+        "reason": null,
+        "shape": [
+          "api_version",
+          "build_time",
+          "commit",
+          "environment",
+          "server_time",
+          "spa_build_sha",
+          "supported_timezones",
+          "version"
+        ],
+        "total": null,
+        "array_length": null,
+        "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+      },
+      "actor": {
+        "path": "/v1/me",
+        "http": 200,
+        "request_id": "01M9E723JDR3NS9VR8QBKPQN3R",
+        "code": "OK",
+        "reason": null,
+        "shape": [
+          "auth_version",
+          "company_name",
+          "email",
+          "employment_id",
+          "has_mfa",
+          "id",
+          "is_privileged",
+          "mfa_verified",
+          "roles",
+          "tenant_timezone",
+          "username"
+        ],
+        "total": null,
+        "array_length": null,
+        "actor": "demo.admin"
+      },
+      "positions": {
+        "path": "/v1/positions?status=ACTIVE&page_size=5",
+        "http": 200,
+        "request_id": "01M9E723KF94T5SW0C6Y3STA1N",
+        "code": "OK",
+        "reason": null,
+        "shape": [
+          "items",
+          "page",
+          "page_size",
+          "partial",
+          "partial_reason",
+          "total"
+        ],
+        "total": 0,
+        "array_length": 0,
+        "sample": []
+      },
+      "departments": {
+        "path": "/v1/departments?q=AUDIT-R74-DEPT",
+        "http": 200,
+        "request_id": "01M9E723N2HKQ0R671HY6KQPHA",
+        "code": "OK",
+        "reason": null,
+        "shape": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "total": 1,
+        "array_length": 1,
+        "sample": [
+          {
+            "id": 108,
+            "status": "ACTIVE"
+          }
+        ]
+      },
+      "contracts": {
+        "path": "/v1/employments/2/contracts",
+        "http": 200,
+        "request_id": "01M9E723PD01CGYSGEKGAGMRTE",
+        "code": "OK",
+        "reason": null,
+        "shape": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "total": 0,
+        "array_length": 0,
+        "sample": []
+      },
+      "versions": {
+        "path": "/v1/employments/2/contract-versions?as_of=2026-12-09",
+        "http": 200,
+        "request_id": "01M9E723R8T0PZNX59KFM8EXW9",
+        "code": "OK",
+        "reason": null,
+        "shape": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "total": 0,
+        "array_length": 0,
+        "sample": []
+      },
+      "docs": {
+        "path": "/v1/employments/2/document-files?page_size=5",
+        "http": 200,
+        "request_id": "01M9E723SSWR0J83QZ4NT3MQDV",
+        "code": "OK",
+        "reason": null,
+        "shape": [
+          "as_of",
+          "drilldown",
+          "employment_id",
+          "freshness",
+          "items",
+          "page",
+          "page_size",
+          "partial",
+          "partial_reason",
+          "source_hash",
+          "total"
+        ],
+        "total": 0,
+        "array_length": 0,
+        "sample": []
+      },
+      "notices": {
+        "path": "/v1/engagement/notices?page_size=5",
+        "http": 200,
+        "request_id": "01M9E723VC8R2JNQ4VYZ47M5HY",
+        "code": "OK",
+        "reason": null,
+        "shape": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "total": 0,
+        "array_length": 0,
+        "sample": []
+      },
+      "imports": {
+        "path": "/v1/imports/jobs?page_size=5",
+        "http": 200,
+        "request_id": "01M9E723WQ1EW1K8HQ5F0Q1E58",
+        "code": "OK",
+        "reason": null,
+        "shape": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "total": 0,
+        "array_length": 0,
+        "sample": []
+      },
+      "importTypes": {
+        "path": "/v1/imports/types",
+        "http": 200,
+        "request_id": "01M9E72414CCYC461V6GRVZZ73",
+        "code": "OK",
+        "reason": null,
+        "shape": [
+          "items"
+        ],
+        "total": null,
+        "array_length": 9,
+        "type_codes": [
+          "departments",
+          "positions",
+          "employees",
+          "contracts",
+          "punches",
+          "leave_openings",
+          "compensations",
+          "benefit_enrollments",
+          "candidates"
+        ]
+      },
+      "reports": {
+        "path": "/v1/reporting/exports?page_size=5",
+        "http": 200,
+        "request_id": "01M9E7244Q1W2NAPDRW1ZW0D52",
+        "code": "OK",
+        "reason": null,
+        "shape": [
+          "as_of",
+          "drilldown",
+          "freshness",
+          "items",
+          "page",
+          "page_size",
+          "partial",
+          "partial_reason",
+          "source_hash",
+          "total"
+        ],
+        "total": 0,
+        "array_length": 0,
+        "sample": []
+      },
+      "benefits": {
+        "path": "/v1/benefits/enrollments?page_size=5",
+        "http": 200,
+        "request_id": "01M9E7245SS6G3Y5MR77E9ZMJ0",
+        "code": "OK",
+        "reason": null,
+        "shape": [
+          "as_of",
+          "drilldown",
+          "freshness",
+          "items",
+          "page",
+          "page_size",
+          "partial",
+          "partial_reason",
+          "source_hash",
+          "total"
+        ],
+        "total": 0,
+        "array_length": 0,
+        "sample": []
+      },
+      "recruitment": {
+        "path": "/v1/recruitment/requisitions?page_size=5",
+        "http": 200,
+        "request_id": "01M9E72473RMKGB8EYFS9KQWBH",
+        "code": "OK",
+        "reason": null,
+        "shape": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "total": 0,
+        "array_length": 0,
+        "sample": []
+      },
+      "training": {
+        "path": "/v1/training/sessions?page_size=5",
+        "http": 200,
+        "request_id": "01M9E7248TT0FB2T2G0DZYFQ1F",
+        "code": "OK",
+        "reason": null,
+        "shape": [
+          "as_of",
+          "drilldown",
+          "freshness",
+          "items",
+          "page",
+          "page_size",
+          "partial",
+          "partial_reason",
+          "source_hash",
+          "total"
+        ],
+        "total": 1,
+        "array_length": 1,
+        "sample": [
+          {
+            "session_id": 1,
+            "status": "CANCELLED"
+          }
+        ]
+      },
+      "lifecycle": {
+        "path": "/v1/lifecycle/cases?page_size=5",
+        "http": 200,
+        "request_id": "01M9E7249S553AGJXXNRSVVDB6",
+        "code": "OK",
+        "reason": null,
+        "shape": [
+          "as_of",
+          "items",
+          "page",
+          "page_size",
+          "partial",
+          "partial_reason",
+          "total"
+        ],
+        "total": 1,
+        "array_length": 1,
+        "sample": [
+          {
+            "employment_id": 3,
+            "application_status": "COMPLETED",
+            "effect_status": "APPLIED"
+          }
+        ]
+      },
+      "travel": {
+        "path": "/v1/travel/requests?employment_id=2&page_size=5",
+        "http": 200,
+        "request_id": "01M9E724CQQV6FM15A7W2HKZFS",
+        "code": "OK",
+        "reason": null,
+        "shape": [
+          "as_of",
+          "drilldown",
+          "freshness",
+          "items",
+          "page",
+          "page_size",
+          "partial",
+          "partial_reason",
+          "source_hash",
+          "total"
+        ],
+        "total": 0,
+        "array_length": 0,
+        "sample": []
+      },
+      "payslips": {
+        "path": "/v1/payroll/management/payslips?run_id=10&page_size=5",
+        "http": 200,
+        "request_id": "01M9E724EFTNHX9862F0095ZSM",
+        "code": "OK",
+        "reason": null,
+        "shape": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "total": 18,
+        "array_length": 18,
+        "sample": [
+          {
+            "id": 18,
+            "employment_id": 1012,
+            "run_id": 10,
+            "version": 1
+          },
+          {
+            "id": 17,
+            "employment_id": 1011,
+            "run_id": 10,
+            "version": 1
+          },
+          {
+            "id": 16,
+            "employment_id": 1010,
+            "run_id": 10,
+            "version": 1
+          },
+          {
+            "id": 15,
+            "employment_id": 1009,
+            "run_id": 10,
+            "version": 1
+          },
+          {
+            "id": 14,
+            "employment_id": 1008,
+            "run_id": 10,
+            "version": 1
+          }
+        ]
+      },
+      "candidates": {
+        "path": "/v1/recruitment/candidates?page_size=5",
+        "http": 200,
+        "request_id": "01M9E724V61QAHFKSEQFTEQPWY",
+        "code": "OK",
+        "reason": null,
+        "shape": [
+          "as_of",
+          "drilldown",
+          "freshness",
+          "items",
+          "page",
+          "page_size",
+          "partial",
+          "partial_reason",
+          "source_hash",
+          "total"
+        ],
+        "total": 0,
+        "array_length": 0,
+        "has_prior_synthetic_fixture_1": false
+      },
+      "case2": {
+        "path": "/v1/cases/2",
+        "http": 200,
+        "request_id": "01M9E724WS95J6VG689AR1NM20",
+        "code": "OK",
+        "reason": null,
+        "shape": [
+          "application_status",
+          "business_date",
+          "case_no",
+          "closed_at",
+          "current_assignee_display_name",
+          "current_assignee_user_id",
+          "current_node_key",
+          "decided_by_display_name",
+          "decided_by_user_id",
+          "decision_context",
+          "effect_status",
+          "effects",
+          "id",
+          "is_awaiting_me",
+          "is_mine",
+          "payload",
+          "requester_display_name",
+          "requester_user_id",
+          "subject_id",
+          "subject_type",
+          "submitted_at",
+          "template_id",
+          "template_version",
+          "title",
+          "type"
+        ],
+        "total": null,
+        "array_length": null,
+        "sample": {
+          "id": 2,
+          "application_status": "APPROVED",
+          "effect_status": "APPLIED"
+        }
+      },
+      "permissions": {
+        "path": "/v1/system/permissions?page_size=2",
+        "http": 200,
+        "request_id": "01M9E724YDW0WGB2V9TYVS4KA3",
+        "code": "OK",
+        "reason": null,
+        "shape": [
+          "as_of",
+          "catalog_version",
+          "direction",
+          "drilldown",
+          "freshness",
+          "items",
+          "page",
+          "page_size",
+          "partial",
+          "partial_reason",
+          "sort",
+          "source_hash",
+          "total"
+        ],
+        "total": 204,
+        "array_length": 2,
+        "sample": [
+          {
+            "version": 1,
+            "status": "ACTIVE",
+            "state": "ACTIVE"
+          },
+          {
+            "version": 1,
+            "status": "ACTIVE",
+            "state": "ACTIVE"
+          }
+        ]
+      }
+    },
+    "lifecycle_followup": {
+      "path": "/v1/lifecycle/cases?as_of=2026-12-10&page=1&page_size=5",
+      "http": 200,
+      "request_id": "01M9E7HNM1VHYP3V568R2P83V1",
+      "app_code": "OK",
+      "data": {
+        "total": 1,
+        "rows": [
+          {
+            "case_id": null,
+            "is_secondment": true
+          }
+        ]
+      }
+    },
+    "nonempty_scope_note": "Collection empty under the sampled query and actor does not prove the absence of all underlying database rows."
+  },
+  "matrix": [
+    {
+      "method": "GET",
+      "path_template": "/v1/benefits/references/enrollments/{id}",
+      "operation_id": "benefitsReferenceEnrollment",
+      "round76_status": "NOT_RUN_R76",
+      "gap_reason": "BENEFITS_FIXTURE",
+      "candidate_followup": "Create a synthetic enrollment and verify the reference picker using an authorized role."
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/cases/{id}",
+      "operation_id": "workflowCasesShow",
+      "round76_status": "HTTP_200_ASSERTED_SAMPLE",
+      "round76_observation": {
+        "operation_id": "workflowCasesShow",
+        "path": "/v1/cases/2",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E7683YG4NXC0A6SHXK03G5",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "application_status",
+            "business_date",
+            "case_no",
+            "closed_at",
+            "current_assignee_display_name",
+            "current_assignee_user_id",
+            "current_node_key",
+            "decided_by_display_name",
+            "decided_by_user_id",
+            "decision_context",
+            "effect_status",
+            "effects",
+            "id",
+            "is_awaiting_me",
+            "is_mine",
+            "payload",
+            "requester_display_name",
+            "requester_user_id",
+            "subject_id",
+            "subject_type",
+            "submitted_at",
+            "template_id",
+            "template_version",
+            "title",
+            "type"
+          ],
+          "item_count": null,
+          "ints": {
+            "id": 2
+          },
+          "states": {
+            "application_status": "APPROVED",
+            "effect_status": "APPLIED"
+          }
+        },
+        "assertions": [
+          {
+            "label": "case 2 and APPROVED → APPLIED",
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/cases/{id}/timeline",
+      "operation_id": "workflowCasesTimeline",
+      "round76_status": "HTTP_200_ASSERTED_SAMPLE",
+      "round76_observation": {
+        "operation_id": "workflowCasesTimeline",
+        "path": "/v1/cases/2/timeline",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E7685MRKV4287TVW5N0PBK",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "application",
+            "case_id",
+            "effect",
+            "items"
+          ],
+          "item_count": 9,
+          "ints": {
+            "case_id": 2
+          },
+          "states": {}
+        },
+        "assertions": [
+          {
+            "label": "case 2; independent application and effect",
+            "pass": true
+          },
+          {
+            "label": "approval decision and applied effect",
+            "pass": true
+          },
+          {
+            "label": "valid, nondecreasing event timestamps",
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/departments/{id}/members",
+      "operation_id": "listDepartmentMembers",
+      "round76_status": "HTTP_200_ASSERTED_SAMPLE",
+      "round76_observation": {
+        "operation_id": "listDepartmentMembers",
+        "path": "/v1/departments/1/members?as_of=2026-12-09",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E76878QT4BVWZ1578PVZ3W",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "items",
+            "page",
+            "page_size",
+            "total"
+          ],
+          "item_count": 1,
+          "ints": {
+            "total": 1,
+            "page": 1,
+            "page_size": 1
+          },
+          "states": {}
+        },
+        "assertions": [
+          {
+            "label": "nonempty list with matching total",
+            "pass": true
+          }
+        ]
+      },
+      "selected_earlier_same_baseline_observations": [
+        {
+          "file": "id-get-and-payroll-fields-20261209.json",
+          "resolved_path": "/v1/departments/1/members",
+          "http": 200,
+          "request_id": "01M9CW4WJ5ENT6GA2P2RTCM30M"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/documents/{document_id}/content",
+      "operation_id": "downloadDocumentContent",
+      "round76_status": "NOT_RUN_R76",
+      "gap_reason": "DOCUMENT_FIXTURE",
+      "candidate_followup": "Upload a non-sensitive synthetic file using the employee document UI; keep signed parameters out of evidence."
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/documents/{document_id}/download",
+      "operation_id": "downloadDocument",
+      "round76_status": "NOT_RUN_R76",
+      "gap_reason": "DOCUMENT_FIXTURE",
+      "candidate_followup": "Upload a non-sensitive synthetic file using the employee document UI; keep signed parameters out of evidence."
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/documents/{document_id}/signed-download",
+      "operation_id": "signDocumentDownload",
+      "round76_status": "NOT_RUN_R76",
+      "gap_reason": "DOCUMENT_FIXTURE",
+      "candidate_followup": "Upload a non-sensitive synthetic file using the employee document UI; keep signed parameters out of evidence."
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/employees/{employmentId}/certificates",
+      "operation_id": "listEmployeeCertificates",
+      "round76_status": "HTTP_200_EMPTY_SAMPLE",
+      "round76_observation": {
+        "operation_id": "listEmployeeCertificates",
+        "path": "/v1/employees/1/certificates",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E768A3XG8XHW2EAR84QY9Y",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "items",
+            "page",
+            "page_size",
+            "total"
+          ],
+          "item_count": 0,
+          "ints": {
+            "total": 0,
+            "page": 1,
+            "page_size": 1
+          },
+          "states": {}
+        },
+        "assertions": []
+      },
+      "selected_earlier_same_baseline_observations": [
+        {
+          "file": "id-get-and-payroll-fields-20261209.json",
+          "resolved_path": "/v1/employees/1/certificates",
+          "http": 200,
+          "request_id": "01M9CW4V15A60CD1HM45B0C9QD"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/employees/{employmentId}/change_requests",
+      "operation_id": "listEmployeeChangeRequests",
+      "round76_status": "HTTP_200_EMPTY_SAMPLE",
+      "round76_observation": {
+        "operation_id": "listEmployeeChangeRequests",
+        "path": "/v1/employees/1/change_requests",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E768B4F6ESWGY6CXBVS9SD",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "items",
+            "page",
+            "page_size",
+            "total"
+          ],
+          "item_count": 0,
+          "ints": {
+            "total": 0,
+            "page": 1,
+            "page_size": 1
+          },
+          "states": {}
+        },
+        "assertions": []
+      },
+      "selected_earlier_same_baseline_observations": [
+        {
+          "file": "id-get-and-payroll-fields-20261209.json",
+          "resolved_path": "/v1/employees/1/change_requests",
+          "http": 200,
+          "request_id": "01M9CW4VW61CCH1MKERPW5V25C"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/employees/{employmentId}/contacts",
+      "operation_id": "listEmployeeContacts",
+      "round76_status": "HTTP_200_EMPTY_SAMPLE",
+      "round76_observation": {
+        "operation_id": "listEmployeeContacts",
+        "path": "/v1/employees/1/contacts",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E768C5R7FJXQ8M9BTQM9WF",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "items",
+            "page",
+            "page_size",
+            "total"
+          ],
+          "item_count": 0,
+          "ints": {
+            "total": 0,
+            "page": 1,
+            "page_size": 1
+          },
+          "states": {}
+        },
+        "assertions": []
+      },
+      "selected_earlier_same_baseline_observations": [
+        {
+          "file": "id-get-and-payroll-fields-20261209.json",
+          "resolved_path": "/v1/employees/1/contacts",
+          "http": 200,
+          "request_id": "01M9CW4VA9WG3HK9W1TRRKT9ZJ"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/employees/{employmentId}/education",
+      "operation_id": "listEmployeeEducation",
+      "round76_status": "HTTP_200_EMPTY_SAMPLE",
+      "round76_observation": {
+        "operation_id": "listEmployeeEducation",
+        "path": "/v1/employees/1/education",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E768DDPVXBZTKFAZ3DMF03",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "items",
+            "page",
+            "page_size",
+            "total"
+          ],
+          "item_count": 0,
+          "ints": {
+            "total": 0,
+            "page": 1,
+            "page_size": 1
+          },
+          "states": {}
+        },
+        "assertions": []
+      },
+      "selected_earlier_same_baseline_observations": [
+        {
+          "file": "id-get-and-payroll-fields-20261209.json",
+          "resolved_path": "/v1/employees/1/education",
+          "http": 200,
+          "request_id": "01M9CW4VG5YHSFA1ASHMHY75Y7"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/employees/{employmentId}/experiences",
+      "operation_id": "listEmployeeExperiences",
+      "round76_status": "HTTP_200_EMPTY_SAMPLE",
+      "round76_observation": {
+        "operation_id": "listEmployeeExperiences",
+        "path": "/v1/employees/1/experiences",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E768EFGNQH03MTKAAH0DM8",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "items",
+            "page",
+            "page_size",
+            "total"
+          ],
+          "item_count": 0,
+          "ints": {
+            "total": 0,
+            "page": 1,
+            "page_size": 1
+          },
+          "states": {}
+        },
+        "assertions": []
+      },
+      "selected_earlier_same_baseline_observations": [
+        {
+          "file": "id-get-and-payroll-fields-20261209.json",
+          "resolved_path": "/v1/employees/1/experiences",
+          "http": 200,
+          "request_id": "01M9CW4VQZQ8W3VKEVXWCTEXJS"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/employees/{employment_id}",
+      "operation_id": "getEmployee",
+      "round76_status": "HTTP_200_SHAPE_ONLY",
+      "round76_observation": {
+        "operation_id": "getEmployee",
+        "path": "/v1/employees/1?as_of=2026-12-09",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E7688BES4J00CE504J5SRB",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "active_contracts",
+            "archive_reason",
+            "archived_at",
+            "archived_by",
+            "current_assignment",
+            "employee_no",
+            "employment_id",
+            "employment_type",
+            "hire_date",
+            "manager_employment_id",
+            "org_unit_name",
+            "person",
+            "person_id",
+            "person_name",
+            "position_title",
+            "status",
+            "terms",
+            "valid_from",
+            "valid_to"
+          ],
+          "item_count": null,
+          "ints": {
+            "employment_id": 1
+          },
+          "states": {
+            "status": "ACTIVE"
+          }
+        },
+        "assertions": []
+      },
+      "selected_earlier_same_baseline_observations": [
+        {
+          "file": "id-get-and-payroll-fields-20261209.json",
+          "resolved_path": "/v1/employees/1",
+          "http": 200,
+          "request_id": "01M9CW4TTDG55HTCBZMASFWWCB"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/employees/{employment_id}/onboarding-checklist",
+      "operation_id": "lifecycleOnboardingChecklist",
+      "round76_status": "HTTP_200_EMPTY_SAMPLE",
+      "round76_observation": {
+        "operation_id": "lifecycleOnboardingChecklist",
+        "path": "/v1/employees/1/onboarding-checklist",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E768FJZ9T7VYP15VG24JGS",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "items",
+            "page",
+            "page_size",
+            "total"
+          ],
+          "item_count": 0,
+          "ints": {
+            "total": 0,
+            "page": 1,
+            "page_size": 1
+          },
+          "states": {}
+        },
+        "assertions": []
+      },
+      "selected_earlier_same_baseline_observations": [
+        {
+          "file": "id-get-and-payroll-fields-20261209.json",
+          "resolved_path": "/v1/employees/1/onboarding-checklist",
+          "http": 200,
+          "request_id": "01M9CW4W0CVTSY17QH5DTFFKS5"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/employment-contracts/{id}/amendments",
+      "operation_id": "listEmploymentContractAmendments",
+      "round76_status": "ASSERTED_SOFT_DELETED_FIXTURE_404",
+      "round76_observation": {
+        "operation_id": "listEmploymentContractAmendments",
+        "path": "/v1/employment-contracts/1/amendments?as_of=2026-12-09",
+        "http": 404,
+        "mime": "application/json",
+        "request_id": "01M9E768GNQMFFD71C2MBHW55C",
+        "app_code": "NOT_FOUND",
+        "summary": null,
+        "assertions": [
+          {
+            "label": "known soft-deleted sole contract not returned",
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/employments/{employmentId}/contract-versions",
+      "operation_id": "listEmploymentContractVersions",
+      "round76_status": "HTTP_200_EMPTY_SAMPLE",
+      "round76_observation": {
+        "operation_id": "listEmploymentContractVersions",
+        "path": "/v1/employments/2/contract-versions?as_of=2026-12-09",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E768HFQR2TNDD1GMG9R0GJ",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "items",
+            "page",
+            "page_size",
+            "total"
+          ],
+          "item_count": 0,
+          "ints": {
+            "total": 0,
+            "page": 1,
+            "page_size": 1
+          },
+          "states": {}
+        },
+        "assertions": []
+      },
+      "selected_earlier_same_baseline_observations": [
+        {
+          "file": "id-get-and-payroll-fields-20261209.json",
+          "resolved_path": "/v1/employments/1/contract-versions",
+          "http": 200,
+          "request_id": "01M9CW4WCZ18ZZG87K3JTS8A0S"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/employments/{employmentId}/contracts",
+      "operation_id": "listEmploymentContracts",
+      "round76_status": "HTTP_200_EMPTY_SAMPLE",
+      "round76_observation": {
+        "operation_id": "listEmploymentContracts",
+        "path": "/v1/employments/2/contracts",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E768JKFZ22B11Y5NQ7K0BT",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "items",
+            "page",
+            "page_size",
+            "total"
+          ],
+          "item_count": 0,
+          "ints": {
+            "total": 0,
+            "page": 1,
+            "page_size": 1
+          },
+          "states": {}
+        },
+        "assertions": []
+      },
+      "selected_earlier_same_baseline_observations": [
+        {
+          "file": "id-get-and-payroll-fields-20261209.json",
+          "resolved_path": "/v1/employments/1/contracts",
+          "http": 200,
+          "request_id": "01M9CW4W8HV0PEYVWNZC1GRX15"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/employments/{employmentId}/contracts/{id}",
+      "operation_id": "getEmploymentContract",
+      "round76_status": "ASSERTED_SOFT_DELETED_FIXTURE_404",
+      "round76_observation": {
+        "operation_id": "getEmploymentContract",
+        "path": "/v1/employments/2/contracts/1",
+        "http": 404,
+        "mime": "application/json",
+        "request_id": "01M9E768P0D2C2CN8JRE4A8G7C",
+        "app_code": "NOT_FOUND",
+        "summary": null,
+        "assertions": [
+          {
+            "label": "known soft-deleted sole contract not returned",
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/employments/{employment_id}/document-files",
+      "operation_id": "listEmploymentDocumentFiles",
+      "round76_status": "HTTP_200_EMPTY_SAMPLE",
+      "round76_observation": {
+        "operation_id": "listEmploymentDocumentFiles",
+        "path": "/v1/employments/2/document-files?page=1&page_size=5",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E768Q6FY5X3T4E3KE8HGGR",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "as_of",
+            "drilldown",
+            "employment_id",
+            "freshness",
+            "items",
+            "page",
+            "page_size",
+            "partial",
+            "partial_reason",
+            "source_hash",
+            "total"
+          ],
+          "item_count": 0,
+          "ints": {
+            "employment_id": 2,
+            "total": 0,
+            "page": 1,
+            "page_size": 5
+          },
+          "states": {}
+        },
+        "assertions": []
+      }
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/employments/{employment_id}/timeline",
+      "operation_id": "getEmploymentTimeline",
+      "round76_status": "HTTP_200_ASSERTED_SAMPLE",
+      "round76_observation": {
+        "operation_id": "getEmploymentTimeline",
+        "path": "/v1/employments/1/timeline",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E768RTW3H8MHE54WSQRSCD",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "items",
+            "page",
+            "page_size",
+            "total"
+          ],
+          "item_count": 3,
+          "ints": {
+            "total": 3,
+            "page": 1,
+            "page_size": 3
+          },
+          "states": {}
+        },
+        "assertions": [
+          {
+            "label": "nonempty employment timeline",
+            "pass": true
+          }
+        ]
+      },
+      "selected_earlier_same_baseline_observations": [
+        {
+          "file": "id-get-and-payroll-fields-20261209.json",
+          "resolved_path": "/v1/employments/1/timeline",
+          "http": 200,
+          "request_id": "01M9CW4W58SXH48VA8DR81W3T6"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/engagement/notices/{notice}",
+      "operation_id": "engagementNoticesShow",
+      "round76_status": "NOT_RUN_R76",
+      "gap_reason": "NOTICE_FIXTURE",
+      "candidate_followup": "Create a notice for synthetic recipients; use documented draft/publish and acknowledgement actions before reads/export."
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/engagement/notices/{notice}/audience",
+      "operation_id": "engagementNoticesAudience",
+      "round76_status": "NOT_RUN_R76",
+      "gap_reason": "NOTICE_FIXTURE",
+      "candidate_followup": "Create a notice for synthetic recipients; use documented draft/publish and acknowledgement actions before reads/export."
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/engagement/notices/{notice}/reads",
+      "operation_id": "engagementNoticesReads",
+      "round76_status": "NOT_RUN_R76",
+      "gap_reason": "NOTICE_FIXTURE",
+      "candidate_followup": "Create a notice for synthetic recipients; use documented draft/publish and acknowledgement actions before reads/export."
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/engagement/notices/{notice}/reads/export",
+      "operation_id": "engagementNoticesReadsExport",
+      "round76_status": "NOT_RUN_R76",
+      "gap_reason": "NOTICE_FIXTURE",
+      "candidate_followup": "Create a notice for synthetic recipients; use documented draft/publish and acknowledgement actions before reads/export."
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/engagement/notices/{notice}/revisions",
+      "operation_id": "engagementNoticesRevisionsIndex",
+      "round76_status": "NOT_RUN_R76",
+      "gap_reason": "NOTICE_FIXTURE",
+      "candidate_followup": "Create a notice for synthetic recipients; use documented draft/publish and acknowledgement actions before reads/export."
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/imports/jobs/{id}",
+      "operation_id": "importJobsShow",
+      "round76_status": "NOT_RUN_R76",
+      "gap_reason": "IMPORT_JOB_FIXTURE",
+      "candidate_followup": "Create a synthetic import job with deliberate non-sensitive row validation errors; inspect detail, error rows and CSV."
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/imports/jobs/{id}/errors",
+      "operation_id": "importJobsErrors",
+      "round76_status": "NOT_RUN_R76",
+      "gap_reason": "IMPORT_JOB_FIXTURE",
+      "candidate_followup": "Create a synthetic import job with deliberate non-sensitive row validation errors; inspect detail, error rows and CSV."
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/imports/jobs/{id}/errors.csv",
+      "operation_id": "importJobsErrorsDownload",
+      "round76_status": "NOT_RUN_R76",
+      "gap_reason": "IMPORT_JOB_FIXTURE",
+      "candidate_followup": "Create a synthetic import job with deliberate non-sensitive row validation errors; inspect detail, error rows and CSV."
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/imports/types/{type}/template",
+      "operation_id": "importTemplateShow",
+      "round76_status": "HTTP_200_ASSERTED_SAMPLE",
+      "round76_observation": {
+        "operation_id": "importTemplateShow",
+        "path": "/v1/imports/types/departments/template?mode=create&format=csv",
+        "http": 200,
+        "mime": "text/csv; charset=UTF-8",
+        "request_id": "01M9E768SXT3J0YRPK2MZDE3NJ",
+        "app_code": null,
+        "summary": {
+          "bom": true,
+          "content_disposition": "attachment; filename=\"departments-template.csv\"",
+          "byte_count": 827,
+          "header": [
+            "部门编码",
+            "部门名称",
+            "上级部门编码",
+            "部门类型",
+            "生效日期",
+            "失效日期",
+            "负责人员工编号"
+          ]
+        },
+        "assertions": [
+          {
+            "label": "CSV attachment with create mode and schema v1",
+            "pass": true
+          },
+          {
+            "label": "UTF-8 BOM and ordered owning-domain headers",
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/leave/balances/{employment_id}",
+      "operation_id": "leaveBalancesShowAlias",
+      "round76_status": "HTTP_200_ASSERTED_SAMPLE",
+      "round76_observation": {
+        "operation_id": "leaveBalancesShowAlias",
+        "path": "/v1/leave/balances/2?as_of=2026-12-15",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E768V6F9S181CZ3RK12EQ4",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "array",
+          "keys": null,
+          "item_count": 1,
+          "ints": {},
+          "states": {}
+        },
+        "assertions": [
+          {
+            "label": "leave balance returned as an array",
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/leave/ledger/{employment_id}",
+      "operation_id": "leaveLedgerShowAlias",
+      "round76_status": "HTTP_200_ASSERTED_SAMPLE",
+      "round76_observation": {
+        "operation_id": "leaveLedgerShowAlias",
+        "path": "/v1/leave/ledger/2?leave_type_id=3&as_of=2026-12-15",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E768WGAW37NNR3EQA9YEW1",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "as_of",
+            "balance_after",
+            "closing",
+            "closing_minutes",
+            "entries",
+            "leave_type_code",
+            "leave_type_id",
+            "leave_type_name",
+            "opening_minutes",
+            "source_hash",
+            "standard_day_minutes",
+            "summary",
+            "unit"
+          ],
+          "item_count": null,
+          "ints": {},
+          "states": {}
+        },
+        "assertions": [
+          {
+            "label": "case 2 RESERVE/RELEASE/CONSUME recorded",
+            "pass": true
+          }
+        ]
+      },
+      "selected_earlier_same_baseline_observations": [
+        {
+          "file": "api-valid-query-followup-round75.json",
+          "resolved_path": "/v1/leave/ledger/2?leave_type_id=3&as_of=2026-12-15",
+          "http": 200,
+          "request_id": "01M9E63CMPAV14JKWGPGDY7ZNV"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/lifecycle/cases/{caseId}",
+      "operation_id": "lifecycleCaseShow",
+      "round76_status": "NOT_RUN_R76",
+      "gap_reason": "LIFECYCLE_CASE_FIXTURE",
+      "candidate_followup": "Current list returned a secondment projection with a null case_id. Use/create a real lifecycle case, not the assignment id."
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/org-units/{id}/impact",
+      "operation_id": "previewOrgUnitImpact",
+      "round76_status": "HTTP_200_SHAPE_ONLY",
+      "round76_observation": {
+        "operation_id": "previewOrgUnitImpact",
+        "path": "/v1/org-units/1/impact?new_parent_id=2&as_of=2026-12-09",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E768XT7S674JJECV6JEMN4",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "affected_employee_count",
+            "affected_manager_count",
+            "authorization_warning",
+            "cross_entity_warning",
+            "cycle_refused",
+            "payroll_cost_center_count"
+          ],
+          "item_count": null,
+          "ints": {},
+          "states": {}
+        },
+        "assertions": []
+      },
+      "selected_earlier_same_baseline_observations": [
+        {
+          "file": "id-get-and-payroll-fields-20261209.json",
+          "resolved_path": "/v1/org-units/1/impact?new_parent_id=2&as_of=2026-12-09",
+          "http": 200,
+          "request_id": "01M9CW4WMSWKQ9K9X0YAP7RYX1"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/payroll/management/payslips/{id}",
+      "operation_id": "payrollManagementPayslipsShow",
+      "round76_status": "HTTP_200_ASSERTED_SAMPLE",
+      "round76_observation": {
+        "operation_id": "payrollManagementPayslipsShow",
+        "path": "/v1/payroll/management/payslips/18",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E768Z165ZZVN80N6H35PA5",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "deductions_cents",
+            "employment_id",
+            "gross_cents",
+            "id",
+            "lines",
+            "net_cents",
+            "pay_date",
+            "period",
+            "published_at",
+            "run_id",
+            "version"
+          ],
+          "item_count": null,
+          "ints": {
+            "id": 18,
+            "employment_id": 1012,
+            "run_id": 10,
+            "version": 1
+          },
+          "states": {}
+        },
+        "assertions": [
+          {
+            "label": "published payslip 18 matches closed run 10 and fixture employment 1012",
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/payroll/payslips/{id}",
+      "operation_id": "payrollv1_payroll_payslips_id_get",
+      "round76_status": "NOT_RUN_R76",
+      "gap_reason": "LEGACY_PAYROLL_SELF_NOT_RUN",
+      "candidate_followup": "Legacy SELF operation, not the management payslip route. Record intended capability policy; do not add self-service authority for coverage."
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/payroll/runs/{id}",
+      "operation_id": "payrollv1_payroll_runs_id_get",
+      "round76_status": "HTTP_200_ASSERTED_SAMPLE",
+      "round76_observation": {
+        "operation_id": "payrollv1_payroll_runs_id_get",
+        "path": "/v1/payroll/runs/10",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E7690V67EJVHSDAPV7KEC0",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "allowed_actions",
+            "approved_by",
+            "correction_baseline_net_cents",
+            "correction_baseline_run_id",
+            "correction_cumulative_net_cents",
+            "correction_delta_net_cents",
+            "correction_of_run_id",
+            "correction_sequence",
+            "correction_status",
+            "correction_target_net_cents",
+            "correction_void_reason",
+            "correction_voided_at",
+            "created_at",
+            "cutoff_at",
+            "deductions_cents",
+            "disbursement_status",
+            "earning_period_end",
+            "earning_period_start",
+            "employee_count",
+            "employees",
+            "employer_cost_cents",
+            "gross_cents",
+            "id",
+            "input_hash",
+            "members",
+            "net_cents",
+            "pay_date",
+            "payslip_status",
+            "period",
+            "posting_period",
+            "prepared_by",
+            "prior_correction_ids",
+            "published_by",
+            "reopen_count",
+            "reviewed_by",
+            "run_type",
+            "scheme_id",
+            "snapshot_version",
+            "source_version",
+            "state",
+            "status",
+            "version"
+          ],
+          "item_count": null,
+          "ints": {
+            "id": 10,
+            "employee_count": 18,
+            "version": 1
+          },
+          "states": {
+            "status": "CLOSED",
+            "state": "CLOSED",
+            "payslip_status": "PUBLISHED",
+            "disbursement_status": "REGISTERED"
+          }
+        },
+        "assertions": [
+          {
+            "label": "run 10 is CLOSED, published and disbursement registered",
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/payroll/runs/{id}/employees",
+      "operation_id": "payrollv1_payroll_runs_id_employees_get",
+      "round76_status": "HTTP_200_ASSERTED_SAMPLE",
+      "round76_observation": {
+        "operation_id": "payrollv1_payroll_runs_id_employees_get",
+        "path": "/v1/payroll/runs/10/employees",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E7693JMBCB8XPMAKCS8J8Q",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "items",
+            "page",
+            "page_size",
+            "total"
+          ],
+          "item_count": 18,
+          "ints": {
+            "total": 18,
+            "page": 1,
+            "page_size": 18
+          },
+          "states": {}
+        },
+        "assertions": [
+          {
+            "label": "18 distinct run employments",
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/payroll/runs/{id}/exports/bank",
+      "operation_id": "payrollv1_payroll_runs_id_exports_bank_get",
+      "round76_status": "NOT_RUN_R76",
+      "gap_reason": "PAYROLL_EXPORT_DEFERRED",
+      "candidate_followup": "Known synthetic run 10; export GET may create a PayrollExportArtifact and an audit event. Verify both deliberately in an export round."
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/payroll/runs/{id}/exports/tax",
+      "operation_id": "payrollv1_payroll_runs_id_exports_tax_get",
+      "round76_status": "NOT_RUN_R76",
+      "gap_reason": "PAYROLL_EXPORT_DEFERRED",
+      "candidate_followup": "Known synthetic run 10; export GET may create a PayrollExportArtifact and an audit event. Verify both deliberately in an export round."
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/payroll/runs/{id}/inputs",
+      "operation_id": "listPayrollRunInputs",
+      "round76_status": "HTTP_200_ASSERTED_SAMPLE",
+      "round76_observation": {
+        "operation_id": "listPayrollRunInputs",
+        "path": "/v1/payroll/runs/10/inputs",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E7695BYBV8XJ4VSQTY15XF",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "items",
+            "page",
+            "page_size",
+            "total"
+          ],
+          "item_count": 18,
+          "ints": {
+            "total": 18,
+            "page": 1,
+            "page_size": 18
+          },
+          "states": {}
+        },
+        "assertions": [
+          {
+            "label": "18 inputs reconcile to employee set",
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/payroll/runs/{id}/reconciliation",
+      "operation_id": "payrollv1_payroll_runs_id_reconciliation_get",
+      "round76_status": "HTTP_200_ASSERTED_SAMPLE",
+      "round76_observation": {
+        "operation_id": "payrollv1_payroll_runs_id_reconciliation_get",
+        "path": "/v1/payroll/runs/10/reconciliation",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E7696YDAK107MD9RTFDY0Q",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "chain",
+            "deductions_cents",
+            "differences",
+            "employee_count",
+            "employer_cost_cents",
+            "gross_cents",
+            "net_cents",
+            "passed",
+            "payslip_count",
+            "period",
+            "run_id",
+            "status"
+          ],
+          "item_count": null,
+          "ints": {
+            "run_id": 10,
+            "employee_count": 18,
+            "payslip_count": 18
+          },
+          "states": {
+            "status": "CLOSED"
+          }
+        },
+        "assertions": [
+          {
+            "label": "18 employee results / 18 payslips and no reconciliation differences",
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/positions/{id}",
+      "operation_id": "getPosition",
+      "round76_status": "HTTP_200_ASSERTED_SAMPLE",
+      "round76_observation": {
+        "operation_id": "getPosition",
+        "path": "/v1/positions/1?as_of=2026-12-10",
+        "http": 200,
+        "app_code": "OK",
+        "request_id": "01M9E7HNCGXWA6YJAFQBKRT35V",
+        "summary": {
+          "id": 1,
+          "code": "AUDIT-R76-POS",
+          "title": "审计 R76 合成岗位-改名",
+          "org_unit_id": 108,
+          "status": "DISABLED",
+          "headcount_limit": 3,
+          "occupancy": 0,
+          "vacancies": 3,
+          "valid_from": "2026-12-09",
+          "valid_to": "9999-12-31"
+        },
+        "assertions": [
+          {
+            "label": "Position 1 belongs to department 108 and persists disabled with headcount 3",
+            "pass": true
+          }
+        ],
+        "related_evidence": "position-ui-and-qualification-round76.json"
+      }
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/positions/{id}/requirements",
+      "operation_id": "listPositionRequirements",
+      "round76_status": "HTTP_200_WITH_UI_DEFECT",
+      "round76_observation": {
+        "operation_id": "listPositionRequirements",
+        "path": "/v1/positions/1/requirements?as_of=2026-12-10&page=1&page_size=20",
+        "http": 200,
+        "app_code": "OK",
+        "request_id": "01M9E7HNDSKG7EKK120GRR7BAM",
+        "summary": {
+          "total": 2,
+          "as_of": "2026-12-10",
+          "items": [
+            {
+              "id": 2,
+              "position_id": 1,
+              "version": 2,
+              "effective_from": "2026-12-10",
+              "requirement_keys": [
+                "skills"
+              ],
+              "skills_v1": false,
+              "skills_v2": true,
+              "qualifies_fixture": false
+            },
+            {
+              "id": 1,
+              "position_id": 1,
+              "version": 1,
+              "effective_from": "2026-12-10",
+              "requirement_keys": [
+                "qualifications",
+                "skills"
+              ],
+              "skills_v1": true,
+              "skills_v2": false,
+              "qualifies_fixture": true
+            }
+          ]
+        },
+        "assertions": [
+          {
+            "label": "Both version rows are present, ordered and match the persisted snapshots",
+            "pass": true
+          },
+          {
+            "label": "UI editing only skills preserves unchanged qualifications in the current version",
+            "pass": false
+          }
+        ],
+        "related_evidence": "position-ui-and-qualification-round76.json"
+      }
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/positions/{id}/staff",
+      "operation_id": "listPositionStaff",
+      "round76_status": "HTTP_200_EMPTY_SAMPLE",
+      "round76_observation": {
+        "operation_id": "listPositionStaff",
+        "path": "/v1/positions/1/staff?as_of=2026-12-10",
+        "http": 200,
+        "app_code": "OK",
+        "request_id": "01M9E7HNFS1FC2JGN5YPH4FR07",
+        "summary": {
+          "total": 0,
+          "item_count": 0,
+          "queried_position_id": 1
+        },
+        "assertions": [
+          {
+            "label": "Intentionally unstaffed fixture returns zero incumbents",
+            "pass": true
+          }
+        ],
+        "related_evidence": "position-ui-and-qualification-round76.json"
+      }
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/recruitment/candidates/{id}/communications",
+      "operation_id": "recruitmentCandidateCommunicationsIndex",
+      "round76_status": "NOT_RUN_R76",
+      "gap_reason": "RECRUITMENT_FIXTURE",
+      "candidate_followup": "Create an in-scope synthetic application/requisition through its guarded workflow; existing create denial stays open, and the admin list returned no candidates/requisitions."
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/recruitment/candidates/{id}/evaluations",
+      "operation_id": "recruitmentCandidateEvaluationsIndex",
+      "round76_status": "NOT_RUN_R76",
+      "gap_reason": "RECRUITMENT_FIXTURE",
+      "candidate_followup": "Create an in-scope synthetic application/requisition through its guarded workflow; existing create denial stays open, and the admin list returned no candidates/requisitions."
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/recruitment/candidates/{id}/interviews",
+      "operation_id": "listCandidateInterviews",
+      "round76_status": "NOT_RUN_R76",
+      "gap_reason": "RECRUITMENT_FIXTURE",
+      "candidate_followup": "Create an in-scope synthetic application/requisition through its guarded workflow; existing create denial stays open, and the admin list returned no candidates/requisitions."
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/recruitment/candidates/{id}/talent-pool",
+      "operation_id": "recruitmentCandidateTalentPoolIndex",
+      "round76_status": "NOT_RUN_R76",
+      "gap_reason": "RECRUITMENT_FIXTURE",
+      "candidate_followup": "Create an in-scope synthetic application/requisition through its guarded workflow; existing create denial stays open, and the admin list returned no candidates/requisitions."
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/recruitment/requisitions/{id}/openings",
+      "operation_id": "listRequisitionOpenings",
+      "round76_status": "NOT_RUN_R76",
+      "gap_reason": "RECRUITMENT_FIXTURE",
+      "candidate_followup": "Create an in-scope synthetic application/requisition through its guarded workflow; existing create denial stays open, and the admin list returned no candidates/requisitions."
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/reporting/dashboard/metrics/{metric}",
+      "operation_id": "reportingMetricDrilldown",
+      "round76_status": "HTTP_200_ASSERTED_SAMPLE",
+      "round76_observation": {
+        "operation_id": "reportingMetricDrilldown",
+        "path": "/v1/reporting/dashboard/metrics/headcount?as_of=2026-12-09",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E76986VV6D1CTH6YJQDMTE",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "asOf",
+            "availability",
+            "columns",
+            "items",
+            "label",
+            "metric",
+            "period",
+            "predicate",
+            "reason",
+            "rows",
+            "scope",
+            "scopeLabel",
+            "status",
+            "total",
+            "unit",
+            "unitLabel"
+          ],
+          "item_count": 18,
+          "ints": {
+            "total": 18
+          },
+          "states": {}
+        },
+        "assertions": [
+          {
+            "label": "nonempty headcount projection with total matching rows",
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/reporting/exports/{jobId}/download",
+      "operation_id": "reportingExportsDownload",
+      "round76_status": "NOT_RUN_R76",
+      "gap_reason": "REPORT_EXPORT_JOB_FIXTURE",
+      "candidate_followup": "Generate one synthetic report export, wait for completion and perform the guarded download without retaining its token."
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/roles/{id}",
+      "operation_id": "getRole",
+      "round76_status": "HTTP_200_SHAPE_ONLY",
+      "round76_observation": {
+        "operation_id": "getRole",
+        "path": "/v1/roles/SUPER_ADMIN",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E769GTVXJABH1G6K6W123N",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "actions",
+            "active_member_count",
+            "blockers",
+            "capabilities",
+            "capability_count",
+            "code",
+            "counts",
+            "expires_at",
+            "is_template",
+            "kind",
+            "last_superadmin_safe",
+            "member_count",
+            "name",
+            "page_count",
+            "protected",
+            "purpose",
+            "scope",
+            "status",
+            "updated_at",
+            "version"
+          ],
+          "item_count": null,
+          "ints": {
+            "version": 1
+          },
+          "states": {
+            "status": "ACTIVE"
+          }
+        },
+        "assertions": []
+      },
+      "selected_earlier_same_baseline_observations": [
+        {
+          "file": "id-get-and-payroll-fields-20261209.json",
+          "resolved_path": "/v1/roles/SUPER_ADMIN",
+          "http": 200,
+          "request_id": "01M9CW4WRJYE0KFS6ENM80C0VH"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/roles/{id}/authorization",
+      "operation_id": "getRoleAuthorization",
+      "round76_status": "HTTP_200_SHAPE_ONLY",
+      "round76_observation": {
+        "operation_id": "getRoleAuthorization",
+        "path": "/v1/roles/SUPER_ADMIN/authorization",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E769F57AEC2MSDGD6ECEKS",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "catalog_version",
+            "grants",
+            "page_codes",
+            "pages",
+            "role_code",
+            "ui_permissions",
+            "version"
+          ],
+          "item_count": null,
+          "ints": {
+            "version": 1
+          },
+          "states": {}
+        },
+        "assertions": []
+      },
+      "selected_earlier_same_baseline_observations": [
+        {
+          "file": "id-get-and-payroll-fields-20261209.json",
+          "resolved_path": "/v1/roles/SUPER_ADMIN/authorization",
+          "http": 200,
+          "request_id": "01M9CW4WX09C5Z9WQHGC073FRN"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/roles/{id}/disable-preview",
+      "operation_id": "previewRoleDisable",
+      "round76_status": "HTTP_200_SHAPE_ONLY",
+      "round76_observation": {
+        "operation_id": "previewRoleDisable",
+        "path": "/v1/roles/SUPER_ADMIN/disable-preview",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E769CPTFYVKW6MWZSFQ9JB",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "affected_user_count",
+            "affected_user_ids",
+            "role_code",
+            "status"
+          ],
+          "item_count": null,
+          "ints": {},
+          "states": {
+            "status": "ACTIVE"
+          }
+        },
+        "assertions": []
+      },
+      "selected_earlier_same_baseline_observations": [
+        {
+          "file": "id-get-and-payroll-fields-20261209.json",
+          "resolved_path": "/v1/roles/SUPER_ADMIN/disable-preview",
+          "http": 200,
+          "request_id": "01M9CW4XBZW2PHTBK0TPJJQP1W"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/roles/{id}/members",
+      "operation_id": "listRoleMembers",
+      "round76_status": "HTTP_200_SHAPE_ONLY",
+      "round76_observation": {
+        "operation_id": "listRoleMembers",
+        "path": "/v1/roles/SUPER_ADMIN/members",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E769AH62CYDN5TWHF7RDXS",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "catalog_version",
+            "current",
+            "expected_role_version",
+            "history",
+            "role_code",
+            "validity_limits"
+          ],
+          "item_count": null,
+          "ints": {},
+          "states": {}
+        },
+        "assertions": []
+      },
+      "selected_earlier_same_baseline_observations": [
+        {
+          "file": "id-get-and-payroll-fields-20261209.json",
+          "resolved_path": "/v1/roles/SUPER_ADMIN/members",
+          "http": 200,
+          "request_id": "01M9CW4X6DAQPVZV1AD9HASC7X"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/roles/{id}/pages",
+      "operation_id": "getRolePages",
+      "round76_status": "HTTP_200_SHAPE_ONLY",
+      "round76_observation": {
+        "operation_id": "getRolePages",
+        "path": "/v1/roles/SUPER_ADMIN/pages",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E769DPAR7BA1T0EG1K33NT",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "capabilities",
+            "page_codes",
+            "pages",
+            "role_code",
+            "version"
+          ],
+          "item_count": null,
+          "ints": {
+            "version": 1
+          },
+          "states": {}
+        },
+        "assertions": []
+      },
+      "selected_earlier_same_baseline_observations": [
+        {
+          "file": "id-get-and-payroll-fields-20261209.json",
+          "resolved_path": "/v1/roles/SUPER_ADMIN/pages",
+          "http": 200,
+          "request_id": "01M9CW4X208A5C5TA6Y9PWNFYN"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/system/pages/{pageCode}",
+      "operation_id": "showAdminPage",
+      "round76_status": "HTTP_200_SHAPE_ONLY",
+      "round76_observation": {
+        "operation_id": "showAdminPage",
+        "path": "/v1/system/pages/dashboard",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E769PS5B4NV489CTTJDE40",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "action_count",
+            "catalog_version",
+            "component_key",
+            "created_at",
+            "created_by",
+            "description",
+            "detail_of",
+            "icon_key",
+            "id",
+            "kind",
+            "label",
+            "menu_visible",
+            "name_zh",
+            "page_code",
+            "parent_code",
+            "parent_id",
+            "path",
+            "protected",
+            "required_read_code",
+            "route_key",
+            "sort_order",
+            "state",
+            "type",
+            "updated_at",
+            "updated_by",
+            "version"
+          ],
+          "item_count": null,
+          "ints": {
+            "id": 21,
+            "version": 1
+          },
+          "states": {
+            "state": "ACTIVE"
+          }
+        },
+        "assertions": []
+      },
+      "selected_earlier_same_baseline_observations": [
+        {
+          "file": "id-get-and-payroll-fields-20261209.json",
+          "resolved_path": "/v1/system/pages/dashboard",
+          "http": 200,
+          "request_id": "01M9CW4ZYBNRPN0V25GQPFC49F"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/system/pages/{pageCode}/permissions",
+      "operation_id": "showPagePermissions",
+      "round76_status": "HTTP_200_SHAPE_ONLY",
+      "round76_observation": {
+        "operation_id": "showPagePermissions",
+        "path": "/v1/system/pages/dashboard/permissions",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E769NKKRDY630KEHPK1A95",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "actions",
+            "available_actions",
+            "catalog_version",
+            "impact",
+            "page",
+            "read_capability",
+            "shared_capabilities",
+            "shared_page_count",
+            "version"
+          ],
+          "item_count": null,
+          "ints": {
+            "version": 1
+          },
+          "states": {}
+        },
+        "assertions": []
+      },
+      "selected_earlier_same_baseline_observations": [
+        {
+          "file": "id-get-and-payroll-fields-20261209.json",
+          "resolved_path": "/v1/system/pages/dashboard/permissions",
+          "http": 200,
+          "request_id": "01M9CW52MG5QXNV7SB3HDE9CN4"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/system/pages/{pageCode}/ui-permissions",
+      "operation_id": "showPageUiPermissions",
+      "round76_status": "HTTP_200_SHAPE_ONLY",
+      "round76_observation": {
+        "operation_id": "showPageUiPermissions",
+        "path": "/v1/system/pages/dashboard/ui-permissions",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E769MG98QTPVP52C5E3Y87",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "catalog_version",
+            "name_zh",
+            "node_state",
+            "node_type",
+            "page_code",
+            "permissions"
+          ],
+          "item_count": null,
+          "ints": {},
+          "states": {}
+        },
+        "assertions": []
+      },
+      "selected_earlier_same_baseline_observations": [
+        {
+          "file": "id-get-and-payroll-fields-20261209.json",
+          "resolved_path": "/v1/system/pages/dashboard/ui-permissions",
+          "http": 200,
+          "request_id": "01M9CW53NQHXFQKNSNY8F45SS9"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/system/permissions/{code}",
+      "operation_id": "showAdminPermission",
+      "round76_status": "HTTP_200_ASSERTED_SAMPLE",
+      "round76_observation": {
+        "operation_id": "showAdminPermission",
+        "path": "/v1/system/permissions/iam.role.read",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E769HX5FFXVFTRS1MPWMS2",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "action_types",
+            "actions",
+            "additional_page_count",
+            "anchor_types",
+            "api_details",
+            "apis",
+            "can_activate",
+            "can_delete",
+            "can_retire",
+            "catalog_version",
+            "code",
+            "description",
+            "description_zh",
+            "direct_binding_count",
+            "field_profile_max",
+            "implementation_state",
+            "implemented",
+            "module",
+            "module_code",
+            "name",
+            "name_zh",
+            "protected",
+            "references",
+            "registry_ref",
+            "related_page_codes",
+            "related_page_count",
+            "related_pages",
+            "resource",
+            "risk",
+            "role_codes",
+            "role_count",
+            "sod_group",
+            "state",
+            "status",
+            "synced_at",
+            "usage",
+            "user_count",
+            "user_ids",
+            "version"
+          ],
+          "item_count": null,
+          "ints": {
+            "version": 1
+          },
+          "states": {
+            "status": "ACTIVE",
+            "state": "ACTIVE"
+          }
+        },
+        "assertions": [
+          {
+            "label": "permission detail matches requested code",
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/time/attendance/recalculations/{id}",
+      "operation_id": "getAttendanceRecalculation",
+      "round76_status": "HTTP_200_ASSERTED_SAMPLE",
+      "round76_observation": {
+        "operation_id": "getAttendanceRecalculation",
+        "path": "/v1/time/attendance/recalculations/2",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E769QY8F396X8DW1P1PRVD",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "employmentId",
+            "failedUnits",
+            "failureReason",
+            "id",
+            "month",
+            "notProcessed",
+            "processableFrom",
+            "processableTo",
+            "processedUnits",
+            "requestedFrom",
+            "requestedTo",
+            "status",
+            "totalUnits"
+          ],
+          "item_count": null,
+          "ints": {
+            "id": 2,
+            "processedUnits": 540,
+            "totalUnits": 540,
+            "failedUnits": 0
+          },
+          "states": {
+            "status": "COMPLETED"
+          }
+        },
+        "assertions": [
+          {
+            "label": "November job 2 completed 540 of 540 with zero failures",
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/time/attendance/{employment_id}",
+      "operation_id": "timeAttendanceDays",
+      "round76_status": "HTTP_200_ASSERTED_SAMPLE",
+      "round76_observation": {
+        "operation_id": "timeAttendanceDays",
+        "path": "/v1/time/attendance/2?from=2026-11-01&to=2026-11-30",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E76CTTRH5KDY257QDJPK73",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "items",
+            "page",
+            "page_size",
+            "total"
+          ],
+          "item_count": 30,
+          "ints": {
+            "total": 30,
+            "page": 1,
+            "page_size": 30
+          },
+          "states": {}
+        },
+        "assertions": [
+          {
+            "label": "all 30 attendance days are for employment 2",
+            "pass": true
+          },
+          {
+            "label": "one date per day in November",
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/training/sessions/{id}/checkins",
+      "operation_id": "trainingSessionCheckinsIndex",
+      "round76_status": "HTTP_200_EMPTY_SAMPLE",
+      "round76_observation": {
+        "operation_id": "trainingSessionCheckinsIndex",
+        "path": "/v1/training/sessions/1/checkins?as_of=2026-12-09",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E76CW92AZMJTTNNFAY9H5X",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "as_of",
+            "drilldown",
+            "freshness",
+            "items",
+            "page",
+            "page_size",
+            "partial",
+            "partial_reason",
+            "source_hash",
+            "total"
+          ],
+          "item_count": 0,
+          "ints": {
+            "total": 0,
+            "page": 1,
+            "page_size": 1
+          },
+          "states": {}
+        },
+        "assertions": []
+      }
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/travel/requests/{id}",
+      "operation_id": "getTravelRequest",
+      "round76_status": "NOT_RUN_R76",
+      "gap_reason": "TRAVEL_FIXTURE",
+      "candidate_followup": "Open a synthetic on-behalf travel request for an explicit authorized subject."
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/users/{id}/bindings",
+      "operation_id": "listUserBindings",
+      "round76_status": "HTTP_200_SHAPE_ONLY",
+      "round76_observation": {
+        "operation_id": "listUserBindings",
+        "path": "/v1/users/1/bindings",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E76D3E9DR3FA6XYADBW1BY",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "bindings"
+          ],
+          "item_count": null,
+          "ints": {},
+          "states": {}
+        },
+        "assertions": []
+      },
+      "selected_earlier_same_baseline_observations": [
+        {
+          "file": "id-get-and-payroll-fields-20261209.json",
+          "resolved_path": "/v1/users/1/bindings",
+          "http": 200,
+          "request_id": "01M9CW4Y67DW47RXZPS9TN63ME"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/users/{id}/permissions-preview",
+      "operation_id": "previewUserPermissions",
+      "round76_status": "HTTP_200_SHAPE_ONLY",
+      "round76_observation": {
+        "operation_id": "previewUserPermissions",
+        "path": "/v1/users/1/permissions-preview",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E76D4Z51KY4ADQCWKFHB07",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "accessible_pages",
+            "action_codes",
+            "actions",
+            "auth_version",
+            "catalog_version",
+            "denied",
+            "field_capabilities",
+            "grants",
+            "menus",
+            "page_actions",
+            "pages",
+            "roles",
+            "scope_labels",
+            "ui_business_permissions",
+            "user",
+            "wildcard"
+          ],
+          "item_count": null,
+          "ints": {},
+          "states": {}
+        },
+        "assertions": []
+      },
+      "selected_earlier_same_baseline_observations": [
+        {
+          "file": "id-get-and-payroll-fields-20261209.json",
+          "resolved_path": "/v1/users/1/permissions-preview",
+          "http": 200,
+          "request_id": "01M9CW4YD8D6C61QHVRTKEZQ6B"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path_template": "/v1/users/{id}/role-bindings",
+      "operation_id": "listUserRoleBindings",
+      "round76_status": "HTTP_200_SHAPE_ONLY",
+      "round76_observation": {
+        "operation_id": "listUserRoleBindings",
+        "path": "/v1/users/1/role-bindings",
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9E76CX4425AK1Z5T66RRT5K",
+        "app_code": "OK",
+        "summary": {
+          "data_kind": "object",
+          "keys": [
+            "catalog_version",
+            "current",
+            "expected_version",
+            "history",
+            "user",
+            "validity_limits"
+          ],
+          "item_count": null,
+          "ints": {},
+          "states": {}
+        },
+        "assertions": []
+      },
+      "selected_earlier_same_baseline_observations": [
+        {
+          "file": "id-get-and-payroll-fields-20261209.json",
+          "resolved_path": "/v1/users/1/role-bindings",
+          "http": 200,
+          "request_id": "01M9CW4XKSWGHFDPF5ZAJYAW11"
+        }
+      ]
+    }
+  ],
+  "assessment": {
+    "result": "PASS_LIMITED",
+    "claim": "Every executed template returned an HTTP response as recorded; 42 returned 200 and two returned expected 404 for the known soft-deleted contract. Selected scoped assertions are listed separately from empty-body/shape observations. The qualification UI defect is recorded separately as FAIL.",
+    "limits": [
+      "All R76 HTTP probes used one authenticated admin. No systematic role/scope/field-ceiling retest. Earlier findings remain open.",
+      "NOT_RUN_R76 does not say a path was never invoked in any earlier round. Earlier links in this file are explicitly selected, not an exhaustive match across evidence.",
+      "Positive live contract detail/amendment remain unverified; the sample was a known soft-deleted contract. Payroll bank and tax export were not invoked.",
+      "No URL generation or external call from the document/report/payroll export families was executed here. No full workflow pass inferred from GET or from zero rows."
+    ]
+  },
+  "related_position_evidence": "position-ui-and-qualification-round76.json",
+  "cleanup": {
+    "ui_logout_http": 200,
+    "logout_request_id": "01M9E7JYS7SHA1ZRSDVCMRS5HJ",
+    "landed_on": "/login",
+    "isolated_session_closed": true
+  }
+}

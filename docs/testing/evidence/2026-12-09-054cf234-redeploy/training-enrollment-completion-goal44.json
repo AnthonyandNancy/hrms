@@ -1,0 +1,394 @@
+{
+  "schema": "training-enrollment-completion-goal44/v1",
+  "case_id": "LIVE-TRAIN-ENROLLMENT-COMPLETION-GOAL44-20261210",
+  "record_type": "One native-UI completion of the existing synthetic enrollment using the existing published exam attempt and check-in facts; no report/index/code/authorization changes",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9F1AB1GE7WXKYCV2PH2ZSDC",
+      "server_time": "2026-12-10T03:52:55Z",
+      "sha_match": true
+    },
+    "footer_build_sha_visible": true
+  },
+  "actor": {
+    "username": "demo.admin",
+    "user_id": 1,
+    "roles": [
+      "AUDITOR",
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN"
+    ],
+    "is_privileged": true,
+    "tenant_timezone": "Asia/Shanghai",
+    "identity": {
+      "method": "GET",
+      "path": "/v1/me",
+      "http": 200,
+      "request_id": "01M9F1AD7CJ24JS7C7AY94V9F3"
+    },
+    "authentication": "Normal Playwright CLI UI form login in dedicated session lead-goal44-training; credential omitted."
+  },
+  "preflight": {
+    "observed_at_utc": "2026-12-10T03:52:32Z",
+    "enrollment": {
+      "enrollment_id": 1,
+      "session_id": 2,
+      "employment_id": 2,
+      "status": "ENROLLED",
+      "attended": false,
+      "completion_result": null,
+      "score": null,
+      "completed_at": null
+    },
+    "exam": {
+      "exam_id": 1,
+      "course_id": 1,
+      "session_id": 2,
+      "version": 1,
+      "passing_score": 60,
+      "max_score": 100,
+      "status": "PUBLISHED",
+      "published_at": "2026-12-10T03:36:00.000000Z"
+    },
+    "attempt": {
+      "attempt_id": 1,
+      "exam_id": 1,
+      "enrollment_id": 1,
+      "attempt_no": 1,
+      "score": 78,
+      "passed": true,
+      "submitted_at": "2026-12-10T03:46:31.000000Z"
+    },
+    "checkin": {
+      "checkin_id": 1,
+      "session_id": 2,
+      "employment_id": 2,
+      "checked_in_at": "2026-12-10T03:00:45.000000Z",
+      "checked_out_at": null,
+      "signed_out": false,
+      "evidence_interpretation": "A check-in fact exists for the synthetic pair; no sign-out or study-minute fact was fabricated."
+    },
+    "session": {
+      "session_id": 2,
+      "course_id": 1,
+      "starts_on": "2026-12-10",
+      "status": "SCHEDULED",
+      "location": "AI_AUDIT_TRAIN_GOAL37 Room"
+    },
+    "enrolled_subject_verified": {
+      "employment_id": 2,
+      "employee_no": "DEMO-0002",
+      "source_type": "DEMO_SEED",
+      "status": "ACTIVE",
+      "demo_seed_verified": true,
+      "person_name_retained": false
+    },
+    "counts": {
+      "training_enrollments": 1,
+      "training_exams": 1,
+      "training_exam_attempts": 1,
+      "training_checkins": 1,
+      "training_feedback": 0
+    },
+    "existing_enrollment_audit": {
+      "id": 816,
+      "action": "talent.training.enrolled",
+      "request_id": "01M9EXNT7JV86VQWG8SNRR058S"
+    },
+    "side_effect_review": {
+      "service_path": "backend/app/Modules/Talent/Services/TrainingService.php:576-655",
+      "guards": [
+        "active enrollment status ENROLLED or ATTENDED",
+        "published exam association",
+        "latest exam attempt required when a published exam exists",
+        "completion result and score derived from the latest attempt"
+      ],
+      "write_scope": [
+        "one training_enrollments status/attendance/completion/score/completed_at update",
+        "one talent.training.completed audit event"
+      ],
+      "notification_paths": 0,
+      "payroll_or_expense_paths": 0,
+      "account_provisioning_paths": 0,
+      "external_delivery_paths": 0,
+      "attendance_system_write": false,
+      "interpretation": "Completion is training-internal and derives PASS/78 from the existing attempt; it does not create attendance, check-out, payroll, notification or account facts."
+    }
+  },
+  "native_ui_journey": [
+    {
+      "step": 1,
+      "action": "Enter /training through the real navigation and open /training?tab=enrollments&program=1&session=2",
+      "result": "场次报名 rendered 剩余 9 / 容量 10; the only row was the verified synthetic enrollment, status 已报名, with 登记完成 and 取消报名 actions",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T03-53-04-392Z.yml",
+      "snapshot_note": "The CLI named this artifact but its file is empty; the live DOM facts are corroborated by the completion dialog snapshot."
+    },
+    {
+      "step": 2,
+      "action": "Click 登记完成",
+      "result": "Native 登记培训完成 dialog opened with 完成结果 通过, 完成日期 2026-12-10, empty 考试分数, and 本人实际出席 checked by default",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T03-53-12-035Z.yml"
+    },
+    {
+      "step": 3,
+      "action": "Read dialog defaults in the DOM before submit",
+      "result": "attended_checked=true, score_value empty, result 通过; no training write yet",
+      "interpretation": "The attendance checkbox is a UI default backed by the existing synthetic check-in fact; it was not used to create a sign-out or attendance-system record."
+    },
+    {
+      "step": 4,
+      "action": "Click 确认登记 exactly once",
+      "result": "Status 培训完成已登记。; row changed to 已完成 / 通过 / 78; 剩余 10 / 容量 10; 登记完成 became disabled with 当前报名状态为已完成，不能重复登记完成",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T03-53-49-602Z.yml"
+    },
+    {
+      "step": 5,
+      "action": "Cold reload /training?tab=enrollments&program=1&session=2",
+      "result": "Cold page still showed 已完成 / 通过 / 78 with the completion action disabled",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T03-54-08-153Z.yml",
+      "snapshot_note": "The CLI named this artifact but its file is empty; the settled cold DOM was captured in the follow-up snapshot command and is corroborated by requests #131 and #137."
+    }
+  ],
+  "completion": {
+    "enrollment_id": 1,
+    "status_before": "ENROLLED",
+    "status_after": "COMPLETED",
+    "attended": true,
+    "completion_result": "PASS",
+    "score": 78,
+    "completed_at": "2026-12-10T00:00:00Z",
+    "latest_exam_attempt_id": 1,
+    "latest_exam_attempt_score": 78,
+    "request": {
+      "method": "POST",
+      "path": "/v1/training/enrollments/1/complete",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9F1BYS7DY4FDA46713MH14Q",
+      "request_body_whitelist": {
+        "completion_result": "PASS",
+        "attended": true,
+        "completed_on": "2026-12-10"
+      },
+      "idempotency_key_retained": false,
+      "note": "A generated training-complete Idempotency-Key was present; its value is intentionally omitted."
+    },
+    "response": {
+      "enrollment_id": 1,
+      "session_id": 2,
+      "employment_id": 2,
+      "status": "COMPLETED",
+      "attended": true,
+      "completion_result": "PASS",
+      "score": 78,
+      "completed_at": "2026-12-10T00:00:00Z"
+    },
+    "cold_readback_requests": [
+      {
+        "method": "GET",
+        "path": "/v1/training/enrollments",
+        "query": {
+          "session_id": "2"
+        },
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9F1CK5NXWH3V3DVT5HNY3G8",
+        "total": 1,
+        "source_hash": "f6243ca5f6e04285821b7f0259f959f36fda1eb3ec12eff3939ab82b3ce64a1f"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/training/enrollments",
+        "query": {
+          "session_id": "2"
+        },
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9F1CKBTSCDR78TYT0DQ5PES",
+        "total": 1
+      }
+    ]
+  },
+  "read_only_db_verification": {
+    "method": "docker exec factoryhr-php-app-1 php with an Eloquent read-only probe; no INSERT/UPDATE/DELETE",
+    "observed_at_utc": "2026-12-10T03:54:28Z",
+    "enrollment_row": {
+      "id": 1,
+      "session_id": 2,
+      "employment_id": 2,
+      "status": "COMPLETED",
+      "attended": true,
+      "completion_result": "PASS",
+      "score": 78,
+      "completed_at": "2026-12-10T00:00:00.000000Z",
+      "updated_at": "2026-12-10T03:53:48.000000Z"
+    },
+    "exam_unchanged": {
+      "id": 1,
+      "version": 1,
+      "status": "PUBLISHED",
+      "published_at": "2026-12-10T03:36:00.000000Z",
+      "updated_at": "2026-12-10T03:36:00.000000Z"
+    },
+    "attempt_unchanged": {
+      "id": 1,
+      "attempt_no": 1,
+      "score": 78,
+      "passed": true,
+      "submitted_at": "2026-12-10T03:46:31.000000Z",
+      "updated_at": "2026-12-10T03:46:31.000000Z"
+    },
+    "checkin_unchanged": {
+      "id": 1,
+      "checked_in_at": "2026-12-10T03:00:45.000000Z",
+      "checked_out_at": null,
+      "updated_at": "2026-12-10T03:00:45.000000Z",
+      "signed_out": false
+    },
+    "course_unchanged": {
+      "id": 1,
+      "code": "AI_AUDIT_TRAIN_GOAL36_COURSE1",
+      "status": "ACTIVE"
+    },
+    "session_2_unchanged": {
+      "id": 2,
+      "course_id": 1,
+      "status": "SCHEDULED"
+    },
+    "session_1_state": {
+      "id": 1,
+      "status": "CANCELLED",
+      "unchanged": true
+    },
+    "counts": {
+      "training_enrollments": 1,
+      "training_exams": 1,
+      "training_exam_attempts": 1,
+      "training_checkins": 1,
+      "training_feedback": 0
+    },
+    "all_enrollments": [
+      {
+        "id": 1,
+        "session_id": 2,
+        "employment_id": 2,
+        "status": "COMPLETED",
+        "completion_result": "PASS",
+        "score": 78
+      }
+    ],
+    "enrollment_audit": [
+      {
+        "id": 816,
+        "action": "talent.training.enrolled",
+        "request_id": "01M9EXNT7JV86VQWG8SNRR058S",
+        "occurred_at": "2026-12-10T02:49:17.000000Z"
+      },
+      {
+        "id": 877,
+        "actor_user_id": 1,
+        "action": "talent.training.completed",
+        "aggregate_type": "training_enrollment",
+        "aggregate_id": "1",
+        "request_id": "01M9F1BYS7DY4FDA46713MH14Q",
+        "occurred_at": "2026-12-10T03:53:48.000000Z"
+      }
+    ]
+  },
+  "separate_reconciliation": {
+    "enrollment": "ENROLLED → COMPLETED with attended=true, completion_result=PASS, score=78, completed_at=2026-12-10T00:00:00Z",
+    "course": "unchanged ACTIVE course #1",
+    "exam": "unchanged PUBLISHED v1 exam #1 with published_at 2026-12-10T03:36:00Z",
+    "attempt": "unchanged attempt #1 with score 78 / passed true",
+    "completion": "derived from latest attempt #1, returned latest_exam_attempt_id=1 and score 78",
+    "study_minutes": "not changed; no sign-out and no checkin mutation, so study minutes remain 0 (derived from check-in only with no checkout)",
+    "completion_vs_attendance": "completion did not create an attendance-system record; the attended flag is training-internal and backed by existing check-in #1"
+  },
+  "boundaries": {
+    "business_writes": 1,
+    "business_write_scope": "POST /v1/training/enrollments/1/complete only",
+    "completions_created": 1,
+    "attendance_records_created": 0,
+    "checkins_created_or_modified": 0,
+    "checkouts_created": 0,
+    "study_minutes_fabricated": false,
+    "exam_modified": false,
+    "attempt_modified_or_added": false,
+    "course_modified": false,
+    "session_dates_or_status_modified": false,
+    "feedback_created": false,
+    "notifications_sent": false,
+    "external_delivery": false,
+    "payroll_or_expense_effects": false,
+    "accounts_provisioned": 0,
+    "authorization_or_source_changes": false,
+    "report_or_index_edits": false,
+    "direct_db_writes": false,
+    "non_get_requests": [
+      {
+        "method": "POST",
+        "path": "/v1/auth/login",
+        "http": 200,
+        "classification": "normal UI session lifecycle"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/training/enrollments/1/complete",
+        "http": 200,
+        "classification": "the single authorized native-UI synthetic completion"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/logout",
+        "http": 200,
+        "classification": "normal UI session lifecycle"
+      }
+    ],
+    "server_errors_5xx": [],
+    "credentials_or_tokens_retained": false,
+    "personal_values_retained": false
+  },
+  "cleanup": {
+    "completion_retained": {
+      "enrollment_id": 1,
+      "state": "COMPLETED",
+      "reason": "The native UI disables repeated completion after success and has no undo; the marked synthetic completion is the positive fixture."
+    },
+    "existing_records_untouched": [
+      "training_exam:1 v1 PUBLISHED",
+      "training_exam_attempt:1",
+      "training_checkin:1 (no sign-out)",
+      "training_course:1",
+      "training_session:1",
+      "training_session:2 dates/capacity/status",
+      "training_program:1"
+    ],
+    "browser_session": {
+      "logout_http": 200,
+      "logout_request_id": "01M9F1DYK50SDF7VFZX2FDQSCZ",
+      "post_logout_me_http": 401,
+      "post_logout_me_code": "UNAUTHENTICATED",
+      "post_logout_me_request_id": "01M9F1E713M8D21HST5GQKWGZX",
+      "closed": true
+    }
+  },
+  "not_verified": [
+    "Study-minute derivation after completion: no checkout exists, so study minutes remain 0 and were not exercised.",
+    "Completion without a published exam or without an attempt was not exercised.",
+    "Feedback, certificate, offline attendance reconciliation and payroll integration were not exercised.",
+    "Whether the UI default 本人实际出席=true is appropriate for a learner who checked in but did not sign out is an operational policy question; this round neither fabricated nor altered the underlying check-in fact.",
+    "Notification, payroll, account or external-delivery absence is claimed only for the reviewed completion service path."
+  ],
+  "assessment": {
+    "status": "PASS_LIMITED",
+    "summary": "demo.admin completed the existing synthetic enrollment through the native 登记完成 dialog exactly once. The preflight DB confirmed enrollment #1 was ENROLLED, its only subject was DEMO_SEED, the published exam #1 v1 and passed attempt #1 (78) existed, and check-in #1 existed without a fabricated sign-out. POST /v1/training/enrollments/1/complete returned 200 with status COMPLETED, completion_result PASS, score 78 and completed_at 2026-12-10T00:00:00Z; the UI and cold reload showed 已完成 / 通过 / 78 with repeat completion disabled; the read-only DB probe matched one enrollment update and one talent.training.completed audit event while exam, attempt, check-in, course and sessions were unchanged. No 5xx.",
+    "formal_index": "Not added; report and index files were not edited."
+  }
+}

@@ -50,7 +50,7 @@ final class LifecycleProjectionService
             throw NotFoundException::forResource();
         }
 
-        $case = $this->workflow->projection($caseId);
+        $case = $this->workflow->projection($caseId, $viewer);
         $summary = $this->workflow->caseFor($caseId);
 
         if ($case === null && $summary === null) {

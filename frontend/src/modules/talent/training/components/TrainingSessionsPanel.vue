@@ -22,11 +22,13 @@ import {
   trainingActionErrorCopy,
   updateSession,
   type TrainingCourse,
+  type TrainingPlan,
   type TrainingSession,
 } from '../api'
 
 const props = defineProps<{
   programId: number | null
+  plans?: TrainingPlan[]
   selectedSessionId?: number | null
 }>()
 
@@ -38,6 +40,7 @@ defineOptions({ name: 'TrainingSessionsPanel' })
 
 const session = useSessionStore()
 const canManage = computed(() => session.can('training.session.manage'))
+const canReadPlans = computed(() => session.can('training.plan.manage'))
 const loading = ref(false)
 const loaded = ref(false)
 const errorMessage = ref('')
@@ -211,7 +214,7 @@ async function submit(): Promise<void> {
   try {
     if (formMode.value === 'edit' && editing.value !== null) {
       const updated = await updateSession(editing.value.id, {
-        planId,
+        ...(canReadPlans.value ? { planId } : {}),
         courseId,
         startsOn: draft.value.startsOn,
         endsOn: draft.value.endsOn,
@@ -224,7 +227,7 @@ async function submit(): Promise<void> {
     } else {
       const created = await createSession({
         programId: props.programId,
-        planId,
+        planId: canReadPlans.value ? planId : null,
         courseId,
         startsOn: draft.value.startsOn,
         endsOn: draft.value.endsOn,
@@ -352,6 +355,21 @@ onMounted(load)
     <FormDialog v-model="formOpen" :title="formMode === 'create' ? '新建培训场次' : '编辑培训场次'" size="sm" data-testid="training-session-dialog">
       <BusinessForm :model="draft" :columns="1" @submit="submit">
         <p v-if="programId !== null" class="training-panel__meta">培训项目 #{{ programId }}</p>
+        <BusinessField v-if="canReadPlans" label="关联计划" prop="planId">
+          <el-select :model-value="draft.planId" filterable clearable placeholder="不关联计划" data-testid="training-session-plan" @update:model-value="(value: string | null | undefined) => { draft.planId = value ?? '' }">
+            <el-option value="" label="不关联计划" />
+            <el-option v-for="plan in plans ?? []" :key="plan.id" :value="String(plan.id)" :label="`${plan.code} · ${plan.title}`" />
+            <el-option
+              v-if="draft.planId !== '' && !(plans ?? []).some((plan) => String(plan.id) === draft.planId)"
+              :value="draft.planId"
+              :label="`未知选项 #${draft.planId}`"
+              disabled
+            />
+          </el-select>
+        </BusinessField>
+        <p v-else-if="editing?.planId != null" class="training-panel__meta" data-testid="training-session-plan-readonly">
+          已关联计划 #{{ editing.planId }}；当前账号无计划读取权限，保存时保留原关联。
+        </p>
         <BusinessField label="关联课程" prop="courseId">
           <el-select v-model="draft.courseId" clearable data-testid="training-session-course">
             <el-option value="" label="不关联课程" />

@@ -1,0 +1,125 @@
+{
+  "record_type": "Real-browser employee detail field-name differential recheck; sanitized",
+  "case_id": "LIVE-IAM-054-FIELD-001",
+  "observed_at_utc": {
+    "start": "2026-12-09T13:23:53Z",
+    "end": "2026-12-09T13:25:59Z"
+  },
+  "source": "Isolated Playwright CLI session lead-field-diff-r45; sequential normal UI logins as demo.admin and demo.manager; same-origin GET /v1/employees/2; only response key names and primitive type labels retained.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http_status": 200,
+    "meta_request_id": "01M9DFK5V35KC39XV2TMES43W1"
+  },
+  "target": {
+    "method": "GET",
+    "path": "/v1/employees/2",
+    "same_target_for_both_actors": true
+  },
+  "observations": {
+    "admin": {
+      "username": "demo.admin",
+      "roles": [
+        "AUDITOR",
+        "SUPER_ADMIN",
+        "SYSTEM_ADMIN"
+      ],
+      "identity_http_status": 200,
+      "identity_request_id": "01M9DFKR8PCWD0XS9QMR0R7A0M",
+      "detail_http_status": 200,
+      "detail_request_id": "01M9DFKRA0WWXQC6SCY8BN87AX",
+      "business_code": "OK"
+    },
+    "manager": {
+      "username": "demo.manager",
+      "roles": [
+        "LINE_MANAGER"
+      ],
+      "identity_http_status": 200,
+      "identity_request_id": "01M9DFNBQX78HQWAX0TTA1QPZV",
+      "detail_http_status": 200,
+      "detail_request_id": "01M9DFNBSJCZEDCF4NAPNB0SW1",
+      "business_code": "OK"
+    },
+    "key_name_comparison": {
+      "equality": true,
+      "root": [
+        "active_contracts",
+        "archive_reason",
+        "archived_at",
+        "archived_by",
+        "current_assignment",
+        "employee_no",
+        "employment_id",
+        "employment_type",
+        "hire_date",
+        "manager_employment_id",
+        "org_unit_name",
+        "person",
+        "person_id",
+        "person_name",
+        "position_title",
+        "status",
+        "terms",
+        "valid_from",
+        "valid_to"
+      ],
+      "person": [
+        "email",
+        "id",
+        "legal_name",
+        "preferred_name"
+      ],
+      "terms": [
+        "confidentiality",
+        "effective_from",
+        "effective_to",
+        "id",
+        "non_compete",
+        "notice_period_days",
+        "probation_end_date",
+        "salary_scheme_code",
+        "version",
+        "work_location",
+        "work_schedule"
+      ],
+      "current_assignment": [
+        "assignment_type",
+        "id",
+        "is_primary",
+        "org_unit_id",
+        "org_unit_name",
+        "position_id",
+        "position_title",
+        "valid_from",
+        "valid_to"
+      ],
+      "values_or_employee_identifiers_retained": false,
+      "salary_or_personal_values_retained": false
+    }
+  },
+  "assessment": {
+    "result": "FAIL_RECONFIRMED",
+    "claim": "The same detail endpoint for the same subject on the same SHA returned the same root and nested object key-name sets for a privileged administrator and a LINE_MANAGER. This reconfirms the previously recorded field-ceiling concern; the comparison did not retain values.",
+    "not_claimed": [
+      "This does not establish that the target employment is within or outside the manager's authorized object scope.",
+      "Key-name equality alone does not establish which specific field values were populated or whether a field-policy evaluator ran.",
+      "The empty/unknown contents of arrays were not inspected or retained.",
+      "No unrelated field-policy routes, list response, export, write, or every-role matrix was tested."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "employee_values_retained": false,
+    "admin_logout": "Normal account menu and confirmation returned to /login.",
+    "manager_logout": "Normal account menu and confirmation returned to /login; browser closed.",
+    "console": {
+      "errors_observed": 1,
+      "warnings_observed": 0,
+      "details": "One unattributed console error was displayed; no zero-error claim."
+    }
+  }
+}

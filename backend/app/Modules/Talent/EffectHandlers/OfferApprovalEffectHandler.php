@@ -10,6 +10,7 @@ use App\Modules\Talent\Services\TalentEffectSupport;
 use App\Modules\Workflow\Contracts\DomainEffectCommand;
 use App\Modules\Workflow\Contracts\DomainEffectHandler;
 use App\Modules\Workflow\Contracts\DomainEffectResult;
+use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundException;
 
 final class OfferApprovalEffectHandler implements DomainEffectHandler
@@ -31,8 +32,29 @@ final class OfferApprovalEffectHandler implements DomainEffectHandler
             $offerId = (int) ($payload['offer_id'] ?? 0);
             $offer = Offer::query()
                 ->whereKey($offerId)
+                ->first();
+
+            if ($offer === null) {
+                throw NotFoundException::forResource();
+            }
+
+            $requisition = \App\Modules\Talent\Models\Requisition::query()
+                ->whereKey((int) $offer->requisition_id)
                 ->lockForUpdate()
                 ->first();
+
+            if ($requisition === null) {
+                throw NotFoundException::forResource();
+            }
+
+            if ($requisition->status === 'CLOSED') {
+                throw new ConflictException('A closed requisition cannot accept a late offer approval.', [
+                    'reason' => 'REQUISITION_CLOSED',
+                    'status' => 'CLOSED',
+                ]);
+            }
+
+            $offer = Offer::query()->whereKey($offerId)->lockForUpdate()->first();
 
             if ($offer === null) {
                 throw NotFoundException::forResource();
@@ -43,7 +65,7 @@ final class OfferApprovalEffectHandler implements DomainEffectHandler
             }
 
             if (! $this->machine->canTransition((string) $offer->status, 'APPROVED')) {
-                throw new \App\Shared\Exceptions\ConflictException('Offer cannot be approved from its current status.', [
+                throw new ConflictException('Offer cannot be approved from its current status.', [
                     'reason' => 'INVALID_OFFER_TRANSITION',
                     'status' => (string) $offer->status,
                 ]);

@@ -119,6 +119,8 @@ const punchesError = ref('')
 const recordsPageNumber = ref(1)
 const recordsPageSize = ref(20)
 const punchesPageNumber = ref(1)
+let recordsSequence = 0
+let punchesSequence = 0
 const exporting = ref(false)
 
 const rules = ref<AttendanceRuleVersion[]>([])
@@ -336,56 +338,68 @@ async function loadPeriod(): Promise<void> {
 }
 
 async function loadRecords(): Promise<void> {
-  if (!canManagePunches.value) return
+  const requestSequence = ++recordsSequence
   const range = currentRange()
-  if (range === null && !(await ensureMonth())) return
-  const nextRange = currentRange()
-  if (nextRange === null) return
+  if (!canManagePunches.value || range === null) {
+    recordsPage.value = null
+    recordsPageNumber.value = 1
+    recordsError.value = ''
+    recordsLoading.value = false
+    if (canManagePunches.value && range === null) await ensureMonth()
+    return
+  }
 
   recordsLoading.value = true
   recordsError.value = ''
   try {
-    recordsPage.value = await getAttendanceRecords({
-      ...nextRange,
+    const next = await getAttendanceRecords({
+      ...range,
       employmentId: currentEmployeeId.value,
       page: recordsPageNumber.value,
       pageSize: recordsPageSize.value,
     })
+    if (requestSequence !== recordsSequence) return
+    recordsPage.value = next
   } catch (reason) {
+    if (requestSequence !== recordsSequence) return
     recordsPage.value = null
     recordsError.value = `考勤明细加载失败：${errorCopy(reason)}`
   } finally {
-    recordsLoading.value = false
+    if (requestSequence === recordsSequence) recordsLoading.value = false
   }
 }
 
 async function loadPunches(): Promise<void> {
-  if (!canReadPunches.value) {
+  const requestSequence = ++punchesSequence
+  const range = currentRange()
+  if (!canReadPunches.value || range === null) {
     punchesPage.value = null
+    punchesPageNumber.value = 1
     punchesError.value = ''
+    punchesLoading.value = false
+    if (canReadPunches.value && range === null) await ensureMonth()
     return
   }
-  const range = currentRange()
-  if (range === null && !(await ensureMonth())) return
-  const nextRange = currentRange()
-  if (nextRange === null) return
 
   punchesLoading.value = true
   punchesError.value = ''
   try {
-    punchesPage.value = await getAttendancePunches({
-      ...nextRange,
+    const next = await getAttendancePunches({
+      ...range,
       employmentId: currentEmployeeId.value,
       page: punchesPageNumber.value,
       pageSize: recordsPageSize.value,
     })
+    if (requestSequence !== punchesSequence) return
+    punchesPage.value = next
   } catch (reason) {
+    if (requestSequence !== punchesSequence) return
     punchesPage.value = null
     punchesError.value = reason instanceof ApiError && reason.status === 403
       ? '缺少 time.punch.read，原始打卡明细不可见。'
       : `原始打卡加载失败：${errorCopy(reason)}`
   } finally {
-    punchesLoading.value = false
+    if (requestSequence === punchesSequence) punchesLoading.value = false
   }
 }
 
@@ -507,7 +521,7 @@ async function loadActiveTab(): Promise<void> {
 }
 
 function applyFilters(): void {
-  if (filterForm.month !== '') selectedMonth.value = filterForm.month
+  selectedMonth.value = filterForm.month
   appliedFilters.month = selectedMonth.value
   appliedFilters.employee = employeeFilter.value
   appliedFilters.orgUnit = orgUnitFilter.value
@@ -518,6 +532,19 @@ function applyFilters(): void {
 }
 
 function resetFilters(): void {
+  ++recordsSequence
+  ++punchesSequence
+  recordsPage.value = null
+  punchesPage.value = null
+  recordsPageNumber.value = 1
+  punchesPageNumber.value = 1
+  recordsLoading.value = false
+  punchesLoading.value = false
+  recordsError.value = ''
+  punchesError.value = ''
+  actionError.value = ''
+  actionMessage.value = ''
+  pageError.clear()
   filterForm.month = ''
   filterForm.employee = null
   filterForm.orgUnit = null
@@ -642,6 +669,8 @@ function adoptQueryFilters(): void {
 watch(
   () => session.capabilities,
   () => {
+    if (!canManagePunches.value) void loadRecords()
+    if (!canReadPunches.value) void loadPunches()
     if (!visibleTabs.value.includes(activeTab.value)) {
       activeTab.value = 'summary'
     }

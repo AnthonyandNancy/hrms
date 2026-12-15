@@ -1,0 +1,64 @@
+{
+  "record_type": "Real-browser authenticated non-admin page/API authorization check; sanitized",
+  "case_id": "LIVE-IAM-054-NONADMIN-PAGE-ACCESS-ROUND17",
+  "observed_at_utc": {
+    "start": "2026-12-09T10:11:33Z",
+    "end": "2026-12-09T10:13:06Z"
+  },
+  "source": "Primary agent isolated playwright-cli session lead-nonadmin-r19; normal UI login as demo.manager; read-only GETs only.",
+  "deployment": {
+    "environment": "local",
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_request": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http_status": 200,
+      "request_id": "01M9D4M87NWKBWYM1P8SHXNX0Y"
+    }
+  },
+  "actor": {
+    "username": "demo.manager",
+    "is_privileged": false,
+    "roles": [
+      "LINE_MANAGER"
+    ],
+    "identity_request": {
+      "method": "GET",
+      "path": "/v1/me",
+      "http_status": 200,
+      "request_id": "01M9D4ND194DWKBZPCY80AR8X7"
+    },
+    "authentication": "normal UI login with configured seed credential; secret omitted"
+  },
+  "page_access": {
+    "direct_navigation": "/system/permissions",
+    "final_url": "http://localhost:5180/forbidden?from=/system/permissions&reason=PAGE_NOT_GRANTED",
+    "ui_heading": "你没有访问此页面的权限",
+    "result": "Authenticated LINE_MANAGER session was denied access to the system permission catalog page."
+  },
+  "api_observation": {
+    "method": "GET",
+    "path": "/v1/system/permissions?page=1&page_size=20",
+    "credentials": "include (normal authenticated session)",
+    "http_status": 403,
+    "code": "FORBIDDEN",
+    "reason": "CAPABILITY_DENIED",
+    "request_id": "01M9D4MK1TKR9SNHFS3VSCQ5AR",
+    "permission_items_returned": false
+  },
+  "result": "PASS for the tested LINE_MANAGER denial path on /system/permissions and GET /v1/system/permissions only; page gate and API both denied the non-admin actor.",
+  "boundaries": [
+    "Only the LINE_MANAGER role and this one system-permissions page/API were tested; other non-admin roles/routes and object/field scopes remain untested.",
+    "No database or audit table was queried.",
+    "Console had one error entry, not independently attributed; no zero-console-error claim.",
+    "No business writes, role edits, or authorization changes."
+  ],
+  "cleanup": {
+    "logout": "normal UI account menu and confirmation",
+    "final_url": "http://localhost:5180/login",
+    "business_writes": 0
+  },
+  "credentials": "No password, token, cookie, email, or browser storage value was written to this evidence."
+}

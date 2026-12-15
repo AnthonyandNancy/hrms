@@ -1,0 +1,70 @@
+{
+  "case_id": "LIVE-API-REHIRE-GUARD-AND-NO-UI-R167",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.hr", "user_id": 2, "roles": ["HR_ADMIN", "LINE_MANAGER"], "auth": "normal_form_login"},
+  "channel": "真实浏览器（会话内 fetch）+原生员工列表核查+只读DB+源码/生成物核实",
+  "page": "POST /v1/lifecycle/rehires（此前零覆盖）；/hr/employees（查找原生入口）",
+  "purpose": "覆盖再入职写路径，验证其前置校验是否干净拒绝（而非 500），并确认是否有原生 UI 入口。",
+  "precondition": {
+    "terminated_employments": 0,
+    "note": "库内无任何 termination_date 非空的雇佣关系，故无法构造合法的『再入职』正向场景；本轮只能做负向边界验证"
+  },
+  "executed": [
+    {
+      "step": "对在职员工发起再入职（主负向）",
+      "method": "POST",
+      "path": "/v1/lifecycle/rehires",
+      "status": 422,
+      "request_id": "01M9FTEJDNS6TB2CJMMJVPFD27",
+      "request_body": {"person_id": 18, "previous_employment_id": 1012, "employee_no": "E012-R167", "org_unit_id": 1, "hire_date": "2027-01-05", "employment_type": "FULL_TIME", "seniority_rule": "REHIRE_DATE", "terms": {"work_location": "上海", "work_schedule": "STANDARD"}},
+      "response": {"code": "VALIDATION_FAILED", "fields": {"person_id": ["The person already has an overlapping active employment."]}, "reason": "OVERLAPPING_ACTIVE_EMPLOYMENT"}
+    },
+    {
+      "step": "不存在的 previous_employment_id",
+      "method": "POST",
+      "path": "/v1/lifecycle/rehires",
+      "status": 422,
+      "request_id": "01M9FTESBXEYYZWKG7MMD3YZK4",
+      "note": "先被重叠在职校验拦住（同一 person 18），未走到 previous_employment 存在性检查；该分支仍未被独立覆盖"
+    },
+    {
+      "step": "非法 seniority_rule",
+      "method": "POST",
+      "path": "/v1/lifecycle/rehires",
+      "status": 422,
+      "request_id": "01M9FTESDB97S635KWVXWYW865",
+      "response": {"code": "VALIDATION_FAILED", "fields": {"seniority_rule": ["所选的 seniority rule 无效。"]}},
+      "note": "字段级校验生效，错误信息本地化"
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T11:12:00Z",
+    "cases_total": 20,
+    "rehire_cases": 0,
+    "employments_total": 19,
+    "audit_rows_for_three_requests": 0,
+    "conclusion": "三次请求均零写入：无 REHIRE 案例、雇佣关系数未变、无审计"
+  },
+  "ui_exit_finding": {
+    "conclusion": "再入职在原生 UI 上无入口",
+    "evidence": [
+      "`grep -rn 'lifecycle/rehires' frontend/src` 仅在 `generated/api.ts:2794` 命中（OpenAPI 生成的类型/路径表），**非 generated 代码 0 命中**",
+      "`/hr/employees` 页面 innerText 不含『再入职』或『重新入职』；按钮清单为仪表盘/报表中心/员工档案/… 等导航项，无再入职操作",
+      "`rehire` 在非 generated 代码中仅出现于 `SystemPermissionsPage.vue:196` 的**权限名称映射表**（显示用），不触发请求"
+    ],
+    "status": "记录为入口缺失；**不登记缺陷号**（若产品本意是仅经 API/集成触发，则属设计；本轮无 ADR 或注释说明，故不下结论）"
+  },
+  "defect": null,
+  "defect_note": "本轮未发现缺陷：三条负向请求均为 422 且带明确字段与 reason，无 500、无写入、无审计噪声。UI 无入口已记录但不升级为缺陷。",
+  "write_scope": {"non_get_requests": 3, "business_writes": 0, "note": "三次 POST 全部 422 被拒，零业务写入", "permission_changed": false, "api_or_db_bypass": false},
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FTFRHDQ250WWNWAE0MFFN3"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判负向防护：①对在职员工再入职 → 422 OVERLAPPING_ACTIVE_EMPLOYMENT（干净拒绝、无 500）；②非法 seniority_rule → 422 且字段级本地化错误；③三次请求零写入（无 REHIRE 案例、雇佣数不变、审计 0）。**正向路径完全未验证**：库内无已终止雇佣关系，无法构造合法再入职，故 seniority PRESERVE_ORIGINAL / REHIRE_DATE 的实际效果、案例审批链路、与 BUG-0108 同类的审批人自指问题均**未测**。UI 无入口已记录，不判缺陷。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r167-rehire-no-ui.png", "bytes": 75061, "sha256": "094e162e2e1b530f25571512cea252b006089d21db9c4748a89218079082a39d", "note": "该图为员工列表页（与本轮前序 R163 截图字节相同，属同一页面同一状态），用于佐证无再入职入口；三条 422 判定以 requestID 响应体与 DB 零写入为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

@@ -1,0 +1,73 @@
+{
+  "record_type": "Authenticated real-browser read-only role status/kind filter retest; sanitized",
+  "case_id": "LIVE-IAM-054-ROLE-STATUS-KIND-ROUND17",
+  "observed_at_utc": {
+    "start": "2026-12-09T09:59:29Z",
+    "end": "2026-12-09T10:02:21Z"
+  },
+  "source": "Primary agent isolated playwright-cli session lead-role-kind-r17; normal demo.admin login form; password not retained.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "environment": "local",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_request": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http_status": 200,
+      "request_id": "01M9D3XN7NF1XCDQN5KJ37R0BC",
+      "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+    },
+    "footer_build_label": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "actor": {
+    "username": "demo.admin",
+    "authentication": "normal UI login; credential omitted"
+  },
+  "scope": "Read-only role directory filter. No role, authorization, or business-data mutation submitted.",
+  "steps": [
+    "Opened /system/roles after normal login and waited for the directory to settle; UI displayed 14 roles.",
+    "Selected 状态=启用 and 类型=常设 and clicked 查询.",
+    "UI displayed 13 rows; all rendered rows showed 启用 and 常设. The 13 visible role codes were ATTENDANCE_SPECIALIST, AUDITOR, BENEFITS_ADMIN, HR_ADMIN, HR_SPECIALIST, LINE_MANAGER, ONBOARDING_CLERK, PAYROLL_APPROVER, PAYROLL_SPECIALIST, RECRUITER, REPORT_VIEWER, SYSTEM_ADMIN, TRAINING_ADMIN.",
+    "Read GET /v1/roles in the same authenticated browser context for corroboration: 14 items, of which 13 were ACTIVE/NORMAL and one SUPER_ADMIN was ACTIVE/PROTECTED.",
+    "Clicked 重置; status and kind returned to 全部状态/全部类型 and the UI restored all 14 rows.",
+    "Logged out through the UI account menu and confirmation; final URL was /login."
+  ],
+  "api_and_filter_transport": {
+    "page_load_request_observed": "GET /v1/roles (via PerformanceResourceTiming; initial page response request_id not separately captured)",
+    "corroborating_get": {
+      "method": "GET",
+      "path": "/v1/roles",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9D408ZV4W8C6HPMK1HS3HFF",
+      "total": 14,
+      "count": 14,
+      "active_normal_count": 13,
+      "active_protected_count": 1,
+      "excluded_from_filter": [
+        {
+          "code": "SUPER_ADMIN",
+          "status": "ACTIVE",
+          "kind": "PROTECTED"
+        }
+      ]
+    },
+    "filter_and_reset_transport": "Client-side filtering over the loaded role list. PerformanceResourceTiming showed only the page-load GET and the explicit corroborating GET; status/kind submit and reset generated no additional /v1/roles requests.",
+    "ui_api_consistency": "Filtered UI count 13 equals the API payload count for ACTIVE + NORMAL; reset UI count 14 equals the unfiltered API total."
+  },
+  "result": "PASS for the tested ACTIVE + NORMAL role filter and reset path only.",
+  "limits": [
+    "Other status/kind combinations, keyword intersections, pagination boundaries, role details, authorization editing, and database state were not tested.",
+    "No zero-runtime-error assertion is made; an anonymous bootstrap /v1/me 401 appeared before authentication in the session history and was not separately analyzed.",
+    "A separate agent attempt for this case was blocked before login and is retained in roles-status-kind-round17.json; the authenticated primary-session retest here supplies the PASS evidence."
+  ],
+  "cleanup": {
+    "business_writes": 0,
+    "role_or_authorization_writes": 0,
+    "logout": "normal UI logout",
+    "final_url": "http://localhost:5180/login"
+  },
+  "credentials": "No password, token, cookie, or browser storage value written to this evidence."
+}

@@ -1,0 +1,196 @@
+{
+  "case_id": "LIVE-UI-LIFECYCLE-TRANSFER-DRAFT-SUBMIT-R110",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "user": "demo.admin",
+    "user_id": 1,
+    "auth": "normal_form_login",
+    "privileged": true
+  },
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/hr/movements → 发起异动 · 调岗/调部门",
+  "native_actions": [
+    "正常登录 → 员工档案 → 异动列表",
+    "原生“发起异动” → 原生类型下拉选“调岗/调部门”",
+    "原生员工选择器选中李娜（DEMO-0002）",
+    "原生日历选 2026-12-22",
+    "原生目标组织选择器选“锦禾人事管理系统总部 / 研发部 / 技术组 ORG-TECH”",
+    "填写合成调动原因，原生“保存草稿”单击一次",
+    "列表出现 CASE-20261210-000005 后原生“查看详情”",
+    "详情页原生“提交审批”单击一次"
+  ],
+  "precondition": {
+    "cases_before": 12,
+    "assignments_before": 21,
+    "terms_before": 19,
+    "audits_before": 941,
+    "transfer_cases_before": 0,
+    "employment_2_assignments": [
+      {
+        "id": 2,
+        "org_unit_id": 3,
+        "position_id": null,
+        "assignment_type": "PRIMARY",
+        "is_primary": true,
+        "valid_from": "2026-01-01",
+        "valid_to": "9999-12-31"
+      }
+    ],
+    "target_org": {
+      "id": 107,
+      "code": "ORG-TECH",
+      "name": "技术组",
+      "type": "TEAM",
+      "status": "ACTIVE"
+    },
+    "source_org": {
+      "id": 3,
+      "code": "ORG-PLATFORM",
+      "name": "平台组",
+      "type": "TEAM",
+      "status": "ACTIVE"
+    }
+  },
+  "executed": {
+    "draft": {
+      "method": "POST",
+      "path": "/v1/lifecycle/transfers",
+      "status": 201,
+      "request_id": "01M9F8VRQRXEGEABVD3M5E7SHH",
+      "request_body": {
+        "employment_id": 2,
+        "org_unit_id": 107,
+        "position_id": null,
+        "manager_assignment_id": null,
+        "effective_date": "2026-12-22",
+        "reason": "AUDIT-R110 合成调岗草稿：平台组→技术组，不提交审批",
+        "submit": false
+      },
+      "response": {
+        "case_id": 14,
+        "case_no": "CASE-20261210-000005",
+        "case_type": "ASSIGNMENT_CHANGE",
+        "application_status": "DRAFT",
+        "effect_status": "NONE"
+      },
+      "ui_row": "调岗/调部门 / CASE-20261210-000005 / 李娜 DEMO-0002 / 2026年12月22日 / demo.admin / 草稿 / 未生效 待审批"
+    },
+    "submit": {
+      "method": "POST",
+      "path": "/v1/cases/14/submit",
+      "status": 200,
+      "request_id": "01M9F8X3C4KHJ4SSP7KXQB7DBX",
+      "response": {
+        "id": 14,
+        "application_status": "SUBMITTED",
+        "effect_status": "NONE"
+      },
+      "ui_feedback": "草稿已提交审批。"
+    }
+  },
+  "post_readback": {
+    "detail_page": {
+      "employee": "李娜（DEMO-0002）",
+      "case_no": "CASE-20261210-000005",
+      "effective_date": "2026年12月22日",
+      "target_org": "技术组",
+      "reason": "AUDIT-R110 合成调岗草稿：平台组→技术组，不提交审批",
+      "application_status": "草稿→已提交",
+      "effect_status": "未生效"
+    },
+    "read_only_db": {
+      "observed_at_utc": "2026-12-10T06:05:42Z",
+      "case": {
+        "id": 14,
+        "case_no": "CASE-20261210-000005",
+        "type": "ASSIGNMENT_CHANGE",
+        "status": "SUBMITTED",
+        "effect_status": "NONE",
+        "subject_type": "employment",
+        "subject_id": 2,
+        "title": "办理岗位调动 · 2",
+        "business_date": "2026-12-10",
+        "submitted_at": "2026-12-10T06:05:30Z"
+      },
+      "payload": {
+        "reason": "AUDIT-R110 合成调岗草稿：平台组→技术组，不提交审批",
+        "submit": false,
+        "org_unit_id": 107,
+        "position_id": null,
+        "employment_id": 2,
+        "effective_date": "2026-12-22",
+        "manager_assignment_id": null
+      },
+      "counts_after": {
+        "cases": 13,
+        "assignments": 21,
+        "audits": 943,
+        "transfer_cases": 1
+      },
+      "delta": {
+        "cases": "12→13",
+        "assignments": "21→21",
+        "audits": "941→943",
+        "new_audit_actions": ["lifecycle.case.created", "workflow.case.submitted"]
+      },
+      "employment_2_assignments_after": [
+        {
+          "id": 2,
+          "org_unit_id": 3,
+          "position_id": null,
+          "assignment_type": "PRIMARY",
+          "is_primary": true,
+          "valid_from": "2026-01-01",
+          "valid_to": "9999-12-31",
+          "updated_at": "2026-12-09T06:59:50Z"
+        }
+      ],
+      "assignment_row_unchanged": true,
+      "audit_rows": [
+        {"id": 943, "action": "lifecycle.case.created", "aggregate_type": "lifecycle_intent", "aggregate_id": "5", "request_id": "01M9F8VRQRXEGEABVD3M5E7SHH"},
+        {"id": 944, "action": "workflow.case.submitted", "aggregate_type": "case", "aggregate_id": "14", "request_id": "01M9F8X3C4KHJ4SSP7KXQB7DBX"}
+      ]
+    }
+  },
+  "write_scope": {
+    "business_writes": 2,
+    "post_paths": ["POST /v1/lifecycle/transfers", "POST /v1/cases/14/submit"],
+    "assignment_changed": false,
+    "employee_transferred": false,
+    "approval_decision": false,
+    "case_effect_applied": false,
+    "retry": false,
+    "api_or_db_bypass": false
+  },
+  "observed_ui_defect_candidate": {
+    "id": "BUG-0093",
+    "severity": "P3",
+    "description": "员工选择器在首次选择后摘要与辅助文本稳定显示“未知选项 #2”，而详情页/列表正确显示“李娜 DEMO-0002”。R108 调薪表单出现过一次并短暂恢复正常，本轮调岗表单可稳定复现到保存前，说明是选择器标签解析缺陷，非纯瞬时竞态。",
+    "evidence": "浏览器快照显示 combobox '* 员工' 摘要与下方 paragraph 均为“未知选项 #2”，同时“任职自 2026-01-01 起”正确；同一表单的目标组织和详情页员工字段均正确。",
+    "impact_limit": "仅影响表单内已选员工的显示标签，未阻断保存/提交，也未改变实际 employment_id=2。未验证其他选择器/页面或无障碍影响。"
+  },
+  "session": {
+    "login": "normal_form_login",
+    "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200},
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "PASS",
+  "assertion_limit": "仅判：一条合成调岗案例的原生草稿创建（201、ASSIGNMENT_CHANGE、DRAFT/NONE）与随后一次原生提交（200、SUBMITTED/NONE），且 assignments 21→21、员工 #2 的 PRIMARY 任职仍指向组织 #3、updated_at 未变。未验证：审批通过、生效事务、任职追加/结束、目标组织/岗位正确性、并发、幂等、其他异动类型或角色。员工选择器“未知选项 #2”登记为 BUG-0093 P3 显示缺陷候选，不影响本轮状态断言。",
+  "artifacts": {
+    "submitted_screenshot": {
+      "path": "output/playwright/r110-transfer-submitted.png",
+      "bytes": 78404,
+      "sha256": "eb7401efea8e16c7e390c4b3808ba65a975318ce0868cde53bc9552d17da57a2"
+    },
+    "draft_detail_screenshot": {
+      "path": "output/playwright/r110-transfer-draft-detail.png",
+      "bytes": 77586,
+      "sha256": "ea36565dab08db592c89c8cf111c34bfdcbc239c7e9cb6c9c67ec82507743b94"
+    }
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

@@ -1,0 +1,157 @@
+{
+  "record_type": "Authorized synthetic-data attempt for payroll P3 sample; outcome NOT_TESTED with concrete blockers",
+  "case_id": "LIVE-PAY-054-FIELD-001",
+  "observed_at_utc": {
+    "start": "2026-12-09T14:35:23Z",
+    "end": "2026-12-09T14:48:21Z"
+  },
+  "authorization": "User explicitly authorized creating test data after being told the payroll dataset was empty.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "sessions": [
+    {
+      "name": "lead-payroll-r61",
+      "actor": "demo.payroll",
+      "result": "login OK; payroll.run.prepare POST /v1/payroll/items returned 403 CAPABILITY_DENIED; logged out"
+    },
+    {
+      "name": "payroll-admin-r61",
+      "actor": "demo.admin",
+      "result": "wildcard COMPANY P3 binding; performed all creation below; logged out"
+    }
+  ],
+  "binding_finding": {
+    "detail": "demo.payroll holds role PAYROLL_SPECIALIST whose role catalog includes payroll.run.prepare, but the account has no effective payroll.run.prepare authority binding; POST /v1/payroll/items therefore returned 403 CAPABILITY_DENIED (request_id 01M9DKPJCMM6WJRBZVQSTH0MT3).",
+    "classification": "observed data/binding inconsistency; not repaired by this audit (no IAM writes attempted)"
+  },
+  "synthetic_writes_created": {
+    "payroll_items": [
+      {
+        "id": 1,
+        "code": "AUDITBASE"
+      },
+      {
+        "id": 2,
+        "code": "AUDITBASE2"
+      }
+    ],
+    "payroll_schemes": [
+      {
+        "id": 1,
+        "code": "AUDITSCHEME"
+      },
+      {
+        "id": 2,
+        "code": "AUDITSCHEME2"
+      }
+    ],
+    "employee_compensations_count": 36,
+    "statutory_parameter_sets": [
+      "SOCIAL_INSURANCE",
+      "HOUSING_FUND",
+      "ROUNDING",
+      "TAX"
+    ],
+    "shift_template": {
+      "id": 2,
+      "code": "AUDIT8H"
+    },
+    "shift_schedules_created": 53,
+    "punch_imports": 35,
+    "attendance_recalculations": [
+      {
+        "id": 1,
+        "month": "2026-12",
+        "status": "BLOCKED",
+        "reason": "CURRENT_DAY_BOUNDARY_REQUIRED"
+      },
+      {
+        "id": 2,
+        "month": "2026-11",
+        "status": "COMPLETED",
+        "processedUnits": 540,
+        "failedUnits": 0
+      }
+    ],
+    "attendance_closing": {
+      "id": 1,
+      "month": "2026-11",
+      "status": "created"
+    },
+    "payroll_runs": [
+      {
+        "id": 1,
+        "period": "2026-12",
+        "status": "CALCULATED_WITH_BLOCKERS",
+        "gross_cents": 0
+      },
+      {
+        "id": 2,
+        "period": "2026-11",
+        "status": "CANCELLED"
+      },
+      {
+        "id": 3,
+        "period": "2026-11",
+        "status": "CANCELLED"
+      },
+      {
+        "id": 4,
+        "period": "2026-11",
+        "status": "CANCELLED"
+      },
+      {
+        "id": 5,
+        "period": "2026-11",
+        "status": "CANCELLED"
+      },
+      {
+        "id": 6,
+        "period": "2026-11",
+        "status": "CALCULATED_WITH_BLOCKERS",
+        "gross_cents": 0
+      }
+    ]
+  },
+  "blocking_findings": [
+    {
+      "issue": "All 18 run members ended FAILED with 'Net pay cannot be negative for this payroll context.' although the run-6 input snapshot contained one segment (compensation_id 19, scheme 2, base_salary_cents 900000), one FIXED earning item AUDITBASE2 of 900000 cents, and a closed November time fact (scheduled 960 / worked 960 minutes).",
+      "meaning": "The observed calculator outcome does not match the recorded inputs; this is unexplained by the synthetic data configuration alone and is NOT diagnosed here."
+    },
+    {
+      "issue": "December closing was correctly refused (CURRENT_DAY_BOUNDARY_REQUIRED) because the business day is 2026-12-09, mid-period.",
+      "meaning": "Expected guard, not a defect."
+    },
+    {
+      "issue": "Monthly closing precheck refused when nearly all active employments had no eligible Time facts (17 NO_ELIGIBLE_TIME_FACTS, later 17 SCHEDULE_WITHOUT_FACT); after schedules plus punches were imported and November recalculated to 540/540 with 0 failures, the 2026-11 closing succeeded with 0 blockers.",
+      "meaning": "Guards behaved as designed; the earlier refusals were correct preconditions, not defects."
+    }
+  ],
+  "assessment": {
+    "result": "NOT_TESTED",
+    "claim": "Despite creating a full synthetic payroll configuration through real capability-guarded APIs (items, schemes, 36 compensation plans, four statutory parameter sets, shift template, 53 schedules, 35 punch imports, a completed November recalculation with 540/540 units and 0 failures, a November attendance closing, and six payroll runs), no payslip was produced: every calculated run remained CALCULATED_WITH_BLOCKERS with gross_cents=0, net_cents=0, payslips_total=0. Non-empty P3 salary projection therefore still cannot be asserted.",
+    "what_was_verified": [
+      "Payroll write endpoints enforce capabilities: demo.payroll got 403 CAPABILITY_DENIED on POST /v1/payroll/items because it lacks an effective payroll.run.prepare binding.",
+      "Attendance closing fails closed on missing Time facts and on scheduled-without-fact days, and succeeds after a completed recalculation.",
+      "December is refused by the current-day boundary guard while the business date is inside the period.",
+      "Six payroll runs were created, locked and calculated through the guarded API; cancelled runs are recorded as CANCELLED."
+    ],
+    "not_claimed": [
+      "This is not a diagnosis or defect registration for the negative-net outcome; the cause is undetermined and may involve the synthetic configuration or a product calculation issue.",
+      "No payslip exists, so P3 field projection, amount visibility gates, and payslip-level field ceilings remain NOT TESTED.",
+      "Payroll publication, review, approval, export and disbursement were not exercised.",
+      "The demo.payroll role-binding inconsistency was observed only; no IAM repair was attempted."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 63,
+    "write_inventory": "2 payroll items, 2 schemes, 36 compensation plans, 4 statutory parameter sets, 1 shift template, 53 shift schedules, 35 punch imports, 2 recalculation requests, 1 attendance closing, 6 payroll runs (4 cancelled), 13 approved/cancelled plan revisions and 1 cancelled plan state change; plus 1 leave case 2 created and approved in the separate leave loop.",
+    "rollback": "None. Synthetic payroll artefacts remain in the local database for follow-up; leave case 2 also remains.",
+    "credentials_or_tokens_retained": false,
+    "csrf_token_value_retained": false,
+    "sessions": "All three payroll sessions logged out via the account menu; browsers closed."
+  }
+}

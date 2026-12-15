@@ -31,10 +31,13 @@ const props = withDefaults(
     modelValue: boolean
     /** Restrict to one domain type when launched from a page action. */
     defaultType?: string | null
+    /** Existing server job to recover; opening it is read-only until an explicit action. */
+    jobId?: number | null
     title?: string
   }>(),
   {
     defaultType: null,
+    jobId: null,
     title: '批量导入',
   },
 )
@@ -62,6 +65,10 @@ const submitting = ref(false)
 const submitError = ref<string | null>(null)
 const requestId = ref<string | null>(null)
 const job = ref<ImportJob | null>(null)
+const recoveryLoading = ref(false)
+const recoveryError = ref<string | null>(null)
+const recoverySequence = ref(0)
+let typesRequest: Promise<ImportType[]> | null = null
 const clearConfirmed = ref(false)
 const templateLoading = ref(false)
 const dirty = computed(
@@ -82,6 +89,36 @@ const previewCounts = computed(() => ({
 
 const resultRows = computed(() => job.value?.rows ?? [])
 
+type PreviewSide = 'old' | 'new'
+
+type PreviewRecord = Record<string, unknown>
+
+function previewRecord(value: unknown): PreviewRecord | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
+  return value as PreviewRecord
+}
+
+function previewFieldValue(value: unknown, key: string): unknown {
+  return previewRecord(value)?.[key]
+}
+
+function previewValueText(value: unknown, side: PreviewSide): string {
+  if (value === 'unchanged' || value === 'clear' || value === 'set') return value
+  if (value === null || value === undefined) return side === 'new' ? '未提供' : '无值'
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+    return side === 'new' ? 'set' : '已有值'
+  }
+  return '未知值'
+}
+
+function previewFieldText(row: ImportPreviewRow, key: string, side: PreviewSide): string {
+  if (side === 'old' && (key === 'email' || key === 'mobile')) {
+    const presence = previewFieldValue(row.old, key === 'email' ? 'has_email' : 'has_mobile')
+    if (typeof presence === 'boolean') return presence ? '已有值' : '无值'
+  }
+  return previewValueText(previewFieldValue(side === 'old' ? row.old : row.new, key), side)
+}
+
 const canCommit = computed(
   () => job.value !== null
     && job.value.status === 'READY'
@@ -95,6 +132,12 @@ const canRetry = computed(
     && ['PARTIAL', 'FAILED'].includes(job.value.status)
     && job.value.rows.some((row) => row.resultStatus === 'FAILED' && row.retryable),
 )
+
+const confirmDisabled = computed(() => {
+  if (step.value === 'preview') return !canCommit.value || submitting.value
+  if (step.value === 'result' && canRetry.value) return submitting.value
+  return false
+})
 
 const statusLabels: Readonly<Record<string, string>> = {
   UPLOADED: '已上传',
@@ -155,40 +198,76 @@ function surfaceError(reason: unknown): void {
   requestId.value = requestIdFromError(reason)
 }
 
-async function loadTypes(): Promise<void> {
+function validJobId(value: number | null | undefined): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+}
+
+async function recoverJob(id: number): Promise<void> {
+  const sequence = recoverySequence.value + 1
+  recoverySequence.value = sequence
+  recoveryLoading.value = true
+  recoveryError.value = null
+  submitError.value = null
+  requestId.value = null
+  job.value = null
+  submitting.value = false
+  templateLoading.value = false
+  clearConfirmed.value = false
+  step.value = 'template'
+  if (types.value.length === 0) void loadTypes(sequence)
+  try {
+    const recovered = await refreshImportJob(id)
+    if (sequence !== recoverySequence.value) return
+    job.value = recovered
+    selectedType.value = recovered.type
+    mode.value = recovered.mode
+    step.value = ['SUCCEEDED', 'PARTIAL', 'FAILED'].includes(recovered.status) ? 'result' : 'preview'
+  } catch (reason) {
+    if (sequence !== recoverySequence.value) return
+    recoveryError.value = errorCopy(reason)
+    requestId.value = requestIdFromError(reason)
+  } finally {
+    if (sequence === recoverySequence.value) recoveryLoading.value = false
+  }
+}
+
+async function loadTypes(sequence: number = recoverySequence.value): Promise<void> {
   typeState.value = 'loading'
   typeError.value = null
+  typesRequest ??= listImportTypes()
+  const request = typesRequest
   try {
-    const rows = await listImportTypes()
+    const rows = await request
+    if (sequence !== recoverySequence.value) return
     types.value = props.defaultType === null
       ? rows
       : rows.filter((entry) => entry.type === props.defaultType)
-    if (selectedType.value === '' && types.value.length > 0) {
+    if (!validJobId(props.jobId) && selectedType.value === '' && types.value.length > 0) {
       selectedType.value = types.value[0]?.type ?? ''
     }
     typeState.value = types.value.length === 0 ? 'idle' : 'ready'
   } catch (reason) {
+    if (sequence !== recoverySequence.value) return
     types.value = []
-    if (forbidden(reason)) {
-      typeState.value = 'forbidden'
-    } else {
-      typeState.value = 'error'
-      typeError.value = errorCopy(reason)
-      requestId.value = requestIdFromError(reason)
-    }
+    typeError.value = forbidden(reason) ? '无权使用导入功能。' : errorCopy(reason)
+    typeState.value = forbidden(reason) ? 'forbidden' : 'error'
+    if (recoveryError.value === null) requestId.value = requestIdFromError(reason)
+  } finally {
+    if (typesRequest === request) typesRequest = null
   }
 }
 
 async function downloadTemplate(): Promise<void> {
   if (selectedType.value === '' || templateLoading.value) return
+  const sequence = recoverySequence.value
   templateLoading.value = true
   submitError.value = null
   try {
     await downloadImportTemplate(selectedType.value, format.value, mode.value)
   } catch (reason) {
-    surfaceError(reason)
+    if (sequence === recoverySequence.value) surfaceError(reason)
   } finally {
-    templateLoading.value = false
+    if (sequence === recoverySequence.value) templateLoading.value = false
   }
 }
 
@@ -205,24 +284,31 @@ function onFileRemove(): void {
 
 async function uploadAndValidate(): Promise<void> {
   if (selectedType.value === '' || selectedFile.value === null || submitting.value) return
+  const sequence = recoverySequence.value
+  const file = selectedFile.value
+  const selectedTypeAtStart = selectedType.value
+  const modeAtStart = mode.value
   submitting.value = true
   submitError.value = null
   requestId.value = null
   fileError.value = null
 
   try {
-    const uploadIdentity = `${selectedType.value}|${mode.value}|${selectedFile.value.name}|${selectedFile.value.size}|${selectedFile.value.lastModified}`
-    const uploaded = await uploadImportFile(selectedType.value, selectedFile.value, mode.value, keyFor('upload:' + uploadIdentity, 'import-upload'))
+    const uploadIdentity = `${selectedTypeAtStart}|${modeAtStart}|${file.name}|${file.size}|${file.lastModified}`
+    const uploaded = await uploadImportFile(selectedTypeAtStart, file, modeAtStart, keyFor('upload:' + uploadIdentity, 'import-upload'))
     finishKey('upload:' + uploadIdentity)
+    if (sequence !== recoverySequence.value) return
     clearConfirmed.value = false
     job.value = uploaded
     step.value = 'preview'
     const validateIdentity = `${uploaded.id}`
     const validated = await validateImportJob(uploaded.id, keyFor('validate:' + validateIdentity, 'import-validate'))
     finishKey('validate:' + validateIdentity)
+    if (sequence !== recoverySequence.value) return
     job.value = validated
     step.value = ['SUCCEEDED', 'PARTIAL', 'FAILED'].includes(validated.status) ? 'result' : 'preview'
   } catch (reason) {
+    if (sequence !== recoverySequence.value) return
     if (reason instanceof ApiError && reason.code === 'VALIDATION_FAILED') {
       fileError.value = errorCopy(reason)
     } else {
@@ -230,52 +316,64 @@ async function uploadAndValidate(): Promise<void> {
     }
     if (job.value === null) step.value = 'upload'
   } finally {
-    submitting.value = false
+    if (sequence === recoverySequence.value) submitting.value = false
   }
 }
 
 async function commit(): Promise<void> {
   if (!canCommit.value || job.value === null || job.value.previewHash === null || submitting.value) return
+  const sequence = recoverySequence.value
+  const actionJobId = job.value.id
+  const previewHash = job.value.previewHash
   submitting.value = true
   submitError.value = null
   try {
-    const commitIdentity = `${job.value.id}|${job.value.previewHash}`
-    const committed = await commitImportJob(job.value.id, job.value.previewHash, keyFor('commit:' + commitIdentity, 'import-commit'))
+    const commitIdentity = `${actionJobId}|${previewHash}`
+    const committed = await commitImportJob(actionJobId, previewHash, keyFor('commit:' + commitIdentity, 'import-commit'))
     finishKey('commit:' + commitIdentity)
+    if (sequence !== recoverySequence.value || job.value?.id !== actionJobId) return
     job.value = committed
     step.value = 'result'
     emit('completed', committed)
   } catch (reason) {
+    if (sequence !== recoverySequence.value || job.value?.id !== actionJobId) return
     surfaceError(reason)
-    await recover()
+    await recover(actionJobId, sequence)
   } finally {
-    submitting.value = false
+    if (sequence === recoverySequence.value && job.value?.id === actionJobId) submitting.value = false
   }
 }
 
 async function retryFailed(): Promise<void> {
   if (job.value === null || job.value.previewHash === null || submitting.value) return
+  const sequence = recoverySequence.value
+  const actionJobId = job.value.id
+  const previewHash = job.value.previewHash
   submitting.value = true
   submitError.value = null
   try {
-    const retryIdentity = `${job.value.id}|${job.value.previewHash}`
-    const retried = await retryFailedImportRows(job.value.id, job.value.previewHash, keyFor('retry:' + retryIdentity, 'import-retry'))
+    const retryIdentity = `${actionJobId}|${previewHash}`
+    const retried = await retryFailedImportRows(actionJobId, previewHash, keyFor('retry:' + retryIdentity, 'import-retry'))
     finishKey('retry:' + retryIdentity)
+    if (sequence !== recoverySequence.value || job.value?.id !== actionJobId) return
     job.value = retried
     step.value = 'result'
     emit('completed', retried)
   } catch (reason) {
+    if (sequence !== recoverySequence.value || job.value?.id !== actionJobId) return
     surfaceError(reason)
   } finally {
-    submitting.value = false
+    if (sequence === recoverySequence.value && job.value?.id === actionJobId) submitting.value = false
   }
 }
 
-async function recover(): Promise<void> {
-  if (job.value === null) return
+async function recover(actionJobId: number, sequence: number): Promise<void> {
+  if (job.value?.id !== actionJobId || sequence !== recoverySequence.value) return
   try {
-    job.value = await refreshImportJob(job.value.id)
-    if (job.value.status === 'SUCCEEDED' || job.value.status === 'PARTIAL' || job.value.status === 'FAILED') {
+    const refreshed = await refreshImportJob(actionJobId)
+    if (sequence !== recoverySequence.value || job.value?.id !== actionJobId) return
+    job.value = refreshed
+    if (refreshed.status === 'SUCCEEDED' || refreshed.status === 'PARTIAL' || refreshed.status === 'FAILED') {
       step.value = 'result'
     } else {
       step.value = 'preview'
@@ -292,6 +390,11 @@ function downloadErrors(): void {
 }
 
 function startOver(): void {
+  const sequence = recoverySequence.value + 1
+  recoverySequence.value = sequence
+  recoveryLoading.value = false
+  submitting.value = false
+  templateLoading.value = false
   resetIntentKeys()
   job.value = null
   clearConfirmed.value = false
@@ -301,25 +404,52 @@ function startOver(): void {
   submitError.value = null
   requestId.value = null
   step.value = 'template'
+  if (types.value.length === 0) void loadTypes(sequence)
 }
 
 function close(): void {
+  recoverySequence.value += 1
+  recoveryLoading.value = false
+  submitting.value = false
+  templateLoading.value = false
   emit('update:modelValue', false)
 }
 
 watch(
-  () => props.modelValue,
-  (open) => {
-    if (open) {
-      if (types.value.length === 0) void loadTypes()
-      if (props.defaultType !== null) selectedType.value = props.defaultType
-      step.value = 'template'
+  () => [props.modelValue, props.jobId] as const,
+  ([open, id]) => {
+    if (!open) {
+      recoverySequence.value += 1
+      recoveryLoading.value = false
+      submitting.value = false
+      templateLoading.value = false
+      return
     }
+    if (validJobId(id)) {
+      void recoverJob(id)
+      return
+    }
+    recoverySequence.value += 1
+    recoveryLoading.value = false
+    submitting.value = false
+    templateLoading.value = false
+    job.value = null
+    clearConfirmed.value = false
+    step.value = 'template'
+    if (id !== null && id !== undefined) {
+      recoveryError.value = '导入任务编号无效。'
+      return
+    }
+    if (types.value.length === 0) void loadTypes()
+    if (props.defaultType !== null) selectedType.value = props.defaultType
+    step.value = 'template'
+    recoveryError.value = null
   },
   { immediate: true },
 )
 
 onBeforeUnmount(() => {
+  recoverySequence.value += 1
   job.value = null
 })
 </script>
@@ -331,6 +461,7 @@ onBeforeUnmount(() => {
     size="lg"
     :dirty="dirty"
     :confirm-loading="submitting"
+    :confirm-disabled="confirmDisabled"
     :submit-error="submitError"
     :confirm-text="step === 'preview' ? '确认提交导入' : step === 'result' && canRetry ? '重试失败行' : '关闭'"
     @update:model-value="close"
@@ -343,8 +474,12 @@ onBeforeUnmount(() => {
       <li :class="{ active: step === 'result' }">4. 执行结果</li>
     </ol>
 
+    <ElAlert v-if="step !== 'template' && typeError" type="error" :closable="false" show-icon :title="typeError" />
+
     <section v-if="step === 'template'" class="import-wizard__section">
-      <div v-if="typeState === 'loading'" role="status">正在加载可用导入类型…</div>
+      <div v-if="recoveryLoading" role="status">正在读取导入任务…</div>
+      <ElAlert v-else-if="recoveryError" type="error" :closable="false" show-icon :title="recoveryError" />
+      <div v-else-if="typeState === 'loading'" role="status">正在加载可用导入类型…</div>
       <el-alert v-else-if="typeState === 'forbidden'" type="error" :closable="false" show-icon title="无权使用导入功能。" />
       <el-alert v-else-if="typeState === 'error'" type="error" :closable="false" show-icon :title="typeError ?? '加载失败'" />
       <el-alert v-else-if="types.length === 0" type="info" :closable="false" show-icon title="当前没有可用的导入类型。" />
@@ -461,6 +596,19 @@ onBeforeUnmount(() => {
             <ElTableColumn prop="action" label="动作" width="100" />
             <ElTableColumn prop="message" label="错误/冲突" min-width="240" />
           </ElTable>
+        </div>
+
+        <div v-if="selectedDefinition && previewRows.length > 0" data-testid="import-preview-diffs" class="import-wizard__diffs">
+          <div v-for="row in previewRows" :key="row.sourceRow" class="import-wizard__diff-row">
+            <strong>第 {{ row.sourceRow }} 行字段意图</strong>
+            <ul>
+              <li v-for="column in selectedDefinition.columns" :key="column.key">
+                <span class="import-wizard__diff-label">{{ column.header }}</span>
+                <span>旧：{{ previewFieldText(row, column.key, 'old') }}</span>
+                <span>新：{{ previewFieldText(row, column.key, 'new') }}</span>
+              </li>
+            </ul>
+          </div>
         </div>
 
         <ElAlert v-if="job.invalidRows > 0" type="warning" :closable="false" show-icon>
@@ -599,6 +747,39 @@ onBeforeUnmount(() => {
   overflow: hidden;
   border: 1px solid var(--v25-border);
   border-radius: var(--v25-radius-card);
+}
+
+.import-wizard__diffs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v25-space-2);
+}
+
+.import-wizard__diff-row {
+  padding: var(--v25-space-3);
+  border: 1px solid var(--v25-border);
+  border-radius: var(--v25-radius-card);
+}
+
+.import-wizard__diff-row ul {
+  display: grid;
+  gap: var(--v25-space-1);
+  margin: var(--v25-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.import-wizard__diff-row li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--v25-space-2);
+  color: var(--v25-text-muted);
+}
+
+.import-wizard__diff-label {
+  min-width: 5rem;
+  color: var(--v25-text);
+  font-weight: 600;
 }
 
 .import-wizard__actions {

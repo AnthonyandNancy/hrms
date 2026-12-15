@@ -1,0 +1,86 @@
+{
+  "record_type": "Payroll P3 sample availability check; sanitized",
+  "case_id": "LIVE-PAY-054-FIELD-001",
+  "observed_at_utc": {
+    "browser_start": "2026-12-09T13:00:21Z",
+    "browser_end": "2026-12-09T13:01:40Z",
+    "database_inventory": "2026-12-09; executed during the same round before browser login; exact wall-clock time not captured"
+  },
+  "source": "Read-only aggregate database inventory via php artisan tinker in the running backend container, followed by isolated Playwright CLI UI session payroll-sample-r40 with normal PAYROLL_SPECIALIST login.",
+  "deployment": {
+    "environment": "local",
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http_status": 200,
+    "meta_request_id": "01M9DE833NFMJMA7EP30Y6C7A0"
+  },
+  "database_inventory": {
+    "method": "SELECT COUNT aggregates only; no rows or personnel/pay amounts selected",
+    "payroll_runs": 0,
+    "payslips": 0,
+    "published_runs": 0,
+    "published_payslips": 0,
+    "payroll_run_memberships": 0
+  },
+  "actor": {
+    "username": "demo.payroll",
+    "roles": ["PAYROLL_SPECIALIST"],
+    "is_privileged": false,
+    "identity_http_status": 200,
+    "identity_request_id": "01M9DE8X36V3MPGSD72E8HVY5N",
+    "authentication": "Normal UI form login; password obtained from container environment, not recorded."
+  },
+  "browser_observations": {
+    "page": "/payroll",
+    "ui": "工资批次 area showed the empty state 还没有工资批次.",
+    "authorized_reads": [
+      {
+        "method": "GET",
+        "path": "/v1/payroll/runs?page=1&page_size=20",
+        "http_status": 200,
+        "business_code": "OK",
+        "request_id": "01M9DE94TAXGNJC1RR0WY4RSVC",
+        "total": 0,
+        "item_count": 0
+      },
+      {
+        "method": "GET",
+        "path": "/v1/payroll/runs?page=1&page_size=100&status=PUBLISHED",
+        "http_status": 200,
+        "business_code": "OK",
+        "request_id": "01M9DE9505NDA3VZF8VSZZV5PE",
+        "total": 0,
+        "item_count": 0
+      }
+    ],
+    "payslip_requests": 0,
+    "payslip_request_reason": "No employee, published run, or other selector was available in the UI; no IDs, periods, or selectors were guessed and no payslip endpoint was called.",
+    "logout": {
+      "method": "Normal UI account menu and confirmation",
+      "final_url": "http://localhost:5180/login",
+      "completed": true
+    },
+    "console": {
+      "errors_observed": 1,
+      "warnings_observed": 0,
+      "details": "One console error was shown at browser open; not attributed, no zero-error claim."
+    }
+  },
+  "assessment": {
+    "result": "NOT_TESTED",
+    "claim": "The current deployment contains no payroll runs, payslips, published runs, or run memberships in the checked database counts. The authenticated PAYROLL_SPECIALIST UI and its authorized run-list reads show no available run. A nonempty authorized P3 fixture therefore remains unavailable, so nonempty salary-field projection is still NOT_TESTED.",
+    "not_claimed": [
+      "No payslip response or P3 field projection was observed.",
+      "Empty run-list responses do not establish allowed or denied P3 fields.",
+      "This does not evaluate every payroll role, capability grant, or member-bound run.",
+      "No payroll run, payslip, membership, or employee selector was created or modified."
+    ]
+  },
+  "cleanup": {
+    "database_or_business_writes": 0,
+    "payroll_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "session": "Normal UI logout completed; browser closed."
+  }
+}

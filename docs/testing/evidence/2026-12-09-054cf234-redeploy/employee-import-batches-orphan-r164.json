@@ -1,0 +1,87 @@
+{
+  "case_id": "LIVE-API-EMPLOYEE-IMPORT-BATCHES-ORPHAN-R164",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器原生 UI+API+只读DB+源码核实",
+  "page": "/hr/employees → 导入历史（SUPER_ADMIN 对照）；GET /v1/employee-imports；GET /v1/employees/{id}/imports",
+  "purpose": "限定 BUG-0105 的范围：用 SUPER_ADMIN 对照确认按钮存在，并进一步查明 /v1/employee-imports 与员工导入历史真实数据源的关系。",
+  "executed": [
+    {
+      "step": "SUPER_ADMIN 打开员工列表并检查按钮",
+      "method": "GET",
+      "path": "/v1/employees",
+      "status": 200,
+      "dom_facts": {"employee_import": 1, "employee_imports": 1, "hasImportText": true},
+      "note": "与 R163（HR_ADMIN）的 0/0、无“导入”字样形成对照——证明缺陷在授权数据，而非组件本身"
+    },
+    {
+      "step": "打开“员工导入历史”对话框",
+      "status": 200,
+      "dialog": "员工导入历史 → 导入批次 → 「暂无导入批次。」",
+      "actual_request": {"method": "GET", "path": "/v1/imports/jobs", "query": "page=1&page_size=20&type=employees", "status": 200},
+      "note": "UI 实际走**通用导入作业**接口，不是 /v1/employee-imports"
+    },
+    {
+      "step": "直读专用端点",
+      "method": "GET",
+      "path": "/v1/employee-imports",
+      "status": 200,
+      "request_id": "01M9FS0SBSR643XWRCVKDV3PKA",
+      "response": {"items": [], "page": 1, "page_size": 20, "total": 0},
+      "note": "恒为空集"
+    },
+    {
+      "step": "探测前端 peopleService 实际调用的路径",
+      "method": "GET",
+      "path": "/v1/employees/1001/imports",
+      "status": 404,
+      "code": "NOT_FOUND",
+      "request_id": "01M9FSEA67YPHCD5WW4NE98WVP",
+      "note": "该路由不存在"
+    }
+  ],
+  "root_cause_findings": {
+    "orphan_read_path": {
+      "table": "employee_import_batches",
+      "references_in_codebase": [
+        "backend/app/Modules/People/Models/EmployeeImportBatch.php:14（模型）",
+        "backend/database/migrations/2026_11_25_051425_create_employee_profile_tables.php:103（迁移）",
+        "backend/app/Modules/People/Http/Controllers/EmployeeController.php:328（唯一读取处）"
+      ],
+      "writers": 0,
+      "conclusion": "无任何写入路径 → /v1/employee-imports 在任何环境都只能返回空集，属孤立只读端点"
+    },
+    "frontend_path_mismatch": {
+      "file": "frontend/src/modules/people/peopleService.ts",
+      "line": 56,
+      "code": "readPeopleList(`/v1/employees/${id}/imports`)",
+      "route_exists": false,
+      "probe_status": 404,
+      "allowed_profile_resources": ["education", "experiences", "contacts", "certificates", "change_requests"],
+      "note": "`imports` 不在 backend/routes/api.php:336 的资源枚举中；该分支自实现起即为死代码"
+    },
+    "ui_uses_generic_import": {
+      "fact": "“导入历史”对话框实际请求 GET /v1/imports/jobs?type=employees（通用导入作业），与 backend 的 employee_import_batches 完全无关",
+      "implication": "员工导入的真实历史在 imports/jobs 体系内；专用表/端点未被使用"
+    }
+  },
+  "defect": {
+    "id": "BUG-0106",
+    "severity": "P3",
+    "field_class": "F14",
+    "title": "员工导入存在三套互不相通的路径：专用端点 /v1/employee-imports 无写入者恒为空、前端 peopleService 调用不存在的 /v1/employees/{id}/imports（404）、UI 实走通用 /v1/imports/jobs",
+    "impact": "契约与实现分叉：①强调用端点永远空集，运维若按它对账会误判「从未导入」；②peopleService 的 employee-imports 分支调用 404 路由，属死代码；③真实数据只在通用导入作业表。接口存在但语义无效。",
+    "not_claimed": "未改源码/路由/OpenAPI；未验证 imports/jobs 体系是否完整覆盖员工导入的全部状态机（该体系另有既有用例）；未确认专用端点是否为将来预留（无任何注释或 ADR 说明）"
+  },
+  "write_scope": {"non_get_requests": [], "business_writes": 0, "note": "全程只读：页面加载、对话框打开、两次 GET 探测", "permission_changed": false, "api_or_db_bypass": false},
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FSF3479XN1RZH3MNKBRVSH"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅判：①SUPER_ADMIN 下两个导入按钮均存在（各 1 个）→ 反向证实 BUG-0105 属授权数据收窄而非组件缺陷；②“导入历史”对话框实走 GET /v1/imports/jobs?type=employees（200，暂无批次），与专用端点无关；③GET /v1/employee-imports 恒空（200/total=0），employee_import_batches 全库**无写入者**；④前端 peopleService:56 调用的 /v1/employees/{id}/imports 实测 **404**，且该资源名不在路由枚举内。据此登记 BUG-0106（P3/F14）。未验证：imports/jobs 员工导入状态机完整性、专用端点是否预留。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r164-employee-import-history-empty.png", "bytes": 55221, "sha256": "1b24e4b182a9d3d00e201455dc73168a8c0763f1969d735fcec120cf501f8add", "note": "该图为“员工导入历史”对话框（暂无导入批次），可见 UI 走通用导入作业；三路径判定以三次 HTTP 响应与源码引用计数为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

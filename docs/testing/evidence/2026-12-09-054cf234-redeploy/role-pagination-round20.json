@@ -1,0 +1,116 @@
+{
+  "record_type": "Real-browser read-only role-directory pagination test; sanitized",
+  "case_id": "LIVE-IAM-054-ROLE-PAGINATION-ROUND20",
+  "observed_at_utc": {
+    "start": "2026-12-09T10:18:08Z",
+    "end": "2026-12-09T10:20:23Z"
+  },
+  "source": "Primary agent isolated playwright-cli session lead-pagination-r20; normal demo.admin UI login; read-only requests and UI pagination only.",
+  "deployment": {
+    "environment": "local",
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_request": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http_status": 200,
+      "request_id": "01M9D4ZGP636VR4N8BJ2FQT545"
+    }
+  },
+  "actor": {
+    "username": "demo.admin",
+    "authentication": "normal UI login; credential omitted"
+  },
+  "role_directory": {
+    "page": "/system/roles",
+    "initial_ui": {
+      "total": 14,
+      "page": 1,
+      "page_size": 20,
+      "page_count": 1
+    },
+    "selected_page_size": 10,
+    "page_1": {
+      "displayed_count": 10,
+      "codes": [
+        "SUPER_ADMIN",
+        "ATTENDANCE_SPECIALIST",
+        "AUDITOR",
+        "BENEFITS_ADMIN",
+        "HR_ADMIN",
+        "HR_SPECIALIST",
+        "LINE_MANAGER",
+        "ONBOARDING_CLERK",
+        "PAYROLL_APPROVER",
+        "PAYROLL_SPECIALIST"
+      ],
+      "caption": "共 14 条记录，第 1 页，共 2 页"
+    },
+    "page_2": {
+      "displayed_count": 4,
+      "codes": [
+        "RECRUITER",
+        "REPORT_VIEWER",
+        "SYSTEM_ADMIN",
+        "TRAINING_ADMIN"
+      ],
+      "caption": "共 14 条记录，第 2 页，共 2 页"
+    },
+    "previous_navigation": {
+      "from_page": 2,
+      "to_page": 1,
+      "displayed_count": 10,
+      "first_code": "SUPER_ADMIN"
+    },
+    "api": {
+      "method": "GET",
+      "path": "/v1/roles",
+      "http_status": 200,
+      "request_id": "01M9D5272EZHBS1AHVN3VY0KN8",
+      "total": 14,
+      "count": 14,
+      "ordered_codes": [
+        "SUPER_ADMIN",
+        "ATTENDANCE_SPECIALIST",
+        "AUDITOR",
+        "BENEFITS_ADMIN",
+        "HR_ADMIN",
+        "HR_SPECIALIST",
+        "LINE_MANAGER",
+        "ONBOARDING_CLERK",
+        "PAYROLL_APPROVER",
+        "PAYROLL_SPECIALIST",
+        "RECRUITER",
+        "REPORT_VIEWER",
+        "SYSTEM_ADMIN",
+        "TRAINING_ADMIN"
+      ]
+    },
+    "transport": "The roles list was fetched once on page load; selecting page size, navigating to page 2, and returning to page 1 were client-side slices. PerformanceResourceTiming showed only the initial GET and the explicit corroborating GET; no pagination-triggered request.",
+    "result": "PASS for the tested client-side 10-row page-size selection and forward/back navigation over the 14-role loaded collection; page partitions (10 + 4) and order agree with the API payload."
+  },
+  "user_list_boundary": {
+    "page": "/system/users",
+    "observed_total": 7,
+    "available_page_sizes": [
+      10,
+      20,
+      50
+    ],
+    "next_button_disabled": true,
+    "result": "A true second page could not be exercised for users: 7 rows are fewer than the minimum page size 10. User-list pagination remains NOT_TESTED."
+  },
+  "cleanup": {
+    "business_writes": 0,
+    "role_or_authorization_writes": 0,
+    "logout": "normal UI account menu and confirmation",
+    "final_url": "http://localhost:5180/login"
+  },
+  "limits": [
+    "Only the role-directory page size 10 and first/second/previous-page behavior were tested.",
+    "Pagination after filters, larger page sizes, server-side pagination, and database state were not tested.",
+    "User-list second-page behavior remains untested because the actual list has only 7 records and the UI minimum page size is 10."
+  ],
+  "credentials": "No password, token, cookie, or browser storage value was written to this evidence."
+}

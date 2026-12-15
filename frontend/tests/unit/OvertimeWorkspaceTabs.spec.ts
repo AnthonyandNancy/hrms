@@ -12,6 +12,8 @@ import OvertimeSettlementPanel from '@/modules/time/overtime/components/Overtime
 import { useSessionStore } from '@/stores/session'
 import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { ApiError } from '@/api/errors'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import type { OvertimePolicy } from '@/modules/time/overtime/api'
 
 function withUiPermission(operations = ['read','create','update','approve'] as string[]): void {
@@ -333,6 +335,51 @@ const ALL_CAPABILITIES = [
   })
 
 describe('Overtime workspace tabs and states', () => {
+  it('queries the explicit employee without unsupported self view', async () => {
+    installReads()
+    const { wrapper } = await mountWorkspace(ALL_CAPABILITIES)
+    await flushPromises()
+    resource.get.mockClear()
+    wrapper.getComponent(EmployeePicker).vm.$emit('update:modelValue', 21)
+    await flushPromises()
+    wrapper.getComponent(SearchPanel).vm.$emit('query', { employmentId: 21 })
+    await flushPromises()
+    const calls = resource.get.mock.calls.filter(([path]) => path === '/v1/time/overtime/requests')
+    expect(calls.length).toBeGreaterThan(0)
+    expect(calls.every(([, params]) => params.employment_id === 21 && params.view !== 'self')).toBe(true)
+    expect(wrapper.find('[data-testid="overtime-error"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('does not derive business reads from actor employment before selecting a subject', async () => {
+    installReads()
+    const { wrapper } = await mountWorkspace(['time.overtime.read', 'time.timeoff.read'])
+    await flushPromises()
+    expect(resource.get.mock.calls.filter(([path]) => ['/v1/time/overtime/requests', '/v1/time/overtime/timeoff-balances'].includes(path))).toHaveLength(0)
+    wrapper.getComponent(SearchPanel).vm.$emit('query', { employmentId: 21 })
+    await flushPromises()
+    expect(resource.get).toHaveBeenCalledWith('/v1/time/overtime/requests', { employment_id: 21 })
+    expect(resource.get).toHaveBeenCalledWith('/v1/time/overtime/timeoff-balances', { employment_id: 21 })
+    wrapper.unmount()
+  })
+
+  it('surfaces an out-of-scope subject 404 without falling back to actor employment', async () => {
+    installReads()
+    const { wrapper } = await mountWorkspace(['time.overtime.read'])
+    await flushPromises()
+    resource.get.mockClear()
+    resource.get.mockImplementation((path: string) => path === '/v1/time/overtime/requests'
+      ? Promise.reject(new ApiError('NOT_FOUND', 'Subject outside scope', { status: 404 }))
+      : Promise.resolve({ items: [POLICY], current: POLICY }))
+    wrapper.getComponent(SearchPanel).vm.$emit('query', { employmentId: 99 })
+    await flushPromises()
+    expect(resource.get.mock.calls.filter(([path]) => path === '/v1/time/overtime/requests')).toEqual([
+      ['/v1/time/overtime/requests', { employment_id: 99 }],
+    ])
+    expect(wrapper.find('[data-testid="overtime-error"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
   it('renders five capability-visible tabs and falls back from an invalid tab', async () => {
     installReads()
     const { wrapper, router } = await mountWorkspace(ALL_CAPABILITIES, '/overtime?tab=not-a-tab')
@@ -385,7 +432,10 @@ describe('Overtime workspace tabs and states', () => {
       return Promise.resolve({ items: [], total: 0, as_of: '2026-11-27' })
     })
     const loading = await mountWorkspace(['time.overtime.read'])
-    expect(loading.wrapper.find('[data-testid="overtime-loading"]')).toBeTruthy()
+    await flushPromises()
+    loading.wrapper.getComponent(SearchPanel).vm.$emit('query', { employmentId: 21 })
+    await flushPromises()
+    expect(loading.wrapper.find('[data-testid="overtime-loading"]').exists()).toBe(true)
     resolveRequests?.(projection([], { partial: true, partial_reason: '加班投影仍在校准中' }))
     await flushPromises()
     expect(loading.wrapper.find('[data-testid="overtime-partial"]').text()).toContain('本人加班申请')
@@ -397,6 +447,8 @@ describe('Overtime workspace tabs and states', () => {
       return Promise.resolve({ items: [] })
     })
     const failed = await mountWorkspace(['time.overtime.read'])
+    await flushPromises()
+    failed.wrapper.getComponent(SearchPanel).vm.$emit('query', { employmentId: 21 })
     await flushPromises()
     expect(failed.wrapper.find('[data-testid="overtime-error"]').exists()).toBe(true)
   })

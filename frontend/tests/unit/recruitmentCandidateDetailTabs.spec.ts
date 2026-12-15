@@ -88,7 +88,17 @@ function mockLoads() {
     if (path === '/v1/recruitment/candidates/21/interviews') return Promise.resolve(envelope([]))
     if (path === '/v1/recruitment/offers') return Promise.resolve(envelope([OFFER]))
     if (path === '/v1/org-units/tree') return Promise.resolve(envelope([{ id: 3, code: 'RD', name: '研发部' }]))
-    if (path === '/v1/recruitment/candidates/21/applications') return Promise.resolve(envelope([]))
+    if (path === '/v1/recruitment/candidates/21/applications') return Promise.resolve(envelope([{
+      application_id: 31,
+      candidate_id: 21,
+      requisition_id: 11,
+      opening_id: null,
+      stage: 'OFFER_ACCEPTED',
+      status: 'ACTIVE',
+      requisition_no: 'SYN-REQ-11',
+      requisition_title: '合成岗位',
+      requisition_status: 'APPROVED',
+    }]))
     if (path === '/v1/recruitment/candidates/21/evaluations') return Promise.resolve(envelope([]))
     if (path === '/v1/recruitment/candidates/21/communications') return Promise.resolve(envelope([]))
     if (path === '/v1/recruitment/candidates/21/talent-pool') return Promise.resolve(envelope([]))
@@ -152,6 +162,14 @@ describe('M16 candidate detail eight tabs', () => {
       '录用转入职',
     ]))
     expect(labels).toHaveLength(8)
+  })
+
+  it('recovers the applications tab through the dedicated GET consumer', async () => {
+    const wrapper = await mountDetail(ALL_CAPABILITIES, '/recruitment/candidates/21?tab=applications')
+    await flushPromises()
+
+    expect(resource.get).toHaveBeenCalledWith('/v1/recruitment/candidates/21/applications')
+    expect(wrapper.get('[data-testid="application-row-31"]').text()).toContain('合成岗位')
   })
 
   it('hides sensitive tabs when their capabilities are absent', async () => {

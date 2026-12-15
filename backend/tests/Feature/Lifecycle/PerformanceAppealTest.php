@@ -20,7 +20,10 @@ final class PerformanceAppealTest extends TalentTestCase
             'employment_id' => 11,
         ], ['Idempotency-Key' => 'perf2-review'])->assertCreated();
         $reviewId = (int) $review->json('data.review_id');
-        $this->postJson("/v1/performance/reviews/{$reviewId}/submit", [], ['Idempotency-Key' => 'perf2-submit'])->assertOk();
+        $this->postJson("/v1/performance/reviews/{$reviewId}/submit", [
+            'manager_rating' => '0',
+        ], ['Idempotency-Key' => 'perf2-submit'])->assertOk()
+            ->assertJsonPath('data.manager_rating', '0');
 
         $this->postJson('/v1/performance/cycles/'.(int) $cycle->json('data.cycle_id').'/publish', [], [
             'Idempotency-Key' => 'perf2-publish',

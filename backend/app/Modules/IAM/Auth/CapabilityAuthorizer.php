@@ -6,6 +6,7 @@ namespace App\Modules\IAM\Auth;
 
 use App\Modules\IAM\Authorization\CapabilityAvailability;
 use App\Modules\IAM\Contracts\Principal;
+use App\Modules\IAM\Services\FieldPolicyService;
 use App\Shared\Authorization\AnchorRef;
 use App\Shared\Authorization\AnchorType as Anchor;
 use App\Shared\Authorization\Authorizer;
@@ -55,6 +56,20 @@ final class CapabilityAuthorizer implements Authorizer
         'employee' => [
             'id' => FieldProfile::P0_PUBLIC,
             'employee_no' => FieldProfile::P0_PUBLIC,
+            'employment_id' => FieldProfile::P0_PUBLIC,
+            'person_id' => FieldProfile::P0_PUBLIC,
+            'person_name' => FieldProfile::P0_PUBLIC,
+            'status' => FieldProfile::P0_PUBLIC,
+            'employment_type' => FieldProfile::P0_PUBLIC,
+            'hire_date' => FieldProfile::P0_PUBLIC,
+            'valid_from' => FieldProfile::P0_PUBLIC,
+            'valid_to' => FieldProfile::P0_PUBLIC,
+            'archived_at' => FieldProfile::P0_PUBLIC,
+            'archived_by' => FieldProfile::P0_PUBLIC,
+            'archive_reason' => FieldProfile::P0_PUBLIC,
+            'org_unit_name' => FieldProfile::P0_PUBLIC,
+            'position_title' => FieldProfile::P0_PUBLIC,
+            'manager_employment_id' => FieldProfile::P0_PUBLIC,
             'display_name' => FieldProfile::P0_PUBLIC,
             'org_unit' => FieldProfile::P0_PUBLIC,
             'job_title' => FieldProfile::P0_PUBLIC,
@@ -67,6 +82,38 @@ final class CapabilityAuthorizer implements Authorizer
             'salary' => FieldProfile::P3_RESTRICTED,
             'health' => FieldProfile::P3_RESTRICTED,
             'background_check' => FieldProfile::P3_RESTRICTED,
+            'person.id' => FieldProfile::P0_PUBLIC,
+            'person.legal_name' => FieldProfile::P0_PUBLIC,
+            'person.preferred_name' => FieldProfile::P0_PUBLIC,
+            'person.email' => FieldProfile::P1_INTERNAL,
+            'terms' => FieldProfile::P1_INTERNAL,
+            'terms.id' => FieldProfile::P1_INTERNAL,
+            'terms.version' => FieldProfile::P1_INTERNAL,
+            'terms.effective_from' => FieldProfile::P1_INTERNAL,
+            'terms.effective_to' => FieldProfile::P1_INTERNAL,
+            'terms.work_location' => FieldProfile::P1_INTERNAL,
+            'terms.work_schedule' => FieldProfile::P1_INTERNAL,
+            'terms.salary_scheme_code' => FieldProfile::P1_INTERNAL,
+            'terms.notice_period_days' => FieldProfile::P1_INTERNAL,
+            'terms.confidentiality' => FieldProfile::P1_INTERNAL,
+            'terms.non_compete' => FieldProfile::P1_INTERNAL,
+            'terms.probation_end_date' => FieldProfile::P1_INTERNAL,
+            'current_assignment' => FieldProfile::P0_PUBLIC,
+            'current_assignment.id' => FieldProfile::P0_PUBLIC,
+            'current_assignment.org_unit_id' => FieldProfile::P0_PUBLIC,
+            'current_assignment.org_unit_name' => FieldProfile::P0_PUBLIC,
+            'current_assignment.position_id' => FieldProfile::P0_PUBLIC,
+            'current_assignment.position_title' => FieldProfile::P0_PUBLIC,
+            'current_assignment.assignment_type' => FieldProfile::P0_PUBLIC,
+            'current_assignment.is_primary' => FieldProfile::P0_PUBLIC,
+            'current_assignment.valid_from' => FieldProfile::P0_PUBLIC,
+            'current_assignment.valid_to' => FieldProfile::P0_PUBLIC,
+            'active_contracts' => FieldProfile::P1_INTERNAL,
+            'active_contracts.*.id' => FieldProfile::P1_INTERNAL,
+            'active_contracts.*.version' => FieldProfile::P1_INTERNAL,
+            'active_contracts.*.signed_at' => FieldProfile::P1_INTERNAL,
+            'active_contracts.*.expires_at' => FieldProfile::P1_INTERNAL,
+            'active_contracts.*.retention_class' => FieldProfile::P1_INTERNAL,
         ],
         'user' => [
             'id' => FieldProfile::P0_PUBLIC,
@@ -149,6 +196,7 @@ final class CapabilityAuthorizer implements Authorizer
         private readonly AccessSubjectStateDirectory $subjects,
         private readonly Clock $clock,
         private readonly CapabilityAvailability $capabilities,
+        private readonly FieldPolicyService $fieldPolicies,
     ) {}
 
     public function constrain(Builder $query, Principal $p, string $capability, string $businessDate): Builder
@@ -231,12 +279,108 @@ final class CapabilityAuthorizer implements Authorizer
                 continue;
             }
 
-            if ($this->anchorAllows($grant, $p, $capability, $anchorId, $businessDate)) {
+            if ($this->anchorAllows($grant, $p->userId(), $capability, $anchorId, $businessDate)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * Return concrete binding evidence for the notice scheduler. This method
+     * deliberately reuses the same matchingBindings, matchingAnchorType and
+     * anchorAllows checks as allows(); session, elevation and intrinsic paths
+     * never produce stable evidence.
+     *
+     * @param  list<AnchorRef>  $anchors
+     * @return list<array{binding_id: int, capability: string, anchor_type: string, anchor_id: int|null, valid_to: string|null}>
+     */
+    public function noticePublicationEvidence(Principal $p, array $anchors, string $businessDate): array
+    {
+        $this->assertPrincipalIntegrity($p);
+        $this->assertLiveSubject($p);
+
+        if ($p->breakGlassGrantId() !== null || $p->sessionId() === null) {
+            return [];
+        }
+
+        $evidence = [];
+        foreach ($this->matchingBindings($p, 'engagement.notice.publish', $businessDate) as $grant) {
+            foreach ($anchors as $anchor) {
+                if ($this->matchingAnchorType($grant, $anchor, 'engagement.notice.publish')
+                    && (! $anchor->type->requiresAnchorId() || $anchor->id !== null)
+                    && $this->anchorAllows($grant, $p->userId(), 'engagement.notice.publish', $anchor->id, $businessDate)) {
+                    $evidence[] = [
+                        'binding_id' => $grant->id,
+                        'capability' => $grant->capabilityCode,
+                        'anchor_type' => $anchor->type->value,
+                        'anchor_id' => $anchor->id,
+                        'valid_to' => $grant->validTo,
+                    ];
+                }
+            }
+        }
+
+        return $evidence;
+    }
+
+    /**
+     * @param  list<array{binding_id: int, capability: string, anchor_type: string, anchor_id: int|null, valid_to: string|null}>  $evidence
+     * @param  list<AnchorRef>  $anchors
+     */
+    public function noticePublicationEvidenceIsCurrent(
+        int $userId,
+        int $authVersion,
+        array $evidence,
+        array $anchors,
+        string $businessDate,
+    ): bool {
+        if ($evidence === []) {
+            return false;
+        }
+
+        $current = $this->noticePublicationEvidenceForIdentity($userId, $authVersion, $anchors, $businessDate);
+
+        foreach ($evidence as $captured) {
+            foreach ($current as $candidate) {
+                if ($candidate === $captured) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Runtime runner variant. It uses only the captured human identity and
+     * the same binding/anchor evaluation, without constructing a Principal.
+     *
+     * @param  list<AnchorRef>  $anchors
+     * @return list<array{binding_id: int, capability: string, anchor_type: string, anchor_id: int|null, valid_to: string|null}>
+     */
+    public function noticePublicationEvidenceForIdentity(int $userId, int $authVersion, array $anchors, string $businessDate): array
+    {
+        $evidence = [];
+
+        foreach ($this->matchingBindingsForIdentity($userId, $authVersion, 'engagement.notice.publish', $businessDate) as $grant) {
+            foreach ($anchors as $anchor) {
+                if ($this->matchingAnchorType($grant, $anchor, 'engagement.notice.publish')
+                    && (! $anchor->type->requiresAnchorId() || $anchor->id !== null)
+                    && $this->anchorAllows($grant, $userId, 'engagement.notice.publish', $anchor->id, $businessDate)) {
+                    $evidence[] = [
+                        'binding_id' => $grant->id,
+                        'capability' => $grant->capabilityCode,
+                        'anchor_type' => $anchor->type->value,
+                        'anchor_id' => $anchor->id,
+                        'valid_to' => $grant->validTo,
+                    ];
+                }
+            }
+        }
+
+        return $evidence;
     }
 
     public function fields(Principal $p, string $capability, ResourceRef $row): FieldSet
@@ -254,7 +398,7 @@ final class CapabilityAuthorizer implements Authorizer
             return new FieldSet([]);
         }
 
-        $businessDate = $this->today();
+        $businessDate = $row->businessDate ?? $this->today();
         $grants = $this->matchingBindings($p, $capability, $businessDate);
         $max = null;
 
@@ -276,8 +420,18 @@ final class CapabilityAuthorizer implements Authorizer
             ? ($max->rank() < FieldProfile::P3_RESTRICTED->rank() ? $max : FieldProfile::P3_RESTRICTED)
             : $max;
 
+        $compiledSchema = $this->compileSchema($schema, $row->row());
+        $policyProfiles = $this->fieldPolicies->effectiveProfiles(array_map(
+            fn (string $field): string => $this->policyKey($row->resourceType, $field),
+            array_keys($compiledSchema),
+        ));
         $profiles = [];
-        foreach ($schema as $field => $sensitivity) {
+        foreach ($compiledSchema as $field => $sensitivity) {
+            $policy = $policyProfiles[$this->policyKey($row->resourceType, $field)] ?? null;
+            if ($policy !== null && $policy->rank() > $sensitivity->rank()) {
+                $sensitivity = $policy;
+            }
+
             $profiles[$field] = $sensitivity->isAtMost($effective) ? $sensitivity : FieldProfile::P3_RESTRICTED;
         }
 
@@ -293,6 +447,10 @@ final class CapabilityAuthorizer implements Authorizer
             // see it, the projection must leave an audit trail of field names.
             $visible = $set->isVisible($field);
             $revealedRestricted = $profile === FieldProfile::P3_RESTRICTED && $effective->rank() >= FieldProfile::P3_RESTRICTED->rank();
+
+            if ($row->resourceType === 'employee' && ! array_key_exists($field, $row->row())) {
+                continue;
+            }
 
             if (in_array($profile, [FieldProfile::P2_SENSITIVE, FieldProfile::P3_RESTRICTED], true)
                 && ($visible || $revealedRestricted)) {
@@ -314,22 +472,60 @@ final class CapabilityAuthorizer implements Authorizer
         return $set;
     }
 
+    private function policyKey(string $resourceType, string $field): string
+    {
+        $field = preg_replace('/^active_contracts\.\d+(?=\.)/', 'active_contracts.*', $field) ?? $field;
+
+        return $resourceType.'.'.$field;
+    }
+
+    /**
+     * Expand row-indexed schema entries into the concrete flat field keys that
+     * FieldSet::mask() receives. Unknown row fields remain absent by design.
+     *
+     * @param  array<string, FieldProfile>  $schema
+     * @param  array<string, mixed>  $row
+     * @return array<string, FieldProfile>
+     */
+    private function compileSchema(array $schema, array $row): array
+    {
+        $compiled = [];
+
+        foreach ($schema as $field => $profile) {
+            if (! str_contains($field, '*')) {
+                $compiled[$field] = $profile;
+
+                continue;
+            }
+
+            $pattern = '/^'.str_replace('\\*', '\\d+', preg_quote($field, '/')).'$/';
+            foreach (array_keys($row) as $rowField) {
+                if (is_string($rowField) && preg_match($pattern, $rowField) === 1) {
+                    $compiled[$rowField] = $profile;
+                }
+            }
+        }
+
+        return $compiled;
+    }
+
     /**
      * @return list<BindingGrant>
      */
     private function matchingBindings(Principal $p, string $capability, string $businessDate): array
     {
-        $grants = $this->bindings->effectiveBindings(
-            $p->userId(),
-            $capability,
-            $p->authVersion(),
-            $businessDate,
-        );
+        return $this->matchingBindingsForIdentity($p->userId(), $p->authVersion(), $capability, $businessDate);
+    }
+
+    /** @return list<BindingGrant> */
+    private function matchingBindingsForIdentity(int $userId, int $authVersion, string $capability, string $businessDate): array
+    {
+        $grants = $this->bindings->effectiveBindings($userId, $capability, $authVersion, $businessDate);
 
         return array_values(array_filter(
             $grants,
-            static fn (BindingGrant $grant): bool => $grant->principalId === $p->userId()
-                && $grant->authVersion === $p->authVersion()
+            static fn (BindingGrant $grant): bool => $grant->principalId === $userId
+                && $grant->authVersion === $authVersion
                 && $grant->isEffectiveOn($businessDate),
         ));
     }
@@ -488,14 +684,14 @@ final class CapabilityAuthorizer implements Authorizer
                 && $grant->anchorType === Anchor::MANAGED);
     }
 
-    private function anchorAllows(BindingGrant $grant, Principal $p, string $capability, ?int $anchorId, string $businessDate): bool
+    private function anchorAllows(BindingGrant $grant, int $userId, string $capability, ?int $anchorId, string $businessDate): bool
     {
         if (CapabilityWildcard::is($grant->capabilityCode)) {
             // `*` covers every capability, but it is still an entity-scoped
             // grant: it must not widen the anchor the template was bound to.
             return match ($grant->anchorType) {
                 Anchor::SELF => true,
-                Anchor::MANAGED => $this->people->managerEmploymentIds($p->userId(), $businessDate) !== [],
+                Anchor::MANAGED => $this->people->managerEmploymentIds($userId, $businessDate) !== [],
                 Anchor::ORG_UNIT => $anchorId !== null
                     && $anchorId === $grant->anchorId
                     && $this->organization->orgUnitExists($anchorId),
@@ -510,8 +706,8 @@ final class CapabilityAuthorizer implements Authorizer
 
         return match ($grant->anchorType) {
             Anchor::SELF => in_array($capability, self::INTRINSIC_SELF_CAPABILITIES, true)
-                || $this->people->employmentIdsForUser($p->userId(), $businessDate) !== [],
-            Anchor::MANAGED => $this->people->managerEmploymentIds($p->userId(), $businessDate) !== [],
+                || $this->people->employmentIdsForUser($userId, $businessDate) !== [],
+            Anchor::MANAGED => $this->people->managerEmploymentIds($userId, $businessDate) !== [],
             Anchor::ORG_UNIT => $anchorId !== null
                 && $anchorId === $grant->anchorId
                 && $this->organization->orgUnitExists($anchorId),
@@ -520,10 +716,10 @@ final class CapabilityAuthorizer implements Authorizer
                 && in_array($anchorId, $this->organization->descendantOrgUnitIds($grant->anchorId ?? 0), true),
             Anchor::CASE => $anchorId !== null
                 && $anchorId === $grant->anchorId
-                && $this->cases->isMember($p->userId(), $anchorId, $capability),
+                && $this->cases->isMember($userId, $anchorId, $capability),
             Anchor::PAYROLL_RUN => $anchorId !== null
                 && $anchorId === $grant->anchorId
-                && $this->payroll->isMember($p->userId(), $anchorId, $capability),
+                && $this->payroll->isMember($userId, $anchorId, $capability),
             Anchor::COMPANY => $grant->anchorId === null,
         };
     }

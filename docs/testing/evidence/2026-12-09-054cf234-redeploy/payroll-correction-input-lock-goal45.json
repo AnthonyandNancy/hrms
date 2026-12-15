@@ -1,0 +1,239 @@
+{
+  "record_type": "Native input-lock of an existing synthetic correction draft; read-only reconciliation; sanitized",
+  "case_id": "LIVE-PAYROLL-CORRECTION-INPUT-LOCK-R45",
+  "round": "R45",
+  "authorization": "User-authorized single native lock-inputs action on synthetic correction run 11; no calculation or later lifecycle action.",
+  "observed_at_utc": {
+    "start": "2026-12-10T04:02:42Z",
+    "end": "2026-12-10T04:04:55Z"
+  },
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "repo_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http": 200,
+    "meta_request_id": "01M9F1WSAVFPQWYZCF3FNGKQD2",
+    "runtime_db_engine": "mysql",
+    "runtime_db_name": "factoryhr",
+    "sha_agreement": true
+  },
+  "actor": {
+    "session": "lead-goal45-payroll",
+    "test_account": "demo.payroll",
+    "roles": ["PAYROLL_SPECIALIST"],
+    "me_http": 200,
+    "me_request_id": "01M9F1WSB82NXKAVCYSZJ1KA44",
+    "credentials_recorded": false
+  },
+  "known_preconditions": {
+    "run11_before": {
+      "id": 11,
+      "status": "DRAFT",
+      "run_type": "CORRECTION",
+      "period": "2026-07",
+      "correction_of_run_id": 10,
+      "correction_status": "OPEN",
+      "snapshot_version": 1,
+      "input_hash": "b3bed186dceda7786bf6f41eba9a64224e0193b09718c53a599c4a306c597900",
+      "cutoff_at": "2026-12-10 03:56:00.000000",
+      "snapshots": 18,
+      "payroll_run_employees": 0,
+      "payslips": 0,
+      "payslip_lines": 0,
+      "members": 0,
+      "prior_inputs_locked_audit_rows": 0
+    },
+    "parent_run10_before": {
+      "status": "CLOSED",
+      "run_type": "REGULAR",
+      "period": "2026-07",
+      "input_hash": "5e70cb65db5955c5a17a16d793d22e750c8c9d328cea93118bd4715c5d192751",
+      "snapshot_version": 1,
+      "disbursement_status": "REGISTERED",
+      "reopen_count": 0,
+      "updated_at": "2026-12-09 19:16:50.000000",
+      "snapshots": 18,
+      "payslips": 18,
+      "payslip_lines": 126
+    },
+    "synthetic_population": {
+      "run10_employment_ids_reused": [1, 2, 3, 4, 5, 6, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012],
+      "source_types": {"DEMO_SEED": 6, "MIGRATION": 12},
+      "migration_sources": ["known-good/people.csv", "known-good/assignments.csv", "known-good/terms.csv"],
+      "external_or_real_imports": 0
+    },
+    "authorization_baseline": {"roles": 14, "authority_bindings": 650, "notifications": 6},
+    "unlinked_adjustments_period_2026_07": 0
+  },
+  "effect_scope_review": {
+    "read_only_source_review_same_sha": true,
+    "service": "backend/app/Modules/Payroll/Services/PayrollRunService.php::lockInputs",
+    "snapshot_service": "backend/app/Modules/Payroll/Services/SnapshotService.php::lock",
+    "expected_writes": [
+      "run 11 state transition DRAFT -> INPUT_LOCKED",
+      "run 11 input_hash recomputation",
+      "one audit_events row action=payroll.run.inputs_locked aggregate_id=11",
+      "idempotent firstOrCreate of run 11 version-1 snapshots (already present, so zero new rows)",
+      "payroll_adjustments claim restricted to unlinked 2026-07 rows (currently zero)"
+    ],
+    "excluded_by_source": [
+      "calculation",
+      "payslip creation",
+      "disbursement or payment",
+      "publication or notification (bridge requires PUBLISHED transition)",
+      "member creation",
+      "role or authority-binding writes",
+      "update of parent run 10"
+    ],
+    "population_equivalence": "Current employments valid on 2026-07-31 equal run 10's 18 ids exactly."
+  },
+  "native_action": {
+    "navigation": "Real menu 薪资管理 -> 薪资概览 -> 2026-07 更正批次 row -> 打开详情",
+    "detail_url": "/payroll/runs/11",
+    "control_label": "准备（锁定输入）",
+    "control_visible": true,
+    "control_disabled": false,
+    "confirmation_dialog_title": "锁定计薪输入",
+    "confirmation_text_observed": "锁定 2026-07 之后输入快照不可再修改，试算将使用锁定的数据。确认继续？",
+    "confirmation_period": "2026-07",
+    "confirm_button_label": "确认执行",
+    "clicks": 1,
+    "http": 200,
+    "code": "OK",
+    "request_id": "01M9F1YQ4EJ0RRV9QJE3KE8226"
+  },
+  "run11_after": {
+    "id": 11,
+    "status": "INPUT_LOCKED",
+    "run_type": "CORRECTION",
+    "period": "2026-07",
+    "correction_of_run_id": 10,
+    "correction_status": "OPEN",
+    "snapshot_version": 1,
+    "input_hash": "2a952ab271af453e1dfd82e5d34cc56bd3e1c621a94f775dc16ad5092133337b",
+    "cutoff_at_unchanged": "2026-12-10 03:56:00.000000",
+    "published_at": null,
+    "paid_at": null,
+    "closed_at": null,
+    "snapshots": 18,
+    "snapshots_added": 0,
+    "payroll_run_employees": 0,
+    "payslips": 0,
+    "members": 0,
+    "linked_adjustments": 0,
+    "employee_count_api": 0,
+    "allowed_actions_api": [
+      "payroll.run.detail.assign-member",
+      "payroll.run.detail.calculate",
+      "payroll.run.detail.cancel",
+      "payroll.run.detail.void-correction"
+    ],
+    "api_read_request_id": "01M9F1ZGWDT8XBE5SPMRRH6MV2",
+    "ui_before": {"stage_chip": "草稿", "status_chip": "草稿", "people": "0 人"},
+    "ui_after_status_reload": "detail page reloaded after lock; no calculation control was activated"
+  },
+  "reconciliation": {
+    "parent_run10_after": {
+      "status": "CLOSED",
+      "input_hash_same": true,
+      "snapshot_version_same": true,
+      "updated_at_same": true,
+      "disbursement_status": "REGISTERED",
+      "reopen_count": 0,
+      "snapshots": 18,
+      "payslips": 18
+    },
+    "auth_and_notifications_after": {"roles": 14, "authority_bindings": 650, "notifications": 6},
+    "audit_row": {
+      "id": 905,
+      "actor_user_id": 5,
+      "action": "payroll.run.inputs_locked",
+      "aggregate_id": "11",
+      "request_id": "01M9F1YQ4EJ0RRV9QJE3KE8226",
+      "occurred_at": "2026-12-10 04:04:03",
+      "prior_rows_for_run11": 0
+    },
+    "no_other_rows": {
+      "payslips_run11": 0,
+      "payslip_lines_run11": 0,
+      "export_artifacts_run11": 0,
+      "payroll_run_members_run11": 0,
+      "payroll_adjustments_run11": 0,
+      "new_run_rows": 0
+    }
+  },
+  "actions_not_executed": [
+    "calculate",
+    "review",
+    "approve",
+    "publish",
+    "mark paid",
+    "close",
+    "void correction",
+    "reopen",
+    "cancel",
+    "assign member",
+    "any export or download",
+    "any second lock attempt"
+  ],
+  "session_end": {
+    "logout": "UI account menu -> 退出登录 -> 退出 confirmation",
+    "logout_redirect": "/login",
+    "post_logout_probe": {"http": 401, "code": "UNAUTHENTICATED", "request_id": "01M9F20AWS5G0AVAY8021YQAQZ"},
+    "session_closed": true,
+    "session_list_after_close": "No lead-goal45-payroll entry remained"
+  },
+  "provenance": {
+    "raw_retained_snapshots": [
+      {"path": ".playwright-cli/page-2026-12-10T04-03-29-952Z.yml", "sha256": "12e8b3667a7cdc273b3a081ec8700615188432348ae39bf44078c92e1b6407c6", "shows": "run 11 detail: 更正批次 #11, 草稿 chips, 0 人, 准备（锁定输入） enabled, member/void controls present"},
+      {"path": ".playwright-cli/page-2026-12-10T04-03-50-022Z.yml", "sha256": "f7d0030f35b4733fad5906c5eb0c27b2e1cd22d84a5d78966aaa58e5fe63fed0", "shows": "native 锁定计薪输入 confirmation with period 2026-07 and 确认执行"},
+      {"path": ".playwright-cli/page-2026-12-10T04-04-04-614Z.yml", "sha256": "25dc6e99203fab682613033e1f369b50a03dc79deed0f3534d52992482e38b40", "shows": "post-confirmation detail reload state"},
+      {"path": ".playwright-cli/page-2026-12-10T04-04-55-263Z.yml", "sha256": "ebfe435c1341e05bb488962ec5c12acfc6f4b05889dca1d5250c783b89f26da8", "shows": "post-logout /login page"}
+    ],
+    "observation_summary_only": [
+      "HTTP status and request_id",
+      "whitelisted DB statuses, counts, hashes and timestamps",
+      "audit row identity fields",
+      "API allowed_actions and employee_count"
+    ],
+    "note": "Snapshot files contain rendered accessibility text only; no response bodies, headers or idempotency keys were retained."
+  },
+  "retention_whitelist": {
+    "allowed": [
+      "HTTP status and request_id",
+      "run ids, statuses, types, periods and counts",
+      "input hashes and timestamps",
+      "audit identity fields",
+      "snapshot paths and hashes"
+    ],
+    "excluded": [
+      "employee names, accounts, personal identifiers",
+      "salary, deduction, net or employer-cost values",
+      "raw request/response bodies",
+      "idempotency keys",
+      "files or exports"
+    ]
+  },
+  "not_verified": [
+    "Calculation of run 11: NOT RUN",
+    "Payslip generation or disbursement: NOT RUN",
+    "Approval, publication, close, void, cancel, reopen: NOT RUN",
+    "Monetary correctness of locked inputs: NOT RUN (no amounts read)",
+    "Other correction runs, roles or periods: NOT RUN"
+  ],
+  "assessment": {
+    "result": "PASS_LIMITED_CORRECTION_INPUT_LOCK",
+    "claim": "One native 锁定计薪输入 confirmation advanced synthetic correction run 11 from DRAFT to INPUT_LOCKED via POST /v1/payroll/runs/11/lock-inputs (200, request_id 01M9F1YQ4EJ0RRV9QJE3KE8226), wrote exactly one payroll.run.inputs_locked audit row (id 905) with the same request_id, created no snapshots, payslips or members, and left parent run 10, roles, authority bindings and notifications unchanged.",
+    "what_this_proves": [
+      "The correction draft exposes a real, enabled lock-inputs control with an explicit period confirmation.",
+      "Locking recomputes the child run's input_hash and transitions only the child to INPUT_LOCKED.",
+      "No parent, authorization, notification, payslip or export side effects occurred."
+    ],
+    "what_this_does_not_prove": [
+      "Any calculation, payslip or monetary behavior",
+      "That later lifecycle steps are authorized or correct",
+      "Behavior for non-synthetic runs or other roles"
+    ]
+  }
+}

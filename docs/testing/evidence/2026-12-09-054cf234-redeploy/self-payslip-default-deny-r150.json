@@ -1,0 +1,41 @@
+{
+  "case_id": "LIVE-IAM-SELF-PAYSLIP-DEFAULT-DENY-R150",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.employee", "user_id": 4, "auth": "normal_form_login", "privileged": false, "role_bindings": []},
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/forbidden（登录后落地页）；/v1/payroll/payslips（SELF）",
+  "purpose": "验证「无员工自助门户」策略下，SELF 工资条读路径对无员工关联、无角色账号的默认拒绝行为，并核实能力授予的真实分布，避免把默认拒绝误判为缺陷。",
+  "native_steps": [
+    "以 demo.employee 正常表单登录",
+    "登录后落地 /forbidden，页面“无权访问 · HRMS”",
+    "在同一已认证会话内直接访问 /v1/payroll/payslips"
+  ],
+  "observed": {
+    "login_landing": {"url": "/forbidden", "title": "无权访问 · HRMS"},
+    "permissions_payload": {"menu": "menus=[]", "accessible_pages": "[]", "grants": "[]", "roles": "[]", "denied_reasons": "PAGE_NOT_GRANTED"},
+    "self_payslip_probe": {"method": "GET", "path": "/v1/payroll/payslips", "status": 403, "request_id": "01M9FNK4FJR4R9ZN6N7M9Q624M", "code": "FORBIDDEN", "reason": "CAPABILITY_DENIED", "capability": "payroll.payslip.read.self", "anchor_type": "SELF"}
+  },
+  "read_only_db": {
+    "observed_at_utc": "2026-12-10T09:36:00Z",
+    "user_id": 4,
+    "active_role_codes": [],
+    "user_person_id": null,
+    "role_capabilities_for_payslip_self": [],
+    "role_capabilities_for_payslip_management": [
+      {"role_code": "PAYROLL_APPROVER", "capability_code": "payroll.payslip.read", "anchor_type": "PAYROLL_RUN"},
+      {"role_code": "PAYROLL_SPECIALIST", "capability_code": "payroll.payslip.read", "anchor_type": "PAYROLL_RUN"}
+    ],
+    "note": "代码库中 payroll.payslip.read.self 未被任何角色授予；只有管理侧的 payroll.payslip.read（PAYROLL_RUN 锚点）存在，与 AGENTS.md 规则 13「不新增业务 SELF 授权」一致"
+  },
+  "write_scope": {"non_get_requests": [], "business_writes": 0, "permission_changed": false, "api_or_db_bypass": false},
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FNPV28QNHEK15A13ZTJ29B"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：无角色、无 person 关联的 demo.employee 登录后落地 /forbidden，且直接访问 /v1/payroll/payslips 返回 403 CAPABILITY_DENIED（payroll.payslip.read.self / SELF）；只读 DB 确认该账号无生效角色、payroll.payslip.read.self 未被任何角色授予。属**正确的默认拒绝**，不登记缺陷。未验证：存在 SELF 工资条授权时的本人读取、越权读他人工资条、管理侧按 PAYROLL_RUN 的工资条读取、其他员工账号。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r150-self-payslip-403.png", "bytes": 13093, "sha256": "34a284d12f21eab610b0a5ac33a14b2943b9c831a77574efa19b367dc2314df5"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

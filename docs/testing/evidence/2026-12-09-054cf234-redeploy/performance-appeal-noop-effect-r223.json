@@ -1,0 +1,92 @@
+{
+  "case_id": "LIVE-API-PERFORMANCE-APPEAL-NOOP-EFFECT-R223",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actors": {
+    "hr": {"user": "demo.hr", "user_id": 2, "roles": ["HR_ADMIN", "LINE_MANAGER"]},
+    "admin": {"user": "demo.admin", "user_id": 1, "roles": ["SUPER_ADMIN", "SYSTEM_ADMIN", "AUDITOR"]}
+  },
+  "channel": "真实浏览器（会话内 fetch）+只读DB+源码核实",
+  "page": "POST /v1/cases/31/decisions（审批绩效申诉 Case）",
+  "purpose": "R123 的 PASS 明确未覆盖『申诉审批流程』。本轮审批申诉 Case #31，验证审批后申诉是否结案、评价状态是否变更、评分是否解冻。",
+  "supplements": {"case": "LIVE-API-PERFORMANCE-APPEAL-ON-PUBLISHED-R221", "r221_gap": "R221 明写『未验证：申诉审批流程、申诉后评分变更』"},
+  "precondition": {
+    "case_31": {"id": 31, "case_no": "CASE-20261210-000017", "type": "PERFORMANCE_APPEAL", "status": "SUBMITTED", "effect_status": "NONE", "requester_user_id": 1, "template_id": 22},
+    "template_22": {"code": "talent.performance_appeal", "effects": [{"type": "workflow.noop", "execution": "LOCAL", "aggregate_type": "case", "aggregate_id_field": "case_id"}]},
+    "appeal_1": {"id": 1, "review_id": 1, "status": "OPEN", "updated_at": "2026-12-10 16:01:02"},
+    "review_1": {"id": 1, "status": "APPEALED", "manager_assessment": null, "manager_rating": null}
+  },
+  "executed": [
+    {
+      "step": "★ 由 demo.hr（HR_ADMIN，节点指派角色）审批申诉 Case #31",
+      "method": "POST",
+      "path": "/v1/cases/31/decisions",
+      "status": 200,
+      "request_id": "01M9GBJEN4T1JR8JPA8AYMN0W3",
+      "request_body": {"action": "APPROVE", "comment": "AUDIT-R223 申诉审核通过"},
+      "response": {"case_id": 31, "application_status": "APPROVED", "effect_status": "APPLIED", "effects": [{"effect_id": 22, "effect_type": "workflow.noop", "status": "APPLIED", "failure_summary": null}]},
+      "note": "Case 批准成功，但 effect 类型是 **workflow.noop**（空操作），却标记为 APPLIED"
+    },
+    {
+      "step": "★ DB 核对业务对象是否随之变化",
+      "method": "read-only DB",
+      "result": {
+        "case_31": {"status": "APPROVED", "effect_status": "APPLIED"},
+        "effect_22": {"effect_type": "workflow.noop", "status": "APPLIED", "applied_at": "2026-12-10 16:11:21"},
+        "appeal_1": {"status": "OPEN", "updated_at": "2026-12-10 16:01:02"},
+        "review_1": {"status": "APPEALED", "manager_assessment": null, "manager_rating": null}
+      },
+      "note": "**申诉仍 OPEN（updated_at 未变）、评价仍 APPEALED、评分仍为 null**——审批没有产生任何业务变更"
+    },
+    {
+      "step": "确认是否存在其它结案路径",
+      "method": "source",
+      "result": {
+        "appeal_routes": ["POST /v1/performance/reviews/{id}/appeals（仅创建）"],
+        "appeal_effect_handlers": "Lifecycle/EffectHandlers 下仅 Onboarding/ProbationConfirm/Transfer/TermsChange/Offboard 五个处理器，**无申诉处理器**",
+        "grep_resolve": "全模块搜 resolveAppeal/closeAppeal/performance_appeals 写入 → **仅模型定义，无结案逻辑**"
+      },
+      "note": "**系统中不存在任何可把申诉从 OPEN 推进到已结案的接口或处理器**"
+    }
+  ],
+  "findings": {
+    "noop_effect_confirmed": "绩效申诉模板 `talent.performance_appeal` 的 effect 是 **`workflow.noop`**，即 `NullEffectHandler` 什么都不做；但执行结果仍被标记为 `effect_status=APPLIED`（effect #22）。",
+    "business_objects_unchanged": "审批 Case #31 后：**申诉 #1 仍为 OPEN**（`updated_at` 保持 16:01:02，未变）、**评价 #1 仍为 APPEALED**、`manager_assessment`/`manager_rating` 仍为 null。审批**没有产生任何业务变更**。",
+    "no_resolution_path": "全系统**只有创建申诉的接口**（`POST /reviews/{id}/appeals`），**没有结案/驳回/撤销申诉的接口**，也**没有申诉 effect 处理器**。",
+    "dead_end": "后果：**一旦创建申诉，评价将永久停留在 APPEALED、申诉永久停留在 OPEN**，无法通过任何既有路径恢复或结案。评价在 APPEALED 状态下被标记为不可变（`review_immutable=true`），因此评分也永久冻结。",
+    "relation_to_prior_noop_bugs": "与 BUG-0110（出差）、BUG-0111（加班）、BUG-0112（考勤纠正）同属**模板使用 `workflow.noop` 导致审批不落地**的缺陷族，但**模块与业务对象不同**（Talent 绩效申诉 vs Time/Payroll），故**独立编号**。"
+  },
+  "defect": {
+    "id": "BUG-0128",
+    "severity": "P2",
+    "field_class": "F11",
+    "title": "绩效申诉审批为空操作（workflow.noop）：Case 批准后申诉仍 OPEN、评价仍 APPEALED，且无任何结案接口",
+    "impact": "绩效申诉创建后成为**死胡同**：审批 Case 可以批准并显示 `effect_status=APPLIED`，但**申诉状态不推进、评价状态不解除、评分不更新**，且系统**没有任何接口或处理器可以结案或驳回申诉**。评价在 `APPEALED` 状态下被标记不可变，评分永久冻结。等于**申诉功能只能发起、永远无法结束**。",
+    "why_p2": "①**流程不可终结**——申诉是绩效争议的正式救济渠道，无法结案意味着争议永久悬置；②**状态被永久锁死**——评价停留 APPEALED 且不可变，后续校准/发布/奖金等依赖绩效结果的流程都被卡住；③`effect_status=APPLIED` 给出**虚假的成功信号**，掩盖了空操作。",
+    "evidence_triple": [
+      "API：`POST /v1/cases/31/decisions` APPROVE → **200**，`application_status=APPROVED`、`effect_status=APPLIED`，但 `effect_type=workflow.noop`（01M9GBJEN4T1JR8JPA8AYMN0W3）",
+      "DB：`performance_appeals#1.status` 仍 **OPEN**（updated_at 未变）、`performance_reviews#1.status` 仍 **APPEALED**、评分仍 null",
+      "源码：模板 22 effects = `[{type: workflow.noop}]`；EffectHandlers 目录无申诉处理器；路由仅 `POST /reviews/{id}/appeals`"
+    ],
+    "not_claimed": "未判断产品是否要求「批准申诉即改评分」（可能设计为审批后另走人工调整）；**未验证**是否存在计划中的申诉结案功能；未验证驳回（REJECT）路径是否会有不同效果（本轮仅执行 APPROVE）；未验证其它申诉记录。"
+  },
+  "write_scope": {
+    "non_get_requests": 1,
+    "breakdown": [{"method": "POST", "path": "/v1/cases/31/decisions", "status": 200, "purpose": "审批申诉 Case（effect 为 noop）"}],
+    "business_writes": 1,
+    "business_writes_note": "Case #31 由 SUBMITTED 变为 APPROVED（真实状态变更），但**申诉与评价对象均未改变**",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "case#31 = APPROVED；appeal#1 仍 **OPEN**；performance_reviews#1 仍 **APPEALED**；effect#22 = workflow.noop/APPLIED；均未删除",
+    "note": "申诉与评价的锁定状态是**缺陷表现**而非测试污染；Case #31 保留为『审批为空操作』的证据。未尝试任何绕过手段去改状态。"
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9GBK2QHPV9V4Q95H7HT719A"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅判：①`POST /v1/cases/31/decisions` APPROVE → **200**，返回 `application_status=APPROVED`、`effect_status=APPLIED`、`effect_type=workflow.noop`；②DB `performance_appeals#1` 仍 **OPEN**（updated_at 未变）、`performance_reviews#1` 仍 **APPEALED**、评分仍 null；③模板 22 的 effects 仅 `workflow.noop`，EffectHandlers 无申诉处理器，路由仅创建接口。据此登记 **BUG-0128（P2/F11）**。**未验证**：REJECT 路径是否不同、是否存在计划中的结案功能、其它申诉记录。",
+  "artifacts": {"note": "本轮为 API+DB+源码核对，未新增截图"},
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

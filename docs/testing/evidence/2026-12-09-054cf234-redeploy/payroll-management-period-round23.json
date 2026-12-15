@@ -1,0 +1,64 @@
+{
+  "record_type": "Authenticated read-only explicit-period management payslip query; sanitized",
+  "case_id": "LIVE-PAY-054-FIELD-001",
+  "observed_at_utc": {
+    "start": "2026-12-09T10:32:18Z",
+    "end": "2026-12-09T10:33:42Z"
+  },
+  "source": "Primary agent isolated playwright-cli session lead-payroll-period-r23; normal UI login as demo.payroll; period filter submitted from the management payslips page; no writes.",
+  "deployment": {
+    "environment": "local",
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_request": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http_status": 200,
+      "request_id": "01M9D5VXCB07HXHX9R6FKRVZ5K"
+    }
+  },
+  "actor": {
+    "username": "demo.payroll",
+    "role": "PAYROLL_SPECIALIST",
+    "is_privileged": false,
+    "identity_and_role_confirmation": "GET /v1/me in the immediately preceding authenticated round-22 session returned HTTP 200, username demo.payroll, role PAYROLL_SPECIALIST, request_id 01M9D5JVK09X3GBHX05CJSJ21S; this round's browser header also showed demo.payroll after normal form login.",
+    "authentication": "normal UI login; credential omitted"
+  },
+  "steps": [
+    "Opened /payroll?tab=payslips in the authenticated browser.",
+    "Entered the explicit company-current period 2026-12 and submitted the normal UI query.",
+    "The UI displayed a FORBIDDEN error stating that payroll.payslip.read and membership in the relevant run are required.",
+    "Sent a same-origin read-only corroborating GET /v1/payroll/management/payslips?period=2026-12.",
+    "Completed normal UI logout to /login, then checked public /v1/meta in the same browser."
+  ],
+  "api_observation": {
+    "method": "GET",
+    "path": "/v1/payroll/management/payslips?period=2026-12",
+    "http_status": 403,
+    "code": "FORBIDDEN",
+    "reason": "CAPABILITY_DENIED",
+    "request_id": "01M9D5SVVGEBFNYJ3S8TKS01T9",
+    "returned_items": false,
+    "period_filter": "Explicitly submitted in the UI and API; no unscoped company-wide search."
+  },
+  "result": "NOT_TESTED for P3 field projection. PAYROLL_SPECIALIST is not authorized for this management payslip capability, so the selected-period query was denied before any row projection. This is an authorization boundary observation only; it does not prove the behavior of a payroll.payslip.read-authorized member or whether a non-empty published payslip exists.",
+  "cleanup": {
+    "logout": "normal account menu and confirmation",
+    "final_url": "http://localhost:5180/login",
+    "business_writes": 0,
+    "payroll_writes": 0,
+    "post_logout_meta": {
+      "http_status": 200,
+      "request_id": "01M9D5VXCB07HXHX9R6FKRVZ5K",
+      "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+    }
+  },
+  "boundaries": [
+    "No employee or payroll run was created, selected or modified.",
+    "No personal or monetary values, password, token, cookie or browser-storage value was recorded.",
+    "Only the PAYROLL_SPECIALIST role and explicit 2026-12 filter were tested; no other actor, payroll-run membership, export, or P3 field-ceiling behavior was tested.",
+    "The console displayed two error entries around the denied resource; no zero-console-error claim is made."
+  ]
+}

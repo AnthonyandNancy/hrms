@@ -1,0 +1,71 @@
+{
+  "case_ids": ["LIVE-IAM-054-FIELD-002"],
+  "defect": "BUG-0038",
+  "source": "Playwright MCP real browser on deployed SHA 054cf234 plus read-only container/MySQL inspection and source review",
+  "deployment": {
+    "environment": "local",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "purpose": "Establish the root cause and severity boundary of BUG-0038 (declared employee field policies are not enforced on the employee detail read path).",
+  "evidence_chain": [
+    {
+      "step": 1,
+      "claim": "The field-policy list endpoint returns 13 declared policies.",
+      "evidence": {"request": "GET /v1/system/field-policies", "http": 200, "requestId": "01M9CV0R09TCTYZGQ7WDNB5B8S", "count": 13, "sample": {"field_key": "employee.email", "profile": "P1_INTERNAL", "declared_profile": "P1_INTERNAL", "can_tighten": false}}
+    },
+    {
+      "step": 2,
+      "claim": "The 13 entries are CODE DECLARATIONS, not stored configuration: the backing table holds zero rows.",
+      "evidence": {"mysql": "SELECT count(*) FROM factoryhr.iam_field_policies => 0 (table name confirmed as iam_field_policies; a query for a non-existent 'field_policies' table correctly errored 42S02 and was not used)", "reading": "FieldPolicyService::rows() iterates SensitiveFieldCatalog::fields() and only overlays rows that exist in iam_field_policies; therefore all 13 rows are the declared defaults."}
+    },
+    {
+      "step": 3,
+      "claim": "Only IAM administration code references the sensitive field catalog.",
+      "evidence": {"grep": "SensitiveFieldCatalog is referenced only by FieldPolicyAdminController and FieldPolicyService (plus the class itself); no business read path consumes it."}
+    },
+    {
+      "step": 4,
+      "claim": "A working field-projection mechanism DOES exist in this codebase and is used by other modules, so the People omission is an implementation gap rather than a missing framework.",
+      "evidence": {"fieldset": "backend/app/Shared/Authorization/FieldSet.php provides profile-based masking (builds a $masked map keyed by field to profile)", "consumers": "6 non-test construction sites across modules", "payroll_example": "PayrollPayslipController.php:243-253 declares gross/deductions/net/employer_cost as P3_RESTRICTED", "people_usage": "grep for FieldSet under backend/app/Modules/People returns nothing"}
+    },
+    {
+      "step": 5,
+      "claim": "The employee detail projection bypasses field ceilings entirely.",
+      "evidence": {"query": "backend/app/Modules/People/Queries/AsOfEmployeeQuery.php:172-204 copies person.email and the entire employment-terms block (work_location, work_schedule, salary_scheme_code, notice_period_days, confidentiality, non_compete, probation_end_date) with no profile filter", "controller": "backend/app/Modules/People/Http/Controllers/EmployeeController.php:140-165 checks directory read + object scope only, with no field step"}
+    },
+    {
+      "step": 6,
+      "claim": "Runtime field sets are identical between a wildcard administrator and a MANAGED-scope manager for the same employee.",
+      "evidence": {"admin": {"requestId": "01M9CTSL7XKZQD6CYH4B7T308H", "http": 200, "personKeys": ["id", "legal_name", "preferred_name", "email"], "sensitivePaths": ["terms.salary_scheme_code"]}, "manager": {"requestId": "01M9CTT3KYS3R42Z9AZ5YZREVB", "http": 200, "personKeys": ["id", "legal_name", "preferred_name", "email"], "sensitivePaths": ["person.email", "terms.salary_scheme_code"], "termsKeys": ["id", "version", "effective_from", "effective_to", "work_location", "work_schedule", "salary_scheme_code", "notice_period_days", "confidentiality", "non_compete", "probation_end_date"]}, "difference": "none"}
+    }
+  ],
+  "severity_boundary": {
+    "what_IS_broken": "Field ceilings are not applied on GET /v1/employees/{employmentId}. Any actor permitted to read an object receives the full person + employment-terms field set regardless of declared P1/P2/P3 profiles, and no administrator-configured tightening could change that because the read path never consults the policy.",
+    "what_is_NOT_broken": "The heaviest declared P2/P3 fields do not appear in this payload at all: employee.id_number, employee.mobile, employee.address, employee.bank_account, employee.contract_amount, employee.health, employee.background_check, payslip.gross/net/deductions, compensation.base_salary_cents were all absent on a full path walk. Only person.email (P1_INTERNAL declared) and terms.salary_scheme_code (a scheme identifier, not an amount) were present beyond baseline identity fields.",
+    "why_it_still_matters": "The point of only-tighten policy is that an administrator can raise a field to P3 and expect it to stop being served to lower-ceiling roles. On this endpoint that lever has no effect, so the control is decorative. It also means a MANAGED-scope manager receives the subordinate's personal email and full contractual terms equal to a company administrator.",
+    "confidence": "High. Runtime equality is directly observed; the mechanism exists elsewhere; the People module has zero FieldSet usage; the backing policy table is empty so no stored override could explain the behaviour."
+  },
+  "write_path_decision": {
+    "attempted": "A PUT /v1/system/field-policies/employee.email with field_profile=P3_RESTRICTED was sent to test whether tightening changes the response.",
+    "outcome": "HTTP 422 VALIDATION_FAILED, reason IDEMPOTENCY_KEY_REQUIRED, requestId 01M9CV0GTVZBG93PMG0D6GB79S. No mutation occurred.",
+    "deliberate_stop": "The probe was NOT retried with an Idempotency-Key. FieldPolicyService::update() only permits tightening and provides no widening/revert operation, so writing P3 to employee.email would irreversibly alter the audited environment. The write-path round-trip is therefore left NOT_TESTED rather than performed.",
+    "post_check": {"request": "GET /v1/system/field-policies", "requestId": "01M9CV0R09TCTYZGQ7WDNB5B8S", "employee.email": {"profile": "P1_INTERNAL", "declared_profile": "P1_INTERNAL", "can_tighten": false}, "count": 13, "result": "unchanged"}
+  },
+  "fix_acceptance": [
+    "Route the employee detail projection through FieldSet (or an equivalent projector) using the actor's effective field profile.",
+    "Assert a MANAGED-scope manager no longer receives fields above its ceiling for a subordinate, while a COMPANY administrator still receives policy-permitted fields.",
+    "Assert that tightening a field via PUT /v1/system/field-policies/{field_key} (with an Idempotency-Key) visibly changes GET /v1/employees/{id} for a lower-ceiling actor.",
+    "Assert masked fields are omitted or explicitly marked rather than silently absent, matching the UI text that hidden attributes render as 无权查看.",
+    "Add a regression test so the omission cannot silently return."
+  ],
+  "not_verified": [
+    "The field-policy write round-trip (deliberately not performed; irreversible tightening only).",
+    "Whether the intended per-role effective ceiling differs for employee detail; this round proves non-enforcement, not the correct intended output.",
+    "Field behaviour of other People reads (documents, contracts detail, change requests) and all export endpoints.",
+    "Mobile/address/id_number/bank/health/background_check were absent from the payload, but whether they are absent due to a different filter, non-seeding, or an unrelated omission was not established.",
+    "No raw column comparison: the MySQL check covered iam_field_policies row count only, not employee or person values."
+  ],
+  "cleanup": {"logout": {"method": "POST", "path": "/v1/auth/logout", "http": 200}, "unexpectedWrites": []},
+  "credentials": "Credentials intentionally omitted."
+}

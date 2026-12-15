@@ -1,0 +1,57 @@
+{
+  "case_id": "LIVE-API-PERFORMANCE-PUBLISHED-IMMUTABLE-R227",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "roles": ["SUPER_ADMIN", "SYSTEM_ADMIN", "AUDITOR"], "auth": "normal_form_login"},
+  "channel": "真实浏览器（会话内 fetch）+只读DB+源码核实",
+  "page": "POST /v1/performance/reviews/1/calibration（已发布周期上的校准尝试）",
+  "purpose": "R125 的阻塞理由是『已发布周期不提供新的校准入口』。本轮直接向已发布周期的评价提交校准，判断该限制是否为**正确的不可变保护**，还是**功能缺口**。",
+  "prior_status": {"case": "LIVE-UI-PERFORMANCE-FEEDBACK-CALIBRATION-GAP-R125", "status": "BLOCKED", "reason_excerpt": "a published cycle offers no new-calibration control and the server would return ..."},
+  "precondition": {
+    "cycle_1": {"id": 1, "status": "PUBLISHED", "published_at": "2026-12-10 07:20:40"},
+    "review_1": {"id": 1, "status": "APPEALED", "calibrated_rating": null},
+    "snapshot_1": {"id": 1, "final_rating": "0", "grade": "0"}
+  },
+  "executed": [
+    {
+      "step": "★ 对已发布周期的评价提交校准",
+      "method": "POST",
+      "path": "/v1/performance/reviews/1/calibration",
+      "status": 409,
+      "request_id": "01M9GC9DEW7KXM8X7TPVZ782K2",
+      "request_body": {"calibrated_rating": "B", "reason": "AUDIT-R227 已发布周期校准尝试"},
+      "response": {"code": "CONFLICT", "message": "The performance cycle is published; its records are immutable.", "reason": "CYCLE_PUBLISHED"},
+      "note": "**409 + 明确文案『records are immutable』**——拒绝理由清晰且可理解"
+    },
+    {
+      "step": "DB 核对未被修改",
+      "method": "read-only DB",
+      "result": {"review_1_calibrated_rating": null, "audit_rows_for_request": 0},
+      "note": "校准值未被写入、零审计，**请求被完整拒绝**"
+    }
+  ],
+  "findings": {
+    "immutability_guard_works": "已发布周期的绩效记录**确实不可变**：校准请求返回 **409 `CYCLE_PUBLISHED`** 并附明确文案『The performance cycle is published; its records are immutable.』，校准值未写入、无审计。这与 `PerformanceCycleService::publish` 的设计一致——发布时把结果快照与周期状态在同一事务内固化，此后 live 评分不再被读取。",
+    "this_is_correct_behavior": "该限制**属于正确的不可变保护**，而非功能缺口——绩效结果可能驱动奖金与人事决策，发布后允许改写会破坏审计可追溯性。因此本条判 **PASS**（保护生效），**不登记缺陷**。",
+    "r125_remains_blocked": "R125 欲验证的是『未发布状态下的校准是否可用』，而**当前系统只有周期 #1 且已发布**，没有未发布周期可供校准。故 **R125 维持 BLOCKED**；本轮只是**验证了其阻塞前提仍然成立**（服务器确实拒绝已发布周期上的校准），并未解除它。",
+    "calibration_window_narrowed": "结合本条可知：**校准只可能在发布前进行**。若某周期在未做校准时就被发布，则此后再也无法校准——这与 BUG-0127（周期可在主管评分缺失时发布）叠加，意味着**发布前的校验缺口会永久固化**。"
+  },
+  "defect": null,
+  "defect_note": "本条为不可变保护的正向验证，不新开缺陷号；R125 维持 BLOCKED。",
+  "write_scope": {
+    "non_get_requests": 1,
+    "breakdown": [{"method": "POST", "path": "/v1/performance/reviews/1/calibration", "status": 409, "purpose": "尝试校准已发布周期的评价（被正确拒绝）"}],
+    "business_writes": 0,
+    "business_writes_note": "**未产生任何写入**：409 拒绝、校准值仍 null、零审计",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {"fact": "无任何变更：cycle#1 仍 PUBLISHED、review#1.calibrated_rating 仍 null", "note": "请求被完整拒绝，无需复原"},
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9GC9WZ8WH3GV7K44HKQ9PMA"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：①对已发布周期的评价提交校准 → **409 `CYCLE_PUBLISHED`**，文案『The performance cycle is published; its records are immutable.』（requestID 01M9GC9DEW7KXM8X7TPVZ782K2）；②DB `performance_reviews#1.calibrated_rating` 仍 **null**、该 requestID **零审计**；③该限制**属正确的不可变保护**，不登记缺陷。**R125 维持 BLOCKED**（其目标是验证未发布周期下的校准，当前无未发布周期可选）。**未验证**：未发布周期下的校准流程（无可用对象）。",
+  "artifacts": {"note": "本轮为 API+DB 核对，未新增截图"},
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

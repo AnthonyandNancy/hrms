@@ -1,0 +1,122 @@
+{
+  "case_id": "R91-OT-POLICY-SINGLE-DAY-GOAL32",
+  "observation_type": "historical real-browser policy publication/readback plus fresh read-only reconciliation",
+  "current_agent_actions": {
+    "business_writes": 0,
+    "note": "This audit did not create, publish, approve, confirm, or settle overtime business data."
+  },
+  "deployment": {
+    "git_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9ESC1TD1QR8WZ34DBXJT0M0"
+    },
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "historical_browser_evidence": {
+    "actor": "demo.admin",
+    "recorded_execution_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "no_registration_without_rule": true,
+    "ui_observations": {
+      "dialog_closed": true,
+      "policy_row_visible": true,
+      "current_banner_visible": true,
+      "request_enabled": true
+    },
+    "http": [
+      {
+        "stage": "before",
+        "method": "GET",
+        "path": "/v1/time/overtime/policies",
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EQNYF9ATDW8JETJ92T7SCQ",
+        "as_of": "2026-12-10",
+        "rows": 1
+      },
+      {
+        "stage": "historical_policy_submission",
+        "method": "POST",
+        "path": "/v1/time/overtime/policies",
+        "http": 201,
+        "code": "CREATED",
+        "request_id": "01M9EQNZYVJGR3DQ3B7H9VE5FP"
+      },
+      {
+        "stage": "after",
+        "method": "GET",
+        "path": "/v1/time/overtime/policies",
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EQP05JN9WVXMJQGPPH4TFQ",
+        "as_of": "2026-12-10",
+        "rows": 2,
+        "current_id": 2
+      }
+    ],
+    "boundary": "The POST above is from the pre-existing historical artifact output/playwright/r91-ot-policy.json; it was not executed by this read-only audit."
+  },
+  "synthetic_subject": {
+    "employment_id": 2,
+    "employee_no": "DEMO-0002",
+    "source_type": "DEMO_SEED",
+    "synthetic_demo_seed_verified": true
+  },
+  "target_policy": {
+    "id": 2,
+    "version": 2,
+    "status": "PUBLISHED",
+    "business_date": "2026-12-10",
+    "timezone": "Asia/Shanghai",
+    "effective_from": "2026-12-10T00:00:00.000000Z",
+    "effective_to": "2026-12-10T00:00:00.000000Z",
+    "time_unit_minutes": 30,
+    "allow_pay": false,
+    "allow_timeoff": true,
+    "allocation": "TIMEOFF",
+    "rounding": "HALF_UP",
+    "multiplier": "1.500000",
+    "statutory_holiday_multiplier": "3.000000",
+    "legal_basis": "AUDIT-R91-OT-ONE-DAY-20261210"
+  },
+  "fresh_read_only_reconciliation": {
+    "observed_at_utc": "2026-12-10T01:35:57Z",
+    "capture": "output/playwright/r91-ot-db-resume.json",
+    "compared_with": "output/playwright/r91-ot-db-policy.json",
+    "policy_and_audit_state_unchanged": true,
+    "active_policy_ids": [
+      2
+    ],
+    "overtime_request_count": 0,
+    "subject_request_present": false,
+    "overtime_record_count": 0,
+    "overtime_settlement_count": 0,
+    "audit": {
+      "id": 652,
+      "action": "time.overtime.policy.published",
+      "aggregate_type": "overtime_policy_version",
+      "request_id_matches_historical_publish": true
+    },
+    "completion_receipt": {
+      "id": 329,
+      "scope": "CMD:time.overtime.policy.append",
+      "status": "COMPLETED",
+      "response_status": 201
+    },
+    "interpretation": "01:35:57Z is a post-publication read-only reconciliation point, not a claim about a later final state."
+  },
+  "boundaries": [
+    "Only the listed /v1/meta and policy collection GET/POST events from the historical evidence are included; no raw request or response bodies are recorded.",
+    "No credential, cookie, authorization token, raw receipt body, or idempotency-key value is included.",
+    "Fresh reconciliation found no overtime application, overtime record, or settlement at 2026-12-10T01:35:57Z; no claim is made for state after that observation."
+  ],
+  "sources": [
+    "output/playwright/r91-ot-policy.json",
+    "output/playwright/r91-ot-db-policy.json",
+    "output/playwright/r91-ot-db-resume.json"
+  ]
+}

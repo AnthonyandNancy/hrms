@@ -1,0 +1,72 @@
+{
+  "case_id": "LIVE-UI-EMPLOYEE-IMPORT-UI-GATE-BLOCKED-R163",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.hr", "user_id": 2, "roles": ["HR_ADMIN", "LINE_MANAGER"], "auth": "normal_form_login"},
+  "channel": "真实浏览器原生 UI+API读回+只读DB+源码核实",
+  "page": "/hr/employees（员工列表）→ 工具栏“导入员工 / 导入历史”；以及 GET /v1/employee-imports",
+  "purpose": "覆盖此前零覆盖的 employee-imports 路由族，并检验员工导入在原生 UI 上是否可达。",
+  "executed": [
+    {
+      "step": "原生打开员工列表",
+      "method": "GET",
+      "path": "/v1/employees",
+      "query": "as_of=2026-12-10&page=1&page_size=20&include_archived=0",
+      "status": 200,
+      "note": "页面正常渲染 31 个按钮，但工具栏中**没有**“导入员工”“导入历史”"
+    },
+    {
+      "step": "DOM 直查导入按钮",
+      "query": "document.querySelectorAll('[data-testid=employee-import]').length / '[data-testid=employee-imports]').length",
+      "result": {"employee_import": 0, "employee_imports": 0, "allButtons": 31},
+      "note": "按钮在 DOM 中完全不存在，非仅不可见"
+    },
+    {
+      "step": "页面文本核查",
+      "result": {"hasImportText": false},
+      "note": "整页 innerText 不含“导入”字样"
+    },
+    {
+      "step": "直读员工导入批次端点",
+      "method": "GET",
+      "path": "/v1/employee-imports",
+      "status": 200,
+      "request_id": "01M9FS0SBSR643XWRCVKDV3PKA",
+      "response": {"items": [], "page": 1, "page_size": 20, "total": 0},
+      "note": "后端端点可用；employee_import_batches 表当前 0 行"
+    }
+  ],
+  "why_button_missing": {
+    "gate_stack": "模板中导入按钮被双重包裹：`<UiPermissionGate permission-key=\"people.employee\" operation=\"import\">` → `<ActionGate capability=\"people.employee.import\">` → `<el-button v-if=\"canImport\">`",
+    "canImport": "computed(() => session.can('platform.import.job.manage') && session.can('people.employee.import'))",
+    "capabilities_ok": "/v1/me/permissions 的 action_codes 共 140 条，**含** `platform.import.job.manage` 与 `people.employee.import`；session.can 基于 action_codes（session.ts:150）→ 该层为 true",
+    "blocking_layer": "ui_business_permissions 中 `people.employee` 的 operations 只有 [\"read\"]，不含 import → UiPermissionGate 不渲染",
+    "db_proof": {
+      "iam_ui_permissions（编译层，people.employee 全部操作）": ["create", "delete", "export", "import", "read", "restore", "update"],
+      "role_ui_permissions HR_ADMIN people.employee": ["read"],
+      "role_ui_permissions HR_SPECIALIST people.employee": ["read"],
+      "role_ui_permissions SUPER_ADMIN people.employee": ["create", "delete", "export", "import", "read", "restore", "update"],
+      "note": "同一 permission_key 下，业务角色只播了 read，超级管理员播全量"
+    },
+    "catalog_intent": "CapabilityCatalog 第 302 行定义 people.employee.import（high 风险，P2_SENSITIVE，ORGANIZATION 锚点）；RoleTemplateCatalog 第 249/321 行分别给 HR_ADMIN / HR_SPECIALIST 授予该**能力**——能力层有授权，UI 操作层未同步"
+  },
+  "defect": {
+    "id": "BUG-0105",
+    "severity": "P2",
+    "field_class": "F12",
+    "title": "HR_ADMIN/HR_SPECIALIST 的 role_ui_permissions 对 people.employee 只播 read，导致员工导入入口在 UI 上完全不可达（能力层却已授权）",
+    "impact": "业务角色无法通过界面导入员工档案或查看导入历史；同一能力 `people.employee.import` 已由 RoleTemplateCatalog 授予、后端路由可用、端点 200，但 UI 门禁因缺少 operation=import 而永不渲染按钮。实际只有 SUPER_ADMIN 可用。",
+    "scope_note": "本轮实测仅 people.employee/import 一处（员工导入）；role_ui_permissions 中 HR_ADMIN 共 20 个 permission_key、每个恰好 1 个 operation，提示可能存在同类系统性只读收窄，但**未逐项验证**，不得推广为“全部写按钮均不可用”",
+    "not_claimed": "未改源码/角色/UI 授权；未验证其他 19 个 permission_key 的写操作是否同样缺失；未验证 SUPER_ADMIN 下导入向导的实际可用性；未验证 UI 授权写入流程本身是否符合设计"
+  },
+  "write_scope": {"non_get_requests": [], "business_writes": 0, "note": "全程只读（页面加载 + 一次 GET /v1/employee-imports）；未创建导入批次", "permission_changed": false, "api_or_db_bypass": false},
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FS6W60X0EE2NC0NFRBMJ08"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅判：①后端 GET /v1/employee-imports 可用（200、total=0）；②demo.hr 的 action_codes 含 platform.import.job.manage 与 people.employee.import（能力层通过）；③但 ui_business_permissions 中 people.employee 仅 [\"read\"]，与编译层 7 项操作及 RoleTemplateCatalog 的能力授予不一致，导致原生 UI 上两个导入按钮在 DOM 中完全不存在、整页无“导入”字样。据此登记 BUG-0105（P2/F12）。未验证：其他 permission_key 的写操作是否同样缺失、SUPER_ADMIN 下导入向导是否可用。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r163-employee-import-button-missing.png", "bytes": 75061, "sha256": "094e162e2e1b530f25571512cea252b006089d21db9c4748a89218079082a39d", "note": "该截图为员工列表页，可见工具栏无导入按钮；DOM 计数与 DB 投影对照为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

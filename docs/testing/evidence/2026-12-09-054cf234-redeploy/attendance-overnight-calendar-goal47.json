@@ -1,0 +1,197 @@
+{
+  "round": "G47",
+  "title": "Attendance calendar read-only check of synthetic overnight schedule #54",
+  "generated_at_utc": "2026-12-10T04:33:00Z",
+  "scope": "Read-only verification of the native attendance calendar and detail projection for synthetic schedule #54. No business write, no punch, no recalculation, no period close, no payroll, no authorization or source change.",
+  "environment": {
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "local_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http": 200,
+    "meta_request_id": "01M9F3BSX0ADB0TBC9ASQ35VSK",
+    "origin": "http://localhost:5180",
+    "business_date": "2026-12-10",
+    "timezone": "Asia/Shanghai"
+  },
+  "actor": {
+    "username": "demo.admin",
+    "wildcard": true,
+    "me_http": 200,
+    "me_request_id": "01M9F3BSX0VT4N4R47DYH9S2W6",
+    "permissions_http": 200,
+    "permissions_request_id": "01M9F3BSX02KVYS21BQH80HJ86",
+    "relevant_capabilities": [
+      "time.attendance.read",
+      "time.attendance.manage",
+      "time.attendance.reopen",
+      "time.punch.read",
+      "time.shift.schedule.manage",
+      "time.shift.schedule.read"
+    ]
+  },
+  "existing_synthetic_fixture": {
+    "schedule_id": 54,
+    "schedule_created_in_round": "G46",
+    "employment_id": 2,
+    "employee_no": "DEMO-0002",
+    "synthetic_demo_seed_verified": true,
+    "business_date": "2026-12-22",
+    "shift_template_id": 5,
+    "shift_code": "AUDIT-G45-OVERNIGHT",
+    "shift_version": 1,
+    "crosses_midnight": true,
+    "start_local_time": "22:00:00",
+    "end_local_time": "06:00:00",
+    "created_by": 1,
+    "shift_definition_unchanged": true,
+    "db_evidence": "output/playwright/g47-ro.json observed 2026-12-10T04:30:55Z"
+  },
+  "deduplication": {
+    "r103_scope": "R103 (LIVE-UI-ATTENDANCE-OVERNIGHT-SCHEDULE-R103) verified only the native schedule list and its cold read. It did not open the attendance calendar or attendance-detail projection for schedule #54.",
+    "new_scope": "This round navigates to the real calendar/workspace tabs with native business-month and employee filters and checks whether the future date shows schedule association instead of punches/worked time.",
+    "registered_rule_inference": "No report entry asserts that the attendance calendar must render shift identity; no duplicate defect is claimed."
+  },
+  "navigation_and_filters": {
+    "route": "/attendance?tab=calendar&month=2026-12&employee=2",
+    "tabs_available": ["员工考勤", "明细", "日历", "异常", "补卡", "规则", "班次", "排班", "月结"],
+    "native_controls_used": [
+      "业务月份 combobox → 2026-12",
+      "员工 EmployeePicker → DEMO-0002",
+      "查询 button",
+      "日历 tab",
+      "刷新 button",
+      "明细 tab"
+    ],
+    "employee_picker_request_id": "01M9F3CX9YADP648CEKX5SAFYC",
+    "month_projection_request": {
+      "method": "GET",
+      "path": "/v1/time/attendance?month=2026-12&employment_id=2",
+      "http": 200,
+      "request_id": "01M9F3DJMMF2DGA9MSP44NZW4Y"
+    }
+  },
+  "calendar_projection": {
+    "month": "2026-12",
+    "timezone": "Asia/Shanghai",
+    "employment_id": 2,
+    "day_count": 31,
+    "fetch_request_id": "01M9F3E147GEMMEN6B8QW9FYF4",
+    "refreshed_request_id": "01M9F3G6PGPAJSE826JM1KQXBG",
+    "final_refresh_request_id": "01M9F3HFJW74XWRTR5SEPE617Z",
+    "target_day": {
+      "business_date": "2026-12-22",
+      "status": "ABSENT",
+      "first_in": null,
+      "last_out": null,
+      "worked_minutes": 0,
+      "scheduled_minutes": 0,
+      "scheduled_start": null,
+      "scheduled_end": null,
+      "exception_label": null,
+      "shift_identity_present": false
+    },
+    "ui_cell": {
+      "accessible_label": "2026-12-22 缺勤",
+      "visible_status": "缺勤",
+      "worked_minutes": "0 分钟",
+      "scheduled_minutes": "0 分钟",
+      "first_in": "——",
+      "last_out": "——",
+      "shift_code_shown": false
+    },
+    "summary": {
+      "expectedDays": 23,
+      "presentDays": 0,
+      "absentCount": 23,
+      "leaveDays": 0,
+      "remoteDays": 0
+    },
+    "interpretation": "The calendar renders a real business-month day record for 2026-12-22 but shows no shift association and no worked time. On this projection an uncalculated workday without an attendance day row is represented as ABSENT; this is the existing projection behaviour, not a claim that the scheduled shift was consumed."
+  },
+  "attendance_detail_projection": {
+    "tab": "明细",
+    "records_request": {
+      "method": "GET",
+      "path": "/v1/time/attendance/records?from=2026-12-01&to=2026-12-31&employment_id=2&page=1&page_size=20",
+      "http": 200,
+      "request_id": "01M9F3GPZX1HZYDQ6HEB2DDDZR"
+    },
+    "punches_request": {
+      "method": "GET",
+      "path": "/v1/time/punches?from=2026-12-01&to=2026-12-31&employment_id=2&page=1&page_size=20",
+      "http": 200,
+      "request_id": "01M9F3GPZZPRXAMKK9HWZJGT70"
+    },
+    "records_total": 0,
+    "records_on_2026_12_22": 0,
+    "punches_total_in_ui": 0,
+    "fresh_records_request_id": "01M9F3H1J6GFV5WVWCMRNS36V8",
+    "ui_empty_messages": [
+      "当前条件下没有考勤明细",
+      "服务端没有返回考勤日记录。请调整月份、员工编号或组织单元后重试；页面不会补造打卡数据。"
+    ]
+  },
+  "persistence_read_only_check": {
+    "evidence": "output/playwright/g47-ro.json",
+    "observed_at_utc": "2026-12-10T04:30:55Z",
+    "schedule_54": {
+      "id": 54,
+      "employment_id": 2,
+      "business_date": "2026-12-22",
+      "shift_template_id": 5,
+      "created_by": 1,
+      "created_at": "2026-12-10T04:21:33.000000Z"
+    },
+    "attendance_day_for_target": null,
+    "attendance_days_for_subject_december": 0,
+    "attendance_days_for_subject_all": 30,
+    "punch_records_for_subject": 4,
+    "punch_records_total": 106,
+    "december_closure": [],
+    "shift_definition": {
+      "id": 5,
+      "code": "AUDIT-G45-OVERNIGHT",
+      "version": 1,
+      "crosses_midnight": true,
+      "start_local_time": "22:00:00",
+      "end_local_time": "06:00:00",
+      "superseded_at": null
+    }
+  },
+  "boundary_findings": [
+    "The calendar month projection exposes only date/status/scheduled_minutes/firstIn/lastOut/workedMinutes; it does not expose shift_template_id, shift code, or overnight window. Source: backend/app/Modules/Time/Http/Controllers/AttendanceController.php:112-124.",
+    "Attendance detail rows can carry shift_template_id when an attendance_day exists (backend/app/Modules/Time/Services/AttendanceRecordQuery.php:249-270 and frontend AttendanceRecordTable), but no attendance_day exists for 2026-12-22, so the detail tab is legitimately empty.",
+    "This round verifies the real UI boundary: a future schedule is persisted and readable in the schedule ledger, while the calendar shows a month day projection with no shift or worked-time association until an attendance-day fact exists. Not assessed whether product requirements mandate showing shift identity in the calendar; no defect is registered."
+  ],
+  "not_verified": [
+    "Whether a scheduled future date should render shift identity in the calendar (no product requirement asserted here)",
+    "Attendance-day calculation, punches, recalculation, closing, payroll or any downstream effect of schedule #54",
+    "Calendar behaviour for other employees, other months, or past dates with attendance-day facts",
+    "Night-shift morning-tail ownership at the UI level"
+  ],
+  "writes": {
+    "business_writes": 0,
+    "non_get_requests": [],
+    "schedule_definition_changed": false,
+    "punch_created": false,
+    "attendance_recalculated": false,
+    "period_closed_or_reopened": false,
+    "payroll_touched": false
+  },
+  "cleanup": {
+    "logout_method": "POST",
+    "logout_path": "/v1/auth/logout",
+    "logout_http": 200,
+    "logout_request_id": "01M9F3K9CX5MZNQZZD24MYEM8B",
+    "browser_closed": true,
+    "session_remaining": false
+  },
+  "whitelist_evidence_files": [
+    {
+      "path": "output/playwright/g47-ro.json",
+      "observed_at_utc": "2026-12-10T04:30:55Z",
+      "purpose": "read-only schedule #54 vs attendance_day/punch/closure state for 2026-12-22",
+      "sha256": "9cdc3fb4d7c49768811215050ac369b583d4c925994174928b25fc70a8658a6b"
+    }
+  ]
+}

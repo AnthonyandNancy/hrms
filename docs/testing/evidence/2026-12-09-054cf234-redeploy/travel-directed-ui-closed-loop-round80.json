@@ -1,0 +1,2563 @@
+{
+  "record_type": "Real-browser synthetic travel registration, detail/report, assigned decisions, change, cancellation and audit",
+  "round": 80,
+  "report_section": "26.152",
+  "origin": "http://localhost:5180",
+  "deployment": {
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "fixture": {
+    "travel_ids": [
+      1,
+      2
+    ],
+    "employment_id": 2,
+    "subject_kind": "seeded demo subject only",
+    "company_timezone": "Asia/Shanghai",
+    "request_business_dates": [
+      "2026-12-17",
+      "2026-12-18"
+    ],
+    "business_date_at_execution": "2026-12-10",
+    "audit_time_basis": "UTC",
+    "purpose_hash_by_travel_id": {
+      "1": "0a3c3cd14a91edb2c810ef627ccf1b5fd4dbc4d35d8d034ee97cf3dc881dcb48",
+      "2": "bbc41d849f05305bcd149b60af75d365f466d3bb6ba0984a9f0b6a1507b77a4c"
+    },
+    "initial_case_id": 5,
+    "change_id": 1,
+    "change_case_id": 6,
+    "generic_control_case_id": 7,
+    "created_by": 1,
+    "workflow_assignee": 3
+  },
+  "case_results": {
+    "LIVE-UI-TRAVEL-CREATE-R80": {
+      "result": "PASS",
+      "scope": "Admin selected explicit seeded employment 2; empty employee blocked before any POST. Both intentional synthetic registrations returned 201 and separate assigned cases; feedback and label separately failed."
+    },
+    "LIVE-UI-TRAVEL-DETAIL-REPORT-R80": {
+      "result": "PASS",
+      "scope": "Positive deep-link detail for same in-scope trip under admin, HR, and its manager; real UI report query for one business date, one trip/day, and click drilling down to actual populated GET detail. No out-of-scope fixture or field-ceiling assertion."
+    },
+    "LIVE-TRAVEL-APPROVE-API-R80": {
+      "result": "PASS",
+      "scope": "Assigned manager using its regular authenticated browser session called the dedicated, documented travel approve operation. Trip and case 5 approved, and real dated attendance link 1 persisted. Not an approval button click."
+    },
+    "LIVE-TRAVEL-CHANGE-R80": {
+      "result": "PASS",
+      "scope": "Admin submitted change in normal UI, which created case 6 without changing original trip or attendance range; assigned manager dedicated API approval applied the proposal and extended the same active link; cold browser detail and DB agreed."
+    },
+    "LIVE-UI-TRAVEL-CANCEL-R80": {
+      "result": "PASS",
+      "scope": "Admin cancelled both synthetic trips in UI. Main trip retained its approvals and change history with retired link and no active entry through read-only contract. Control trip retained its approved workflow case and never acquired a link."
+    },
+    "LIVE-UI-TRAVEL-GENERIC-APPROVAL-R80": {
+      "result": "FAIL",
+      "defect_id": "BUG-0054",
+      "severity": "P1",
+      "category": "F10",
+      "scope": "Assigned manager clicks the ordinary Workflow case decision for trip 2. Workflow reports approved/applied, while cold trip detail and DB remain pending and have no attendance link."
+    },
+    "LIVE-UI-TRAVEL-LEDGER-DETAIL-R80": {
+      "result": "FAIL",
+      "defect_id": "BUG-0055",
+      "severity": "P2",
+      "category": "F10",
+      "scope": "Same approved trip displays not generated in ledger row and row-click drawer (no GET detail); report drilldown uses real detail GET and shows the persisted active link."
+    },
+    "LIVE-TRAVEL-CHANGE-APPROVAL-QUEUE-R80": {
+      "result": "FAIL",
+      "defect_id": "BUG-0056",
+      "severity": "P2",
+      "category": "F05",
+      "scope": "Assigned change case 6 is SUBMITTED with pending manager task. The supported my_approvals travel view returns total 0 under the assigned manager; admin tab is also empty. Explicit dedicated command approves this change with 200; missing in travel queue, not in Workflow tasks."
+    },
+    "LIVE-UI-TRAVEL-CREATE-FEEDBACK-R80": {
+      "result": "FAIL",
+      "defect_id": "BUG-0057",
+      "severity": "P3",
+      "category": "F15",
+      "scope": "Both new creations returned 201 but toast said a change had been submitted. The same line is appropriate for the separately exercised change."
+    },
+    "LIVE-UI-TRAVEL-EMPLOYEE-LABEL-R80": {
+      "result": "FAIL",
+      "defect_id": "BUG-0058",
+      "severity": "P3",
+      "category": "F15",
+      "scope": "New application renders a literal Vue interpolation instead of Employee in its field caption and combobox label; employee picker remained usable."
+    }
+  },
+  "ui_evidence": {
+    "admin_create_drawer": [
+      "- dialog \"登记出差\":",
+      "- generic: \"{{ isChange ? '出差员工' : '员工' }}\"",
+      "- region \"选择出差员工\":",
+      "- button \"提交申请\""
+    ],
+    "empty_subject_validation": [
+      "- alert: 请选择出差员工。",
+      "- button \"提交申请\" [active]"
+    ],
+    "create_submitted_feedback": [
+      "- status: 出差变更已提交审批。"
+    ],
+    "control_create_submitted_feedback": [
+      "- status: 出差变更已提交审批。",
+      "- cell \"AUDIT-R80 合成目的地C\""
+    ],
+    "manager_requested_travel_approval_tab": [
+      "- Page URL: http://localhost:5180/travel?tab=approval&travel_id=1",
+      "- tab \"出差台账\" [selected]",
+      "- dialog \"#1 · AUDIT-R80 合成目的地A\":",
+      "- definition: CASE-20261209-000005",
+      "- definition: 尚未生成；仅审批通过的行程会写入考勤关联。"
+    ],
+    "assigned_generic_workflow_can_approve": [
+      "- Page URL: http://localhost:5180/workflow/cases/5",
+      "- paragraph: CASE-20261209-000005",
+      "- button \"同意\""
+    ],
+    "approved_ledger_row": [
+      "- cell \"已批准\"",
+      "- cell \"未生成\"",
+      "- button \"详情\""
+    ],
+    "approved_ledger_row_drawer": [
+      "- dialog \"#1 · AUDIT-R80 合成目的地A\":",
+      "- definition: 已批准",
+      "- definition: 尚未生成；仅审批通过的行程会写入考勤关联。"
+    ],
+    "approved_report_click_drilldown": [
+      "- Page URL: http://localhost:5180/travel?tab=requests&travel_id=1",
+      "- dialog \"#1 · AUDIT-R80 合成目的地A\":",
+      "- definition: 考勤关联生效： 2026年12月17日 至 2026年12月17日"
+    ],
+    "change_submitted": [
+      "- status: 出差变更已提交审批。",
+      "- cell \"AUDIT-R80 合成目的地A\"",
+      "- cell \"已批准\""
+    ],
+    "change_pending_admin_detail": [
+      "- dialog \"#1 · AUDIT-R80 合成目的地A\":",
+      "- definition: 考勤关联生效： 2026年12月17日 至 2026年12月17日",
+      "- definition: 变更待审批 · AUDIT-R80 合成变更，延长一天验证前后状态。"
+    ],
+    "change_missing_in_admin_travel_queue": [
+      "- tab \"出差审批\" [active] [selected]",
+      "- heading \"没有待审批的出差申请\" [level=2]",
+      "- paragraph: 当前账号的管理范围内没有待处理 Workflow 待办。"
+    ],
+    "change_applied_admin_detail": [
+      "- dialog \"#1 · AUDIT-R80 合成目的地B\":",
+      "- definition: 2026年12月17日 至 2026年12月18日",
+      "- definition: 考勤关联生效： 2026年12月17日 至 2026年12月18日"
+    ],
+    "cancel_admin_detail_reloaded": [
+      "- dialog \"#1 · AUDIT-R80 合成目的地B\":",
+      "- definition: 已取消",
+      "- definition: 考勤关联已失效： 2026年12月17日 至 2026年12月18日 （AUDIT-R80 合成差旅测试收尾，取消且保留审计。）"
+    ],
+    "control_case_before": [
+      "- Page URL: http://localhost:5180/workflow/cases/7",
+      "- paragraph: CASE-20261209-000007",
+      "- button \"同意\""
+    ],
+    "control_case_after": [
+      "- Page URL: http://localhost:5180/workflow/cases/7",
+      "- strong: 案例已通过",
+      "- generic: 已生效"
+    ],
+    "control_cold_travel_detail": [
+      "- dialog \"#2 · AUDIT-R80 合成目的地C\":",
+      "- definition: 待审批",
+      "- definition: 已通过",
+      "- definition: 尚未生成；仅审批通过的行程会写入考勤关联。"
+    ],
+    "control_cancel_final_detail": [
+      "- dialog \"#2 · AUDIT-R80 合成目的地C\":",
+      "- definition: 已取消",
+      "- definition: 已通过",
+      "- definition: 尚未生成；仅审批通过的行程会写入考勤关联。"
+    ],
+    "travel_report": [
+      "- paragraph: 数据截至：2026-12-10 · 来源哈希：931d7c821df3",
+      "- region \"出差统计合计\":",
+      "- text: 已批准次数",
+      "- text: 已批准天数",
+      "- button \"查看明细\""
+    ],
+    "matched_pending_deep_links": {
+      "admin": [
+        "- Page URL: http://localhost:5180/travel?tab=requests&travel_id=1",
+        "- dialog \"#1 · AUDIT-R80 合成目的地A\":",
+        "- definition: CASE-20261209-000005",
+        "- definition: 尚未生成；仅审批通过的行程会写入考勤关联。"
+      ],
+      "hr": [
+        "- Page URL: http://localhost:5180/travel?tab=requests&travel_id=1",
+        "- dialog \"#1 · AUDIT-R80 合成目的地A\":",
+        "- definition: CASE-20261209-000005",
+        "- definition: 尚未生成；仅审批通过的行程会写入考勤关联。"
+      ],
+      "manager": [
+        "- Page URL: http://localhost:5180/travel?tab=approval&travel_id=1",
+        "- dialog \"#1 · AUDIT-R80 合成目的地A\":",
+        "- definition: CASE-20261209-000005",
+        "- definition: 尚未生成；仅审批通过的行程会写入考勤关联。"
+      ]
+    }
+  },
+  "request_observations": {
+    "get": [
+      {
+        "method": "GET",
+        "path_template": "/v1/travel/requests/{id}",
+        "operation_id": "getTravelRequest",
+        "path": "/v1/travel/requests/1",
+        "http": 200,
+        "request_id": "01M9EB504QBD3K98CBTKR1N618",
+        "actor": "demo.admin",
+        "channel": "browser URL deep link; detail drawer",
+        "network_response_index": 126,
+        "travel_id": 1,
+        "case_id": 5,
+        "status": "PENDING_APPROVAL",
+        "application_status": "SUBMITTED",
+        "attendance_link": null,
+        "body_purpose_sha256": "0a3c3cd14a91edb2c810ef627ccf1b5fd4dbc4d35d8d034ee97cf3dc881dcb48"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/travel/requests/{id}",
+        "operation_id": "getTravelRequest",
+        "path": "/v1/travel/requests/1",
+        "http": 200,
+        "request_id": "01M9EB53X541E6FYYNE53QD3ZM",
+        "actor": "demo.hr",
+        "channel": "browser URL deep link; detail drawer",
+        "network_response_index": 123,
+        "travel_id": 1,
+        "case_id": 5,
+        "status": "PENDING_APPROVAL",
+        "application_status": "SUBMITTED",
+        "attendance_link": null,
+        "body_purpose_sha256": "0a3c3cd14a91edb2c810ef627ccf1b5fd4dbc4d35d8d034ee97cf3dc881dcb48"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/travel/requests/{id}",
+        "operation_id": "getTravelRequest",
+        "path": "/v1/travel/requests/1",
+        "http": 200,
+        "request_id": "01M9EB57CT3YZVMCC5NWRE9Z5F",
+        "actor": "demo.manager",
+        "channel": "browser URL deep link; detail drawer",
+        "network_response_index": 123,
+        "travel_id": 1,
+        "case_id": 5,
+        "status": "PENDING_APPROVAL",
+        "application_status": "SUBMITTED",
+        "attendance_link": null,
+        "body_purpose_sha256": "0a3c3cd14a91edb2c810ef627ccf1b5fd4dbc4d35d8d034ee97cf3dc881dcb48"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/travel/requests",
+        "operation_id": "listTravelRequests",
+        "path": "/v1/travel/requests?view=team&page=1&page_size=20",
+        "http": 200,
+        "request_id": "01M9EB8ME32R4JY6XTG4Z00QJC",
+        "actor": "demo.admin",
+        "channel": "browser ledger",
+        "network_response_index": 171,
+        "fixture_status": "APPROVED",
+        "fixture_attendance_link": null
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/travel/reports/summary",
+        "operation_id": "travelReportSummary",
+        "path": "/v1/travel/reports/summary?from=2026-12-17&to=2026-12-17",
+        "http": 200,
+        "request_id": "01M9EB9V37GN57HZ5P5FD3M2NB",
+        "actor": "demo.admin",
+        "channel": "browser report date filters and query",
+        "network_response_index": 173,
+        "travel_ids": [
+          1
+        ],
+        "approved_trips": 1,
+        "approved_days": 1,
+        "expense_cents": 0
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/travel/requests/{id}",
+        "operation_id": "getTravelRequest",
+        "path": "/v1/travel/requests/1",
+        "http": 200,
+        "request_id": "01M9EB9ZN8G3HCR9VJZKADK0KV",
+        "actor": "demo.admin",
+        "channel": "browser reports “查看明细” click",
+        "network_response_index": 174,
+        "travel_id": 1,
+        "status": "APPROVED",
+        "attendance_link": {
+          "id": 1,
+          "travel_id": 1,
+          "employment_id": 2,
+          "from_date": "2026-12-17",
+          "to_date": "2026-12-17",
+          "source_case_id": 5,
+          "status": "ACTIVE",
+          "retired_at": null,
+          "retire_reason": null
+        }
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/travel/requests",
+        "operation_id": "listTravelRequests",
+        "path": "/v1/travel/requests?view=my_approvals&page=1&page_size=100",
+        "http": 200,
+        "request_id": "01M9EBC5HJ05F0PAG0JW86FQ8W",
+        "actor": "demo.admin",
+        "channel": "browser approvals tab",
+        "network_response_index": 180,
+        "total": 0,
+        "fixture_present": false
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/travel/requests/{id}",
+        "operation_id": "getTravelRequest",
+        "path": "/v1/travel/requests/1",
+        "http": 200,
+        "request_id": "01M9EBCAXNXVR3MFVEKKRK2FD9",
+        "actor": "demo.admin",
+        "channel": "browser URL deep link; detail drawer",
+        "network_response_index": 225,
+        "travel_id": 1,
+        "change": {
+          "change_id": 1,
+          "status": "PENDING",
+          "case_id": 6,
+          "reason": "AUDIT-R80 合成变更，延长一天验证前后状态。"
+        },
+        "attendance_link": {
+          "id": 1,
+          "travel_id": 1,
+          "employment_id": 2,
+          "from_date": "2026-12-17",
+          "to_date": "2026-12-17",
+          "source_case_id": 5,
+          "status": "ACTIVE",
+          "retired_at": null,
+          "retire_reason": null
+        }
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/travel/requests/{id}",
+        "operation_id": "getTravelRequest",
+        "path": "/v1/travel/requests/1",
+        "http": 200,
+        "request_id": "01M9EBF4SP768YE1JHKVFG6BP4",
+        "actor": "demo.admin",
+        "channel": "browser cold URL deep link; detail drawer",
+        "network_response_index": 318,
+        "travel_id": 1,
+        "status": "CANCELLED",
+        "application_status": "APPROVED",
+        "attendance_link": {
+          "id": 1,
+          "travel_id": 1,
+          "employment_id": 2,
+          "from_date": "2026-12-17",
+          "to_date": "2026-12-18",
+          "source_case_id": 5,
+          "status": "RETIRED",
+          "retired_at": "2026-12-09T21:30:59Z",
+          "retire_reason": "AUDIT-R80 合成差旅测试收尾，取消且保留审计。"
+        }
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/travel/requests/{id}",
+        "operation_id": "getTravelRequest",
+        "path": "/v1/travel/requests/2",
+        "http": 200,
+        "request_id": "01M9EBJQPW59RFXRMQB7RZAHKT",
+        "actor": "demo.manager",
+        "channel": "browser cold URL deep link; detail drawer",
+        "network_response_index": 333,
+        "travel_id": 2,
+        "status": "PENDING_APPROVAL",
+        "application_status": "APPROVED",
+        "attendance_link": null
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/travel/requests/{id}",
+        "operation_id": "getTravelRequest",
+        "path": "/v1/travel/requests/2",
+        "http": 200,
+        "request_id": "01M9EBKQBCVP4T6MD76V3SFG1B",
+        "actor": "demo.admin",
+        "channel": "browser cold URL deep link; detail drawer",
+        "network_response_index": 456,
+        "travel_id": 2,
+        "status": "CANCELLED",
+        "application_status": "APPROVED",
+        "attendance_link": null
+      }
+    ],
+    "non_get": [
+      {
+        "method": "POST",
+        "path_template": "/v1/travel/requests",
+        "operation_id": "createTravelRequest",
+        "path": "/v1/travel/requests",
+        "http": 201,
+        "request_id": "01M9EB45NHHH3DEZTP8BTF8KFN",
+        "actor": "demo.admin",
+        "channel": "browser UI click",
+        "network_response_index": 81,
+        "travel_id": 1,
+        "status": "PENDING_APPROVAL",
+        "case_id": 5
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/travel/requests/{id}/approve",
+        "operation_id": "approveTravelRequest",
+        "path": "/v1/travel/requests/1/approve",
+        "http": 200,
+        "request_id": "01M9EB7JED2098X595AANX9AA2",
+        "actor": "demo.manager",
+        "channel": "documented authenticated browser-context travel API; not a UI click",
+        "travel_id": 1,
+        "status": "APPROVED",
+        "case_id": 5
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/travel/requests/{id}/change",
+        "operation_id": "changeTravelRequest",
+        "path": "/v1/travel/requests/1/change",
+        "http": 201,
+        "request_id": "01M9EBBDXRE2EG6JWJ5VRNKQKJ",
+        "actor": "demo.admin",
+        "channel": "browser UI click",
+        "network_response_index": 178,
+        "travel_id": 1,
+        "change_id": 1,
+        "case_id": 6,
+        "change_status": "PENDING"
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/travel/requests/{id}/approve",
+        "operation_id": "approveTravelRequest",
+        "path": "/v1/travel/requests/1/approve",
+        "http": 200,
+        "request_id": "01M9EBD25SC76RSRKMGVF224VM",
+        "actor": "demo.manager",
+        "channel": "documented authenticated browser-context travel API; not a UI click",
+        "travel_id": 1,
+        "status": "APPROVED",
+        "case_id": 6,
+        "change_status": "APPLIED"
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/travel/requests/{id}/cancel",
+        "operation_id": "cancelTravelRequest",
+        "path": "/v1/travel/requests/1/cancel",
+        "http": 200,
+        "request_id": "01M9EBEZNT5AH6JNXB0FRVYFXJ",
+        "actor": "demo.admin",
+        "channel": "browser UI click and confirm",
+        "network_response_index": 273,
+        "travel_id": 1,
+        "status": "CANCELLED"
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/travel/requests",
+        "operation_id": "createTravelRequest",
+        "path": "/v1/travel/requests",
+        "http": 201,
+        "request_id": "01M9EBGNKW84M057K188Z1S0F8",
+        "actor": "demo.admin",
+        "channel": "browser UI click",
+        "network_response_index": 365,
+        "travel_id": 2,
+        "status": "PENDING_APPROVAL",
+        "case_id": 7
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/cases/{caseId}/decisions",
+        "operation_id": "workflowDecisionsStore",
+        "path": "/v1/cases/7/decisions",
+        "http": 200,
+        "request_id": "01M9EBHQHYWFZ3KB5Q5TBKPF5X",
+        "actor": "demo.manager",
+        "channel": "browser generic Workflow case UI click and submit",
+        "network_response_index": 287,
+        "case_id": 7,
+        "case_status": "APPROVED",
+        "effect_status": "APPLIED",
+        "travel_status_after": "PENDING_APPROVAL"
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/travel/requests/{id}/cancel",
+        "operation_id": "cancelTravelRequest",
+        "path": "/v1/travel/requests/2/cancel",
+        "http": 200,
+        "request_id": "01M9EBKJ7DJ3FKZ3YCDFFW0SNE",
+        "actor": "demo.admin",
+        "channel": "browser UI click and confirm",
+        "network_response_index": 411,
+        "travel_id": 2,
+        "status": "CANCELLED"
+      }
+    ],
+    "empty_subject_create_counts": [
+      0,
+      0
+    ],
+    "ledger_row_click_detail_get_counts": [
+      0,
+      0
+    ]
+  },
+  "api_assertions": {
+    "authorization_projection": {
+      "admin": {
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EB1R5HRY8R9PFK7S2AE0QP",
+        "active_travel_page": true,
+        "capability_codes": [
+          "time.travel.approve",
+          "time.travel.expense",
+          "time.travel.expense.manage",
+          "time.travel.policy.manage",
+          "time.travel.policy.read",
+          "time.travel.read",
+          "time.travel.request"
+        ],
+        "travel_ui_operations": [
+          "approve",
+          "create",
+          "publish",
+          "read",
+          "update"
+        ],
+        "grants": [
+          {
+            "code": "time.travel.approve",
+            "anchor_type": "COMPANY",
+            "field_profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "time.travel.approve",
+            "anchor_type": "COMPANY",
+            "field_profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "time.travel.read",
+            "anchor_type": "COMPANY",
+            "field_profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "time.travel.read",
+            "anchor_type": "COMPANY",
+            "field_profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "time.travel.request",
+            "anchor_type": "COMPANY",
+            "field_profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "time.travel.request",
+            "anchor_type": "COMPANY",
+            "field_profile": "P3_RESTRICTED"
+          }
+        ]
+      },
+      "hr": {
+        "actor": "demo.hr",
+        "http": 200,
+        "request_id": "01M9EB1TNGQBWMB94AQZZDTKR3",
+        "active_travel_page": true,
+        "capability_codes": [
+          "time.travel.approve",
+          "time.travel.expense",
+          "time.travel.expense.manage",
+          "time.travel.policy.manage",
+          "time.travel.policy.read",
+          "time.travel.read",
+          "time.travel.request"
+        ],
+        "travel_ui_operations": [
+          "read"
+        ],
+        "grants": [
+          {
+            "code": "time.travel.approve",
+            "anchor_type": "COMPANY",
+            "field_profile": "P1_INTERNAL"
+          },
+          {
+            "code": "time.travel.approve",
+            "anchor_type": "COMPANY",
+            "field_profile": "P1_INTERNAL"
+          },
+          {
+            "code": "time.travel.approve",
+            "anchor_type": "MANAGED",
+            "field_profile": "P1_INTERNAL"
+          },
+          {
+            "code": "time.travel.read",
+            "anchor_type": "COMPANY",
+            "field_profile": "P1_INTERNAL"
+          },
+          {
+            "code": "time.travel.read",
+            "anchor_type": "COMPANY",
+            "field_profile": "P1_INTERNAL"
+          },
+          {
+            "code": "time.travel.read",
+            "anchor_type": "MANAGED",
+            "field_profile": "P1_INTERNAL"
+          },
+          {
+            "code": "time.travel.request",
+            "anchor_type": "COMPANY",
+            "field_profile": "P0_PUBLIC"
+          },
+          {
+            "code": "time.travel.request",
+            "anchor_type": "COMPANY",
+            "field_profile": "P0_PUBLIC"
+          },
+          {
+            "code": "time.travel.request",
+            "anchor_type": "MANAGED",
+            "field_profile": "P0_PUBLIC"
+          }
+        ]
+      },
+      "manager": {
+        "actor": "demo.manager",
+        "http": 200,
+        "request_id": "01M9EB1WZD2CA7S5JST6BM9JE9",
+        "active_travel_page": true,
+        "capability_codes": [
+          "time.travel.approve",
+          "time.travel.expense",
+          "time.travel.read",
+          "time.travel.request"
+        ],
+        "travel_ui_operations": [
+          "read"
+        ],
+        "grants": [
+          {
+            "code": "time.travel.approve",
+            "anchor_type": "MANAGED",
+            "field_profile": "P1_INTERNAL"
+          },
+          {
+            "code": "time.travel.read",
+            "anchor_type": "MANAGED",
+            "field_profile": "P1_INTERNAL"
+          },
+          {
+            "code": "time.travel.request",
+            "anchor_type": "MANAGED",
+            "field_profile": "P0_PUBLIC"
+          }
+        ]
+      }
+    },
+    "manager_initial_dedicated_approve": {
+      "actor": "demo.manager",
+      "phase": "initial",
+      "detail_before": {
+        "path": "/v1/travel/requests/1",
+        "http": 200,
+        "request_id": "01M9EB7JB0EG036A066DYZ5TAX",
+        "code": "OK",
+        "reason": null,
+        "data": {
+          "travel_id": 1,
+          "employment_id": 2,
+          "status": "PENDING_APPROVAL",
+          "application_status": "SUBMITTED",
+          "case_id": 5,
+          "destination": "AUDIT-R80 合成目的地A",
+          "from_date": "2026-12-17",
+          "to_date": "2026-12-17",
+          "change": null,
+          "attendance_link": null
+        }
+      },
+      "queue": {
+        "path": "/v1/travel/requests?view=my_approvals&page=1&page_size=100",
+        "http": 200,
+        "request_id": "01M9EB7JCEMGN9PA0YADS7QYZ8",
+        "total": 1,
+        "fixture_present": true
+      },
+      "ui": {
+        "approval_tab": false,
+        "fixture_approve_button": false
+      },
+      "approval": {
+        "path": "/v1/travel/requests/1/approve",
+        "http": 200,
+        "request_id": "01M9EB7JED2098X595AANX9AA2",
+        "code": "OK",
+        "reason": null,
+        "data": {
+          "travel_id": 1,
+          "employment_id": 2,
+          "status": "APPROVED",
+          "application_status": "APPROVED",
+          "case_id": 5,
+          "destination": "AUDIT-R80 合成目的地A",
+          "from_date": "2026-12-17",
+          "to_date": "2026-12-17",
+          "change": null,
+          "attendance_link": {
+            "id": 1,
+            "travel_id": 1,
+            "employment_id": 2,
+            "from_date": "2026-12-17",
+            "to_date": "2026-12-17",
+            "source_case_id": 5,
+            "status": "ACTIVE",
+            "retired_at": null,
+            "retire_reason": null
+          }
+        }
+      },
+      "detail_after": {
+        "path": "/v1/travel/requests/1",
+        "http": 200,
+        "request_id": "01M9EB7JJEVFR5TC5DZ2NSYMDA",
+        "code": "OK",
+        "reason": null,
+        "data": {
+          "travel_id": 1,
+          "employment_id": 2,
+          "status": "APPROVED",
+          "application_status": "APPROVED",
+          "case_id": 5,
+          "destination": "AUDIT-R80 合成目的地A",
+          "from_date": "2026-12-17",
+          "to_date": "2026-12-17",
+          "change": null,
+          "attendance_link": {
+            "id": 1,
+            "travel_id": 1,
+            "employment_id": 2,
+            "from_date": "2026-12-17",
+            "to_date": "2026-12-17",
+            "source_case_id": 5,
+            "status": "ACTIVE",
+            "retired_at": null,
+            "retire_reason": null
+          }
+        }
+      }
+    },
+    "manager_change_dedicated_approve": {
+      "actor": "demo.manager",
+      "phase": "change",
+      "detail_before": {
+        "path": "/v1/travel/requests/1",
+        "http": 200,
+        "request_id": "01M9EBD228YK9XATXNWE3YZS5S",
+        "code": "OK",
+        "reason": null,
+        "data": {
+          "travel_id": 1,
+          "employment_id": 2,
+          "status": "APPROVED",
+          "application_status": "APPROVED",
+          "case_id": 5,
+          "destination": "AUDIT-R80 合成目的地A",
+          "from_date": "2026-12-17",
+          "to_date": "2026-12-17",
+          "change": {
+            "id": 1,
+            "case_id": 6,
+            "status": "PENDING",
+            "reason": "AUDIT-R80 合成变更，延长一天验证前后状态。"
+          },
+          "attendance_link": {
+            "id": 1,
+            "travel_id": 1,
+            "employment_id": 2,
+            "from_date": "2026-12-17",
+            "to_date": "2026-12-17",
+            "source_case_id": 5,
+            "status": "ACTIVE",
+            "retired_at": null,
+            "retire_reason": null
+          }
+        }
+      },
+      "queue": {
+        "path": "/v1/travel/requests?view=my_approvals&page=1&page_size=100",
+        "http": 200,
+        "request_id": "01M9EBD23SPK3PP36H1XSB4B8P",
+        "total": 0,
+        "fixture_present": false
+      },
+      "ui": {
+        "approval_tab": false,
+        "fixture_approve_button": false
+      },
+      "approval": {
+        "path": "/v1/travel/requests/1/approve",
+        "http": 200,
+        "request_id": "01M9EBD25SC76RSRKMGVF224VM",
+        "code": "OK",
+        "reason": null,
+        "data": {
+          "travel_id": 1,
+          "employment_id": 2,
+          "status": "APPROVED",
+          "application_status": "APPROVED",
+          "case_id": 5,
+          "destination": "AUDIT-R80 合成目的地B",
+          "from_date": "2026-12-17",
+          "to_date": "2026-12-18",
+          "change": {
+            "id": 1,
+            "case_id": 6,
+            "status": "APPLIED",
+            "reason": "AUDIT-R80 合成变更，延长一天验证前后状态。"
+          },
+          "attendance_link": {
+            "id": 1,
+            "travel_id": 1,
+            "employment_id": 2,
+            "from_date": "2026-12-17",
+            "to_date": "2026-12-18",
+            "source_case_id": 5,
+            "status": "ACTIVE",
+            "retired_at": null,
+            "retire_reason": null
+          }
+        }
+      },
+      "detail_after": {
+        "path": "/v1/travel/requests/1",
+        "http": 200,
+        "request_id": "01M9EBD29H6ZZ2PCSF1328J0D3",
+        "code": "OK",
+        "reason": null,
+        "data": {
+          "travel_id": 1,
+          "employment_id": 2,
+          "status": "APPROVED",
+          "application_status": "APPROVED",
+          "case_id": 5,
+          "destination": "AUDIT-R80 合成目的地B",
+          "from_date": "2026-12-17",
+          "to_date": "2026-12-18",
+          "change": null,
+          "attendance_link": {
+            "id": 1,
+            "travel_id": 1,
+            "employment_id": 2,
+            "from_date": "2026-12-17",
+            "to_date": "2026-12-18",
+            "source_case_id": 5,
+            "status": "ACTIVE",
+            "retired_at": null,
+            "retire_reason": null
+          }
+        }
+      }
+    },
+    "pending_change_admin_queue": {
+      "request_id": "01M9EBC5HJ05F0PAG0JW86FQ8W",
+      "total": 0,
+      "fixture_present": false
+    },
+    "report_one_day": {
+      "rows": [
+        {
+          "month": "2026-12",
+          "department_id": 3,
+          "employment_count": 1,
+          "approved_trips": 1,
+          "pending_trips": 0,
+          "rejected_trips": 0,
+          "cancelled_trips": 0,
+          "completed_trips": 0,
+          "approved_days": 1,
+          "pending_days": 0,
+          "expense_cents": 0,
+          "travel_ids": [
+            1
+          ],
+          "detail_path": "/travel?tab=reports&travel_id=1"
+        }
+      ],
+      "total": 1,
+      "as_of": "2026-12-10",
+      "source_hash": "931d7c821df36fe16a4eed973213f287092a0072593104bd6eead864b6d42e85"
+    },
+    "generic_workflow_control": {
+      "request_id": "01M9EBHQHYWFZ3KB5Q5TBKPF5X",
+      "code": "OK",
+      "case_values": {
+        "case_id": 7,
+        "application_status": "APPROVED",
+        "effect_status": "APPLIED"
+      }
+    },
+    "control_trip_status_after_generic_decision": {
+      "status": "PENDING_APPROVAL",
+      "application_status": "APPROVED",
+      "attendance_link": null
+    }
+  },
+  "read_only_db": {
+    "preflight": {
+      "observed_at_utc": "2026-12-09T21:22:29Z",
+      "company_timezone": "Asia/Shanghai",
+      "business_date": "2026-12-10",
+      "dates_and_subject": {
+        "2026-12-17": {
+          "id": 2,
+          "is_demo_employee": true,
+          "status": "ACTIVE",
+          "archived": false,
+          "manager_employment_id": 1,
+          "manager_demo_user_matches": true
+        },
+        "2026-12-18": {
+          "id": 2,
+          "is_demo_employee": true,
+          "status": "ACTIVE",
+          "archived": false,
+          "manager_employment_id": 1,
+          "manager_demo_user_matches": true
+        }
+      },
+      "preflight_counts": {
+        "active_non_fixture_trip_overlaps": 0,
+        "leave_conflicts": 0,
+        "overtime_conflicts": 0,
+        "attendance_worked_conflicts": 0,
+        "closed_month": 0
+      },
+      "trips": [],
+      "audit_events": []
+    },
+    "pending": {
+      "observed_at_utc": "2026-12-09T21:25:10Z",
+      "company_timezone": "Asia/Shanghai",
+      "business_date": "2026-12-10",
+      "dates_and_subject": {
+        "2026-12-17": {
+          "id": 2,
+          "is_demo_employee": true,
+          "status": "ACTIVE",
+          "archived": false,
+          "manager_employment_id": 1,
+          "manager_demo_user_matches": true
+        },
+        "2026-12-18": {
+          "id": 2,
+          "is_demo_employee": true,
+          "status": "ACTIVE",
+          "archived": false,
+          "manager_employment_id": 1,
+          "manager_demo_user_matches": true
+        }
+      },
+      "preflight_counts": {
+        "active_non_fixture_trip_overlaps": 0,
+        "leave_conflicts": 0,
+        "overtime_conflicts": 0,
+        "attendance_worked_conflicts": 0,
+        "closed_month": 0
+      },
+      "trips": [
+        {
+          "id": 1,
+          "employment_id": 2,
+          "status": "PENDING_APPROVAL",
+          "case_id": 5,
+          "cancel_reason": null,
+          "purpose_sha256": "0a3c3cd14a91edb2c810ef627ccf1b5fd4dbc4d35d8d034ee97cf3dc881dcb48",
+          "destination": "AUDIT-R80 合成目的地A",
+          "from_date": "2026-12-17",
+          "to_date": "2026-12-17",
+          "cancelled_at": null,
+          "case": {
+            "id": 5,
+            "type": "TRAVEL_REQUEST",
+            "subject_type": "employment",
+            "subject_id": 2,
+            "requester_user_id": 1,
+            "business_date": "2026-12-17",
+            "status": "SUBMITTED",
+            "effect_status": "NONE",
+            "tasks": [
+              {
+                "id": 5,
+                "assignee_user_id": 3,
+                "status": "PENDING"
+              }
+            ]
+          },
+          "links": [],
+          "changes": [],
+          "expense_count": 0
+        }
+      ],
+      "audit_events": []
+    },
+    "approved": {
+      "observed_at_utc": "2026-12-09T21:26:58Z",
+      "company_timezone": "Asia/Shanghai",
+      "business_date": "2026-12-10",
+      "dates_and_subject": {
+        "2026-12-17": {
+          "id": 2,
+          "is_demo_employee": true,
+          "status": "ACTIVE",
+          "archived": false,
+          "manager_employment_id": 1,
+          "manager_demo_user_matches": true
+        },
+        "2026-12-18": {
+          "id": 2,
+          "is_demo_employee": true,
+          "status": "ACTIVE",
+          "archived": false,
+          "manager_employment_id": 1,
+          "manager_demo_user_matches": true
+        }
+      },
+      "preflight_counts": {
+        "active_non_fixture_trip_overlaps": 0,
+        "leave_conflicts": 0,
+        "overtime_conflicts": 0,
+        "attendance_worked_conflicts": 0,
+        "closed_month": 0
+      },
+      "trips": [
+        {
+          "id": 1,
+          "employment_id": 2,
+          "status": "APPROVED",
+          "case_id": 5,
+          "cancel_reason": null,
+          "purpose_sha256": "0a3c3cd14a91edb2c810ef627ccf1b5fd4dbc4d35d8d034ee97cf3dc881dcb48",
+          "destination": "AUDIT-R80 合成目的地A",
+          "from_date": "2026-12-17",
+          "to_date": "2026-12-17",
+          "cancelled_at": null,
+          "case": {
+            "id": 5,
+            "type": "TRAVEL_REQUEST",
+            "subject_type": "employment",
+            "subject_id": 2,
+            "requester_user_id": 1,
+            "business_date": "2026-12-17",
+            "status": "APPROVED",
+            "effect_status": "APPLIED",
+            "tasks": [
+              {
+                "id": 5,
+                "assignee_user_id": 3,
+                "status": "APPROVED"
+              }
+            ]
+          },
+          "links": [
+            {
+              "id": 1,
+              "travel_id": 1,
+              "employment_id": 2,
+              "source_case_id": 5,
+              "status": "ACTIVE",
+              "retire_reason": null,
+              "from_date": "2026-12-17",
+              "to_date": "2026-12-17",
+              "retired_at": null
+            }
+          ],
+          "changes": [],
+          "expense_count": 0
+        }
+      ],
+      "audit_events": []
+    },
+    "change-pending": {
+      "observed_at_utc": "2026-12-09T21:29:06Z",
+      "company_timezone": "Asia/Shanghai",
+      "business_date": "2026-12-10",
+      "dates_and_subject": {
+        "2026-12-17": {
+          "id": 2,
+          "is_demo_employee": true,
+          "status": "ACTIVE",
+          "archived": false,
+          "manager_employment_id": 1,
+          "manager_demo_user_matches": true
+        },
+        "2026-12-18": {
+          "id": 2,
+          "is_demo_employee": true,
+          "status": "ACTIVE",
+          "archived": false,
+          "manager_employment_id": 1,
+          "manager_demo_user_matches": true
+        }
+      },
+      "preflight_counts": {
+        "active_non_fixture_trip_overlaps": 0,
+        "leave_conflicts": 0,
+        "overtime_conflicts": 0,
+        "attendance_worked_conflicts": 0,
+        "closed_month": 0
+      },
+      "trips": [
+        {
+          "id": 1,
+          "employment_id": 2,
+          "status": "APPROVED",
+          "case_id": 5,
+          "cancel_reason": null,
+          "purpose_sha256": "0a3c3cd14a91edb2c810ef627ccf1b5fd4dbc4d35d8d034ee97cf3dc881dcb48",
+          "destination": "AUDIT-R80 合成目的地A",
+          "from_date": "2026-12-17",
+          "to_date": "2026-12-17",
+          "cancelled_at": null,
+          "case": {
+            "id": 5,
+            "type": "TRAVEL_REQUEST",
+            "subject_type": "employment",
+            "subject_id": 2,
+            "requester_user_id": 1,
+            "business_date": "2026-12-17",
+            "status": "APPROVED",
+            "effect_status": "APPLIED",
+            "tasks": [
+              {
+                "id": 5,
+                "assignee_user_id": 3,
+                "status": "APPROVED"
+              }
+            ]
+          },
+          "links": [
+            {
+              "id": 1,
+              "travel_id": 1,
+              "employment_id": 2,
+              "source_case_id": 5,
+              "status": "ACTIVE",
+              "retire_reason": null,
+              "from_date": "2026-12-17",
+              "to_date": "2026-12-17",
+              "retired_at": null
+            }
+          ],
+          "changes": [
+            {
+              "id": 1,
+              "travel_id": 1,
+              "employment_id": 2,
+              "case_id": 6,
+              "status": "PENDING",
+              "original": {
+                "to_date": "2026-12-17",
+                "from_date": "2026-12-17",
+                "destination": "AUDIT-R80 合成目的地A"
+              },
+              "proposed": {
+                "to_date": "2026-12-18",
+                "from_date": "2026-12-17",
+                "destination": "AUDIT-R80 合成目的地B"
+              },
+              "applied_at": null,
+              "case": {
+                "id": 6,
+                "type": "TRAVEL_REQUEST",
+                "subject_type": "employment",
+                "subject_id": 2,
+                "requester_user_id": 1,
+                "business_date": "2026-12-17",
+                "status": "SUBMITTED",
+                "effect_status": "NONE",
+                "tasks": [
+                  {
+                    "id": 6,
+                    "assignee_user_id": 3,
+                    "status": "PENDING"
+                  }
+                ]
+              }
+            }
+          ],
+          "expense_count": 0
+        }
+      ],
+      "audit_events": []
+    },
+    "change-applied": {
+      "observed_at_utc": "2026-12-09T21:29:58Z",
+      "company_timezone": "Asia/Shanghai",
+      "business_date": "2026-12-10",
+      "dates_and_subject": {
+        "2026-12-17": {
+          "id": 2,
+          "is_demo_employee": true,
+          "status": "ACTIVE",
+          "archived": false,
+          "manager_employment_id": 1,
+          "manager_demo_user_matches": true
+        },
+        "2026-12-18": {
+          "id": 2,
+          "is_demo_employee": true,
+          "status": "ACTIVE",
+          "archived": false,
+          "manager_employment_id": 1,
+          "manager_demo_user_matches": true
+        }
+      },
+      "preflight_counts": {
+        "active_non_fixture_trip_overlaps": 0,
+        "leave_conflicts": 0,
+        "overtime_conflicts": 0,
+        "attendance_worked_conflicts": 0,
+        "closed_month": 0
+      },
+      "trips": [
+        {
+          "id": 1,
+          "employment_id": 2,
+          "status": "APPROVED",
+          "case_id": 5,
+          "cancel_reason": null,
+          "purpose_sha256": "0a3c3cd14a91edb2c810ef627ccf1b5fd4dbc4d35d8d034ee97cf3dc881dcb48",
+          "destination": "AUDIT-R80 合成目的地B",
+          "from_date": "2026-12-17",
+          "to_date": "2026-12-18",
+          "cancelled_at": null,
+          "case": {
+            "id": 5,
+            "type": "TRAVEL_REQUEST",
+            "subject_type": "employment",
+            "subject_id": 2,
+            "requester_user_id": 1,
+            "business_date": "2026-12-17",
+            "status": "APPROVED",
+            "effect_status": "APPLIED",
+            "tasks": [
+              {
+                "id": 5,
+                "assignee_user_id": 3,
+                "status": "APPROVED"
+              }
+            ]
+          },
+          "links": [
+            {
+              "id": 1,
+              "travel_id": 1,
+              "employment_id": 2,
+              "source_case_id": 5,
+              "status": "ACTIVE",
+              "retire_reason": null,
+              "from_date": "2026-12-17",
+              "to_date": "2026-12-18",
+              "retired_at": null
+            }
+          ],
+          "changes": [
+            {
+              "id": 1,
+              "travel_id": 1,
+              "employment_id": 2,
+              "case_id": 6,
+              "status": "APPLIED",
+              "original": {
+                "to_date": "2026-12-17",
+                "from_date": "2026-12-17",
+                "destination": "AUDIT-R80 合成目的地A"
+              },
+              "proposed": {
+                "to_date": "2026-12-18",
+                "from_date": "2026-12-17",
+                "destination": "AUDIT-R80 合成目的地B"
+              },
+              "applied_at": "2026-12-09T21:29:56Z",
+              "case": {
+                "id": 6,
+                "type": "TRAVEL_REQUEST",
+                "subject_type": "employment",
+                "subject_id": 2,
+                "requester_user_id": 1,
+                "business_date": "2026-12-17",
+                "status": "APPROVED",
+                "effect_status": "APPLIED",
+                "tasks": [
+                  {
+                    "id": 6,
+                    "assignee_user_id": 3,
+                    "status": "APPROVED"
+                  }
+                ]
+              }
+            }
+          ],
+          "expense_count": 0
+        }
+      ],
+      "audit_events": []
+    },
+    "before-cancel": {
+      "observed_at_utc": "2026-12-09T21:30:51Z",
+      "company_timezone": "Asia/Shanghai",
+      "business_date": "2026-12-10",
+      "dates_and_subject": {
+        "2026-12-17": {
+          "id": 2,
+          "is_demo_employee": true,
+          "status": "ACTIVE",
+          "archived": false,
+          "manager_employment_id": 1,
+          "manager_demo_user_matches": true
+        },
+        "2026-12-18": {
+          "id": 2,
+          "is_demo_employee": true,
+          "status": "ACTIVE",
+          "archived": false,
+          "manager_employment_id": 1,
+          "manager_demo_user_matches": true
+        }
+      },
+      "preflight_counts": {
+        "active_non_fixture_trip_overlaps": 0,
+        "leave_conflicts": 0,
+        "overtime_conflicts": 0,
+        "attendance_worked_conflicts": 0,
+        "closed_month": 0
+      },
+      "active_fixture_links_from_reader_contract": [
+        {
+          "travel_id": 1,
+          "employment_id": 2,
+          "from_date": "2026-12-17",
+          "to_date": "2026-12-18",
+          "source_case_id": 5,
+          "status": "ACTIVE"
+        }
+      ],
+      "trips": [
+        {
+          "id": 1,
+          "employment_id": 2,
+          "status": "APPROVED",
+          "case_id": 5,
+          "cancel_reason": null,
+          "purpose_sha256": "0a3c3cd14a91edb2c810ef627ccf1b5fd4dbc4d35d8d034ee97cf3dc881dcb48",
+          "destination": "AUDIT-R80 合成目的地B",
+          "from_date": "2026-12-17",
+          "to_date": "2026-12-18",
+          "cancelled_at": null,
+          "case": {
+            "id": 5,
+            "type": "TRAVEL_REQUEST",
+            "subject_type": "employment",
+            "subject_id": 2,
+            "requester_user_id": 1,
+            "business_date": "2026-12-17",
+            "status": "APPROVED",
+            "effect_status": "APPLIED",
+            "tasks": [
+              {
+                "id": 5,
+                "assignee_user_id": 3,
+                "status": "APPROVED"
+              }
+            ],
+            "decisions": [
+              {
+                "id": 4,
+                "actor_user_id": 3,
+                "request_id": "01M9EB7JED2098X595AANX9AA2",
+                "action": "APPROVE"
+              }
+            ],
+            "effects": [
+              {
+                "id": 4,
+                "effect_type": "workflow.noop",
+                "status": "APPLIED"
+              }
+            ]
+          },
+          "links": [
+            {
+              "id": 1,
+              "travel_id": 1,
+              "employment_id": 2,
+              "source_case_id": 5,
+              "status": "ACTIVE",
+              "retire_reason": null,
+              "from_date": "2026-12-17",
+              "to_date": "2026-12-18",
+              "retired_at": null
+            }
+          ],
+          "changes": [
+            {
+              "id": 1,
+              "travel_id": 1,
+              "employment_id": 2,
+              "case_id": 6,
+              "status": "APPLIED",
+              "original": {
+                "to_date": "2026-12-17",
+                "from_date": "2026-12-17",
+                "destination": "AUDIT-R80 合成目的地A"
+              },
+              "proposed": {
+                "to_date": "2026-12-18",
+                "from_date": "2026-12-17",
+                "destination": "AUDIT-R80 合成目的地B"
+              },
+              "applied_at": "2026-12-09T21:29:56Z",
+              "case": {
+                "id": 6,
+                "type": "TRAVEL_REQUEST",
+                "subject_type": "employment",
+                "subject_id": 2,
+                "requester_user_id": 1,
+                "business_date": "2026-12-17",
+                "status": "APPROVED",
+                "effect_status": "APPLIED",
+                "tasks": [
+                  {
+                    "id": 6,
+                    "assignee_user_id": 3,
+                    "status": "APPROVED"
+                  }
+                ],
+                "decisions": [
+                  {
+                    "id": 5,
+                    "actor_user_id": 3,
+                    "request_id": "01M9EBD25SC76RSRKMGVF224VM",
+                    "action": "APPROVE"
+                  }
+                ],
+                "effects": [
+                  {
+                    "id": 5,
+                    "effect_type": "workflow.noop",
+                    "status": "APPLIED"
+                  }
+                ]
+              }
+            }
+          ],
+          "expense_count": 0
+        }
+      ],
+      "audit_events": []
+    },
+    "cancelled": {
+      "observed_at_utc": "2026-12-09T21:31:07Z",
+      "company_timezone": "Asia/Shanghai",
+      "business_date": "2026-12-10",
+      "dates_and_subject": {
+        "2026-12-17": {
+          "id": 2,
+          "is_demo_employee": true,
+          "status": "ACTIVE",
+          "archived": false,
+          "manager_employment_id": 1,
+          "manager_demo_user_matches": true
+        },
+        "2026-12-18": {
+          "id": 2,
+          "is_demo_employee": true,
+          "status": "ACTIVE",
+          "archived": false,
+          "manager_employment_id": 1,
+          "manager_demo_user_matches": true
+        }
+      },
+      "preflight_counts": {
+        "active_non_fixture_trip_overlaps": 0,
+        "leave_conflicts": 0,
+        "overtime_conflicts": 0,
+        "attendance_worked_conflicts": 0,
+        "closed_month": 0
+      },
+      "active_fixture_links_from_reader_contract": [],
+      "trips": [
+        {
+          "id": 1,
+          "employment_id": 2,
+          "status": "CANCELLED",
+          "case_id": 5,
+          "cancel_reason": "AUDIT-R80 合成差旅测试收尾，取消且保留审计。",
+          "purpose_sha256": "0a3c3cd14a91edb2c810ef627ccf1b5fd4dbc4d35d8d034ee97cf3dc881dcb48",
+          "destination": "AUDIT-R80 合成目的地B",
+          "from_date": "2026-12-17",
+          "to_date": "2026-12-18",
+          "cancelled_at": "2026-12-09T21:30:59Z",
+          "case": {
+            "id": 5,
+            "type": "TRAVEL_REQUEST",
+            "subject_type": "employment",
+            "subject_id": 2,
+            "requester_user_id": 1,
+            "business_date": "2026-12-17",
+            "status": "APPROVED",
+            "effect_status": "APPLIED",
+            "tasks": [
+              {
+                "id": 5,
+                "assignee_user_id": 3,
+                "status": "APPROVED"
+              }
+            ],
+            "decisions": [
+              {
+                "id": 4,
+                "actor_user_id": 3,
+                "request_id": "01M9EB7JED2098X595AANX9AA2",
+                "action": "APPROVE"
+              }
+            ],
+            "effects": [
+              {
+                "id": 4,
+                "effect_type": "workflow.noop",
+                "status": "APPLIED"
+              }
+            ]
+          },
+          "links": [
+            {
+              "id": 1,
+              "travel_id": 1,
+              "employment_id": 2,
+              "source_case_id": 5,
+              "status": "RETIRED",
+              "retire_reason": "AUDIT-R80 合成差旅测试收尾，取消且保留审计。",
+              "from_date": "2026-12-17",
+              "to_date": "2026-12-18",
+              "retired_at": "2026-12-09T21:30:59Z"
+            }
+          ],
+          "changes": [
+            {
+              "id": 1,
+              "travel_id": 1,
+              "employment_id": 2,
+              "case_id": 6,
+              "status": "APPLIED",
+              "original": {
+                "to_date": "2026-12-17",
+                "from_date": "2026-12-17",
+                "destination": "AUDIT-R80 合成目的地A"
+              },
+              "proposed": {
+                "to_date": "2026-12-18",
+                "from_date": "2026-12-17",
+                "destination": "AUDIT-R80 合成目的地B"
+              },
+              "applied_at": "2026-12-09T21:29:56Z",
+              "case": {
+                "id": 6,
+                "type": "TRAVEL_REQUEST",
+                "subject_type": "employment",
+                "subject_id": 2,
+                "requester_user_id": 1,
+                "business_date": "2026-12-17",
+                "status": "APPROVED",
+                "effect_status": "APPLIED",
+                "tasks": [
+                  {
+                    "id": 6,
+                    "assignee_user_id": 3,
+                    "status": "APPROVED"
+                  }
+                ],
+                "decisions": [
+                  {
+                    "id": 5,
+                    "actor_user_id": 3,
+                    "request_id": "01M9EBD25SC76RSRKMGVF224VM",
+                    "action": "APPROVE"
+                  }
+                ],
+                "effects": [
+                  {
+                    "id": 5,
+                    "effect_type": "workflow.noop",
+                    "status": "APPLIED"
+                  }
+                ]
+              }
+            }
+          ],
+          "expense_count": 0
+        }
+      ],
+      "audit_events": []
+    },
+    "control-preflight": {
+      "observed_at_utc": "2026-12-09T21:31:35Z",
+      "company_timezone": "Asia/Shanghai",
+      "business_date": "2026-12-10",
+      "dates_and_subject": {
+        "2026-12-17": {
+          "id": 2,
+          "is_demo_employee": true,
+          "status": "ACTIVE",
+          "archived": false,
+          "manager_employment_id": 1,
+          "manager_demo_user_matches": true
+        },
+        "2026-12-18": {
+          "id": 2,
+          "is_demo_employee": true,
+          "status": "ACTIVE",
+          "archived": false,
+          "manager_employment_id": 1,
+          "manager_demo_user_matches": true
+        }
+      },
+      "preflight_counts": {
+        "active_non_fixture_trip_overlaps": 0,
+        "leave_conflicts": 0,
+        "overtime_conflicts": 0,
+        "attendance_worked_conflicts": 0,
+        "closed_month": 0
+      },
+      "active_fixture_links_from_reader_contract": [],
+      "trips": [
+        {
+          "id": 1,
+          "employment_id": 2,
+          "status": "CANCELLED",
+          "case_id": 5,
+          "cancel_reason": "AUDIT-R80 合成差旅测试收尾，取消且保留审计。",
+          "purpose_sha256": "0a3c3cd14a91edb2c810ef627ccf1b5fd4dbc4d35d8d034ee97cf3dc881dcb48",
+          "destination": "AUDIT-R80 合成目的地B",
+          "from_date": "2026-12-17",
+          "to_date": "2026-12-18",
+          "cancelled_at": "2026-12-09T21:30:59Z",
+          "case": {
+            "id": 5,
+            "type": "TRAVEL_REQUEST",
+            "subject_type": "employment",
+            "subject_id": 2,
+            "requester_user_id": 1,
+            "business_date": "2026-12-17",
+            "status": "APPROVED",
+            "effect_status": "APPLIED",
+            "tasks": [
+              {
+                "id": 5,
+                "assignee_user_id": 3,
+                "status": "APPROVED"
+              }
+            ],
+            "decisions": [
+              {
+                "id": 4,
+                "actor_user_id": 3,
+                "request_id": "01M9EB7JED2098X595AANX9AA2",
+                "action": "APPROVE"
+              }
+            ],
+            "effects": [
+              {
+                "id": 4,
+                "effect_type": "workflow.noop",
+                "status": "APPLIED"
+              }
+            ]
+          },
+          "links": [
+            {
+              "id": 1,
+              "travel_id": 1,
+              "employment_id": 2,
+              "source_case_id": 5,
+              "status": "RETIRED",
+              "retire_reason": "AUDIT-R80 合成差旅测试收尾，取消且保留审计。",
+              "from_date": "2026-12-17",
+              "to_date": "2026-12-18",
+              "retired_at": "2026-12-09T21:30:59Z"
+            }
+          ],
+          "changes": [
+            {
+              "id": 1,
+              "travel_id": 1,
+              "employment_id": 2,
+              "case_id": 6,
+              "status": "APPLIED",
+              "original": {
+                "to_date": "2026-12-17",
+                "from_date": "2026-12-17",
+                "destination": "AUDIT-R80 合成目的地A"
+              },
+              "proposed": {
+                "to_date": "2026-12-18",
+                "from_date": "2026-12-17",
+                "destination": "AUDIT-R80 合成目的地B"
+              },
+              "applied_at": "2026-12-09T21:29:56Z",
+              "case": {
+                "id": 6,
+                "type": "TRAVEL_REQUEST",
+                "subject_type": "employment",
+                "subject_id": 2,
+                "requester_user_id": 1,
+                "business_date": "2026-12-17",
+                "status": "APPROVED",
+                "effect_status": "APPLIED",
+                "tasks": [
+                  {
+                    "id": 6,
+                    "assignee_user_id": 3,
+                    "status": "APPROVED"
+                  }
+                ],
+                "decisions": [
+                  {
+                    "id": 5,
+                    "actor_user_id": 3,
+                    "request_id": "01M9EBD25SC76RSRKMGVF224VM",
+                    "action": "APPROVE"
+                  }
+                ],
+                "effects": [
+                  {
+                    "id": 5,
+                    "effect_type": "workflow.noop",
+                    "status": "APPLIED"
+                  }
+                ]
+              }
+            }
+          ],
+          "expense_count": 0
+        }
+      ],
+      "audit_events": []
+    },
+    "control-pending": {
+      "observed_at_utc": "2026-12-09T21:31:58Z",
+      "company_timezone": "Asia/Shanghai",
+      "business_date": "2026-12-10",
+      "dates_and_subject": {
+        "2026-12-17": {
+          "id": 2,
+          "is_demo_employee": true,
+          "status": "ACTIVE",
+          "archived": false,
+          "manager_employment_id": 1,
+          "manager_demo_user_matches": true
+        },
+        "2026-12-18": {
+          "id": 2,
+          "is_demo_employee": true,
+          "status": "ACTIVE",
+          "archived": false,
+          "manager_employment_id": 1,
+          "manager_demo_user_matches": true
+        }
+      },
+      "preflight_counts": {
+        "active_non_fixture_trip_overlaps": 0,
+        "leave_conflicts": 0,
+        "overtime_conflicts": 0,
+        "attendance_worked_conflicts": 0,
+        "closed_month": 0
+      },
+      "active_fixture_links_from_reader_contract": [],
+      "trips": [
+        {
+          "id": 1,
+          "employment_id": 2,
+          "status": "CANCELLED",
+          "case_id": 5,
+          "cancel_reason": "AUDIT-R80 合成差旅测试收尾，取消且保留审计。",
+          "purpose_sha256": "0a3c3cd14a91edb2c810ef627ccf1b5fd4dbc4d35d8d034ee97cf3dc881dcb48",
+          "destination": "AUDIT-R80 合成目的地B",
+          "from_date": "2026-12-17",
+          "to_date": "2026-12-18",
+          "cancelled_at": "2026-12-09T21:30:59Z",
+          "case": {
+            "id": 5,
+            "type": "TRAVEL_REQUEST",
+            "subject_type": "employment",
+            "subject_id": 2,
+            "requester_user_id": 1,
+            "business_date": "2026-12-17",
+            "status": "APPROVED",
+            "effect_status": "APPLIED",
+            "tasks": [
+              {
+                "id": 5,
+                "assignee_user_id": 3,
+                "status": "APPROVED"
+              }
+            ],
+            "decisions": [
+              {
+                "id": 4,
+                "actor_user_id": 3,
+                "request_id": "01M9EB7JED2098X595AANX9AA2",
+                "action": "APPROVE"
+              }
+            ],
+            "effects": [
+              {
+                "id": 4,
+                "effect_type": "workflow.noop",
+                "status": "APPLIED"
+              }
+            ]
+          },
+          "links": [
+            {
+              "id": 1,
+              "travel_id": 1,
+              "employment_id": 2,
+              "source_case_id": 5,
+              "status": "RETIRED",
+              "retire_reason": "AUDIT-R80 合成差旅测试收尾，取消且保留审计。",
+              "from_date": "2026-12-17",
+              "to_date": "2026-12-18",
+              "retired_at": "2026-12-09T21:30:59Z"
+            }
+          ],
+          "changes": [
+            {
+              "id": 1,
+              "travel_id": 1,
+              "employment_id": 2,
+              "case_id": 6,
+              "status": "APPLIED",
+              "original": {
+                "to_date": "2026-12-17",
+                "from_date": "2026-12-17",
+                "destination": "AUDIT-R80 合成目的地A"
+              },
+              "proposed": {
+                "to_date": "2026-12-18",
+                "from_date": "2026-12-17",
+                "destination": "AUDIT-R80 合成目的地B"
+              },
+              "applied_at": "2026-12-09T21:29:56Z",
+              "case": {
+                "id": 6,
+                "type": "TRAVEL_REQUEST",
+                "subject_type": "employment",
+                "subject_id": 2,
+                "requester_user_id": 1,
+                "business_date": "2026-12-17",
+                "status": "APPROVED",
+                "effect_status": "APPLIED",
+                "tasks": [
+                  {
+                    "id": 6,
+                    "assignee_user_id": 3,
+                    "status": "APPROVED"
+                  }
+                ],
+                "decisions": [
+                  {
+                    "id": 5,
+                    "actor_user_id": 3,
+                    "request_id": "01M9EBD25SC76RSRKMGVF224VM",
+                    "action": "APPROVE"
+                  }
+                ],
+                "effects": [
+                  {
+                    "id": 5,
+                    "effect_type": "workflow.noop",
+                    "status": "APPLIED"
+                  }
+                ]
+              }
+            }
+          ],
+          "expense_count": 0
+        },
+        {
+          "id": 2,
+          "employment_id": 2,
+          "status": "PENDING_APPROVAL",
+          "case_id": 7,
+          "cancel_reason": null,
+          "purpose_sha256": "bbc41d849f05305bcd149b60af75d365f466d3bb6ba0984a9f0b6a1507b77a4c",
+          "destination": "AUDIT-R80 合成目的地C",
+          "from_date": "2026-12-17",
+          "to_date": "2026-12-17",
+          "cancelled_at": null,
+          "case": {
+            "id": 7,
+            "type": "TRAVEL_REQUEST",
+            "subject_type": "employment",
+            "subject_id": 2,
+            "requester_user_id": 1,
+            "business_date": "2026-12-17",
+            "status": "SUBMITTED",
+            "effect_status": "NONE",
+            "tasks": [
+              {
+                "id": 7,
+                "assignee_user_id": 3,
+                "status": "PENDING"
+              }
+            ],
+            "decisions": [],
+            "effects": []
+          },
+          "links": [],
+          "changes": [],
+          "expense_count": 0
+        }
+      ],
+      "audit_events": []
+    },
+    "control-after-decision": {
+      "observed_at_utc": "2026-12-09T21:32:33Z",
+      "company_timezone": "Asia/Shanghai",
+      "business_date": "2026-12-10",
+      "dates_and_subject": {
+        "2026-12-17": {
+          "id": 2,
+          "is_demo_employee": true,
+          "status": "ACTIVE",
+          "archived": false,
+          "manager_employment_id": 1,
+          "manager_demo_user_matches": true
+        },
+        "2026-12-18": {
+          "id": 2,
+          "is_demo_employee": true,
+          "status": "ACTIVE",
+          "archived": false,
+          "manager_employment_id": 1,
+          "manager_demo_user_matches": true
+        }
+      },
+      "preflight_counts": {
+        "active_non_fixture_trip_overlaps": 0,
+        "leave_conflicts": 0,
+        "overtime_conflicts": 0,
+        "attendance_worked_conflicts": 0,
+        "closed_month": 0
+      },
+      "active_fixture_links_from_reader_contract": [],
+      "trips": [
+        {
+          "id": 1,
+          "employment_id": 2,
+          "status": "CANCELLED",
+          "case_id": 5,
+          "cancel_reason": "AUDIT-R80 合成差旅测试收尾，取消且保留审计。",
+          "purpose_sha256": "0a3c3cd14a91edb2c810ef627ccf1b5fd4dbc4d35d8d034ee97cf3dc881dcb48",
+          "destination": "AUDIT-R80 合成目的地B",
+          "from_date": "2026-12-17",
+          "to_date": "2026-12-18",
+          "cancelled_at": "2026-12-09T21:30:59Z",
+          "case": {
+            "id": 5,
+            "type": "TRAVEL_REQUEST",
+            "subject_type": "employment",
+            "subject_id": 2,
+            "requester_user_id": 1,
+            "business_date": "2026-12-17",
+            "status": "APPROVED",
+            "effect_status": "APPLIED",
+            "tasks": [
+              {
+                "id": 5,
+                "assignee_user_id": 3,
+                "status": "APPROVED"
+              }
+            ],
+            "decisions": [
+              {
+                "id": 4,
+                "actor_user_id": 3,
+                "request_id": "01M9EB7JED2098X595AANX9AA2",
+                "action": "APPROVE"
+              }
+            ],
+            "effects": [
+              {
+                "id": 4,
+                "effect_type": "workflow.noop",
+                "status": "APPLIED"
+              }
+            ]
+          },
+          "links": [
+            {
+              "id": 1,
+              "travel_id": 1,
+              "employment_id": 2,
+              "source_case_id": 5,
+              "status": "RETIRED",
+              "retire_reason": "AUDIT-R80 合成差旅测试收尾，取消且保留审计。",
+              "from_date": "2026-12-17",
+              "to_date": "2026-12-18",
+              "retired_at": "2026-12-09T21:30:59Z"
+            }
+          ],
+          "changes": [
+            {
+              "id": 1,
+              "travel_id": 1,
+              "employment_id": 2,
+              "case_id": 6,
+              "status": "APPLIED",
+              "original": {
+                "to_date": "2026-12-17",
+                "from_date": "2026-12-17",
+                "destination": "AUDIT-R80 合成目的地A"
+              },
+              "proposed": {
+                "to_date": "2026-12-18",
+                "from_date": "2026-12-17",
+                "destination": "AUDIT-R80 合成目的地B"
+              },
+              "applied_at": "2026-12-09T21:29:56Z",
+              "case": {
+                "id": 6,
+                "type": "TRAVEL_REQUEST",
+                "subject_type": "employment",
+                "subject_id": 2,
+                "requester_user_id": 1,
+                "business_date": "2026-12-17",
+                "status": "APPROVED",
+                "effect_status": "APPLIED",
+                "tasks": [
+                  {
+                    "id": 6,
+                    "assignee_user_id": 3,
+                    "status": "APPROVED"
+                  }
+                ],
+                "decisions": [
+                  {
+                    "id": 5,
+                    "actor_user_id": 3,
+                    "request_id": "01M9EBD25SC76RSRKMGVF224VM",
+                    "action": "APPROVE"
+                  }
+                ],
+                "effects": [
+                  {
+                    "id": 5,
+                    "effect_type": "workflow.noop",
+                    "status": "APPLIED"
+                  }
+                ]
+              }
+            }
+          ],
+          "expense_count": 0
+        },
+        {
+          "id": 2,
+          "employment_id": 2,
+          "status": "PENDING_APPROVAL",
+          "case_id": 7,
+          "cancel_reason": null,
+          "purpose_sha256": "bbc41d849f05305bcd149b60af75d365f466d3bb6ba0984a9f0b6a1507b77a4c",
+          "destination": "AUDIT-R80 合成目的地C",
+          "from_date": "2026-12-17",
+          "to_date": "2026-12-17",
+          "cancelled_at": null,
+          "case": {
+            "id": 7,
+            "type": "TRAVEL_REQUEST",
+            "subject_type": "employment",
+            "subject_id": 2,
+            "requester_user_id": 1,
+            "business_date": "2026-12-17",
+            "status": "APPROVED",
+            "effect_status": "APPLIED",
+            "tasks": [
+              {
+                "id": 7,
+                "assignee_user_id": 3,
+                "status": "APPROVED"
+              }
+            ],
+            "decisions": [
+              {
+                "id": 6,
+                "actor_user_id": 3,
+                "request_id": "01M9EBHQHYWFZ3KB5Q5TBKPF5X",
+                "action": "APPROVE"
+              }
+            ],
+            "effects": [
+              {
+                "id": 6,
+                "effect_type": "workflow.noop",
+                "status": "APPLIED"
+              }
+            ]
+          },
+          "links": [],
+          "changes": [],
+          "expense_count": 0
+        }
+      ],
+      "audit_events": []
+    },
+    "final": {
+      "observed_at_utc": "2026-12-09T21:33:49Z",
+      "company_timezone": "Asia/Shanghai",
+      "business_date": "2026-12-10",
+      "dates_and_subject": {
+        "2026-12-17": {
+          "id": 2,
+          "is_demo_employee": true,
+          "status": "ACTIVE",
+          "archived": false,
+          "manager_employment_id": 1,
+          "manager_demo_user_matches": true
+        },
+        "2026-12-18": {
+          "id": 2,
+          "is_demo_employee": true,
+          "status": "ACTIVE",
+          "archived": false,
+          "manager_employment_id": 1,
+          "manager_demo_user_matches": true
+        }
+      },
+      "preflight_counts": {
+        "active_non_fixture_trip_overlaps": 0,
+        "leave_conflicts": 0,
+        "overtime_conflicts": 0,
+        "attendance_worked_conflicts": 0,
+        "closed_month": 0
+      },
+      "active_fixture_links_from_reader_contract": [],
+      "trips": [
+        {
+          "id": 1,
+          "employment_id": 2,
+          "status": "CANCELLED",
+          "case_id": 5,
+          "cancel_reason": "AUDIT-R80 合成差旅测试收尾，取消且保留审计。",
+          "purpose_sha256": "0a3c3cd14a91edb2c810ef627ccf1b5fd4dbc4d35d8d034ee97cf3dc881dcb48",
+          "destination": "AUDIT-R80 合成目的地B",
+          "from_date": "2026-12-17",
+          "to_date": "2026-12-18",
+          "cancelled_at": "2026-12-09T21:30:59Z",
+          "case": {
+            "id": 5,
+            "type": "TRAVEL_REQUEST",
+            "subject_type": "employment",
+            "subject_id": 2,
+            "requester_user_id": 1,
+            "business_date": "2026-12-17",
+            "status": "APPROVED",
+            "effect_status": "APPLIED",
+            "tasks": [
+              {
+                "id": 5,
+                "assignee_user_id": 3,
+                "status": "APPROVED"
+              }
+            ],
+            "decisions": [
+              {
+                "id": 4,
+                "actor_user_id": 3,
+                "request_id": "01M9EB7JED2098X595AANX9AA2",
+                "action": "APPROVE"
+              }
+            ],
+            "effects": [
+              {
+                "id": 4,
+                "effect_type": "workflow.noop",
+                "status": "APPLIED"
+              }
+            ]
+          },
+          "links": [
+            {
+              "id": 1,
+              "travel_id": 1,
+              "employment_id": 2,
+              "source_case_id": 5,
+              "status": "RETIRED",
+              "retire_reason": "AUDIT-R80 合成差旅测试收尾，取消且保留审计。",
+              "from_date": "2026-12-17",
+              "to_date": "2026-12-18",
+              "retired_at": "2026-12-09T21:30:59Z"
+            }
+          ],
+          "changes": [
+            {
+              "id": 1,
+              "travel_id": 1,
+              "employment_id": 2,
+              "case_id": 6,
+              "status": "APPLIED",
+              "original": {
+                "to_date": "2026-12-17",
+                "from_date": "2026-12-17",
+                "destination": "AUDIT-R80 合成目的地A"
+              },
+              "proposed": {
+                "to_date": "2026-12-18",
+                "from_date": "2026-12-17",
+                "destination": "AUDIT-R80 合成目的地B"
+              },
+              "applied_at": "2026-12-09T21:29:56Z",
+              "case": {
+                "id": 6,
+                "type": "TRAVEL_REQUEST",
+                "subject_type": "employment",
+                "subject_id": 2,
+                "requester_user_id": 1,
+                "business_date": "2026-12-17",
+                "status": "APPROVED",
+                "effect_status": "APPLIED",
+                "tasks": [
+                  {
+                    "id": 6,
+                    "assignee_user_id": 3,
+                    "status": "APPROVED"
+                  }
+                ],
+                "decisions": [
+                  {
+                    "id": 5,
+                    "actor_user_id": 3,
+                    "request_id": "01M9EBD25SC76RSRKMGVF224VM",
+                    "action": "APPROVE"
+                  }
+                ],
+                "effects": [
+                  {
+                    "id": 5,
+                    "effect_type": "workflow.noop",
+                    "status": "APPLIED"
+                  }
+                ]
+              }
+            }
+          ],
+          "expense_count": 0
+        },
+        {
+          "id": 2,
+          "employment_id": 2,
+          "status": "CANCELLED",
+          "case_id": 7,
+          "cancel_reason": "AUDIT-R80 通用审批对照收尾，取消且保留历史。",
+          "purpose_sha256": "bbc41d849f05305bcd149b60af75d365f466d3bb6ba0984a9f0b6a1507b77a4c",
+          "destination": "AUDIT-R80 合成目的地C",
+          "from_date": "2026-12-17",
+          "to_date": "2026-12-17",
+          "cancelled_at": "2026-12-09T21:33:29Z",
+          "case": {
+            "id": 7,
+            "type": "TRAVEL_REQUEST",
+            "subject_type": "employment",
+            "subject_id": 2,
+            "requester_user_id": 1,
+            "business_date": "2026-12-17",
+            "status": "APPROVED",
+            "effect_status": "APPLIED",
+            "tasks": [
+              {
+                "id": 7,
+                "assignee_user_id": 3,
+                "status": "APPROVED"
+              }
+            ],
+            "decisions": [
+              {
+                "id": 6,
+                "actor_user_id": 3,
+                "request_id": "01M9EBHQHYWFZ3KB5Q5TBKPF5X",
+                "action": "APPROVE"
+              }
+            ],
+            "effects": [
+              {
+                "id": 6,
+                "effect_type": "workflow.noop",
+                "status": "APPLIED"
+              }
+            ]
+          },
+          "links": [],
+          "changes": [],
+          "expense_count": 0
+        }
+      ],
+      "audit_events": [
+        {
+          "id": 472,
+          "request_id": "01M9EB45NHHH3DEZTP8BTF8KFN",
+          "actor_user_id": 1,
+          "action": "time.travel.requested",
+          "aggregate_type": "business_trip",
+          "aggregate_id": "1"
+        },
+        {
+          "id": 473,
+          "request_id": "01M9EB7JED2098X595AANX9AA2",
+          "actor_user_id": 3,
+          "action": "time.travel.attendance_linked",
+          "aggregate_type": "business_trip",
+          "aggregate_id": "1"
+        },
+        {
+          "id": 474,
+          "request_id": "01M9EB7JED2098X595AANX9AA2",
+          "actor_user_id": 3,
+          "action": "time.travel.decided",
+          "aggregate_type": "business_trip",
+          "aggregate_id": "1"
+        },
+        {
+          "id": 475,
+          "request_id": "01M9EBBDXRE2EG6JWJ5VRNKQKJ",
+          "actor_user_id": 1,
+          "action": "time.travel.change_requested",
+          "aggregate_type": "business_trip",
+          "aggregate_id": "1"
+        },
+        {
+          "id": 476,
+          "request_id": "01M9EBD25SC76RSRKMGVF224VM",
+          "actor_user_id": 3,
+          "action": "time.travel.change_applied",
+          "aggregate_type": "business_trip",
+          "aggregate_id": "1"
+        },
+        {
+          "id": 477,
+          "request_id": "01M9EBD25SC76RSRKMGVF224VM",
+          "actor_user_id": 3,
+          "action": "time.travel.attendance_linked",
+          "aggregate_type": "business_trip",
+          "aggregate_id": "1"
+        },
+        {
+          "id": 478,
+          "request_id": "01M9EBD25SC76RSRKMGVF224VM",
+          "actor_user_id": 3,
+          "action": "time.travel.decided",
+          "aggregate_type": "business_trip",
+          "aggregate_id": "1"
+        },
+        {
+          "id": 479,
+          "request_id": "01M9EBEZNT5AH6JNXB0FRVYFXJ",
+          "actor_user_id": 1,
+          "action": "time.travel.attendance_retired",
+          "aggregate_type": "business_trip",
+          "aggregate_id": "1"
+        },
+        {
+          "id": 480,
+          "request_id": "01M9EBEZNT5AH6JNXB0FRVYFXJ",
+          "actor_user_id": 1,
+          "action": "time.travel.cancelled",
+          "aggregate_type": "business_trip",
+          "aggregate_id": "1"
+        },
+        {
+          "id": 481,
+          "request_id": "01M9EBGNKW84M057K188Z1S0F8",
+          "actor_user_id": 1,
+          "action": "time.travel.requested",
+          "aggregate_type": "business_trip",
+          "aggregate_id": "2"
+        },
+        {
+          "id": 482,
+          "request_id": "01M9EBHQHYWFZ3KB5Q5TBKPF5X",
+          "actor_user_id": 3,
+          "action": "workflow.decision.recorded",
+          "aggregate_type": "case",
+          "aggregate_id": "7"
+        },
+        {
+          "id": 483,
+          "request_id": "01M9EBKJ7DJ3FKZ3YCDFFW0SNE",
+          "actor_user_id": 1,
+          "action": "time.travel.cancelled",
+          "aggregate_type": "business_trip",
+          "aggregate_id": "2"
+        }
+      ]
+    }
+  },
+  "defect_controls": {
+    "BUG-0054": {
+      "expected": "Assigned approval from the presented workflow interface must not report that business is effective while trip state has not changed.",
+      "observed": "Case 7 approved/applied on a real generic UI click, effect row workflow.noop; same trip still PENDING_APPROVAL on cold reload and in DB. Positive contrast: case 5, same subject/assigned manager, approved via the dedicated travel operation, updated trip and created ACTIVE link.",
+      "role_context": "Manager travel UI grant is read only; capability permits MANAGED travel approval and case read/assigned action. Generic workflow UI was available and used without admin override. This is not an authorization bypass or a claim all configured tenants have the same grants.",
+      "references": [
+        "frontend/src/modules/time/travel/pages/TravelWorkspacePage.vue:38–44",
+        "frontend/src/modules/platform/workflow/pages/WorkflowCaseDetailPage.vue:304–334",
+        "backend/app/Modules/Workflow/Console/SeedWorkflowTemplatesCommand.php:49–69",
+        "backend/app/Modules/Time/Services/TravelService.php:381–472"
+      ]
+    },
+    "BUG-0055": {
+      "expected": "Ledger row and either detail entry must represent the same persisted link.",
+      "observed": "Fresh team list provides attendance_link=null. Row click consumes this list row with no GET detail; report drilldown fetches the same trip with ACTIVE link. Read-only DB confirmed it existed before both.",
+      "references": [
+        "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue:173–190,415–440,479–489",
+        "backend/app/Modules/Time/Services/TravelService.php:633–680"
+      ]
+    },
+    "BUG-0056": {
+      "expected": "Pending changes that can be approved by their assigned actor should appear in the purpose-built travel approval queue.",
+      "observed": "Trip is already APPROVED; change stays PENDING with a pending assigned Workflow task. Both real request results exclude it from travel my_approvals. The backend query and front-end approval panel filter only PENDING_APPROVAL trip status, while dedicated approval service accepts the approved trip with pending change.",
+      "references": [
+        "backend/app/Modules/Time/Services/TravelService.php:303–344,741–749",
+        "frontend/src/modules/time/travel/components/TravelApprovalPanel.vue:59–69"
+      ]
+    },
+    "BUG-0057": {
+      "expected": "A new application should be identified in confirmation as a new application, not a change.",
+      "observed": "Two new form submits returned 201 and both rendered the same incorrect success feedback. One actual change used that text correctly.",
+      "references": [
+        "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue:260–264,526–532"
+      ]
+    },
+    "BUG-0058": {
+      "expected": "Employee field label should render a localized label without template code.",
+      "observed": "Both visible label and accessible combobox name in registration show the literal interpolation. Selection and required-field validation still work.",
+      "references": [
+        "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue:199–206"
+      ]
+    }
+  },
+  "correlation": {
+    "write_requests": 8,
+    "audit_events": 12,
+    "workflow_decision_db_joins": 3,
+    "request_id_basis": "actual browser and network request IDs; no assumed events"
+  },
+  "coverage_delta": {
+    "r76_crosswalk": "api-path-get-crosswalk-round76.json",
+    "status_updates": [
+      {
+        "method": "GET",
+        "operation_id": "getTravelRequest",
+        "path_template": "/v1/travel/requests/{id}",
+        "path": "/v1/travel/requests/1",
+        "http": 200,
+        "request_id": "01M9EB9ZN8G3HCR9VJZKADK0KV",
+        "r76_status": "NOT_RUN_R76",
+        "r80_status": "HTTP_200_ASSERTED_SAMPLE",
+        "observation_kind": "browser reports “查看明细” click"
+      }
+    ],
+    "observed_distinct_get_templates_in_r74_r76_r77_r78_r79_r80": 184,
+    "path_placeholder_get_templates_observed_in_these_rounds": 56,
+    "path_placeholder_templates_outside_these_rounds": 11,
+    "non_get_distinct_templates_observed_in_r80": 5,
+    "non_get_requests_in_r80": 8,
+    "outside_these_rounds_get_operation_ids": [
+      "benefitsReferenceEnrollment",
+      "lifecycleCaseShow",
+      "listCandidateInterviews",
+      "listRequisitionOpenings",
+      "payrollv1_payroll_payslips_id_get",
+      "payrollv1_payroll_runs_id_exports_bank_get",
+      "payrollv1_payroll_runs_id_exports_tax_get",
+      "recruitmentCandidateCommunicationsIndex",
+      "recruitmentCandidateEvaluationsIndex",
+      "recruitmentCandidateTalentPoolIndex",
+      "reportingExportsDownload"
+    ]
+  },
+  "cleanup": {
+    "both_synthetic_trips_cancelled": true,
+    "retained_case_ids": [
+      5,
+      6,
+      7
+    ],
+    "final_active_fixture_links": 0,
+    "sessions": {
+      "admin": {
+        "session": "lead-travel-admin-r80",
+        "http": 200,
+        "request_id": "01M9EBMT41GWXN8P3R7B3S3J4B",
+        "landed_on": "/login",
+        "closed": true
+      },
+      "hr": {
+        "session": "lead-travel-hr-r80",
+        "http": 200,
+        "request_id": "01M9EBN66FXNKXHH7NXPG73YDA",
+        "landed_on": "/login",
+        "closed": true
+      },
+      "manager": {
+        "session": "lead-travel-mgr-r80",
+        "http": 200,
+        "request_id": "01M9EBNJ0KSHBK1QSMQF8N7V0H",
+        "landed_on": "/login",
+        "closed": true
+      }
+    }
+  },
+  "limits": [
+    "Trip and case statuses distinguished. The principal who received the assigned work used the dedicated API for the positive transitions; the generic Workflow decision was a real UI click on the separate controlled trip.",
+    "No dedicated approval UI success, rejection, replay, concurrency, travel policy or expense write, attendance posting or payroll behavior verified.",
+    "The active link reader is a read-only module contract. No assertion of work-time, punch records or payroll effect from the link.",
+    "No out-of-scope fixture and no field ceiling comparison: identical pending fixture was in scope for all three tested accounts. No permission changes, bypass, DB writes or business-code changes.",
+    "No generic decision on a trip change; generic control tested only one initially pending trip. No attempt to re-approve the control through its dedicated endpoint after the generic decision."
+  ]
+}

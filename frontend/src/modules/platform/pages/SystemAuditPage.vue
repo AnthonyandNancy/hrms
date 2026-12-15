@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import UiPermissionGate from '@/components/UiPermissionGate.vue'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
@@ -27,7 +28,10 @@ import {
 } from '../labels'
 import AuditHealthPanel from '../components/AuditHealthPanel.vue'
 import { importStatusLabel, listImportHistory, type ImportHistoryRow } from '../api/importHistory'
+import ImportWizard from '@/shared/ui/ImportWizard.vue'
 
+const route = useRoute()
+const router = useRouter()
 const session = useSessionStore()
 const canRead = computed(() => session.can('iam.audit.read'))
 const canImport = computed(() => session.can('platform.import.job.manage') && session.can('people.employee.import'))
@@ -48,6 +52,26 @@ const importPage = ref(1)
 const importPageSize = ref(10)
 const importLoading = ref(false)
 const importError = ref<unknown>(null)
+const recoveryOpen = ref(false)
+const recoveryJobId = ref<number | null>(null)
+
+function queryImportId(): number | null {
+  const value = route.query.import
+  if (typeof value !== 'string' || !/^\d+$/.test(value)) return null
+  const id = Number(value)
+  return Number.isSafeInteger(id) && id > 0 ? id : null
+}
+
+function syncRecoveryQuery(): void {
+  const id = queryImportId()
+  recoveryJobId.value = id
+  recoveryOpen.value = id !== null && canImport.value
+  if (!canImport.value && route.query.import !== undefined) {
+    const query = { ...route.query }
+    delete query.import
+    void router.replace({ query })
+  }
+}
 
 const RESULT_FILTERS = [
   { value: '', label: '全部结果' },
@@ -225,6 +249,15 @@ function changePageSize(next: number): void {
   page.value = 1
   selected.value = null
   void loadEvents()
+}
+
+watch(() => [route.query.import, canImport.value] as const, syncRecoveryQuery, { immediate: true })
+
+function closeRecovery(): void {
+  recoveryOpen.value = false
+  const query = { ...route.query }
+  delete query.import
+  void router.replace({ query })
 }
 
 onMounted(() => {
@@ -425,6 +458,15 @@ onMounted(() => {
             </template>
           </DataTable>
         </section>
+
+        <ImportWizard
+          v-if="canImport"
+          v-model="recoveryOpen"
+          :job-id="recoveryJobId"
+          default-type="employees"
+          title="恢复导入任务"
+          @update:model-value="(open) => { if (!open) closeRecovery() }"
+        />
 
         <FormDialog
           :model-value="selected !== null"

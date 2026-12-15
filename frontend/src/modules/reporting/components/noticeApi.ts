@@ -35,6 +35,7 @@ export type Notice = {
   authorName: string | null
   requiresAck: boolean
   acknowledged: boolean
+  allowed?: { acknowledge: boolean; history: boolean }
   acknowledgementCount: number
   audienceCount: number
   approvalCaseId?: number | null
@@ -61,6 +62,8 @@ export type NoticeDraftInput = {
   orgUnitIds?: number[]
   roleCodes?: string[]
   requiresAck: boolean
+  /** Explicit plan; null clears a draft plan, omission preserves it. */
+  publishAt?: string | null
   expiresAt?: string | null
   templateCode?: string | null
 }
@@ -280,6 +283,9 @@ function normaliseNotice(raw: unknown): Notice | null {
     authorName: nullableText(raw.authorName),
     requiresAck: raw.requiresAck === true,
     acknowledged: raw.acknowledged === true,
+    allowed: isRecord(raw.allowed)
+      ? { acknowledge: raw.allowed.acknowledge === true, history: raw.allowed.history === true }
+      : undefined,
     acknowledgementCount: integer(raw.acknowledgementCount),
     audienceCount: integer(raw.audienceCount),
     approvalCaseId: nullableInteger(raw.approvalCaseId ?? raw.approval_case_id),
@@ -359,6 +365,7 @@ function draftPayload(input: NoticeDraftInput): RawRecord {
   }
   if (input.audience === 'ORG') payload.orgUnitIds = [...(input.orgUnitIds ?? [])]
   if (input.audience === 'ROLE') payload.roleCodes = [...(input.roleCodes ?? [])]
+  if (input.publishAt !== undefined) payload.publishAt = input.publishAt
   if (input.expiresAt !== undefined && input.expiresAt !== null && input.expiresAt !== '') {
     payload.expiresAt = input.expiresAt
   }

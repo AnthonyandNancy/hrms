@@ -1,0 +1,145 @@
+{
+  "case_id": "LIVE-API-PERFORMANCE-APPEAL-ON-PUBLISHED-R221",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "user": "demo.admin",
+    "user_id": 1,
+    "roles": [
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN",
+      "AUDITOR"
+    ],
+    "auth": "normal_form_login"
+  },
+  "channel": "真实浏览器（原生绩效周期详情页 + 会话内 fetch）+只读DB",
+  "page": "POST /v1/performance/reviews/1/appeals；/performance/cycles/1 → 申诉页签",
+  "purpose": "R123 的阻塞理由是『申诉页要求结果已发布，而 review #1 仍 SUBMITTED 且三项评分为空，无合法申诉对象』。自 R219 起周期 #1 已 PUBLISHED 且快照存在，该前置条件**已满足**。本轮实测申诉是否真的可用，以解除 R123。",
+  "prior_status": {
+    "case": "LIVE-UI-PERFORMANCE-APPEAL-PRECHECK-R123",
+    "status": "BLOCKED",
+    "reason_excerpt": "the native appeal page explicitly requires published results, while the only review #1 is still SUBMITTED ... so there is no legal object to appeal and no appeal was initiated"
+  },
+  "precondition": {
+    "cycle_1": {
+      "status": "PUBLISHED",
+      "published_at": "2026-12-10 07:20:40"
+    },
+    "review_1": {
+      "id": 1,
+      "status": "SUBMITTED",
+      "manager_assessment": null,
+      "manager_rating": null
+    },
+    "snapshot_1": {
+      "id": 1,
+      "final_rating": "0",
+      "grade": "0"
+    },
+    "appeals_before": []
+  },
+  "state_machine_fact": "PerformanceStateMachine.php:36-50 —— assertCanAppeal 要求 cycleStatus==='PUBLISHED' 且 reviewStatus ∈ {SUBMITTED, APPEALED}。因此 review#1(SUBMITTED) + cycle#1(PUBLISHED) **正是合法组合**。",
+  "executed": [
+    {
+      "step": "★ 创建申诉",
+      "method": "POST",
+      "path": "/v1/performance/reviews/1/appeals",
+      "status": 201,
+      "request_id": "01M9GAZHZYZWNXSJF4C48QK87D",
+      "request_body": {
+        "reason": "AUDIT-R221 合成申诉：验证已发布周期下申诉入口是否可用。"
+      },
+      "response": {
+        "appeal_id": 1,
+        "review_id": 1,
+        "case_id": 31,
+        "status": "OPEN",
+        "review_status": "APPEALED",
+        "review_immutable": true
+      },
+      "note": "**201 CREATED**——申诉成功创建，并产生审批 Case #31；评价状态转为 APPEALED 且标记不可变"
+    },
+    {
+      "step": "DB 核对",
+      "method": "read-only DB",
+      "result": {
+        "appeal": {
+          "id": 1,
+          "review_id": 1,
+          "case_id": 31,
+          "status": "OPEN",
+          "reason": "AUDIT-R221 合成申诉：验证已发布周期下申诉入口是否可用。"
+        },
+        "review_1_status": "APPEALED",
+        "audit": [
+          "talent.performance_appeal.created"
+        ]
+      },
+      "note": "申诉已落库、评价状态已更新、审计已记录"
+    },
+    {
+      "step": "★ UI 申诉页签核对",
+      "method": "browser DOM",
+      "path": "/performance/cycles/1 → 申诉",
+      "result": {
+        "tab_exists": true,
+        "tab_text_sample": "仅已发布结果可申诉；申诉创建审批 Case，评分保持冻结。",
+        "record_count": 1,
+        "row_status": "申诉中（只读）",
+        "operations": "—"
+      },
+      "note": "**申诉页签可用**，展示 1 条申诉记录且状态为『申诉中（只读）』，与 API 结果一致"
+    }
+  ],
+  "findings": {
+    "r123_unblocked": "R123 的阻塞前提（结果未发布、无合法申诉对象）**已不再成立**：周期 #1 自 R219 起为 PUBLISHED 且快照存在，`assertCanAppeal` 对 (SUBMITTED, PUBLISHED) 明确放行。",
+    "appeal_works_end_to_end": "API 创建申诉 **201** 并产生审批 Case #31、评价转 APPEALED、审计 `talent.performance_appeal.created`；UI 申诉页签同步显示该记录为『申诉中（只读）』。**API 与 UI 一致**。",
+    "ui_creation_flow_not_executed": "**UI 上的『新建申诉』表单本轮未执行**（申诉已存在，重复创建会被 `PERFORMANCE_APPEAL_DUPLICATE` 拒绝）。因此本条**只主张**『已发布周期下申诉对象合法、API 创建成功、UI 申诉页签可用且状态一致』，**不主张** UI 创建表单的完整交互已验证。",
+    "observed_ui_db_divergence": "UI 申诉页签的『最终等级』列显示 **『待服务端计算』**，而 DB `performance_result_snapshots#1.grade` 是 **\"0\"**。这是**展示层与存储值的差异**，本轮**仅记录观察**，不判定为缺陷（可能是有意的占位文案）。"
+  },
+  "defect": null,
+  "defect_note": "R123 的前置条件已满足且申诉链路实测可用，本轮将 R123 由 BLOCKED 改判为 PASS；不新开缺陷号。",
+  "write_scope": {
+    "non_get_requests": 1,
+    "breakdown": [
+      {
+        "method": "POST",
+        "path": "/v1/performance/reviews/1/appeals",
+        "status": 201,
+        "purpose": "创建合成申诉"
+      }
+    ],
+    "business_writes": 1,
+    "business_writes_note": "创建申诉 #1 与审批 Case #31（真实写入）；评价状态由 SUBMITTED 变为 APPEALED",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "**新增合成申诉 #1（review_id=1, case_id=31, status=OPEN）与审批 Case #31；performance_reviews#1 状态由 SUBMITTED 变为 APPEALED**，未删除",
+    "note": "该申诉为使 R123 可执行而创建，属合法业务写入；保留了原因文本以便追溯。未审批、未改评分。"
+  },
+  "session": {
+    "login": "normal_form_login ×2",
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "status": 200,
+      "request_id": "01M9GB2CBFN3TQYKG9B8VHSGT9"
+    },
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "PASS",
+  "assertion_limit": "仅判：①`POST /v1/performance/reviews/1/appeals` → **201** requestID 01M9GAZHZYZWNXSJF4C48QK87D，返回 appeal_id=1/case_id=31/status=OPEN/review_status=APPEALED；②DB `performance_appeals#1` 已落库、`performance_reviews#1` 状态变为 **APPEALED**、审计 `talent.performance_appeal.created`；③UI 申诉页签可用，显示 1 条『申诉中（只读）』记录；④源码 `PerformanceStateMachine.php:36-50` 明确允许 (SUBMITTED, PUBLISHED) 组合。据此把 **R123 由 BLOCKED 改判为 PASS**。**未验证**：UI『新建申诉』表单的完整交互（申诉已存在无法重复创建）、申诉审批流程、申诉后评分变更。",
+  "artifacts": {
+    "screenshot": {
+      "path": "output/playwright/r221-appeal-tab.png",
+      "bytes": 67578,
+      "sha256": "a0c4ba57a49733cafdbff5823367c9658591477b50bf607c56c979e44585e69d",
+      "note": "绩效周期 #1 的『申诉』页签（显示 1 条申诉中记录）；提交前的默认页截图 output/playwright/r221-performance-appeal-available.png（61,927 B / a84225dd…）**不用于本结论**。"
+    }
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

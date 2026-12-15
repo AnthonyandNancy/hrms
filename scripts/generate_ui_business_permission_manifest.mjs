@@ -35,6 +35,73 @@ export function directoryEntryPermissionKey(pageCode) {
   return DIRECTORY_ENTRY_TEMPLATE.permissionKeyPrefix + createHash('sha256').update(String(pageCode)).digest('hex')
 }
 
+function extractBracketInitializer(source, equalsIndex) {
+  let start = equalsIndex + 1
+  while (start < source.length) {
+    if (/\s/.test(source[start])) {
+      start += 1
+      continue
+    }
+    if (source.startsWith('//', start)) {
+      const newline = source.indexOf('\n', start + 2)
+      start = newline < 0 ? source.length : newline + 1
+      continue
+    }
+    if (source.startsWith('/*', start)) {
+      const commentEnd = source.indexOf('*/', start + 2)
+      if (commentEnd < 0) throw new Error('Unterminated catalog comment')
+      start = commentEnd + 2
+      continue
+    }
+    break
+  }
+
+  const closingFor = { '(': ')', '[': ']', '{': '}' }
+  const opening = source[start]
+  if (!(opening in closingFor)) throw new Error('Catalog initializer must start with a bracket')
+  const brackets = [closingFor[opening]]
+  let quote
+
+  for (let index = start + 1; index < source.length; index += 1) {
+    const character = source[index]
+    if (quote !== undefined) {
+      if (character === '\\') {
+        index += 1
+      } else if (character === quote) {
+        quote = undefined
+      }
+      continue
+    }
+    if (character === "'" || character === '"' || character === '`') {
+      quote = character
+      continue
+    }
+    if (source.startsWith('//', index)) {
+      const newline = source.indexOf('\n', index + 2)
+      index = newline < 0 ? source.length : newline
+      continue
+    }
+    if (source.startsWith('/*', index)) {
+      const commentEnd = source.indexOf('*/', index + 2)
+      if (commentEnd < 0) throw new Error('Unterminated catalog comment')
+      index = commentEnd + 1
+      continue
+    }
+    if (character in closingFor) {
+      brackets.push(closingFor[character])
+      continue
+    }
+    if (character === brackets[brackets.length - 1]) {
+      brackets.pop()
+      if (brackets.length === 0) return source.slice(start, index + 1).trim()
+      continue
+    }
+    if (Object.values(closingFor).includes(character)) throw new Error('Mismatched catalog initializer brackets')
+  }
+
+  throw new Error('Unterminated catalog initializer')
+}
+
 export function readCatalogSource(root = repoRoot) {
   const path = join(root, SOURCE_PATH)
   const source = readFileSync(path, 'utf8')
@@ -43,12 +110,11 @@ export function readCatalogSource(root = repoRoot) {
   const operationsStart = source.indexOf('export const UI_BUSINESS_OPERATION_LABELS')
   if (permissionsStart < 0 || consumersStart < 0 || operationsStart < 0) throw new Error('Catalog declarations not found')
   const permissionEquals = source.indexOf('=', permissionsStart)
-  const permissionBlock = source.slice(permissionEquals + 1, consumersStart).trim().replace(/\n\s*export const UI_BUSINESS_CONSUMERS[\s\S]*$/, '').trim()
+  const permissionBlock = extractBracketInitializer(source, permissionEquals)
   const consumerEquals = source.indexOf('=', consumersStart)
-  const consumerBlock = source.slice(consumerEquals + 1).trim()
+  const consumerBlock = extractBracketInitializer(source, consumerEquals)
   const operationEquals = source.indexOf('=', operationsStart)
-  const operationEnd = source.indexOf('as const', operationEquals)
-  const operationBlock = source.slice(operationEquals + 1, operationEnd).trim()
+  const operationBlock = extractBracketInitializer(source, operationEquals)
   const definitions = Function('return (' + permissionBlock + ')')()
   const consumers = Function('return (' + consumerBlock + ')')()
   const operationLabels = Function('return (' + operationBlock + ')')()

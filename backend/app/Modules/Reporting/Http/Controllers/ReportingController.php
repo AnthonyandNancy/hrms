@@ -12,6 +12,7 @@ use App\Shared\ApiResponse;
 use App\Shared\Authorization\Contracts\AuthorityBindingRepository;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Authorization\PrincipalResolver;
+use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\CompanyBusinessDate;
 use App\Shared\Validation\BusinessDateRule;
 use Illuminate\Http\JsonResponse;
@@ -22,6 +23,7 @@ final class ReportingController
 {
     public function __construct(
         private readonly PrincipalResolver $principals,
+        private readonly AuditRecorder $audit,
         private readonly CompanyBusinessDate $businessDates,
         private readonly \App\Shared\Authorization\Authorizer $authorizer,
         private readonly AuthorityBindingRepository $bindings,
@@ -88,6 +90,18 @@ final class ReportingController
             $data,
             function () use ($data, $principal): array {
                 $created = $this->catalog->createCustom($principal->userId(), $data);
+                $this->audit->record(
+                    $principal->userId(),
+                    'reporting.definition.created',
+                    'report_definition',
+                    (int) $created['id'],
+                    after: [
+                        'source_projection' => (string) $created['sourceProjection'],
+                        'field_count' => count((array) $created['fields']),
+                        'filter_count' => count((array) $created['filters']),
+                        'is_system' => (bool) $created['isSystem'],
+                    ],
+                );
 
                 return [
                     'http_status' => 201,

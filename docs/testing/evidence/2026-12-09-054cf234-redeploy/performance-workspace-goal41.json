@@ -1,0 +1,246 @@
+{
+  "record_type": "Goal-41 isolated performance workspace native-UI read/write/readback; sanitized; no personal names, amounts or credentials",
+  "case_id": "LIVE-UI-PERF-WORKSPACE-GOAL41",
+  "observed_at_utc": {
+    "start": "2026-12-10T03:23:58Z",
+    "end": "2026-12-10T03:31:01Z"
+  },
+  "source": "Isolated Playwright CLI session lead-goal41-performance-demo-hr; normal UI login as demo.hr; navigation and save-click only; no API or DB supplementation used to perform the write.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_request_id": "01M9EZKGVMV4W8JX13BZF5QDXC"
+  },
+  "actor": {
+    "username": "demo.hr",
+    "user_id": 2,
+    "employment_id": 4,
+    "roles": [
+      "HR_ADMIN",
+      "LINE_MANAGER"
+    ],
+    "is_privileged": false,
+    "me_request_id": "01M9F00HS0TQMVASXVQV1BJ6ZN"
+  },
+  "scope_control": {
+    "only_performance_branch": true,
+    "recruitment_touched": false,
+    "existing_synthetic_cycle_only": true,
+    "cycle_id": 1,
+    "cycle_name": "AI_AUDIT_PR_20261209 Performance Cycle 2026",
+    "cycle_status_before": "ACTIVE",
+    "cycle_status_after": "ACTIVE",
+    "existing_reviews_before": 0,
+    "subject_source": "DEMO_SEED employment selected in native picker",
+    "subject_employment_id": 2,
+    "manager_employment_id": 1,
+    "manager_source": "server-derived; picker left blank",
+    "prior_same_pair_review": false
+  },
+  "baseline_reads": [
+    {
+      "surface": "/performance workspace list",
+      "path": "GET /v1/performance/cycles?page=1&page_size=100",
+      "http": 200,
+      "total": 1,
+      "request_id": "01M9EZPF9MWZZHWR728RZW9ZYM"
+    },
+    {
+      "surface": "cycle #1 review tab",
+      "path": "GET /v1/performance/reviews?page=1&page_size=100&cycle_id=1",
+      "http": 200,
+      "total": 0,
+      "request_id": "01M9EZTCKP54WJW668WFS40CCY"
+    },
+    {
+      "surface": "participant picker",
+      "path": "GET /v1/employees?as_of=2026-12-10&page=1&page_size=50&include_archived=0",
+      "http": 200,
+      "request_id": "01M9EZPFG52DYQFXNQJY1YYMG4"
+    }
+  ],
+  "ui_flow": [
+    {
+      "step": "login",
+      "result": "normal login form accepted demo.hr; redirected to /dashboard"
+    },
+    {
+      "step": "open_performance",
+      "result": "/performance rendered 共 1 个周期 with synthetic cycle row"
+    },
+    {
+      "step": "open_cycle",
+      "result": "native 查看详情 link opened /performance/cycles/1; title and period matched the synthetic cycle"
+    },
+    {
+      "step": "reviews_tab_empty",
+      "result": "考核评价 tab rendered 共 0 条评估 and explicit empty state before write"
+    },
+    {
+      "step": "add_participant_dialog",
+      "result": "native 添加参与者 dialog; employee and manager pickers loaded; only synthetic DEMO_SEED choices observed"
+    },
+    {
+      "step": "select_subject",
+      "result": "DEMO_SEED employment selected by label in picker; manager left unset"
+    },
+    {
+      "step": "save_draft",
+      "result": "one click on 添加 produced the only write; dialog closed; table refreshed to 1 row DRAFT"
+    }
+  ],
+  "write": {
+    "method": "POST",
+    "path": "/v1/performance/reviews",
+    "http": 201,
+    "code": "CREATED",
+    "request_id": "01M9EZXGRGTP3GRGAHYWE3ED6T",
+    "idempotency_key_present": true,
+    "request_payload_whitelist": {
+      "cycle_id": 1,
+      "employment_id": 2,
+      "manager_employment_id": null,
+      "self_rating": null,
+      "self_assessment": null,
+      "manager_rating": null,
+      "manager_assessment": null,
+      "goals_count": 0
+    },
+    "response_whitelist": {
+      "review_id": 1,
+      "cycle_id": 1,
+      "employment_id": 2,
+      "manager_employment_id": 1,
+      "status": "DRAFT",
+      "submitted_at": null,
+      "recorded_at": "2026-12-10T03:28:26Z",
+      "final_rating": null
+    },
+    "write_count_this_round": 1,
+    "retry": false,
+    "submitted": false,
+    "approved": false,
+    "published": false,
+    "bonus_or_notification_attached": false
+  },
+  "readback": [
+    {
+      "surface": "native UI table after save",
+      "assertion": "共 1 条评估; row 员工 #2 / 主管 #1 / 草稿 / 目标 — / 权重合计 0% / 自评分数 — / 主管分数 — / 最终等级 待服务端计算; 评分 action present",
+      "request_ids": [
+        "01M9EZXGWSS3TATREHKPGEVDAR",
+        "01M9EZXGZ8YD9YDX7A7J4Y51WM"
+      ]
+    },
+    {
+      "surface": "cold reload of /performance/cycles/1?tab=reviews",
+      "assertion": "same single DRAFT row persisted with identical 员工 #2 / 主管 #1 / 草稿 / 0% / 待服务端计算 values",
+      "http": 200,
+      "request_ids": [
+        "01M9F00JP76SAQBSS0E8X3G7SD",
+        "01M9F00JRF1P3WF1YWZMT9HT47"
+      ],
+      "api_response_whitelist": {
+        "review_id": 1,
+        "cycle_id": 1,
+        "employment_id": 2,
+        "manager_employment_id": 1,
+        "status": "DRAFT",
+        "submitted_at": null,
+        "total": 1
+      }
+    },
+    {
+      "surface": "scoring drawer read-only",
+      "assertion": "dialog 绩效评分 · 员工 #2 showed 草稿, final grade 待服务端计算, empty goals with alert 至少需要一项目标; 保存 and 提交主管复核 were disabled",
+      "write_performed": false
+    },
+    {
+      "surface": "calibration tab",
+      "assertion": "explicit empty state 还没有校准记录 / 校准只追加证据",
+      "path": "GET /v1/performance/calibration",
+      "http": 200,
+      "total": 0,
+      "request_id": "01M9EZZ4ZDKZ8ZQJM6WDDQT9N7"
+    },
+    {
+      "surface": "appeals tab",
+      "assertion": "explicit gated state 申诉需要已发布结果; no appeal action executed",
+      "write_performed": false
+    }
+  ],
+  "audit_whitelist": [
+    {
+      "audit_id": 843,
+      "actor_user_id": 2,
+      "action": "talent.performance_review.saved",
+      "aggregate_type": "performance_review",
+      "aggregate_id": "1",
+      "request_id": "01M9EZXGRGTP3GRGAHYWE3ED6T",
+      "occurred_at": "2026-12-10 03:28:26",
+      "after": {
+        "cycle_id": 1,
+        "employment_id": 2
+      }
+    }
+  ],
+  "database_state_read_only": {
+    "observed_via": "docker exec factoryhr-mysql-1 mysql SELECT only; no SQL write performed",
+    "performance_cycles": 1,
+    "performance_reviews": 1,
+    "performance_reviews_status": [
+      {
+        "id": 1,
+        "status": "DRAFT",
+        "submitted_at": null
+      }
+    ],
+    "performance_appeals": 0,
+    "performance_calibrations": 0,
+    "performance_result_snapshots": 0,
+    "new_cases_since_round_start": 0,
+    "new_notifications_since_round_start": 0,
+    "new_notification_outbox_since_round_start": 0,
+    "same_pair_review_count_for_cycle_and_subject": 1,
+    "cycle_row_unchanged": {
+      "id": 1,
+      "status": "ACTIVE"
+    }
+  },
+  "collection_totals": {
+    "cycles_before": 1,
+    "cycles_after": 1,
+    "reviews_before": 0,
+    "reviews_after": 1,
+    "calibrations_before": 0,
+    "calibrations_after": 0,
+    "appeals_before": 0,
+    "appeals_after": 0,
+    "unintended_writes": []
+  },
+  "cleanup": {
+    "delete_or_cancel_documented": false,
+    "reason": "No DELETE/cancel operation for performance reviews exists in OpenAPI or routes; instructed not to modify existing records or delete audit rows",
+    "action": "RETAINED",
+    "retained": {
+      "review_id": 1,
+      "cycle_id": 1,
+      "state": "DRAFT"
+    }
+  },
+  "session": {
+    "logout": "native account menu 退出登录 -> confirm 退出",
+    "logout_http": 200,
+    "logout_request_id": "01M9F026JAAEX3NHFKJXHZ0YBV",
+    "redirect": "/login",
+    "cookies_after": "none",
+    "browser": "closed"
+  },
+  "not_verified": [
+    "No review submission, approval, calibration, appeal, publication, bonus mapping or notification was exercised.",
+    "Scoring drawer save/submit validation beyond disabled preconditions was not executed; no goal rows were added.",
+    "No delete/cancel/cleanup path exists for the retained synthetic DRAFT review.",
+    "One actor, one synthetic cycle, one DEMO_SEED employment pair only; other role/scope/field projections not asserted."
+  ]
+}

@@ -5,7 +5,7 @@ declare(strict_types=1);
 // @generated. Do not edit by hand.
 
 return [
-    'registry_digest' => '1841c66b1894d79ca505617f2188807987c56b7ea14699629deb1a734a616eb4',
+    'registry_digest' => 'cbb2df568782deea6f4d9af40d30e0e85937c06ef9f2401607e1fd22ed3c5f95',
     'pages' => [
         'account' => [
             'page_code' => 'account',
@@ -888,6 +888,8 @@ return [
                 'POST /v1/engagement/notices/{notice}/submit',
                 'POST /v1/engagement/notices/{notice}/decision',
                 'POST /v1/engagement/notices/{notice}/publish',
+                'POST /v1/engagement/notices/{notice}/schedule',
+                'POST /v1/engagement/notices/{notice}/schedule/cancel',
                 'POST /v1/engagement/notices/{notice}/retract',
                 'GET /v1/engagement/notices/{notice}/reads',
                 'POST /v1/engagement/notice-templates',
@@ -960,6 +962,18 @@ return [
                     'capability_code' => 'engagement.notice.publish',
                     'api' => 'POST /v1/engagement/notices/{notice}/retract',
                     'label' => '撤回公告',
+                ],
+                [
+                    'action_key' => 'engagement.notices.schedule',
+                    'capability_code' => 'engagement.notice.publish',
+                    'api' => 'POST /v1/engagement/notices/{notice}/schedule',
+                    'label' => '安排公告发布时间',
+                ],
+                [
+                    'action_key' => 'engagement.notices.schedule.cancel',
+                    'capability_code' => 'engagement.notice.publish',
+                    'api' => 'POST /v1/engagement/notices/{notice}/schedule/cancel',
+                    'label' => '取消公告定时发布',
                 ],
                 [
                     'action_key' => 'engagement.notices.submit',
@@ -1140,37 +1154,37 @@ return [
                 ],
                 [
                     'action_key' => 'payroll.item.create',
-                    'capability_code' => 'payroll.run.prepare',
+                    'capability_code' => 'payroll.configuration.manage',
                     'api' => 'POST /v1/payroll/items',
                     'label' => '新增薪资项目',
                 ],
                 [
                     'action_key' => 'payroll.item.retire',
-                    'capability_code' => 'payroll.run.prepare',
+                    'capability_code' => 'payroll.configuration.manage',
                     'api' => 'POST /v1/payroll/items/{id}/retire',
                     'label' => '停用薪资项目',
                 ],
                 [
                     'action_key' => 'payroll.item.version',
-                    'capability_code' => 'payroll.run.prepare',
+                    'capability_code' => 'payroll.configuration.manage',
                     'api' => 'POST /v1/payroll/items/{id}/versions',
                     'label' => '复制薪资项目为新版本',
                 ],
                 [
                     'action_key' => 'payroll.rule-version.create',
-                    'capability_code' => 'payroll.run.prepare',
+                    'capability_code' => 'payroll.configuration.manage',
                     'api' => 'POST /v1/payroll/scheme-items/{id}/rules',
                     'label' => '创建薪酬规则版本',
                 ],
                 [
                     'action_key' => 'payroll.rule-version.publish',
-                    'capability_code' => 'payroll.run.prepare',
+                    'capability_code' => 'payroll.configuration.publish',
                     'api' => 'POST /v1/payroll/rules/{id}/publish',
                     'label' => '发布薪酬规则版本',
                 ],
                 [
                     'action_key' => 'payroll.rule-version.retire',
-                    'capability_code' => 'payroll.run.prepare',
+                    'capability_code' => 'payroll.configuration.manage',
                     'api' => 'POST /v1/payroll/rules/{id}/retire',
                     'label' => '退役薪酬规则版本',
                 ],
@@ -1194,7 +1208,7 @@ return [
                 ],
                 [
                     'action_key' => 'payroll.scheme.create',
-                    'capability_code' => 'payroll.run.prepare',
+                    'capability_code' => 'payroll.configuration.manage',
                     'api' => 'POST /v1/payroll/schemes',
                     'label' => '新建薪酬方案',
                 ],
@@ -1481,6 +1495,7 @@ return [
             'menu' => null,
             'required_apis' => [
                 'GET /v1/recruitment/candidates',
+                'GET /v1/recruitment/candidates/{id}/applications',
                 'POST /v1/recruitment/candidates/{id}/communications',
                 'POST /v1/recruitment/candidates/{id}/evaluations',
                 'POST /v1/recruitment/candidates/{id}/interviews',
@@ -3179,6 +3194,12 @@ return [
             ],
         ],
         [
+            'api' => 'GET /v1/recruitment/candidates/{id}/applications',
+            'capability_codes' => [
+                'recruitment.candidate.read',
+            ],
+        ],
+        [
             'api' => 'GET /v1/recruitment/candidates/{id}/communications',
             'capability_codes' => [
                 'recruitment.communication.manage',
@@ -4145,6 +4166,18 @@ return [
             ],
         ],
         [
+            'api' => 'POST /v1/engagement/notices/{notice}/schedule',
+            'capability_codes' => [
+                'engagement.notice.publish',
+            ],
+        ],
+        [
+            'api' => 'POST /v1/engagement/notices/{notice}/schedule/cancel',
+            'capability_codes' => [
+                'engagement.notice.publish',
+            ],
+        ],
+        [
             'api' => 'POST /v1/engagement/notices/{notice}/submit',
             'capability_codes' => [
                 'engagement.notice.manage',
@@ -4297,31 +4330,31 @@ return [
         [
             'api' => 'POST /v1/payroll/items',
             'capability_codes' => [
-                'payroll.run.prepare',
+                'payroll.configuration.manage',
             ],
         ],
         [
             'api' => 'POST /v1/payroll/items/{id}/retire',
             'capability_codes' => [
-                'payroll.run.prepare',
+                'payroll.configuration.manage',
             ],
         ],
         [
             'api' => 'POST /v1/payroll/items/{id}/versions',
             'capability_codes' => [
-                'payroll.run.prepare',
+                'payroll.configuration.manage',
             ],
         ],
         [
             'api' => 'POST /v1/payroll/rules/{id}/publish',
             'capability_codes' => [
-                'payroll.run.prepare',
+                'payroll.configuration.publish',
             ],
         ],
         [
             'api' => 'POST /v1/payroll/rules/{id}/retire',
             'capability_codes' => [
-                'payroll.run.prepare',
+                'payroll.configuration.manage',
             ],
         ],
         [
@@ -4405,13 +4438,13 @@ return [
         [
             'api' => 'POST /v1/payroll/scheme-items/{id}/rules',
             'capability_codes' => [
-                'payroll.run.prepare',
+                'payroll.configuration.manage',
             ],
         ],
         [
             'api' => 'POST /v1/payroll/schemes',
             'capability_codes' => [
-                'payroll.run.prepare',
+                'payroll.configuration.manage',
             ],
         ],
         [

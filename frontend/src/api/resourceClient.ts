@@ -1,6 +1,6 @@
 import axios, { type AxiosInstance } from 'axios'
 import { translateHttpError, type ApiError } from '@/api/errors'
-import type { ApiEnvelope } from '@/api/contracts'
+import type { ApiEnvelope, ApiErrorCode } from '@/api/contracts'
 import { useSessionStore } from '@/stores/session'
 
 /**
@@ -140,11 +140,108 @@ export function setResourceClient(next: AxiosInstance | null): void {
  * translateHttpError, so expiry, download-cap and permission failures surface
  * as the same global toast as JSON API failures.
  */
+function binaryErrorCode(value: unknown): value is ApiErrorCode {
+  return value === 'UNAUTHENTICATED'
+    || value === 'FORBIDDEN'
+    || value === 'NOT_FOUND'
+    || value === 'METHOD_NOT_ALLOWED'
+    || value === 'CONFLICT'
+    || value === 'NO_ACTIVE_EMPLOYMENT'
+    || value === 'VALIDATION_FAILED'
+    || value === 'CSRF_FAILED'
+    || value === 'RATE_LIMITED'
+    || value === 'INTERNAL'
+    || value === 'SERVICE_UNAVAILABLE'
+    || value === 'NETWORK_ERROR'
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function jsonMediaType(body: Blob, headers: unknown): boolean {
+  let contentType = body.type
+  if (contentType === '' && isRecord(headers)) {
+    const header = Object.entries(headers).find(([name]) => name.toLowerCase() === 'content-type')?.[1]
+    contentType = typeof header === 'string' ? header : ''
+  }
+
+  const mediaType = contentType.split(';', 1)[0]?.trim().toLowerCase() ?? ''
+  return mediaType === 'application/json' || mediaType.endsWith('+json')
+}
+
+function readBlobText(body: Blob): Promise<string> {
+  if (typeof body.text === 'function') {
+    return body.text()
+  }
+
+  if (typeof FileReader === 'undefined') {
+    return Promise.reject(new Error('Blob text reading is unavailable.'))
+  }
+
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result)
+      } else {
+        reject(new Error('Blob text could not be read.'))
+      }
+    }
+    reader.onerror = () => reject(reader.error ?? new Error('Blob text could not be read.'))
+    reader.readAsText(body)
+  })
+}
+
+async function translateBlobHttpError(error: unknown): Promise<never> {
+  const response = (error as {
+    response?: { data?: unknown; status?: number; headers?: unknown; [key: string]: unknown }
+  } | null)?.response
+  const body = response?.data
+
+  if (typeof Blob === 'undefined' || !(body instanceof Blob)) {
+    translateHttpError(error)
+  }
+
+  if (body.size > 64 * 1024 || !jsonMediaType(body, response?.headers)) {
+    translateHttpError(error)
+  }
+
+  let envelope: unknown
+  try {
+    envelope = JSON.parse(await readBlobText(body)) as unknown
+  } catch {
+    translateHttpError(error)
+  }
+
+  if (!isRecord(envelope)
+    || !binaryErrorCode(envelope.code)
+    || typeof envelope.message !== 'string'
+    || !isRecord(envelope.data)
+    || typeof envelope.request_id !== 'string') {
+    translateHttpError(error)
+  }
+
+  const axiosError = isRecord(error) ? error : {}
+  translateHttpError({
+    ...axiosError,
+    response: {
+      ...response,
+      data: {
+        code: envelope.code,
+        message: envelope.message,
+        data: envelope.data,
+        request_id: envelope.request_id,
+      },
+    },
+  })
+}
+
 export async function resourceGetBlob(url: string): Promise<Blob> {
   try {
     const response = await http().get(url, { responseType: 'blob' })
     return response.data as Blob
   } catch (error) {
-    translateHttpError(error)
+    return translateBlobHttpError(error)
   }
 }

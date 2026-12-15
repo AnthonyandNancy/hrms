@@ -214,7 +214,7 @@ const calibrationTarget = ref<PerformanceReviewRow | null>(null)
 const calibrationRating = ref('')
 const calibrationReason = ref('')
 const calibrationError = ref('')
-const appealTarget = ref<PerformanceReviewRow | null>(null)
+const appealTarget = ref<{ reviewId: number; employmentId: number } | null>(null)
 const appealOpen = ref(false)
 const appealReason = ref('')
 const appealError = ref('')
@@ -458,8 +458,8 @@ async function confirmCalibration(): Promise<void> {
   }
 }
 
-function openAppeal(review: PerformanceReviewRow): void {
-  appealTarget.value = review
+function openAppeal(reviewId: number, employmentId: number): void {
+  appealTarget.value = { reviewId, employmentId }
   appealReason.value = ''
   appealError.value = ''
   appealOpen.value = true
@@ -475,7 +475,7 @@ async function confirmAppeal(): Promise<void> {
   appealError.value = ''
   saving.value = true
   try {
-    await appealPerformanceReview(target.id, appealReason.value.trim())
+    await appealPerformanceReview(target.reviewId, appealReason.value.trim())
     appealOpen.value = false
     actionSuccess.value = `员工 #${target.employmentId} 的绩效申诉已提交为审批案例。`
     await load()
@@ -727,7 +727,7 @@ onMounted(() => {
               link
               class="performance-detail__link"
               :data-testid="`performance-result-appeal-${row.reviewId}`"
-              @click="openAppeal(row as unknown as PerformanceReviewRow)"
+              @click="openAppeal(row.reviewId as number, row.employmentId as number)"
             >
               申诉
             </el-button>
@@ -914,7 +914,7 @@ onMounted(() => {
                     link
                     class="performance-detail__link"
                     :data-testid="`performance-appeal-${String(row.id)}`"
-                    @click="openAppeal(row as unknown as PerformanceReviewRow)"
+                    @click="openAppeal(row.id as number, row.employmentId as number)"
                   >
                     申诉
                   </el-button>

@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Workflow\Services;
 
+use App\Modules\IAM\Contracts\Principal;
+use App\Modules\IAM\Contracts\PrincipalAuthorityReader;
 use App\Modules\Workflow\Contracts\WorkflowCaseGateway;
 use App\Modules\Workflow\Contracts\WorkflowCaseRecord;
 use App\Modules\Workflow\Contracts\WorkflowPrincipal;
 use App\Modules\Workflow\Models\CaseModel;
 use App\Modules\Workflow\Models\WorkflowTemplate;
 use App\Shared\Exceptions\NotFoundException;
+use App\Shared\Time\Clock;
 
 final class WorkflowCaseGatewayService implements WorkflowCaseGateway
 {
@@ -17,6 +20,8 @@ final class WorkflowCaseGatewayService implements WorkflowCaseGateway
         private readonly CaseService $cases,
         private readonly CaseQueryService $queries,
         private readonly TemplateService $templates,
+        private readonly PrincipalAuthorityReader $authorities,
+        private readonly Clock $clock,
     ) {}
 
     public function createCase(
@@ -94,7 +99,7 @@ final class WorkflowCaseGatewayService implements WorkflowCaseGateway
         return $case !== null ? $this->record($case) : null;
     }
 
-    public function projection(int $caseId): ?array
+    public function projection(int $caseId, ?Principal $viewer = null): ?array
     {
         $case = CaseModel::query()
             ->whereKey($caseId)
@@ -104,15 +109,26 @@ final class WorkflowCaseGatewayService implements WorkflowCaseGateway
             return null;
         }
 
-        $principal = new WorkflowPrincipal(
-            userId: (int) $case->requester_user_id,
-            employmentId: null,
-            authVersion: 1,
-            isPrivileged: false,
-            capabilities: ['workflow.case.admin'],
-        );
+        if ($viewer === null) {
+            return null;
+        }
 
-        return $this->queries->detail($principal, $caseId);
+        $principal = $this->workflowPrincipal($viewer);
+
+        return $this->queries->caseData($case, $principal, loadAssignmentRelations: true);
+    }
+
+    private function workflowPrincipal(Principal $viewer): WorkflowPrincipal
+    {
+        $grants = $this->authorities->grants($viewer, $this->clock->now()->utc()->toDateString());
+
+        return new WorkflowPrincipal(
+            userId: $viewer->userId(),
+            employmentId: $viewer->employmentId(),
+            authVersion: $viewer->authVersion(),
+            isPrivileged: $viewer->isPrivileged(),
+            capabilities: array_values(array_unique(array_column($grants, 'capability'))),
+        );
     }
 
     private function latestTemplateId(string $code): ?int

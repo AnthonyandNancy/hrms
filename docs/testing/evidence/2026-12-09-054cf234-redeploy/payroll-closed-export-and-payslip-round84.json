@@ -1,0 +1,2083 @@
+{
+  "round": 84,
+  "report_section": "26.156",
+  "origin": "http://localhost:5180",
+  "deployment": {
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "record_type": "Synthetic closed payroll run: actual CSV downloads, payslip UI, and bounded authorization verification",
+  "fixture": {
+    "run_id": 10,
+    "period": "2026-07",
+    "sample_payslip_id": 2,
+    "sample_employment_id": 2,
+    "synthetic_population_matches_source_counts": {
+      "DEMO_SEED": 6,
+      "KNOWN_GOOD_IMPORT": 12
+    }
+  },
+  "business_time": {
+    "date": "2026-12-10",
+    "timezone": "Asia/Shanghai",
+    "audit_timestamps": "UTC"
+  },
+  "case_results": {
+    "LIVE-UI-PAYROLL-BANK-CSV-R84": {
+      "result": "PASS",
+      "channel": "browser+API+DB",
+      "surface": "/payroll/runs/:id?tab=export → 银行代发导出",
+      "observation": "UI GET 200; browser saved BOM CSV, 1047 bytes. 18 bank adapter rows match sealed payslips, period/pay date/currency and references; UI, API, downloaded hash, artifact and audit agree.",
+      "limit": "Authorized synthetic closed run only. No external payment or bank clearing."
+    },
+    "LIVE-UI-PAYROLL-TAX-CSV-R84": {
+      "result": "PASS",
+      "channel": "browser+API+DB",
+      "surface": "/payroll/runs/:id?tab=export → 税务申报导出",
+      "observation": "UI GET 200; browser saved BOM CSV, 1137 bytes. All 18 taxable, withheld and gross amounts match sealed run results. API, file, artifact and audit hashes agree; NOT_FOR_FILING.",
+      "limit": "CSV adapter only. No official filing or multi-currency coverage."
+    },
+    "LIVE-DB-PAYROLL-EXPORT-SEAL-R84": {
+      "result": "PASS",
+      "channel": "browser+API+DB",
+      "surface": "/payroll/runs/:id?tab=export",
+      "observation": "Three clicks/downloads generated 3 distinct joined audit rows; bank bytes repeated exactly and baseline bank/tax artifact rows were reused; sealed run, employees, payslips, lines, members and inputs fingerprints unchanged.",
+      "limit": "Existing artifact reuse, not first-time creation or concurrency. Historical BUG-0022 not reproduced in this sampled closed run."
+    },
+    "LIVE-UI-PAYROLL-BATCH-SUMMARY-R84": {
+      "result": "PASS",
+      "channel": "browser+API+DB",
+      "surface": "/payroll/runs/:id?tab=payslips → 查看工资条",
+      "observation": "Actual row click displayed employee 2 summary gross/deductions/net from the earlier run employee GET; values match the DB and no new payroll request was emitted on opening.",
+      "limit": "The drawer is explicitly not the published payslip credential; no PDF or formal drawer pass."
+    },
+    "LIVE-API-PAYROLL-PUBLISHED-PAYSLIP-R84": {
+      "result": "PASS",
+      "channel": "browser-context API+DB",
+      "surface": "GET /v1/payroll/management/payslips and /{id}",
+      "observation": "Administrator reference requests return 18 published rows for run 10 and 7 persisted lines for payslip 2, with sampled cents and metadata matching DB.",
+      "limit": "Separate authenticated GETs, not control-driven formal drawer/CSV; not a lower field ceiling or nonmember test."
+    },
+    "LIVE-IAM-PAYROLL-LEGACY-SELF-R84": {
+      "result": "PASS",
+      "channel": "browser-context API+DB",
+      "surface": "GET /v1/payroll/payslips/{id}",
+      "observation": "Non-wildcard specialist with run-10 management grant and no legacy SELF grant got expected 403 CAPABILITY_DENIED with no employee or monetary payload.",
+      "limit": "Negative observation only; did not try to enable employee self-service or probe with wildcard."
+    },
+    "LIVE-IAM-PAYROLL-EXPORT-DISABLED-R84": {
+      "result": "PASS",
+      "channel": "browser+API",
+      "surface": "/payroll/runs/:id?tab=export",
+      "observation": "Assigned approver had publish UI access but no payroll.export capability. Both controls visible and disabled; no export request fired.",
+      "limit": "UI/capability evidence for this session only; no direct export denial, MFA or object-scope conclusion."
+    },
+    "LIVE-UI-PAYROLL-CLOSED-PICKER-R84": {
+      "result": "FAIL",
+      "defect_id": "BUG-0071",
+      "severity": "P2",
+      "category": "F21",
+      "channel": "browser+API+DB+static",
+      "surface": "/payroll?tab=payslips → 已发布批次",
+      "observation": "Real dropdown expanded with no options. Picker uses exact run status PUBLISHED; closed run 10 has 18 published payslips and is not selectable. Open run/export remain disabled.",
+      "limit": "Sampled CLOSED run; no attempt to force selection or test PAID and other run states."
+    },
+    "LIVE-UI-PAYROLL-PERIOD-ANCHOR-R84": {
+      "result": "FAIL",
+      "defect_id": "BUG-0072",
+      "severity": "P2",
+      "category": "F09",
+      "channel": "browser+API+static",
+      "surface": "/payroll?tab=payslips → 期间 → 查询",
+      "observation": "UI advertises a period alone, then sends period without run_id and receives 403 CAPABILITY_DENIED. Same admin and period with the required run anchor return 18. UI stays in the displayed error state.",
+      "limit": "An expected missing-anchor server denial behind a misleading UI and optional OpenAPI parameter. No employee-only UI filter tried."
+    },
+    "LIVE-IAM-PAYROLL-MEMBER-DETAIL-R84": {
+      "result": "FAIL",
+      "defect_id": "BUG-0073",
+      "severity": "P2",
+      "category": "F11",
+      "channel": "browser-context API+DB+static",
+      "surface": "GET /v1/payroll/management/payslips/{id}",
+      "observation": "Run-10 preparer with explicit P3 read lists the fixture; management detail for that same payslip returned 403 twice. Route resolves the payslip id as the run anchor before the service checks the parent run.",
+      "limit": "False denial for an authorized member, not an unauthorized disclosure finding; no formal drawer click available."
+    }
+  },
+  "request_observations": {
+    "get": [
+      {
+        "method": "GET",
+        "path_template": "/v1/payroll/runs/{id}/exports/bank",
+        "operation_id": "payrollv1_payroll_runs_id_exports_bank_get",
+        "path": "/v1/payroll/runs/10/exports/bank",
+        "http": 200,
+        "request_id": "01M9EFNVQD8B1M1HMHBF4ZXT5D",
+        "actor": "demo.admin",
+        "channel": "actual export control click; JSON and captured local-Blob download"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/payroll/runs/{id}/exports/tax",
+        "operation_id": "payrollv1_payroll_runs_id_exports_tax_get",
+        "path": "/v1/payroll/runs/10/exports/tax",
+        "http": 200,
+        "request_id": "01M9EFPPRG3KC10RGPE793KZ9W",
+        "actor": "demo.admin",
+        "channel": "actual export control click; JSON and captured local-Blob download"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/payroll/runs/{id}/exports/bank",
+        "operation_id": "payrollv1_payroll_runs_id_exports_bank_get",
+        "path": "/v1/payroll/runs/10/exports/bank",
+        "http": 200,
+        "request_id": "01M9EFPSTYYR61MJ615G07RH4D",
+        "actor": "demo.admin",
+        "channel": "actual export control click; JSON and captured local-Blob download"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/payroll/runs/{id}/employees",
+        "operation_id": "payrollv1_payroll_runs_id_employees_get",
+        "path": "/v1/payroll/runs/10/employees",
+        "http": 200,
+        "request_id": "01M9EFVNMC64TZEX1A0889RR33",
+        "actor": "demo.admin",
+        "channel": "real batch page reload then local summary drawer click"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/payroll/runs",
+        "operation_id": "payrollv1_payroll_runs_get",
+        "path": "/v1/payroll/runs",
+        "http": 200,
+        "request_id": "01M9EFZWYY3Q585NH4EJWXKHNK",
+        "actor": "demo.admin",
+        "channel": "automatic list request upon opening management payslip tab",
+        "query": {
+          "page": "1",
+          "page_size": "100",
+          "status": "PUBLISHED"
+        }
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/payroll/management/payslips",
+        "operation_id": "payrollManagementPayslipsIndex",
+        "path": "/v1/payroll/management/payslips",
+        "http": 403,
+        "request_id": "01M9EFZXB3X7KSSFXBQFF5CK36",
+        "actor": "demo.admin",
+        "channel": "actual period-only Query click",
+        "query": {
+          "period": "2026-07"
+        },
+        "reason": "CAPABILITY_DENIED"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/payroll/management/payslips",
+        "operation_id": "payrollManagementPayslipsIndex",
+        "path": "/v1/payroll/management/payslips",
+        "http": 200,
+        "request_id": "01M9EG1Y8D8NVVMGC9EVY1R8CQ",
+        "actor": "demo.admin",
+        "channel": "separate authenticated management GET for known synthetic run",
+        "query": {
+          "run_id": "10",
+          "period": "2026-07"
+        }
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/payroll/management/payslips",
+        "operation_id": "payrollManagementPayslipsIndex",
+        "path": "/v1/payroll/management/payslips",
+        "http": 200,
+        "request_id": "01M9EG8H0G07K7C8BE9ZYVBMYD",
+        "actor": "demo.payroll",
+        "channel": "separate authenticated management GET for known synthetic run",
+        "query": {
+          "run_id": "10",
+          "period": "2026-07"
+        }
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/payroll/management/payslips/{id}",
+        "operation_id": "payrollManagementPayslipsShow",
+        "path": "/v1/payroll/management/payslips/2",
+        "http": 200,
+        "request_id": "01M9EG1YM17T831KT9MJG5Q42M",
+        "actor": "demo.admin",
+        "channel": "separate same-origin reference; no UI drawer populated"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/payroll/management/payslips/{id}",
+        "operation_id": "payrollManagementPayslipsShow",
+        "path": "/v1/payroll/management/payslips/2",
+        "http": 403,
+        "request_id": "01M9EG8K0ZZBCX77MJP43PEN1A",
+        "actor": "demo.payroll",
+        "channel": "same-session management list then detail comparison",
+        "reason": "CAPABILITY_DENIED"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/payroll/payslips/{id}",
+        "operation_id": "payrollv1_payroll_payslips_id_get",
+        "path": "/v1/payroll/payslips/2",
+        "http": 403,
+        "request_id": "01M9EG5FKJY1RRQ9S81QSJDXSM",
+        "actor": "demo.payroll",
+        "channel": "ordinary authenticated negative check; no SELF grant or employee UI",
+        "reason": "CAPABILITY_DENIED"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/payroll/management/payslips/{id}",
+        "operation_id": "payrollManagementPayslipsShow",
+        "path": "/v1/payroll/management/payslips/2",
+        "http": 403,
+        "request_id": "01M9EG5FMK3GRWWVQY0Q8MZYNE",
+        "actor": "demo.payroll",
+        "channel": "first member detail comparison"
+      }
+    ]
+  },
+  "run_closed_exports": [
+    {
+      "request_and_download": {
+        "tag": "bank-1",
+        "run": 10,
+        "period": "2026-07",
+        "session": {
+          "actor": "demo.admin",
+          "who_http": 200,
+          "permissions_http": 200,
+          "permissions_rid": "01M9EFNTRM3T5EEPPWSY0N5M3C",
+          "meta_http": 200,
+          "backend": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+          "spa": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+          "export_capability": true,
+          "self_business_capability": true,
+          "relevant_ui_ops": [
+            {
+              "permission_key": "payroll.run",
+              "page_code": "payroll",
+              "operations": [
+                "approve",
+                "create",
+                "publish",
+                "read",
+                "update"
+              ]
+            },
+            {
+              "permission_key": "payroll.run.detail",
+              "page_code": "payroll-run-detail",
+              "operations": [
+                "publish",
+                "read",
+                "update"
+              ]
+            }
+          ]
+        },
+        "status": "已关闭",
+        "path": "/v1/payroll/runs/10/exports/bank",
+        "method": "GET",
+        "expected_filename": "payroll-bank-2026-07-run-10.csv",
+        "did_click": true,
+        "browser_download_events": 1,
+        "saved": true,
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9EFNVQD8B1M1HMHBF4ZXT5D",
+        "code": "OK",
+        "schema_keys": [
+          "content",
+          "filename",
+          "sha256"
+        ],
+        "name_from_api": "payroll-bank-2026-07-run-10.csv",
+        "sha256_from_api": "907b3ba0de873ffa5b3fdf8fa6274e01948416ecb87ded177bad152434edbe3d",
+        "json_content": {
+          "bytes": 1047,
+          "utf8_bom": true,
+          "sha256": "907b3ba0de873ffa5b3fdf8fa6274e01948416ecb87ded177bad152434edbe3d"
+        },
+        "download_filename": "payroll-bank-2026-07-run-10.csv",
+        "download_from_local_blob": true,
+        "download_ok": true,
+        "ui": {
+          "path": "/payroll/runs/10?tab=export",
+          "success": "银行代发导出已由服务端生成，并已开始下载。 摘要：907b3ba0de873ffa5b3fdf8fa6274e01948416ecb87ded177bad152434edbe3d",
+          "error": null,
+          "sha_shown": true
+        }
+      },
+      "csv": {
+        "evidence_file": "r84-payroll-bank-2026-07-run-10.csv",
+        "rows": 18,
+        "comment": "# BANK PAYMENT INSTRUCTION - CSV ADAPTER ONLY; NOT A BANK FILE OR CLEARING INSTRUCTION",
+        "header": [
+          "employee_id",
+          "period",
+          "currency",
+          "net_cents",
+          "pay_date",
+          "reference"
+        ],
+        "totals": {
+          "net_cents": 29333300
+        },
+        "all_rows_match_sealed_db": true
+      },
+      "archived_artifact_id": 1,
+      "audit": {
+        "id": 511,
+        "request_id": "01M9EFNVQD8B1M1HMHBF4ZXT5D",
+        "actor_user_id": 1,
+        "action": "payroll.export.bank",
+        "aggregate_type": "payroll_run",
+        "aggregate_id": "10",
+        "sha256": "907b3ba0de873ffa5b3fdf8fa6274e01948416ecb87ded177bad152434edbe3d",
+        "rows": 18,
+        "occurred_at_utc": "2026-12-09T22:44:38Z"
+      }
+    },
+    {
+      "request_and_download": {
+        "tag": "tax-1",
+        "run": 10,
+        "period": "2026-07",
+        "session": {
+          "actor": "demo.admin",
+          "who_http": 200,
+          "permissions_http": 200,
+          "permissions_rid": "01M9EFPNV27D92D1NG9MJ5G21R",
+          "meta_http": 200,
+          "backend": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+          "spa": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+          "export_capability": true,
+          "self_business_capability": true,
+          "relevant_ui_ops": [
+            {
+              "permission_key": "payroll.run",
+              "page_code": "payroll",
+              "operations": [
+                "approve",
+                "create",
+                "publish",
+                "read",
+                "update"
+              ]
+            },
+            {
+              "permission_key": "payroll.run.detail",
+              "page_code": "payroll-run-detail",
+              "operations": [
+                "publish",
+                "read",
+                "update"
+              ]
+            }
+          ]
+        },
+        "status": "已关闭",
+        "path": "/v1/payroll/runs/10/exports/tax",
+        "method": "GET",
+        "expected_filename": "payroll-tax-2026-07-run-10.csv",
+        "did_click": true,
+        "browser_download_events": 1,
+        "saved": true,
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9EFPPRG3KC10RGPE793KZ9W",
+        "code": "OK",
+        "schema_keys": [
+          "content",
+          "filename",
+          "sha256"
+        ],
+        "name_from_api": "payroll-tax-2026-07-run-10.csv",
+        "sha256_from_api": "4ef48d38617baaf1045cd2187f6def20210db05db7897c33870edba42a6d5341",
+        "json_content": {
+          "bytes": 1137,
+          "utf8_bom": true,
+          "sha256": "4ef48d38617baaf1045cd2187f6def20210db05db7897c33870edba42a6d5341"
+        },
+        "download_filename": "payroll-tax-2026-07-run-10.csv",
+        "download_from_local_blob": true,
+        "download_ok": true,
+        "ui": {
+          "path": "/payroll/runs/10?tab=export",
+          "success": "税务申报导出已由服务端生成，并已开始下载。 摘要：4ef48d38617baaf1045cd2187f6def20210db05db7897c33870edba42a6d5341",
+          "error": null,
+          "sha_shown": true
+        }
+      },
+      "csv": {
+        "evidence_file": "r84-payroll-tax-2026-07-run-10.csv",
+        "rows": 18,
+        "comment": "# TAX RETURN PREPARATION - CSV ADAPTER ONLY; NOT A TAX FILING AND NOT LEGALLY CERTIFIED",
+        "header": [
+          "employee_id",
+          "period",
+          "taxable_cents",
+          "tax_withheld_cents",
+          "gross_cents",
+          "currency",
+          "demo_disclaimer"
+        ],
+        "totals": {
+          "taxable_cents": 21957000,
+          "tax_withheld_cents": 1623700,
+          "gross_cents": 36420000
+        },
+        "all_rows_match_sealed_db": true
+      },
+      "archived_artifact_id": 2,
+      "audit": {
+        "id": 512,
+        "request_id": "01M9EFPPRG3KC10RGPE793KZ9W",
+        "actor_user_id": 1,
+        "action": "payroll.export.tax",
+        "aggregate_type": "payroll_run",
+        "aggregate_id": "10",
+        "sha256": "4ef48d38617baaf1045cd2187f6def20210db05db7897c33870edba42a6d5341",
+        "rows": 18,
+        "occurred_at_utc": "2026-12-09T22:45:06Z"
+      }
+    },
+    {
+      "request_and_download": {
+        "tag": "bank-2",
+        "run": 10,
+        "period": "2026-07",
+        "session": {
+          "actor": "demo.admin",
+          "who_http": 200,
+          "permissions_http": 200,
+          "permissions_rid": "01M9EFPRVMJCCP8865XRVSJ4P6",
+          "meta_http": 200,
+          "backend": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+          "spa": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+          "export_capability": true,
+          "self_business_capability": true,
+          "relevant_ui_ops": [
+            {
+              "permission_key": "payroll.run",
+              "page_code": "payroll",
+              "operations": [
+                "approve",
+                "create",
+                "publish",
+                "read",
+                "update"
+              ]
+            },
+            {
+              "permission_key": "payroll.run.detail",
+              "page_code": "payroll-run-detail",
+              "operations": [
+                "publish",
+                "read",
+                "update"
+              ]
+            }
+          ]
+        },
+        "status": "已关闭",
+        "path": "/v1/payroll/runs/10/exports/bank",
+        "method": "GET",
+        "expected_filename": "payroll-bank-2026-07-run-10.csv",
+        "did_click": true,
+        "browser_download_events": 1,
+        "saved": true,
+        "http": 200,
+        "mime": "application/json",
+        "request_id": "01M9EFPSTYYR61MJ615G07RH4D",
+        "code": "OK",
+        "schema_keys": [
+          "content",
+          "filename",
+          "sha256"
+        ],
+        "name_from_api": "payroll-bank-2026-07-run-10.csv",
+        "sha256_from_api": "907b3ba0de873ffa5b3fdf8fa6274e01948416ecb87ded177bad152434edbe3d",
+        "json_content": {
+          "bytes": 1047,
+          "utf8_bom": true,
+          "sha256": "907b3ba0de873ffa5b3fdf8fa6274e01948416ecb87ded177bad152434edbe3d"
+        },
+        "download_filename": "payroll-bank-2026-07-run-10.csv",
+        "download_from_local_blob": true,
+        "download_ok": true,
+        "ui": {
+          "path": "/payroll/runs/10?tab=export",
+          "success": "银行代发导出已由服务端生成，并已开始下载。 摘要：907b3ba0de873ffa5b3fdf8fa6274e01948416ecb87ded177bad152434edbe3d",
+          "error": null,
+          "sha_shown": true
+        }
+      },
+      "csv": {
+        "evidence_file": "r84-payroll-bank-2026-07-run-10.csv",
+        "rows": 18,
+        "comment": "# BANK PAYMENT INSTRUCTION - CSV ADAPTER ONLY; NOT A BANK FILE OR CLEARING INSTRUCTION",
+        "header": [
+          "employee_id",
+          "period",
+          "currency",
+          "net_cents",
+          "pay_date",
+          "reference"
+        ],
+        "totals": {
+          "net_cents": 29333300
+        },
+        "all_rows_match_sealed_db": true
+      },
+      "archived_artifact_id": 1,
+      "audit": {
+        "id": 513,
+        "request_id": "01M9EFPSTYYR61MJ615G07RH4D",
+        "actor_user_id": 1,
+        "action": "payroll.export.bank",
+        "aggregate_type": "payroll_run",
+        "aggregate_id": "10",
+        "sha256": "907b3ba0de873ffa5b3fdf8fa6274e01948416ecb87ded177bad152434edbe3d",
+        "rows": 18,
+        "occurred_at_utc": "2026-12-09T22:45:09Z"
+      }
+    }
+  ],
+  "batch_summary_drawer": {
+    "mode": "batch",
+    "meta": {
+      "actor": "demo.admin",
+      "who_http": 200,
+      "permissions_http": 200,
+      "permissions_request": "01M9EFVKMCFVK6TDT1T6X8M920",
+      "meta_http": 200,
+      "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "action_codes": [
+        "payroll.export",
+        "payroll.payslip.read",
+        "payroll.payslip.read.self",
+        "payroll.run.read"
+      ],
+      "wildcard": true,
+      "pages": [
+        {
+          "code": "payroll-run-detail",
+          "state": "ACTIVE"
+        },
+        {
+          "code": "payroll",
+          "state": "ACTIVE"
+        }
+      ],
+      "ops": [
+        {
+          "key": "payroll.run",
+          "operations": [
+            "approve",
+            "create",
+            "publish",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "key": "payroll.run.detail",
+          "operations": [
+            "publish",
+            "read",
+            "update"
+          ]
+        }
+      ],
+      "grants": [
+        {
+          "code": "payroll.export",
+          "anchor_type": "COMPANY",
+          "anchor_id": null,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.payslip.read",
+          "anchor_type": "COMPANY",
+          "anchor_id": null,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.payslip.read.self",
+          "anchor_type": "COMPANY",
+          "anchor_id": null,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.run.read",
+          "anchor_type": "COMPANY",
+          "anchor_id": null,
+          "profile": "P3_RESTRICTED"
+        }
+      ]
+    },
+    "loaded_employees": {
+      "method": "GET",
+      "path": "/v1/payroll/runs/10/employees",
+      "query": {},
+      "http": 200,
+      "request_id": "01M9EFVNMC64TZEX1A0889RR33",
+      "code": "OK",
+      "total": 18,
+      "row_count": 18,
+      "fixture": {
+        "employment_id": 2,
+        "status": "CALCULATED",
+        "gross_cents": 1800000,
+        "deductions_cents": 303000,
+        "net_cents": 1497000,
+        "employee_si_cents": null,
+        "employee_hf_cents": null,
+        "tax_cents": null
+      }
+    },
+    "ui": {
+      "path": "/payroll/runs/10?tab=payslips",
+      "subject_present": true,
+      "period_present": true,
+      "closed_present": true,
+      "not_a_published_credential": true,
+      "pdf_or_download_controls": 0,
+      "lines": [
+        {
+          "key": "gross",
+          "label": "应发合计",
+          "cents": 1800000
+        },
+        {
+          "key": "deductions",
+          "label": "扣款合计",
+          "cents": -303000
+        },
+        {
+          "key": "net",
+          "label": "实发合计",
+          "cents": 1497000
+        }
+      ],
+      "summary_chip_matches": true,
+      "post_click_payroll_requests": [],
+      "closed_normally": true
+    },
+    "payroll_requests": [
+      {
+        "method": "GET",
+        "path": "/v1/payroll/runs/10"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/payroll/runs/10/employees"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/payroll/runs/10/reconciliation"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/payroll/runs/10/inputs"
+      }
+    ],
+    "non_get_requests": []
+  },
+  "management_picker_and_period_ui": {
+    "mode": "management",
+    "meta": {
+      "actor": "demo.admin",
+      "who_http": 200,
+      "permissions_http": 200,
+      "permissions_request": "01M9EFZTYYKXF2EZTGQ6J82VRN",
+      "meta_http": 200,
+      "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "action_codes": [
+        "payroll.export",
+        "payroll.payslip.read",
+        "payroll.payslip.read.self",
+        "payroll.run.read"
+      ],
+      "wildcard": true,
+      "pages": [
+        {
+          "code": "payroll-run-detail",
+          "state": "ACTIVE"
+        },
+        {
+          "code": "payroll",
+          "state": "ACTIVE"
+        }
+      ],
+      "ops": [
+        {
+          "key": "payroll.run",
+          "operations": [
+            "approve",
+            "create",
+            "publish",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "key": "payroll.run.detail",
+          "operations": [
+            "publish",
+            "read",
+            "update"
+          ]
+        }
+      ],
+      "grants": [
+        {
+          "code": "payroll.export",
+          "anchor_type": "COMPANY",
+          "anchor_id": null,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.payslip.read",
+          "anchor_type": "COMPANY",
+          "anchor_id": null,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.payslip.read.self",
+          "anchor_type": "COMPANY",
+          "anchor_id": null,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.run.read",
+          "anchor_type": "COMPANY",
+          "anchor_id": null,
+          "profile": "P3_RESTRICTED"
+        }
+      ]
+    },
+    "picker_request": {
+      "method": "GET",
+      "path": "/v1/payroll/runs",
+      "query": {
+        "page": "1",
+        "page_size": "100",
+        "status": "PUBLISHED"
+      },
+      "http": 200,
+      "request_id": "01M9EFZWYY3Q585NH4EJWXKHNK",
+      "code": "OK",
+      "total": 0,
+      "option_source_count": 0,
+      "closed_fixture_returned": false
+    },
+    "initial_ui": {
+      "no_auto_management_list": true,
+      "open_run_disabled": true,
+      "export_visible": true,
+      "export_disabled": true,
+      "picker_placeholder": "全部已发布批次",
+      "run_picker_expanded": true,
+      "closed_fixture_offered": false,
+      "visible_option_count": 0
+    },
+    "filtered_list": {
+      "method": "GET",
+      "path": "/v1/payroll/management/payslips",
+      "query": {
+        "period": "2026-07"
+      },
+      "http": 403,
+      "request_id": "01M9EFZXB3X7KSSFXBQFF5CK36",
+      "code": "FORBIDDEN",
+      "total": null,
+      "rows": 0,
+      "all_rows_same_fixture": false,
+      "sample": null,
+      "reason": "CAPABILITY_DENIED"
+    },
+    "unexpected_list_without_details": true
+  },
+  "period_denial_response": {
+    "code": "FORBIDDEN",
+    "request_id": "01M9EFZXB3X7KSSFXBQFF5CK36",
+    "reason": "CAPABILITY_DENIED",
+    "anchor_type": "PAYROLL_RUN",
+    "capability": "payroll.payslip.read"
+  },
+  "management_admin_reference": {
+    "mode": "management-reference",
+    "meta": {
+      "actor": "demo.admin",
+      "who_http": 200,
+      "permissions_http": 200,
+      "permissions_request": "01M9EG1XB9HXNR3F1YT08K58C5",
+      "meta_http": 200,
+      "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "action_codes": [
+        "payroll.export",
+        "payroll.payslip.read",
+        "payroll.payslip.read.self",
+        "payroll.run.read"
+      ],
+      "wildcard": true,
+      "pages": [
+        {
+          "code": "payroll-run-detail",
+          "state": "ACTIVE"
+        },
+        {
+          "code": "payroll",
+          "state": "ACTIVE"
+        }
+      ],
+      "ops": [
+        {
+          "key": "payroll.run",
+          "operations": [
+            "approve",
+            "create",
+            "publish",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "key": "payroll.run.detail",
+          "operations": [
+            "publish",
+            "read",
+            "update"
+          ]
+        }
+      ],
+      "grants": [
+        {
+          "code": "payroll.export",
+          "anchor_type": "COMPANY",
+          "anchor_id": null,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.payslip.read",
+          "anchor_type": "COMPANY",
+          "anchor_id": null,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.payslip.read.self",
+          "anchor_type": "COMPANY",
+          "anchor_id": null,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.run.read",
+          "anchor_type": "COMPANY",
+          "anchor_id": null,
+          "profile": "P3_RESTRICTED"
+        }
+      ]
+    },
+    "ui_error": {
+      "path": "/payroll?tab=payslips",
+      "period_input": "2026-07",
+      "title_visible": true,
+      "message": "无权查看管理工资条。当前账号必须具备 payroll.payslip.read，并属于对应工资批次。",
+      "request_id": "01M9EFZXB3X7KSSFXBQFF5CK36",
+      "forbidden_text_present": true,
+      "open_run_disabled": true,
+      "export_disabled": true,
+      "formal_list_visible": false,
+      "formal_detail_drawer_visible": false
+    },
+    "reference": {
+      "via": "separate same-origin Management GETs, not clicks or UI population",
+      "list": {
+        "method": "GET",
+        "path": "/v1/payroll/management/payslips",
+        "query": {
+          "run_id": "10",
+          "period": "2026-07"
+        },
+        "http": 200,
+        "request_id": "01M9EG1Y8D8NVVMGC9EVY1R8CQ",
+        "code": "OK",
+        "reason": null,
+        "total": 18,
+        "rows": 18,
+        "all_bound_to_fixture": true,
+        "sample": {
+          "id": 2,
+          "run_id": 10,
+          "employment_id": 2,
+          "version": 1,
+          "period": "2026-07",
+          "published_at": "2026-12-09T19:16:18Z",
+          "gross_cents": 1800000,
+          "deductions_cents": 303000,
+          "net_cents": 1497000
+        }
+      },
+      "detail": {
+        "method": "GET",
+        "path": "/v1/payroll/management/payslips/2",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EG1YM17T831KT9MJG5Q42M",
+        "code": "OK",
+        "reason": null,
+        "fixture": {
+          "id": 2,
+          "run_id": 10,
+          "employment_id": 2,
+          "version": 1,
+          "period": "2026-07",
+          "pay_date": "2026-07-31",
+          "published_at": "2026-12-09T19:16:18Z",
+          "gross_cents": 1800000,
+          "deductions_cents": 303000,
+          "net_cents": 1497000,
+          "lines": [
+            {
+              "item_code": "BASE_SALARY",
+              "category": "EARNING",
+              "quantity_scaled": 0,
+              "unit": "MINUTE",
+              "rate_scaled": 0,
+              "amount_cents": 900000,
+              "taxable": true,
+              "source_type": "employment_terms",
+              "source_id": "2"
+            },
+            {
+              "item_code": "AUDITBASE2",
+              "category": "EARNING",
+              "quantity_scaled": 0,
+              "unit": "MONTH",
+              "rate_scaled": 0,
+              "amount_cents": 900000,
+              "taxable": true,
+              "source_type": "payroll_scheme_item",
+              "source_id": "2:AUDITBASE2"
+            },
+            {
+              "item_code": "SOCIAL_INSURANCE_EMPLOYEE",
+              "category": "DEDUCTION",
+              "quantity_scaled": 1800000,
+              "unit": "CENT",
+              "rate_scaled": 80000,
+              "amount_cents": 144000,
+              "taxable": false,
+              "source_type": "statutory_parameter",
+              "source_id": "DEMO-2026-V1"
+            },
+            {
+              "item_code": "HOUSING_FUND_EMPLOYEE",
+              "category": "DEDUCTION",
+              "quantity_scaled": 1800000,
+              "unit": "CENT",
+              "rate_scaled": 70000,
+              "amount_cents": 126000,
+              "taxable": false,
+              "source_type": "statutory_parameter",
+              "source_id": "DEMO-2026-V1"
+            },
+            {
+              "item_code": "INDIVIDUAL_INCOME_TAX",
+              "category": "DEDUCTION",
+              "quantity_scaled": 0,
+              "unit": "MONTH",
+              "rate_scaled": 0,
+              "amount_cents": 33000,
+              "taxable": false,
+              "source_type": "tax_table",
+              "source_id": "DEMO-2026-V1"
+            },
+            {
+              "item_code": "SOCIAL_INSURANCE_EMPLOYER",
+              "category": "EMPLOYER_COST",
+              "quantity_scaled": 1800000,
+              "unit": "CENT",
+              "rate_scaled": 160000,
+              "amount_cents": 288000,
+              "taxable": false,
+              "source_type": "statutory_parameter",
+              "source_id": "DEMO-2026-V1"
+            },
+            {
+              "item_code": "HOUSING_FUND_EMPLOYER",
+              "category": "EMPLOYER_COST",
+              "quantity_scaled": 1800000,
+              "unit": "CENT",
+              "rate_scaled": 70000,
+              "amount_cents": 126000,
+              "taxable": false,
+              "source_type": "statutory_parameter",
+              "source_id": "DEMO-2026-V1"
+            }
+          ]
+        }
+      }
+    },
+    "ui_after_reference": {
+      "alert_unchanged": true,
+      "table_still_absent": true
+    },
+    "payroll_requests": [
+      {
+        "method": "GET",
+        "path": "/v1/payroll/management/payslips"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/payroll/management/payslips/2"
+      }
+    ],
+    "non_get_requests": []
+  },
+  "management_specialist_list_and_detail": {
+    "mode": "member-list",
+    "meta": {
+      "actor": "demo.payroll",
+      "who_http": 200,
+      "permissions_http": 200,
+      "permissions_request": "01M9EG8GKVG1CVWTTRPWDGC855",
+      "meta_http": 200,
+      "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "action_codes": [
+        "payroll.export",
+        "payroll.payslip.read",
+        "payroll.run.read"
+      ],
+      "wildcard": false,
+      "pages": [
+        {
+          "code": "payroll-run-detail",
+          "state": "ACTIVE"
+        },
+        {
+          "code": "payroll",
+          "state": "ACTIVE"
+        }
+      ],
+      "ops": [
+        {
+          "key": "payroll.run",
+          "operations": [
+            "read"
+          ]
+        },
+        {
+          "key": "payroll.run.detail",
+          "operations": [
+            "read"
+          ]
+        }
+      ],
+      "grants": [
+        {
+          "code": "payroll.export",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 7,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.export",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 8,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.export",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 9,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.export",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 10,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.payslip.read",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 7,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.payslip.read",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 8,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.payslip.read",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 9,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.payslip.read",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 10,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.run.read",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 7,
+          "profile": "P2_SENSITIVE"
+        },
+        {
+          "code": "payroll.run.read",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 8,
+          "profile": "P2_SENSITIVE"
+        },
+        {
+          "code": "payroll.run.read",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 9,
+          "profile": "P2_SENSITIVE"
+        },
+        {
+          "code": "payroll.run.read",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 10,
+          "profile": "P2_SENSITIVE"
+        }
+      ]
+    },
+    "grant_for_actual_fixture_run": true,
+    "grant_for_anchor_equal_to_payslip_number": false,
+    "list": {
+      "method": "GET",
+      "path": "/v1/payroll/management/payslips",
+      "query": {
+        "run_id": "10",
+        "period": "2026-07"
+      },
+      "http": 200,
+      "request_id": "01M9EG8H0G07K7C8BE9ZYVBMYD",
+      "code": "OK",
+      "reason": null,
+      "total": 18,
+      "rows": 18,
+      "all_bound_to_fixture": true,
+      "sample": {
+        "id": 2,
+        "run_id": 10,
+        "employment_id": 2,
+        "version": 1,
+        "period": "2026-07",
+        "published_at": "2026-12-09T19:16:18Z",
+        "gross_cents": 1800000,
+        "deductions_cents": 303000,
+        "net_cents": 1497000
+      }
+    },
+    "via": "separate same-origin management list bound to the authorized synthetic run",
+    "detail": {
+      "method": "GET",
+      "path": "/v1/payroll/management/payslips/2",
+      "http": 403,
+      "request_id": "01M9EG8K0ZZBCX77MJP43PEN1A",
+      "code": "FORBIDDEN",
+      "reason": "CAPABILITY_DENIED",
+      "anchor_type": "PAYROLL_RUN",
+      "capability": "payroll.payslip.read",
+      "fixture_returned": false,
+      "detail_keys": [
+        "anchor_type",
+        "capability",
+        "reason"
+      ]
+    },
+    "payroll_requests": [
+      {
+        "method": "GET",
+        "path": "/v1/payroll/management/payslips"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/payroll/management/payslips/2"
+      }
+    ],
+    "non_get_requests": []
+  },
+  "legacy_self_negative_and_specialist_controls": {
+    "mode": "legacy-policy",
+    "meta": {
+      "actor": "demo.payroll",
+      "who_http": 200,
+      "permissions_http": 200,
+      "permissions_request": "01M9EG5F99SC7EHQM9YCKK8JCJ",
+      "meta_http": 200,
+      "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "action_codes": [
+        "payroll.export",
+        "payroll.payslip.read",
+        "payroll.run.read"
+      ],
+      "wildcard": false,
+      "pages": [
+        {
+          "code": "payroll-run-detail",
+          "state": "ACTIVE"
+        },
+        {
+          "code": "payroll",
+          "state": "ACTIVE"
+        }
+      ],
+      "ops": [
+        {
+          "key": "payroll.run",
+          "operations": [
+            "read"
+          ]
+        },
+        {
+          "key": "payroll.run.detail",
+          "operations": [
+            "read"
+          ]
+        }
+      ],
+      "grants": [
+        {
+          "code": "payroll.export",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 7,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.export",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 8,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.export",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 9,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.export",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 10,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.payslip.read",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 7,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.payslip.read",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 8,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.payslip.read",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 9,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.payslip.read",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 10,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.run.read",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 7,
+          "profile": "P2_SENSITIVE"
+        },
+        {
+          "code": "payroll.run.read",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 8,
+          "profile": "P2_SENSITIVE"
+        },
+        {
+          "code": "payroll.run.read",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 9,
+          "profile": "P2_SENSITIVE"
+        },
+        {
+          "code": "payroll.run.read",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 10,
+          "profile": "P2_SENSITIVE"
+        }
+      ]
+    },
+    "observation": {
+      "method": "GET",
+      "path": "/v1/payroll/payslips/2",
+      "http": 403,
+      "request_id": "01M9EG5FKJY1RRQ9S81QSJDXSM",
+      "code": "FORBIDDEN",
+      "reason": "CAPABILITY_DENIED",
+      "fixture_returned": false,
+      "money_or_lines_present": false
+    },
+    "via": "ordinary authenticated GET, no employee UI or grant change",
+    "management_comparison": {
+      "method": "GET",
+      "path": "/v1/payroll/management/payslips/2",
+      "http": 403,
+      "request_id": "01M9EG5FMK3GRWWVQY0Q8MZYNE",
+      "code": "FORBIDDEN",
+      "same_fixture": false,
+      "period": null,
+      "money": {},
+      "lines": null
+    },
+    "ui_permissions_observation": {
+      "formal_workspace_path": "/payroll?tab=payslips",
+      "formal_export_visible": false,
+      "formal_explicit_filter_required": true,
+      "batch_bank_enabled": true,
+      "batch_tax_enabled": true,
+      "batch_export_actual_requests": 0,
+      "no_export_clicked": true
+    },
+    "payroll_requests": [
+      {
+        "method": "GET",
+        "path": "/v1/payroll/payslips/2"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/payroll/management/payslips/2"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/payroll/runs"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/payroll/runs/10"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/payroll/runs/10/employees"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/payroll/runs/10/reconciliation"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/payroll/runs/10/inputs"
+      }
+    ],
+    "non_get_requests": []
+  },
+  "approver_export_controls": {
+    "mode": "no-export",
+    "meta": {
+      "actor": "demo.payroll.approver",
+      "who_http": 200,
+      "permissions_http": 200,
+      "permissions_request": "01M9EG31ADFEHJYJC0QP6N7WGD",
+      "meta_http": 200,
+      "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "action_codes": [
+        "payroll.payslip.read",
+        "payroll.run.read"
+      ],
+      "wildcard": false,
+      "pages": [
+        {
+          "code": "payroll-run-detail",
+          "state": "ACTIVE"
+        },
+        {
+          "code": "payroll",
+          "state": "ACTIVE"
+        }
+      ],
+      "ops": [
+        {
+          "key": "payroll.run",
+          "operations": [
+            "approve",
+            "publish",
+            "read"
+          ]
+        },
+        {
+          "key": "payroll.run.detail",
+          "operations": [
+            "publish",
+            "read"
+          ]
+        }
+      ],
+      "grants": [
+        {
+          "code": "payroll.payslip.read",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 1,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.payslip.read",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 10,
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "code": "payroll.run.read",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 1,
+          "profile": "P2_SENSITIVE"
+        },
+        {
+          "code": "payroll.run.read",
+          "anchor_type": "PAYROLL_RUN",
+          "anchor_id": 10,
+          "profile": "P2_SENSITIVE"
+        }
+      ]
+    },
+    "ui": {
+      "run_closed": true,
+      "tab_path": "/payroll/runs/10?tab=export",
+      "bank_visible": true,
+      "bank_disabled": true,
+      "tax_visible": true,
+      "tax_disabled": true,
+      "missing_capability_message": true,
+      "export_requests": 0,
+      "attempted_disabled_button": false
+    },
+    "payroll_requests": [],
+    "non_get_requests": []
+  },
+  "read_only_db": {
+    "before": {
+      "observed_at_utc": "2026-12-09T22:43:10Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "synthetic_source_counts": {
+        "DEMO_SEED": 6,
+        "KNOWN_GOOD_IMPORT": 12
+      },
+      "actors": {
+        "demo.admin": 1,
+        "demo.payroll": 5,
+        "demo.payroll.approver": 6
+      },
+      "current_legacy_self_binding_count": 0,
+      "run": {
+        "id": 10,
+        "period": "2026-07",
+        "status": "CLOSED",
+        "payslip_status": "PUBLISHED",
+        "disbursement_status": "REGISTERED",
+        "synthetic_registration": true,
+        "pay_date": "2026-07-31",
+        "currency": "CNY",
+        "gross_cents": 36420000,
+        "deductions_cents": 7086700,
+        "net_cents": 29333300,
+        "employer_cost_cents": 44796600,
+        "bank_export_hash": null,
+        "tax_export_hash": null,
+        "export_generated_at_utc": null,
+        "closed_at_utc": "2026-12-09T19:16:50Z",
+        "updated_at_utc": "2026-12-09T19:16:50Z"
+      },
+      "sealed_fingerprints": {
+        "run": "1d3af4a6520fa09d4bd987d5cb36696be344ea5bca549b6d79064aa1608ebf67",
+        "employees": "ecc28c8eb787d3d47b990dbdd89507202224167c4c2653bf99b1c9027c36b6c6",
+        "payslips": "a040f98887079dbe6c918f239afae874605efefddef9fba42bca2433d33bfb13",
+        "lines": "23f57fc61f2ae99e5ea942873f07c6c3464b2c3439b142cac724109eeec34dbc",
+        "inputs": "5dd3c12d7746b0c5d5fade8421c004e3ff1d7eda781cccd8922fdd0fb8ad3bed",
+        "members": "734289a6c38a8cc2d12b94d004ca81a028d3da1f1e53009994ccadcbe9eec0b7"
+      },
+      "counts": {
+        "employees": 18,
+        "inputs": 18,
+        "payslips": 18,
+        "published_payslips": 18,
+        "payslips_with_pdf": 0,
+        "payslip_lines": 126
+      },
+      "members": [
+        {
+          "user_id": 5,
+          "role": "PREPARER"
+        },
+        {
+          "user_id": 6,
+          "role": "REVIEWER"
+        },
+        {
+          "user_id": 7,
+          "role": "APPROVER"
+        },
+        {
+          "user_id": 1,
+          "role": "PUBLISHER"
+        },
+        {
+          "user_id": 6,
+          "role": "PUBLISHER"
+        }
+      ],
+      "sample_payslip": {
+        "id": 2,
+        "run_id": 10,
+        "employment_id": 2,
+        "version": 1,
+        "published_at": "2026-12-09T19:16:18Z",
+        "pdf_file_id": null,
+        "gross_cents": 1800000,
+        "deductions_cents": 303000,
+        "net_cents": 1497000,
+        "employer_cost_cents": 2214000,
+        "lines": [
+          {
+            "item_code": "BASE_SALARY",
+            "category": "EARNING",
+            "quantity_scaled": 0,
+            "unit": "MINUTE",
+            "rate_scaled": 0,
+            "amount_cents": 900000,
+            "taxable": true,
+            "source_type": "employment_terms",
+            "source_id": "2"
+          },
+          {
+            "item_code": "AUDITBASE2",
+            "category": "EARNING",
+            "quantity_scaled": 0,
+            "unit": "MONTH",
+            "rate_scaled": 0,
+            "amount_cents": 900000,
+            "taxable": true,
+            "source_type": "payroll_scheme_item",
+            "source_id": "2:AUDITBASE2"
+          },
+          {
+            "item_code": "SOCIAL_INSURANCE_EMPLOYEE",
+            "category": "DEDUCTION",
+            "quantity_scaled": 1800000,
+            "unit": "CENT",
+            "rate_scaled": 80000,
+            "amount_cents": 144000,
+            "taxable": false,
+            "source_type": "statutory_parameter",
+            "source_id": "DEMO-2026-V1"
+          },
+          {
+            "item_code": "HOUSING_FUND_EMPLOYEE",
+            "category": "DEDUCTION",
+            "quantity_scaled": 1800000,
+            "unit": "CENT",
+            "rate_scaled": 70000,
+            "amount_cents": 126000,
+            "taxable": false,
+            "source_type": "statutory_parameter",
+            "source_id": "DEMO-2026-V1"
+          },
+          {
+            "item_code": "INDIVIDUAL_INCOME_TAX",
+            "category": "DEDUCTION",
+            "quantity_scaled": 0,
+            "unit": "MONTH",
+            "rate_scaled": 0,
+            "amount_cents": 33000,
+            "taxable": false,
+            "source_type": "tax_table",
+            "source_id": "DEMO-2026-V1"
+          },
+          {
+            "item_code": "SOCIAL_INSURANCE_EMPLOYER",
+            "category": "EMPLOYER_COST",
+            "quantity_scaled": 1800000,
+            "unit": "CENT",
+            "rate_scaled": 160000,
+            "amount_cents": 288000,
+            "taxable": false,
+            "source_type": "statutory_parameter",
+            "source_id": "DEMO-2026-V1"
+          },
+          {
+            "item_code": "HOUSING_FUND_EMPLOYER",
+            "category": "EMPLOYER_COST",
+            "quantity_scaled": 1800000,
+            "unit": "CENT",
+            "rate_scaled": 70000,
+            "amount_cents": 126000,
+            "taxable": false,
+            "source_type": "statutory_parameter",
+            "source_id": "DEMO-2026-V1"
+          }
+        ]
+      },
+      "artifacts": [
+        {
+          "id": 1,
+          "type": "BANK",
+          "sha256": "907b3ba0de873ffa5b3fdf8fa6274e01948416ecb87ded177bad152434edbe3d",
+          "generated_by": 1,
+          "generated_at_utc": "2026-12-09T19:50:42Z",
+          "format_version": "CSV_V1",
+          "currency": "CNY",
+          "legal_hold": false
+        },
+        {
+          "id": 2,
+          "type": "TAX",
+          "sha256": "4ef48d38617baaf1045cd2187f6def20210db05db7897c33870edba42a6d5341",
+          "generated_by": 1,
+          "generated_at_utc": "2026-12-09T19:50:42Z",
+          "format_version": "CSV_V1",
+          "currency": "CNY",
+          "legal_hold": false
+        }
+      ],
+      "run_export_audit": [
+        {
+          "id": 370,
+          "request_id": "01M9E5QBVVEJ39J44GRVAAAZH8",
+          "actor_user_id": 1,
+          "action": "payroll.export.bank",
+          "aggregate_type": "payroll_run",
+          "aggregate_id": "10",
+          "sha256": "907b3ba0de873ffa5b3fdf8fa6274e01948416ecb87ded177bad152434edbe3d",
+          "rows": 18,
+          "occurred_at_utc": "2026-12-09T19:50:42Z"
+        },
+        {
+          "id": 371,
+          "request_id": "01M9E5QC3C1B0Y3J34RF2HYSK5",
+          "actor_user_id": 1,
+          "action": "payroll.export.tax",
+          "aggregate_type": "payroll_run",
+          "aggregate_id": "10",
+          "sha256": "4ef48d38617baaf1045cd2187f6def20210db05db7897c33870edba42a6d5341",
+          "rows": 18,
+          "occurred_at_utc": "2026-12-09T19:50:42Z"
+        }
+      ],
+      "request_audit_matches": []
+    },
+    "after_downloads_at_utc": "2026-12-09T22:45:12Z",
+    "final": {
+      "observed_at_utc": "2026-12-09T22:55:15Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "synthetic_source_counts": {
+        "DEMO_SEED": 6,
+        "KNOWN_GOOD_IMPORT": 12
+      },
+      "actors": {
+        "demo.admin": 1,
+        "demo.payroll": 5,
+        "demo.payroll.approver": 6
+      },
+      "current_legacy_self_binding_count": 0,
+      "run": {
+        "id": 10,
+        "period": "2026-07",
+        "status": "CLOSED",
+        "payslip_status": "PUBLISHED",
+        "disbursement_status": "REGISTERED",
+        "synthetic_registration": true,
+        "pay_date": "2026-07-31",
+        "currency": "CNY",
+        "gross_cents": 36420000,
+        "deductions_cents": 7086700,
+        "net_cents": 29333300,
+        "employer_cost_cents": 44796600,
+        "bank_export_hash": null,
+        "tax_export_hash": null,
+        "export_generated_at_utc": null,
+        "closed_at_utc": "2026-12-09T19:16:50Z",
+        "updated_at_utc": "2026-12-09T19:16:50Z"
+      },
+      "sealed_fingerprints": {
+        "run": "1d3af4a6520fa09d4bd987d5cb36696be344ea5bca549b6d79064aa1608ebf67",
+        "employees": "ecc28c8eb787d3d47b990dbdd89507202224167c4c2653bf99b1c9027c36b6c6",
+        "payslips": "a040f98887079dbe6c918f239afae874605efefddef9fba42bca2433d33bfb13",
+        "lines": "23f57fc61f2ae99e5ea942873f07c6c3464b2c3439b142cac724109eeec34dbc",
+        "inputs": "5dd3c12d7746b0c5d5fade8421c004e3ff1d7eda781cccd8922fdd0fb8ad3bed",
+        "members": "734289a6c38a8cc2d12b94d004ca81a028d3da1f1e53009994ccadcbe9eec0b7"
+      },
+      "counts": {
+        "employees": 18,
+        "inputs": 18,
+        "payslips": 18,
+        "published_payslips": 18,
+        "payslips_with_pdf": 0,
+        "payslip_lines": 126
+      },
+      "members": [
+        {
+          "user_id": 5,
+          "role": "PREPARER"
+        },
+        {
+          "user_id": 6,
+          "role": "REVIEWER"
+        },
+        {
+          "user_id": 7,
+          "role": "APPROVER"
+        },
+        {
+          "user_id": 1,
+          "role": "PUBLISHER"
+        },
+        {
+          "user_id": 6,
+          "role": "PUBLISHER"
+        }
+      ],
+      "sample_payslip": {
+        "id": 2,
+        "run_id": 10,
+        "employment_id": 2,
+        "version": 1,
+        "published_at": "2026-12-09T19:16:18Z",
+        "pdf_file_id": null,
+        "gross_cents": 1800000,
+        "deductions_cents": 303000,
+        "net_cents": 1497000,
+        "employer_cost_cents": 2214000,
+        "lines": [
+          {
+            "item_code": "BASE_SALARY",
+            "category": "EARNING",
+            "quantity_scaled": 0,
+            "unit": "MINUTE",
+            "rate_scaled": 0,
+            "amount_cents": 900000,
+            "taxable": true,
+            "source_type": "employment_terms",
+            "source_id": "2"
+          },
+          {
+            "item_code": "AUDITBASE2",
+            "category": "EARNING",
+            "quantity_scaled": 0,
+            "unit": "MONTH",
+            "rate_scaled": 0,
+            "amount_cents": 900000,
+            "taxable": true,
+            "source_type": "payroll_scheme_item",
+            "source_id": "2:AUDITBASE2"
+          },
+          {
+            "item_code": "SOCIAL_INSURANCE_EMPLOYEE",
+            "category": "DEDUCTION",
+            "quantity_scaled": 1800000,
+            "unit": "CENT",
+            "rate_scaled": 80000,
+            "amount_cents": 144000,
+            "taxable": false,
+            "source_type": "statutory_parameter",
+            "source_id": "DEMO-2026-V1"
+          },
+          {
+            "item_code": "HOUSING_FUND_EMPLOYEE",
+            "category": "DEDUCTION",
+            "quantity_scaled": 1800000,
+            "unit": "CENT",
+            "rate_scaled": 70000,
+            "amount_cents": 126000,
+            "taxable": false,
+            "source_type": "statutory_parameter",
+            "source_id": "DEMO-2026-V1"
+          },
+          {
+            "item_code": "INDIVIDUAL_INCOME_TAX",
+            "category": "DEDUCTION",
+            "quantity_scaled": 0,
+            "unit": "MONTH",
+            "rate_scaled": 0,
+            "amount_cents": 33000,
+            "taxable": false,
+            "source_type": "tax_table",
+            "source_id": "DEMO-2026-V1"
+          },
+          {
+            "item_code": "SOCIAL_INSURANCE_EMPLOYER",
+            "category": "EMPLOYER_COST",
+            "quantity_scaled": 1800000,
+            "unit": "CENT",
+            "rate_scaled": 160000,
+            "amount_cents": 288000,
+            "taxable": false,
+            "source_type": "statutory_parameter",
+            "source_id": "DEMO-2026-V1"
+          },
+          {
+            "item_code": "HOUSING_FUND_EMPLOYER",
+            "category": "EMPLOYER_COST",
+            "quantity_scaled": 1800000,
+            "unit": "CENT",
+            "rate_scaled": 70000,
+            "amount_cents": 126000,
+            "taxable": false,
+            "source_type": "statutory_parameter",
+            "source_id": "DEMO-2026-V1"
+          }
+        ]
+      },
+      "artifacts": [
+        {
+          "id": 1,
+          "type": "BANK",
+          "sha256": "907b3ba0de873ffa5b3fdf8fa6274e01948416ecb87ded177bad152434edbe3d",
+          "generated_by": 1,
+          "generated_at_utc": "2026-12-09T19:50:42Z",
+          "format_version": "CSV_V1",
+          "currency": "CNY",
+          "legal_hold": false
+        },
+        {
+          "id": 2,
+          "type": "TAX",
+          "sha256": "4ef48d38617baaf1045cd2187f6def20210db05db7897c33870edba42a6d5341",
+          "generated_by": 1,
+          "generated_at_utc": "2026-12-09T19:50:42Z",
+          "format_version": "CSV_V1",
+          "currency": "CNY",
+          "legal_hold": false
+        }
+      ],
+      "run_export_audit": [
+        {
+          "id": 370,
+          "request_id": "01M9E5QBVVEJ39J44GRVAAAZH8",
+          "actor_user_id": 1,
+          "action": "payroll.export.bank",
+          "aggregate_type": "payroll_run",
+          "aggregate_id": "10",
+          "sha256": "907b3ba0de873ffa5b3fdf8fa6274e01948416ecb87ded177bad152434edbe3d",
+          "rows": 18,
+          "occurred_at_utc": "2026-12-09T19:50:42Z"
+        },
+        {
+          "id": 371,
+          "request_id": "01M9E5QC3C1B0Y3J34RF2HYSK5",
+          "actor_user_id": 1,
+          "action": "payroll.export.tax",
+          "aggregate_type": "payroll_run",
+          "aggregate_id": "10",
+          "sha256": "4ef48d38617baaf1045cd2187f6def20210db05db7897c33870edba42a6d5341",
+          "rows": 18,
+          "occurred_at_utc": "2026-12-09T19:50:42Z"
+        },
+        {
+          "id": 511,
+          "request_id": "01M9EFNVQD8B1M1HMHBF4ZXT5D",
+          "actor_user_id": 1,
+          "action": "payroll.export.bank",
+          "aggregate_type": "payroll_run",
+          "aggregate_id": "10",
+          "sha256": "907b3ba0de873ffa5b3fdf8fa6274e01948416ecb87ded177bad152434edbe3d",
+          "rows": 18,
+          "occurred_at_utc": "2026-12-09T22:44:38Z"
+        },
+        {
+          "id": 512,
+          "request_id": "01M9EFPPRG3KC10RGPE793KZ9W",
+          "actor_user_id": 1,
+          "action": "payroll.export.tax",
+          "aggregate_type": "payroll_run",
+          "aggregate_id": "10",
+          "sha256": "4ef48d38617baaf1045cd2187f6def20210db05db7897c33870edba42a6d5341",
+          "rows": 18,
+          "occurred_at_utc": "2026-12-09T22:45:06Z"
+        },
+        {
+          "id": 513,
+          "request_id": "01M9EFPSTYYR61MJ615G07RH4D",
+          "actor_user_id": 1,
+          "action": "payroll.export.bank",
+          "aggregate_type": "payroll_run",
+          "aggregate_id": "10",
+          "sha256": "907b3ba0de873ffa5b3fdf8fa6274e01948416ecb87ded177bad152434edbe3d",
+          "rows": 18,
+          "occurred_at_utc": "2026-12-09T22:45:09Z"
+        }
+      ],
+      "request_audit_matches": [
+        {
+          "id": 511,
+          "request_id": "01M9EFNVQD8B1M1HMHBF4ZXT5D",
+          "actor_user_id": 1,
+          "action": "payroll.export.bank",
+          "aggregate_type": "payroll_run",
+          "aggregate_id": "10"
+        },
+        {
+          "id": 512,
+          "request_id": "01M9EFPPRG3KC10RGPE793KZ9W",
+          "actor_user_id": 1,
+          "action": "payroll.export.tax",
+          "aggregate_type": "payroll_run",
+          "aggregate_id": "10"
+        },
+        {
+          "id": 513,
+          "request_id": "01M9EFPSTYYR61MJ615G07RH4D",
+          "actor_user_id": 1,
+          "action": "payroll.export.bank",
+          "aggregate_type": "payroll_run",
+          "aggregate_id": "10"
+        }
+      ]
+    },
+    "csv_reconciled_against_all_18_sealed_rows": true
+  },
+  "audit_join": {
+    "export_gets_with_side_effects": 3,
+    "matched_export_audit_rows": 3,
+    "new_artifact_rows": 0,
+    "reused_artifact_rows": 2,
+    "same_bytes_on_sequential_bank_repeat": true,
+    "sealed_rows_changed": false,
+    "payroll_non_get_requests": 0
+  },
+  "defect_context": {
+    "BUG-0071": [
+      "frontend/src/modules/payroll/components/PayrollPayslipsPanel.vue:120-127,207-220",
+      "backend/app/Modules/Payroll/Services/PayrollRunService.php:263-275",
+      "backend/app/Modules/Payroll/Services/ManagementPayslipService.php:42-58"
+    ],
+    "BUG-0072": [
+      "frontend/src/modules/payroll/components/PayrollPayslipsPanel.vue:82-108,181-186,214-216",
+      "frontend/src/modules/payroll/api.ts:894-908",
+      "backend/routes/api.php:1579-1581",
+      "backend/app/Modules/IAM/Http/Middleware/RequireCapability.php:87-113,121-127",
+      "docs/openapi/openapi.yaml:18351-18385"
+    ],
+    "BUG-0073": [
+      "backend/routes/api.php:1585-1588",
+      "backend/app/Modules/IAM/Http/Middleware/RequireCapability.php:87-103,121-127",
+      "backend/app/Modules/Payroll/Services/ManagementPayslipService.php:73-94",
+      "docs/openapi/openapi.yaml:18413-18438"
+    ]
+  },
+  "coverage_delta": {
+    "r76_crosswalk": "api-path-get-crosswalk-round76.json",
+    "status_updates": [
+      {
+        "method": "GET",
+        "path_template": "/v1/payroll/runs/{id}/exports/bank",
+        "operation_id": "payrollv1_payroll_runs_id_exports_bank_get",
+        "path": "/v1/payroll/runs/10/exports/bank",
+        "http": 200,
+        "request_id": "01M9EFNVQD8B1M1HMHBF4ZXT5D",
+        "actor": "demo.admin",
+        "channel": "actual export control click; JSON and captured local-Blob download",
+        "r76_status": "NOT_RUN_R76",
+        "r84_status": "HTTP_200_ASSERTED_SAMPLE"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/payroll/runs/{id}/exports/tax",
+        "operation_id": "payrollv1_payroll_runs_id_exports_tax_get",
+        "path": "/v1/payroll/runs/10/exports/tax",
+        "http": 200,
+        "request_id": "01M9EFPPRG3KC10RGPE793KZ9W",
+        "actor": "demo.admin",
+        "channel": "actual export control click; JSON and captured local-Blob download",
+        "r76_status": "NOT_RUN_R76",
+        "r84_status": "HTTP_200_ASSERTED_SAMPLE"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/payroll/payslips/{id}",
+        "operation_id": "payrollv1_payroll_payslips_id_get",
+        "path": "/v1/payroll/payslips/2",
+        "http": 403,
+        "request_id": "01M9EG5FKJY1RRQ9S81QSJDXSM",
+        "actor": "demo.payroll",
+        "channel": "ordinary authenticated negative check; no SELF grant or employee UI",
+        "reason": "CAPABILITY_DENIED",
+        "r76_status": "NOT_RUN_R76",
+        "r84_status": "HTTP_403_EXPECTED_DENIAL_SAMPLE"
+      }
+    ],
+    "observed_distinct_get_templates_through_r84": 190,
+    "observed_path_placeholder_get_templates_through_r84": 62,
+    "path_placeholder_templates_outside_these_rounds": 5,
+    "outside_these_rounds_get_operation_ids": [
+      "listCandidateInterviews",
+      "listRequisitionOpenings",
+      "recruitmentCandidateCommunicationsIndex",
+      "recruitmentCandidateEvaluationsIndex",
+      "recruitmentCandidateTalentPoolIndex"
+    ],
+    "show_self_positive_checked": false,
+    "non_get_templates_observed_in_r84": 0
+  },
+  "cleanup": {
+    "sessions": {
+      "admin": {
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EG9HE0B978RTW6RSGX79C1",
+        "landed_on": "/login",
+        "closed": true
+      },
+      "specialist": {
+        "actor": "demo.payroll",
+        "http": 200,
+        "request_id": "01M9EG9Y0NW8JCG4ZDWD16BNET",
+        "landed_on": "/login",
+        "closed": true
+      },
+      "approver": {
+        "actor": "demo.payroll.approver",
+        "http": 200,
+        "request_id": "01M9EGAE07DNXKYX4GAWZDDFXK",
+        "landed_on": "/login",
+        "closed": true
+      }
+    },
+    "synthetic_case_and_export_audit_retained": true
+  },
+  "limits": [
+    "Bank/tax files are demonstration adapters only, not transmissions. Existing artifact reuse only; no fresh insert or parallel export verified.",
+    "Formal management list/detail reference requests did not populate any UI. Management payslip CSV/PDF and positive formal UI drawer not verified. No lower field ceiling or nonmember comparison claimed.",
+    "Specialist export buttons enabled on the run page but formal export hidden by that workspace policy; distinct operations, no specialist export clicked. Approver was checked only via controls; no separate export request.",
+    "Legacy SELF 403 is a negative request observation, not positive business coverage. Only existing grants were used; no authorization changes, direct DB writes, business-code edits or staging."
+  ]
+}

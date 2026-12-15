@@ -6,8 +6,17 @@ namespace Tests\Feature\Talent;
 
 use App\Modules\IAM\Contracts\Principal;
 use App\Modules\People\Models\Employment;
+use App\Modules\Talent\Models\PerformanceAppeal;
 use App\Modules\Talent\Models\PerformanceResultSnapshot;
 use App\Modules\Talent\Models\PerformanceReview;
+use App\Modules\Talent\Services\PerformanceBonusMappingService;
+use App\Modules\Talent\Services\PerformanceService;
+use App\Modules\Workflow\Contracts\WorkflowCaseGateway;
+use App\Modules\Workflow\Enums\EffectStatus;
+use App\Modules\Workflow\Models\CaseModel;
+use App\Modules\Workflow\Models\Effect;
+use App\Modules\Workflow\Models\WorkflowTemplate;
+use App\Modules\Workflow\Services\EffectExecutor;
 use App\Shared\Authorization\AnchorRef;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\Authorizer;
@@ -23,6 +32,231 @@ use Tests\Support\TalentTestCase;
  */
 final class PerformanceResultSnapshotTest extends TalentTestCase
 {
+    public function test_publication_requires_an_explicit_rating_instead_of_converting_null_to_zero(): void
+    {
+        foreach ([null, '', '   '] as $index => $rating) {
+            $cycle = $this->createPerformanceCycle('Synthetic unscored cycle '.$index);
+            $review = $this->createReview($cycle, 1);
+            $review->forceFill([
+                'self_rating' => $rating,
+                'manager_rating' => null,
+                'calibrated_rating' => null,
+                'status' => 'SUBMITTED',
+                'submitted_at' => $this->clock->now(),
+            ])->save();
+
+            $this->postJson("/v1/performance/cycles/{$cycle->id}/publish", [], [
+                'Idempotency-Key' => 'explicit-rating-'.$index,
+            ])->assertConflict()->assertJsonPath('data.reason', 'PERFORMANCE_RATING_REQUIRED');
+
+            $this->assertSame('ACTIVE', $cycle->refresh()->status);
+            $this->assertNull($cycle->published_at);
+            $this->assertSame('SUBMITTED', $review->refresh()->status);
+            $this->assertSame(0, PerformanceResultSnapshot::query()->where('cycle_id', $cycle->id)->count());
+        }
+    }
+
+    public function test_explicit_zero_is_published_and_the_result_projection_keeps_explicit_scoring_fields(): void
+    {
+        $cycle = $this->createPerformanceCycle();
+        $review = $this->createReview($cycle, 1, selfRating: '4');
+        $review->forceFill([
+            'manager_rating' => '0',
+            'calibrated_rating' => null,
+            'status' => 'SUBMITTED',
+            'submitted_at' => $this->clock->now(),
+        ])->save();
+
+        $this->postJson("/v1/performance/cycles/{$cycle->id}/publish", [], [
+            'Idempotency-Key' => 'explicit-zero-publish',
+        ])->assertOk()
+            ->assertJsonPath('data.results.0.final_rating', '0')
+            ->assertJsonPath('data.results.0.grade', '0')
+            ->assertJsonPath('data.results.0.score_scaled', null);
+
+        $snapshot = PerformanceResultSnapshot::query()->where('review_id', $review->id)->firstOrFail();
+        $revision = (string) $snapshot->source_revision;
+        $this->assertNotSame('', $revision);
+        $this->assertSame('0', $snapshot->grade);
+        $this->assertNull($snapshot->score_scaled, 'No numeric scoring scale may be invented from a rating string.');
+
+        $result = $this->getJson('/v1/performance/results?as_of=2026-11-27')->assertOk();
+        $result->assertJsonPath('data.items.0.final_rating', '0')
+            ->assertJsonPath('data.items.0.grade', '0')
+            ->assertJsonPath('data.items.0.score_scaled', null)
+            ->assertJsonPath('data.items.0.source_revision', $revision);
+        $this->assertArrayHasKey('score_scaled', $result->json('data.items.0'));
+    }
+
+    public function test_blank_higher_priority_ratings_do_not_override_an_explicit_zero(): void
+    {
+        foreach ([['4', '0', ''], ['0', '   ', null]] as $index => [$selfRating, $managerRating, $calibratedRating]) {
+            $cycle = $this->createPerformanceCycle('Synthetic zero with blank evidence '.$index);
+            $review = $this->createReview($cycle, 1, selfRating: $selfRating);
+            $review->forceFill([
+                'manager_rating' => $managerRating,
+                'calibrated_rating' => $calibratedRating,
+                'status' => 'SUBMITTED',
+                'submitted_at' => $this->clock->now(),
+            ])->save();
+            $reviewBefore = $review->refresh()->getRawOriginal();
+
+            $this->postJson("/v1/performance/cycles/{$cycle->id}/publish", [], [
+                'Idempotency-Key' => 'zero-with-blank-'.$index,
+            ])->assertOk()
+                ->assertJsonPath('data.results.0.final_rating', '0')
+                ->assertJsonPath('data.results.0.grade', '0')
+                ->assertJsonPath('data.results.0.score_scaled', null);
+
+            $this->assertSame($reviewBefore, $review->refresh()->getRawOriginal());
+            $snapshot = PerformanceResultSnapshot::query()->where('review_id', $review->id)->firstOrFail();
+            $this->assertSame($managerRating, $snapshot->manager_rating);
+            $this->assertSame($calibratedRating, $snapshot->calibrated_rating);
+        }
+    }
+
+    public function test_an_unrated_review_blocks_the_entire_cycle_without_a_partial_snapshot(): void
+    {
+        $cycle = $this->createPerformanceCycle();
+        $zero = $this->createReview($cycle, 1, selfRating: '0');
+        $unrated = $this->createReview($cycle, 2);
+        $unrated->forceFill(['self_rating' => null, 'manager_rating' => null, 'calibrated_rating' => null])->save();
+        PerformanceReview::query()->where('cycle_id', $cycle->id)->update([
+            'status' => 'SUBMITTED',
+            'submitted_at' => $this->clock->now(),
+        ]);
+
+        $this->postJson("/v1/performance/cycles/{$cycle->id}/publish", [], [
+            'Idempotency-Key' => 'mixed-zero-unrated-publish',
+        ])->assertConflict()
+            ->assertJsonPath('data.reason', 'PERFORMANCE_RATING_REQUIRED')
+            ->assertJsonPath('data.unrated_reviews', 1);
+
+        $this->assertSame('ACTIVE', $cycle->refresh()->status);
+        $this->assertNull($cycle->published_at);
+        $this->assertSame('0', $zero->refresh()->self_rating);
+        $this->assertNull($unrated->refresh()->self_rating);
+        $this->assertSame(0, PerformanceResultSnapshot::query()->where('cycle_id', $cycle->id)->count());
+    }
+
+    public function test_appeal_approval_closes_the_domain_without_rewriting_ratings_snapshots_or_bonus(): void
+    {
+        [$review, $snapshot, $appeal] = $this->publishedAppeal('approve');
+        $snapshotBefore = $snapshot->getRawOriginal();
+        $ratingBefore = $review->only(['self_rating', 'manager_rating', 'calibrated_rating', 'goals_text']);
+        $bonus = app(PerformanceBonusMappingService::class)->createDraft(10, (int) $snapshot->id, 'MANUAL_ZERO_GRADE_BONUS', '2026-12', 123_456);
+        app(PerformanceBonusMappingService::class)->approve(20, (int) $bonus->id);
+        $bonusBefore = $bonus->refresh()->getRawOriginal();
+
+        $this->approveCase((int) $appeal->case_id, 'appeal-approved')->assertOk()
+            ->assertJsonPath('data.application_status', 'APPROVED')
+            ->assertJsonPath('data.effect_status', 'APPLIED');
+
+        $this->assertSame('APPROVED', $appeal->refresh()->status);
+        $this->assertSame('SUBMITTED', $review->refresh()->status);
+        $this->assertSame($ratingBefore, $review->only(array_keys($ratingBefore)));
+        $this->assertSame($snapshotBefore, $snapshot->refresh()->getRawOriginal());
+        $this->assertSame($bonusBefore, $bonus->refresh()->getRawOriginal());
+        $this->assertSame(1, PerformanceResultSnapshot::query()->where('review_id', $review->id)->count());
+
+        $effect = Effect::query()->where('case_id', $appeal->case_id)->firstOrFail();
+        $this->assertSame('talent.performance_appeal.close', $effect->effect_type);
+        $this->assertSame(1, $effect->attempts);
+        app(EffectExecutor::class)->apply((int) $effect->id);
+        $this->assertSame(1, $effect->refresh()->attempts, 'APPLIED effects must not be replayed.');
+        $this->assertSame($snapshotBefore, $snapshot->refresh()->getRawOriginal());
+        $this->assertSame($bonusBefore, $bonus->refresh()->getRawOriginal());
+
+        $this->postJson("/v1/performance/reviews/{$review->id}/calibration", [
+            'calibrated_rating' => '5',
+            'reason' => 'An approved appeal must not reopen the publication.',
+        ], ['Idempotency-Key' => 'appeal-no-old-rescore'])->assertConflict()
+            ->assertJsonPath('data.reason', 'CYCLE_PUBLISHED');
+    }
+
+    public function test_appeal_rejection_closes_the_domain_and_keeps_the_published_result(): void
+    {
+        [$review, $snapshot, $appeal] = $this->publishedAppeal('reject');
+        $snapshotBefore = $snapshot->getRawOriginal();
+        $this->actAs(20, privileged: false);
+        $this->bindWorkflowPrincipal(20);
+
+        $this->postJson("/v1/cases/{$appeal->case_id}/decisions", [
+            'action' => 'REJECT',
+            'comment' => 'Synthetic rejection keeps the published rating.',
+        ], ['Idempotency-Key' => 'appeal-rejected'])->assertOk()
+            ->assertJsonPath('data.application_status', 'REJECTED')
+            ->assertJsonPath('data.effect_status', 'APPLIED');
+
+        $this->assertSame('REJECTED', $appeal->refresh()->status);
+        $this->assertSame('SUBMITTED', $review->refresh()->status);
+        $this->assertSame('0', $review->manager_rating);
+        $this->assertSame($snapshotBefore, $snapshot->refresh()->getRawOriginal());
+        $this->assertNotNull(CaseModel::query()->findOrFail((int) $appeal->case_id)->closed_at);
+    }
+
+    public function test_new_appeal_template_is_forward_only_and_an_applied_legacy_noop_is_not_repaired(): void
+    {
+        $gateway = app(WorkflowCaseGateway::class);
+        $legacyId = $gateway->ensureTemplate('talent.performance_appeal', 'Synthetic legacy appeal', [
+            'nodes' => [
+                ['key' => 'start', 'type' => 'START', 'sequence' => 1],
+                ['key' => 'hr_review', 'type' => 'APPROVAL', 'sequence' => 2, 'assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_ADMIN'], 'required_count' => 1],
+                ['key' => 'end', 'type' => 'END', 'sequence' => 3],
+            ],
+            'effects' => [['type' => 'workflow.noop', 'execution' => 'LOCAL', 'aggregate_type' => 'case', 'aggregate_id_field' => 'case_id']],
+        ]);
+        $legacyTemplate = WorkflowTemplate::query()->findOrFail($legacyId);
+        $templateBefore = $legacyTemplate->getRawOriginal();
+        $legacyCase = $gateway->createCase(10, 'PERFORMANCE_APPEAL', 'performance_review', 999, 'Synthetic old appeal', ['review_id' => 999], 'talent.performance_appeal', '2026-11-23', true);
+        $caseBefore = CaseModel::query()->findOrFail($legacyCase->id)->template_snapshot_json;
+        $legacyEffect = Effect::query()->create([
+            'case_id' => $legacyCase->id,
+            'effect_type' => 'workflow.noop',
+            'aggregate_type' => 'case',
+            'aggregate_id' => (string) $legacyCase->id,
+            'effect_seq' => 1,
+            'status' => EffectStatus::APPLIED,
+            'attempts' => 1,
+            'applied_at' => $this->clock->now(),
+            'payload_json' => ['case_payload' => ['review_id' => 999]],
+        ]);
+
+        [, , $appeal] = $this->publishedAppeal('forward');
+        $newCase = CaseModel::query()->findOrFail((int) $appeal->case_id);
+        $newTemplate = WorkflowTemplate::query()->findOrFail((int) $newCase->template_id);
+        $this->assertSame('talent.performance_appeal.close', $newCase->template_snapshot_json['effects'][0]['type']);
+        $this->assertSame('talent.performance_appeal.close', $newCase->template_snapshot_json['effects'][0]['outcome_effect_type']);
+        $this->assertGreaterThan($legacyTemplate->version, $newTemplate->version);
+        $this->assertSame($templateBefore, $legacyTemplate->refresh()->getRawOriginal());
+        $this->assertSame($caseBefore, CaseModel::query()->findOrFail($legacyCase->id)->template_snapshot_json);
+
+        $versionCount = WorkflowTemplate::query()->where('code', 'talent.performance_appeal')->count();
+        app(PerformanceService::class)->ensureAppealTemplate();
+        $this->assertSame($versionCount, WorkflowTemplate::query()->where('code', 'talent.performance_appeal')->count());
+        $this->assertSame($newTemplate->id, $gateway->ensureTemplate('talent.performance_appeal', 'Ignored legacy ensure', []));
+
+        app(EffectExecutor::class)->apply((int) $legacyEffect->id);
+        $this->assertSame('workflow.noop', $legacyEffect->refresh()->effect_type);
+        $this->assertSame(1, $legacyEffect->attempts);
+        $this->assertSame(EffectStatus::APPLIED, $legacyEffect->status);
+    }
+
+    /** @return array{PerformanceReview, PerformanceResultSnapshot, PerformanceAppeal} */
+    private function publishedAppeal(string $suffix): array
+    {
+        $cycle = $this->createPerformanceCycle('Synthetic appeal '.$suffix);
+        $review = $this->createReview($cycle, 1, selfRating: '4');
+        $review->forceFill(['status' => 'SUBMITTED', 'manager_rating' => '0', 'submitted_at' => $this->clock->now()])->save();
+        $this->postJson("/v1/performance/cycles/{$cycle->id}/publish", [], ['Idempotency-Key' => 'appeal-publish-'.$suffix])->assertOk();
+        $snapshot = PerformanceResultSnapshot::query()->where('review_id', $review->id)->firstOrFail();
+        $response = $this->postJson("/v1/performance/reviews/{$review->id}/appeals", [
+            'reason' => 'Synthetic appeal review of the explicit zero rating.',
+        ], ['Idempotency-Key' => 'appeal-create-'.$suffix])->assertCreated();
+
+        return [$review->refresh(), $snapshot, PerformanceAppeal::query()->findOrFail((int) $response->json('data.appeal_id'))];
+    }
+
     public function test_snapshot_table_has_append_only_shape_and_cycle_columns(): void
     {
         $this->assertTrue(Schema::hasTable('performance_result_snapshots'));

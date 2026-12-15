@@ -11,7 +11,9 @@ import { useSessionStore } from '@/stores/session'
 import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { grantUi } from './helpers/uiPermissionFixture'
 import SystemUsersPage from '@/modules/platform/pages/SystemUsersPage.vue'
+import DataTable from '@/components/DataTable.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
 
 const resourceGet = vi.fn()
 const resourcePost = vi.fn()
@@ -195,7 +197,7 @@ beforeEach(() => {
   resourcePut.mockResolvedValue({})
 })
 
-async function mountPage(capabilities = ALL_CAPABILITIES) {
+async function mountPage(capabilities = ALL_CAPABILITIES, realPagination = false) {
   sessionWith(capabilities)
   grantUi('platform.system-users', ["read","create","update","assign","activate","deactivate","reset_password","revoke_sessions"])
   const router = createRouter({
@@ -212,7 +214,7 @@ async function mountPage(capabilities = ALL_CAPABILITIES) {
       components: { UiPermissionGate }, plugins: [ElementPlus, router],
       stubs: {
         ElDialog: OverlayStub,
-        ElPagination: true,
+        ElPagination: !realPagination,
         FormDrawer: FormDrawerStub,
         DepartmentPicker: true,
         CasePicker: true,
@@ -795,6 +797,98 @@ describe('system users permissions management', () => {
       expect.objectContaining({ idempotencyKey: expect.stringContaining('user-revoke-sessions-12') }),
     )
     expect(wrapper.find('[data-testid="users-action-message"]').text()).toContain('全部登录会话')
+  })
+
+  it('clears all filters from page two and reloads page one exactly once through the real form', async () => {
+    const defaultGet = resourceGet.getMockImplementation()!
+    resourceGet.mockImplementation((path: string, params?: Record<string, unknown>) =>
+      path === '/v1/users'
+        ? Promise.resolve({ items: users, page: params?.page ?? 1, page_size: 20, total: 40 })
+        : defaultGet(path, params))
+    const wrapper = await mountPage(ALL_CAPABILITIES, true)
+    resourceGet.mockClear()
+
+    await wrapper.get('[data-testid="user-search"]').setValue('alice.synthetic')
+    const selects = wrapper.findAllComponents({ name: 'ElSelect' })
+    const status = selects.find((component) => component.attributes('data-testid') === 'filter-status')!
+    const role = selects.find((component) => component.attributes('data-testid') === 'filter-role')!
+    await status.findAllComponents({ name: 'ElOption' }).find((option) => option.props('value') === 'DISABLED')!.get('li').trigger('click')
+    await role.findAllComponents({ name: 'ElOption' }).find((option) => option.props('value') === 'HR_SPECIALIST')!.get('li').trigger('click')
+    await flushPromises()
+    expect(resourceGet).not.toHaveBeenCalled()
+
+    await wrapper.get('form[role="search"]').trigger('submit')
+    await flushPromises()
+    expect(resourceGet).toHaveBeenCalledExactlyOnceWith('/v1/users', {
+      q: 'alice.synthetic', status: 'DISABLED', role_code: 'HR_SPECIALIST', page: 1, page_size: 20,
+    })
+    await wrapper.get('.el-pagination .btn-next').trigger('click')
+    await flushPromises()
+    expect(wrapper.getComponent(DataTable).props('page')).toBe(2)
+    expect(resourceGet).toHaveBeenLastCalledWith('/v1/users', {
+      q: 'alice.synthetic', status: 'DISABLED', role_code: 'HR_SPECIALIST', page: 2, page_size: 20,
+    })
+    resourceGet.mockClear()
+
+    await wrapper.get('[data-testid="user-filter-reset"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.getComponent(SearchPanel).emitted('reset')?.at(-1)).toEqual([{}])
+    expect.soft(resourceGet).toHaveBeenCalledExactlyOnceWith('/v1/users', { page: 1, page_size: 20 })
+    expect.soft(wrapper.getComponent(DataTable).props('page')).toBe(1)
+    expect.soft((wrapper.get('[data-testid="user-search"]').element as HTMLInputElement).value).toBe('')
+    expect.soft(status.props('modelValue')).toBe('')
+    expect.soft(role.props('modelValue')).toBe('')
+    wrapper.unmount()
+  })
+
+  it.each([1, 2])('clears all user filters and reloads page 1 once when resetting page %i', async (currentPage) => {
+    const wrapper = await mountPage()
+    await wrapper.get('[data-testid="user-search"]').setValue('alice')
+    const statusSelect = wrapper.findAllComponents({ name: 'ElSelect' })
+      .find((item) => item.attributes('data-testid') === 'filter-status')!
+    const roleSelect = wrapper.findAllComponents({ name: 'ElSelect' })
+      .find((item) => item.attributes('data-testid') === 'filter-role')!
+    statusSelect.vm.$emit('update:modelValue', 'LOCKED')
+    roleSelect.vm.$emit('update:modelValue', 'HR_SPECIALIST')
+    await flushPromises()
+    expect(resourceGet.mock.calls.filter(([path]) => path === '/v1/users')).toHaveLength(1)
+
+    await wrapper.get('[data-testid="user-filters"]').trigger('submit')
+    await flushPromises()
+    if (currentPage > 1) {
+      wrapper.findComponent({ name: 'DataTable' }).vm.$emit('update:page', currentPage)
+      await flushPromises()
+    }
+    resourceGet.mockClear()
+
+    await wrapper.get('[data-testid="user-filter-reset"]').trigger('click')
+    await flushPromises()
+
+    const calls = resourceGet.mock.calls.filter(([path]) => path === '/v1/users')
+    expect(calls.at(-1)?.[1]).toEqual({ page: 1, page_size: 20 })
+    expect(calls).toHaveLength(1)
+    expect((wrapper.get('[data-testid="user-search"]').element as HTMLInputElement).value).toBe('')
+    expect(statusSelect.props('modelValue')).toBe('')
+    expect(roleSelect.props('modelValue')).toBe('')
+    wrapper.unmount()
+  })
+
+  it('applies user filter drafts once when returning from page 2', async () => {
+    const wrapper = await mountPage()
+    wrapper.findComponent({ name: 'DataTable' }).vm.$emit('update:page', 2)
+    await flushPromises()
+    resourceGet.mockClear()
+
+    await wrapper.get('[data-testid="user-search"]').setValue('alice')
+    await flushPromises()
+    expect(resourceGet.mock.calls.filter(([path]) => path === '/v1/users')).toHaveLength(0)
+    await wrapper.get('[data-testid="user-filters"]').trigger('submit')
+    await flushPromises()
+
+    const calls = resourceGet.mock.calls.filter(([path]) => path === '/v1/users')
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.[1]).toEqual({ page: 1, page_size: 20, q: 'alice' })
+    wrapper.unmount()
   })
 
   it('sends active filters and renders a dedicated empty state', async () => {

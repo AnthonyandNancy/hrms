@@ -1,13 +1,14 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import ElementPlus from 'element-plus'
+import ElementPlus, { ElButton } from 'element-plus'
 import { defineComponent } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { ApiError } from '@/api/errors'
 import AppShell from '@/layouts/AppShell.vue'
 import { useAppStore } from '@/stores/app'
 import { useSessionStore } from '@/stores/session'
+import { runReport } from '@/modules/reporting/api'
 import type {
   DashboardSnapshot,
   ExportJob,
@@ -40,10 +41,12 @@ const resource = vi.hoisted(() => ({
   patch: vi.fn(),
   put: vi.fn(),
   delete: vi.fn(),
+  download: vi.fn(),
 }))
 
 vi.mock('@/api/resourceClient', () => ({
   resourceGet: resource.get,
+  resourceGetBlob: resource.download,
   resourcePost: resource.post,
   resourcePatch: resource.patch,
   resourcePut: resource.put,
@@ -86,6 +89,7 @@ function useCapabilities(capabilities: string[], uiGrants?: UiGrants): void {
   useSessionStore().$patch({
     status: 'authenticated',
     capabilities,
+    principal: { userId: 101 } as never,
     accessiblePages: [{ page_code: 'reports', path: '/reports', state: 'ACTIVE' }],
     pageActions: {
       notices: [
@@ -107,7 +111,7 @@ function useCapabilities(capabilities: string[], uiGrants?: UiGrants): void {
   useSessionStore().uiBusinessPermissions = uiGrants ?? [{ permission_key: 'platform.notice', page_code: 'notices', operations: ['read', 'create', 'update', 'publish', 'archive'] }, { permission_key: 'reporting.report', page_code: 'reports', operations: ['read', 'export'] }]
 }
 
-async function mountWithSession(component: object, capabilities: string[], options: Record<string, unknown> = {}, uiGrants?: UiGrants) {
+async function mountWithSession<T extends object>(component: T, capabilities: string[], options: Record<string, unknown> = {}, uiGrants?: UiGrants) {
   useCapabilities(capabilities, uiGrants)
   const router = createRouter({
     history: createMemoryHistory(),
@@ -247,6 +251,12 @@ function reportResult(overrides: Partial<ReportResult> = {}): ReportResult {
   }
 }
 
+function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((accept) => { resolve = accept })
+  return { promise, resolve }
+}
+
 function exportJob(overrides: Partial<ExportJob> = {}): ExportJob {
   return {
     id: '17',
@@ -291,6 +301,7 @@ function notice(overrides: Partial<Notice> = {}): Notice {
     authorName: null,
     requiresAck: true,
     acknowledged: false,
+    allowed: { acknowledge: true, history: false },
     acknowledgementCount: 3,
     audienceCount: 20,
     ...overrides,
@@ -304,6 +315,12 @@ const ORG_UNITS: OrgUnitOption[] = [
 
 enableAutoUnmount(afterEach)
 
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
+
 beforeEach(() => {
   legacyDashboard.mockReset().mockResolvedValue({ metrics: [{ code: 'pending_approvals', value: 999 }] })
   resource.get.mockReset()
@@ -311,6 +328,7 @@ beforeEach(() => {
   resource.patch.mockReset()
   resource.put.mockReset()
   resource.delete.mockReset()
+  resource.download.mockReset()
 })
 
 
@@ -570,7 +588,10 @@ describe('reporting workspace', () => {
       if (path === '/v1/reporting/definitions') return Promise.resolve(definitionProjection([definition()]))
       return Promise.reject(new Error(`Unexpected path ${path}`))
     })
-    resource.post.mockResolvedValue(reportResult())
+    resource.post.mockResolvedValue({
+      ...reportResult(),
+      subtitle: '按统计日与组织范围统计在职员工及其组织、状态分布。',
+    })
 
     const wrapper = await mountWithSession(ReportsPage, ['reporting.report.read', 'reporting.export'])
     await flushPromises()
@@ -594,6 +615,13 @@ describe('reporting workspace', () => {
     expect(result).toContain('合成制造部')
     expect(result).toContain('在职')
     expect(result).not.toContain('ACTIVE')
+  })
+
+  it('preserves the real server subtitle at the report API boundary', async () => {
+    resource.post.mockResolvedValue({ ...reportResult(), subtitle: '合成目录说明，来自服务端。' })
+    const result = await runReport({ definition_code: 'WORKFORCE_HEADCOUNT', filters: {}, as_of: '2026-10-31' })
+    expect(result.subtitle).toBe('合成目录说明，来自服务端。')
+    expect(result.rows).toEqual(reportResult().rows)
   })
 
   it('runs the report once per query and restores definition defaults on reset', async () => {
@@ -704,8 +732,9 @@ describe('reporting workspace', () => {
 
   it('submits reportCode/purpose/asOf with an idempotency key and links a completed download', async () => {
     resource.post.mockResolvedValue(exportJob())
+    resource.get.mockResolvedValue({ items: [exportJob()] })
 
-    const wrapper = await mountWithSession(ExportPanel, ['reporting.export'], {
+    const wrapper = await mountWithSession(ExportPanel, ['reporting.export', 'reporting.export.read'], {
       props: { definition: definition(), asOf: '2026-10-31', filters: { org_unit_id: '12' } },
     })
 
@@ -716,6 +745,7 @@ describe('reporting workspace', () => {
     await wrapper.get('[data-testid="export-submit"]').trigger('click')
     await flushPromises()
 
+    expect(resource.get).toHaveBeenCalledWith('/v1/reporting/exports', { page: 1, page_size: 50 })
     expect(resource.post).toHaveBeenCalledWith(
       '/v1/reporting/exports',
       {
@@ -731,6 +761,293 @@ describe('reporting workspace', () => {
     expect(wrapper.text()).toContain('已完成')
     const download = wrapper.get('[data-testid="export-download"]')
     expect(download.element.tagName).toBe('BUTTON')
+  })
+
+
+  it('restores owner history on reload and report switch without creating a new task', async () => {
+    const first = exportJob({ downloadCount: 2 })
+    const second = exportJob({ id: '23', reportCode: 'CONTRACT_EXPIRY', fileName: 'contract-23.csv' })
+    resource.get.mockResolvedValue({ items: [second, first] })
+    const wrapper = await mountWithSession(ExportPanel, ['reporting.export', 'reporting.export.read'], {
+      props: { definition: definition(), asOf: '2026-10-31' },
+    })
+    await flushPromises()
+    expect(wrapper.get('[data-testid="export-job"]').text()).toContain('下载 2 / 5')
+    expect(wrapper.get('[data-testid="export-job"]').text()).toContain('workforce_headcount-17.csv')
+    await wrapper.setProps({ definition: definition({ code: 'CONTRACT_EXPIRY' }) })
+    await flushPromises()
+    expect(wrapper.get('[data-testid="export-job"]').text()).toContain('contract-23.csv')
+    expect(resource.get).toHaveBeenCalledTimes(2)
+    expect(resource.post).not.toHaveBeenCalled()
+  })
+
+  it('does not call owner history without the separate export-read capability', async () => {
+    resource.post.mockResolvedValue(exportJob())
+    const wrapper = await mountWithSession(ExportPanel, ['reporting.export'], {
+      props: { definition: definition(), asOf: '2026-10-31' },
+    })
+    await wrapper.get('[data-testid="export-submit"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="export-download"]').exists()).toBe(true)
+    expect(resource.get).not.toHaveBeenCalled()
+    expect(resource.post).toHaveBeenCalledTimes(1)
+  })
+
+  it('re-reads the exact job count after download without locally incrementing it', async () => {
+    const history = deferred<{ items: ExportJob[] }>()
+    resource.get.mockResolvedValueOnce({ items: [exportJob({ downloadCount: 2 })] })
+      .mockReturnValueOnce(history.promise)
+    resource.download.mockResolvedValue(new Blob(['synthetic,csv']))
+    const createObjectURL = vi.fn().mockReturnValue('blob:synthetic-export')
+    const revokeObjectURL = vi.fn()
+    vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL, revokeObjectURL }))
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    const wrapper = await mountWithSession(ExportPanel, ['reporting.export', 'reporting.export.read'], {
+      props: { definition: definition(), asOf: '2026-10-31' },
+    })
+    await flushPromises()
+    await wrapper.get('[data-testid="export-download"]').trigger('click')
+    await flushPromises()
+    expect(resource.download).toHaveBeenCalledWith('/v1/reporting/exports/17/download?token=tok123')
+    expect(resource.get).toHaveBeenCalledTimes(2)
+    expect(wrapper.get('[data-testid="export-job"]').text()).toContain('下载 2 / 5')
+    history.resolve({ items: [exportJob({ id: '99', downloadCount: 5 }), exportJob({ downloadCount: 4 })] })
+    await flushPromises()
+    expect(wrapper.get('[data-testid="export-job"]').text()).toContain('下载 4 / 5')
+    expect(click).toHaveBeenCalledTimes(1)
+    expect(createObjectURL).toHaveBeenCalledTimes(1)
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:synthetic-export')
+  })
+
+  it('blocks same-report creation until a pending download is saved and its authoritative count is read', async () => {
+    const pendingDownload = deferred<Blob>()
+    const newest = exportJob({ id: '23', fileName: 'newest-23.csv', downloadToken: 'new-token' })
+    resource.get.mockResolvedValueOnce({ items: [exportJob()] })
+      .mockResolvedValueOnce({ items: [exportJob({ downloadCount: 1 })] })
+    resource.post.mockResolvedValue(newest)
+    resource.download.mockReturnValue(pendingDownload.promise)
+    const createObjectURL = vi.fn().mockReturnValue('blob:old-export')
+    vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL, revokeObjectURL: vi.fn() }))
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    const wrapper = await mountWithSession(ExportPanel, ['reporting.export', 'reporting.export.read'], {
+      props: { definition: definition(), asOf: '2026-10-31' },
+    })
+    await wrapper.get('[data-testid="export-download"]').trigger('click')
+    const createButton = wrapper.getComponent<typeof ElButton>('[data-testid="export-submit"]')
+    createButton.vm.$emit('click', new MouseEvent('click'))
+    await flushPromises()
+    expect(resource.post).not.toHaveBeenCalled()
+    expect(wrapper.get('[data-testid="export-submit"]').attributes('disabled')).toBeDefined()
+    pendingDownload.resolve(new Blob(['old,csv']))
+    await flushPromises()
+    expect(click).toHaveBeenCalledTimes(1)
+    expect(wrapper.get('[data-testid="export-job"]').text()).toContain('下载 1 / 5')
+    expect(resource.get).toHaveBeenCalledTimes(2)
+    expect(wrapper.get('[data-testid="export-submit"]').attributes('disabled')).toBeUndefined()
+    await wrapper.get('[data-testid="export-submit"]').trigger('click')
+    await flushPromises()
+    expect(resource.post).toHaveBeenCalledTimes(1)
+    expect(wrapper.get('[data-testid="export-job"]').text()).toContain('newest-23.csv')
+  })
+
+  it('saves an already claimed download after a same-owner report switch without changing the new report job', async () => {
+    const pendingDownload = deferred<Blob>()
+    const nextJob = exportJob({ id: '23', reportCode: 'CONTRACT_EXPIRY', fileName: 'next-23.csv' })
+    resource.get.mockResolvedValueOnce({ items: [exportJob()] })
+      .mockResolvedValueOnce({ items: [nextJob] })
+    resource.download.mockReturnValue(pendingDownload.promise)
+    const createObjectURL = vi.fn().mockReturnValue('blob:original-export')
+    const revokeObjectURL = vi.fn()
+    vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL, revokeObjectURL }))
+    let savedFileName = ''
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      savedFileName = this.download
+    })
+    const wrapper = await mountWithSession(ExportPanel, ['reporting.export', 'reporting.export.read'], {
+      props: { definition: definition(), asOf: '2026-10-31' },
+    })
+    await wrapper.get('[data-testid="export-download"]').trigger('click')
+    await wrapper.setProps({ definition: definition({ code: 'CONTRACT_EXPIRY' }) })
+    await flushPromises()
+    expect(wrapper.get('[data-testid="export-job"]').text()).toContain('next-23.csv')
+    const bytes = new Blob(['original,csv'])
+    pendingDownload.resolve(bytes)
+    await flushPromises()
+    expect(createObjectURL).toHaveBeenCalledWith(bytes)
+    expect(savedFileName).toBe(exportJob().fileName)
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:original-export')
+    expect(wrapper.get('[data-testid="export-job"]').text()).toContain('next-23.csv')
+    expect(resource.get).toHaveBeenCalledTimes(2)
+    expect(resource.post).not.toHaveBeenCalled()
+  })
+
+  it.each(['owner', 'logout', 'auth-version', 'export-read'])('does not save a pending download after %s authority changes', async (change) => {
+    const pendingDownload = deferred<Blob>()
+    resource.get.mockResolvedValue({ items: [exportJob()] })
+    resource.download.mockReturnValue(pendingDownload.promise)
+    const createObjectURL = vi.fn()
+    vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL, revokeObjectURL: vi.fn() }))
+    const wrapper = await mountWithSession(ExportPanel, ['reporting.export', 'reporting.export.read'], {
+      props: { definition: definition(), asOf: '2026-10-31' },
+    })
+    await wrapper.get('[data-testid="export-download"]').trigger('click')
+    const session = useSessionStore()
+    if (change === 'owner' && session.principal !== null) session.principal.userId += 1
+    if (change === 'logout') session.status = 'anonymous'
+    if (change === 'auth-version') session.authVersion = (session.authVersion ?? 0) + 1
+    if (change === 'export-read') session.capabilities = ['reporting.export']
+    await flushPromises()
+    pendingDownload.resolve(new Blob(['previous-owner,csv']))
+    await flushPromises()
+    expect(createObjectURL).not.toHaveBeenCalled()
+  })
+
+  it('does not deliver a captured download after an owner ABA transition', async () => {
+    const pendingDownload = deferred<Blob>()
+    resource.get.mockResolvedValue({ items: [exportJob()] })
+    resource.download.mockReturnValue(pendingDownload.promise)
+    const createObjectURL = vi.fn()
+    vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL, revokeObjectURL: vi.fn() }))
+    const wrapper = await mountWithSession(ExportPanel, ['reporting.export', 'reporting.export.read'], {
+      props: { definition: definition(), asOf: '2026-10-31' },
+    })
+    await wrapper.get('[data-testid="export-download"]').trigger('click')
+    const session = useSessionStore()
+    if (session.principal === null) throw new Error('Expected authenticated test principal')
+    const owner = session.principal.userId
+    session.principal.userId = owner + 1
+    session.principal.userId = owner
+    pendingDownload.resolve(new Blob(['prior-session,csv']))
+    await flushPromises()
+    expect(createObjectURL).not.toHaveBeenCalled()
+  })
+
+  it('does not deliver a pending download after unmount and an authenticated owner change', async () => {
+    const pendingDownload = deferred<Blob>()
+    resource.get.mockResolvedValue({ items: [exportJob()] })
+    resource.download.mockReturnValue(pendingDownload.promise)
+    const createObjectURL = vi.fn()
+    vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL, revokeObjectURL: vi.fn() }))
+    const wrapper = await mountWithSession(ExportPanel, ['reporting.export', 'reporting.export.read'], {
+      props: { definition: definition(), asOf: '2026-10-31' },
+    })
+    await wrapper.get('[data-testid="export-download"]').trigger('click')
+    wrapper.unmount()
+    const session = useSessionStore()
+    if (session.principal === null) throw new Error('Expected authenticated test principal')
+    session.principal.userId += 1
+    pendingDownload.resolve(new Blob(['previous-owner,csv']))
+    await flushPromises()
+    expect(createObjectURL).not.toHaveBeenCalled()
+  })
+
+  it('keeps a successful download successful if its authoritative count read fails', async () => {
+    resource.get.mockResolvedValueOnce({ items: [exportJob({ downloadCount: 2 })] })
+      .mockRejectedValueOnce(new Error('history unavailable'))
+    resource.download.mockResolvedValue(new Blob(['synthetic,csv']))
+    const createObjectURL = vi.fn().mockReturnValue('blob:synthetic-export')
+    vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL, revokeObjectURL: vi.fn() }))
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    const wrapper = await mountWithSession(ExportPanel, ['reporting.export', 'reporting.export.read'], {
+      props: { definition: definition(), asOf: '2026-10-31' },
+    })
+    await wrapper.get('[data-testid="export-download"]').trigger('click')
+    await flushPromises()
+    expect(click).toHaveBeenCalledTimes(1)
+    expect(resource.get).toHaveBeenCalledTimes(2)
+    expect(wrapper.get('[data-testid="export-job"]').text()).toContain('下载 2 / 5')
+    expect(wrapper.find('[data-testid="export-denial"]').exists()).toBe(false)
+  })
+
+  it('refreshes count after quota denial and keeps limit distinct from expiry', async () => {
+    resource.get.mockResolvedValueOnce({ items: [exportJob({ downloadCount: 4 })] })
+      .mockResolvedValueOnce({ items: [exportJob({ downloadCount: 5 })] })
+    resource.download.mockRejectedValue(new ApiError('CONFLICT', 'quota', {
+      status: 409, details: { reason: 'EXPORT_DOWNLOAD_LIMIT_REACHED' },
+    }))
+    const wrapper = await mountWithSession(ExportPanel, ['reporting.export', 'reporting.export.read'], {
+      props: { definition: definition(), asOf: '2026-10-31' },
+    })
+    await flushPromises()
+    await wrapper.get('[data-testid="export-download"]').trigger('click')
+    await flushPromises()
+    expect(resource.get).toHaveBeenCalledTimes(2)
+    expect(wrapper.get('[data-testid="export-job"]').text()).toContain('下载 5 / 5')
+    expect(wrapper.get('[data-testid="export-denial"]').text()).toContain('下载次数上限')
+    expect(wrapper.get('[data-testid="export-denial"]').text()).not.toContain('已过期')
+  })
+
+  it('shows a download-specific fallback and preserves a completed job when history fails', async () => {
+    resource.get.mockResolvedValueOnce({ items: [] }).mockRejectedValue(new Error('history unavailable'))
+    resource.post.mockResolvedValue(exportJob())
+    resource.download.mockRejectedValue(new ApiError('INTERNAL', 'unreadable binary response', { status: 500 }))
+    const wrapper = await mountWithSession(ExportPanel, ['reporting.export', 'reporting.export.read'], {
+      props: { definition: definition(), asOf: '2026-10-31' },
+    })
+    await wrapper.get('[data-testid="export-submit"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="export-success"]').text()).toContain('导出任务已创建')
+    await wrapper.get('[data-testid="export-download"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="export-denial"]').text()).toContain('下载未完成')
+    expect(wrapper.get('[data-testid="export-denial"]').text()).not.toContain('任务未创建')
+    expect(wrapper.get('[data-testid="export-job"]').text()).toContain('已完成')
+  })
+
+  it('ignores stale report history and a create response from the previously selected report', async () => {
+    const initial = deferred<{ items: ExportJob[] }>()
+    const created = deferred<ExportJob>()
+    resource.get.mockReturnValueOnce(initial.promise).mockResolvedValue({ items: [] })
+    resource.post.mockReturnValue(created.promise)
+    const wrapper = await mountWithSession(ExportPanel, ['reporting.export', 'reporting.export.read'], {
+      props: { definition: definition(), asOf: '2026-10-31' },
+    })
+    await wrapper.get('[data-testid="export-submit"]').trigger('click')
+    await wrapper.setProps({ definition: definition({ code: 'CONTRACT_EXPIRY' }) })
+    initial.resolve({ items: [exportJob()] })
+    created.resolve(exportJob())
+    await flushPromises()
+    expect(wrapper.find('[data-testid="export-job"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="export-success"]').exists()).toBe(false)
+    expect(wrapper.emitted('created')).toBeUndefined()
+  })
+
+  it('clears the previous owner job and ignores that owner pending history', async () => {
+    const pending = deferred<{ items: ExportJob[] }>()
+    resource.get.mockReturnValueOnce(pending.promise).mockResolvedValue({ items: [] })
+    const wrapper = await mountWithSession(ExportPanel, ['reporting.export', 'reporting.export.read'], {
+      props: { definition: definition(), asOf: '2026-10-31' },
+    })
+    useSessionStore().$patch({ principal: { userId: 202 } as never })
+    await flushPromises()
+    pending.resolve({ items: [exportJob()] })
+    await flushPromises()
+    expect(resource.get).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-testid="export-job"]').exists()).toBe(false)
+  })
+
+  it('serializes polling and stops after the authoritative terminal history result', async () => {
+    resource.get.mockResolvedValueOnce({ items: [exportJob({ status: 'QUEUED' })] })
+    const wrapper = await mountWithSession(ExportPanel, ['reporting.export', 'reporting.export.read'], {
+      props: { definition: definition(), asOf: '2026-10-31' },
+    })
+    await flushPromises()
+    vi.useFakeTimers()
+    // Re-enter the same report under a new owner so the poll timer is controlled.
+    resource.get.mockResolvedValueOnce({ items: [exportJob({ status: 'QUEUED' })] })
+    useSessionStore().$patch({ principal: { userId: 202 } as never })
+    await flushPromises()
+    const pending = deferred<{ items: ExportJob[] }>()
+    resource.get.mockReturnValueOnce(pending.promise)
+    await vi.advanceTimersByTimeAsync(2500)
+    expect(resource.get).toHaveBeenCalledTimes(3)
+    await vi.advanceTimersByTimeAsync(7500)
+    expect(resource.get).toHaveBeenCalledTimes(3)
+    pending.resolve({ items: [exportJob({ status: 'COMPLETED', downloadCount: 3 })] })
+    await flushPromises()
+    expect(wrapper.get('[data-testid="export-job"]').text()).toContain('下载 3 / 5')
+    await vi.advanceTimersByTimeAsync(7500)
+    expect(resource.get).toHaveBeenCalledTimes(3)
   })
 
   it('loads notice detail and marks a notice acknowledged after the real command', async () => {

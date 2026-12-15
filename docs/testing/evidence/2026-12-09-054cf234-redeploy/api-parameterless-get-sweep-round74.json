@@ -1,0 +1,1106 @@
+{
+  "record_type": "Real-browser smoke probe of every GET without path placeholders, with query parameters deliberately omitted.",
+  "case_id": "LIVE-API-GET-SWEEP-R74",
+  "observed_at_utc": {
+    "start": "2026-12-09T19:24:39Z",
+    "end": "2026-12-09T19:25:49Z"
+  },
+  "source": "Isolated Playwright CLI session sweep-r74; normal UI login as demo.admin; same-origin GET. First pass returned aggregate HTTP statuses; the second captured non-200 rows and request IDs.",
+  "deployment": {
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "origin": "http://localhost:5180"
+  },
+  "actor": {
+    "username": "demo.admin",
+    "is_privileged": true
+  },
+  "scope": {
+    "openapi_operations_total": 449,
+    "get_total": 195,
+    "get_with_path_placeholders": 67,
+    "get_without_path_placeholders_probed_without_query": 128,
+    "non_get_total": 254
+  },
+  "results": [
+    {
+      "path": "/v1/access-review",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/audit/events",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/auth/csrf",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/auth/events",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/auth/mfa/status",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/auth/sessions",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/benefits/enrollments",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/benefits/plans",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/benefits/references/plans",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/benefits/transactions",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/capabilities",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/cases",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/contract-templates",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/departments",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/departments/staffing",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/employee-imports",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/employees",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/employees/export",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/employments/contracts",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/employments/contracts/expiring",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/employments/contracts/export",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/engagement/notice-templates",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/engagement/notices",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/engagement/notices/archive",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/engagement/notifications",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/health",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/health/live",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/health/ready",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/imports/jobs",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/imports/types",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/lifecycle/cases",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/lifecycle/secondments",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/me",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/me/capabilities",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/me/permissions",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/me/workspace",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/meta",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/notification-templates",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/notifications/deliveries",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/org-units/export",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/org-units/tree",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/pages/catalog",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/payroll/adjustments",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/payroll/employee-plans",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/payroll/items",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/payroll/management/payslips",
+      "http": 403,
+      "code": "FORBIDDEN",
+      "required_missing_params": null,
+      "request_id": "01M9E4AKF0KC3SC32PJJPTHPYB",
+      "reason": "CAPABILITY_DENIED"
+    },
+    {
+      "path": "/v1/payroll/management/payslips/export",
+      "http": 403,
+      "code": "FORBIDDEN",
+      "required_missing_params": null,
+      "request_id": "01M9E4AKKBZ13SF57CT1MCJ1Z7",
+      "reason": "CAPABILITY_DENIED"
+    },
+    {
+      "path": "/v1/payroll/payslips",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/payroll/reports/summary",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/payroll/rules",
+      "http": 422,
+      "code": "VALIDATION_FAILED",
+      "required_missing_params": [
+        "scheme_item_id"
+      ],
+      "request_id": "01M9E4AM0689GV34X819VDQWD3"
+    },
+    {
+      "path": "/v1/payroll/runs",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/payroll/schemes",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/payroll/statutory-parameters",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/performance/bonus-mappings",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/performance/calibration",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/performance/cycles",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/performance/feedback",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/performance/goals",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/performance/indicators",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/performance/reports",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/performance/results",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/performance/reviews",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/performance/templates",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/platform/features",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/positions",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/positions/export",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/positions/grades",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/recruitment/board",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/recruitment/budget",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/recruitment/candidates",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/recruitment/offers",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/recruitment/reports",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/recruitment/requisitions",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/recruitment/requisitions/export",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/reporting/dashboard",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/reporting/definitions",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/reporting/exports",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/reporting/subscriptions",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/roles",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/system/company-profile",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/system/data-scopes",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/system/dictionaries",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/system/field-policies",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/system/menus",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/system/pages",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/system/parameters",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/system/permissions",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/system/registered-resources",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/tasks/my",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/time/attendance",
+      "http": 422,
+      "code": "VALIDATION_FAILED",
+      "required_missing_params": [
+        "month"
+      ],
+      "request_id": "01M9E4AV9WEPFSVASVCWWZQ9K0"
+    },
+    {
+      "path": "/v1/time/attendance/closings",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/time/attendance/devices",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/time/attendance/records",
+      "http": 422,
+      "code": "VALIDATION_FAILED",
+      "required_missing_params": [
+        "from",
+        "to"
+      ],
+      "request_id": "01M9E4AVQ7GKF8YMT6YCVKQ85D"
+    },
+    {
+      "path": "/v1/time/attendance/records/export",
+      "http": 422,
+      "code": "VALIDATION_FAILED",
+      "required_missing_params": [
+        "from",
+        "to"
+      ],
+      "request_id": "01M9E4AVY98RP5DWNDW3Q29989"
+    },
+    {
+      "path": "/v1/time/attendance/rules",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/time/calendars",
+      "http": 422,
+      "code": "VALIDATION_FAILED",
+      "required_missing_params": [
+        "year"
+      ],
+      "request_id": "01M9E4AW38PJNZSSK1Q42D1AD7"
+    },
+    {
+      "path": "/v1/time/leave/balances",
+      "http": 422,
+      "code": "VALIDATION_FAILED",
+      "required_missing_params": [
+        "employment_id"
+      ],
+      "request_id": "01M9E4AW71GQV6NG610XN80H73",
+      "reason": "SUBJECT_REQUIRED"
+    },
+    {
+      "path": "/v1/time/leave/ledger",
+      "http": 422,
+      "code": "VALIDATION_FAILED",
+      "required_missing_params": [
+        "employment_id"
+      ],
+      "request_id": "01M9E4AWB2XJSZ8CS3HVRYS3DW",
+      "reason": "SUBJECT_REQUIRED"
+    },
+    {
+      "path": "/v1/time/leave/policies",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/time/leave/reports/summary",
+      "http": 422,
+      "code": "VALIDATION_FAILED",
+      "required_missing_params": [
+        "from",
+        "to"
+      ],
+      "request_id": "01M9E4AWHJPBV27P09YYE5YZ5Y"
+    },
+    {
+      "path": "/v1/time/leave/requests",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/time/leave/types",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/time/overtime/policies",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/time/overtime/records",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/time/overtime/requests",
+      "http": 422,
+      "code": "VALIDATION_FAILED",
+      "required_missing_params": [
+        "employment_id"
+      ],
+      "request_id": "01M9E4AXARXZBH69FSBMYCDH7C",
+      "reason": "SUBJECT_REQUIRED"
+    },
+    {
+      "path": "/v1/time/overtime/settlements",
+      "http": 422,
+      "code": "VALIDATION_FAILED",
+      "required_missing_params": [
+        "employment_id"
+      ],
+      "request_id": "01M9E4AXEE7D6THA81ZSFT4CVP",
+      "reason": "SUBJECT_REQUIRED"
+    },
+    {
+      "path": "/v1/time/overtime/timeoff-balances",
+      "http": 422,
+      "code": "VALIDATION_FAILED",
+      "required_missing_params": [
+        "employment_id"
+      ],
+      "request_id": "01M9E4AXJT4FR1FFMCW731QGN9",
+      "reason": "SUBJECT_REQUIRED"
+    },
+    {
+      "path": "/v1/time/punches",
+      "http": 422,
+      "code": "VALIDATION_FAILED",
+      "required_missing_params": [
+        "from",
+        "to"
+      ],
+      "request_id": "01M9E4AXPJ8YAWP4FFWJP577F9"
+    },
+    {
+      "path": "/v1/time/shift-schedules",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/time/shifts",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/training/checkins",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/training/courses",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/training/enrollments",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/training/exams",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/training/feedback",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/training/plans",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/training/programs",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/training/records",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/training/records/export",
+      "http": 422,
+      "code": "VALIDATION_FAILED",
+      "required_missing_params": [
+        "fields"
+      ],
+      "request_id": "01M9E4AYNC2RQP6XVG44CS7R0H",
+      "reason": "EXPORT_FIELDS_REQUIRED"
+    },
+    {
+      "path": "/v1/training/report",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/training/reports",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/training/sessions",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/travel/expenses",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/travel/policies",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/travel/reports/summary",
+      "http": 422,
+      "code": "VALIDATION_FAILED",
+      "required_missing_params": [
+        "from",
+        "to"
+      ],
+      "request_id": "01M9E4AZEW88SX8QVP245NFX3M"
+    },
+    {
+      "path": "/v1/travel/requests",
+      "http": 422,
+      "code": "VALIDATION_FAILED",
+      "required_missing_params": [
+        "employment_id"
+      ],
+      "request_id": "01M9E4AZRGSN2M3SGZW4M291F6",
+      "reason": "SUBJECT_REQUIRED"
+    },
+    {
+      "path": "/v1/users",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    },
+    {
+      "path": "/v1/workflow/templates",
+      "http": 200,
+      "code": null,
+      "required_missing_params": null,
+      "request_id": null,
+      "capture": "HTTP 200 derived from the complement of the captured non-200 set; no individual response code or request ID retained."
+    }
+  ],
+  "stats": {
+    "http_200": 111,
+    "http_403": 2,
+    "http_422": 15,
+    "http_5xx": 0,
+    "probed": 128,
+    "missing_from_results": 0
+  },
+  "findings": {
+    "zero_5xx": "No 5xx was observed in this probe.",
+    "two_403s": "The two bare payroll management payslip routes returned FORBIDDEN / CAPABILITY_DENIED. R75 showed HTTP 200 on both when the administrator supplied run_id=10; the exact gate ordering was not established.",
+    "fifteen_422s": "Each listed validation fields or explicit-subject requirements. Later validation steps and correspondence to OpenAPI were not established by this probe.",
+    "counter_correction": "The prior summary wrote 17 x 422. The initial aggregate and the 17 non-200 rows (15 x 422 + 2 x 403) show the corrected count."
+  },
+  "assessment": {
+    "result": "PASS_LIMITED",
+    "claim": "HTTP smoke only: 128 GET paths without placeholders exercised with no query; 111 x 200, 2 x 403, 15 x 422, 0 x 5xx.",
+    "not_claimed": [
+      "No business correctness, positive response-schema, scope, or field-ceiling assertion.",
+      "67 GET paths with placeholders and 254 non-GET operations were outside this specific probe; this is not a global untested count.",
+      "Later valid-query samples are in api-valid-query-followup-round75.json."
+    ]
+  },
+  "cleanup": {
+    "business_mutations_requested": 0,
+    "export_and_auth_audit_side_effects_not_counted": true,
+    "session": "Sweep browser closed during takeover; successful final UI logout not independently confirmed."
+  }
+}

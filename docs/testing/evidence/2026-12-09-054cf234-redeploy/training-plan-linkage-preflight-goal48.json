@@ -1,0 +1,319 @@
+{
+  "schema": "training-plan-linkage-preflight-goal48/v1",
+  "case_id": "LIVE-TRAIN-PLAN-LINKAGE-PREFLIGHT-GOAL48-20261210",
+  "record_type": "Read-only native-UI preflight of plan/course/session association entry points; no training write, no association submitted",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9F47FENQ4SVW1A49PF1PM2T",
+      "server_time": "2026-12-10T04:43:47Z",
+      "sha_match": true
+    },
+    "footer_build_sha_visible": true
+  },
+  "actor": {
+    "username": "demo.admin",
+    "user_id": 1,
+    "roles": [
+      "AUDITOR",
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN"
+    ],
+    "is_privileged": true,
+    "tenant_timezone": "Asia/Shanghai",
+    "identity": {
+      "method": "GET",
+      "path": "/v1/me",
+      "http": 200,
+      "request_id": "01M9F47HWJ8R2RBTKW32YKECAW"
+    },
+    "authentication": "Normal Playwright CLI UI form login in dedicated session lead-goal48-training; credential omitted."
+  },
+  "current_linkage_baseline": {
+    "db_read_only": {
+      "observed_at_utc": "2026-12-10T04:46:54Z",
+      "plans": [
+        {
+          "id": 1,
+          "code": "AI_AUDIT_TRAIN_20261209-PLAN1",
+          "year": 2026,
+          "status": "ACTIVE"
+        }
+      ],
+      "courses": [
+        {
+          "id": 1,
+          "plan_id": null,
+          "code": "AI_AUDIT_TRAIN_GOAL36_COURSE1",
+          "status": "ACTIVE"
+        }
+      ],
+      "sessions": [
+        {
+          "id": 1,
+          "program_id": 1,
+          "plan_id": 1,
+          "course_id": null,
+          "starts_on": "2026-12-15",
+          "status": "CANCELLED"
+        },
+        {
+          "id": 2,
+          "program_id": 1,
+          "plan_id": null,
+          "course_id": 1,
+          "starts_on": "2026-12-10",
+          "status": "SCHEDULED"
+        }
+      ],
+      "enrollments": [
+        {
+          "id": 1,
+          "session_id": 2,
+          "status": "COMPLETED",
+          "completion_result": "PASS",
+          "score": 78
+        }
+      ],
+      "feedback_count": 2,
+      "unchanged_after_all_ui_actions": true
+    },
+    "api_read_only": {
+      "courses": {
+        "method": "GET",
+        "path": "/v1/training/courses",
+        "query": {
+          "as_of": "2026-12-10"
+        },
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9F4BY0KPB9B2K460VPWQ1V8",
+        "course_1_plan_id": null
+      },
+      "sessions": {
+        "method": "GET",
+        "path": "/v1/training/sessions",
+        "query": {
+          "as_of": "2026-12-10",
+          "program_id": "1"
+        },
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9F4BZQXW38F9AHKHPT62JTT",
+        "session_2_plan_id": null,
+        "session_2_program_id": 1,
+        "session_2_course_id": 1
+      }
+    },
+    "plans_native_read": [
+      {
+        "method": "GET",
+        "path": "/v1/training/plans",
+        "query": {
+          "as_of": "2026-12-10"
+        },
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9F47SFJEWEX5DEF79DCTRP2",
+        "total": 1
+      },
+      {
+        "method": "GET",
+        "path": "/v1/training/plans",
+        "query": {
+          "as_of": "2026-12-10"
+        },
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9F47SMWABKN17P9J8KSN1R7",
+        "total": 1
+      }
+    ]
+  },
+  "plan_vs_program_distinction": {
+    "plan": {
+      "native_tab": "计划",
+      "entity": "training_plans",
+      "synthetic_id": 1,
+      "code": "AI_AUDIT_TRAIN_20261209-PLAN1",
+      "native_columns": [
+        "计划编码",
+        "名称",
+        "年度",
+        "预算（整数分）",
+        "状态"
+      ],
+      "native_row_actions": [],
+      "finding": "The plan table is read-only in the workspace: no edit, detail, association, or archive action is exposed for the existing plan row."
+    },
+    "program": {
+      "native_control": "培训项目 filter select plus 培训计划 derived display",
+      "synthetic_id": 1,
+      "code": "DEMO-SAFETY",
+      "finding": "The workspace filter is program-oriented. Its adjacent 培训计划 control is disabled and displays the derived program label, not a persisted plan selector. Query parameter program=1 is a page filter, not evidence of a persisted plan_id."
+    }
+  },
+  "native_ui_journey": [
+    {
+      "step": 1,
+      "action": "Open /training?tab=plans and read the native plan table",
+      "result": "年度培训计划 rendered 共 1 条记录 with plan AI_AUDIT_TRAIN_20261209-PLAN1 and columns 计划编码/名称/年度/预算/状态; no row action or association control",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T04-43-56-492Z.yml",
+      "snapshot_note": "The CLI named this artifact but its file is empty; the live DOM was captured in the snapshot command output and plan HTTP reads above."
+    },
+    {
+      "step": 2,
+      "action": "Open /training?tab=courses and click 编辑 on the synthetic course #1",
+      "result": "Native 编辑课程 dialog exposed only 课程名称, 讲师, 时长（分钟）, 资源说明; there was no plan or plan_id input",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T04-44-22-973Z.yml",
+      "write": false
+    },
+    {
+      "step": 3,
+      "action": "Click 取消 to close the course edit dialog",
+      "result": "Dialog closed; no POST/PUT/PATCH/DELETE for /v1/training/*",
+      "write": false
+    },
+    {
+      "step": 4,
+      "action": "Click 新建课程 and inspect the create dialog",
+      "result": "Native 新建课程 dialog exposed 课程编码, 课程名称, 讲师, 交付形式, 时长, 成本, 资源说明; no plan selector or plan_id field",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T04-45-25-527Z.yml",
+      "write": false
+    },
+    {
+      "step": 5,
+      "action": "Click 取消 to close the new-course dialog",
+      "result": "Dialog closed; no training write",
+      "write": false
+    },
+    {
+      "step": 6,
+      "action": "Open /training?tab=sessions&program=1 and click 编辑 on the synthetic session #2",
+      "result": "Native 编辑培训场次 dialog exposed 培训项目 #1, 关联课程, 开始/结束日期, 开始/结束时间, 容量, 地点; there was no plan selector. The only selectable link was the course select.",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T04-44-44-661Z.yml",
+      "write": false
+    },
+    {
+      "step": 7,
+      "action": "Open the 关联课程 options in the session edit form",
+      "result": "Options were 不关联课程 and AI_AUDIT_TRAIN_GOAL36_COURSE1 · AI_AUDIT_TRAIN_GOAL36 合成培训课程; no plan option",
+      "write": false
+    },
+    {
+      "step": 8,
+      "action": "Click 取消 to close the session edit dialog",
+      "result": "Dialog closed; no training write",
+      "write": false
+    },
+    {
+      "step": 9,
+      "action": "Click 新建场次 and inspect the create dialog plus 关联课程 options",
+      "result": "Dialog showed 培训项目 #1, 关联课程, dates/times, 容量, 地点; course options were only 不关联课程 or the existing course. No plan input and no plan option.",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T04-45-46-282Z.yml",
+      "write": false
+    },
+    {
+      "step": 10,
+      "action": "Click 取消 to close the new-session dialog",
+      "result": "Dialog closed; no training write",
+      "write": false
+    },
+    {
+      "step": 11,
+      "action": "Return to /training and inspect the program/plan context controls",
+      "result": "培训项目 showed 请选择; adjacent disabled 培训计划 showed DEMO-SAFETY · 启用中. The plan control is a derived program label, not an editable persisted plan association.",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T04-46-06-237Z.yml",
+      "write": false
+    }
+  ],
+  "source_static_check": {
+    "method": "Static inspection of the checked-out SPA source; explicitly not treated as UI reachability evidence",
+    "findings": [
+      "frontend/src/modules/talent/training/api.ts: createCourse and createSession both support sending plan_id when the draft value is non-null.",
+      "frontend/src/modules/talent/training/components/TrainingCoursesPanel.vue: draft.planId is initialized to null in both openCreate and openEdit; the course form template has no plan field.",
+      "frontend/src/modules/talent/training/components/TrainingSessionsPanel.vue: draft.planId is initialized to '' and the submit path sends a derived planId, but the dialog template has no plan input and the course select is the only association control.",
+      "frontend/src/modules/talent/training/components/TrainingPlansPanel.vue: the plan table has no row actions; the only plan mutation is the create dialog.",
+      "frontend/src/modules/talent/training/pages/TrainingWorkspacePage.vue: the program filter drives program_id and derives the displayed plan label; it does not expose a persisted plan association action."
+    ],
+    "conclusion": "Transport-layer plan_id support exists, but the reviewed native forms and plan row expose no reachable persisted plan association control. Static support is not treated as an available UI path."
+  },
+  "association_entry_result": {
+    "native_plan_row_association_action": false,
+    "native_course_create_plan_input": false,
+    "native_course_edit_plan_input": false,
+    "native_session_create_plan_input": false,
+    "native_session_edit_plan_input": false,
+    "native_program_filter_is_plan_association": false,
+    "available_native_controls_observed": [
+      "plan creation only",
+      "course create/edit fields without plan",
+      "session create/edit with program context and course selector",
+      "workspace program filter and derived disabled plan label"
+    ],
+    "conclusion": "No native path can persist a plan_id onto existing course #1 or session #2 without a training write; this round deliberately did not submit any association."
+  },
+  "r102_note": {
+    "same_assertion_as_goal46": true,
+    "goal46_status": "OBSERVED_GROUPING_MISSING_NO_NONZERO_AGGREGATE",
+    "note": "The plan #1 report remains all-zero because course #1 and session #2 are not plan-linked. This round adds only the native-entry preflight and does not recount Goal46 as a new PASS or re-run the report readback."
+  },
+  "boundaries": {
+    "business_writes": 0,
+    "training_rows_created": 0,
+    "training_rows_modified": 0,
+    "associations_submitted": 0,
+    "existing_plan_course_session_modified": false,
+    "completion_feedback_exam_checkin_touched": false,
+    "non_get_requests": [
+      {
+        "method": "POST",
+        "path": "/v1/auth/login",
+        "http": 200,
+        "classification": "normal UI session lifecycle"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/logout",
+        "http": 200,
+        "classification": "normal UI session lifecycle"
+      }
+    ],
+    "training_non_get_requests": [],
+    "authorization_or_source_changes": false,
+    "report_or_index_edits": false,
+    "direct_db_writes": false,
+    "guessed_ids": false,
+    "server_errors_5xx": [],
+    "credentials_or_tokens_retained": false,
+    "personal_values_retained": false
+  },
+  "cleanup": {
+    "nothing_created_or_modified": true,
+    "browser_session": {
+      "logout_http": 200,
+      "logout_request_id": "01M9F4CNS7MHTP105MCQ1BCGNS",
+      "post_logout_me_http": 401,
+      "post_logout_me_code": "UNAUTHENTICATED",
+      "post_logout_me_request_id": "01M9F4CX1MF1AFZN06J3N43YY1",
+      "closed": true
+    }
+  },
+  "not_verified": [
+    "Persisting a plan_id association through the native UI: no reachable control exists in the reviewed forms or plan row.",
+    "A nonzero plan report after linking: deliberately not attempted; no link was submitted.",
+    "Plan edit/detail/archive: no native control exists.",
+    "Any report-cell re-read: not repeated; Goal46 remains the cited all-zero observation."
+  ],
+  "assessment": {
+    "status": "BLOCKED_NO_NATIVE_PLAN_ASSOCIATION_ENTRY",
+    "summary": "Read-only native inspection of the training workspace found no reachable control to persist plan_id onto course #1 or session #2. The plan table has no row actions; course create/edit forms contain no plan field; session create/edit forms contain program context and a course selector but no plan field; the workspace plan control is a disabled derived program label. Transport-layer plan_id support exists in the client and server contract but is not UI-reachable. All opened dialogs were canceled and no training write occurred. DB and API readback confirm course #1 and session #2 still have plan_id null, so the Goal46 zero-plan-report observation remains explained by missing linkage and is only attached as a note, not recounted as a new PASS.",
+    "formal_index": "Not added; report and index files were not edited."
+  }
+}

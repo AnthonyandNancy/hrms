@@ -1,0 +1,90 @@
+{
+  "case_id": "LIVE-API-BENEFIT-SELF-NO-SUBJECT-SCOPE-R192",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.hr", "user_id": 2, "employment_id": 4, "roles": ["HR_ADMIN", "LINE_MANAGER"], "auth": "normal_form_login"},
+  "channel": "真实浏览器（会话内 fetch）+原生福利页+只读DB+源码核实",
+  "page": "GET /v1/benefits/transactions、GET /v1/benefits/enrollments（此前零覆盖，路由声明 SELF 锚点）",
+  "purpose": "覆盖福利交易与参保记录的 SELF 端点，验证是否按演员自身员工身份限定数据范围。",
+  "precondition": {
+    "actor_employment_link": {"user_id": 2, "employment_id": 4, "valid_from": "2026-01-01", "valid_to": "9999-12-31"},
+    "benefit_transactions_total": 2,
+    "benefit_transactions_employment_ids": [2, 2],
+    "benefit_enrollments_total": 1,
+    "benefit_enrollments_employment_ids": [2],
+    "capability_grants": {"benefit.read": [{"role_code": "BENEFITS_ADMIN", "anchor_type": "COMPANY"}, {"role_code": "HR_ADMIN", "anchor_type": "COMPANY"}]}
+  },
+  "executed": [
+    {
+      "step": "查询福利交易（无过滤）",
+      "method": "GET",
+      "path": "/v1/benefits/transactions",
+      "status": 200,
+      "response_facts": {"total": 2, "returned_employment_ids": [2], "actor_employment_id": 4},
+      "note": "演员关联员工 **4**，却拿到员工 **2** 的两条交易"
+    },
+    {
+      "step": "显式指定他人 employment_id",
+      "method": "GET",
+      "path": "/v1/benefits/transactions",
+      "query": "employment_id=2",
+      "status": 200,
+      "response_facts": {"total": 2, "returned_employment_ids": [2]},
+      "note": "**可显式查询任意他人**的员工福利交易"
+    },
+    {
+      "step": "查询参保记录（无过滤）",
+      "method": "GET",
+      "path": "/v1/benefits/enrollments",
+      "status": 200,
+      "response_facts": {"total": 1, "items": [{"id": 1, "employment_id": 2}], "actor_employment_id": 4},
+      "note": "同一缺陷也出现在参保记录端点"
+    },
+    {
+      "step": "原生福利页",
+      "method": "GET",
+      "path": "/benefits",
+      "status": 200,
+      "ui_facts": {"title": "社保公积金与福利 · HRMS", "calls": ["GET /v1/benefits/plans", "GET /v1/benefits/enrollments"], "renders": true},
+      "note": "页面确实调用 SELF 端点 enrollments"
+    }
+  ],
+  "db_facts": {
+    "observed_at_utc": "2026-12-10T13:24:00Z",
+    "benefit_transactions": [{"id": 1, "enrollment_id": 1, "employment_id": 2, "entry_type": "RECORD"}, {"id": 2, "enrollment_id": 1, "employment_id": 2, "entry_type": "REVERSAL"}],
+    "benefit_enrollments": [{"id": 1, "employment_id": 2, "plan_id": 2, "version": 1}],
+    "note": "全库不存在 employment_id=4 的福利数据（即演员自身无任何福利记录）"
+  },
+  "root_cause": {
+    "file": "backend/app/Modules/Payroll/Http/Controllers/BenefitController.php",
+    "method": "transactions（第 182 行起）",
+    "evidence": [
+      "第 184 行取 `$principal = $this->principals->resolve();`",
+      "第 196-204 行调用 `$this->benefits->listTransactions([...])` 时，过滤器仅来自**客户端查询参数**（employment_id / enrollment_id / payroll_run_id / period），**未注入演员自身的 employment_id**",
+      "第 182-215 行内 `grep -c 'employmentForUser|actorEmployment|principal->'` = **0**，即 `$principal` 仅在第 206 行用于**字段级投影**（`fieldsFor`），未用于**行级主体过滤**",
+      "enrollments（第 108 行起）结构相同：`$principal` 参与校验与字段投影，但 listEnrollments 的 employment_id 同样只来自查询参数"
+    ],
+    "conclusion": "路由声明 `capability:benefit.read,SELF`（SELF 锚点），但控制器**未把 SELF 锚点落到行级过滤**，导致该端点实际可读取全部员工的福利数据"
+  },
+  "defect": {
+    "id": "BUG-0115",
+    "severity": "P2",
+    "field_class": "F12",
+    "title": "福利 SELF 端点未做主体范围过滤：可跨员工读取福利交易与参保记录",
+    "impact": "任何被授予 `benefit.read` 的账号（实测 HR_ADMIN）都能读取**任意员工**的社保公积金/福利缴费与参保记录，包含缴费基数（`base_amount_cents`）等薪酬相关敏感字段。SELF 锚点形同虚设。",
+    "why_p2_not_p1": "需具备 benefit.read 能力才能触发（非匿名）；影响限于福利/缴费数据读取，未观察到可写他人数据；但属于**跨主体数据越权读取**，涉及薪酬敏感信息，故定 P2 而非 P3。",
+    "not_claimed": "未尝试写入他人福利数据（storeTransaction 需 COMPANY 锚点，未测）；未验证字段级投影是否已裁剪某些敏感字段（本轮返回含 entry_type/reason/缴费基数等）；未验证其它模块是否也存在同类 SELF 未落地问题（不作推广）"
+  },
+  "evidence_strength": "三重证据：①演员 employee=4 却返回 employee=2 的数据；②显式 `employment_id=2` 参数返回他人数据；③源码确认 `$principal` 未参与行级过滤、过滤条件仅来自客户端参数。DB 佐证全库无 employee=4 的福利数据，故返回内容不可能是『自己的』。",
+  "write_scope": {"non_get_requests": [], "business_writes": 0, "note": "全程只读，未写入任何福利数据", "permission_changed": false, "api_or_db_bypass": false},
+  "residual_state": {"fact": "未做任何写入；福利数据保持原状（2 条交易 + 1 条参保，均属 employee 2）", "note": "本轮为只读验证"},
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9G1ZVYPTTAYKZSJ84QB54B3"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅判：①演员关联员工为 4；②`GET /v1/benefits/transactions` 200 且返回 **employment_id=2** 的 2 条交易；③显式 `employment_id=2` 亦 200 返回他人数据；④`GET /v1/benefits/enrollments` 200 返回 **employment_id=2** 的参保记录；⑤源码确认控制器未将 principal 的员工身份注入行级过滤（过滤器仅来自查询参数）；⑥DB 佐证全库无 employee=4 福利数据。据此登记 **BUG-0115（P2/F12）**。**未验证**：写入路径（storeTransaction/storeEnrollment 需 COMPANY）、字段级投影是否已裁剪部分字段、其它模块是否存在同类 SELF 未落地。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r192-benefit-self-no-scoping.png", "bytes": 71540, "sha256": "92da3f5c629a7400d56ec7ade2c1a1c6dd7b4b1bdc9435238ac21b4e800b407a", "note": "社保公积金与福利页；越权判定以两条 GET 响应中的 employment_id 与 DB 行、源码为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

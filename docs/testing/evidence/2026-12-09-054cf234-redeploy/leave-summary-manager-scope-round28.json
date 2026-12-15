@@ -1,0 +1,90 @@
+{
+  "record_type": "Real-browser LINE_MANAGER leave-summary object-scope comparison; sanitized",
+  "case_id": "LIVE-LEAVE-054-MANAGER-SCOPE-001",
+  "observed_at_utc": {
+    "start": "2026-12-09T11:10:03Z",
+    "end": "2026-12-09T11:11:40Z"
+  },
+  "source": "Isolated playwright-cli session lead-leave-manager-r27; normal UI login as demo.manager; UI summary and same-origin GET requests only.",
+  "deployment": {
+    "environment": "local",
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_login_request_id": "01M9D7Y4X2W6F3WKRH20FK44HE",
+    "meta_after_logout_request_id": "01M9D8118NMJD36D0YY5F0ESAZ"
+  },
+  "actor": {
+    "username": "demo.manager",
+    "roles": ["LINE_MANAGER"],
+    "is_privileged": false,
+    "identity_request_id": "01M9D7Y4XDVKGYMVH5ZN8BSN5S",
+    "permissions_request_id": "01M9D7Y4YMZEHTT185NPFS43WA",
+    "relevant_grant": {
+      "capability": "time.leave.read",
+      "anchor_type": "MANAGED"
+    },
+    "authentication": "normal UI login; credential omitted"
+  },
+  "comparison": {
+    "business_date_range": {
+      "from": "2026-12-01",
+      "to": "2026-12-31"
+    },
+    "in_scope_subject": {
+      "employment_id": 2,
+      "request": {
+        "method": "GET",
+        "path": "/v1/time/leave/reports/summary?from=2026-12-01&to=2026-12-31&employment_id=2"
+      },
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9D808AQKEB51283GYNX8AC2",
+      "total": 1,
+      "row_count": 1,
+      "response_row_keys": [
+        "balance_minutes",
+        "case_ids",
+        "consumed_minutes",
+        "employment_id",
+        "employment_ids",
+        "granted_minutes",
+        "leave_type_code",
+        "leave_type_id",
+        "leave_type_name",
+        "month",
+        "org_unit_id",
+        "released_minutes",
+        "requested_minutes",
+        "reserved_minutes",
+        "reversed_minutes",
+        "unit"
+      ],
+      "ui": "Selected the employee through the UI picker, submitted the same date range, and one summary row rendered. No row values retained."
+    },
+    "out_of_scope_subject": {
+      "employment_id": 6,
+      "request": {
+        "method": "GET",
+        "path": "/v1/time/leave/reports/summary?from=2026-12-01&to=2026-12-31&employment_id=6"
+      },
+      "http_status": 404,
+      "business_code": "NOT_FOUND",
+      "request_id": "01M9D808CT7MQRMQ4YS8F1WKZQ",
+      "row_count": 0
+    },
+    "result": "The same manager session can read one summary row for an in-scope subject; the corresponding out-of-scope subject query is hidden with 404 NOT_FOUND. This adds endpoint-specific object-scope evidence for the leave summary route."
+  },
+  "cleanup": {
+    "writes": 0,
+    "session": "Normal UI account-menu logout returned to /login.",
+    "credentials": "No password, token, cookie, browser storage, employee values, monetary values, or summary row values retained."
+  },
+  "boundaries": [
+    "Only LINE_MANAGER, one in-scope employee with a summary row, one out-of-scope employment id, and one explicit December 2026 date range were tested.",
+    "One summary row's status semantics were not validated; the response shape has no per-request application-status field.",
+    "This does not test every date range, other leave endpoints, other roles or field-level ceilings.",
+    "No leave creation, approval, rejection, cancellation, revoke, policy/type mutation, import, export, or DB/audit verification was performed.",
+    "One console error was present before the session ended and was not attributed; no zero-console-error claim is made."
+  ]
+}

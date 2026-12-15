@@ -12,6 +12,7 @@ use App\Modules\People\Models\Document;
 use App\Modules\People\Models\EmployeeImportBatch;
 use App\Modules\People\Models\Employment;
 use App\Modules\People\Queries\AsOfEmployeeQuery;
+use App\Modules\People\Queries\EmployeeFieldProjection;
 use App\Modules\People\Services\EmploymentService;
 use App\Shared\ApiResponse;
 use App\Shared\Authorization\AnchorRef;
@@ -33,6 +34,7 @@ final class EmployeeController
         private readonly Authorizer $authorizer,
         private readonly CompanyBusinessDate $businessDates,
         private readonly AuditRecorder $audit,
+        private readonly EmployeeFieldProjection $fieldProjection,
     ) {}
 
     public function index(Request $request, AsOfEmployeeQuery $query): JsonResponse
@@ -179,6 +181,9 @@ final class EmployeeController
             ->where('owner_id', $employmentId)
             ->where('category', 'CONTRACT')
             ->where(function ($builder) use ($asOf): void {
+                $builder->whereNull('signed_at')->orWhereDate('signed_at', '<=', $asOf->value());
+            })
+            ->where(function ($builder) use ($asOf): void {
                 $builder->whereNull('expires_at')->orWhere('expires_at', '>', $asOf->value());
             })
             ->orderByDesc('version')
@@ -197,6 +202,14 @@ final class EmployeeController
         }
 
         $projection['active_contracts'] = $contracts;
+
+        $projection = $this->fieldProjection->project(
+            $principal,
+            $this->authorizer,
+            'people.employee.read',
+            $projection,
+            $asOf->value(),
+        );
 
         return ApiResponse::ok($projection);
     }

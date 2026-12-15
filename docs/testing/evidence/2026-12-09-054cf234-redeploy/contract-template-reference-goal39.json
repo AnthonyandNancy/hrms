@@ -1,0 +1,172 @@
+{
+  "schema": "contract-template-reference-goal39/v1",
+  "record_type": "Sanitized real-browser native-UI contract-creation template-reference prerequisites; no contract write",
+  "case_id": "LIVE-UI-CONTRACT-TEMPLATE-REFERENCE-G39",
+  "evidence_chronology": {
+    "local_date": "2026-12-10",
+    "company_timezone": "Asia/Shanghai",
+    "company_business_date": "2026-12-10",
+    "basis": "Only timestamps visible in executed CLI artifacts or read-only DB rows are listed; no timestamps were backfilled.",
+    "points": [
+      "2026-12-10T10:59:17+08:00 round scope received",
+      "2026-12-10T10:59:53+08:00 GET /v1/meta preflight request 01M9EY8BATZ9QQFTCRP7J693NR",
+      "2026-12-10T10:59:57+08:00 fresh admin login artifact page-2026-12-10T02-59-57-047Z.yml",
+      "2026-12-10T11:00:38+08:00 contract ledger page artifact page-2026-12-10T03-00-38-262Z.yml",
+      "2026-12-10T11:00:47+08:00 native new-contract drawer artifact page-2026-12-10T03-00-47-860Z.yml",
+      "2026-12-10T11:01:06+08:00 empty-submit guard artifact page-2026-12-10T03-01-06-254Z.yml",
+      "2026-12-10T11:01:50+08:00 drawer cancelled artifact page-2026-12-10T03-01-50-975Z.yml"
+    ]
+  },
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "meta_path": "/v1/meta",
+    "meta_http": 200,
+    "meta_request_id": "01M9EY8BATZ9QQFTCRP7J693NR",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "build_time": "2026-12-09T06:52:00Z",
+    "version": "1.0.0",
+    "sha_match": true,
+    "visible_footer_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "actor": {
+    "session": "lead-goal39-contract-admin",
+    "username": "demo.admin",
+    "user_id": 1,
+    "roles": ["AUDITOR", "SUPER_ADMIN", "SYSTEM_ADMIN"],
+    "is_privileged": true,
+    "tenant_timezone": "Asia/Shanghai",
+    "identity_http": 200,
+    "identity_request_id": "01M9EY9XNCPGEZARBPRN0SGBXH",
+    "authentication": "Fresh isolated Playwright CLI session; normal UI login form; credential omitted.",
+    "logout_http": 200,
+    "logout_request_id": "not-retained-after-session-close",
+    "logout_result": "Normal account-menu logout redirected to /login; isolated browser closed"
+  },
+  "template_identity_readonly": {
+    "source_evidence": "docs/testing/evidence/2026-12-09-054cf234-redeploy/contract-template-publication-goal38.json",
+    "browser_read": {
+      "method": "GET",
+      "path": "/v1/contract-templates",
+      "query": {"as_of": "2026-12-10", "page": "1", "page_size": "50"},
+      "http": 200,
+      "request_id": "01M9EYCKCA37E4X3TT3TMA1CKR",
+      "total": 1,
+      "row": {"id": 1, "code": "AUDIT-G37-CONTRACT-TEMPLATE-20261210", "version": 1, "status": "PUBLISHED", "published_at": "2026-12-10T02:50:23Z"}
+    },
+    "read_only_db": {"id": 1, "code": "AUDIT-G37-CONTRACT-TEMPLATE-20261210", "version": 1, "status": "PUBLISHED", "published_at": "2026-12-10 02:50:23.000000"},
+    "state_unchanged_this_round": true
+  },
+  "native_contract_form_observation": {
+    "entry": "/hr/contracts → 新建合同 via normal navigation, no direct route or API injection",
+    "drawer_title": "新建劳动合同",
+    "drawer_description": "草稿可先保存，确认条款后再生效。工作地点与试用期会写入版本快照。",
+    "fields_observed": [
+      "员工 *",
+      "合同编号 *",
+      "合同类型 *",
+      "开始日期 *",
+      "结束日期",
+      "试用期结束",
+      "工作地点",
+      "签署日期",
+      "条款摘要",
+      "保存后立即生效（不保留草稿）"
+    ],
+    "template_selector_present": false,
+    "template_like_labels_inside_drawer": [],
+    "dom_evidence": "All descendant text/aria-label/placeholder values in the open drawer were searched for 合同模板|模板; zero matches. Drawer label count was 10 and none was a template field.",
+    "submit_guard": {
+      "action": "Clicked native 保存草稿 with no employee selected",
+      "client_alert": "请选择员工。",
+      "dialog_remained_open": true,
+      "contract_post_issued": false
+    },
+    "drawer_closed_by": "取消"
+  },
+  "code_evidence": {
+    "frontend_contract_form": "frontend/src/modules/people/contracts/components/ContractFormDrawer.vue has employee, contract number, type, dates, probation, work location, signed date, terms and immediate-activation fields, but no template field or template id in its emitted ContractFormInput.",
+    "frontend_create_api": "frontend/src/modules/people/contracts/api.ts createContract() posts contract fields only; no template_id is sent.",
+    "backend_store_validation": "backend/app/Modules/People/Http/Controllers/EmploymentContractController.php store() validation lists contract_no, contract_type, start_date, end_date, probation_end_date, work_location, signed_on, status, terms_summary, agreed_salary_cents, agreed_currency, renewal_of_contract_id and reason; no template_id.",
+    "backend_service": "EmploymentContractService::open() creates the contract without reading or writing template_id.",
+    "database": "employment_contracts has a nullable template_id column, but no native UI or accepted create payload path reaches it.",
+    "conclusion": "A published contract template cannot be selected or referenced through the native contract-creation UI on this SHA. Contract writes were therefore not attempted."
+  },
+  "request_evidence": {
+    "employee_directory_read": {"method": "GET", "path": "/v1/employees", "query": {"as_of": "2026-12-10", "page": "1", "page_size": "100"}, "http": 200, "request_id": "01M9EYAJEYPV0PEXBRXVVJ5HV7", "target_present": true, "target_is_demo_seed": true},
+    "template_read": {"method": "GET", "path": "/v1/contract-templates", "query": {"as_of": "2026-12-10", "page": "1", "page_size": "50"}, "http": 200, "request_id": "01M9EYCKCA37E4X3TT3TMA1CKR", "total": 1, "status": "PUBLISHED"},
+    "non_get_requests_observed": [
+      {"method": "POST", "path": "/v1/auth/login", "http": 200, "classification": "public login"},
+      {"method": "POST", "path": "/v1/auth/logout", "http": 200, "classification": "session logout"}
+    ],
+    "contract_create_posts": 0,
+    "contract_activate_amend_terminate_posts": 0,
+    "template_publish_posts": 0,
+    "server_errors_5xx": []
+  },
+  "target_and_overlap_precheck_readonly": {
+    "demoseed_target": {"employment_id": 2, "employee_no": "DEMO-0002", "state": "ACTIVE", "valid_from": "2026-01-01", "valid_to": "9999-12-31", "archived_at": null, "contract_rows": 1},
+    "existing_contract_for_target": {"id": 2, "contract_no": "AUDIT-R86-CONTRACT-20261210", "status": "TERMINATED", "dates": "2026-12-10 to 2026-12-10"},
+    "other_nearby_seed": {"employment_id": 1013, "employee_no": "AUDIT_G36_ONBOARD_20261210", "contract_rows": 1},
+    "g39_contracts_before": 0,
+    "g37_contracts_before": 0,
+    "contracts_total_before": 3,
+    "overlap_check_possible_but_not_required": "A nonoverlapping draft window could have been chosen, but the template-reference prerequisite failed before any contract write.",
+    "no_contract_created_and_no_existing_contract_or_salary_changed": true
+  },
+  "db_and_audit_boundary": {
+    "method": "docker exec factoryhr-mysql-1 mysql read-only SELECT using container root password; no INSERT/UPDATE/DELETE",
+    "contract_templates": {"total": 1, "published": 1, "drafts": 0, "row_id": 1, "status": "PUBLISHED"},
+    "employment_contracts_total_before": 3,
+    "employment_contracts_total_after": 3,
+    "g39_contract_rows": 0,
+    "contract_template_publish_audit_rows": 1,
+    "this_round_audit_writes": 0,
+    "this_round_contract_writes": 0,
+    "no_contract_version_rows_added": true,
+    "no_activation_or_termination_attempt": true,
+    "other_concurrent_activity_not_attributed": true
+  },
+  "assessment": {
+    "result": "BLOCKED_TEMPLATE_REFERENCE_NOT_AVAILABLE_IN_NATIVE_FORM",
+    "claim": "The only published synthetic template (id 1, code AUDIT-G37-CONTRACT-TEMPLATE-20261210, version 1) was verified as published and unchanged. A real admin login opened the native 新建劳动合同 drawer. That drawer exposes no template selector and its submit payload/service accept no template_id. With an empty form, native validation blocked with 请选择员工。 and issued no contract POST. No contract was created, no existing contract or salary was changed, and no template status was changed.",
+    "alternative_considered": "A direct API request with template_id would not be a native template-reference test, the backend create validator does not accept template_id, and the task forbids direct API writes. That path was not attempted.",
+    "not_claimed": [
+      "That any contract form can display or persist a template reference elsewhere",
+      "That backend template_id linkage works when supplied by a future client",
+      "That the published template is globally default or used automatically",
+      "That any contract or approval was generated"
+    ]
+  },
+  "boundaries": {
+    "only_normal_menu_and_native_controls_used": true,
+    "no_contract_post": true,
+    "no_contract_activate_amend_terminate": true,
+    "no_template_publish_or_state_change": true,
+    "no_existing_contract_modification": true,
+    "no_salary_change": true,
+    "no_authorization_ACL_source_report_or_index_change": true,
+    "no_direct_database_write": true,
+    "no_guessed_id_or_injected_api_payload": true,
+    "no_credentials_tokens_or_personal_data_retained": true,
+    "no_contract_body_or_real_person_data_retained": true,
+    "no_screenshot_or_file_content_embedded": true,
+    "unexecuted_kept_unverified": true
+  },
+  "cleanup": {
+    "session": "Normal account-menu logout returned /login; isolated browser lead-goal39-contract-admin closed.",
+    "contract_form": "Drawer cancelled; no contract POST; contract count remained 3.",
+    "template": "Template #1 remains PUBLISHED; state was not modified.",
+    "business_writes_this_round": {"employment_contracts": 0, "employment_contract_versions": 0, "contract_templates": 0, "authorization": 0, "notifications": 0, "documents": 0},
+    "system_generated_rows_this_round": {"target_business_writes": 0, "target_audit_rows": 0}
+  },
+  "not_verified": [
+    "Template selection in a contract draft through any other UI",
+    "Template linkage persistence or rendering on a contract record",
+    "Future-employee validation or overlap behavior for a contract draft",
+    "Contract activation, signing, amendment or termination",
+    "Template defaulting, auto-selection or external notification",
+    "End-to-end creation of a real contract from any template",
+    "Any prior or historical-template replacement by publication"
+  ]
+}

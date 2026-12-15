@@ -1,0 +1,51 @@
+Deployment: factoryhr
+Verified: 2026-12-09T07:02:32Z
+URL: http://localhost:5180
+
+Code
+- Branch: main
+- Git HEAD: 054cf2349b5389ff2cc7aeed424cb4e00367f41a
+- Git subject: fix(testing): add live audit evidence for f75f088e and closeout review
+- Release tag: main-054cf234-20261209T065200Z-cn-deploy
+- Commits since previous deployment f75f088e:
+  - 054cf234 fix(testing): add live audit evidence for f75f088e and closeout review
+  - 1bcd9a52 fix(iam): avoid duplicate error toast for role assignment risks
+  - 01be3b80 test(people): sync frozen archive lookup signature
+- No migration or seed changes in this range.
+
+Database reset
+- All factoryhr containers, network and project volumes removed.
+- Fresh database gate: FRESH_EMPTY.
+- 127 migrations, all batch 1; 188 tables.
+- Company: 锦禾人事管理系统 | CN | Asia/Shanghai | CNY.
+- Root org: FACTORYHR-HQ | 锦禾人事管理系统总部 | INSTALL.
+
+Seed data
+- iam:seed-demo, people:seed-demo, talent:seed-demo succeeded.
+- demo:seed --live: 6 domains APPLIED, deferred=[].
+- users=7 persons=18 employments=18 org_units=8 assignments=20
+- employment_terms=18 leave_accounts=12 leave_ledger_entries=12
+- stg_leave_openings=12 payroll_ytd=12 employment_user_links=4
+- iam_ui_permissions=141 payroll_runs=0 cases=0 archive_periods=0
+- multi_link_employments=0.
+
+Verification
+- 7/7 Compose services healthy.
+- /v1/health: db/cache/storage true.
+- /v1/meta commit and spa_build_sha: 054cf2349b5389ff2cc7aeed424cb4e00367f41a.
+- smoke.sh: 7/7 PASS.
+- demo.admin login 200, /v1/me 200, /v1/system/pages 200.
+- Backend changed contract suite: 2 tests / 2 assertions PASS.
+- Frontend changed suites: 2 files / 30 tests PASS.
+- Frontend typecheck: PASS.
+- capability:audit: OK.
+- Browser: dashboard 7/7 metrics, user page 7 rows, company and build SHA correct.
+
+Artifacts
+- DB backup: backups/deploy/factoryhr-pre-054cf234-20261209T065200Z.sql.gz
+- DB backup SHA-256: 01a1a04e6db9b1cebcb475a039c1e16598626b1d2f3d7ebb7620c48722549b7b
+- Env backup: backups/deploy/compose.env.pre-054cf234-20261209T065200Z.bak
+- Evidence: evidence/deploy-054cf234-20261209T065200Z/
+
+Known issues
+- demo:verify: 15 PASS / 1 FAIL (organizations reconciles count -1). All 8 org units exist; installer root is reused while reconciliation counts only MIGRATION-source rows.

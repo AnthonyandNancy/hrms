@@ -1,0 +1,552 @@
+{
+  "schema": "factoryhr-employee-field-projection-readonly-r111/v1",
+  "case_id": "LIVE-IAM-054-EMPLOYEE-FIELD-PROJECTION-READONLY-R111",
+  "record_type": "Real-browser read-only employee list/detail field projection and sensitive-field masking check; sanitized",
+  "observed_at_utc": {
+    "start": "2026-12-10T06:09:55Z",
+    "end": "2026-12-10T06:12:24Z"
+  },
+  "source": "Two isolated Playwright CLI sessions, lead-r111-fields-admin and lead-r111-fields-hr; normal UI login; same-origin GET reads only; response values converted in-browser to key names, primitive kinds, null presence and mask booleans; no field values retained.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "environment": "local",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "build_time": "2026-12-09T06:52:00Z",
+    "company_timezone": "Asia/Shanghai",
+    "business_date": "2026-12-10",
+    "footer_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "dedupe_and_classification": {
+    "prior_related_evidence": [
+      "employee-field-profile-differential-round55.json",
+      "employee-field-ceiling-reverify-round67.json",
+      "employee-field-keys-browser-round22.json",
+      "field-policy-rootcause-20261209.json",
+      "field-policy-metadata-read-round46.json"
+    ],
+    "prior_finding": "BUG-0038: the employee detail read was previously observed to return the same field key sets for distinct field profiles, with the detail query emitting a fixed literal key list and not applying a FieldSet.",
+    "classification": "RE_OBSERVATION of BUG-0038 on the same deployed SHA, not a new defect number. This round adds a current admin-vs-non-wildcard comparison covering the employee list and detail, explicit person.email / terms.salary_scheme_code presence, and explicit absence of mobile/id_number paths.",
+    "not_new_issue_id": true
+  },
+  "target": {
+    "employment_id": 2,
+    "employee_no": "DEMO-0002",
+    "same_object_for_both_actors": true,
+    "list_path": "/v1/employees?as_of=2026-12-10&page=1&page_size=20&include_archived=0",
+    "detail_path": "/v1/employees/2"
+  },
+  "actors": {
+    "demo.admin": {
+      "user_id": 1,
+      "employment_id": 5,
+      "is_privileged": true,
+      "wildcard": true,
+      "roles": [
+        "AUDITOR",
+        "SUPER_ADMIN",
+        "SYSTEM_ADMIN"
+      ],
+      "meta_http": 200,
+      "meta_request_id": "01M9F95NZK56A8HZTKJ21MB8VS",
+      "me_http": 200,
+      "me_request_id": "01M9F95P027QPT2HJ4TJZTXBPF"
+    },
+    "demo.hr": {
+      "user_id": 2,
+      "employment_id": 4,
+      "is_privileged": false,
+      "wildcard": false,
+      "roles": [
+        "HR_ADMIN",
+        "LINE_MANAGER"
+      ],
+      "meta_http": 200,
+      "meta_request_id": "01M9F97NZZ3X6CDHD829XXXTD7",
+      "me_http": 200,
+      "me_request_id": "01M9F97P0BEZXH8F7SNR6F9GZ2"
+    }
+  },
+  "profile_bindings": {
+    "demo_hr_people_employee_read_grants": [
+      {
+        "anchor_type": "COMPANY",
+        "anchor_id": null,
+        "field_profile": "P2_SENSITIVE"
+      },
+      {
+        "anchor_type": "COMPANY",
+        "anchor_id": null,
+        "field_profile": "P2_SENSITIVE"
+      },
+      {
+        "anchor_type": "MANAGED",
+        "anchor_id": null,
+        "field_profile": "P1_INTERNAL"
+      }
+    ],
+    "demo_hr_permissions_request_id": "01M9F984DD2CNX3DH56Q8XHJ4P",
+    "demo_admin_binding_note": "The admin is the explicit SUPER_ADMIN wildcard principal with is_privileged=true; this comparison is privileged admin versus non-privileged HR, not P1 versus P2.",
+    "comparison_intent": "Check whether the non-privileged HR response differs from the privileged admin response in field presence or masking for the same employee."
+  },
+  "list_results": {
+    "demo.admin": {
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9F961X8Y34TA1MW6T6SQCDP",
+      "total": 18,
+      "item_count": 18,
+      "target_found": true,
+      "target_employment_id": 2,
+      "target_employee_no": "DEMO-0002",
+      "row_keys": [
+        "archive_reason",
+        "archived_at",
+        "archived_by",
+        "current_assignment",
+        "employee_no",
+        "employment_id",
+        "employment_type",
+        "hire_date",
+        "manager_employment_id",
+        "org_unit_name",
+        "person_id",
+        "person_name",
+        "position_title",
+        "status",
+        "valid_from",
+        "valid_to"
+      ],
+      "nested_current_assignment_keys": [
+        "assignment_type",
+        "id",
+        "is_primary",
+        "org_unit_id",
+        "org_unit_name",
+        "position_id",
+        "position_title",
+        "valid_from",
+        "valid_to"
+      ],
+      "sensitive_path_states": {
+        "email": "absent",
+        "person.email": "absent",
+        "salary_scheme_code": "absent",
+        "terms.salary_scheme_code": "absent",
+        "mobile": "absent",
+        "id_number": "absent",
+        "person.mobile": "absent",
+        "person.id_number": "absent"
+      }
+    },
+    "demo.hr": {
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9F97YA71ACA6C7877A0H6CM",
+      "total": 18,
+      "item_count": 18,
+      "target_found": true,
+      "target_employment_id": 2,
+      "target_employee_no": "DEMO-0002",
+      "row_keys": [
+        "archive_reason",
+        "archived_at",
+        "archived_by",
+        "current_assignment",
+        "employee_no",
+        "employment_id",
+        "employment_type",
+        "hire_date",
+        "manager_employment_id",
+        "org_unit_name",
+        "person_id",
+        "person_name",
+        "position_title",
+        "status",
+        "valid_from",
+        "valid_to"
+      ],
+      "nested_current_assignment_keys": [
+        "assignment_type",
+        "id",
+        "is_primary",
+        "org_unit_id",
+        "org_unit_name",
+        "position_id",
+        "position_title",
+        "valid_from",
+        "valid_to"
+      ],
+      "sensitive_path_states": {
+        "email": "absent",
+        "person.email": "absent",
+        "salary_scheme_code": "absent",
+        "terms.salary_scheme_code": "absent",
+        "mobile": "absent",
+        "id_number": "absent",
+        "person.mobile": "absent",
+        "person.id_number": "absent"
+      }
+    },
+    "comparison": {
+      "row_key_sets_equal": true,
+      "nested_current_assignment_key_sets_equal": true,
+      "difference": "none",
+      "sensitive_fields_in_list": "person.email, salary_scheme_code, mobile and id_number are all absent from the employee-list projection for both actors."
+    }
+  },
+  "detail_results": {
+    "demo.admin": {
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9F9620AVKAQF5N9VR7EK81C",
+      "employment_id": 2,
+      "employee_no": "DEMO-0002",
+      "root_keys": [
+        "active_contracts",
+        "archive_reason",
+        "archived_at",
+        "archived_by",
+        "current_assignment",
+        "employee_no",
+        "employment_id",
+        "employment_type",
+        "hire_date",
+        "manager_employment_id",
+        "org_unit_name",
+        "person",
+        "person_id",
+        "person_name",
+        "position_title",
+        "status",
+        "terms",
+        "valid_from",
+        "valid_to"
+      ],
+      "nested_person_keys": [
+        "email",
+        "id",
+        "legal_name",
+        "preferred_name"
+      ],
+      "nested_terms_keys": [
+        "confidentiality",
+        "effective_from",
+        "effective_to",
+        "id",
+        "non_compete",
+        "notice_period_days",
+        "probation_end_date",
+        "salary_scheme_code",
+        "version",
+        "work_location",
+        "work_schedule"
+      ],
+      "nested_current_assignment_keys": [
+        "assignment_type",
+        "id",
+        "is_primary",
+        "org_unit_id",
+        "org_unit_name",
+        "position_id",
+        "position_title",
+        "valid_from",
+        "valid_to"
+      ],
+      "sensitive_path_states": {
+        "person.email": {
+          "present": true,
+          "null": false,
+          "kind": "string",
+          "masked": false
+        },
+        "terms.salary_scheme_code": {
+          "present": true,
+          "null": false,
+          "kind": "string",
+          "masked": false
+        },
+        "mobile": {
+          "present": false
+        },
+        "id_number": {
+          "present": false
+        },
+        "person.mobile": {
+          "present": false
+        },
+        "person.id_number": {
+          "present": false
+        }
+      }
+    },
+    "demo.hr": {
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9F97YEPB1CAGCXACZF1DVHB",
+      "employment_id": 2,
+      "employee_no": "DEMO-0002",
+      "root_keys": [
+        "active_contracts",
+        "archive_reason",
+        "archived_at",
+        "archived_by",
+        "current_assignment",
+        "employee_no",
+        "employment_id",
+        "employment_type",
+        "hire_date",
+        "manager_employment_id",
+        "org_unit_name",
+        "person",
+        "person_id",
+        "person_name",
+        "position_title",
+        "status",
+        "terms",
+        "valid_from",
+        "valid_to"
+      ],
+      "nested_person_keys": [
+        "email",
+        "id",
+        "legal_name",
+        "preferred_name"
+      ],
+      "nested_terms_keys": [
+        "confidentiality",
+        "effective_from",
+        "effective_to",
+        "id",
+        "non_compete",
+        "notice_period_days",
+        "probation_end_date",
+        "salary_scheme_code",
+        "version",
+        "work_location",
+        "work_schedule"
+      ],
+      "nested_current_assignment_keys": [
+        "assignment_type",
+        "id",
+        "is_primary",
+        "org_unit_id",
+        "org_unit_name",
+        "position_id",
+        "position_title",
+        "valid_from",
+        "valid_to"
+      ],
+      "sensitive_path_states": {
+        "person.email": {
+          "present": true,
+          "null": false,
+          "kind": "string",
+          "masked": false
+        },
+        "terms.salary_scheme_code": {
+          "present": true,
+          "null": false,
+          "kind": "string",
+          "masked": false
+        },
+        "mobile": {
+          "present": false
+        },
+        "id_number": {
+          "present": false
+        },
+        "person.mobile": {
+          "present": false
+        },
+        "person.id_number": {
+          "present": false
+        }
+      }
+    },
+    "comparison": {
+      "root_key_sets_equal": true,
+      "person_key_sets_equal": true,
+      "terms_key_sets_equal": true,
+      "current_assignment_key_sets_equal": true,
+      "difference": "none",
+      "person_email_present_for_both": true,
+      "person_email_masked_for_both": false,
+      "salary_scheme_code_present_for_both": true,
+      "salary_scheme_code_masked_for_both": false,
+      "mobile_present_for_either": false,
+      "id_number_present_for_either": false,
+      "reading": "The privileged admin and non-privileged HR receive the same employee-detail key sets and the same presence/type/masking states for person.email and terms.salary_scheme_code. No mobile or id_number path appears in the detail projection for either actor, so no masking or non-masking claim can be made for those fields."
+    }
+  },
+  "field_policy_metadata": {
+    "admin_read": {
+      "path": "/v1/system/field-policies?page=1&page_size=100",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9F9681HDVNZ6XZ4VQ2Z7B41",
+      "total": 13,
+      "first_row_keys": [
+        "can_tighten",
+        "declared_profile",
+        "field_key",
+        "profile"
+      ]
+    },
+    "hr_read": {
+      "path": "/v1/system/field-policies?page=1&page_size=100",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9F987K3J8M42SR3FQATFPQ4",
+      "total": 13,
+      "declared_profiles": [
+        {
+          "field_key": "employee.email",
+          "profile": "P1_INTERNAL"
+        },
+        {
+          "field_key": "employee.mobile",
+          "profile": "P1_INTERNAL"
+        },
+        {
+          "field_key": "employee.address",
+          "profile": "P1_INTERNAL"
+        },
+        {
+          "field_key": "employee.id_number",
+          "profile": "P2_SENSITIVE"
+        },
+        {
+          "field_key": "employee.bank_account",
+          "profile": "P2_SENSITIVE"
+        },
+        {
+          "field_key": "employee.contract_amount",
+          "profile": "P2_SENSITIVE"
+        },
+        {
+          "field_key": "employee.salary",
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "field_key": "employee.health",
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "field_key": "employee.background_check",
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "field_key": "payslip.gross",
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "field_key": "payslip.net",
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "field_key": "payslip.deductions",
+          "profile": "P3_RESTRICTED"
+        },
+        {
+          "field_key": "compensation.base_salary_cents",
+          "profile": "P3_RESTRICTED"
+        }
+      ]
+    },
+    "backing_table_count": {
+      "table": "iam_field_policies",
+      "row_count": 0,
+      "observed_via": "docker exec factoryhr-mysql-1 mysql SELECT only"
+    },
+    "reading": "The compiled catalog declares 13 field policies, while the backing table is empty. The employee projection still exposes person.email and terms.salary_scheme_code to both actors. This is consistent with the existing BUG-0038 observation and is not a new issue ID."
+  },
+  "additional_reads": {
+    "admin_employee_contacts": {
+      "path": "/v1/employees/2/contacts",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9F96847A7XQHXP9W9BJZV6D",
+      "total": 0,
+      "item_count": 0,
+      "field_states_available": false
+    },
+    "admin_employee_certificates": {
+      "path": "/v1/employees/2/certificates",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9F9685MBZRBAGMPNDASB2GP",
+      "total": 0,
+      "item_count": 0,
+      "field_states_available": false
+    },
+    "note": "Both related collections are empty, so they cannot distinguish masked from absent mobile/id_number fields and are not used as masking evidence."
+  },
+  "write_boundary": {
+    "business_non_get_requests": 0,
+    "authorization_writes": 0,
+    "field_policy_writes": 0,
+    "role_writes": 0,
+    "database_writes": 0,
+    "state_changing_actions": [
+      "normal UI login for each dedicated session",
+      "normal UI account-menu logout with confirmation for each session"
+    ],
+    "statement": "No business, authorization or field-policy write was attempted. All application reads were GET; only login/logout session operations changed state."
+  },
+  "cleanup": {
+    "demo.admin": {
+      "logout": "normal account menu and confirmation",
+      "final_path": "/login",
+      "post_logout_me": {
+        "http": 401,
+        "code": "UNAUTHENTICATED",
+        "request_id": "01M9F970TPK6HHA47143K5MQMV"
+      },
+      "browser_session_closed": true
+    },
+    "demo.hr": {
+      "logout": "normal account menu and confirmation",
+      "final_path": "/login",
+      "post_logout_me": {
+        "http": 401,
+        "code": "UNAUTHENTICATED",
+        "request_id": "01M9F99EP9XJ3P9VAE1G5X56ZN"
+      },
+      "browser_session_closed": true
+    },
+    "other_open_sessions_not_touched": [
+      "lead-transfer-approve-r111",
+      "nm-u6rf"
+    ]
+  },
+  "console": {
+    "point_in_time_errors": {
+      "demo.admin": 2,
+      "demo.hr": 2
+    },
+    "attribution": "The observed console errors were 401 resource messages from the login-page /v1/me probe after logout; no zero-console-error claim is made."
+  },
+  "result": {
+    "status": "OBSERVATION_FAIL_CONSISTENT_WITH_BUG_0038",
+    "claim": "On deployed SHA 054cf234 for business date 2026-12-10, demo.admin (privileged wildcard) and demo.hr (non-privileged HR_ADMIN + LINE_MANAGER) both read employee #2 (DEMO-0002) successfully. The employee-list row key sets are identical, and the employee-detail root/person/terms/current_assignment key sets are identical. person.email and terms.salary_scheme_code are present as unmasked strings for both actors, while mobile and id_number are absent from both projections. This is a current re-observation of the existing BUG-0038 field-projection issue, not a new defect number.",
+    "scope_note": "One synthetic employee, one list endpoint, one detail endpoint and two actors. It does not establish the intended per-profile ceiling, a value-level differential, or behavior for other employee read surfaces."
+  },
+  "not_verified": [
+    "No value-level equality or difference was tested; only key presence, primitive kind, null presence and a simple mask-character boolean were recorded.",
+    "mobile and id_number are absent from both employee list/detail responses, so their masking behavior could not be evaluated; the empty contacts and certificates collections also provide no field-state evidence.",
+    "The exact intended P0–P3 field ceiling for the admin wildcard and the HR account was not derived from a formal expected-field matrix; the comparison is observed response shape, not policy conformance.",
+    "Only employee #2, one list endpoint and one detail endpoint were compared; other employees, other read surfaces, exports, imports and payroll fields were not.",
+    "The field-policy backing table was read as zero rows, but this record does not prove that every other business read path ignores field policy.",
+    "No write, save, authorization change or field-policy PUT was attempted.",
+    "Console counts are point-in-time and include expected post-logout 401 messages.",
+    "No report or index was modified by this case; the only new tracked evidence file is this JSON."
+  ],
+  "sanitization": {
+    "credentials_recorded": false,
+    "cookies_or_tokens_recorded": false,
+    "real_personal_data_recorded": false,
+    "employee_values_recorded": false,
+    "only_field_names_types_null_and_mask_booleans": true
+  }
+}

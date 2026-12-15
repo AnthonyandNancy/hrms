@@ -245,6 +245,10 @@ final class TravelService
     }
 
     /**
+     * Record decisions only. Scope/state reads deliberately do not lock Time
+     * owners: Workflow locks the case/effect before its handler locks the trip,
+     * proposal and periods. Future or external effects leave those facts pending.
+     *
      * @param  list<int>  $managedEmploymentIds
      * @return array<string, mixed>
      */
@@ -262,23 +266,13 @@ final class TravelService
             throw new ValidationException(['decision' => ['The decision must be APPROVE or REJECT.']]);
         }
 
-        return DB::transaction(function () use ($travelId, $action, $comment, $actorUserId, $managedEmploymentIds, $legalEntityWide): array {
+        return DB::transaction(function () use ($travelId, $action, $comment, $managedEmploymentIds, $legalEntityWide): array {
             $trip = BusinessTripRecord::query()
                 ->whereKey($travelId)
-                ->lockForUpdate()
                 ->first();
 
             if ($trip === null) {
                 throw new NotFoundOrForbiddenException;
-            }
-
-            $periods = PayrollFreezeGuard::periodsForRange(
-                $trip->from_date->format('Y-m-d'),
-                $trip->to_date->format('Y-m-d'),
-            );
-
-            foreach ($periods as $period) {
-                $this->freezeGuard->lockAndAssertOpen($period);
             }
 
             $employment = $this->employments->snapshot(
@@ -311,19 +305,7 @@ final class TravelService
             $pendingChange = TravelRequestChange::query()
                 ->where('travel_id', (int) $trip->id)
                 ->where('status', TravelRequestChange::STATUS_PENDING)
-                ->lockForUpdate()
                 ->first();
-
-            if ($pendingChange !== null && $action === 'APPROVE') {
-                $proposed = (array) $pendingChange->proposed_json;
-
-                foreach (PayrollFreezeGuard::periodsForRange(
-                    (string) ($proposed['from_date'] ?? $trip->from_date->format('Y-m-d')),
-                    (string) ($proposed['to_date'] ?? $trip->to_date->format('Y-m-d')),
-                ) as $period) {
-                    $this->freezeGuard->lockAndAssertOpen($period);
-                }
-            }
 
             $applicationCaseId = (int) $trip->case_id;
             $changeCaseId = $pendingChange?->case_id !== null ? (int) $pendingChange->case_id : null;
@@ -403,56 +385,122 @@ final class TravelService
                         'reason' => 'TRAVEL_CHANGE_DECISION_NOT_RECORDED',
                     ]);
                 }
-            } elseif ($changeCaseId === $decisionCaseId) {
-                $changeDecision = $decided;
             }
 
-            if ($action === 'APPROVE') {
-                if ($pendingChange !== null) {
-                    $this->applyChangeToTrip($trip, $pendingChange);
-                    $pendingChange->forceFill([
-                        'status' => TravelRequestChange::STATUS_APPLIED,
-                        'applied_at' => $this->clock->now(),
-                    ])->save();
+            return $this->requestPayload(
+                $trip->refresh(),
+                $decided,
+                $pendingChange?->refresh(),
+                $this->activeAttendanceLink($trip),
+            );
+        });
+    }
 
+    /**
+     * Apply one recorded case outcome. Initial and change cases are resolved
+     * by their own owner key, never by the trip's current pending change.
+     * Replays return before writing a newer trip or calendar link.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function applyDecidedCase(int $caseId, ?int $actorUserId): ?array
+    {
+        return DB::transaction(function () use ($caseId, $actorUserId): ?array {
+            $case = $this->workflow->case($caseId);
+
+            if ($case === null || $case->type !== 'TRAVEL_REQUEST') {
+                throw new ConflictException('The travel approval case was not found.', [
+                    'reason' => 'TRAVEL_CASE_MISSING', 'case_id' => $caseId,
+                ]);
+            }
+
+            if (! in_array($case->status, ['APPROVED', 'REJECTED'], true)) {
+                return null;
+            }
+
+            $isChange = ($case->payload['change'] ?? false) === true;
+            $tripQuery = BusinessTripRecord::query();
+            $tripQuery = $isChange
+                ? $tripQuery->whereKey((int) ($case->payload['travel_id'] ?? 0))
+                : $tripQuery->where('case_id', $caseId);
+            $trip = $tripQuery->lockForUpdate()->first();
+
+            if ($trip === null || $case->subjectType !== 'employment'
+                || $case->subjectId !== (int) $trip->employment_id
+                || (int) ($case->payload['employment_id'] ?? 0) !== (int) $trip->employment_id) {
+                throw new ConflictException('The travel case does not match its owning trip.', [
+                    'reason' => 'TRAVEL_CASE_SUBJECT_MISMATCH', 'case_id' => $caseId,
+                ]);
+            }
+
+            $change = null;
+
+            if ($isChange) {
+                $change = TravelRequestChange::query()
+                    ->where('case_id', $caseId)
+                    ->where('travel_id', (int) $trip->id)
+                    ->where('employment_id', (int) $trip->employment_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($change === null) {
+                    throw new ConflictException('The travel change case has no owning proposal.', [
+                        'reason' => 'TRAVEL_CHANGE_CASE_MISSING', 'case_id' => $caseId,
+                    ]);
+                }
+
+                if ($change->status !== TravelRequestChange::STATUS_PENDING) {
+                    return $this->requestPayload($trip, $case, $change, $this->activeAttendanceLink($trip));
+                }
+            } elseif ($trip->status !== 'PENDING_APPROVAL') {
+                return $this->requestPayload($trip, $case, null, $this->activeAttendanceLink($trip));
+            }
+
+            foreach (PayrollFreezeGuard::periodsForRange(
+                $trip->from_date->format('Y-m-d'),
+                $trip->to_date->format('Y-m-d'),
+            ) as $period) {
+                $this->freezeGuard->lockAndAssertOpen($period);
+            }
+
+            $beforeStatus = (string) $trip->status;
+
+            if ($change !== null) {
+                if ($case->isApproved()) {
+                    $initialCase = $trip->case_id !== null ? $this->workflow->case((int) $trip->case_id) : null;
+
+                    if ($trip->status !== 'APPROVED' || $initialCase === null || ! $initialCase->isApproved()) {
+                        throw new ConflictException('The initial travel application must be approved before its change.', [
+                            'reason' => 'TRAVEL_INITIAL_CASE_NOT_APPROVED', 'case_id' => $caseId,
+                        ]);
+                    }
+
+                    $this->applyPendingChange($trip, $change);
+                    $this->upsertAttendanceLink($trip, $actorUserId, $caseId);
                     $this->audit->record(
                         $actorUserId,
                         'time.travel.change_applied',
                         'business_trip',
                         (int) $trip->id,
-                        before: $pendingChange->original_json,
-                        after: $pendingChange->proposed_json,
-                        metadata: ['change_id' => (int) $pendingChange->id, 'case_id' => (int) $trip->case_id],
+                        before: $change->original_json,
+                        after: $change->proposed_json,
+                        metadata: ['change_id' => (int) $change->id, 'case_id' => $caseId],
                     );
-                }
-
-                $trip->forceFill(['status' => 'APPROVED'])->save();
-                $link = $this->upsertAttendanceLink($trip, $actorUserId);
-            } else {
-                /*
-                 * A rejected change belongs to an already-approved trip: the
-                 * original plan stays APPROVED and its attendance link stays
-                 * ACTIVE. Only a rejected initial application changes the trip
-                 * status to REJECTED.
-                 */
-                if ($decideApplication) {
-                    $trip->forceFill(['status' => 'REJECTED'])->save();
-                }
-
-                $link = $this->activeAttendanceLink($trip);
-
-                if ($pendingChange !== null) {
-                    $pendingChange->forceFill([
-                        'status' => TravelRequestChange::STATUS_REJECTED,
-                    ])->save();
-
+                } else {
+                    $change->forceFill(['status' => TravelRequestChange::STATUS_REJECTED])->save();
                     $this->audit->record(
                         $actorUserId,
                         'time.travel.change_rejected',
                         'business_trip',
                         (int) $trip->id,
-                        after: ['change_id' => (int) $pendingChange->id, 'case_id' => (int) $trip->case_id],
+                        after: ['change_id' => (int) $change->id, 'case_id' => $caseId],
                     );
+                }
+            } else {
+                $trip->forceFill(['status' => $case->status])->save();
+
+                if ($case->isApproved()) {
+                    $this->upsertAttendanceLink($trip, $actorUserId, $caseId);
                 }
             }
 
@@ -461,16 +509,16 @@ final class TravelService
                 'time.travel.decided',
                 'business_trip',
                 (int) $trip->id,
-                before: ['status' => 'PENDING_APPROVAL'],
+                before: ['status' => $beforeStatus],
                 after: [
                     'status' => (string) $trip->status,
-                    'application_status' => $decided->status,
-                    'case_id' => $decisionCaseId,
-                    'change_applied' => $pendingChange !== null && $action === 'APPROVE',
+                    'application_status' => $case->status,
+                    'case_id' => $caseId,
+                    'change_applied' => $change !== null && $case->isApproved(),
                 ],
             );
 
-            return $this->requestPayload($trip->refresh(), $decided, $pendingChange, $link);
+            return $this->requestPayload($trip->refresh(), $case, $change?->refresh(), $this->activeAttendanceLink($trip));
         });
     }
 
@@ -667,11 +715,32 @@ final class TravelService
             ->orderByDesc('id')
             ->forPage($page, $pageSize)
             ->get();
+        $travelIds = $records->modelKeys();
+        $pendingChanges = $travelIds === []
+            ? collect()
+            : TravelRequestChange::query()
+                ->whereIn('travel_id', $travelIds)
+                ->where('status', TravelRequestChange::STATUS_PENDING)
+                ->get()
+                ->keyBy('travel_id');
+        $attendanceLinks = $travelIds === []
+            ? collect()
+            : TravelAttendanceLink::query()
+                ->whereIn('travel_id', $travelIds)
+                ->get()
+                ->keyBy('travel_id');
         $items = $records
-            ->map(fn (BusinessTripRecord $record): array => $this->requestPayload(
-                $record,
-                $record->case_id !== null ? $this->workflow->case((int) $record->case_id) : null,
-            ))
+            ->map(function (BusinessTripRecord $record) use ($pendingChanges, $attendanceLinks): array {
+                $change = $pendingChanges->get((int) $record->id);
+                $link = $attendanceLinks->get((int) $record->id);
+
+                return $this->requestPayload(
+                    $record,
+                    $record->case_id !== null ? $this->workflow->case((int) $record->case_id) : null,
+                    $change,
+                    $link === null ? null : $this->attendanceLinkPayload($link),
+                );
+            })
             ->all();
 
         return new ProjectionResult(
@@ -746,7 +815,21 @@ final class TravelService
             if (! $companyWide) {
                 $query->whereIn('employment_id', $managedEmploymentIds);
             }
-            $query->where('status', 'PENDING_APPROVAL');
+            $query->where(function (Builder $approvalQueue): void {
+                $approvalQueue
+                    ->where('status', 'PENDING_APPROVAL')
+                    ->orWhere(function (Builder $approvedWithChange): void {
+                        $approvedWithChange
+                            ->where('status', 'APPROVED')
+                            ->whereExists(function ($pendingChange): void {
+                                $pendingChange
+                                    ->selectRaw('1')
+                                    ->from('travel_request_changes')
+                                    ->whereColumn('travel_request_changes.travel_id', 'business_trip_records.id')
+                                    ->where('travel_request_changes.status', TravelRequestChange::STATUS_PENDING);
+                            });
+                    });
+            });
         } elseif ($view === 'team') {
             if (! $companyWide) {
                 $query->whereIn('employment_id', $managedEmploymentIds);
@@ -851,7 +934,7 @@ final class TravelService
 
     /**
      * Request a business-trip change. The original trip is never mutated until
-     * the linked Workflow case is approved and approve() applies proposed_json.
+     * the linked Workflow case is approved and its application applies proposed_json.
      *
      * @param  array<string, mixed>  $input
      * @return array<string, mixed>
@@ -867,10 +950,6 @@ final class TravelService
         }
 
         return DB::transaction(function () use ($employmentId, $travelId, $input, $actorUserId, $fromDate, $toDate, $reason): array {
-            foreach (PayrollFreezeGuard::periodsForRange($fromDate, $toDate) as $period) {
-                $this->freezeGuard->lockAndAssertOpen($period);
-            }
-
             $trip = BusinessTripRecord::query()
                 ->where('employment_id', $employmentId)
                 ->whereKey($travelId)
@@ -879,6 +958,10 @@ final class TravelService
 
             if ($trip === null) {
                 throw new NotFoundOrForbiddenException;
+            }
+
+            foreach (PayrollFreezeGuard::periodsForRange($fromDate, $toDate) as $period) {
+                $this->freezeGuard->lockAndAssertOpen($period);
             }
 
             if (! in_array((string) $trip->status, ['PENDING_APPROVAL', 'APPROVED'], true)) {
@@ -1052,7 +1135,7 @@ final class TravelService
      *
      * @return array<string, mixed>
      */
-    private function upsertAttendanceLink(BusinessTripRecord $trip, int $actorUserId): array
+    private function upsertAttendanceLink(BusinessTripRecord $trip, ?int $actorUserId, int $sourceCaseId): array
     {
         if ($trip->case_id === null) {
             throw new ConflictException('Travel attendance links require an approved workflow case.', [
@@ -1073,7 +1156,7 @@ final class TravelService
                 'employment_id' => (int) $trip->employment_id,
                 'from_date' => $trip->from_date->format('Y-m-d'),
                 'to_date' => $trip->to_date->format('Y-m-d'),
-                'source_case_id' => (int) $trip->case_id,
+                'source_case_id' => $sourceCaseId,
                 'status' => TravelAttendanceLink::STATUS_ACTIVE,
                 'created_at' => $this->clock->now(),
                 'updated_at' => $this->clock->now(),
@@ -1083,7 +1166,7 @@ final class TravelService
                 'employment_id' => (int) $trip->employment_id,
                 'from_date' => $trip->from_date->format('Y-m-d'),
                 'to_date' => $trip->to_date->format('Y-m-d'),
-                'source_case_id' => (int) $trip->case_id,
+                'source_case_id' => $sourceCaseId,
                 'status' => TravelAttendanceLink::STATUS_ACTIVE,
                 'retired_at' => null,
                 'retire_reason' => null,

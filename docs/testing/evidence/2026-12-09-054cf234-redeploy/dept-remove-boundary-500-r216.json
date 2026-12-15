@@ -1,0 +1,191 @@
+{
+  "case_id": "LIVE-API-DEPT-REMOVE-BOUNDARY-500-R216",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "user": "demo.admin",
+    "user_id": 1,
+    "roles": [
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN",
+      "AUDITOR"
+    ],
+    "auth": "normal_form_login"
+  },
+  "channel": "真实浏览器（会话内 fetch）+容器日志+只读DB+源码核实",
+  "page": "DELETE /v1/departments/109/members/2（部门成员移除，边界日期）",
+  "purpose": "R215 发现 `moveMember` 在边界日期触发 CHECK 约束后，本轮系统扫描全部 `forceFill(['valid_to' => ...])` 写法（共 4 处），验证同文件内的 `removeMember` 是否有同一缺陷，以界定 BUG-0126 的真实范围。",
+  "supplements": {
+    "bug": "BUG-0126",
+    "r215_gap": "R215 只验证了 moveMember 一条路径"
+  },
+  "scan": {
+    "method": "全模块静态扫描 `forceFill(` 块内含 `valid_to` 的写法，并按「是否影响 assignments 表且缺边界校验」二次筛选",
+    "raw_hits": 5,
+    "raw_locations": [
+      {
+        "file": "Platform/Services/UserRoleBindingService.php",
+        "line": 179,
+        "note": "写 user_role_bindings，非 assignments"
+      },
+      {
+        "file": "People/Services/PeopleEmploymentWriterService.php",
+        "line": 270,
+        "note": "**267 行已有前置校验** `valid_to must be after its start`"
+      },
+      {
+        "file": "People/Services/PeopleEmploymentWriterService.php",
+        "line": 298,
+        "note": "同上文件另一处"
+      },
+      {
+        "file": "Time/Services/ShiftAdminService.php",
+        "line": 120,
+        "note": "写 shift_templates，非 assignments"
+      },
+      {
+        "file": "Time/Services/ShiftAdminService.php",
+        "line": 184,
+        "note": "写 shift_templates，非 assignments；且 176-181 行有 SHIFT_NOT_STARTED 前置校验"
+      }
+    ],
+    "assignments_hits_without_guard": 2,
+    "assignments_confirmed": [
+      {
+        "file": "People/Services/DepartmentMembershipService.php",
+        "line": 41,
+        "method": "removeMember",
+        "note": "**本轮实测 500**"
+      },
+      {
+        "file": "People/Services/DepartmentMembershipService.php",
+        "line": 80,
+        "method": "moveMember",
+        "note": "R215 实测 500"
+      }
+    ],
+    "count_correction": "初稿称『共 4 处』，实为：**5 处**含 valid_to 的 forceFill；其中影响 `assignments` 且**缺边界校验**的**恰为 2 处（第 41、80 行）**，两者都属 BUG-0126。另两处同写法**不属本缺陷**——PeopleEmploymentWriterService:270 **已有 267 行前置校验**，ShiftAdminService:184 **写的是 shift_templates 表**。"
+  },
+  "precondition": {
+    "assignment_23": {
+      "id": 23,
+      "org_unit_id": 109,
+      "is_primary": 1,
+      "valid_from": "2026-12-11",
+      "valid_to": "2026-12-12"
+    },
+    "note": "目标测试用 employment #2 在部门 #109 的主分配 #23"
+  },
+  "executed": [
+    {
+      "step": "★ DELETE 成员，effective_from 等于 #23 的 valid_from",
+      "method": "DELETE",
+      "path": "/v1/departments/109/members/2",
+      "status": 500,
+      "request_id": "01M9G9FE1WC4DERPE45ZDPSXBX",
+      "request_body": {
+        "effective_from": "2026-12-11",
+        "reason": "AUDIT-R216 边界验证：移除成员"
+      },
+      "response": {
+        "code": "INTERNAL",
+        "message": "An unexpected error occurred."
+      },
+      "note": "**500 内部错误**"
+    },
+    {
+      "step": "容器日志定位",
+      "method": "container log",
+      "result": {
+        "error": "SQLSTATE[HY000]: General error: 3819 Check constraint 'assignments_valid_range_check' is violated.",
+        "sql_fragment": "update `assignments` set `valid_to` = 2026-12-11"
+      },
+      "note": "**与 moveMember 完全相同的约束冲突**：把 #23 的 valid_to 设为 2026-12-11，等于其 valid_from"
+    },
+    {
+      "step": "DB 确认未被污染",
+      "method": "read-only DB",
+      "result": {
+        "assignments": "与前置一致（#2/#22/#23 三行未变）",
+        "audit_for_500": 0
+      },
+      "note": "**事务回滚、零审计**"
+    }
+  ],
+  "root_cause": {
+    "file": "backend/app/Modules/People/Services/DepartmentMembershipService.php",
+    "method": "removeMember（第 28-58 行）",
+    "code_fact": "第 41 行：`$current->forceFill(['valid_to' => $effectiveFrom])->save();` —— 与 moveMember 第 80 行**同一写法**，**同样未校验 `effectiveFrom > current.valid_from`**",
+    "shared_pattern": "两条路径（remove 与 move）在把历史区间截断到 effective_from 时都**没有做边界校验**，因此当 `effective_from == current.valid_from` 时都会写入零长度区间并撞 `CHECK (valid_from < valid_to)`",
+    "why_500_not_422": "removeMember 仅在 31-36 行校验『存在有效分配』，**无日期边界校验**；约束异常未转为业务错误",
+    "remaining_untested_hits": "初稿称『另有 PeopleEmploymentWriterService.php:270 与 ShiftAdminService.php:184 两处同写法未实测』——经复核需更正：**270 行已有前置校验**（267 行 `valid_to must be after its start`），**184 行写的是 `shift_templates` 而非 `assignments` 且有 SHIFT_NOT_STARTED 前置校验**，故这两处**不属于 BUG-0126 的同源缺陷**，本轮**不将其列为待验证项**。真正的同源路径**仅第 41、80 行两条**。"
+  },
+  "defect": {
+    "id": "BUG-0126",
+    "severity": "P2",
+    "field_class": "F11",
+    "title": "部门成员移动/移除在边界日期返回 500：effective_from 等于现有主分配起始日时触发 CHECK 约束（两条路径同源）",
+    "impact": "员工的主部门分配刚好在 `effective_from` 当天开始时，**移动**（POST /members）与**移除**（DELETE /members/{employmentId}）**两条路径都返回 500 内部错误**，而非可理解的业务错误。此时该日期确实有有效分配，用户却收到系统错误。",
+    "scope_expansion": "R215 只记录 moveMember 一条路径；本条实测证明 **removeMember（第 41 行）是同一缺陷的第二条路径**，两者写法完全相同。BUG-0126 的影响面应由『移动』扩展为「**移动 + 移除**」。**判定与 P2/F11 级别不变。**",
+    "why_p2": "两条核心成员管理路径均会返回未处理的服务端异常，触发条件（主分配起始日操作）在真实使用中不罕见；但**无数据损坏**（事务回滚、零审计），故非 P1。",
+    "evidence_triple": [
+      "API：`DELETE /v1/departments/109/members/2` 带 `effective_from=2026-12-11` → **500**（01M9G9FE1WC4DERPE45ZDPSXBX）",
+      "日志：`Check constraint 'assignments_valid_range_check' is violated`，SQL 为 `update assignments set valid_to = 2026-12-11`",
+      "源码：`removeMember` 第 41 行与 `moveMember` 第 80 行为**同一写法**，均未校验 `effectiveFrom > current.valid_from`"
+    ],
+    "not_claimed": "**不主张** PeopleEmploymentWriterService:270 或 ShiftAdminService:184 存在同一问题——前者 267 行已有前置校验、后者写的是 shift_templates 表；未验证修复后行为；未验证 UI 是否可达该路径；未验证其它 employment 是否同样触发。"
+  },
+  "write_scope": {
+    "non_get_requests": 1,
+    "breakdown": [
+      {
+        "method": "DELETE",
+        "path": "/v1/departments/109/members/2",
+        "status": 500,
+        "purpose": "边界日期移除成员（约束冲突崩溃）"
+      }
+    ],
+    "business_writes": 0,
+    "business_writes_note": "**未产生任何业务变更**（事务回滚、零审计、assignments 三行未变）",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "assignments 中 employment#2 的三行（#2/#22/#23）与测试前完全一致；该 500 的 requestID 审计 0 条",
+    "note": "无变更，无需复原"
+  },
+  "session": {
+    "login": "normal_form_login",
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "status": 200,
+      "request_id": "01M9G9GCKVPTKT7GVMBQCPGYAR"
+    },
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "FAIL",
+  "assertion_limit": "仅判：①`DELETE /v1/departments/109/members/2` 带 `effective_from=2026-12-11`（等于 #23 valid_from）→ **500** requestID 01M9G9FE1WC4DERPE45ZDPSXBX；②日志为 `assignments_valid_range_check` 违反，SQL 为 `update assignments set valid_to = 2026-12-11`；③源码 `removeMember` 第 41 行与 `moveMember` 第 80 行**同一写法**、均无边界校验；④DB 三行未变、零审计；⑤扫描复核后，**影响 assignments 且缺边界校验的仅这 2 处**（另 3 处含 valid_to 的 forceFill 分别写 user_role_bindings / shift_templates，或已有前置校验）。据此把 BUG-0126 影响面由『移动』扩展为「移动 + 移除」，判定与 P2/F11 不变。**未验证**：修复后行为、其它 employment、UI 可达性。",
+  "artifacts": {
+    "screenshot": {
+      "path": "output/playwright/r216-remove-member-boundary-500.png",
+      "bytes": 78304,
+      "sha256": "e078a424922d1c905f716f1cc47dc40fb0a93a715b99d1c149f546f5960b93d4",
+      "note": "组织架构树页（与 R215 同字节，同页同状态）；500 与约束冲突以响应 + 日志 + DB 为准。"
+    }
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false,
+  "evidence_revision_scan": {
+    "at_utc": "2026-12-10T15:39:00Z",
+    "by": "lead（复核 verifier 的扫描口径偏差）",
+    "changes": [
+      "扫描段：『4 处』→ **5 处含 valid_to 的 forceFill**，其中影响 assignments 且缺校验的**恰为 2 处**",
+      "root_cause：更正『另两处未实测』的表述——270 行已有前置校验、184 行写 shift_templates，**均不属本缺陷**",
+      "defect.not_claimed 与 assertion_limit 同步"
+    ],
+    "verdict_unchanged": true
+  }
+}

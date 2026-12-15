@@ -1,0 +1,79 @@
+{
+  "record_type": "Authenticated read-only payroll fixture availability and projection boundary check; sanitized",
+  "case_id": "LIVE-PAY-054-FIELD-001",
+  "observed_at_utc": {
+    "start": "2026-12-09T10:28:39Z",
+    "end": "2026-12-09T10:30:01Z"
+  },
+  "source": "Primary agent isolated playwright-cli session lead-payroll-read-r22; normal UI login as demo.payroll; read-only GET requests and tab navigation only.",
+  "deployment": {
+    "environment": "local",
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_request": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http_status": 200,
+      "request_id": "01M9D5JVJC7RG4HS7YKM2ZCM50"
+    }
+  },
+  "actor": {
+    "username": "demo.payroll",
+    "is_privileged": false,
+    "roles": ["PAYROLL_SPECIALIST"],
+    "identity_request": {
+      "method": "GET",
+      "path": "/v1/me",
+      "http_status": 200,
+      "request_id": "01M9D5JVK09X3GBHX05CJSJ21S"
+    },
+    "authentication": "normal UI login; credential omitted"
+  },
+  "observations": {
+    "payroll_page": {
+      "path": "/payroll",
+      "title": "薪资概览",
+      "ui_state": "工资批次 empty state: 还没有工资批次"
+    },
+    "runs": {
+      "method": "GET",
+      "path": "/v1/payroll/runs",
+      "http_status": 200,
+      "code": "OK",
+      "request_id": "01M9D5KA5ESKX9MVT10QEBXTW8",
+      "total": 0,
+      "item_count": 0
+    },
+    "payslips": {
+      "method": "GET",
+      "path": "/v1/payroll/payslips",
+      "http_status": 403,
+      "code": "FORBIDDEN",
+      "reason": "CAPABILITY_DENIED",
+      "request_id": "01M9D5KA7MTDMASE0Q16EWRG9W",
+      "returned_items": false
+    },
+    "payslips_tab": {
+      "path": "/payroll?tab=payslips",
+      "ui_title": "管理工资条",
+      "empty_state": "请选择查询条件",
+      "instruction": "管理工资条不会默认显示本人或公司全员；请先选择员工、已发布批次或期间。",
+      "published_batches_present": false
+    }
+  },
+  "result": "NOT_TESTED for P3 payroll field projection: this authorized actor has no available payroll run in the UI/API, and an unscoped payslips list request was denied. No non-empty published payroll fixture was available to inspect; empty collections or a denied unscoped request cannot establish field projection behavior.",
+  "cleanup": {
+    "logout": "normal account menu and confirmation",
+    "final_url": "http://localhost:5180/login",
+    "business_writes": 0,
+    "payroll_writes": 0
+  },
+  "boundaries": [
+    "No payroll run, payslip, or employee picker selection was created or modified.",
+    "No monetary value, personal field value, token, cookie, password, or browser storage value was recorded.",
+    "Only the PAYROLL_SPECIALIST account and these unscoped list checks were observed; this does not establish access for other payroll roles or a scoped payslip query.",
+    "The console had one error entry not independently attributed; no zero-error claim is made.",
+    "P3 field projection and non-empty payroll behavior remain NOT_TESTED."
+  ]
+}

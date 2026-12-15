@@ -65,7 +65,15 @@ beforeEach(() => {
   resource.put.mockReset()
   resource.delete.mockReset()
   resource.get.mockResolvedValue(
-    page([version(2, 2, { skills: 'PHP', qualifications: 'PMP' })]),
+    page([
+      version(2, 2, {
+        skills: 'PHP',
+        qualifications: 'PMP',
+        metadata: { source: 'legacy', rank: 2 },
+        tags: ['core', 'verified'],
+        required: true,
+      }),
+    ]),
   )
 })
 
@@ -76,8 +84,16 @@ async function openEditor(wrapper: { get: (selector: string) => { trigger: (even
 }
 
 describe('PositionRequirementsPanel append-only versions', () => {
-  it('submits only changed rows, keeping the displayed history append-only', async () => {
-    resource.post.mockResolvedValue(version(3, 3, { skills: 'TypeScript' }))
+  it('submits a complete latest snapshot while keeping untouched raw values and history', async () => {
+    resource.post.mockResolvedValue(
+      version(3, 3, {
+        skills: 'TypeScript',
+        qualifications: 'PMP',
+        metadata: { source: 'legacy', rank: 2 },
+        tags: ['core', 'verified'],
+        required: true,
+      }),
+    )
     const wrapper = mountPanel()
     await flushPromises()
 
@@ -86,8 +102,20 @@ describe('PositionRequirementsPanel append-only versions', () => {
 
     resource.get.mockResolvedValue(
       page([
-        version(3, 3, { skills: 'TypeScript' }),
-        version(2, 2, { skills: 'PHP', qualifications: 'PMP' }),
+        version(3, 3, {
+          skills: 'TypeScript',
+          qualifications: 'PMP',
+          metadata: { source: 'legacy', rank: 2 },
+          tags: ['core', 'verified'],
+          required: true,
+        }),
+        version(2, 2, {
+          skills: 'PHP',
+          qualifications: 'PMP',
+          metadata: { source: 'legacy', rank: 2 },
+          tags: ['core', 'verified'],
+          required: true,
+        }),
       ]),
     )
 
@@ -101,7 +129,13 @@ describe('PositionRequirementsPanel append-only versions', () => {
     expect(resource.post).toHaveBeenCalledWith(
       '/v1/positions/4/requirements',
       {
-        requirements: { skills: 'TypeScript' },
+        requirements: {
+          skills: 'TypeScript',
+          qualifications: 'PMP',
+          metadata: { source: 'legacy', rank: 2 },
+          tags: ['core', 'verified'],
+          required: true,
+        },
         effective_from: '2026-11-27',
       },
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
@@ -110,6 +144,63 @@ describe('PositionRequirementsPanel append-only versions', () => {
     expect(text).toContain('第 3 版')
     expect(text).toContain('第 2 版')
     expect(text).toContain('TypeScript')
+    expect(text).toContain('PMP')
+  })
+
+  it('keeps an explicitly cleared row as an empty-string key in the complete snapshot', async () => {
+    resource.post.mockResolvedValue(
+      version(3, 3, {
+        skills: 'PHP',
+        qualifications: '',
+        metadata: { source: 'legacy', rank: 2 },
+        tags: ['core', 'verified'],
+        required: true,
+      }),
+    )
+    const wrapper = mountPanel()
+    await flushPromises()
+
+    resource.get.mockResolvedValue(
+      page([
+        version(3, 3, {
+          skills: 'PHP',
+          qualifications: '',
+          metadata: { source: 'legacy', rank: 2 },
+          tags: ['core', 'verified'],
+          required: true,
+        }),
+        version(2, 2, {
+          skills: 'PHP',
+          qualifications: 'PMP',
+          metadata: { source: 'legacy', rank: 2 },
+          tags: ['core', 'verified'],
+          required: true,
+        }),
+      ]),
+    )
+
+    await openEditor(wrapper)
+    await wrapper.get('input[data-testid="requirement-input-qualifications"]').setValue('')
+    await wrapper.get('[data-testid="position-requirements-save"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledWith(
+      '/v1/positions/4/requirements',
+      {
+        requirements: {
+          skills: 'PHP',
+          qualifications: '',
+          metadata: { source: 'legacy', rank: 2 },
+          tags: ['core', 'verified'],
+          required: true,
+        },
+        effective_from: '2026-11-27',
+      },
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    )
+    const text = wrapper.get('[data-testid="position-requirements"]').text()
+    expect(text).toContain('第 3 版')
+    expect(text).toContain('第 2 版')
     expect(text).toContain('PMP')
   })
 

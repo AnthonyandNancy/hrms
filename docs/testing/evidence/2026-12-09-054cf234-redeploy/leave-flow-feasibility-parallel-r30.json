@@ -1,0 +1,166 @@
+{
+  "record_type": "Read-only leave-flow feasibility audit",
+  "case_id": "LIVE-PAY-LEAVE-054-CLOSED-001",
+  "observed_at_utc": {
+    "start": "2026-12-09T11:26:14Z",
+    "end": "2026-12-09T11:34:46Z"
+  },
+  "deployment": {
+    "environment": "local",
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "method": {
+    "browser": "Real Playwright browser in isolated context; normal UI login",
+    "actor": "demo.hr; account name retained only to identify session context",
+    "writes": 0,
+    "business_data_added": false,
+    "mutations_attempted": [],
+    "logout": {
+      "method": "Normal UI logout",
+      "http": 200,
+      "request_id": "01M9D9B8E4Y2CK9EC6QZS9W7MF",
+      "result": "Browser returned to /login"
+    },
+    "credentials_tokens_cookies_and_employee_names_retained": false
+  },
+  "live_reads": [
+    {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http": 200,
+      "request_id": "01M9D97HDJKP53G1ZMPG313XZP",
+      "observation": "version 1.0.0, local environment, deployed build matches baseline"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/me",
+      "http": 200,
+      "request_id": "01M9D97HEAYFMSC1MXD4SMVH3M",
+      "observation": "Authenticated HR_ADMIN and LINE_MANAGER session"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/me/capabilities",
+      "http": 200,
+      "request_id": "01M9D97HGCGDGCQDAT88K903ND",
+      "relevant_grants": [
+        {"capability": "time.leave.read", "anchors": ["COMPANY", "MANAGED"]},
+        {"capability": "time.leave.ledger.read", "anchors": ["COMPANY", "MANAGED"]},
+        {"capability": "time.leave.request.on-behalf", "anchors": ["COMPANY"]},
+        {"capability": "time.leave.admin", "anchors": ["COMPANY"]},
+        {"capability": "workflow.case.create", "anchors": ["COMPANY"]},
+        {"capability": "workflow.case.read", "anchors": ["COMPANY", "MANAGED"]},
+        {"capability": "workflow.case.decide", "anchors": ["CASE", "MANAGED"]}
+      ],
+      "absent_relevant_grants": [
+        {"capability": "time.leave.request", "note": "Self-service capability; not required for management on-behalf route"},
+        {"capability": "time.leave.request.cancel", "note": "SELF-anchored cancellation; not required for a management revoke"}
+      ],
+      "observation": "Grant projections demonstrate authorization declarations only; they are not evidence that a write or approval was executed."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/time/leave/requests?scope=all&page_size=100",
+      "http": 200,
+      "request_id": "01M9D97JFHBPD39J36TDZVB6E2",
+      "observation": "One existing record; application status WITHDRAWN. /leave rendered the same single withdrawn row. No active/pending request was present."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/time/leave/types",
+      "http": 200,
+      "request_id": "01M9D97JMHZFTX6TH5XM87CMR1",
+      "observation": "Three existing leave types, all ACTIVE; names and personal details omitted."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/time/leave/policies",
+      "http": 200,
+      "request_id": "01M9D97JRW6XZFDR1NSV6RXKHG",
+      "observation": "Three existing policy records, all PUBLISHED."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/time/leave/balances?employment_id=2",
+      "http": 200,
+      "request_id": "01M9D97JWHNVV33C9BHM8961EV",
+      "observation": "One balance row returned; amounts intentionally not retained."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/time/leave/ledger?leave_type=PERSONAL&employment_id=2",
+      "http": 200,
+      "request_id": "01M9D97K0TGBN3P3T4VGNTBW3Y",
+      "observation": "Two existing entries: RESERVE and RELEASE; amounts/reasons omitted."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/tasks/my",
+      "http": 200,
+      "request_id": "01M9D97K3VHEK8V68QKMWK0DSB",
+      "observation": "No current tasks returned; there is no current approval task to act on."
+    }
+  ],
+  "source_review": {
+    "correct_management_route": {
+      "path": "POST /v1/time/leave/requests/on-behalf",
+      "source": "backend/routes/api.php:795-797; backend/app/Modules/Time/Http/Controllers/LeaveOnBehalfController.php",
+      "guard": "time.leave.request.on-behalf, COMPANY",
+      "required_subject": "Explicit employment_id; controller checks active employment and actor row scope",
+      "required_payload_fields": ["employment_id", "leaveTypeCode", "startDate", "endDate", "reason"],
+      "finding": "The previously attempted POST /v1/time/leave/requests is the SELF route and correctly rejects a management actor lacking time.leave.request. It is not the on-behalf route."
+    },
+    "approval_workflow": {
+      "template": "leave.request version 2",
+      "source": "backend/app/Modules/Workflow/Console/SeedWorkflowTemplatesCommand.php; backend/app/Modules/Workflow/Services/CaseService.php",
+      "assignee_rule": "MANAGER_OF_SUBJECT; one eligible approver required",
+      "leave_effect": "time.leave.apply on approval; time.leave.pending.release on non-approval outcome",
+      "decision_route": "POST /v1/cases/{caseId}/decisions guarded by workflow.case.decide on CASE",
+      "necessary_runtime_conditions": [
+        "An explicit active in-scope subject",
+        "An applicable published policy and a successful request preview/business validation",
+        "A valid leave balance sufficient for requested minutes",
+        "An unambiguous eligible manager/approver distinct from the requester, with a pending task assigned to that approver",
+        "Approval by the actual task assignee to exercise the positive approval path"
+      ],
+      "finding": "The current actor has declared on-behalf/create/read/decision grants. Those grants alone do not establish current subject balance, manager resolution, task assignment, or approval execution."
+    }
+  },
+  "prior_evidence_reconciliation": {
+    "wrong_route_probe": {
+      "source": "write-loops-and-negatives-20261209.json",
+      "request_id": "01M9CXFW62KV8XPNDCE7S7YQFF",
+      "result": "403 CAPABILITY_DENIED for time.leave.request anchored SELF; this is expected security enforcement, not a defect."
+    },
+    "on_behalf_creation_and_revoke": {
+      "source": "leave-onbehalf-closure-20261209.json",
+      "result": "A separate readback confirmed creation through the on-behalf route, and management revoke released the pending reservation. This does not include approval."
+    },
+    "historical_positive_approval": {
+      "source": "docs/testing/evidence/2026-12-08-rerun/leave-e2e-closed-loop.md",
+      "result": "Separate deployed evidence records on-behalf submission, manager task assignment, actual manager approval, ledger effects, and balance delta. It is prior evidence for a broader positive loop, not a mutation performed in this audit and not the same request as the original wrong-route probe."
+    }
+  },
+  "disposition": {
+    "read_only_feasibility": "PASS_LIMITED",
+    "original_case_exact_trace": "Still incomplete as originally recorded: that case exercised the wrong SELF route and did not itself test the on-behalf route or approval.",
+    "should_remain_blocked_for_authorization_or_security": false,
+    "status_interpretation": "The original row may remain BLOCKED as a historical test instance until its status is formally superseded; its block is not evidence of a current authorization/security impediment. Separate later evidence tests the correct management route, and earlier deployed evidence covers approval. This audit does not reclassify the case or claim a current full live loop.",
+    "currently_unexecuted_in_this_audit": [
+      "On-behalf preview and successful submission",
+      "Approval task creation/resolution and approval decision",
+      "Post-approval ledger/consumption and balance delta",
+      "Current eligible-subject balance sufficiency and manager assignment were not established from the read-only checks",
+      "Database/audit-table inspection"
+    ],
+    "not_done_by_design": [
+      "No leave request submission",
+      "No approval or rejection",
+      "No withdrawal, cancellation, or revoke",
+      "No policy/type mutation or import",
+      "No business or authorization writes"
+    ]
+  }
+}

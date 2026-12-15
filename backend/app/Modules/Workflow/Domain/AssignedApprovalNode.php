@@ -19,6 +19,17 @@ final class AssignedApprovalNode
             ], true);
         }
 
+        if (in_array($templateCode, [
+            'lifecycle.assignment_change',
+            'lifecycle.terms_change',
+            'lifecycle.offboard',
+        ], true)) {
+            return ($node['key'] ?? null) === 'hr_review'
+                && ($node['type'] ?? null) === 'APPROVAL'
+                && ($node['assignee_rule']['type'] ?? null) === 'ROLE'
+                && ($node['assignee_rule']['role_code'] ?? null) === 'HR_ADMIN';
+        }
+
         return in_array($templateCode, [
             'lifecycle.onboarding',
             'lifecycle.probation_confirm',

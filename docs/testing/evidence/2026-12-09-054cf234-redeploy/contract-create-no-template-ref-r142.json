@@ -1,0 +1,75 @@
+{
+  "case_id": "LIVE-UI-CONTRACT-CREATE-NO-TEMPLATE-REF-R142",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+API读回+只读DB+源码核实",
+  "page": "/hr/contracts → 新建合同",
+  "purpose": "在已存在 PUBLISHED 合同模板 v2 的前提下，验证原生“新建合同”能否引用模板；R96/R39 曾因无已发布模板而 BLOCKED。",
+  "precondition": {
+    "contract_templates": [
+      {"id": 1, "code": "AUDIT-G37-CONTRACT-TEMPLATE-20261210", "version": 1, "status": "ARCHIVED", "published_at": "2026-12-10T02:50:23Z"},
+      {"id": 2, "code": "AUDIT-G37-CONTRACT-TEMPLATE-20261210", "version": 2, "status": "PUBLISHED", "published_at": "2026-12-10T04:53:48Z"}
+    ],
+    "contracts_before": 3
+  },
+  "native_steps": [
+    "demo.admin 打开 /hr/contracts 合同台账，原生“新建合同”",
+    "逐项读取抽屉字段：员工*、合同编号*、合同类型*、开始日期*、结束日期、试用期结束、工作地点、签署日期、条款摘要",
+    "确认抽屉内不存在“合同模板”选择器或模板引用字段",
+    "选择员工 郭欣（E012）、合同编号 AUDIT-R142-CONTRACT-TPLREF、开始日期 2026-12-10、条款摘要 AUDIT-R142 合成合同条款摘要",
+    "原生“保存草稿”一次"
+  ],
+  "executed": {
+    "method": "POST",
+    "path": "/v1/employments/1012/contracts",
+    "status": 201,
+    "request_id": "01M9FK1F8QBXR9BQDATAN6RWSE",
+    "response": {"id": 4, "employment_id": 1012, "employee_no": "E012", "contract_no": "AUDIT-R142-CONTRACT-TPLREF", "contract_type": "FIXED_TERM", "start_date": "2026-12-10", "end_date": null, "signed_on": null, "status": "DRAFT", "version": 1, "previous_contract_id": null}
+  },
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T09:02:45Z",
+    "contract_4": {"id": 4, "employment_id": 1012, "contract_no": "AUDIT-R142-CONTRACT-TPLREF", "contract_type": "FIXED_TERM", "start_date": "2026-12-10", "end_date": null, "signed_on": null, "status": "DRAFT", "version": 1, "template_id": null, "terms_summary": "AUDIT-R142 合成合同条款摘要", "deleted_at": null},
+    "contract_count": 4,
+    "non_deleted_count": 3,
+    "audit_rows": [
+      {"id": 1018, "action": "people.contract.created", "aggregate_type": "employment_contract", "aggregate_id": "4"},
+      {"id": 1019, "action": "people.contract.version.appended", "aggregate_type": "employment_contract", "aggregate_id": "4"},
+      {"id": 1020, "action": "sensitive_field_access", "aggregate_type": "employment_contract", "aggregate_id": "4"}
+    ]
+  },
+  "gap_observation": {
+    "type": "原生入口缺口（记录，不登记新缺陷号）",
+    "fact": "在合同中已存在 PUBLISHED 模板 v2 的情况下，原生“新建合同”抽屉仍无任何模板选择/引用控件；提交后 DB template_id 仍为 null",
+    "source_cross_check": {
+      "file": "frontend/src/modules/people/contracts/components/ContractFormDrawer.vue",
+      "finding": "该文件不含 template 相关字段绑定（仅模板语法 <template> 标签），未见模板引用表单项",
+      "changed_source": false
+    },
+    "relationship_to_existing_cases": "既有 LIVE-UI-CONTRACT-TEMPLATE-REFERENCE-R96 为 BLOCKED，本条以“模板已发布”为前提复测，结论为：阻塞不再来自模板缺失，而是原生表单本身未提供模板引用入口",
+    "status": "仅说明已访问页面无入口；不判创建接口不支持模板、不声称模板引用功能不可用（未直调 API 传 template_id）"
+  },
+  "write_scope": {
+    "non_get_requests": 1,
+    "breakdown": [{"method": "POST", "path": "/v1/employments/1012/contracts", "status": 201, "purpose": "新建合同草稿"}],
+    "business_writes": 1,
+    "contract_created": true,
+    "template_linked": false,
+    "permission_changed": false,
+    "api_or_db_bypass": false,
+    "retry": false
+  },
+  "residual_state": {
+    "fact": "合同 #4（AUDIT-R142-CONTRACT-TPLREF）为 DRAFT、template_id=null、end_date=null、signed_on=null",
+    "note": "该合成合同保留为草稿样本，未激活、未删除；未按其他样本额外构造终止或清理动作"
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FK2F3BQFX5C9MKDSXXDKJ6"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "本用例 PASS 仅判：原生“新建合同”可成功创建草稿（201、contract #4、status DRAFT、version 1），写 people.contract.created / version.appended / sensitive_field_access 三条审计，且 DB 非删除合同数 3→4。同时记录“原生表单无模板引用入口、template_id 保持 null”这一入口缺口，不登记新缺陷号、不判接口不支持模板。未验证：模板引用后条款快照/版本绑定、合同激活、续签与终止（另有用例）、其他员工或角色、审计 requestID（该表未返回 request_id 列）。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r142-contract-draft-no-template.png", "bytes": 59812, "sha256": "e050d703775843bb007014fbf7890bd5a037ad0ed80e23b01a44aff09d90e386"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

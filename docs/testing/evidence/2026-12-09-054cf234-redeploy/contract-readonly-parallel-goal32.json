@@ -1,0 +1,410 @@
+{
+  "schema": "contract-readonly-parallel-goal32/v1",
+  "record_type": "Sanitized real-browser read-only contract detail verification; no business, authorization, report or database writes",
+  "case_id": "LIVE-UI-CONTRACT-READONLY-R86-GOAL32",
+  "evidence_chronology": {
+    "local_date": "2026-12-10",
+    "basis": "Only timestamps visible in the executed CLI artifacts are listed; none were backfilled.",
+    "points": [
+      "2026-12-10T09:33:55+08:00 session login page snapshot artifact page-2026-12-10T01-33-55-971Z.yml",
+      "2026-12-10T09:34:21+08:00 contract ledger page snapshot artifact page-2026-12-10T01-34-21-662Z.yml",
+      "2026-12-10T09:35:27+08:00 post-tab-return missing-context state artifact page-2026-12-10T01-35-27-923Z.yml",
+      "2026-12-10T09:35:53+08:00 contract detail page snapshot artifact page-2026-12-10T01-35-53-239Z.yml",
+      "2026-12-10T09:36:00+08:00 detail screenshot artifact output/playwright/lead-r32-contract-detail.png",
+      "2026-12-10T09:36:03+08:00 contract ledger fresh snapshot artifact page-2026-12-10T01-35-45-257Z.yml"
+    ]
+  },
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "sha_basis": "Visible page footer build SHA on the authenticated dashboard and contract pages.",
+    "meta_checked_this_round": false
+  },
+  "actor": {
+    "username": "demo.hr",
+    "user_id": 2,
+    "roles": [
+      "HR_ADMIN",
+      "LINE_MANAGER"
+    ],
+    "is_privileged": false,
+    "identity_http_status": 200,
+    "identity_request_id": "01M9ESC3GT9X153KVPCM2FYZCF",
+    "permissions_http_status": 200,
+    "permissions_request_id": "01M9ESC3N85440GTDQN1BW8PDA",
+    "contract_actions_observed": [
+      "people.contract.read",
+      "people.contract.manage",
+      "people.contract.amend",
+      "people.contract.terminate",
+      "people.contract.delete",
+      "people.contract.restore",
+      "people.contract.template.manage",
+      "people.contract.export",
+      "people.contract.import"
+    ],
+    "contract_pages_observed": [
+      "hr-contracts",
+      "hr-contracts-by-id"
+    ],
+    "authentication": "Normal Playwright CLI UI form login in isolated session lead-r32-par-contract; credential omitted."
+  },
+  "synthetic_fixture": {
+    "discovery_method": "Identified from the real contract ledger UI after authorized login; the ID was not guessed or supplied as fixture input.",
+    "contract_id": 2,
+    "employment_id": 2,
+    "contract_no": "AUDIT-R86-CONTRACT-20261210",
+    "fixture_origins": [
+      "R86 synthetic contract UI closed loop",
+      "R86 synthetic activation/amendment/termination fixtures"
+    ],
+    "state_observed": "TERMINATED",
+    "state_label_zh": "已终止",
+    "contract_type": "FIXED_TERM",
+    "start_date": "2026-12-10",
+    "end_date": "2026-12-10",
+    "signed_on": "2026-12-10",
+    "terminated_on": "2026-12-10",
+    "base_version_field": 1,
+    "previous_contract_id": null,
+    "renewed_by_id": null,
+    "template_id": null,
+    "allowed_actions": [],
+    "personal_values_retained": false
+  },
+  "ui_journey": [
+    {
+      "step": 1,
+      "action": "Open isolated Playwright CLI session lead-r32-par-contract and navigate to /login",
+      "result": "Login page rendered"
+    },
+    {
+      "step": 2,
+      "action": "Normal UI login as demo.hr, then open dashboard",
+      "result": "Dashboard rendered; footer build SHA matched target"
+    },
+    {
+      "step": 3,
+      "action": "Open main navigation 劳动合同 then 合同台账",
+      "result": "/hr/contracts rendered with 1 ledger row"
+    },
+    {
+      "step": 4,
+      "action": "Read ledger row identified from UI: contract AUDIT-R86-CONTRACT-20261210, status 已终止",
+      "result": "Single row, total 1"
+    },
+    {
+      "step": 5,
+      "action": "Click row action 详情",
+      "result": "/hr/contracts/2?employment_id=2 rendered version timeline with 4 versions"
+    },
+    {
+      "step": 6,
+      "action": "Return to 合同台账 workspace tab and open 合同模板",
+      "result": "UI empty state 暂无合同模板; templates total 0"
+    },
+    {
+      "step": 7,
+      "action": "Select already-open 合同台账详情 tab from shell tabs",
+      "result": "URL became /hr/contracts/2 without employment_id; page showed 未找到该劳动合同 and issued no detail request"
+    },
+    {
+      "step": 8,
+      "action": "Return to 合同台账 and click 详情 again",
+      "result": "Detail recovered with /hr/contracts/2?employment_id=2 and all three detail GETs returned 200"
+    }
+  ],
+  "ui_versions": {
+    "count": 4,
+    "count_text": "4 个版本",
+    "displayed_versions": [
+      {
+        "position": 1,
+        "version_label": "第 3 版",
+        "ui_action": "签订",
+        "ui_state": "草稿",
+        "period": "2026年12月10日 至 2026年12月30日",
+        "reason": null,
+        "top_level_contract_no_present": true
+      },
+      {
+        "position": 2,
+        "version_label": "第 4 版",
+        "ui_action": "未知变更",
+        "ui_state": "已记录",
+        "period": "2026年12月10日 至 2026年12月30日",
+        "reason": "AUDIT_R86_ACTIVATE_SYNTHETIC",
+        "top_level_contract_no_present": false
+      },
+      {
+        "position": 3,
+        "version_label": "第 5 版",
+        "ui_action": "变更",
+        "ui_state": "已变更",
+        "period": "2026年12月10日 至 2026年12月15日",
+        "reason": "AUDIT_R86_AMEND_SYNTHETIC",
+        "top_level_contract_no_present": false
+      },
+      {
+        "position": 4,
+        "version_label": "第 6 版",
+        "ui_action": "终止",
+        "ui_state": "已终止",
+        "period": "2026年12月10日 至 2026年12月10日",
+        "reason": "AUDIT_R86_TERMINATE_SYNTHETIC",
+        "top_level_contract_no_present": false
+      }
+    ],
+    "ui_enumeration_notes": "The UI labels ACTIVATION as 未知变更; this is a presentation label, not an API enum value. API records below are authoritative for change_type.",
+    "shell_tab_labels_observed": [
+      "首页看板",
+      "合同台账",
+      "合同台账详情"
+    ]
+  },
+  "request_evidence": {
+    "ledger": {
+      "method": "GET",
+      "path": "/v1/employments/contracts",
+      "query": {
+        "as_of": "2026-12-10",
+        "page": "1",
+        "page_size": "20"
+      },
+      "http": 200,
+      "request_id": "01M9ESCJX3JH1KHY18S4WB3F84",
+      "total": 1
+    },
+    "detail_full_context": {
+      "method": "GET",
+      "path": "/v1/employments/2/contracts/2",
+      "query": {
+        "as_of": "2026-12-10"
+      },
+      "http": 200,
+      "request_id": "01M9ESFCCG9TAMAJG1YKVBZ7DC",
+      "state": "TERMINATED",
+      "allowed_action_count": 0
+    },
+    "versions": {
+      "method": "GET",
+      "path": "/v1/employment-contracts/2/amendments",
+      "query": {
+        "page": "1",
+        "page_size": "100"
+      },
+      "http": 200,
+      "request_id": "01M9ESFCWMT3R0EG0NB4XQKSH7",
+      "total": 4,
+      "change_types": [
+        "CREATION",
+        "ACTIVATION",
+        "AMENDMENT",
+        "TERMINATION"
+      ],
+      "version_ids": [
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    "attachments": {
+      "method": "GET",
+      "path": "/v1/employments/2/document-files",
+      "query": {
+        "page": "1",
+        "page_size": "100"
+      },
+      "http": 200,
+      "request_id": "01M9ESFCWMBKY3H76D30DXWQ8C",
+      "total": 0
+    },
+    "templates": {
+      "method": "GET",
+      "path": "/v1/contract-templates",
+      "query": {
+        "as_of": "2026-12-10",
+        "page": "1",
+        "page_size": "50"
+      },
+      "http": 200,
+      "request_id": "01M9ESDZZ8TKCH23YAH7K0A9FH",
+      "total": 0
+    },
+    "earlier_detail_same_contract": {
+      "method": "GET",
+      "path": "/v1/employments/2/contracts/2",
+      "query": {
+        "as_of": "2026-12-10"
+      },
+      "http": 200,
+      "request_id": "01M9ESCTMJ4PWRK1YX5828CC49",
+      "note": "Same row and state observed on first detail entry before the tab-return repro."
+    },
+    "earlier_versions_same_contract": {
+      "method": "GET",
+      "path": "/v1/employment-contracts/2/amendments",
+      "query": {
+        "page": "1",
+        "page_size": "100"
+      },
+      "http": 200,
+      "request_id": "01M9ESCTV1VB7KBC4QRP32VV8K",
+      "total": 4
+    },
+    "context_loss_after_tab_return": {
+      "url": "/hr/contracts/2",
+      "employment_id_present": false,
+      "detail_get_issued": false,
+      "versions_get_issued": false,
+      "ui_outcome": "未找到该劳动合同; explanatory text mentions a link may lack the employee relation id",
+      "shell_tab_state": "The tab had been created from a query-bearing URL, but tab identity carried only route name and path params."
+    }
+  },
+  "reusable_login_method": {
+    "available_on_this_host": true,
+    "script_path": "output/playwright/r86-contract-session.sh",
+    "mode": "login",
+    "allowed_sessions": [
+      "lead-contract-admin-r86/demo.admin",
+      "lead-contract-hr-r86/demo.hr",
+      "lead-contract-mgr-r86/demo.manager"
+    ],
+    "method": "Normal Playwright CLI UI form login; the script fills the login form and navigates to /hr/contracts. It obtains its demo credential internally and does not print it. No password or token is recorded here.",
+    "actor_verification": "Read GET /v1/me in the authenticated browser and check data.username, data.id, data.roles and data.is_privileged.",
+    "verified_this_round": [
+      {
+        "username": "demo.hr",
+        "user_id": 2,
+        "roles": [
+          "HR_ADMIN",
+          "LINE_MANAGER"
+        ],
+        "is_privileged": false,
+        "http": 200,
+        "request_id": "01M9ESC3GT9X153KVPCM2FYZCF",
+        "contract_page_result": "Contract ledger and detail accessible"
+      },
+      {
+        "username": "demo.admin",
+        "user_id": 1,
+        "roles": [
+          "AUDITOR",
+          "SUPER_ADMIN",
+          "SYSTEM_ADMIN"
+        ],
+        "is_privileged": true,
+        "http": 200,
+        "request_id": "01M9ESKHNB0PBCC5SQB87J9Q4Q",
+        "contract_page_result": "Contract ledger accessible"
+      },
+      {
+        "username": "demo.manager",
+        "user_id": 3,
+        "roles": [
+          "LINE_MANAGER"
+        ],
+        "is_privileged": false,
+        "http": 200,
+        "request_id": "01M9ESMC68NWRN9XB3PM1C1ERX",
+        "contract_page_result": "Contract ledger redirected to /forbidden?from=/hr/contracts&reason=PAGE_NOT_GRANTED"
+      }
+    ],
+    "logout_evidence": [
+      {
+        "username": "demo.manager",
+        "path": "/v1/auth/logout",
+        "http": 200,
+        "request_id": "01M9ESMQNKGQMXDXC35TA98XT5"
+      },
+      {
+        "username": "demo.admin",
+        "path": "/v1/auth/logout",
+        "http": 200,
+        "request_id": "01M9ESN4RRR3SFQNN5NYG4DQG3"
+      }
+    ]
+  },
+  "read_only_boundary": {
+    "business_writes": 0,
+    "authorization_writes": 0,
+    "report_writes": 0,
+    "database_writes_direct_or_indirect": 0,
+    "audit_rows_deleted": false,
+    "network_non_get_observed": [
+      {
+        "method": "POST",
+        "path": "/v1/auth/login",
+        "http": 200,
+        "classification": "public login only"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/logout",
+        "http": 200,
+        "classification": "session lifecycle only"
+      }
+    ],
+    "contract_or_template_non_get_requests": [],
+    "server_errors_5xx": [],
+    "console_errors_observed_in_snapshots": 1,
+    "console_error_attribution": "The snapshot reported one console error; its detail was not retained in this evidence and no attribution is claimed.",
+    "server_shell_or_file_system_used_from_browser": false,
+    "other_browser_sessions_touched": false
+  },
+  "cleanup": {
+    "session": "Isolated browser session lead-r32-par-contract was closed after verification; no business record was created or deleted.",
+    "logout_for_actor_method_checks": "Separate demo.admin and demo.manager sessions used only for the reusable-login method check were normally logged out through the UI and then closed.",
+    "screenshots_present_in_this_json": false,
+    "credentials_or_tokens_retained": false
+  },
+  "findings": {
+    "new_or_distinct": [
+      {
+        "id_candidate": "BUG-CONTRACT-TAB-CONTEXT-P3",
+        "duplicate_status": "DISTINCT_FROM_EXISTING_BUGS_CHECKED",
+        "observed_behaviour": "Returning to an already-open contract detail tab restores only /hr/contracts/:id, dropping the required ?employment_id context; the page then renders 未找到该劳动合同 and does not query the detail API. Re-entering from the ledger works.",
+        "evidence_rationale": "This is navigation/tab restoration loss of a required query parameter. It is not BUG-0039 (OpenAPI change_type enum mismatch), not BUG-0040 (create reason omitted from OpenAPI), not BUG-0077 (timeline rendering from snapshot.after), and not the R86 detail checks (which entered details from the ledger and never selected a stale shell tab).",
+        "severity": "P3 candidate",
+        "category_candidate": "F15 navigation-state presentation; no data loss or authorization bypass observed",
+        "scope_limit": "One actor, one contract, one shell tab cycle on this SHA. A cold deep link without employment_id was already designed to show an empty state; this finding concerns loss during live tab restoration."
+      }
+    ],
+    "duplicate_check": {
+      "BUG-0039": {
+        "checked": true,
+        "result": "DIFFERENT",
+        "reason": "Contract version response CREATION/ACTIVATION values are still outside the OpenAPI enum; that is a contract-schema defect. The tab issue is not a version enum or schema issue. BUG-0039 was re-observed in R86 and is not reclassified here."
+      },
+      "BUG-0040": {
+        "checked": true,
+        "result": "DIFFERENT",
+        "reason": "Create request reason not being declared in OpenAPI is a request-schema defect. This round made zero create calls and the tab issue is unrelated."
+      },
+      "R86": {
+        "checked": true,
+        "result": "DIFFERENT_SCOPE",
+        "reason": "R86 covered create, activate, amend, terminate, expiry, role page gating, BUG-0077 timeline field rendering and HR-create button gating. Its detail entries came from the ledger and no evidence shows selecting a stale shell tab after dropping employment_id. The current read-only observation does not reclassify any R86 result."
+      },
+      "existing_contract_detail_missing_context": {
+        "checked": true,
+        "result": "DIFFERENT_PATH",
+        "reason": "The earlier R65/R76 text that mentioned missing employee relation context was a direct parameterless or invalid-ID detail visit, and R65 explicitly marked no-context deep links as unverified. This round observed context loss during shell tab restoration from a previously valid URL, not only an intentionally context-free direct URL."
+      },
+      "BUG-0081": {
+        "checked": true,
+        "result": "DIFFERENT",
+        "reason": "BUG-0081 concerns a system-audit import query parameter that the destination page did not consume. This finding is the shell tab store dropping a required contract-detail query when reactivating a tab; different page, mechanism and user impact."
+      }
+    }
+  },
+  "not_verified": [
+    "Reusable normal-login method for demo.admin and demo.manager was verified by actor identity after login, not by enumerating every role capability.",
+    "No idempotency, create, activation, amendment, termination, template publish, export, audit-query or database-table behaviour was exercised this round.",
+    "No /v1/meta read was performed this round; SHA evidence is from visible page footer text.",
+    "No multi-tab/multi-route matrix, cold refresh of the stale detail tab, or second contract ID was tested.",
+    "No field-ceiling or object-scope conclusion from this single allowed HR actor and single terminated synthetic contract."
+  ]
+}

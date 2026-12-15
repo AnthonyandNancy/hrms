@@ -1,0 +1,142 @@
+{
+  "record_type": "Non-empty attendance UI filters, pagination, file content verification and reset; backend export control.",
+  "case_ids": [
+    "LIVE-UI-ATTENDANCE-PAGINATION-R75",
+    "LIVE-UI-ATTENDANCE-EXPORT-R75",
+    "LIVE-UI-ATTENDANCE-RESET-R75"
+  ],
+  "source": "lead-functional-r75, normal UI sign-in as demo.admin. Playwright UI controls plus a cold-load control on the cleared URL.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_request_id": "01M9E63CASAES4WV6ZX87H6RF1"
+  },
+  "fixture": {
+    "employment_id": 2,
+    "month": "2026-11",
+    "business_timezone": "Asia/Shanghai",
+    "synthetic": true
+  },
+  "ui_query": {
+    "before": "请选择员工",
+    "steps": [
+      "业务月份：2026 年 → 11 月",
+      "员工：选择 employment_id=2",
+      "点击 查询",
+      "点击 明细",
+      "点击 下一页"
+    ],
+    "summary_route": "/attendance?tab=summary&month=2026-11&employee=2",
+    "summary_month_request_id": "01M9E6638C4W93TMXKHYEY8KWV",
+    "detail_route": "/attendance?tab=punches&month=2026-11&employee=2",
+    "page1": {
+      "total": 30,
+      "page": 1,
+      "pages": 2,
+      "first_date": "2026-11-01",
+      "last_sampled_date": "2026-11-20",
+      "records_http": 200,
+      "records_request_id": "01M9E66GVFT876R4FYR2RSBYF8",
+      "punches_total": 4,
+      "punches_request_id": "01M9E66GVHCKRW9YTJET3W6B3N"
+    },
+    "page2": {
+      "total": 30,
+      "page": 2,
+      "pages": 2,
+      "first_date": "2026-11-21",
+      "last_sampled_date": "2026-11-30",
+      "records_http": 200,
+      "records_request_id": "01M9E66X265T4KK3ZVY0FBH4RW"
+    }
+  },
+  "export": {
+    "status": "FAIL",
+    "defect": "BUG-0045",
+    "action": "导出 CSV",
+    "ui_toast": "考勤明细 CSV 已生成并下载。",
+    "ui_network": {
+      "method": "GET",
+      "path": "/time/attendance/records/export?from=2026-11-01&to=2026-11-30&employment_id=2",
+      "http": 200,
+      "mime": "text/html; charset=utf-8",
+      "request_id": null
+    },
+    "download": {
+      "filename": "attendance-2026-11-01-2026-11-30.csv",
+      "bytes": 674,
+      "sha256": "5da5cb8f2a3ab325ac2f79661b215b9f0ccbc688bb0f1c0a53c014754ea2c521",
+      "is_html_document": true,
+      "has_spa_app_mount": true,
+      "has_expected_csv_header": false,
+      "raw_body_retained_in_evidence": false
+    },
+    "backend_control": {
+      "url": "/v1/time/attendance/records/export?from=2026-11-01&to=2026-11-30&employment_id=2",
+      "http": 200,
+      "request_id": "01M9E63CWG1QWM6S1FEFDZMH64",
+      "code": null,
+      "reason": null,
+      "error_fields": [],
+      "mime": "text/csv",
+      "redirected": false,
+      "has_utf8_bom": true,
+      "columns": [
+        "employee_no",
+        "employee_name",
+        "business_date",
+        "status",
+        "first_in",
+        "last_out",
+        "late_minutes",
+        "early_leave_minutes",
+        "absence_minutes"
+      ],
+      "data_lines": 30,
+      "line_count_matches_list_total": true,
+      "exact_filename": true
+    },
+    "source_anchors": [
+      "frontend/src/modules/time/attendance/api.ts:489-537 exportAttendanceRecords, saveAttendanceExport, rawGet",
+      "deploy/docker/nginx.conf:46-58 API prefix and SPA fallback",
+      "backend/app/Modules/Time/Http/Controllers/AttendanceRecordController.php:80 export"
+    ],
+    "explanation": "Resolving the relative export path against /v1 without a trailing slash drops the /v1 segment. SPA fallback returns HTML with HTTP 200. The client checks status but not the content type before saving it as .csv. The correctly addressed backend API returned CSV for the same subject and range."
+  },
+  "reset": {
+    "status": "FAIL",
+    "defect": "BUG-0046",
+    "action": "重置",
+    "route_after": "/attendance?tab=punches",
+    "employee_and_month_controls_empty": true,
+    "alert": "请先选择业务月份；日期范围必须使用服务端业务月份。",
+    "old_total_still_visible": 30,
+    "old_page_still_visible": 2,
+    "sample_old_date_still_visible": "2026-11-30",
+    "export_control_still_visible": true,
+    "network": "No new records/punches GET appeared after reset while the old table was rendered.",
+    "cold_reload_at_same_url": "当前条件下没有考勤明细; old 30-row page no longer visible.",
+    "source_anchors": [
+      "frontend/src/modules/time/attendance/pages/AttendanceWorkspacePage.vue:236 ensureMonth; 338-388 loadRecords/loadPunches; 509-528 applyFilters/resetFilters; 837-852 table when activeTab=punches"
+    ],
+    "explanation": "Reset clears inputs and pagination counters, but leaves list projections in memory. The current-month guard returns before replacing or clearing those projections. The table continues to take rows and page metadata from the old projection."
+  },
+  "assessment": {
+    "pagination": "PASS",
+    "export": "FAIL",
+    "reset": "FAIL",
+    "limits": [
+      "One privileged actor and one month fixture; not a per-role matrix.",
+      "Stale UI after reset does not demonstrate access outside authorization scope.",
+      "Did not exercise correction, closing, devices, payroll UI download or CSV across other ranges."
+    ]
+  },
+  "cleanup": {
+    "business_mutations_performed": 0,
+    "normal_access_audit_side_effects_possible": true,
+    "ui_logout_http": 200,
+    "landing_after_logout": "/login",
+    "session_closed": true
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "case_id": "LIVE-API-ONBOARDING-CHECKLIST-TASK-UPDATE-R181",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.hr", "user_id": 2, "roles": ["HR_ADMIN", "LINE_MANAGER"], "auth": "normal_form_login"},
+  "channel": "真实浏览器（会话内 fetch）+原生异动页+只读DB+源码核实",
+  "page": "PATCH /v1/onboarding-tasks/{id}（此前零覆盖）",
+  "purpose": "覆盖入职清单任务状态更新写路径，验证 DONE/WAIVED 规则、必要性与审计。",
+  "precondition": {
+    "lifecycle_tasks": [
+      {"id": 1, "case_id": 12, "employment_id": 1013, "task_code": "ACCOUNT_PROVISION", "status": "PENDING", "required": 1},
+      {"id": 2, "case_id": 12, "employment_id": 1013, "task_code": "CONTRACT_SIGNATURE", "status": "PENDING", "required": 1},
+      {"id": 3, "case_id": 12, "employment_id": 1013, "task_code": "EQUIPMENT", "status": "PENDING", "required": 0}
+    ]
+  },
+  "executed": [
+    {
+      "step": "非必要任务标记 DONE",
+      "method": "PATCH",
+      "path": "/v1/onboarding-tasks/3",
+      "status": 200,
+      "request_id": "01M9FYM74TP5ETPV8SE2XWH85F",
+      "request_body": {"status": "DONE"},
+      "response": {"id": 3, "task_code": "EQUIPMENT", "status": "DONE", "required": false, "completed_at": "2026-12-10T12:25:08Z"}
+    },
+    {
+      "step": "必要任务密码豁免但缺 reason（负向）",
+      "method": "PATCH",
+      "path": "/v1/onboarding-tasks/1",
+      "status": 409,
+      "request_id": "01M9FYMEMD8A2P9DFCVJ81VJE3",
+      "request_body": {"status": "WAIVED"},
+      "response": {"code": "CONFLICT", "message": "A waiver requires a reason.", "reason": "CHECKLIST_WAIVER_REASON_REQUIRED"}
+    },
+    {
+      "step": "缺 status 字段（负向）",
+      "method": "PATCH",
+      "path": "/v1/onboarding-tasks/1",
+      "status": 422,
+      "request_id": "01M9FYMEPQFB8MX85F9SC96VRK",
+      "request_body": {"code": "x"},
+      "response": {"fields": {"status": ["状态 字段是必填项。"]}}
+    },
+    {
+      "step": "必要任务标记 DONE",
+      "method": "PATCH",
+      "path": "/v1/onboarding-tasks/1",
+      "status": 200,
+      "request_id": "01M9FYMERY9YVKFY47HKTPRTJF",
+      "request_body": {"status": "DONE"},
+      "response": {"id": 1, "task_code": "ACCOUNT_PROVISION", "status": "DONE", "required": true, "completed_at": "2026-12-10T12:25:15Z"}
+    },
+    {
+      "step": "同 Idempotency-Key 重放",
+      "method": "PATCH",
+      "path": "/v1/onboarding-tasks/3",
+      "status": 200,
+      "request_id": "01M9FYMwVBD53Y58P4GSZ9H1X7",
+      "note": "返回 200，且审计未重复（task#3 的 checklist.updated 仍 1 条）；响应头未回显 Idempotency-Replayed"
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T12:26:00Z",
+    "tasks": [
+      {"id": 1, "task_code": "ACCOUNT_PROVISION", "status": "DONE", "required": 1, "waiver_reason": null, "completed_at": "2026-12-10T12:25:15Z"},
+      {"id": 3, "task_code": "EQUIPMENT", "status": "DONE", "required": 0, "waiver_reason": null, "completed_at": "2026-12-10T12:25:08Z"}
+    ],
+    "audits": [
+      {"action": "lifecycle.checklist.updated", "aggregate_type": "lifecycle_task", "aggregate_id": "3"},
+      {"action": "lifecycle.checklist.updated", "aggregate_type": "lifecycle_task", "aggregate_id": "1"}
+    ],
+    "audit_count_task_3": 1
+  },
+  "defect": null,
+  "defect_note": "更新、豁免规则、必填校验、必要任务可完成、审计与幂等均正确，未发现缺陷。",
+  "observations": [
+    {"fact": "必要任务(required=1)同样允许直接标记 DONE，未强制先满足其它条件", "status": "记录未定性——是否符合设计未确认，未登记缺陷"},
+    {"fact": "幂等重放返回 200 但响应头未回显 Idempotency-Replayed（部分其它端点会回显）", "status": "记录未定性——可能仅是该端点未设置该头，未登记缺陷"}
+  ],
+  "write_scope": {
+    "non_get_requests": 5,
+    "breakdown": [
+      {"method": "PATCH", "path": "/v1/onboarding-tasks/3", "status": 200, "purpose": "非必要任务 DONE"},
+      {"method": "PATCH", "path": "/v1/onboarding-tasks/1", "status": 409, "purpose": "豁免缺 reason（被拒）"},
+      {"method": "PATCH", "path": "/v1/onboarding-tasks/1", "status": 422, "purpose": "缺 status（被拒）"},
+      {"method": "PATCH", "path": "/v1/onboarding-tasks/1", "status": 200, "purpose": "必要任务 DONE"},
+      {"method": "PATCH", "path": "/v1/onboarding-tasks/3", "status": 200, "purpose": "幂等重放"}
+    ],
+    "business_writes": 2,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "lifecycle_tasks #1 与 #3 均为 DONE；案 #12 的另一必要任务 #2（CONTRACT_SIGNATURE）仍 PENDING",
+    "note": "未撤销这些完成状态；#2 保留以便后续验证清单整体完成条件"
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FYNQ0GEZ0A08A5FBF9R0WF"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：①非必要任务 DONE 200；②必要任务 WAIVED 缺 reason → 409 CHECKLIST_WAIVER_REASON_REQUIRED；③缺 status → 422 本地化必填错误；④必要任务 DONE 200；⑤DB 两条 DONE 且各写 1 条 lifecycle.checklist.updated 审计；⑥同幂等键重放 200 且审计未重复。据此判 PASS，不登记缺陷。**未验证**：带 reason 的 WAIVED 正向路径、清单全部完成后案例是否推进、必要任务是否应受额外约束、幂等头回显差异。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r181-onboarding-checklist-task.png", "bytes": 74349, "sha256": "808f74c8bfde6a04c181ad5ad30f1c17889a882ff40b1dd6ce466e71dc63eb5b", "note": "该图为异动列表页；任务状态与审计以 DB 行与五次 PATCH 响应为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

@@ -1,0 +1,30 @@
+{
+  "source": "Round 47 follow-up; isolated Playwright CLI session leave-onbehalf. New management cleanup executed only after verifying the exact COMPANY time.leave.admin grant and the synthetic case marker. No credentials recorded.",
+  "baseline": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "case_id": "LIVE-LEAVE-054-ONBEHALF-001",
+  "result": "PASS_LIMITED",
+  "target": {"case_id": 1, "case_no": "CASE-20261209-000001", "employment_id": 2, "marker": "AI_AUDIT_LEAVE_OB_20261209"},
+  "steps": [
+    {"method":"GET","path":"/v1/cases/1","http":200,"request_id":"01M9D09C50BRRJWNA1BA2BM49F","observation":"After re-authentication, marker confirmed in reason; subject employment 2; application_status=SUBMITTED."},
+    {"method":"GET","path":"/v1/time/leave/requests?scope=all&page=1&page_size=5","http":200,"request_id":"01M9D09CB2PQTJJRY9GNGN35SS","observation":"Case 1 still present, list total=1."},
+    {"method":"GET","path":"/v1/me/capabilities","http":200,"request_id":"01M9D09PSQVENYQPP4R8CMG19J","observation":"Exact grants confirmed: time.leave.admin COMPANY and time.leave.request.on-behalf COMPANY; no SELF cancel grant."},
+    {"method":"GET","path":"/v1/auth/csrf","http":200,"request_id":"01M9D09XCD5E4KQGNQZW8T8YJW","observation":"Fresh CSRF token obtained."},
+    {"method":"POST","path":"/v1/time/leave/requests/1/revoke","http":200,"request_id":"01M9D09XE6PV145KFEJR3MDRJX","observation":"Documented management revoke used for synthetic cleanup; fresh CSRF, unique Idempotency-Key; state=REVOKED, releasedMinutes=480, reversedMinutes=0, replayed=false."},
+    {"method":"GET","path":"/v1/time/leave/requests?scope=all&page=1&page_size=5","http":200,"request_id":"01M9D0A43TK7H4VAP6A0ENE754","observation":"Case retained with applicationStatus=WITHDRAWN, effectStatus=APPLIED, state=REVOKED."},
+    {"method":"GET","path":"/v1/cases/1","http":200,"request_id":"01M9D0A4AF2JV1TPB40PY0RQDQ","observation":"application_status=WITHDRAWN, effect_status=APPLIED, closed_at=2026-12-09T08:56:44Z."},
+    {"method":"GET","path":"/v1/time/leave/ledger?leave_type=PERSONAL&as_of=2026-12-09&employment_id=2","http":200,"request_id":"01M9D0AKYR08ZJA9XX5SKNA2AJ","observation":"Synthetic RESERVE -480 and RELEASE +480 ledger entries; closing_minutes=0, balance=0, unexplained_difference=0."},
+    {"method":"GET","path":"/v1/cases/1/timeline","http":200,"request_id":"01M9D0B4W0NYBDZKGGW3PR1WVT","observation":"case.withdrawn and time.leave.pending.release effect APPLIED, attempts=1."},
+    {"method":"UI","path":"/v1/auth/logout","http":200,"request_id":"01M9D0C1BWSZNHMX3ERZ1Q06T1","observation":"Final UI logout; browser returned to /login."}
+  ],
+  "expected_boundary": {
+    "self_cancel_attempt": {"http":403,"request_id":"01M9CZBSNT6FC31N0TH6Z26JNV","capability":"time.leave.request.cancel","anchor":"SELF","assessment":"Expected denial for COMPANY actor; this is not a defect. The distinct management revoke route is used for cleanup."}
+  },
+  "contract_discrepancies": [
+    {"id":"BUG-0042","path":"POST /v1/time/leave/requests/on-behalf","contract":"docs/openapi/openapi.yaml:9733-9745 declares 200 only","implementation":"LeaveOnBehalfController.php:87-90 returns 201 via ApiResponse::created","runtime":"201 CREATED, request_id 01M9CZBGCRWHVZGKCDSTB0J10M","assessment":"Confirmed response-code contract mismatch."},
+    {"id":"BUG-0043","path":"POST /v1/time/leave/requests/{caseId}/revoke","contract":"docs/openapi/openapi.yaml:9777-9784 requestBody schema has no required properties","implementation":"LeaveAdminController.php:77-79 requires reason string min 3 max 500","runtime":"Valid reason used in cleanup; empty-body behavior not probed","assessment":"Confirmed schema under-specification from source; empty-body runtime behavior NOT_TESTED."}
+  ],
+  "additional_observation": {"path":"GET /v1/time/leave/balances","report":"Subagent observed reservedMinutes=480 while pending=0 and ledger closing=0 after release. Could represent gross historical reservations; semantic correctness not established. UNVERIFIED, not logged as defect."},
+  "cleanup": {"done":true,"method":"Documented POST /v1/time/leave/requests/1/revoke with time.leave.admin COMPANY, fresh CSRF and unique idempotency key; release confirmed by case/list/timeline/ledger projections.","business_record_deleted":false,"audit_trail_retained":true},
+  "server_5xx": 0,
+  "not_verified": ["Direct database/audit table inspection","Revoke idempotency replay","Empty-body revoke behavior","Final UI row rendering"]
+}

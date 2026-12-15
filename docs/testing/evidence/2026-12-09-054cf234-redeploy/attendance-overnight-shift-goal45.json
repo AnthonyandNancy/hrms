@@ -1,0 +1,302 @@
+{
+  "round": "G45",
+  "title": "Attendance overnight shift template - isolated synthetic definition",
+  "generated_at_utc": "2026-12-10T04:12:00Z",
+  "scope": "One synthetic overnight shift template created through the native attendance shift drawer. No assignment, schedule, punch, attendance recalculation, period closing, payroll, policy-default, or historical-shift write.",
+  "environment": {
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "local_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http": 200,
+    "meta_request_id": "01M9F1TT6SV746CA775VFZT0KQ",
+    "business_date": "2026-12-10",
+    "timezone": "Asia/Shanghai",
+    "origin": "http://localhost:5180"
+  },
+  "actor": {
+    "username": "demo.admin",
+    "user_id": 1,
+    "seeded_role": "SYSTEM_ADMIN",
+    "wildcard": true,
+    "me_http": 200,
+    "permissions_http": 200,
+    "shift_capabilities": ["time.shift.manage", "time.shift.read", "time.shift.schedule.manage", "time.shift.schedule.read"],
+    "attendance_ui_operations": ["create", "delete", "export", "import", "read", "update"],
+    "attendance_page_state": "ACTIVE"
+  },
+  "history_deduplication": {
+    "prior_native_ui_overnight_assertion_found": false,
+    "prior_shift_native_ui_run": {
+      "evidence": "docs/testing/evidence/2026-12-09-054cf234-redeploy/reference-crud-loop-round74.json",
+      "finding": "R74 created/updated/disabled a daytime shift through the real API with browser session; crosses_midnight=false. No overnight/cross-day native UI assertion and no AFTER-midnight meaning check."
+    },
+    "unit_and_feature_coverage_only": [
+      "backend/tests/Feature/Time/ShiftAdminTest.php:43 creates a crosses_midnight=true shift via HTTP test",
+      "backend/tests/Unit/Time/ShiftWindowTest.php:56 and backend/tests/Unit/Time/BusinessCalendarTest.php:61 assert overnight window/business-date mapping",
+      "frontend/tests/unit/attendanceShiftAdmin.spec.ts:62 emits crosses_midnight=true in a component unit test"
+    ],
+    "existing_rows_before": {
+      "shift_templates_total": 4,
+      "current_overnight_rows": 0,
+      "marker_code_rows": 0,
+      "shift_assignments_total": 0
+    }
+  },
+  "source_confirmation_before_write": {
+    "overnight_entry": {
+      "ui": "frontend/src/modules/time/attendance/components/AttendanceShiftAdmin.vue:270-292",
+      "controls": ["上班时间", "下班时间", "下班时刻在次日 (crossesMidnight)", "休息分钟", "生效日", "失效日（不含）"],
+      "payload_mapping": "frontend/src/modules/time/attendance/api.ts:595-609 sends crosses_midnight"
+    },
+    "overnight_validation": {
+      "source": "backend/app/Modules/Time/Services/ShiftWindow.php:22-48",
+      "rule": "crosses_midnight=true maps end to the next day and requires end local time strictly before start local time"
+    },
+    "persistence_surface": {
+      "source": "backend/app/Modules/Time/Services/ShiftAdminService.php:38-84",
+      "write_scope": "single shift_templates insert plus one time.shift.created audit event; no assignment/schedule/punch/day/closing/payroll write in the create path",
+      "default_flag": "shift_templates schema has no is_default column and company_profiles has no default_shift_template_id; creating a template cannot set a company default"
+    },
+    "schema": {
+      "source": "backend/database/migrations/2026_11_23_100001_create_time_calendar_tables.php:42-66",
+      "note": "shift_assignments is a separate table; shift template creation itself writes no employment linkage"
+    }
+  },
+  "ui_prechecks": {
+    "shifts_tab_rendered": true,
+    "shift_list_request_id": "01M9F1Z6NH8Y3THTSB1K17XQ3K",
+    "shift_list_total_before": 4,
+    "create_drawer_opened": true,
+    "overnight_checkbox_present": true,
+    "overnight_checkbox_label": "下班时刻在次日",
+    "empty_form_validation": {
+      "message": "班次编码需要 1 到 32 个字母、数字、点、下划线或短横线。",
+      "business_writes": 0
+    },
+    "form_state_at_submit": {
+      "code": "AUDIT-G45-OVERNIGHT",
+      "name_marker": "AUDIT-G45",
+      "start_local_time": "22:00",
+      "end_local_time": "06:00",
+      "crosses_midnight": true,
+      "break_minutes": 60,
+      "valid_from": "2026-12-10",
+      "valid_to": "9999-12-31"
+    }
+  },
+  "write": {
+    "method": "POST",
+    "path": "/v1/time/shifts",
+    "http": 201,
+    "code": "CREATED",
+    "request_id": "01M9F28NM2WQ30PY1FJV20ZXCA",
+    "idempotency_header_present": true,
+    "payload_whitelisted": {
+      "code": "AUDIT-G45-OVERNIGHT",
+      "start_local_time": "22:00",
+      "end_local_time": "06:00",
+      "crosses_midnight": true,
+      "break_minutes": 60,
+      "late_grace_minutes": 0,
+      "early_grace_minutes": 0,
+      "standard_hours_decimal": "8.000000",
+      "valid_from": "2026-12-10",
+      "valid_to": "9999-12-31"
+    },
+    "response_whitelisted": {
+      "id": 5,
+      "code": "AUDIT-G45-OVERNIGHT",
+      "start_local_time": "22:00",
+      "end_local_time": "06:00",
+      "crosses_midnight": true,
+      "version": 1,
+      "valid_from": "2026-12-10",
+      "valid_to": "9999-12-31",
+      "superseded_at": null
+    },
+    "ui_feedback": "班次已创建：AUDIT-G45-OVERNIGHT v1",
+    "only_business_post": { "method": "POST", "path": "/v1/time/shifts" }
+  },
+  "cold_reads": {
+    "ui_refresh_request_id": "01M9F28NQHFG3M9Q3JCZABF5S4",
+    "ui_row": {
+      "code": "AUDIT-G45-OVERNIGHT",
+      "time_range": "22:00:00 – 06:00:00（跨夜）",
+      "version": "v1",
+      "status": "当前",
+      "rows_total": 5
+    },
+    "api_cold_read_request_id": "01M9F2B4NYER1V53B6PK4WBRSG",
+    "api_row": {
+      "id": 5,
+      "code": "AUDIT-G45-OVERNIGHT",
+      "start_local_time": "22:00:00",
+      "end_local_time": "06:00:00",
+      "crosses_midnight": true,
+      "version": 1,
+      "valid_from": "2026-12-10",
+      "valid_to": "9999-12-31",
+      "superseded_at": null
+    }
+  },
+  "persisted_facts": {
+    "db_evidence": "output/playwright/g45-shift-final.json observed 2026-12-10T04:10:12Z",
+    "shift_template": {
+      "id": 5,
+      "code": "AUDIT-G45-OVERNIGHT",
+      "start_local_time": "22:00:00",
+      "end_local_time": "06:00:00",
+      "crosses_midnight": true,
+      "break_minutes": 60,
+      "standard_hours_decimal": "8.000000",
+      "version": 1,
+      "valid_from": "2026-12-10",
+      "valid_to": "9999-12-31",
+      "source_type": "MANUAL",
+      "source_id": null,
+      "superseded_at": null
+    },
+    "marker_row_count": 1,
+    "marker_versions": [1],
+    "assignments_for_marker": 0,
+    "schedules_for_marker": 0,
+    "audit": {
+      "id": 911,
+      "action": "time.shift.created",
+      "aggregate_type": "shift_template",
+      "aggregate_id": "5",
+      "actor_user_id": 1,
+      "request_id": "01M9F28NM2WQ30PY1FJV20ZXCA",
+      "occurred_at": "2026-12-10T04:09:29.000000Z"
+    },
+    "idempotency_receipts": [
+      {
+        "id": 363,
+        "principal_id": 1,
+        "scope": "POST:v1/time/shifts",
+        "status": "COMPLETED",
+        "response_status": 201,
+        "request_id": "01M9F28NM2WQ30PY1FJV20ZXCA",
+        "fixture_id": 5,
+        "fixture_code": "AUDIT-G45-OVERNIGHT",
+        "fixture_version": 1,
+        "fixture_crosses_midnight": true
+      },
+      {
+        "id": 364,
+        "principal_id": 1,
+        "scope": "CMD:time.shift.create",
+        "status": "COMPLETED",
+        "response_status": 201,
+        "request_id": "01M9F28NM2WQ30PY1FJV20ZXCA",
+        "fixture_id": 5,
+        "fixture_code": "AUDIT-G45-OVERNIGHT",
+        "fixture_version": 1,
+        "fixture_crosses_midnight": true
+      }
+    ]
+  },
+  "before_after_counts": {
+    "preflight_observed_at_utc": "2026-12-10T04:03:34Z",
+    "immediately_before_submit_observed_at_utc": "2026-12-10T04:09:24Z",
+    "after_submit_observed_at_utc": "2026-12-10T04:09:46Z",
+    "shift_templates": [4, 4, 5],
+    "shift_assignments": [0, 0, 0],
+    "shift_schedules": [53, 53, 53],
+    "punch_records": [106, 106, 106],
+    "attendance_days": [540, 540, 540],
+    "attendance_period_closures": [1, 1, 1],
+    "audit_events": [902, 909, 910],
+    "idempotency_keys": [314, 316, 318],
+    "note": "The shift write added exactly one shift_templates row, one time.shift.created audit row, and two idempotency receipts (route + command). No downstream attendance or payroll table changed. Audit ids 903-909 and receipt 365 were produced by unrelated parallel activity, not this shift write; the only marker-matching audit/receipt is listed above.",
+    "payroll_runs": 11,
+    "payroll_payslips": 18,
+    "payroll_untouched": true
+  },
+  "isolation_assertions": {
+    "sets_company_default": false,
+    "default_column_absent": {
+      "shift_templates": false,
+      "company_profiles_default_shift": false
+    },
+    "writes_shift_assignment": false,
+    "writes_schedule": false,
+    "writes_punch": false,
+    "writes_attendance_day": false,
+    "writes_period_closure": false,
+    "writes_payroll_or_payslip": false,
+    "links_real_person": false,
+    "external_delivery": false,
+    "same_code_prior_rows": 0,
+    "touches_existing_shift_history": false
+  },
+  "not_verified": [
+    "Assignment of the synthetic overnight shift to any employee (not performed by design)",
+    "Real punches or attendance-day calculation across midnight (no schedule or punch was created)",
+    "Period closing or payroll effect of an overnight shift (no attendance or payroll write)",
+    "DST-hour behavior on the deployed instance (covered only by source/unit tests, not exercised here)"
+  ],
+  "findings": [
+    "The native attendance shift drawer exposes an explicit overnight checkbox and the API round-trip preserved crosses_midnight=true with 22:00 -> 06:00.",
+    "The shift UI's time picker is awkward under automation: typed values in the Element Plus time input must be committed via keyboard and can appear to revert if focus is not moved; this is an interaction observation, not a blocking product defect, and no retry was needed after the first submit.",
+    "The shift list status column labels both superseded and current historical rows as 当前 when a code has multiple versions (also seen for AUDIT-R74-SH); this pre-existing display quirk is not counted as a new R91/G45 defect."
+  ],
+  "cleanup": {
+    "business_writes": 1,
+    "retry_performed": false,
+    "logout_method": "POST",
+    "logout_path": "/v1/auth/logout",
+    "logout_http": 200,
+    "logout_request_id": "01M9F2CS1Y4V5J8HZMW2EN5AP7",
+    "browser_closed": true,
+    "session_remaining": false,
+    "post_logout_reconciliation": {
+      "evidence": "output/playwright/g45-shift-final-postlogout.json",
+      "observed_at_utc": "2026-12-10T04:12:01Z",
+      "marker_row_count": 1,
+      "shift_template_status": "CURRENT_V1_UNSUPERSEDED",
+      "assignments_for_marker": 0,
+      "schedules_for_marker": 0,
+      "audit_write_count_for_marker": 1,
+      "sha256": "b3684b7e6925c541431f1c15e6a1a706ae9abeb7baf75b63f583deb613625331"
+    }
+  },
+  "whitelist_evidence_files": [
+    {
+      "path": "output/playwright/g45-shift-preflight.json",
+      "observed_at_utc": "2026-12-10T04:03:34Z",
+      "purpose": "preflight counts, existing shifts, zero marker rows, zero current overnight rows, no default column",
+      "sha256": "88d354a80ee474c980cce96bf8ebf301fbd8596dbf753d5468e3cdf5a7c59897"
+    },
+    {
+      "path": "output/playwright/g45-shift-before-submit.json",
+      "observed_at_utc": "2026-12-10T04:09:24Z",
+      "purpose": "immediately-before-submit read-only proof that the synthetic marker had not been persisted",
+      "sha256": "0579fcc6df6c0ab18817cb9a0138b88ce36f7b586d96c81773137362ee93edaf"
+    },
+    {
+      "path": "output/playwright/g45-shift-after-submit.json",
+      "observed_at_utc": "2026-12-10T04:09:46Z",
+      "purpose": "post-submit counts, marker row, marker audit row, zero assignments/schedules",
+      "sha256": "2bf7440af3247aff7466d69b491de989c05de5075abd7fefceec4c0f139d22b6"
+    },
+    {
+      "path": "output/playwright/g45-shift-final.json",
+      "observed_at_utc": "2026-12-10T04:10:12Z",
+      "purpose": "final marker-scoped row, audit, isolation counts, default-column absence",
+      "sha256": "66d58a9c55794d300547d770e4e857622b9500ecbdb46757b33e5ac1c567a59e"
+    },
+    {
+      "path": "output/playwright/g45-shift-receipts.json",
+      "observed_at_utc": "2026-12-10T04:10:30Z",
+      "purpose": "idempotency receipts 363/364 matched to request id and synthetic fixture id 5",
+      "sha256": "3a160b4b245ed2766314e17e1a9a94ac40c896a18b3892252314d0ad446d9f13"
+    },
+    {
+      "path": "output/playwright/g45-shift-window.json",
+      "observed_at_utc": "2026-12-10T04:10:50Z",
+      "purpose": "single marker audit row; downstream attendance/payroll counts untouched",
+      "sha256": "90b3fc1177f02e61bacfedb5ca7cf673fbf2538890ab3bf40af585638cafb493"
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "record_type": "Real-browser read-only negative capability check for field-policy metadata endpoint; sanitized",
+  "case_id": "LIVE-IAM-FIELD-POLICY-DENY-R47",
+  "observed_at_utc": {
+    "start": "2026-12-09T13:36:32Z",
+    "end": "2026-12-09T13:37:19Z"
+  },
+  "source": "Isolated Playwright CLI session lead-field-policy-deny-r47b; normal UI login as demo.manager; authenticated same-origin GET only.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http_status": 200,
+    "meta_request_id": "01M9DGA9PT6899A6ARS7VSDH2K"
+  },
+  "actor": {
+    "username": "demo.manager",
+    "roles": ["LINE_MANAGER"],
+    "is_privileged": false,
+    "identity_http_status": 200,
+    "identity_request_id": "01M9DGAT6Q628EQ57RP0NFZC0Q",
+    "authentication": "Normal UI form login; credential omitted."
+  },
+  "implementation_inspection": {
+    "route": "GET /v1/system/field-policies",
+    "middleware": ["mfa.enrolled", "capability:iam.field.manage,COMPANY"],
+    "source": "backend/routes/api.php; denial response includes CAPABILITY_DENIED, iam.field.manage, COMPANY.",
+    "method": "GET",
+    "business_or_policy_write_called": false
+  },
+  "observation": {
+    "http_status": 403,
+    "business_code": "FORBIDDEN",
+    "reason": "CAPABILITY_DENIED",
+    "capability": "iam.field.manage",
+    "anchor_type": "COMPANY",
+    "request_id": "01M9DGAVZ5DVN5BG5XYE8GVT04",
+    "policy_items_present": false,
+    "policy_values_retained": false
+  },
+  "assessment": {
+    "result": "PASS_LIMITED_NEGATIVE_AUTHORIZATION",
+    "claim": "On the checked deployment SHA, the authenticated LINE_MANAGER request to GET /v1/system/field-policies was denied with HTTP 403 FORBIDDEN and explicit CAPABILITY_DENIED for iam.field.manage at COMPANY anchor. No field-policy items were returned.",
+    "not_claimed": [
+      "This is one negative route check for one actor and does not establish every IAM role/capability combination.",
+      "It does not validate employee object scope or employee field-ceiling enforcement.",
+      "The route's page visibility, user-interface affordances, and write-path controls were not tested here."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "field_policy_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "session": "Normal UI account-menu logout returned to /login; isolated browser closed.",
+    "console": {
+      "errors_observed": 2,
+      "warnings_observed": 0,
+      "details": "Two cumulative browser console errors were reported and not attributed; no zero-error claim."
+    }
+  }
+}

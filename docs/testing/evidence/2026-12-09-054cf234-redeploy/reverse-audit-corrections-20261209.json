@@ -1,0 +1,44 @@
+{
+  "source": "Second independent report/evidence consistency audit; analysis of deployed-baseline report, TSV and evidence files. No browser interaction or business writes in this pass.",
+  "baseline": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "reviewer": "reverse-2",
+  "findings_and_corrections": [
+    {
+      "topic": "Employee position label is not proof of field masking",
+      "prior_inconsistency": "The prose and TSV downgraded LIVE-EMP-054-004, but an older table and linked evidence still claimed masking was confirmed.",
+      "correction": "§26.54 table now shows UNVERIFIED; LIVE-EMP-054-002 asserts only shared-field object identity/lazy loading; linked employee detail evidence explains the null seed and frontend fallback; HR detail evidence marks field masking UNVERIFIED.",
+      "evidence_basis": ["backend/app/Modules/People/Commands/SeedPeopleDemoCommand.php:178", "frontend/src/modules/people/components/EmployeeSummary.vue positionValue()", "employee-detail-readonly-mcp-20261209.json", "hr-role-detail-retest-20261209.json"]
+    },
+    {
+      "topic": "Role anchor set",
+      "prior_inconsistency": "The report named three roles without COMPANY but IAM role matrix JSON still called LINE_MANAGER the only such role.",
+      "correction": "iam-role-matrix evidence now lists LINE_MANAGER, RECRUITER and REPORT_VIEWER."
+    },
+    {
+      "topic": "GET operation counts and export keyword filter",
+      "prior_inconsistency": "Historical statements treated 19 keyword-excluded paths as export GETs and as a disjoint semantic category, and an old sweep note said 19 id-parameter GETs.",
+      "correction": "Report and TSV now distinguish 195 total GETs; 176 after the historical keyword filter (118 no path parameter and 58 parameterized, including 34 literal {id}); the 19 filtered candidates are explicitly not a semantically clean export set. Method totals are 195 GET + 202 POST + 24 PATCH + 18 DELETE + 10 PUT = 449. api-get-sweep evidence no longer claims 19 required-{id} GETs."
+    },
+    {
+      "topic": "Audit-row assertions",
+      "prior_inconsistency": "Contract cleanup prose/evidence said audit rows were untouched despite audit-table inspection being listed NOT_VERIFIED.",
+      "correction": "Report, index and write-loop evidence now state that only the synthetic business record was soft-deleted and audit-table state was not directly checked."
+    },
+    {
+      "topic": "Current counts",
+      "prior_inconsistency": "Round-45 count 23 and three defect IDs could be read as current.",
+      "correction": "The count is explicitly marked a historical snapshot; §26.71 remains the current count source."
+    }
+  ],
+  "current_index_validation": {
+    "case_count": 27,
+    "unique_case_ids": 27,
+    "status_counts": {"PASS": 17, "FAIL": 5, "UNVERIFIED": 3, "NOT_TESTED": 1, "BLOCKED": 1}
+  },
+  "remaining_limits": [
+    "The checker did not independently re-execute the historical browser/API cases.",
+    "No audit-table or direct database query was performed in this review.",
+    "Keyword-based GET classification remains unsuitable as a semantic export inventory; endpoint-by-endpoint functional classification is not complete."
+  ],
+  "overall_verdict": "Documentation contradictions identified by the second reverse audit were corrected; the audit itself remains NOT ACCEPTED due incomplete module, role, write-path, populated-data and cross-module coverage."
+}

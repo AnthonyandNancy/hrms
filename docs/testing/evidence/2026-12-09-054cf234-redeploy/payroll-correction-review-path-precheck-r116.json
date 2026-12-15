@@ -1,0 +1,226 @@
+{
+  "record_type": "Read-only precheck of available review paths for synthetic correction run 11; no writes; sanitized",
+  "case_id": "LIVE-PAYROLL-CORRECTION-REVIEW-PATH-PRECHECK-R116",
+  "round": "R116",
+  "business_date": "2026-12-10",
+  "timezone": "Asia/Shanghai",
+  "observed_at_local": "2026-12-10T14:36:00+08:00/2026-12-10T14:40:00+08:00",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "repo_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http": 200,
+    "meta_request_id": "01M9FAPVFANGHM2Y7SVHD9PY2F",
+    "runtime_db_engine": "mysql",
+    "runtime_db_name": "factoryhr",
+    "sha_agreement": true
+  },
+  "run11_db_facts": {
+    "id": 11,
+    "status": "CALCULATED",
+    "run_type": "CORRECTION",
+    "period": "2026-07",
+    "correction_of_run_id": 10,
+    "correction_status": "OPEN",
+    "prepared_by": 5,
+    "reviewed_by": null,
+    "reviewed_at": null,
+    "approved_by": null,
+    "published_by": null,
+    "payroll_run_members": 0,
+    "review_audit_rows_for_run11": 0,
+    "payroll_runs_total": 11
+  },
+  "question_1_admin_override_review_entry": {
+    "answer": "NO dedicated 管理员覆盖复核 control for payroll; a generic native 提交复核 control exists and is enabled by admin wildcard",
+    "session": {
+      "actor": "demo.admin",
+      "me_http": 200,
+      "me_request_id": "01M9FAPVFPPJ5AVAE403DFP30B",
+      "roles": ["AUDITOR", "SUPER_ADMIN", "SYSTEM_ADMIN"],
+      "wildcard": true,
+      "has_payroll_run_review_capability_listed": true,
+      "permissions_request_id": "01M9FAPVJ52R21H9Z052BK2F2Q"
+    },
+    "ui_controls_observed_on_run11_detail": [
+      "提交复核",
+      "取消批次",
+      "重开批次",
+      "分配成员",
+      "作废未支付更正"
+    ],
+    "override_label_present": false,
+    "override_text_present_in_payroll_page": false,
+    "native_list_visibility": {
+      "path": "/v1/payroll/runs?page=1&page_size=50",
+      "http": 200,
+      "request_id": "01M9FAQS9W4E0RFQDG7XFDRF4H",
+      "total": 7,
+      "run_ids": [1, 6, 5, 4, 3, 2, 10],
+      "run11_in_list": false,
+      "ui_row_count": 7,
+      "ui_row_test_ids": ["payroll-run-1", "payroll-run-6", "payroll-run-5", "payroll-run-4", "payroll-run-3", "payroll-run-2", "payroll-run-10"],
+      "ui_total_text": "共 7 批",
+      "reason": "PayrollRunService::listRuns constrains by membership->runIdsForUser(); admin is not a member of run 11, so the correction is absent from the native list even though a direct detail read succeeds under wildcard."
+    },
+    "detail_reachability": {
+      "path": "/v1/payroll/runs/11",
+      "http": 200,
+      "request_id": "01M9FAQSH88QDGZ865JBVWNQ56",
+      "allowed_actions": [
+        "payroll.run.detail.assign-member",
+        "payroll.run.detail.cancel",
+        "payroll.run.detail.reopen",
+        "payroll.run.detail.review",
+        "payroll.run.detail.void-correction"
+      ],
+      "navigation_method": "direct URL to /payroll/runs/11 was used for observation because the native list omits run 11",
+      "allowed_actions_include_review": true
+    },
+    "review_dialog_read_only": {
+      "opened_by_native_control": true,
+      "control_label": "提交复核",
+      "dialog_title": "提交复核",
+      "dialog_text": "提交 2026-07 批次复核后，复核结果将作为批准依据。确认提交？",
+      "fields": ["批次期间"],
+      "warning_or_override_field_present": false,
+      "buttons": ["取消", "确认执行"],
+      "confirm_clicked": false,
+      "cancelled": true,
+      "note": "Only labels and control states were read; no submission was made."
+    },
+    "workflow_admin_override_scope": {
+      "exists_elsewhere": true,
+      "where": "frontend/src/modules/platform/workflow/pages/WorkflowCaseDetailPage.vue; contract field can_admin_override at docs/openapi/openapi.yaml:5731",
+      "applies_to_payroll_review": false,
+      "explanation": "The admin-override mechanism is a Workflow decision feature for approval cases, not a payroll review bypass. Payroll review is guarded by payroll.run.review plus PAYROLL_RUN anchor and SoD, and the run detail page exposes no override field."
+    }
+  },
+  "question_2_reviewer_member_assignment": {
+    "answer": "YES — native 分配成员 entry exists and offers 复核人(REVIEWER); not submitted",
+    "control_label": "分配成员",
+    "control_visible": true,
+    "control_disabled": false,
+    "dialog_title": "分配批次成员",
+    "field_labels": ["成员用户编号", "成员角色", "原因"],
+    "member_role_options": ["复核人", "批准人", "发布人", "发放人"],
+    "default_member_role": "REVIEWER",
+    "field_types": {
+      "成员用户编号": "text input (free numeric id)",
+      "成员角色": "select",
+      "原因": "textarea"
+    },
+    "confirm_clicked": false,
+    "cancelled": true,
+    "backend_route": "POST /v1/payroll/runs/{id}/members",
+    "backend_effect_if_submitted": "would insert one payroll_run_members row and one payroll.run.member.assigned audit row",
+    "not_executed_reason": "Creating a member is outside this round's read-only boundary."
+  },
+  "question_3_approver_anchor_status": {
+    "answer": "CONFIRMED — user 6 still has no PAYROLL_RUN anchor for run 11",
+    "account": "demo.payroll.approver",
+    "user_id": 6,
+    "role": "PAYROLL_APPROVER",
+    "capability_payroll_run_review_declared_by_role": true,
+    "explicit_static_authority_bindings_for_review": 0,
+    "dynamic_anchor_mechanism": "AssignedRunAuthority expands PAYROLL_RUN/DYNAMIC role capabilities into one grant per run only when payroll_run_members has a row for that user",
+    "membership_rows_for_user6": [
+      {"run_id": 1, "member_role": "REVIEWER"},
+      {"run_id": 10, "member_role": "REVIEWER"},
+      {"run_id": 10, "member_role": "PUBLISHER"}
+    ],
+    "run11_membership": false,
+    "permissions_grant_anchors_observed": {
+      "payroll.run.review": {"anchor_type": "PAYROLL_RUN", "anchor_ids": [1, 10]},
+      "payroll.run.read": {"anchor_type": "PAYROLL_RUN", "anchor_ids": [1, 10]},
+      "source_request_id": "01M9F3EK9ETEDW579ZVWEFW6JB"
+    },
+    "direct_run11_read_from_approver": {
+      "http": 403,
+      "code": "FORBIDDEN",
+      "request_id": "01M9F3ETQPK0EAPKMM8PBC0389",
+      "note": "Retained R47 observation, re-verified this round through DB membership and grant anchors"
+    }
+  },
+  "conclusion": {
+    "result": "BLOCKED_NO_DEDICATED_ADMIN_REVIEW_PATH_FOR_RUN11",
+    "summary": "There is no payroll-specific 管理员覆盖复核 entry; admin reaches review only because of wildcard capability on a direct detail URL that the native list does not offer. A REVIEWER membership path exists in the UI but was not used, and the sole PAYROLL_APPROVER still has no run-11 anchor.",
+    "is_precondition_block": true,
+    "is_product_defect": false,
+    "defect_note": "Absence of a review path for run 11 is an expected authorization/SoD consequence of run 11 having no REVIEWER member and the sole approver lacking a run-11 anchor; it is recorded as a precondition block, not a defect.",
+    "not_claimed": [
+      "That a review, once membership is assigned, would succeed",
+      "That the admin wildcard review path is compliant or intended",
+      "Any monetary, approval, publication or disbursement behavior"
+    ]
+  },
+  "read_requests_observed": [
+    {"method": "GET", "path": "/v1/meta", "http": 200, "request_id": "01M9FAPVFANGHM2Y7SVHD9PY2F"},
+    {"method": "GET", "path": "/v1/me", "http": 200, "request_id": "01M9FAPVFPPJ5AVAE403DFP30B"},
+    {"method": "GET", "path": "/v1/me/permissions", "http": 200, "request_id": "01M9FAPVJ52R21H9Z052BK2F2Q"},
+    {"method": "GET", "path": "/v1/payroll/runs?page=1&page_size=50", "http": 200, "request_id": "01M9FAQS9W4E0RFQDG7XFDRF4H"},
+    {"method": "GET", "path": "/v1/payroll/runs/11", "http": 200, "request_id": "01M9FAQSH88QDGZ865JBVWNQ56"},
+    {"method": "GET", "path": "/v1/payroll/runs/11/employees", "http": 200, "request_id": "01M9FAR8DZ19H6VFQMDM50N0BB", "total": 18, "row_keys_observed": ["deductions_cents", "employment_id", "failure_reason", "gross_cents", "net_cents", "status"], "values_recorded": false}
+  ],
+  "no_persistence_check": {
+    "payroll_non_get_requests": 0,
+    "post_put_patch_delete_requests_total": 0,
+    "run11_after": {"status": "CALCULATED", "reviewed_by": null, "reviewed_at": null, "approved_by": null, "published_by": null, "prepared_by": 5, "correction_status": "OPEN"},
+    "run11_members_after": 0,
+    "review_audit_rows_for_run11_after": 0,
+    "member_assigned_audit_rows_for_run11": 0,
+    "member_assigned_audit_rows_total": 5,
+    "audit_max_id_before": 971,
+    "roles": 14,
+    "authority_bindings": 650,
+    "payroll_runs_total": 11,
+    "dialogs_left_open": 0
+  },
+  "session_end": {
+    "logout": "UI account menu -> 退出登录 -> 退出 confirmation",
+    "logout_redirect": "/login",
+    "post_logout_probe": {"http": 401, "code": "UNAUTHENTICATED", "request_id": "01M9FAWCDN6V7FV55TK5Q8MKF1"},
+    "session_closed": true,
+    "session_name": "lead-r116-payroll-admin"
+  },
+  "provenance": {
+    "raw_retained_snapshots": [
+      {"path": ".playwright-cli/page-2026-12-10T06-36-42-686Z.yml", "sha256": "971ccfbea5c072dd0a0dad8f6d4299fa3e00e3625db37bf3be2544e1201d0a3c", "shows": "admin login page for the isolated session"},
+      {"path": ".playwright-cli/page-2026-12-10T06-37-21-331Z.yml", "sha256": "89a15264ec54a78ebcd8153efb26c67f6dacb43af7eb1ef41b33ce988443e385", "shows": "admin /payroll workspace"},
+      {"path": ".playwright-cli/page-2026-12-10T06-38-14-983Z.yml", "sha256": "7d60c21ca8154b4aa09192aa2a82fefe0de0303354c4abfe9f33f0bd00617b65", "shows": "native 提交复核 dialog opened on run 11 detail"},
+      {"path": ".playwright-cli/page-2026-12-10T06-38-52-708Z.yml", "sha256": "d2b233bfd04951a739b0fbe294ba0d48d06a9a8795217dfcd89dd920f36bd83c", "shows": "native 分配成员 dialog opened"}
+    ],
+    "observation_summary_only": [
+      "HTTP statuses and request_id values",
+      "DOM labels/control states and dialog field names",
+      "whitelisted DB statuses, counts and membership rows",
+      "contract description of the workflow admin-override scope"
+    ],
+    "note": "Snapshots contain rendered accessibility text only; no response bodies, headers, monetary values or idempotency keys were retained."
+  },
+  "retention_whitelist": {
+    "allowed": [
+      "HTTP status and request_id",
+      "run ids, statuses, types, periods and counts",
+      "actor ids and role codes",
+      "grant capability/anchor pairs",
+      "control labels and dialog field names",
+      "snapshot paths and hashes"
+    ],
+    "excluded": [
+      "employee names, accounts, personal identifiers",
+      "salary, deduction, net, employer-cost or tax amounts",
+      "raw request/response bodies",
+      "idempotency keys",
+      "files or exports"
+    ]
+  },
+  "limitations": [
+    "Admin reached run 11 only by direct URL; the native run list omits run 11 because admin holds no membership row for it.",
+    "The admin wildcard 提交复核 entry was observed open but never submitted, so its actual server-side authorization/SoD outcome is NOT VERIFIED.",
+    "Member assignment was opened read-only and cancelled; no membership was created, so a post-assignment review path is NOT TESTED.",
+    "Only one approver account exists; another PAYROLL_APPROVER was not tested.",
+    "No monetary, approval, publish, pay or close assertions were made."
+  ]
+}

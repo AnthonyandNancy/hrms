@@ -1,0 +1,79 @@
+{
+  "case_id": "LIVE-UI-TRAVEL-EXPENSE-BLOCKED-ASSIGNEE-R170",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.hr", "user_id": 2, "roles": ["HR_ADMIN", "LINE_MANAGER"], "auth": "normal_form_login"},
+  "channel": "真实浏览器（原生页面 + 会话内 fetch）+只读DB+源码核实",
+  "page": "POST /v1/travel/expenses（零覆盖）；POST /v1/travel/requests；/travel 差旅工作台",
+  "purpose": "覆盖差旅费用登记写路径；为获得合法 travel_id 需先创建差旅申请，故一并验证申请创建。",
+  "executed": [
+    {
+      "step": "对既有行程登记费用",
+      "method": "POST",
+      "path": "/v1/travel/expenses",
+      "status": 404,
+      "request_id": "01M9FV5SB61ZQ831WD7MHECHK4",
+      "request_body": {"travel_id": 5, "amount_cents": 128000, "category": "TRANSPORT"},
+      "note": "我当时误以为 travel_id 是 case_id；实际指向 business_trip_records"
+    },
+    {
+      "step": "创建差旅申请（2027-02）",
+      "method": "POST",
+      "path": "/v1/travel/requests",
+      "status": 409,
+      "request_id": "01M9FV6K7MX3RTZB3XSV1VP6M9",
+      "response": {"code": "CONFLICT", "message": "Approval node has no eligible assignee.", "reason": "WORKFLOW_ASSIGNEE_UNRESOLVED"}
+    },
+    {
+      "step": "创建差旅申请（2026-12-14）",
+      "method": "POST",
+      "path": "/v1/travel/requests",
+      "status": 409,
+      "request_id": "01M9FV7KN72KJ9SNAJX0WGYT9W",
+      "response": {"reason": "WORKFLOW_ASSIGNEE_UNRESOLVED"}
+    },
+    {
+      "step": "创建差旅申请（2026-12-11，恰在 assignment 窗口内）",
+      "method": "POST",
+      "path": "/v1/travel/requests",
+      "status": 409,
+      "request_id": "01M9FV7SZ0E3VRC1T1SRQV0PP3",
+      "response": {"reason": "WORKFLOW_ASSIGNEE_UNRESOLVED"}
+    }
+  ],
+  "root_cause_analysis": {
+    "travel_template": {"id": 3, "code": "travel.request", "approval_node": {"key": "approval", "name": "主管审批", "assignee_rule": {"type": "MANAGER_OF_SUBJECT"}, "required_count": 1}},
+    "resolver": {"file": "backend/app/Modules/IAM/Services/IamAssigneeDirectory.php", "line": 46, "behaviour": "MANAGER_OF_SUBJECT 通过 managers->managerUserIdsForEmployment() 取主管的 IAM 用户，并排除请求人本人、要求其具备 workflow.case.decide"},
+    "manager_chain": {"employee_2_assignment": {"id": 2, "manager_assignment_id": 1, "valid_from": "2026-01-01", "valid_to": "2026-12-11"}, "manager_employment": 1, "manager_person_id": 1},
+    "decisive_fact": {"users_with_person_id": [], "note": "**全部 7 个演示账号的 person_id 均为 null**（demo.admin/demo.hr/demo.manager/demo.employee/demo.payroll/demo.payroll.approver/demo.payroll.publisher），因此 person 1（主管）没有任何对应 IAM 用户 → MANAGER_OF_SUBJECT 解析结果恒为空 → 409 WORKFLOW_ASSIGNEE_UNRESOLVED"},
+    "classification": "属**种子数据缺口**（员工与账号未关联），非审批算法缺陷；这也与规则 12『员工是业务对象，不是账号』一致——系统不自动为员工建账号，因此该演示环境无法解析主管审批人。"
+  },
+  "ui_finding": {
+    "page": "/travel 差旅工作台（requests 视图）",
+    "observed": {
+      "travel-request-open 按钮": "DOM 中不存在（count=0）",
+      "travel-request-submit 按钮": "DOM 中存在（count=1，属已挂载的抽屉内提交按钮）",
+      "role=dialog 元素": "6 个（抽屉常驻挂载）",
+      "点击『提交申请』": "无反应、无网络请求、console 0 错误"
+    },
+    "cause": "TravelRequestsPanel.vue:146 将 can-request 绑定为 `session.uiCan('time.travel','create') && canRequest`；openRequestDrawer() 第 201 行 `if (!props.canRequest) return` 直接返回。本轮 `canRequest`/`uiCan` 之一为 false，故入口按钮不渲染、点击被静默吞掉。",
+    "note": "同页面『提交申请』文案属抽屉内按钮而非入口按钮，容易误点；本轮据此确认入口不存在"
+  },
+  "defect": null,
+  "defect_note": "未登记缺陷：①费用与申请的失败均归因于**演示环境账号未与员工关联**这一数据缺口（合理且与规则 12 一致），不是算法/授权缺陷；②UI 入口缺失同样可由该数据缺口解释（canRequest 依赖的授权/主体不成立），且未确认产品对演示环境该页的预期，故仅记录事实。",
+  "write_scope": {"non_get_requests": 4, "business_writes": 0, "note": "4 次 POST 全部被拒（1×404 + 3×409），零业务写入", "permission_changed": false, "api_or_db_bypass": false},
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T11:26:00Z",
+    "travel_expenses_count": 0,
+    "business_trip_records": [{"id": 1, "status": "CANCELLED", "case_id": 5}, {"id": 2, "status": "CANCELLED", "case_id": 7}],
+    "note": "既有两条行程均为 CANCELLED，故无法在其上登记费用；新申请因审批人解析失败而未能创建"
+  },
+  "result": "BLOCKED",
+  "assertion_limit": "本轮**未完成费用登记验证**，判 BLOCKED，不判 PASS 也不判 FAIL。已确证：①`travel_id` 指向 business_trip_records（非 case_id），既有两条行程均 CANCELLED 故不可登记；②新建差旅申请在 2027-02 / 2026-12-14 / 2026-12-11 三个日期均返回 409 WORKFLOW_ASSIGNEE_UNRESOLVED；③根因是 `MANAGER_OF_SUBJECT` 需要主管的 IAM 用户，而**全部 7 个演示账号 person_id 为 null**（种子数据未关联员工与账号），属数据缺口非算法缺陷；④原生 UI 上 `travel-request-open` 入口按钮不存在、『提交申请』点击无反应且无网络请求。**未验证**：费用登记的正向路径（金额落库、审计、与行程/考勤关联）、审批人解析在账号关联后的行为、费用冲正、按权限范围的可见性。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r170-travel-no-create-entry.png", "bytes": 68531, "sha256": "1b384bd0acd7d77da100d55466ef1d205b36b32efe25a25faa39535171869819", "note": "该图为 /travel 差旅工作台；入口缺失以 DOM 计数与源码 canRequest 判定为准，409/404 以 requestID 响应体为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

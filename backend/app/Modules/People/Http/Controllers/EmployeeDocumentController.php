@@ -17,6 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 
 /**
  * Route middleware checks capabilities; People additionally checks the current
@@ -165,9 +166,31 @@ final class EmployeeDocumentController
 
         $this->documents->assertDocumentAccess($document, 'people.document.download');
 
-        return response($this->documents->contents($document), 200, [
-            'Content-Type' => 'application/octet-stream',
-            'Content-Disposition' => 'attachment; filename="document-'.$documentId.'"',
+        $download = $this->documents->download($document);
+
+        if ($download === null) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        $filename = preg_replace('/[\\x00-\\x1F\\x7F]/u', '', (string) $download['original_name']) ?? '';
+        $filename = basename(str_replace('\\', '/', $filename));
+        $filename = trim($filename);
+
+        if ($filename === '') {
+            $filename = 'document-'.$documentId;
+        }
+
+        $asciiFallback = preg_replace('/[^\\x20-\\x7E]/', '_', $filename) ?? 'document-'.$documentId;
+        $asciiFallback = str_replace(['%', '/', '\\'], '_', $asciiFallback);
+        $asciiFallback = trim($asciiFallback, " .\t\n\r\0\x0B");
+
+        if ($asciiFallback === '') {
+            $asciiFallback = 'document-'.$documentId;
+        }
+
+        return response($download['contents'], 200, [
+            'Content-Type' => $download['mime'],
+            'Content-Disposition' => HeaderUtils::makeDisposition('attachment', $filename, $asciiFallback),
         ]);
     }
 

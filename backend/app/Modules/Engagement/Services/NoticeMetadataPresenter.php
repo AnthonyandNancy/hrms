@@ -11,11 +11,8 @@ use App\Shared\Time\Clock;
 /**
  * One read-only projection of notice author and publication provenance.
  *
- * `publish_at` is overloaded by the existing schema: on a draft it is the
- * requested/planned instant, while the publish command replaces it with the
- * actual publication instant. API consumers therefore receive both facts:
- * `scheduledAt` always exposes the stored instant, and `publishedAt` is emitted
- * only when the lifecycle state proves that publication actually happened.
+ * Explicit publication plans are separate from actual publication evidence.
+ * Historical overloaded publish_at values are not inferred to be schedules.
  */
 final class NoticeMetadataPresenter
 {
@@ -43,10 +40,7 @@ final class NoticeMetadataPresenter
 
     public function scheduledAt(Notice $notice): ?string
     {
-        /** @var \Carbon\CarbonImmutable|null $publishAt */
-        $publishAt = $notice->getAttribute('publish_at');
-
-        return $publishAt?->toIso8601ZuluString();
+        return $notice->planned_publish_at?->toIso8601ZuluString();
     }
 
     public function publishedAt(Notice $notice): ?string

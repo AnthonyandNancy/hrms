@@ -1,0 +1,200 @@
+{
+  "round": "R111",
+  "record_type": "Real-browser read-only precheck of native probation-confirmation draft/submit entry",
+  "generated_at_utc": "2026-12-10T06:11:29Z",
+  "case_id": "LIVE-UI-PROBATION-PRECHECK-R111",
+  "deployment": {
+    "target": "http://localhost:5180",
+    "local_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http": 200,
+    "meta_request_id": "01M9F95SVYNQQMF1YW409QA2D7",
+    "company_timezone": "Asia/Shanghai",
+    "company_business_date": "2026-12-10"
+  },
+  "session": {
+    "browser_session": "lead-goal111-probation-hr",
+    "actor": "demo.hr",
+    "me_http": 200,
+    "me_request_id": "01M9F95SWBHGPDKATPDMZXGEMM",
+    "user_id": 2,
+    "roles": ["HR_ADMIN", "LINE_MANAGER"],
+    "permissions_http": 200,
+    "permissions_request_id": "01M9F95SXKJKP075VSSE4GKZJY",
+    "lifecycle_probation_manage_capability": true,
+    "people_movement_ui_operations": ["read"]
+  },
+  "conclusion": {
+    "status": "BLOCKED",
+    "reason": "Employee #2 is ACTIVE, not PROBATION, and has no probation_end_date. A probation confirmation is not a legal business precondition for this employee, and the native creation entry is also not available to demo.hr because the people.movement UI projection exposes only read.",
+    "draft_saved": false,
+    "case_submitted": false,
+    "business_writes": 0,
+    "server_state_changed": false
+  },
+  "preconditions": {
+    "requested_employee": {
+      "employment_id": 2,
+      "employee_no": "DEMO-0002",
+      "employment_type": "FULL_TIME",
+      "status": "ACTIVE",
+      "hire_date": "2026-01-01",
+      "valid_from": "2026-01-01",
+      "valid_to": "9999-12-31",
+      "org_unit_name": "平台组",
+      "source": "GET /v1/employees?as_of=2026-12-10&page=1&page_size=20&include_archived=0",
+      "request_id": "01M9F96RSP36ZCB4XS0ACW7AKC"
+    },
+    "employment_terms": {
+      "employment_id": 2,
+      "term_id": 2,
+      "effective_from": "2026-01-01",
+      "probation_end_date": null,
+      "work_schedule": "STANDARD",
+      "base_salary_minor": 900000,
+      "salary_currency": "CNY",
+      "source": "read-only SQL SELECT from live factoryhr MySQL"
+    },
+    "existing_probation_cases": {
+      "PROBATION_CONFIRM_count": 0,
+      "query": "SELECT count(*) FROM cases WHERE type='PROBATION_CONFIRM'",
+      "result": 0
+    },
+    "existing_other_lifecycle_cases_for_employment_2": {
+      "terms_change_CASE-20261210-000004": "DRAFT intent #4, planned 2026-12-20; case #13",
+      "assignment_change_CASE-20261210-000005": "DRAFT intent #5, planned 2026-12-22; case #14",
+      "note": "Not probation cases, but they establish that employment #2 already has open lifecycle intent records."
+    },
+    "probation_precondition_legality": {
+      "eligible": false,
+      "reasons": [
+        "The employment state is ACTIVE, not PROBATION.",
+        "The current employment terms have no probation_end_date.",
+        "There is no prior probation case or probation-related state that would justify a confirmation."
+      ]
+    }
+  },
+  "ui_observations": [
+    {
+      "page": "/hr/movements",
+      "request_id": null,
+      "navigation": "员工档案 → 异动列表",
+      "request_id_note": "The lifecycle-cases list request ID was not retained; the preceding permissions request ID is deliberately not reused.",
+      "data_request": {
+        "method": "GET",
+        "path": "/v1/lifecycle/cases?page=1&page_size=10&as_of=2026-12-10",
+        "http": 200
+      },
+      "list_total": 5,
+      "tab_trial_confirmation_visible": true,
+      "row_employee_2_present": true,
+      "note": "The list contains existing case rows for employee #2, but no probation rows."
+    },
+    {
+      "page": "/hr/movements?tab=probation",
+      "tab_label": "试用期转正",
+      "create_entry_present": false,
+      "find_result": "No matches found for 发起异动",
+      "reason": "MovementWorkspacePage.vue:355-361 wraps the native create button in UiPermissionGate permission-key=people.movement operation=create, and demo.hr's UI projection only has read.",
+      "native_drawer_opened": false
+    },
+    {
+      "page": "/hr/employees",
+      "request_id": "01M9F96RSP36ZCB4XS0ACW7AKC",
+      "data_request": {
+        "method": "GET",
+        "path": "/v1/employees?as_of=2026-12-10&page=1&page_size=20&include_archived=0",
+        "http": 200,
+        "total": 18
+      },
+      "employee_2_row": "DEMO-0002 / 李娜 / 平台组 / 在职 全职 / hire 2026-01-01",
+      "employee_2_status_label": "在职",
+      "note": "This is a normal employee list read, used only to corroborate the ACTIVE status."
+    }
+  ],
+  "source_preconditions": {
+    "probation_effect_requires_probation_status": {
+      "source": "backend/app/Modules/Lifecycle/EffectHandlers/ProbationConfirmEffectHandler.php:53-62",
+      "rule": "The probation confirmation effect throws ConflictException with reason EMPLOYMENT_NOT_IN_PROBATION unless employment.status === 'PROBATION'."
+    },
+    "probation_effect_also_requires_hire_date_window": {
+      "source": "backend/app/Modules/Lifecycle/EffectHandlers/ProbationConfirmEffectHandler.php:64-76",
+      "rule": "Effective date must be after hire date and no more than config('lifecycle.probation_max_days', 180) after hire date; effective value is 180 in the running php-app container."
+    },
+    "movement_create_gate": {
+      "source": "frontend/src/modules/people/lifecycle/pages/MovementWorkspacePage.vue:48-49, :355-361, :565-571",
+      "rule": "The create button and drawer require UiPermissionGate people.movement:create and at least one capability-derived movement kind."
+    },
+    "probation_form_validation": {
+      "source": "frontend/src/modules/people/lifecycle/components/MovementFormDrawer.vue:320-333, :371-385",
+      "rule": "The probation payload is employment_id, effective_date and optional comment; date ordering is checked client-side but employment status is not."
+    },
+    "backend_create_validation": {
+      "source": "backend/app/Modules/Lifecycle/Http/Controllers/LifecycleController.php:110-123",
+      "rule": "The create route validates employment_id, effective_date, optional comment and optional submit; it does not reject a non-PROBATION employment at draft/submit time."
+    }
+  },
+  "request_observations": [
+    {"method": "GET", "path": "/v1/meta", "http": 200, "request_id": "01M9F95SVYNQQMF1YW409QA2D7", "note": "Backend and SPA commit verified."},
+    {"method": "GET", "path": "/v1/me", "http": 200, "request_id": "01M9F95SWBHGPDKATPDMZXGEMM", "note": "Actor demo.hr user 2."},
+    {"method": "GET", "path": "/v1/me/permissions", "http": 200, "request_id": "01M9F95SXKJKP075VSSE4GKZJY", "note": "lifecycle.probation.manage=true; people.movement UI operations only read."},
+    {"method": "GET", "path": "/v1/lifecycle/cases?page=1&page_size=10&as_of=2026-12-10", "http": 200, "note": "Normal movement list request; no probation rows."},
+    {"method": "GET", "path": "/v1/employees?as_of=2026-12-10&page=1&page_size=20&include_archived=0", "http": 200, "request_id": "01M9F96RSP36ZCB4XS0ACW7AKC", "note": "Normal employee list request; employee #2 status ACTIVE."}
+  ],
+  "database_counts": {
+    "access": "Read-only SQL SELECT against the live factoryhr MySQL container. No INSERT/UPDATE/DELETE, no migration, no permission change.",
+    "after_round": {
+      "cases_total": 13,
+      "lifecycle_intents_total": 4,
+      "workflow_tasks_total": 13,
+      "audit_events_max_id": 944,
+      "probation_confirm_cases": 0,
+      "overtime_requests": 1,
+      "overtime_records": 0,
+      "overtime_settlements": 0,
+      "timeoff_ledger_entries": 0
+    },
+    "before_round_reference": {
+      "note": "No new case, intent, task, audit row or probation row was created by this round; the counters above are the observed unchanged state."
+    }
+  },
+  "requests_that_would_have_been_used_if_eligible": [
+    "POST /v1/lifecycle/probation-confirmations (save draft, submit=false)",
+    "POST /v1/cases/{id}/submit (submit approval)"
+  ],
+  "not_executed": [
+    "No native probation draft was saved.",
+    "No native probation case was submitted for approval.",
+    "No POST /v1/lifecycle/probation-confirmations was issued.",
+    "No workflow decision or approval was issued.",
+    "No employment status, terms, case, task, policy, user or role was written.",
+    "No report or index was modified."
+  ],
+  "limits": [
+    "The conclusion is BLOCKED, not a claim that the probation endpoint is broken or that it would reject every employee.",
+    "Only one seeded employee (#2) and one business date (2026-12-10) were examined.",
+    "The missing create control is specific to demo.hr's people.movement UI projection; no other role was used to test whether the native form can be opened.",
+    "Because no case was created, the submitted-state and post-approval effect behavior of probation-confirmations remains unverified.",
+    "A different role or a genuinely PROBATION employee might provide a valid positive path; that was not tested."
+  ],
+  "safety": {
+    "business_write_performed": false,
+    "write_methods_used": [],
+    "draft_saved": false,
+    "case_submitted": false,
+    "authorization_or_policy_change": false,
+    "direct_database_mutation": false,
+    "report_or_index_modified": false,
+    "credentials_or_tokens_recorded": false,
+    "only_synthetic_state_whitelisted_counts_and_request_ids_retained": true
+  },
+  "cleanup": {
+    "logout_http": 200,
+    "logout_request_id": "01M9F97J07617ERTJABN0R288Z",
+    "post_logout_me_http": 401,
+    "post_logout_me_request_id": "01M9F97QEMGANWZ85TGQAE3CDB",
+    "browser_session_closed": true,
+    "temporary_snapshots_removed": true
+  }
+}

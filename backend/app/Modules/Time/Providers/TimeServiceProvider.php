@@ -19,7 +19,10 @@ use App\Modules\Time\Contracts\LeaveRequestReader;
 use App\Modules\Time\Contracts\LegalEntityCalendarDirectory;
 use App\Modules\Time\Contracts\PayrollInputDirectory;
 use App\Modules\Time\Contracts\WorkflowCasePort;
+use App\Modules\Time\EffectHandlers\AttendanceCorrectionEffectHandler;
 use App\Modules\Time\EffectHandlers\LeaveApprovalEffectHandler;
+use App\Modules\Time\EffectHandlers\OvertimeApprovalEffectHandler;
+use App\Modules\Time\EffectHandlers\TravelApprovalEffectHandler;
 use App\Modules\Time\Imports\LeaveOpeningImportHandler;
 use App\Modules\Time\Imports\PunchImportHandler;
 use App\Modules\Time\Services\AttendanceWorkspaceReaderService;
@@ -44,6 +47,9 @@ final class TimeServiceProvider extends ServiceProvider
     /** @var list<class-string<DomainEffectHandler>> */
     public const EFFECT_HANDLERS = [
         LeaveApprovalEffectHandler::class,
+        TravelApprovalEffectHandler::class,
+        OvertimeApprovalEffectHandler::class,
+        AttendanceCorrectionEffectHandler::class,
     ];
 
     /** @var list<string> */
@@ -51,6 +57,9 @@ final class TimeServiceProvider extends ServiceProvider
         LeaveApprovalEffectHandler::APPLY,
         LeaveApprovalEffectHandler::REVERSE,
         LeaveApprovalEffectHandler::PENDING_RELEASE,
+        TravelApprovalEffectHandler::APPLY,
+        OvertimeApprovalEffectHandler::APPLY,
+        AttendanceCorrectionEffectHandler::APPLY,
     ];
 
     public function register(): void

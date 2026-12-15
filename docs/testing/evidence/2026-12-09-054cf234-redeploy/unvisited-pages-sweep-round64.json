@@ -1,0 +1,88 @@
+{
+  "record_type": "Real-browser read-only sweep of previously unvisited SPA pages; sanitized",
+  "case_id": "LIVE-UI-PAGES-SWEEP-R64",
+  "observed_at_utc": {
+    "start": "2026-12-09T18:57:50Z",
+    "end": "2026-12-09T18:59:36Z"
+  },
+  "source": "Isolated Playwright CLI session pages-r64; normal UI login as demo.admin; sequential navigation to each route with a 1-2s settle; no write action performed.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http_status": 200
+  },
+  "actor": {
+    "username": "demo.admin",
+    "roles": [
+      "AUDITOR",
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN"
+    ],
+    "is_privileged": true
+  },
+  "pages": [
+    {
+      "path": "/workspace",
+      "title": "工作台 · HRMS"
+    },
+    {
+      "path": "/dashboard",
+      "title": "首页看板 · HRMS"
+    },
+    {
+      "path": "/hr/movements",
+      "title": "异动列表 · HRMS",
+      "note": "员工异动工作台 rendered with 共 1 条"
+    },
+    {
+      "path": "/notices",
+      "title": "公告列表 · HRMS"
+    },
+    {
+      "path": "/workflow",
+      "title": "审批流程中心 · HRMS"
+    },
+    {
+      "path": "/benefits",
+      "title": "社保公积金与福利 · HRMS",
+      "note": "empty state 尚未配置福利方案"
+    },
+    {
+      "path": "/system/settings",
+      "title": "公司设置 · HRMS"
+    },
+    {
+      "path": "/notifications",
+      "title": "消息与通知中心 · HRMS",
+      "note": "empty state 当前没有站内通知"
+    },
+    {
+      "path": "/system/audit",
+      "title": "日志审计与运维 · HRMS",
+      "note": "rendered 系统健康 / 备份恢复 / 事件筛选 / 安全审计事件"
+    }
+  ],
+  "coverage_context": {
+    "registry_page_routes": 38,
+    "previously_mentioned_in_index": 22,
+    "newly_visited_this_round": 9,
+    "note": "Detail routes with :id (hr/movements/:id, hr/contracts/:id, payroll/runs/:id, performance/cycles/:id, recruitment/candidates/:id, workflow/cases/:id) were not visited by this sweep; /not-found needs an invalid path rather than a direct visit."
+  },
+  "assessment": {
+    "result": "PASS_LIMITED_PAGE_REACHABILITY",
+    "claim": "Nine SPA routes that had never appeared in the audit index were each opened in a real authenticated browser and rendered a route-specific title and body without a 5xx or blank shell: /workspace, /dashboard, /hr/movements, /notices, /workflow, /benefits, /system/settings, /notifications and /system/audit. /hr/movements rendered one existing movement row and /benefits, /notifications rendered their documented empty states.",
+    "not_claimed": [
+      "Reachability and initial rendering are not functional verification: filters, pagination, detail drill-down, actions, exports and state transitions on these pages remain untested.",
+      "No page was exercised with non-empty data except /hr/movements (one row), and that row's fields were not asserted against a source of truth.",
+      "Six parameterised detail routes and the /not-found catch-all were not visited in this round.",
+      "Read access by a privileged administrator does not establish access behaviour for non-privileged roles."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "personal_values_retained": false,
+    "session": "Normal UI logout returned to /login; browser closed."
+  }
+}

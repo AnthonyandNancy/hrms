@@ -1,0 +1,53 @@
+{
+  "case_id": "LIVE-API-EXPORT-SIGNATURE-TAMPER-R155",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器（已认证会话内直接请求 API）+只读DB",
+  "page": "/v1/reporting/exports/3/download（签名被篡改）",
+  "purpose": "补验 R82/R154 未测的短效签名安全分支：篡改签名后下载是否被拒绝，且不消耗配额、不写审计。",
+  "precondition": {
+    "job_3": {"id": 3, "status": "COMPLETED", "download_count": 1, "max_downloads": 5, "expires_at": "2026-12-11T09:29:31Z", "download_token_expires_at": "2026-12-11T09:29:31Z"}
+  },
+  "native_steps": [
+    "demo.admin 登录后直接请求 /v1/reporting/exports/3/download，把 signature 参数替换为全 deadbeef 的伪造值（expires 保持未来时间）"
+  ],
+  "executed": {
+    "method": "GET",
+    "path": "/v1/reporting/exports/3/download",
+    "query": "expires=1796983735&signature=deadbeef…（伪造）",
+    "status": 404,
+    "code": "NOT_FOUND",
+    "message": "The requested resource was not found.",
+    "request_id": "01M9FQ01793WGC0M9JQXY95E8A"
+  },
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T10:12:30Z",
+    "job_3": {"id": 3, "download_count": 1, "max_downloads": 5, "unchanged": true},
+    "audits_for_request": 0,
+    "download_audits_for_job_3": 1,
+    "note": "伪造签名请求未增加 download_count、未写任何审计；job #3 的历史下载审计仍为 1 条（R148 所产生）"
+  },
+  "signature_enforcement_observed": {
+    "tampered_signature": "404 NOT_FOUND（fail-closed，未暴露资源是否存在）",
+    "quota_consumed": false,
+    "audit_written": false,
+    "conclusion": "短效签名校验在服务端生效；伪造签名不能换取文件，也不会消耗下载配额"
+  },
+  "expiry_branch_status": {
+    "result": "NOT TESTED",
+    "reason": "当前所有导出任务的 expires_at / download_token_expires_at 均在 2026-12-10T22:11Z 之后（job #1 最早），无法在不等待约 12 小时、且不改库的前提下构造真实过期；直接改库或伪造时间为越权操作，已放弃",
+    "code_reference": "backend/app/Modules/Reporting/Services/ExportService.php:162 对 expires_at/download_token_expires_at 做 EXPORT_EXPIRED 检查",
+    "note": "仅记录该分支未实测；不得据此声称过期拒绝已验证或失效"
+  },
+  "write_scope": {"non_get_requests": [], "business_writes": 0, "download_reads": 1, "file_returned": false, "quota_consumed": false, "permission_changed": false, "api_or_db_bypass": false},
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FQ0KNMD5SZXT1JQPXMBPNY"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：伪造/篡改 signature 的下载请求返回 404 NOT_FOUND，未返回文件、未消耗下载配额（job #3 download_count 仍 1）、未写审计。属 fail-closed 的正确安全行为。**过期（EXPORT_EXPIRED）分支本轮未实测**，因所有任务均未到过期时间且不允许改库/改时钟。未验证：过期后的拒绝、有效签名但过期令牌、其他账号、并发下载竞态。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r151-payslip-detail-anchor-403.png", "bytes": 13180, "sha256": "db519feb331fc2104eae07da6ebf1f83d4c275ce4f860ed8d1f0a55ee7b273b8", "note": "本轮未新增截图；该图为 R151 的 403 页面，仅作“已认证会话内 API 拒绝”的形态参考。签名篡改 404 的判定以 HTTP 状态、响应体 requestID 与 DB 零变化为准，不以截图替代。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

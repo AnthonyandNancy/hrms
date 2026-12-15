@@ -1,0 +1,84 @@
+{
+  "record_type": "Playwright MCP real-browser dashboard drilldown follow-up; sanitized",
+  "observed_at_utc": "2026-12-09T05:09:39Z to 2026-12-09T05:13:02Z",
+  "browser_timezone": "Asia/Singapore",
+  "deployment": {
+    "environment": "local",
+    "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+    "spa_build_sha": "f75f088e43251a6ac4fbe4cf64c8c599081c5391"
+  },
+  "role": "demo.admin (credential omitted)",
+  "dashboard_as_of": "2026-12-10",
+  "cases": [
+    {
+      "id": "LIVE-DASH-WORKFLOW-DRILL-001",
+      "disposition": "UNVERIFIED",
+      "observation": "Dashboard pending approvals metric displayed 0. Clicking entered /workflow?as_of=2026-12-10. Workflow UI's business-date filter was blank. GET /v1/cases?page=1&page_size=20&view=my_approvals returned total 0; GET /v1/tasks/my returned total 0. Empty current queue is consistent with the dashboard's zero, but no non-empty task/case exists to prove date scoping or item-level correspondence; do not count as a full PASS.",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/v1/cases?page=1&page_size=20&view=my_approvals",
+          "http_status": 200,
+          "total": 0,
+          "request_id": "01M9CKAW2B3ZEJJ54MHTSF7DVT"
+        },
+        {
+          "method": "GET",
+          "url": "/v1/tasks/my",
+          "http_status": 200,
+          "total": 0,
+          "request_id": "01M9CKAW5JG9JQ1ECNSDVRJXXA"
+        }
+      ]
+    },
+    {
+      "id": "LIVE-DASH-RECRUIT-DRILL-001",
+      "disposition": "UNVERIFIED",
+      "observation": "Dashboard recruitment funnel displayed 0. Clicking entered /recruitment/candidates?as_of=2026-12-10, but the list request omitted a date filter and its response reported default as_of=2026-12-09 with total 0. UI displayed its empty state. Because no candidates exist and the report predicate/expected historical behavior is not evidenced, this establishes a parameter/context mismatch observation but not a confirmed business defect.",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/v1/recruitment/candidates?page=1&page_size=100",
+          "http_status": 200,
+          "duration_ms": null,
+          "total": 0,
+          "response_as_of": "2026-12-09",
+          "request_id": "01M9CKF0QEAJ8XR96W7H0B8WC0"
+        }
+      ]
+    },
+    {
+      "id": "LIVE-DASH-CONTRACT-DRILL-001",
+      "disposition": "FAIL",
+      "linked_bug": "BUG-0036",
+      "observation": "Recorded separately in dashboard-contract-drilldown-mcp-20261209.json and §26.28 of the audit report."
+    },
+    {
+      "id": "LIVE-LEAVE-SUMMARY-OBS-001",
+      "disposition": "UNVERIFIED",
+      "observation": "Leave ledger showed no authorized leave rows; balance tab showed no employee balance until employee selected. Invoked read-only summary query with from=2026-12-01,to=2026-12-10; GET /v1/time/leave/reports/summary returned total=0 and rows=[]. Dashboard leave-liability value 52,800 minutes concerns balances, while summary concerns requests/ledger activity; no equivalence claim is made and no defect is inferred from different datasets.",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/v1/time/leave/requests?scope=all&page_size=100",
+          "http_status": 200
+        },
+        {
+          "method": "GET",
+          "url": "/v1/time/leave/reports/summary?from=2026-12-01&to=2026-12-10",
+          "http_status": 200,
+          "total": 0,
+          "request_id": "01M9CKEAA2SY0EYC1WFTBK2YG0"
+        }
+      ]
+    }
+  ],
+  "console": "No post-login JavaScript runtime error observed; prior 401 entries were anonymous /v1/me probes before login.",
+  "cleanup": {
+    "method": "Normal UI logout confirmation",
+    "request": "POST /v1/auth/logout",
+    "http_status": 200,
+    "final_page": "/login"
+  },
+  "data_safety": "Read-only requests/navigation only; no business writes. Credentials, employee data, cookies, and tokens omitted."
+}

@@ -1,4 +1,4 @@
-import { resourceGet, resourcePost } from '@/api/resourceClient'
+import { resourceGet, resourcePatch, resourcePost } from '@/api/resourceClient'
 import { nextIdempotencyKey } from '@/modules/people/peopleRead'
 import { todayBusinessDate } from '@/utils/format'
 
@@ -115,7 +115,7 @@ export type WorkflowCase = {
   canDecide?: boolean
 }
 
-export type CalendarLane = 'EFFECTIVE' | 'SCHEDULED' | 'PENDING_APPROVAL'
+export type CalendarLane = 'EFFECTIVE' | 'SCHEDULED' | 'PENDING_APPROVAL' | 'TERMINAL'
 
 export type Secondment = {
   assignmentId: number
@@ -269,6 +269,13 @@ export type MovementCreateResult = {
 export type StableSubmissionKey = {
   fingerprint: string
   key: string
+}
+
+export type ChecklistTaskUpdate = {
+  id: number
+  status: string
+  waiverReason: string | null
+  completedAt: string | null
 }
 
 type RawRecord = Record<string, unknown>
@@ -544,7 +551,7 @@ function normaliseMovementLedgerRow(raw: RawRecord): MovementListRow | null {
 
   const laneRaw = text(raw.lane).toUpperCase()
   const lane: CalendarLane | null =
-    laneRaw === 'EFFECTIVE' || laneRaw === 'SCHEDULED' || laneRaw === 'PENDING_APPROVAL'
+    laneRaw === 'EFFECTIVE' || laneRaw === 'SCHEDULED' || laneRaw === 'PENDING_APPROVAL' || laneRaw === 'TERMINAL'
       ? laneRaw
       : null
 
@@ -866,6 +873,31 @@ export async function submitMovementWithdraw(
     { comment: comment.trim() },
     { idempotencyKey },
   )
+}
+
+export async function updateChecklistTask(
+  taskId: number,
+  status: 'DONE' | 'WAIVED',
+  waiverReason: string | null,
+  idempotencyKey: string,
+): Promise<ChecklistTaskUpdate> {
+  const raw = await resourcePatch<unknown>(
+    `/v1/onboarding-tasks/${taskId}`,
+    {
+      status,
+      ...(status === 'WAIVED' && waiverReason !== null ? { waiver_reason: waiverReason } : {}),
+    },
+    { idempotencyKey },
+  )
+
+  if (!isRecord(raw)) throw new TypeError('异动清单更新接口未返回结果。')
+
+  return {
+    id: positiveInteger(raw.id) ?? taskId,
+    status: text(raw.status).toUpperCase(),
+    waiverReason: nullableText(raw.waiver_reason),
+    completedAt: nullableText(raw.completed_at),
+  }
 }
 
 export function stableSubmissionKey(

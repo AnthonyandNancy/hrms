@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import UiPermissionGate from '@/components/UiPermissionGate.vue'
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import ActionGate from '@/components/ActionGate.vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   acknowledgeNotice,
@@ -78,6 +79,10 @@ const trashReason = ref('')
 const trashDialogNotice = ref<Notice | null>(null)
 const archiveDialogNotice = ref<Notice | null>(null)
 const dialogSaving = ref(false)
+let selectionGeneration = 0
+let detailTargetId: number | null = null
+let assignedCaseRequest = 0
+let revisionsRequest = 0
 
 const canRead = computed(() => session.can('engagement.notice.read'))
 const canManage = computed(() => session.can('engagement.notice.manage'))
@@ -127,7 +132,8 @@ const columns: DataTableColumn[] = [
   { key: 'revision', label: '逻辑公告 / 版本', width: 150 },
   { key: 'audience', label: '受众', minWidth: 140 },
   { key: 'author', label: '作者', width: 130 },
-  { key: 'published', label: '发布时间', width: 160 },
+  { key: 'scheduled', label: '计划发布时间', width: 160 },
+  { key: 'published', label: '实际发布时间', width: 160 },
   { key: 'acknowledgement', label: '确认进度', minWidth: 130 },
   { key: 'actions', label: '操作', width: 330, fixed: 'right' },
 ]
@@ -196,11 +202,28 @@ async function loadRoleCatalog(): Promise<void> {
   }
 }
 
-async function loadAssignedCase(caseId: number | null): Promise<void> {
+function invalidateSelection(): number {
+  selectionGeneration += 1
+  detailTargetId = null
+  assignedCaseRequest += 1
+  revisionsRequest += 1
+  detailLoading.value = false
+  detailError.value = ''
+  detailRequestId.value = null
+  assignedCaseId.value = null
+  revisions.value = []
+  revisionsLoading.value = false
+  revisionsError.value = ''
+  return selectionGeneration
+}
+
+async function loadAssignedCase(caseId: number | null, generation = selectionGeneration): Promise<void> {
+  const request = ++assignedCaseRequest
   assignedCaseId.value = null
   if (caseId === null) return
   try {
     const raw = await resourceGet<unknown>(`/v1/cases/${caseId}`)
+    if (generation !== selectionGeneration || request !== assignedCaseRequest || selected.value?.approvalCaseId !== caseId) return
     const row = raw !== null && typeof raw === 'object' && !Array.isArray(raw)
       ? raw as Record<string, unknown>
       : {}
@@ -210,36 +233,45 @@ async function loadAssignedCase(caseId: number | null): Promise<void> {
     assignedCaseId.value = context.can_decide !== false
       && (row.is_awaiting_me === true || context.is_awaiting_me === true) ? caseId : null
   } catch {
-    assignedCaseId.value = null
+    if (generation === selectionGeneration && request === assignedCaseRequest) assignedCaseId.value = null
   }
 }
 
-async function loadRevisions(id: number): Promise<void> {
+async function loadRevisions(id: number, generation = selectionGeneration): Promise<void> {
+  if (generation !== selectionGeneration || selected.value?.id !== id || selected.value.allowed?.history !== true) return
+  const request = ++revisionsRequest
+  const isCurrent = () => generation === selectionGeneration && request === revisionsRequest
+    && selected.value?.id === id && selected.value.allowed?.history === true
   revisionsLoading.value = true
   revisionsError.value = ''
   try {
-    revisions.value = await listRevisions(id)
+    const items = await listRevisions(id)
+    if (isCurrent()) revisions.value = items
   } catch (reason) {
-    revisions.value = []
-    revisionsError.value = errorCopy(reason)
+    if (isCurrent()) {
+      revisions.value = []
+      revisionsError.value = errorCopy(reason)
+    }
   } finally {
-    revisionsLoading.value = false
+    if (isCurrent()) revisionsLoading.value = false
   }
 }
 
 async function loadDetail(id: number): Promise<void> {
-  if (selected.value?.id === id) return
+  if (detailTargetId === id || (detailTargetId === null && selected.value?.id === id)) return
+  const generation = invalidateSelection()
+  detailTargetId = id
+  selected.value = null
   detailLoading.value = true
-  detailError.value = ''
-  detailRequestId.value = null
   try {
     const notice = await getNotice(id)
+    if (generation !== selectionGeneration) return
     selected.value = notice
-    await Promise.all([
-      loadAssignedCase(notice.approvalCaseId ?? null),
-      loadRevisions(notice.logicalId === null ? notice.id : id),
-    ])
+    detailTargetId = null
+    void loadAssignedCase(notice.approvalCaseId ?? null, generation)
+    if (notice.allowed?.history === true) void loadRevisions(notice.id, generation)
   } catch (reason) {
+    if (generation !== selectionGeneration) return
     selected.value = null
     assignedCaseId.value = null
     revisions.value = []
@@ -248,7 +280,10 @@ async function loadDetail(id: number): Promise<void> {
       : errorCopy(reason)
     detailRequestId.value = requestIdFromError(reason)
   } finally {
-    detailLoading.value = false
+    if (generation === selectionGeneration) {
+      detailTargetId = null
+      detailLoading.value = false
+    }
   }
 }
 
@@ -260,8 +295,8 @@ async function loadFromQuery(): Promise<void> {
     : 'content'
   templatesView.value = queryTab === 'templates' && id === null
   if (id === null) {
+    invalidateSelection()
     selected.value = null
-    assignedCaseId.value = null
     return
   }
   await loadDetail(id)
@@ -352,14 +387,17 @@ function changeTab(tab: NoticeDetailTab): void {
 }
 
 function closeDetail(): void {
+  invalidateSelection()
   selected.value = null
-  assignedCaseId.value = null
-  revisions.value = []
   syncQuery({ notice: undefined, tab: undefined })
 }
 
 async function acknowledge(notice: Notice): Promise<void> {
-  if (actionBusy.value) return
+  const current = notices.value.find((item) => item.id === notice.id)
+  if (!session.can('engagement.notice.read')
+    || !session.canAction('notices', 'engagementNoticesAcknowledge')
+    || !session.uiCan('platform.notice', 'read')
+    || current?.allowed?.acknowledge !== true || !current.requiresAck || current.acknowledged || actionBusy.value) return
   actionBusy.value = true
   actionError.value = ''
   try {
@@ -403,7 +441,7 @@ async function decide(notice: Notice, action: 'APPROVE' | 'REJECT'): Promise<voi
     replaceNotice(result.notice)
     actionMessage.value = action === 'APPROVE' ? '公告审批已通过。' : '公告审批已驳回。'
     await loadAssignedCase(null)
-    await loadRevisions(notice.logicalId ?? notice.id)
+    await loadRevisions(result.notice.id)
     await load()
   } catch (reason) {
     actionError.value = actionCopy(reason, '审批决定未完成')
@@ -536,6 +574,14 @@ function closeComposer(): void {
 
 function onComposerSaved(saved: Notice): void {
   closeComposer()
+  const updatesSelection = canManage.value || selected.value?.id === saved.id || detailTargetId === saved.id
+  replaceNotice(saved)
+  if (updatesSelection) {
+    const generation = invalidateSelection()
+    selected.value = saved
+    void loadAssignedCase(saved.approvalCaseId ?? null, generation)
+    if (saved.allowed?.history === true) void loadRevisions(saved.id, generation)
+  }
   actionMessage.value = saved.status === 'DRAFT' ? '公告草稿已保存，未发布。' : '公告已保存。'
   actionError.value = ''
   if (canManage.value) {
@@ -548,6 +594,7 @@ function onComposerSaved(saved: Notice): void {
 
 function onComposerSubmitted(submitted: Notice): void {
   closeComposer()
+  invalidateSelection()
   actionMessage.value = '公告已提交审批。'
   selected.value = submitted
   activeTab.value = 'approval'
@@ -570,6 +617,7 @@ function editNotice(notice: Notice): void {
 }
 
 function openTemplatesView(): void {
+  invalidateSelection()
   templatesView.value = true
   selected.value = null
   activeTab.value = 'templates'
@@ -594,6 +642,11 @@ onMounted(() => {
   void load()
   void loadRoleCatalog()
   void loadFromQuery()
+})
+
+onBeforeUnmount(() => {
+  invalidateSelection()
+  selected.value = null
 })
 
 watch(
@@ -734,10 +787,11 @@ watch(
 
         <template #cell-audience="{ row }">{{ row.audienceLabel || row.audience }}</template>
         <template #cell-author="{ row }">{{ row.authorName ?? '—' }}</template>
+        <template #cell-scheduled="{ row }">
+          <span>{{ row.scheduledAt ? `计划 ${formatDateTimeInTimezone(row.scheduledAt as string | null)}` : '—' }}</span>
+        </template>
         <template #cell-published="{ row }">
-          <span v-if="row.publishedAt">{{ formatDateTimeInTimezone(row.publishedAt as string | null) }}</span>
-          <span v-else-if="row.scheduledAt" class="small muted">计划 {{ formatDateTimeInTimezone(row.scheduledAt as string | null) }}</span>
-          <span v-else>—</span>
+          <span>{{ formatDateTimeInTimezone(row.publishedAt as string | null) }}</span>
         </template>
         <template #cell-acknowledgement="{ row }">
           <span v-if="row.requiresAck">{{ row.acknowledgementCount }} / {{ row.audienceCount }}</span>
@@ -843,15 +897,17 @@ watch(
               </el-button>
             </UiPermissionGate>
 
-            <UiPermissionGate v-if="row.requiresAck && !row.acknowledged" permission-key="platform.notice" operation="update">
-              <el-button
-                text
-                size="small"
-                :data-testid="`notice-acknowledge-${String(row.id)}`"
-                @click="acknowledge(row as unknown as Notice)"
-              >
-                确认已读
-              </el-button>
+            <UiPermissionGate v-if="row.requiresAck && !row.acknowledged && (row as unknown as Notice).allowed?.acknowledge === true" permission-key="platform.notice" operation="read">
+              <ActionGate page-code="notices" action-key="engagementNoticesAcknowledge" ui-operation="read">
+                <el-button
+                  text
+                  size="small"
+                  :data-testid="`notice-acknowledge-${String(row.id)}`"
+                  @click="acknowledge(row as unknown as Notice)"
+                >
+                  确认已读
+                </el-button>
+              </ActionGate>
             </UiPermissionGate>
           </div>
         </template>

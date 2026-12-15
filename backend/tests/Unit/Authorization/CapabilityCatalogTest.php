@@ -143,7 +143,7 @@ class CapabilityCatalogTest extends TestCase
         // V2.5 added nine explicit import capabilities to the 171-code V2.4
         // baseline. V2.7 adds platform.settings.read and the granular IAM publication
         // capabilities; the three superseded broad capabilities are retired.
-        $this->assertCount(204, $catalog->codes(), 'The catalog includes the V2.7 granular IAM additions after retiring three superseded broad capabilities.');
+        $this->assertCount(206, $catalog->codes(), 'The catalog includes the V2.7 granular IAM additions and Q10 payroll configuration capabilities.');
     }
 
     public function test_no_template_grant_exceeds_its_capability_field_profile(): void

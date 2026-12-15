@@ -1,0 +1,243 @@
+{
+  "record_type": "Single synthetic payroll correction draft created through the native UI; read-only reconciliation; sanitized",
+  "case_id": "LIVE-PAYROLL-CORRECTION-DRAFT-R44",
+  "round": "R44",
+  "authorization": "User-authorized synthetic payroll write in this round only; one correction draft, no further lifecycle action.",
+  "observed_at_utc": {
+    "start": "2026-12-10T03:54:42Z",
+    "end": "2026-12-10T03:57:20Z"
+  },
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "repo_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http": 200,
+    "meta_request_id": "01M9F1E7PADZZ33BZMFSM3WXBP",
+    "runtime_db_engine": "mysql",
+    "runtime_db_name": "factoryhr",
+    "sha_agreement": true
+  },
+  "actor": {
+    "session": "lead-goal44-payroll",
+    "test_account": "demo.payroll",
+    "user_id": 5,
+    "roles": ["PAYROLL_SPECIALIST"],
+    "me_http": 200,
+    "me_request_id": "01M9F1E7PPX0N4ZNNDCD3EWCQ5",
+    "credentials_recorded": false
+  },
+  "precondition_evidence": {
+    "entity_provenance": {
+      "method": "read-only DB aggregate over the 18 employment ids present in payroll_run_employees for run 10",
+      "employment_source_types": {"DEMO_SEED": 6, "MIGRATION": 12},
+      "migration_source_files": ["database/migration-fixtures/known-good/people.csv", "database/migration-fixtures/known-good/assignments.csv", "database/migration-fixtures/known-good/terms.csv"],
+      "real_data_imports": 0,
+      "conclusion": "All copied employments are seed or known-good synthetic fixture rows; none external."
+    },
+    "effect_scope_review": {
+      "service": "backend/app/Modules/Payroll/Services/CorrectionService.php::create",
+      "snapshot_service": "backend/app/Modules/Payroll/Services/SnapshotService.php::lockForCorrection",
+      "inserts": [
+        "one payroll_runs row: run_type=CORRECTION, status=DRAFT, correction_of_run_id=10, prepared_by=5, snapshot_version=1",
+        "one audit_events row action=payroll.correction.created",
+        "18 payroll_input_snapshots rows on the NEW run id only"
+      ],
+      "does_not": [
+        "update the original run row",
+        "modify original payslips, payslip lines, disbursement or export artifacts",
+        "create roles or authority bindings",
+        "calculate, publish, pay, notify or send externally",
+        "create payroll_run_employees on the new run"
+      ],
+      "notification_bridge": "PayrollRun::updated observer only fires on a changed status to PUBLISHED; creation at DRAFT does not trigger any notification."
+    },
+    "period_rule": {
+      "dialog_prefill": "2026-07",
+      "source": "original run period, validated by CorrectionService::periodDetails against YYYY-MM and month-end rules",
+      "invented_id": false
+    },
+    "child_corrections_before": 0
+  },
+  "run10_before": {
+    "id": 10,
+    "status": "CLOSED",
+    "run_type": "REGULAR",
+    "period": "2026-07",
+    "input_hash": "5e70cb65db5955c5a17a16d793d22e750c8c9d328cea93118bd4715c5d192751",
+    "snapshot_version": 1,
+    "disbursement_status": "REGISTERED",
+    "reopen_count": 0,
+    "updated_at": "2026-12-09 19:16:50.000000",
+    "published_at": "2026-12-09 19:16:18.000000",
+    "paid_at": "2026-12-09 19:16:44.000000",
+    "closed_at": "2026-12-09 19:16:50.000000",
+    "bank_export_hash": null,
+    "tax_export_hash": null,
+    "export_generated_at": null,
+    "counts": {"snapshots": 18, "run_employees": 18, "payslips": 18, "payslip_lines": 126},
+    "roles_total": 14,
+    "authority_bindings_total": 650
+  },
+  "native_action": {
+    "path": "Real menu 薪资管理 -> 薪资概览 -> 批次 row 2026-07 -> 打开详情 -> 创建更正",
+    "detail_url": "/payroll/runs/10",
+    "dialog": "创建更正批次",
+    "period_field_value": "2026-07",
+    "reason_field": "entered once through the native textarea",
+    "reason_marker": "AUDIT-G44-CORRECTION-DRAFT-ONLY",
+    "clicks": 1,
+    "confirm_button_label": "确认",
+    "http": 201,
+    "code": "CREATED",
+    "request_id": "01M9F1FZBW88J5MTSTJ8VNWDEA",
+    "response_shape_retained": false
+  },
+  "run11_after": {
+    "id": 11,
+    "status": "DRAFT",
+    "run_type": "CORRECTION",
+    "period": "2026-07",
+    "correction_of_run_id": 10,
+    "correction_status": "OPEN",
+    "correction_baseline_run_id": 10,
+    "correction_sequence": 1,
+    "prepared_by": 5,
+    "snapshot_version": 1,
+    "employee_count": 0,
+    "allowed_actions": [
+      "payroll.run.detail.assign-member",
+      "payroll.run.detail.cancel",
+      "payroll.run.detail.lock-inputs",
+      "payroll.run.detail.void-correction"
+    ],
+    "api_read_request_id": "01M9F1H4NM9JP2FHCXEFEEERG2",
+    "snapshots_created": 18,
+    "run_employees_created": 0,
+    "payslips_created": 0,
+    "payslip_lines_created": 0,
+    "export_artifacts_created": 0
+  },
+  "reconciliation": {
+    "run10_after": {
+      "status": "CLOSED",
+      "run_type": "REGULAR",
+      "period": "2026-07",
+      "input_hash_same": true,
+      "snapshot_version_same": true,
+      "disbursement_status_same": true,
+      "reopen_count_same": true,
+      "updated_at_same": true,
+      "published_paid_closed_timestamps_same": true,
+      "export_hashes_same": true,
+      "snapshots_after": 18,
+      "run_employees_after": 18,
+      "payslips_after": 18,
+      "payslip_lines_after": 126,
+      "export_artifacts_after": 2
+    },
+    "global_counts_after": {
+      "payroll_runs_total": 11,
+      "corrections_of_run10": 1,
+      "audit_payroll_correction_created": 1,
+      "roles_total": 14,
+      "authority_bindings_total": 650
+    },
+    "audit_row": {
+      "id": 885,
+      "actor_user_id": 5,
+      "actor_type": "USER",
+      "action": "payroll.correction.created",
+      "aggregate_type": "payroll_run",
+      "aggregate_id": "11",
+      "request_id": "01M9F1FZBW88J5MTSTJ8VNWDEA",
+      "occurred_at": "2026-12-10 03:56:00"
+    },
+    "ui_list_after": {
+      "http": 200,
+      "request_id": "01M9F1HQ5YMB8X4Z5BQB3TXZ4A",
+      "total": 5,
+      "rows": [
+        {"id": 7, "status": "CALCULATED_WITH_BLOCKERS", "run_type": "REGULAR", "period": "2026-10"},
+        {"id": 8, "status": "CALCULATED_WITH_BLOCKERS", "run_type": "REGULAR", "period": "2026-09"},
+        {"id": 9, "status": "CALCULATED_WITH_BLOCKERS", "run_type": "REGULAR", "period": "2026-08"},
+        {"id": 11, "status": "DRAFT", "run_type": "CORRECTION", "period": "2026-07"},
+        {"id": 10, "status": "CLOSED", "run_type": "REGULAR", "period": "2026-07"}
+      ]
+    }
+  },
+  "actions_not_executed": [
+    "lock inputs",
+    "calculate",
+    "review",
+    "approve",
+    "publish",
+    "mark paid",
+    "close",
+    "void correction",
+    "reopen",
+    "cancel",
+    "any export or download",
+    "any second correction or retry"
+  ],
+  "session_end": {
+    "logout": "UI account menu -> 退出登录 -> 退出 confirmation",
+    "logout_redirect": "/login",
+    "post_logout_probe": {"http": 401, "code": "UNAUTHENTICATED", "request_id": "01M9F1JDY208S73DPXY40PBC0S"},
+    "session_closed": true,
+    "session_list_after_close": "No lead-goal44-payroll entry remained"
+  },
+  "provenance": {
+    "raw_retained_snapshots": [
+      {"path": ".playwright-cli/page-2026-12-10T03-55-26-846Z.yml", "sha256": "a20b25eece0129f9eb7c5458c2b440a4cc2abf5d245d84baa2fac11b807a1125", "shows": "run 10 detail CLOSED, 创建更正 entry present"},
+      {"path": ".playwright-cli/page-2026-12-10T03-55-37-476Z.yml", "sha256": "32048931e0de4c276c103a7bfab1c20c75a7b04d354efd18bb684e7caf73c42a", "shows": "native correction dialog opened"},
+      {"path": ".playwright-cli/page-2026-12-10T03-56-01-967Z.yml", "sha256": "dd30ec2282e609a0c1c08bc4c9213034533940f58894fe84e9a2cb6830c8cd3b", "shows": "post-save detail page reloading, dialog closed"},
+      {"path": ".playwright-cli/page-2026-12-10T03-57-20-146Z.yml", "sha256": "e374d18b990c49e7b519ae051d654fe59216baf3dd70f959af6965721b5396c6", "shows": "post-logout /login page"}
+    ],
+    "observation_summary_only": [
+      "HTTP statuses and request_id values",
+      "DB whitelisted counts, ids, statuses, hashes and timestamps",
+      "audit row identity fields"
+    ],
+    "note": "Snapshot files contain rendered accessibility text only; no response bodies, headers or idempotency keys were retained."
+  },
+  "retention_whitelist": {
+    "allowed": [
+      "HTTP status and request_id",
+      "run ids, statuses, types, periods and counts",
+      "input hash and timestamp fields",
+      "audit row identity and aggregate id",
+      "reason marker string",
+      "snapshot paths and hashes"
+    ],
+    "excluded": [
+      "employee names, accounts, personal identifiers",
+      "salary, deduction, net, employer cost or any monetary value",
+      "raw request/response bodies",
+      "idempotency keys",
+      "files or exports"
+    ]
+  },
+  "not_verified": [
+    "Any calculation of the new draft: NOT RUN",
+    "Lifecycle beyond DRAFT: NOT RUN",
+    "Correction deltas, YTD effects or amounts: NOT RUN",
+    "Void/cancel/reopen of the new draft: NOT RUN",
+    "Employee-side or notification behavior: NOT RUN",
+    "Other runs, roles, periods or a second correction: NOT RUN"
+  ],
+  "assessment": {
+    "result": "PASS_LIMITED_SINGLE_CORRECTION_DRAFT",
+    "claim": "One native correction draft was created for the known synthetic CLOSED run 10 with reason AUDIT-G44-CORRECTION-DRAFT-ONLY and prefilled period 2026-07. Result: new run 11 DRAFT/CORRECTION/OPEN linked to run 10 with 18 new input snapshots only. Original run 10 remained CLOSED with identical input hash, timestamps, disbursement, export hashes and payslip counts; roles and authority bindings were unchanged.",
+    "what_this_proves": [
+      "The native correction entry creates exactly one linked draft via an idempotent, capability-guarded route.",
+      "Correction creation re-snapshots the original population onto the new run without touching the sealed original.",
+      "Audit records one matching actor/action/aggregate/request_id row."
+    ],
+    "what_this_does_not_prove": [
+      "Any downstream correction calculation or lifecycle state",
+      "Monetary correctness of the correction",
+      "Behavior for non-synthetic or other runs/roles"
+    ]
+  }
+}

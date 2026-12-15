@@ -1,0 +1,80 @@
+{
+  "case_ids": ["LIVE-IAM-013"],
+  "source": "Playwright MCP real browser, normal UI login as demo.admin, read-only role detail/authorization inspection",
+  "deployment": {
+    "environment": "local",
+    "backend_commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+    "spa_build": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+    "footerBuildLabel": "f75f088e43251a6ac4fbe4cf64c8c599081c5391"
+  },
+  "page_template": "/system/roles",
+  "scope": "Role directory plus read-only role detail and authorization payloads for three roles. No role create/edit/rename/disable/activate/delete/copy or authorization save was submitted.",
+  "requests": [
+    {"step": "role directory", "method": "GET", "path": "/v1/roles", "http": 200, "total": 14, "networkIndex": 961},
+    {"step": "open HR_ADMIN 查看", "method": "GET", "path": "/v1/roles/HR_ADMIN/authorization", "http": 200, "requestId": "01M9CS2Z2306T0E7X6KAHDFF4E", "networkIndex": 962},
+    {"step": "open HR_ADMIN 查看", "method": "GET", "path": "/v1/roles/HR_ADMIN", "http": 200, "requestId": "01M9CS2Z8DJ96MHQF1C15FAPTB", "networkIndex": 965},
+    {"step": "re-read HR_ADMIN authorization", "method": "GET", "path": "/v1/roles/HR_ADMIN/authorization", "http": 200, "requestId": "01M9CS3ZY3ANEWF6TC3Y0F0THQ"},
+    {"step": "SUPER_ADMIN detail", "method": "GET", "path": "/v1/roles/SUPER_ADMIN", "http": 200, "requestId": "01M9CS5A76GW3XYJSWPB9MM2AZ"},
+    {"step": "HR_ADMIN detail", "method": "GET", "path": "/v1/roles/HR_ADMIN", "http": 200, "requestId": "01M9CS5AB0KT3A0540N93H6SJE"},
+    {"step": "PAYROLL_APPROVER detail", "method": "GET", "path": "/v1/roles/PAYROLL_APPROVER", "http": 200, "requestId": "01M9CS5AE7PVDWN2YZ1QSR5C83"}
+  ],
+  "count_consistency": {
+    "note": "Table columns 用户数 / 页面数 / 权限数 were compared with detail fields member_count / page_count / capability_count and with authorization array lengths.",
+    "SUPER_ADMIN": {"uiUsers": 1, "uiPages": 38, "uiCapabilities": 1, "detailMembers": 1, "detailPages": 38, "detailCapabilities": 1, "authGrants": 1, "authPages": 38, "authUiPermissions": 26},
+    "HR_ADMIN": {"uiUsers": 1, "uiPages": 28, "uiCapabilities": 137, "detailMembers": 1, "detailPages": 28, "detailCapabilities": 137, "authGrants": 137, "authPages": 28, "authUiPermissions": 20},
+    "PAYROLL_APPROVER": {"uiUsers": 2, "uiPages": 7, "uiCapabilities": 14, "detailMembers": 2, "detailPages": 7, "detailCapabilities": 14, "authGrants": 14, "authPages": 7, "authUiPermissions": 3},
+    "result": "PASS for these three roles: UI counts equal detail counts equal authorization array lengths."
+  },
+  "HR_ADMIN_internal_consistency": {
+    "grants": 137,
+    "uniqueCapabilities": 137,
+    "duplicateCapabilities": [],
+    "pages": 28,
+    "pageCodes": 28,
+    "uiPermissions": 20,
+    "pageRequiredCapabilitiesMissingFromGrants": [],
+    "nonCompanyGrants": [
+      {"capability": "iam.session.manage", "anchor_type": "SELF", "anchor_mode": "FIXED", "anchor_key": "0"},
+      {"capability": "workflow.case.decide", "anchor_type": "CASE", "anchor_mode": "DYNAMIC", "anchor_key": "assigned_case"}
+    ],
+    "fieldProfileCounts": {"P0_PUBLIC": 4, "P1_INTERNAL": 79, "P2_SENSITIVE": 51, "P3_RESTRICTED": 3},
+    "result": "PASS for uniqueness, page required-capability coverage, and presence of the SELF/CASE non-company anchors expected by the model.",
+    "not_a_finding": "18 capabilities appearing in page.actions are absent from grants; these are page actions the role does NOT hold, which is the intended meaning of the separated page/action model, so this is not recorded as a defect."
+  },
+  "SUPER_ADMIN_wildcard": {
+    "grants": [{"capability": "*", "anchor_type": "COMPANY", "anchor_mode": "FIXED", "anchor_key": "0", "field_profile": "P3_RESTRICTED"}],
+    "pages": 38,
+    "uiPermissions": 26,
+    "observation": "The table cell 权限数 shows 1 for SUPER_ADMIN because the role truly holds one wildcard grant row, not because capability resolution is missing. The number is therefore accurate for its own denominator, but a reader can easily mistake it for 'the super admin has only one permission'; the UI does not label the row as a wildcard."
+  },
+  "authorization_dialog": {
+    "title": "角色授权",
+    "heading": "HR_ADMIN",
+    "subtitle": "角色版本 1 · 目录版本 1 · 影响 1 个用户",
+    "sections": ["页面业务权限", "页面范围与字段技术授权 (管理员技术授权（兼容）)", "服务及其他既有授权"],
+    "treeCheckboxCensus": {"total": 224, "checkedLeaf": 46, "indeterminateParents": 63},
+    "census_boundary": "Checked leaf operations and page-level capabilities are different denominators; 46 leaf checks is NOT expected to equal 137 capability grants. No equality claim is made between the tree census and the grant arrays.",
+    "note": "Dialog was opened via the row 查看 button and closed without saving; visibility was re-checked as false afterwards."
+  },
+  "assertions": [
+    "GET /v1/roles returns 14 roles and each of the three inspected roles renders counts equal to its detail and authorization payloads.",
+    "HR_ADMIN authorization returns 137 grants with 137 distinct capabilities (no duplicates), 28 pages and 28 page codes, and every page required_capability is present in the grants.",
+    "HR_ADMIN grants include exactly two non-COMPANY anchors: iam.session.manage on SELF (FIXED) and workflow.case.decide on CASE (DYNAMIC, assigned_case), matching the documented anchor model.",
+    "Field profiles in HR_ADMIN grants are restricted to P0_PUBLIC/P1_INTERNAL/P2_SENSITIVE/P3_RESTRICTED with no unknown profile value.",
+    "SUPER_ADMIN holds a single wildcard '*' COMPANY grant with field_profile P3_RESTRICTED; its 页面数 38 comes from page grants, so '权限数 1' is a real wildcard row rather than a missing-capability bug.",
+    "Opening the 查看 action issued both /v1/roles/{code} and /v1/roles/{code}/authorization as GETs and produced no write request."
+  ],
+  "not_verified": [
+    "Members tab, add/remove member, and the assign-users flow were not exercised (the 角色成员 dialog was never opened).",
+    "Authorization save was not submitted, so write-path validation, optimistic lock conflicts and audit rows remain untested.",
+    "Role create, copy, rename, disable, activate and delete were not exercised.",
+    "The remaining 11 roles' counts and payloads were not compared.",
+    "Field-ceiling enforcement and masked-field behaviour for real employee data were not tested; only the declared field_profile values were read.",
+    "No non-admin role was logged in for this round, so capability denial is not evidenced here.",
+    "No backend log or direct MySQL query was performed."
+  ],
+  "status": "PASS for the read-only count consistency and payload self-consistency assertions above; all write and cross-role paths remain NOT_TESTED",
+  "console": {"errors": 0, "warnings": 0},
+  "cleanup": {"logout": {"method": "POST", "path": "/v1/auth/logout", "http": 200, "networkIndex": 977}, "finalPath": "/login", "unexpectedWrites": []},
+  "credentials": "demo.admin password intentionally omitted from this evidence file."
+}

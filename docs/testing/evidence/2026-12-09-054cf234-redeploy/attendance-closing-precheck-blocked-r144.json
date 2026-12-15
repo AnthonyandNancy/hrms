@@ -1,0 +1,51 @@
+{
+  "case_id": "LIVE-UI-ATTENDANCE-CLOSING-PRECHECK-BLOCKED-R144",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/attendance?tab=closing",
+  "purpose": "验证未被覆盖的“首次月结”（此前仅 R107 覆盖 2026-11 回放）。选择 2026-12 关账以检验预检与事实版本生成。",
+  "native_steps": [
+    "demo.admin 打开 /attendance?tab=closing，只读确认仅 2026-11 已关账",
+    "原生“考勤月”选择 2026-12",
+    "原生“关账”单击一次"
+  ],
+  "executed": {
+    "method": "POST",
+    "path": "/v1/time/attendance/closings",
+    "status": 409,
+    "code": "CONFLICT",
+    "reason": "TIME_FACT_PRECHECK_FAILED",
+    "request_id": "01M9FKGQKAPZCA65WP9WBY127A",
+    "exception_count": 19,
+    "ui_feedback": "数据状态已发生变化，请刷新后重试。 请求编号：01M9FKGQKAPZCA65WP9WBY127A"
+  },
+  "precheck_blockers": {
+    "total": 19,
+    "kinds": [
+      {"code": "OVERTIME_APPROVAL_UNRESOLVED", "count": 1, "example": "员工 2 在 2026-12-10 的加班申请审批未闭环（source_id=1）"},
+      {"code": "SCHEDULE_WITHOUT_FACT", "count": 18, "examples": ["员工 1 在 2026-12-01 有排班但没有考勤、请假、出差或缺勤事实", "员工 2 在 2026-12-22 有排班但没有事实（source_id=54）"], "employment_ids": [1, 2, 3, 4, 5, 6, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012]}
+    ],
+    "interpretation": "预检拒绝属正确的业务防护：存在审批未闭环与排班缺事实时不允许月结；其中 OVERTIME_APPROVAL_UNRESOLVED 与已登记 BUG-0090（加班审批通过但域状态仍 SUBMITTED，无 noop 生效）同源"
+  },
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T09:11:30Z",
+    "attendance_period_closures": [{"id": 1, "month": "2026-11", "status": "CLOSED", "closed_by": 1, "closed_at": "2026-12-09T14:43:17Z", "current_fact_version_id": 5}],
+    "closure_count": 1,
+    "time_payroll_fact_versions": [{"id": 5, "period": "2026-11", "version": 1, "status": "CLOSED", "created_at": "2026-12-09T14:43:16Z"}],
+    "fact_version_count": 1,
+    "audits_for_request": [],
+    "note": "409 为事务前预检拒绝，未产生 closure、未产生事实版本、无审计"
+  },
+  "write_scope": {"non_get_requests": 1, "breakdown": [{"method": "POST", "path": "/v1/time/attendance/closings", "status": 409, "purpose": "尝试关账 2026-12（被预检拒绝）"}], "business_writes": 0, "closure_created": false, "fact_version_created": false, "permission_changed": false, "api_or_db_bypass": false},
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FKHSQBYR4V6E0VNN0PC47B"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "BLOCKED",
+  "assertion_limit": "仅说明：2026-12 关账被服务端预检以 409 TIME_FACT_PRECHECK_FAILED 拒绝，listing 19 条阻塞（1 条加班审批未闭环 + 18 条排班无考勤/请假/出差/缺勤事实），零写入、无审计。因此“首次月结生成事实版本”的正向链路本轮**未被验证**。不判关账功能缺陷：预检拒绝是正确防护；其中 OVERTIME_APPROVAL_UNRESOLVED 与既有 BUG-0090 同源，不新开缺陷号。未验证：补齐 19 条事实后的月结、重开、重算、薪资下游影响、其他月份/角色。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r144-closing-precheck-blocked.png", "bytes": 67533, "sha256": "9065b682daaf91a9386f9d8c8a43e08ad076c77df6aff92b9ef0dfad7b91d631"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

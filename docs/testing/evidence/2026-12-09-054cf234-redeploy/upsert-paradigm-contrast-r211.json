@@ -1,0 +1,142 @@
+{
+  "case_id": "LIVE-CODE-UPSERT-PARADIGM-CONTRAST-R211",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "type": "read-only code audit",
+    "note": "纯静态核对，无浏览器写入"
+  },
+  "channel": "源码静态扫描（全模块 Service 层 upsert 分支比对）",
+  "page": "跨模块：Time / Organization / Talent / Payroll / Platform 的 upsert 既有记录分支",
+  "purpose": "BUG-0123 发现『既有记录分支直接 return 导致更新丢失』后，需判断这是**系统通用模式**（若是，则 BUG-0123 定性需下调为设计选择）还是**个别缺口**（若是，则 BUG-0123 成立）。本轮扫描全部 Service 层的既有记录分支做对照。",
+  "supplements": {
+    "bug": "BUG-0123"
+  },
+  "method": {
+    "scan_pattern": "匹配 `if ($existing !== null) { ... }` 形式的既有记录守卫块，并按是否含 return 分类",
+    "files_scanned": "backend/app/Modules/**/*Service.php（共 155 个文件）",
+    "counts": {
+      "guard_blocks_total": 27,
+      "guard_blocks_with_return": 20,
+      "guard_blocks_without_return": 7,
+      "files_involved": 17
+    },
+    "count_correction": "初稿写『17 处既有记录分支』把**文件数**当成了**分支数**；实为 **27 个守卫块**（其中 20 个含 return、7 个不含），涉及 **17 个文件**。"
+  },
+  "classification": {
+    "paradigm_A_idempotent_replay": {
+      "definition": "已存在且**请求参数与已存记录一致** → 返回既有记录并标记重放（replayed/REPLAY）",
+      "examples": [
+        {
+          "service": "Time/Services/AttendanceOpsService.php::scheduleShift",
+          "evidence": "第 216-218 行：`if ((int) $existing->shift_template_id === $shiftTemplateId) { return ['row' => $existing, 'replayed' => true]; }`"
+        },
+        {
+          "service": "Time/Services/OvertimeSettlementService.php::settle",
+          "evidence": "第 64-67 行：`if ((string) $existing->method === $method) { return $this->payload($existing, true); }`"
+        },
+        {
+          "service": "Talent/Services/TrainingService.php::enroll",
+          "evidence": "返回 `'outcome' => 'REPLAY'`"
+        },
+        {
+          "service": "Talent/Services/CandidateApplicationService.php::store",
+          "evidence": "返回 `'replayed' => true`"
+        },
+        {
+          "service": "Platform/Services/IdempotencyService.php::run",
+          "evidence": "按幂等键恢复已存响应"
+        },
+        {
+          "service": "Time/Services/PunchService.php::record",
+          "evidence": "按 `raw_payload_hash` 去重（同一设备报文不重复入库）"
+        }
+      ],
+      "verdict": "**正确设计**——相同请求重放返回相同结果，不产生重复数据"
+    },
+    "paradigm_B_explicit_conflict": {
+      "definition": "已存在但**请求参数不同** → 抛出显式冲突（409 + 稳定 reason）",
+      "examples": [
+        {
+          "service": "Time/Services/AttendanceOpsService.php::scheduleShift",
+          "evidence": "第 220-223 行：不同 shift_template_id → `ConflictException` 带 `reason=SCHEDULE_CONFLICT`"
+        },
+        {
+          "service": "Time/Services/OvertimeSettlementService.php::settle",
+          "evidence": "第 69-72 行：不同 method → `reason=ALREADY_SETTLED` + `settled_method`"
+        },
+        {
+          "service": "Talent/Services/RecruitmentFunnelService.php::importRow",
+          "evidence": "重复候选人 → 行级 `REJECTED` + `CANDIDATE_DUPLICATE`"
+        },
+        {
+          "service": "Organization/Services/DepartmentStaffingService.php::publish",
+          "evidence": "已存在且 headcount 不同 → 走后续变更逻辑而非直接 return"
+        }
+      ],
+      "verdict": "**正确设计**——参数不同时显式告知调用方，不静默吞掉"
+    },
+    "paradigm_C_silent_drop": {
+      "definition": "已存在则直接返回旧快照，**既不比较参数、也不报错**——调用方传入的新值被静默丢弃",
+      "examples": [
+        {
+          "service": "Talent/Services/TrainingLifecycleService.php::checkin",
+          "evidence": "第 163-167 行：`if ($existing !== null) { return ['created' => false, 'data' => $this->checkinData($existing)]; }` —— **不比较 checked_out_at，直接返回**",
+          "note": "即 **BUG-0123**（R210 已登记）"
+        }
+      ],
+      "verdict": "**唯一一处不属于范式 A/B 的实现**",
+      "scope_limit": "**『唯一例外』的适用范围必须收窄**：全模块另有多处 `return $existing;` 属**自然键去重**（PunchService 按 raw_payload_hash、LeaveLedgerService 按 source 组合、TimeoffLedgerService 按 overtime_settlement_id、WorkflowCaseGatewayService::ensureTemplate 按 code），以及**内部幂等辅助方法**（CorrectionService、CandidateApplicationService::ensureForWrite、LeaveAccountService::ensureAccount 等）。因此『范式 C 唯一一处』仅在**『存在同一业务键且调用方传入可更新字段』**这一语义下成立；**不主张其余实现全部正确**。"
+    }
+  },
+  "findings": {
+    "paradigm_consistency": "系统**存在明确且一致的 upsert 范式**（A 幂等重放 / B 显式冲突），17 处候选中绝大多数遵循其中之一；**唯一例外是 TrainingLifecycleService::checkin（BUG-0123）**。",
+    "bug0123_strengthened": "因此 BUG-0123 **不是『系统通用设计选择』**，而是**偏离既有范式的个别缺口**——这加强了其作为缺陷的定性（原先只说『既有记录分支直接 return』，现在有全模块对照证明它是例外）。",
+    "not_a_general_pattern": "明确排除『所有 upsert 都是静默丢弃』的误读：同类实现中 scheduleShift 换班不同模板会**报 409 SCHEDULE_CONFLICT**，settle 换方式会**报 ALREADY_SETTLED**，说明系统本应在参数不同时报错。**但也不得反推『其余实现全部正确』**——7 个不含 return 的守卫块与若干自然键去重分支的运行时行为本轮均未验证。",
+    "why_checkin_is_wrong": "按范式 B，`checked_out_at` 从 null 变为具体时间属于**参数不同**，应显式告知（或按补录语义更新）；但实现选择了范式 C（直接返回），**既未更新也未报错**。"
+  },
+  "defect": null,
+  "defect_note": "本条为 BUG-0123 的阳性对照与定性加强，不新开缺陷号；BUG-0123 判定与 P2/F11 不变。",
+  "write_scope": {
+    "non_get_requests": [],
+    "business_writes": 0,
+    "note": "纯静态源码核对，未调用任何接口",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "无任何变更",
+    "note": "本轮仅静态扫描"
+  },
+  "session": {
+    "login": "none",
+    "logout": "not_applicable",
+    "post_logout_me_status": "NOT_APPLICABLE",
+    "browser_closed": true
+  },
+  "result": "PASS",
+  "assertion_limit": "仅判：①全模块 Service 层共 **27 个** `if ($existing !== null)` 守卫块（**20 个含 return、7 个不含，涉及 17 个文件**）；②其中多数遵循**范式 A（幂等重放，replayed/REPLAY）**或**范式 B（参数不同 → 显式 409，如 SCHEDULE_CONFLICT / ALREADY_SETTLED / CANDIDATE_DUPLICATE）**；③在**『存在同一业务键且调用方传入可更新字段』**语义下，**唯一持有该形态却直接返回旧快照**的是 `TrainingLifecycleService::checkin`（BUG-0123）；④据此加强 BUG-0123 定性（偏离既有范式的个别缺口，非系统设计选择），判定与 P2/F11 不变。**未验证**：27 个守卫块中绝大多数（含 7 个不含 return 的）运行时行为、Controller 层 upsert、以及自然键去重分支的正确性。",
+  "artifacts": {
+    "note": "纯静态核对，无截图"
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false,
+  "evidence_revision_counts": {
+    "at_utc": "2026-12-10T15:06:00Z",
+    "by": "lead（复核 verifier 的偏差 1/2）",
+    "lead_recount": {
+      "service_files": 155,
+      "guard_blocks": 27,
+      "guard_blocks_with_return": 20,
+      "files": 17
+    },
+    "changes": [
+      "方法段：把『17 处分支』更正为『27 个守卫块（20 含 return / 7 不含），涉及 17 个文件』",
+      "范式 C：新增 scope_limit，把『唯一一处』限定在『存在同一业务键且传入可更新字段』语义下，并声明不主张其余全对",
+      "findings：补充『也不得反推其余实现全部正确』",
+      "assertion_limit：同步计数与范围限定"
+    ],
+    "verdict_unchanged": true
+  }
+}

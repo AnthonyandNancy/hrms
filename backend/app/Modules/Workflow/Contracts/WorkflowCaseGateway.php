@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Workflow\Contracts;
 
+use App\Modules\IAM\Contracts\Principal;
+
 /**
  * Cross-module case command/query port. Lifecycle and Talent create approval
  * cases without importing Workflow models, services or tables.
@@ -40,5 +42,5 @@ interface WorkflowCaseGateway
      *
      * @return array<string, mixed>|null
      */
-    public function projection(int $caseId): ?array;
+    public function projection(int $caseId, ?Principal $viewer = null): ?array;
 }

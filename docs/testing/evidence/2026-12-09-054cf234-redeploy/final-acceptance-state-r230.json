@@ -1,0 +1,137 @@
+{
+  "case_id": "LIVE-OPS-FINAL-ACCEPTANCE-STATE-R230",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "type": "read-only final audit",
+    "note": "无写操作；仅文件/索引/报告/git 交叉核对"
+  },
+  "channel": "只读终检（索引 × 证据目录 × 报告 × git 工作树）",
+  "page": "全部交付物",
+  "purpose": "审计进入收尾：对索引、证据、报告、工作树做一次完整终检，并把**最终状态与未完成项**如实固化，作为本轮工作的结项依据。",
+  "final_state": {
+    "index": {
+      "bytes": 618181,
+      "sha256": "4813a3710c6ae6cb6e367d9374e2f6a9ccc93fb65f0983577b61acd4cfb984d7",
+      "data_rows": 378,
+      "unique_case_ids": 378,
+      "columns": 7,
+      "counts": {
+        "FAIL": 115,
+        "PASS": 247,
+        "UNVERIFIED": 1,
+        "BLOCKED": 15
+      },
+      "internal_blank_lines": 0,
+      "crlf": 0,
+      "ends_with_newline": true
+    },
+    "report": {
+      "bytes": 1437320,
+      "sha256": "9d0b64063ea6a4c62c54b25675fb8968da39305227362763dab588a0f202fd7e",
+      "sections_26x": 307,
+      "case_coverage": "378/378（0 缺失）",
+      "relative_links": 531,
+      "broken_links": 0,
+      "bug_count": 128,
+      "bug_max": 128,
+      "bug_no_gap": true,
+      "frozen_bug_rows": 95,
+      "navigation_rows": 128
+    },
+    "evidence": {
+      "referenced_distinct": 295,
+      "referenced_missing": 0,
+      "json_on_disk": 307,
+      "unreferenced_orphans": 18
+    },
+    "workspace": {
+      "staged_files": 0,
+      "backend_frontend_openapi_changes": 0,
+      "git_diff_check": "clean"
+    }
+  },
+  "verdict": {
+    "report_status": "**NOT ACCEPTED**（不通过）",
+    "overall_api_behavior": "**UNVERIFIED**",
+    "why_not_complete": [
+      "15 条用例为 **BLOCKED**（远程目标不可达、无合法业务对象、SoD 前置、无未发布周期等环境/前置所限）",
+      "115 条用例为 **FAIL**",
+      "1 条为 **UNVERIFIED**（聚合元结论：请求级覆盖不等于业务/角色/对象/字段级验收）",
+      "**总体 API 行为未被整体验证**——378 条用例是抽样与定向探测，不构成全量业务断言"
+    ],
+    "what_was_achieved": [
+      "完成 378 条用例的真实浏览器/API/DB 交叉审计，覆盖认证、IAM 权限、组织人事、假勤、薪资、招聘、培训、绩效、公告、导入、工作流等领域",
+      "登记 **128 个缺陷**（BUG-0001…BUG-0128），每个均带 API+DB+源码三层证据",
+      "建立并持续维护统一索引（378 行、7 列、四类状态）与统一报告（307 节）",
+      "所有未执行的检查**均保持 BLOCKED/UNVERIFIED**，未以 HTTP 200 或源码静态阅读冒充通过",
+      "完成 128 行『缺陷导航索引』与首部『当前状态总览』，交付物可导航、可核对"
+    ]
+  },
+  "disclosures": {
+    "unreferenced_orphan_evidence": [
+      "attendance-employee-month-export-goal49.json",
+      "attendance-overnight-calendar-goal47.json",
+      "benefits-readonly-goal36.json",
+      "candidate-internal-communications-goal41.json",
+      "employee-field-projection-readonly-r111.json",
+      "import-preview-freshness-goal38.json",
+      "import-row-preconditions-goal37.json",
+      "import-stale-preview-compare-goal39.json",
+      "lifecycle-readonly-parallel-goal34.json",
+      "nonget-request-evidence-lower-bound-r74-r100.json",
+      "nonget-request-evidence-lower-bound-r74-r103.json",
+      "nonget-request-evidence-lower-bound-r74-r91.json",
+      "nonget-request-evidence-lower-bound-r74-r96.json",
+      "onboarding-preconditions-goal36.json",
+      "payroll-correction-preconditions-goal42.json",
+      "payroll-settings-readonly-goal34.json",
+      "reverse-audit-corrections-20261209.json",
+      "training-completion-report-goal46.json"
+    ],
+    "scratch_artifacts_untracked": {
+      ".nt229/": [
+        "map.txt",
+        "mapping.json",
+        "rows.txt",
+        "stats.txt",
+        "table.md"
+      ],
+      "pbam220.txt": "先前轮次草稿（6,214 B）",
+      "note": "以上均为**未跟踪的临时草稿**，**不属于交付物**；`.nt229/` 为生成缺陷导航表时的中间产物，其内容（table.md）**已并入报告**。按既往做法**仅披露、不擅自删除**。"
+    },
+    "known_open_items": [
+      "平台组 #3 当前 parent_id=106（运营部），未能复原到原 #2（研发部），复原受阻于 **BUG-0114**",
+      "合成公告 #3/#4 仍为 DRAFT（**BUG-0124**）",
+      "绩效申诉 #1 永久 OPEN、评价 #1 永久 APPEALED（**BUG-0128**）",
+      "绩效快照 #1 含 grade=\"0\"（**BUG-0127**）；合成奖金映射 #1 为 DRAFT 未审批"
+    ]
+  },
+  "defect": null,
+  "defect_note": "本条为最终终检与结项状态固化，不新开缺陷编号。",
+  "write_scope": {
+    "non_get_requests": [],
+    "business_writes": 0,
+    "note": "纯只读",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "无任何变更",
+    "note": "仅核对"
+  },
+  "session": {
+    "login": "none",
+    "logout": "not_applicable",
+    "post_logout_me_status": "NOT_APPLICABLE",
+    "browser_closed": true
+  },
+  "result": "PASS",
+  "assertion_limit": "仅判终检四项：①索引 378 行/唯一 378/7 列/无内部空行/CRLF=0，计数 247 PASS + 115 FAIL + 1 UNVERIFIED + 15 BLOCKED；②报告 378/378 用例覆盖、531 链接 0 断裂、307 节、128 缺陷无缺号、冻结 95 行、导航表 128 行；③295 个被引用证据文件 0 缺失；④工作树 staged=0、backend/frontend/openapi 变更=0、`git diff --check` 干净。**结论：报告 NOT ACCEPTED、总体 API 行为 UNVERIFIED**——本条**不主张审计已通过**。**未验证**：15 条 BLOCKED 的可执行性、总体 API 全量业务正确性。",
+  "artifacts": {
+    "note": "本轮为只读终检，未新增截图"
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

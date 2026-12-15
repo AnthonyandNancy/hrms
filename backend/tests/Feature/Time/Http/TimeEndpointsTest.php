@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Time\Http;
 
 use App\Modules\Time\Models\AttendanceDay;
+use App\Modules\Time\Models\LeaveRequestProjection;
+use App\Modules\Time\Models\OvertimePolicyVersion;
 use App\Modules\Time\Models\PunchRecord;
 use App\Modules\Time\Services\LeaveBalanceService;
 use App\Modules\Time\Services\LeaveLedgerService;
@@ -18,6 +20,235 @@ final class TimeEndpointsTest extends TimeHttpTestCase
     {
         parent::setUp();
         $this->calendar();
+    }
+
+    public function test_on_behalf_first_write_is_201_and_same_key_replays_the_exact_body_as_200(): void
+    {
+        $type = $this->leaveType();
+        $this->ensureLeavePolicy((int) $type->id);
+        $this->people->add(TimeTestFixtures::employment(2));
+        $this->people->bindUser(20, 2);
+        $this->leaveAccount($type, 2);
+        app(LeaveLedgerService::class)->grant(2, (int) $type->id, 4800, '2026-01-01', 'ACCRUAL', '2026', 'Opening');
+        $this->actAsHttp(TimeTestFixtures::actor(
+            userId: 10,
+            employmentId: 1,
+            scope: 'COMPANY',
+            capabilities: ['time.leave.request.on-behalf'],
+        ));
+        $payload = [
+            'employment_id' => 2,
+            'leaveTypeCode' => 'ANNUAL',
+            'startDate' => '2026-12-01',
+            'endDate' => '2026-12-02',
+            'halfDay' => false,
+            'reason' => 'Synthetic on-behalf contract request.',
+        ];
+        $headers = ['Idempotency-Key' => 'on-behalf-contract-replay'];
+
+        $created = $this->postJson('/v1/time/leave/requests/on-behalf', $payload, $headers)
+            ->assertCreated()
+            ->assertHeaderMissing('Idempotency-Replayed')
+            ->assertJsonPath('code', 'CREATED')
+            ->assertJsonPath('data.application_status', 'SUBMITTED')
+            ->assertJsonPath('data.effect_status', 'NONE')
+            ->assertJsonPath('data.leave_type_id', (int) $type->id)
+            ->assertJsonPath('data.leave_type_code', 'ANNUAL')
+            ->assertJsonPath('data.requested_minutes', 960)
+            ->assertJsonPath('data.actor_user_id', 10)
+            ->assertJsonPath('data.subject_employment_id', 2)
+            ->assertJsonPath('data.replayed', false);
+
+        $data = $created->json('data');
+        $this->assertSame([
+            'case_id', 'case_no', 'application_status', 'effect_status', 'leave_type_id',
+            'leave_type_code', 'policy_version_id', 'requested_minutes', 'actor_user_id',
+            'subject_employment_id', 'projection_id', 'replayed',
+        ], array_keys($data));
+        foreach (['case_id', 'leave_type_id', 'policy_version_id', 'requested_minutes', 'actor_user_id', 'subject_employment_id', 'projection_id'] as $field) {
+            $this->assertIsInt($data[$field]);
+        }
+        $this->assertSame('CASE-'.$data['case_id'], $data['case_no']);
+        $this->assertDatabaseHas('leave_request_projections', [
+            'id' => $data['projection_id'],
+            'case_id' => $data['case_id'],
+            'employment_id' => 2,
+            'actor_user_id' => 10,
+            'leave_policy_version_id' => $data['policy_version_id'],
+            'minutes' => 960,
+        ]);
+
+        $replayed = $this->postJson('/v1/time/leave/requests/on-behalf', $payload, $headers)
+            ->assertOk()
+            ->assertHeader('Idempotency-Replayed', 'true');
+        $this->assertSame($created->getContent(), $replayed->getContent());
+        $this->assertSame(1, LeaveRequestProjection::query()->where('employment_id', 2)->count());
+        $this->assertDatabaseHas('leave_ledger_entries', [
+            'employment_id' => 2,
+            'case_id' => $data['case_id'],
+            'account' => 'RESERVE',
+            'quantity_minutes' => -960,
+        ]);
+        $this->assertDatabaseMissing('leave_request_projections', ['employment_id' => 1]);
+    }
+
+    public function test_leave_revoke_validates_required_reason_before_looking_up_the_projection(): void
+    {
+        $this->actAsHttp(TimeTestFixtures::actor(scope: 'COMPANY', capabilities: ['time.leave.admin']));
+
+        foreach ([[], ['reason' => null], ['reason' => 123], ['reason' => 'ab'], ['reason' => str_repeat('R', 501)]] as $index => $payload) {
+            $this->postJson('/v1/time/leave/requests/999999/revoke', $payload, ['Idempotency-Key' => 'leave-revoke-invalid-'.$index])
+                ->assertUnprocessable()
+                ->assertJsonPath('code', 'VALIDATION_FAILED')
+                ->assertJsonStructure(['data' => ['fields' => ['reason']]]);
+        }
+
+        foreach (['New', str_repeat('R', 500)] as $index => $reason) {
+            $this->postJson('/v1/time/leave/requests/999999/revoke', ['reason' => $reason], ['Idempotency-Key' => 'leave-revoke-boundary-'.$index])
+                ->assertStatus(409)
+                ->assertJsonPath('data.reason', 'LEAVE_REQUEST_NOT_FOUND');
+        }
+
+        $this->assertDatabaseCount('leave_request_projections', 0);
+        $this->assertDatabaseCount('leave_ledger_entries', 0);
+    }
+
+    public function test_leave_ledger_requires_an_explicit_management_subject_and_never_uses_the_actor_balance(): void
+    {
+        $type = $this->leaveType();
+        $this->people->add(TimeTestFixtures::employment(2));
+        $this->leaveAccount($type, 1);
+        $this->leaveAccount($type, 2);
+        $ledger = app(LeaveLedgerService::class);
+        $ledger->grant(1, (int) $type->id, 480, '2026-01-01', 'ACCRUAL', 'actor', 'Actor opening');
+        $ledger->grant(2, (int) $type->id, 960, '2026-01-01', 'ACCRUAL', 'subject', 'Subject opening');
+        $this->actAsHttp(TimeTestFixtures::actor(
+            userId: 10,
+            employmentId: 1,
+            scope: 'MANAGED',
+            capabilities: ['time.leave.ledger.read'],
+            managedEmploymentIds: [2],
+        ));
+
+        $this->getJson('/v1/time/leave/ledger?leave_type=ANNUAL&as_of=2026-11-23')
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'SUBJECT_REQUIRED')
+            ->assertJsonStructure(['data' => ['fields' => ['employment_id']]]);
+        $this->getJson('/v1/time/leave/ledger?employment_id=2&leave_type=ANNUAL&as_of=2026-11-23')
+            ->assertOk()
+            ->assertJsonPath('data.closing_minutes', 960)
+            ->assertJsonPath('data.summary.balance', 960)
+            ->assertJsonPath('data.entries.0.reason', 'Subject opening')
+            ->assertJsonCount(1, 'data.entries');
+        $this->getJson('/v1/time/leave/ledger?employment_id=1&leave_type=ANNUAL&as_of=2026-11-23')
+            ->assertNotFound();
+    }
+
+    public function test_leave_ledger_self_omission_keeps_the_existing_subject_and_cannot_widen_scope(): void
+    {
+        $type = $this->leaveType();
+        $this->people->add(TimeTestFixtures::employment(2));
+        $this->leaveAccount($type);
+        app(LeaveLedgerService::class)->grant(1, (int) $type->id, 480, '2026-01-01', 'ACCRUAL', 'self', 'Self opening');
+        $this->actAsHttp(TimeTestFixtures::actor(
+            userId: 10,
+            employmentId: 1,
+            scope: 'SELF',
+            capabilities: ['time.leave.ledger.read'],
+        ));
+
+        $this->getJson('/v1/time/leave/ledger?leave_type=ANNUAL&as_of=2026-11-23')
+            ->assertOk()
+            ->assertJsonPath('data.closing_minutes', 480)
+            ->assertJsonPath('data.entries.0.reason', 'Self opening');
+        $this->getJson('/v1/time/leave/ledger?employment_id=2&leave_type=ANNUAL&as_of=2026-11-23')
+            ->assertNotFound();
+    }
+
+    public function test_overtime_policy_returns_no_defaults_then_the_exact_date_effective_company_version(): void
+    {
+        $this->actAsHttp(TimeTestFixtures::actor(capabilities: ['time.overtime.read']));
+
+        foreach (['/v1/time/overtime/policies', '/v1/time/overtime/policies?as_of='] as $uri) {
+            $this->getJson($uri)->assertOk()->assertJsonPath('data', [
+                'items' => [],
+                'total' => 0,
+                'as_of' => '2026-11-23',
+                'source' => 'COMPANY_VERSION',
+                'current' => null,
+            ]);
+        }
+
+        $policy = OvertimePolicyVersion::query()->create([
+            'version' => 1,
+            'status' => OvertimePolicyVersion::STATUS_PUBLISHED,
+            'effective_from' => '2026-01-01',
+            'effective_to' => '2026-12-31',
+            'time_unit_minutes' => 15,
+            'multiplier' => '2.000000',
+            'statutory_holiday_multiplier' => '3.000000',
+            'allow_pay' => true,
+            'allow_timeoff' => false,
+            'allocation' => 'PAY',
+            'rounding' => 'HALF_UP',
+            'legal_basis' => 'Synthetic policy contract',
+            'published_at' => $this->clock->now(),
+            'published_by' => 10,
+            'created_at' => $this->clock->now(),
+        ]);
+        $version = [
+            'id' => (int) $policy->id,
+            'version' => 1,
+            'status' => 'PUBLISHED',
+            'effective_from' => '2026-01-01',
+            'effective_to' => '2026-12-31',
+            'time_unit_minutes' => 15,
+            'multiplier' => '2.000000',
+            'statutory_holiday_multiplier' => '3.000000',
+            'allow_pay' => true,
+            'allow_timeoff' => false,
+            'allocation' => 'PAY',
+            'rounding' => 'HALF_UP',
+            'legal_basis' => 'Synthetic policy contract',
+            'source' => 'COMPANY_VERSION',
+            'published_at' => '2026-11-23T09:00:00Z',
+            'published_by' => 10,
+            'retired_at' => null,
+            'retired_by' => null,
+            'retire_reason' => null,
+        ];
+
+        foreach (['2026-01-01', '2026-11-20', '2026-12-31'] as $asOf) {
+            $this->getJson('/v1/time/overtime/policies?as_of='.$asOf)
+                ->assertOk()
+                ->assertJsonPath('data', [
+                    'items' => [$version],
+                    'total' => 1,
+                    'as_of' => $asOf,
+                    'source' => 'COMPANY_VERSION',
+                    'current' => $version,
+                ]);
+        }
+        foreach (['2025-12-31', '2027-01-01'] as $asOf) {
+            $this->getJson('/v1/time/overtime/policies?as_of='.$asOf)
+                ->assertOk()
+                ->assertJsonPath('data.items', [$version])
+                ->assertJsonPath('data.total', 1)
+                ->assertJsonPath('data.as_of', $asOf)
+                ->assertJsonPath('data.current', null);
+        }
+    }
+
+    public function test_overtime_policy_rejects_invalid_as_of_instead_of_selecting_a_default(): void
+    {
+        $this->actAsHttp(TimeTestFixtures::actor(capabilities: ['time.overtime.read']));
+
+        foreach (['2026-02-30', 'not-a-date', '2026-11-20T09:00:00Z'] as $asOf) {
+            $this->getJson('/v1/time/overtime/policies?as_of='.urlencode($asOf))
+                ->assertUnprocessable()
+                ->assertJsonPath('code', 'VALIDATION_FAILED')
+                ->assertJsonStructure(['data' => ['fields' => ['as_of']]]);
+        }
     }
 
     public function test_punch_import_is_idempotent_by_payload_hash(): void

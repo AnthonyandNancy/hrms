@@ -10,7 +10,10 @@ const resource = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
   patch: vi.fn(),
-  delete: vi.fn(),
+}))
+
+const axiosState = vi.hoisted(() => ({
+  requestInterceptor: null as unknown,
 }))
 
 const axiosDelete = vi.hoisted(() => vi.fn())
@@ -24,22 +27,27 @@ const dialogs = vi.hoisted(() => ({
   prompt: vi.fn(),
 }))
 
-vi.mock('@/api/resourceClient', () => ({
+vi.mock('@/api/resourceClient', async (importOriginal) => ({
+  ...(await importOriginal()),
   resourceGet: resource.get,
   resourcePost: resource.post,
   resourcePatch: resource.patch,
-  resourceDelete: resource.delete,
 }))
 
-vi.mock('axios', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('axios')>()
-  const mocked = {
-    ...actual,
-    default: { ...actual.default, delete: axiosDelete },
-    delete: axiosDelete,
-  }
-  return mocked
-})
+vi.mock('axios', () => ({
+  default: {
+    create: () => ({
+      delete: axiosDelete,
+      interceptors: {
+        request: {
+          use: (handler: unknown) => {
+            axiosState.requestInterceptor = handler
+          },
+        },
+      },
+    }),
+  },
+}))
 
 vi.mock('element-plus', async (importOriginal) => {
   const actual = await importOriginal<typeof import('element-plus')>()
@@ -62,11 +70,62 @@ const ROW = {
   end_date: '2014-06-30',
 }
 
-async function mountSection(capabilities: string[] = ['people.employee.read', 'people.employee.manage']) {
+const RETIRE_FIXTURES = [
+  {
+    resource: 'education' as const,
+    label: '教育经历',
+    row: ROW,
+  },
+  {
+    resource: 'certificates' as const,
+    label: '证照',
+    row: {
+      id: 62,
+      employment_id: 1,
+      certificate_type: 'PROFESSIONAL',
+      certificate_no: 'CERT-0001',
+      issuer: '合成机构',
+      issued_on: '2020-01-01',
+      expires_on: '2030-01-01',
+    },
+  },
+  {
+    resource: 'contacts' as const,
+    label: '联系人',
+    row: {
+      id: 63,
+      employment_id: 1,
+      name: '合成联系人',
+      relationship: 'EMERGENCY',
+      phone: { masked: true, value: '******' },
+      email: 'contact@example.test',
+      is_emergency: true,
+    },
+  },
+  {
+    resource: 'experiences' as const,
+    label: '工作经历',
+    row: {
+      id: 64,
+      employment_id: 1,
+      company: '合成公司',
+      title: '工程师',
+      start_date: '2015-01-01',
+      end_date: '2019-12-31',
+      leave_reason: '职业发展',
+    },
+  },
+] as const
+
+async function mountSection(
+  resourceName: (typeof RETIRE_FIXTURES)[number]['resource'] = 'education',
+  capabilities: string[] = ['people.employee.read', 'people.employee.manage'],
+) {
   const pinia = createPinia()
   setActivePinia(pinia)
   useSessionStore().$patch({
     status: 'authenticated',
+    csrfToken: 'csrf-synthetic-token',
     capabilities,
     pageActions: capabilities.includes('people.employee.manage')
       ? { 'employee-detail': ['createEmployeeEducation', 'updateEmployeeEducation'] }
@@ -79,7 +138,7 @@ async function mountSection(capabilities: string[] = ['people.employee.read', 'p
   await router.push('/')
   await router.isReady()
   const wrapper = mount(EmployeeProfileSection, {
-    props: { employmentId: 1, resource: 'education' },
+    props: { employmentId: 1, resource: resourceName },
     global: { plugins: [pinia, router, ElementPlus] },
     attachTo: document.body,
   })
@@ -91,51 +150,68 @@ beforeEach(() => {
   resource.get.mockReset()
   resource.post.mockReset()
   resource.patch.mockReset()
-  resource.delete.mockReset()
   axiosDelete.mockReset()
   messages.success.mockReset()
   messages.error.mockReset()
   dialogs.prompt.mockReset()
   dialogs.prompt.mockResolvedValue({ value: '合成重复记录，经员工确认退役' })
   resource.get.mockResolvedValue({ items: [ROW], total: 1 })
+  axiosDelete.mockImplementation((_path: string, config: { headers?: Record<string, unknown>; method?: string }) => {
+    const headers = {
+      ...(config.headers ?? {}),
+      set(name: string, value: string) {
+        Object.assign(this, { [name]: value })
+      },
+    }
+    config.headers = headers
+    config.method = 'delete'
+    const interceptor = axiosState.requestInterceptor as
+      | ((request: typeof config) => typeof config)
+      | null
+    interceptor?.(config)
+    return Promise.resolve({ data: { data: { retired: true } } })
+  })
   document.body.innerHTML = ''
 })
 
 describe('employee profile retire', () => {
   it('shows the retire action only when people.employee.manage is granted', async () => {
-    const reader = await mountSection(['people.employee.read'])
+    const reader = await mountSection('education', ['people.employee.read'])
     expect(reader.find('[aria-label="退役教育经历 #61"]').exists()).toBe(false)
 
-    const manager = await mountSection(['people.employee.read', 'people.employee.manage'])
+    const manager = await mountSection()
     expect(manager.find('[aria-label="退役教育经历 #61"]').exists()).toBe(true)
   })
 
-  it('sends DELETE with a reason, effective date and idempotency key, then reloads the live list', async () => {
-    axiosDelete.mockResolvedValue({ data: { data: { retired: true, id: 61 } } })
-    resource.get
-      .mockResolvedValueOnce({ items: [ROW], total: 1 })
-      .mockResolvedValueOnce({ items: [], total: 0 })
+  it.each(RETIRE_FIXTURES)(
+    'sends DELETE with reason, effective date, idempotency key and CSRF token for $resource',
+    async ({ resource: resourceName, label, row }) => {
+      resource.get
+        .mockReset()
+        .mockResolvedValueOnce({ items: [row], total: 1 })
+        .mockResolvedValueOnce({ items: [], total: 0 })
 
-    const wrapper = await mountSection()
-    await wrapper.get('[aria-label="退役教育经历 #61"]').trigger('click')
-    await flushPromises()
+      const wrapper = await mountSection(resourceName)
+      await wrapper.get(`[aria-label="退役${label} #${row.id}"]`).trigger('click')
+      await flushPromises()
 
-    expect(axiosDelete).toHaveBeenCalledWith(
-      '/v1/employees/1/education/61',
-      expect.objectContaining({
-        data: expect.objectContaining({
-          reason: expect.any(String),
-          effective_from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      expect(axiosDelete).toHaveBeenCalledWith(
+        `/employees/1/${resourceName}/${row.id}`,
+        expect.objectContaining({
+          data: {
+            reason: expect.any(String),
+            effective_from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+          },
+          headers: expect.objectContaining({
+            'Idempotency-Key': expect.any(String),
+            'X-CSRF-Token': 'csrf-synthetic-token',
+          }),
         }),
-        headers: expect.objectContaining({
-          'Idempotency-Key': expect.any(String),
-        }),
-      }),
-    )
-    expect(messages.success).toHaveBeenCalled()
-    expect(resource.get).toHaveBeenCalledTimes(2)
-    expect(wrapper.text()).not.toContain('合成大学')
-  })
+      )
+      expect(messages.success).toHaveBeenCalled()
+      expect(resource.get).toHaveBeenCalledTimes(2)
+    },
+  )
 
   it('refreshes rather than pretending success when the row is already retired', async () => {
     axiosDelete.mockRejectedValue(

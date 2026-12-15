@@ -22,6 +22,8 @@ vi.mock('@/api/resourceClient', () => ({
 import RequisitionWorkspacePage from '@/modules/talent/recruiting/pages/RequisitionWorkspacePage.vue'
 import CandidateWorkspacePage from '@/modules/talent/recruiting/pages/CandidateWorkspacePage.vue'
 import CandidateDetailPage from '@/modules/talent/recruiting/pages/CandidateDetailPage.vue'
+import RequisitionReportsPanel from '@/modules/talent/recruiting/components/RequisitionReportsPanel.vue'
+import { REQUISITION_STATUS_OPTIONS, normaliseRequisition, requisitionStatusLabel } from '@/modules/talent/recruiting/api'
 
 type EmitHost = { $emit: (event: string, ...args: unknown[]) => void }
 
@@ -179,6 +181,44 @@ beforeEach(() => {
 })
 
 describe('requisition workspace', () => {
+  it('distinguishes requisition approval labels without changing closed status', () => {
+    expect(requisitionStatusLabel('PENDING_APPROVAL')).toBe('审批中')
+    expect(requisitionStatusLabel('APPROVED')).toBe('已批准')
+    expect(requisitionStatusLabel('CLOSED')).toBe('已关闭')
+    expect(REQUISITION_STATUS_OPTIONS.find((option) => option.value === 'PENDING_APPROVAL')?.label).toBe('审批中')
+  })
+
+  it('normalises the canonical persisted create response without inventing title or organization', () => {
+    const canonical = requisition({ status: 'PENDING_APPROVAL' })
+    expect(normaliseRequisition(canonical)).toMatchObject({
+      id: 11,
+      title: '合成工程师',
+      orgUnitId: 3,
+      orgUnitName: '研发部',
+      status: 'PENDING_APPROVAL',
+      statusLabel: '审批中',
+      headcount: 2,
+      budgetMinor: 1234567,
+      targetStartDate: '2027-01-04',
+      caseId: 9,
+    })
+    expect(() => normaliseRequisition({ ...canonical, title: undefined })).toThrow()
+    expect(() => normaliseRequisition({ ...canonical, org_unit_id: undefined })).toThrow()
+  })
+
+  it('links to the report selector without running a report on mount or click', async () => {
+    resource.get.mockResolvedValue(listEnvelope([]))
+    const wrapper = mount(RequisitionReportsPanel, {
+      global: { plugins: [ElementPlus, createPinia()] },
+    })
+    await flushPromises()
+    const link = wrapper.get('[data-testid="requisition-reports-link"]')
+    expect(link.attributes('href')).toBe('/reports?report=RECRUITMENT_FUNNEL')
+    link.element.addEventListener('click', (event) => event.preventDefault())
+    await link.trigger('click')
+    expect(resource.post).not.toHaveBeenCalled()
+  })
+
   it('renders live requisition rows with Chinese status, org unit, headcount, opened date and render-only money', async () => {
     mockRequisitionLoads(() => [requisition()])
 
@@ -192,7 +232,7 @@ describe('requisition workspace', () => {
     expect(text).toContain('招聘需求')
     expect(text).toContain('合成工程师')
     expect(text).toContain('研发部')
-    expect(text).toContain('招聘中')
+    expect(text).toContain('已批准')
     expect(text).toContain('2')
     expect(text).toContain('2026-11-20')
     expect(text).toContain('¥12,345.67')
@@ -244,7 +284,7 @@ describe('requisition workspace', () => {
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
     expect(wrapper.text()).toContain('合成测试工程师')
-    expect(wrapper.text()).toContain('招聘中')
+    expect(wrapper.text()).toContain('审批中')
     expect(wrapper.text()).toContain('¥25,000.50')
   })
 

@@ -137,7 +137,7 @@ class CommandsTest extends TestCase
         ] as $code) {
             $this->assertDatabaseHas('workflow_templates', [
                 'code' => $code,
-                'version' => in_array($code, ['leave.request', 'payroll.approval'], true) ? 2 : 1,
+                'version' => in_array($code, ['leave.request', 'payroll.approval', 'travel.request', 'overtime.request', 'attendance.correction'], true) ? 2 : 1,
                 'status' => 'PUBLISHED',
             ]);
         }

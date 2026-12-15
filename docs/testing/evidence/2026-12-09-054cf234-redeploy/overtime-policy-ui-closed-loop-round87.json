@@ -1,0 +1,1437 @@
+{
+  "round": 87,
+  "report_section": "26.159",
+  "origin": "http://localhost:5180",
+  "deployment": {
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "business_time": {
+    "date": "2026-12-10",
+    "timezone": "Asia/Shanghai",
+    "audit_storage": "UTC",
+    "explicit_fixture_start": "2026-12-11",
+    "explicit_fixture_end": "2026-12-11"
+  },
+  "case_results": {
+    "LIVE-UI-OVERTIME-POLICY-PUBLISH-R87": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/overtime?tab=policies → 新建规则版本",
+      "api_observations": "缺生效日期界面拦截、零 POST；仅调休的一日合成规则经正常表单发布 201，服务端分配 v1，台账回显、库与审计匹配。",
+      "assertion_limit": "仅该版本及送出的定点倍率数据；未验证工时舍入、薪资金额或并发发版。"
+    },
+    "LIVE-API-OVERTIME-POLICY-WINDOW-R87": {
+      "status": "PASS",
+      "channel": "真实浏览器+API",
+      "page_templates": "/overtime?tab=policies + 带日期规则读取",
+      "api_observations": "发布后当日 UI 读到历史项但无当前版本；到测试日期的授权 GET 选中该版本，次日未选中。",
+      "assertion_limit": "仅一个单日版本和三个明确日期；未来日期为 API 投影，不是更改系统时间或等待实际生效。"
+    },
+    "LIVE-UI-OVERTIME-POLICY-OVERLAP-R87": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/overtime?tab=policies → 发布版本",
+      "api_observations": "经正常表单提交相同日期范围，POST 409/OVERTIME_POLICY_RANGE_OVERLAP；保留表单可取消，库与原版本摘要未变。",
+      "assertion_limit": "只覆盖日期冲突，非同键重放或并发；界面仅显示通用冲突提示。"
+    },
+    "LIVE-UI-OVERTIME-POLICY-RETIRE-R87": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/overtime?tab=policies → 确认停用",
+      "api_observations": "空原因零 POST；停用未来合成版本 200，冷刷新显示已停用，原测试日不再选中该版本而历史保留，写审计和成功回执匹配。",
+      "assertion_limit": "未测试已生效版本的停用拒绝；未修改考勤、工资或申请。"
+    },
+    "LIVE-IAM-OVERTIME-POLICY-MANAGER-READ-R87": {
+      "status": "PASS",
+      "channel": "真实浏览器+API",
+      "page_templates": "/overtime?tab=requests",
+      "api_observations": "非通配经理仅有加班 UI read，规则 GET 200 且有同一合成发布版本；规则管理页签与新建入口不可见，无业务写请求。",
+      "assertion_limit": "限定页面与能力对照，未直调受限写接口，不证明员工对象隔离和字段上限。"
+    },
+    "LIVE-API-OVERTIME-POLICY-RESPONSE-CONTRACT-R87": {
+      "status": "FAIL",
+      "channel": "真实浏览器+API+OpenAPI",
+      "page_templates": "/overtime?tab=policies GET /v1/time/overtime/policies",
+      "api_observations": "BUG-0079：实测 200 data 为版本目录与 current；OpenAPI 要求单条内置规则的顶层字段，实际缺 5 个必填字段，亦未声明已实测 as_of。",
+      "assertion_limit": "契约不一致；日期选择与版本生命周期的局部 PASS 不代表 schema 合规。",
+      "defect": {
+        "id": "BUG-0079",
+        "severity": "P2",
+        "category": "F09"
+      }
+    }
+  },
+  "browser": {
+    "reload-before": {
+      "stage": "reload-published",
+      "observed_at_utc": "2026-12-09T23:50:43.542Z",
+      "read": {
+        "method": "GET",
+        "path": "/v1/time/overtime/policies",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EKEWSXA9EBRHJJK7NERS43",
+        "replayed": false,
+        "code": "OK",
+        "reason": null,
+        "overlap_version": null,
+        "as_of": "2026-12-10",
+        "total": 0,
+        "fixture": null,
+        "fixtures": [],
+        "current_id": null,
+        "current_fixture": null
+      },
+      "ui": {
+        "row_visible": false,
+        "row_text": null,
+        "current_banner": false,
+        "unconfigured_banner": true,
+        "application_button": false
+      },
+      "future_api": {
+        "http": 200,
+        "request_id": "01M9EKEWXDJSWR4508NHKR0X20",
+        "method": "GET",
+        "path": "/v1/time/overtime/policies",
+        "query": {
+          "as_of": "2026-12-11"
+        },
+        "code": "OK",
+        "reason": null,
+        "overlap_version": null,
+        "as_of": "2026-12-11",
+        "total": 0,
+        "fixture": null,
+        "fixtures": [],
+        "current_id": null,
+        "current_fixture": null
+      },
+      "following_api": {
+        "http": 200,
+        "request_id": "01M9EKEWYX8MQW8BENXJTYTJAV",
+        "method": "GET",
+        "path": "/v1/time/overtime/policies",
+        "query": {
+          "as_of": "2026-12-12"
+        },
+        "code": "OK",
+        "reason": null,
+        "overlap_version": null,
+        "as_of": "2026-12-12",
+        "total": 0,
+        "fixture": null,
+        "fixtures": [],
+        "current_id": null,
+        "current_fixture": null
+      },
+      "non_get_requests": []
+    },
+    "publish": {
+      "stage": "publish",
+      "observed_at_utc": "2026-12-09T23:50:49.441Z",
+      "auth": {
+        "meta_http": 200,
+        "permissions_http": 200,
+        "me_http": 200,
+        "meta_request_id": "01M9EKF1BBR5D220064TH0TNXG",
+        "permissions_request_id": "01M9EKF1BB8AWD16F0W0CRXPD2",
+        "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "actor": "demo.admin",
+        "wildcard": true,
+        "capabilities": [
+          "time.overtime.confirm",
+          "time.overtime.manage",
+          "time.overtime.read",
+          "time.overtime.request",
+          "time.overtime.settle"
+        ],
+        "ui_ops": [
+          "approve",
+          "create",
+          "read",
+          "update"
+        ],
+        "active_page": true
+      },
+      "required_guard": {
+        "visible": true,
+        "writes": 0
+      },
+      "payload": {
+        "effective_from": "2026-12-11",
+        "effective_to": "2026-12-11",
+        "allow_pay": false,
+        "allow_timeoff": true,
+        "allocation": "TIMEOFF",
+        "time_unit_minutes": 30,
+        "multiplier": "1.500000",
+        "statutory_holiday_multiplier": "3.000000",
+        "rounding": "HALF_UP",
+        "legal_basis": "AUDIT-R87-OT-FUTURE-20261211"
+      },
+      "payload_keys": [
+        "allocation",
+        "allow_pay",
+        "allow_timeoff",
+        "effective_from",
+        "effective_to",
+        "legal_basis",
+        "multiplier",
+        "rounding",
+        "statutory_holiday_multiplier",
+        "time_unit_minutes"
+      ],
+      "post": {
+        "method": "POST",
+        "path": "/v1/time/overtime/policies",
+        "query": {},
+        "http": 201,
+        "request_id": "01M9EKF30BZHVXJZAXW515N0HC",
+        "replayed": false,
+        "code": "CREATED",
+        "reason": null,
+        "overlap_version": null,
+        "as_of": null,
+        "total": null,
+        "fixture": {
+          "id": 1,
+          "version": 1,
+          "status": "PUBLISHED",
+          "effective_from": "2026-12-11",
+          "effective_to": "2026-12-11",
+          "time_unit_minutes": 30,
+          "multiplier": "1.500000",
+          "statutory_holiday_multiplier": "3.000000",
+          "allow_pay": false,
+          "allow_timeoff": true,
+          "allocation": "TIMEOFF",
+          "rounding": "HALF_UP",
+          "legal_basis": "AUDIT-R87-OT-FUTURE-20261211",
+          "retired_by": null,
+          "retired_at": null,
+          "retire_reason": null,
+          "published_at": "2026-12-09T23:50:51Z",
+          "published_by": 1,
+          "source": "COMPANY_VERSION"
+        },
+        "fixtures": [],
+        "current_id": null,
+        "current_fixture": null
+      },
+      "after": {
+        "method": "GET",
+        "path": "/v1/time/overtime/policies",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EKF33F5MFKTKTR0WB9V11C",
+        "replayed": false,
+        "code": "OK",
+        "reason": null,
+        "overlap_version": null,
+        "as_of": "2026-12-10",
+        "total": 1,
+        "fixture": null,
+        "fixtures": [
+          {
+            "id": 1,
+            "version": 1,
+            "status": "PUBLISHED",
+            "effective_from": "2026-12-11",
+            "effective_to": "2026-12-11",
+            "time_unit_minutes": 30,
+            "multiplier": "1.500000",
+            "statutory_holiday_multiplier": "3.000000",
+            "allow_pay": false,
+            "allow_timeoff": true,
+            "allocation": "TIMEOFF",
+            "rounding": "HALF_UP",
+            "legal_basis": "AUDIT-R87-OT-FUTURE-20261211",
+            "retired_by": null,
+            "retired_at": null,
+            "retire_reason": null,
+            "published_at": "2026-12-09T23:50:51Z",
+            "published_by": 1,
+            "source": "COMPANY_VERSION"
+          }
+        ],
+        "current_id": null,
+        "current_fixture": null
+      },
+      "ui": {
+        "closed": true,
+        "row_visible": true,
+        "row_text": "v1\n\t\n2026-12-11 至 2026-12-11\n\t\n30 分钟\n\t\n1.500000\n\t\n3.000000\n\t\n调休\n\t\n仅调休 / 四舍五入\n\t\n已发布\n\t\n停用",
+        "current_banner": false,
+        "unconfigured_banner": false,
+        "application_button": false
+      },
+      "non_get_requests": [
+        {
+          "method": "POST",
+          "path": "/v1/time/overtime/policies"
+        }
+      ]
+    },
+    "reload-published": {
+      "stage": "reload-published",
+      "observed_at_utc": "2026-12-09T23:51:09.796Z",
+      "read": {
+        "method": "GET",
+        "path": "/v1/time/overtime/policies",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EKFP9J7ZW2J0Z5MM6T6AWE",
+        "replayed": false,
+        "code": "OK",
+        "reason": null,
+        "overlap_version": null,
+        "as_of": "2026-12-10",
+        "total": 1,
+        "fixture": null,
+        "fixtures": [
+          {
+            "id": 1,
+            "version": 1,
+            "status": "PUBLISHED",
+            "effective_from": "2026-12-11",
+            "effective_to": "2026-12-11",
+            "time_unit_minutes": 30,
+            "multiplier": "1.500000",
+            "statutory_holiday_multiplier": "3.000000",
+            "allow_pay": false,
+            "allow_timeoff": true,
+            "allocation": "TIMEOFF",
+            "rounding": "HALF_UP",
+            "legal_basis": "AUDIT-R87-OT-FUTURE-20261211",
+            "retired_by": null,
+            "retired_at": null,
+            "retire_reason": null,
+            "published_at": "2026-12-09T23:50:51Z",
+            "published_by": 1,
+            "source": "COMPANY_VERSION"
+          }
+        ],
+        "current_id": null,
+        "current_fixture": null
+      },
+      "ui": {
+        "row_visible": true,
+        "row_text": "v1\n\t\n2026-12-11 至 2026-12-11\n\t\n30 分钟\n\t\n1.500000\n\t\n3.000000\n\t\n调休\n\t\n仅调休 / 四舍五入\n\t\n已发布\n\t\n停用",
+        "current_banner": false,
+        "unconfigured_banner": false,
+        "application_button": false
+      },
+      "future_api": {
+        "http": 200,
+        "request_id": "01M9EKFPE2JCSVJSMH3HPTMN55",
+        "method": "GET",
+        "path": "/v1/time/overtime/policies",
+        "query": {
+          "as_of": "2026-12-11"
+        },
+        "code": "OK",
+        "reason": null,
+        "overlap_version": null,
+        "as_of": "2026-12-11",
+        "total": 1,
+        "fixture": null,
+        "fixtures": [
+          {
+            "id": 1,
+            "version": 1,
+            "status": "PUBLISHED",
+            "effective_from": "2026-12-11",
+            "effective_to": "2026-12-11",
+            "time_unit_minutes": 30,
+            "multiplier": "1.500000",
+            "statutory_holiday_multiplier": "3.000000",
+            "allow_pay": false,
+            "allow_timeoff": true,
+            "allocation": "TIMEOFF",
+            "rounding": "HALF_UP",
+            "legal_basis": "AUDIT-R87-OT-FUTURE-20261211",
+            "retired_by": null,
+            "retired_at": null,
+            "retire_reason": null,
+            "published_at": "2026-12-09T23:50:51Z",
+            "published_by": 1,
+            "source": "COMPANY_VERSION"
+          }
+        ],
+        "current_id": 1,
+        "current_fixture": {
+          "id": 1,
+          "version": 1,
+          "status": "PUBLISHED",
+          "effective_from": "2026-12-11",
+          "effective_to": "2026-12-11",
+          "time_unit_minutes": 30,
+          "multiplier": "1.500000",
+          "statutory_holiday_multiplier": "3.000000",
+          "allow_pay": false,
+          "allow_timeoff": true,
+          "allocation": "TIMEOFF",
+          "rounding": "HALF_UP",
+          "legal_basis": "AUDIT-R87-OT-FUTURE-20261211",
+          "retired_by": null,
+          "retired_at": null,
+          "retire_reason": null,
+          "published_at": "2026-12-09T23:50:51Z",
+          "published_by": 1,
+          "source": "COMPANY_VERSION"
+        }
+      },
+      "following_api": {
+        "http": 200,
+        "request_id": "01M9EKFPFWRQJFTYXM4MYB9JRS",
+        "method": "GET",
+        "path": "/v1/time/overtime/policies",
+        "query": {
+          "as_of": "2026-12-12"
+        },
+        "code": "OK",
+        "reason": null,
+        "overlap_version": null,
+        "as_of": "2026-12-12",
+        "total": 1,
+        "fixture": null,
+        "fixtures": [
+          {
+            "id": 1,
+            "version": 1,
+            "status": "PUBLISHED",
+            "effective_from": "2026-12-11",
+            "effective_to": "2026-12-11",
+            "time_unit_minutes": 30,
+            "multiplier": "1.500000",
+            "statutory_holiday_multiplier": "3.000000",
+            "allow_pay": false,
+            "allow_timeoff": true,
+            "allocation": "TIMEOFF",
+            "rounding": "HALF_UP",
+            "legal_basis": "AUDIT-R87-OT-FUTURE-20261211",
+            "retired_by": null,
+            "retired_at": null,
+            "retire_reason": null,
+            "published_at": "2026-12-09T23:50:51Z",
+            "published_by": 1,
+            "source": "COMPANY_VERSION"
+          }
+        ],
+        "current_id": null,
+        "current_fixture": null
+      },
+      "non_get_requests": []
+    },
+    "overlap": {
+      "stage": "overlap",
+      "observed_at_utc": "2026-12-09T23:51:15.894Z",
+      "payload": {
+        "effective_from": "2026-12-11",
+        "effective_to": "2026-12-11",
+        "allow_pay": false,
+        "allow_timeoff": true,
+        "allocation": "TIMEOFF",
+        "time_unit_minutes": 30,
+        "multiplier": "1.500000",
+        "statutory_holiday_multiplier": "3.000000",
+        "rounding": "HALF_UP",
+        "legal_basis": "AUDIT-R87-OT-OVERLAP-20261211"
+      },
+      "payload_keys": [
+        "allocation",
+        "allow_pay",
+        "allow_timeoff",
+        "effective_from",
+        "effective_to",
+        "legal_basis",
+        "multiplier",
+        "rounding",
+        "statutory_holiday_multiplier",
+        "time_unit_minutes"
+      ],
+      "post": {
+        "method": "POST",
+        "path": "/v1/time/overtime/policies",
+        "query": {},
+        "http": 409,
+        "request_id": "01M9EKFVSJAQ38JN7T8PMX0ZQ2",
+        "replayed": false,
+        "code": "CONFLICT",
+        "reason": "OVERTIME_POLICY_RANGE_OVERLAP",
+        "overlap_version": 1,
+        "as_of": null,
+        "total": null,
+        "fixture": null,
+        "fixtures": [],
+        "current_id": null,
+        "current_fixture": null
+      },
+      "ui": {
+        "dialog_stays_open": true,
+        "message": "数据状态已发生变化，请刷新后重试。",
+        "cancel_closed": true
+      },
+      "non_get_requests": [
+        {
+          "method": "POST",
+          "path": "/v1/time/overtime/policies"
+        }
+      ]
+    },
+    "manager": {
+      "observed_at_utc": "2026-12-09T23:51:59.882Z",
+      "auth": {
+        "actor": "demo.manager",
+        "http": [
+          200,
+          200,
+          200
+        ],
+        "permissions_request_id": "01M9EKH52JXSQNA6TCPP9YFZZB",
+        "wildcard": false,
+        "capabilities": [
+          "time.overtime.confirm",
+          "time.overtime.read",
+          "time.overtime.request"
+        ],
+        "page": true,
+        "ui_ops": [
+          "read"
+        ],
+        "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+      },
+      "read": {
+        "method": "GET",
+        "path": "/v1/time/overtime/policies",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EKH61HGKFZ1FQPTTHYTY1W",
+        "code": "OK",
+        "as_of": "2026-12-10",
+        "total": 1,
+        "current_id": null,
+        "synthetic_rows": [
+          {
+            "id": 1,
+            "version": 1,
+            "status": "PUBLISHED"
+          }
+        ]
+      },
+      "ui": {
+        "path": "/overtime",
+        "ledger_visible": true,
+        "policy_tab_visible": false,
+        "policy_create_visible": false,
+        "application_create_visible": false
+      },
+      "non_get_requests": []
+    },
+    "retire": {
+      "stage": "retire",
+      "observed_at_utc": "2026-12-09T23:52:32.226Z",
+      "reason_guard": {
+        "visible": true,
+        "writes": 0
+      },
+      "post": {
+        "method": "POST",
+        "path": "/v1/time/overtime/policies/1/retire",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EKJ5V0C3KDC6FE48F9C12P",
+        "replayed": false,
+        "code": "OK",
+        "reason": null,
+        "overlap_version": null,
+        "as_of": null,
+        "total": null,
+        "data_keys": [
+          "allocation",
+          "allow_pay",
+          "allow_timeoff",
+          "effective_from",
+          "effective_to",
+          "id",
+          "legal_basis",
+          "multiplier",
+          "published_at",
+          "published_by",
+          "retire_reason",
+          "retired_at",
+          "retired_by",
+          "rounding",
+          "source",
+          "status",
+          "statutory_holiday_multiplier",
+          "time_unit_minutes",
+          "version"
+        ],
+        "fixture": {
+          "id": 1,
+          "version": 1,
+          "status": "RETIRED",
+          "effective_from": "2026-12-11",
+          "effective_to": "2026-12-11",
+          "time_unit_minutes": 30,
+          "multiplier": "1.500000",
+          "statutory_holiday_multiplier": "3.000000",
+          "allow_pay": false,
+          "allow_timeoff": true,
+          "allocation": "TIMEOFF",
+          "rounding": "HALF_UP",
+          "legal_basis": "AUDIT-R87-OT-FUTURE-20261211",
+          "retired_by": 1,
+          "retired_at": "2026-12-09T23:52:32Z",
+          "retire_reason": "AUDIT-R87-OT-RETIRE-SYNTHETIC",
+          "published_at": "2026-12-09T23:50:51Z",
+          "published_by": 1,
+          "source": "COMPANY_VERSION"
+        },
+        "fixtures": [],
+        "current_id": null,
+        "current_fixture": null
+      },
+      "reason_matches": true,
+      "after": {
+        "method": "GET",
+        "path": "/v1/time/overtime/policies",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EKJ5YQ9DT6NY180VXG62P4",
+        "replayed": false,
+        "code": "OK",
+        "reason": null,
+        "overlap_version": null,
+        "as_of": "2026-12-10",
+        "total": 1,
+        "data_keys": [
+          "as_of",
+          "current",
+          "items",
+          "source",
+          "total"
+        ],
+        "fixture": null,
+        "fixtures": [
+          {
+            "id": 1,
+            "version": 1,
+            "status": "RETIRED",
+            "effective_from": "2026-12-11",
+            "effective_to": "2026-12-11",
+            "time_unit_minutes": 30,
+            "multiplier": "1.500000",
+            "statutory_holiday_multiplier": "3.000000",
+            "allow_pay": false,
+            "allow_timeoff": true,
+            "allocation": "TIMEOFF",
+            "rounding": "HALF_UP",
+            "legal_basis": "AUDIT-R87-OT-FUTURE-20261211",
+            "retired_by": 1,
+            "retired_at": "2026-12-09T23:52:32Z",
+            "retire_reason": "AUDIT-R87-OT-RETIRE-SYNTHETIC",
+            "published_at": "2026-12-09T23:50:51Z",
+            "published_by": 1,
+            "source": "COMPANY_VERSION"
+          }
+        ],
+        "current_id": null,
+        "current_fixture": null
+      },
+      "ui": {
+        "row_visible": true,
+        "row_text": "v1\n\t\n2026-12-11 至 2026-12-11\n\t\n30 分钟\n\t\n1.500000\n\t\n3.000000\n\t\n调休\n\t\n仅调休 / 四舍五入\n\t\n已停用\n\t\n—",
+        "retired_label": true,
+        "retire_visible": false,
+        "current_banner": false
+      },
+      "non_get_requests": [
+        {
+          "method": "POST",
+          "path": "/v1/time/overtime/policies/1/retire"
+        }
+      ]
+    },
+    "reload-retired": {
+      "stage": "reload-retired",
+      "observed_at_utc": "2026-12-09T23:52:35.348Z",
+      "read": {
+        "method": "GET",
+        "path": "/v1/time/overtime/policies",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EKJ9RNFKMKBCA5KK39208E",
+        "replayed": false,
+        "code": "OK",
+        "reason": null,
+        "overlap_version": null,
+        "as_of": "2026-12-10",
+        "total": 1,
+        "data_keys": [
+          "as_of",
+          "current",
+          "items",
+          "source",
+          "total"
+        ],
+        "fixture": null,
+        "fixtures": [
+          {
+            "id": 1,
+            "version": 1,
+            "status": "RETIRED",
+            "effective_from": "2026-12-11",
+            "effective_to": "2026-12-11",
+            "time_unit_minutes": 30,
+            "multiplier": "1.500000",
+            "statutory_holiday_multiplier": "3.000000",
+            "allow_pay": false,
+            "allow_timeoff": true,
+            "allocation": "TIMEOFF",
+            "rounding": "HALF_UP",
+            "legal_basis": "AUDIT-R87-OT-FUTURE-20261211",
+            "retired_by": 1,
+            "retired_at": "2026-12-09T23:52:32Z",
+            "retire_reason": "AUDIT-R87-OT-RETIRE-SYNTHETIC",
+            "published_at": "2026-12-09T23:50:51Z",
+            "published_by": 1,
+            "source": "COMPANY_VERSION"
+          }
+        ],
+        "current_id": null,
+        "current_fixture": null
+      },
+      "ui": {
+        "row_visible": true,
+        "row_text": "v1\n\t\n2026-12-11 至 2026-12-11\n\t\n30 分钟\n\t\n1.500000\n\t\n3.000000\n\t\n调休\n\t\n仅调休 / 四舍五入\n\t\n已停用\n\t\n—",
+        "current_banner": false,
+        "unconfigured_banner": false,
+        "application_button": false
+      },
+      "future_api": {
+        "http": 200,
+        "request_id": "01M9EKJ9XAQ092DGXNGA76QQ2K",
+        "method": "GET",
+        "path": "/v1/time/overtime/policies",
+        "query": {
+          "as_of": "2026-12-11"
+        },
+        "code": "OK",
+        "reason": null,
+        "overlap_version": null,
+        "as_of": "2026-12-11",
+        "total": 1,
+        "data_keys": [
+          "as_of",
+          "current",
+          "items",
+          "source",
+          "total"
+        ],
+        "fixture": null,
+        "fixtures": [
+          {
+            "id": 1,
+            "version": 1,
+            "status": "RETIRED",
+            "effective_from": "2026-12-11",
+            "effective_to": "2026-12-11",
+            "time_unit_minutes": 30,
+            "multiplier": "1.500000",
+            "statutory_holiday_multiplier": "3.000000",
+            "allow_pay": false,
+            "allow_timeoff": true,
+            "allocation": "TIMEOFF",
+            "rounding": "HALF_UP",
+            "legal_basis": "AUDIT-R87-OT-FUTURE-20261211",
+            "retired_by": 1,
+            "retired_at": "2026-12-09T23:52:32Z",
+            "retire_reason": "AUDIT-R87-OT-RETIRE-SYNTHETIC",
+            "published_at": "2026-12-09T23:50:51Z",
+            "published_by": 1,
+            "source": "COMPANY_VERSION"
+          }
+        ],
+        "current_id": null,
+        "current_fixture": null
+      },
+      "following_api": {
+        "http": 200,
+        "request_id": "01M9EKJ9YPVGXCHWTBZPXEC4W1",
+        "method": "GET",
+        "path": "/v1/time/overtime/policies",
+        "query": {
+          "as_of": "2026-12-12"
+        },
+        "code": "OK",
+        "reason": null,
+        "overlap_version": null,
+        "as_of": "2026-12-12",
+        "total": 1,
+        "data_keys": [
+          "as_of",
+          "current",
+          "items",
+          "source",
+          "total"
+        ],
+        "fixture": null,
+        "fixtures": [
+          {
+            "id": 1,
+            "version": 1,
+            "status": "RETIRED",
+            "effective_from": "2026-12-11",
+            "effective_to": "2026-12-11",
+            "time_unit_minutes": 30,
+            "multiplier": "1.500000",
+            "statutory_holiday_multiplier": "3.000000",
+            "allow_pay": false,
+            "allow_timeoff": true,
+            "allocation": "TIMEOFF",
+            "rounding": "HALF_UP",
+            "legal_basis": "AUDIT-R87-OT-FUTURE-20261211",
+            "retired_by": 1,
+            "retired_at": "2026-12-09T23:52:32Z",
+            "retire_reason": "AUDIT-R87-OT-RETIRE-SYNTHETIC",
+            "published_at": "2026-12-09T23:50:51Z",
+            "published_by": 1,
+            "source": "COMPANY_VERSION"
+          }
+        ],
+        "current_id": null,
+        "current_fixture": null
+      },
+      "non_get_requests": []
+    },
+    "ledger": {
+      "stage": "ledger",
+      "observed_at_utc": "2026-12-09T23:52:38.214Z",
+      "ui": {
+        "ledger_visible": true,
+        "not_configured": true,
+        "unconfigured_banner": false,
+        "application_button": false
+      },
+      "non_get_requests": []
+    }
+  },
+  "read_only_db": {
+    "before": {
+      "observed_at_utc": "2026-12-09T23:48:20Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "fixture_subject": {
+        "employment_id": 2,
+        "demo_seed_verified": true,
+        "status": "ACTIVE"
+      },
+      "no_effective_policy_today": true,
+      "no_live_policy_overlapping_fixture_date": true,
+      "counts": {
+        "policies": 0,
+        "overtime_requests": 0,
+        "overtime_records": 0,
+        "overtime_settlements": 0,
+        "timeoff_entries": 0,
+        "workflow_cases": 8,
+        "employments": 18,
+        "persons": 18,
+        "users": 7,
+        "authority_bindings": 650
+      },
+      "fixture_policies": [],
+      "audit": [],
+      "receipts": []
+    },
+    "publish": {
+      "observed_at_utc": "2026-12-09T23:50:53Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "fixture_subject": {
+        "employment_id": 2,
+        "demo_seed_verified": true,
+        "status": "ACTIVE"
+      },
+      "no_effective_policy_today": true,
+      "no_live_policy_overlapping_fixture_date": false,
+      "counts": {
+        "policies": 1,
+        "overtime_requests": 0,
+        "overtime_records": 0,
+        "overtime_settlements": 0,
+        "timeoff_entries": 0,
+        "workflow_cases": 8,
+        "employments": 18,
+        "persons": 18,
+        "users": 7,
+        "authority_bindings": 650
+      },
+      "fixture_policies": [
+        {
+          "id": 1,
+          "version": 1,
+          "status": "PUBLISHED",
+          "time_unit_minutes": 30,
+          "multiplier": "1.500000",
+          "statutory_holiday_multiplier": "3.000000",
+          "allow_pay": false,
+          "allow_timeoff": true,
+          "allocation": "TIMEOFF",
+          "rounding": "HALF_UP",
+          "legal_basis": "AUDIT-R87-OT-FUTURE-20261211",
+          "published_by": 1,
+          "retired_by": null,
+          "retire_reason": null,
+          "effective_from": "2026-12-11",
+          "effective_to": "2026-12-11",
+          "published_at": "2026-12-09T23:50:51Z",
+          "retired_at": null,
+          "row_digest": "a25501b48061b2e8b42a3d456309dc55e8d580f8c3f9f983546f979e9d186e02"
+        }
+      ],
+      "audit": [
+        {
+          "id": 634,
+          "action": "time.overtime.policy.published",
+          "aggregate_id": "1",
+          "actor_user_id": 1,
+          "request_id": "01M9EKF30BZHVXJZAXW515N0HC",
+          "occurred_at": "2026-12-09T23:50:51.000000Z",
+          "status": "PUBLISHED",
+          "version": 1
+        }
+      ],
+      "receipts": [
+        {
+          "id": 309,
+          "scope": "CMD:time.overtime.policy.append",
+          "status": "COMPLETED",
+          "response_status": 201,
+          "policy_id": 1,
+          "policy_status": "PUBLISHED"
+        }
+      ]
+    },
+    "overlap": {
+      "observed_at_utc": "2026-12-09T23:51:19Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "fixture_subject": {
+        "employment_id": 2,
+        "demo_seed_verified": true,
+        "status": "ACTIVE"
+      },
+      "no_effective_policy_today": true,
+      "no_live_policy_overlapping_fixture_date": false,
+      "counts": {
+        "policies": 1,
+        "overtime_requests": 0,
+        "overtime_records": 0,
+        "overtime_settlements": 0,
+        "timeoff_entries": 0,
+        "workflow_cases": 8,
+        "employments": 18,
+        "persons": 18,
+        "users": 7,
+        "authority_bindings": 650
+      },
+      "fixture_policies": [
+        {
+          "id": 1,
+          "version": 1,
+          "status": "PUBLISHED",
+          "time_unit_minutes": 30,
+          "multiplier": "1.500000",
+          "statutory_holiday_multiplier": "3.000000",
+          "allow_pay": false,
+          "allow_timeoff": true,
+          "allocation": "TIMEOFF",
+          "rounding": "HALF_UP",
+          "legal_basis": "AUDIT-R87-OT-FUTURE-20261211",
+          "published_by": 1,
+          "retired_by": null,
+          "retire_reason": null,
+          "effective_from": "2026-12-11",
+          "effective_to": "2026-12-11",
+          "published_at": "2026-12-09T23:50:51Z",
+          "retired_at": null,
+          "row_digest": "a25501b48061b2e8b42a3d456309dc55e8d580f8c3f9f983546f979e9d186e02"
+        }
+      ],
+      "audit": [
+        {
+          "id": 634,
+          "action": "time.overtime.policy.published",
+          "aggregate_id": "1",
+          "actor_user_id": 1,
+          "request_id": "01M9EKF30BZHVXJZAXW515N0HC",
+          "occurred_at": "2026-12-09T23:50:51.000000Z",
+          "status": "PUBLISHED",
+          "version": 1
+        }
+      ],
+      "receipts": [
+        {
+          "id": 309,
+          "scope": "CMD:time.overtime.policy.append",
+          "status": "COMPLETED",
+          "response_status": 201,
+          "policy_id": 1,
+          "policy_status": "PUBLISHED"
+        }
+      ]
+    },
+    "retire": {
+      "observed_at_utc": "2026-12-09T23:52:34Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "fixture_subject": {
+        "employment_id": 2,
+        "demo_seed_verified": true,
+        "status": "ACTIVE"
+      },
+      "no_effective_policy_today": true,
+      "no_live_policy_overlapping_fixture_date": true,
+      "counts": {
+        "policies": 1,
+        "overtime_requests": 0,
+        "overtime_records": 0,
+        "overtime_settlements": 0,
+        "timeoff_entries": 0,
+        "workflow_cases": 8,
+        "employments": 18,
+        "persons": 18,
+        "users": 7,
+        "authority_bindings": 650
+      },
+      "fixture_policies": [
+        {
+          "id": 1,
+          "version": 1,
+          "status": "RETIRED",
+          "time_unit_minutes": 30,
+          "multiplier": "1.500000",
+          "statutory_holiday_multiplier": "3.000000",
+          "allow_pay": false,
+          "allow_timeoff": true,
+          "allocation": "TIMEOFF",
+          "rounding": "HALF_UP",
+          "legal_basis": "AUDIT-R87-OT-FUTURE-20261211",
+          "published_by": 1,
+          "retired_by": 1,
+          "retire_reason": "AUDIT-R87-OT-RETIRE-SYNTHETIC",
+          "effective_from": "2026-12-11",
+          "effective_to": "2026-12-11",
+          "published_at": "2026-12-09T23:50:51Z",
+          "retired_at": "2026-12-09T23:52:32Z",
+          "row_digest": "68d471b24c5b36db2e60d05e9d5397aa9d4285329d118a81629b5f7670419c90"
+        }
+      ],
+      "audit": [
+        {
+          "id": 634,
+          "action": "time.overtime.policy.published",
+          "aggregate_id": "1",
+          "actor_user_id": 1,
+          "request_id": "01M9EKF30BZHVXJZAXW515N0HC",
+          "occurred_at": "2026-12-09T23:50:51.000000Z",
+          "status": "PUBLISHED",
+          "version": 1
+        },
+        {
+          "id": 635,
+          "action": "time.overtime.policy.retired",
+          "aggregate_id": "1",
+          "actor_user_id": 1,
+          "request_id": "01M9EKJ5V0C3KDC6FE48F9C12P",
+          "occurred_at": "2026-12-09T23:52:32.000000Z",
+          "status": "RETIRED",
+          "version": 1
+        }
+      ],
+      "receipts": [
+        {
+          "id": 309,
+          "scope": "CMD:time.overtime.policy.append",
+          "status": "COMPLETED",
+          "response_status": 201,
+          "policy_id": 1,
+          "policy_status": "PUBLISHED"
+        },
+        {
+          "id": 313,
+          "scope": "CMD:time.overtime.policy.retire",
+          "status": "COMPLETED",
+          "response_status": 200,
+          "policy_id": 1,
+          "policy_status": "RETIRED"
+        }
+      ]
+    },
+    "final": {
+      "observed_at_utc": "2026-12-09T23:52:51Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "fixture_subject": {
+        "employment_id": 2,
+        "demo_seed_verified": true,
+        "status": "ACTIVE"
+      },
+      "no_effective_policy_today": true,
+      "no_live_policy_overlapping_fixture_date": true,
+      "counts": {
+        "policies": 1,
+        "overtime_requests": 0,
+        "overtime_records": 0,
+        "overtime_settlements": 0,
+        "timeoff_entries": 0,
+        "workflow_cases": 8,
+        "employments": 18,
+        "persons": 18,
+        "users": 7,
+        "authority_bindings": 650
+      },
+      "fixture_policies": [
+        {
+          "id": 1,
+          "version": 1,
+          "status": "RETIRED",
+          "time_unit_minutes": 30,
+          "multiplier": "1.500000",
+          "statutory_holiday_multiplier": "3.000000",
+          "allow_pay": false,
+          "allow_timeoff": true,
+          "allocation": "TIMEOFF",
+          "rounding": "HALF_UP",
+          "legal_basis": "AUDIT-R87-OT-FUTURE-20261211",
+          "published_by": 1,
+          "retired_by": 1,
+          "retire_reason": "AUDIT-R87-OT-RETIRE-SYNTHETIC",
+          "effective_from": "2026-12-11",
+          "effective_to": "2026-12-11",
+          "published_at": "2026-12-09T23:50:51Z",
+          "retired_at": "2026-12-09T23:52:32Z",
+          "row_digest": "68d471b24c5b36db2e60d05e9d5397aa9d4285329d118a81629b5f7670419c90"
+        }
+      ],
+      "audit": [
+        {
+          "id": 634,
+          "action": "time.overtime.policy.published",
+          "aggregate_id": "1",
+          "actor_user_id": 1,
+          "request_id": "01M9EKF30BZHVXJZAXW515N0HC",
+          "occurred_at": "2026-12-09T23:50:51.000000Z",
+          "status": "PUBLISHED",
+          "version": 1
+        },
+        {
+          "id": 635,
+          "action": "time.overtime.policy.retired",
+          "aggregate_id": "1",
+          "actor_user_id": 1,
+          "request_id": "01M9EKJ5V0C3KDC6FE48F9C12P",
+          "occurred_at": "2026-12-09T23:52:32.000000Z",
+          "status": "RETIRED",
+          "version": 1
+        }
+      ],
+      "receipts": [
+        {
+          "id": 309,
+          "scope": "CMD:time.overtime.policy.append",
+          "status": "COMPLETED",
+          "response_status": 201,
+          "policy_id": 1,
+          "policy_status": "PUBLISHED"
+        },
+        {
+          "id": 313,
+          "scope": "CMD:time.overtime.policy.retire",
+          "status": "COMPLETED",
+          "response_status": 200,
+          "policy_id": 1,
+          "policy_status": "RETIRED"
+        }
+      ]
+    }
+  },
+  "request_observations": {
+    "get": [
+      {
+        "method": "GET",
+        "path_template": "/v1/time/overtime/policies",
+        "operation_id": "timeOvertimePoliciesShow",
+        "actual_path": "/v1/time/overtime/policies",
+        "http": 200,
+        "query": {},
+        "request_id": "01M9EKEWSXA9EBRHJJK7NERS43",
+        "actor": "demo.admin",
+        "trigger": "reload-before: UI reload"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/time/overtime/policies",
+        "operation_id": "timeOvertimePoliciesShow",
+        "actual_path": "/v1/time/overtime/policies",
+        "http": 200,
+        "query": {
+          "as_of": "2026-12-11"
+        },
+        "request_id": "01M9EKEWXDJSWR4508NHKR0X20",
+        "actor": "demo.admin",
+        "trigger": "reload-before: authenticated date projection read"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/time/overtime/policies",
+        "operation_id": "timeOvertimePoliciesShow",
+        "actual_path": "/v1/time/overtime/policies",
+        "http": 200,
+        "query": {
+          "as_of": "2026-12-12"
+        },
+        "request_id": "01M9EKEWYX8MQW8BENXJTYTJAV",
+        "actor": "demo.admin",
+        "trigger": "reload-before: authenticated date projection read"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/time/overtime/policies",
+        "operation_id": "timeOvertimePoliciesShow",
+        "actual_path": "/v1/time/overtime/policies",
+        "http": 200,
+        "query": {},
+        "request_id": "01M9EKFP9J7ZW2J0Z5MM6T6AWE",
+        "actor": "demo.admin",
+        "trigger": "reload-published: UI reload"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/time/overtime/policies",
+        "operation_id": "timeOvertimePoliciesShow",
+        "actual_path": "/v1/time/overtime/policies",
+        "http": 200,
+        "query": {
+          "as_of": "2026-12-11"
+        },
+        "request_id": "01M9EKFPE2JCSVJSMH3HPTMN55",
+        "actor": "demo.admin",
+        "trigger": "reload-published: authenticated date projection read"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/time/overtime/policies",
+        "operation_id": "timeOvertimePoliciesShow",
+        "actual_path": "/v1/time/overtime/policies",
+        "http": 200,
+        "query": {
+          "as_of": "2026-12-12"
+        },
+        "request_id": "01M9EKFPFWRQJFTYXM4MYB9JRS",
+        "actor": "demo.admin",
+        "trigger": "reload-published: authenticated date projection read"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/time/overtime/policies",
+        "operation_id": "timeOvertimePoliciesShow",
+        "actual_path": "/v1/time/overtime/policies",
+        "http": 200,
+        "query": {},
+        "request_id": "01M9EKJ9RNFKMKBCA5KK39208E",
+        "actor": "demo.admin",
+        "trigger": "reload-retired: UI reload"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/time/overtime/policies",
+        "operation_id": "timeOvertimePoliciesShow",
+        "actual_path": "/v1/time/overtime/policies",
+        "http": 200,
+        "query": {
+          "as_of": "2026-12-11"
+        },
+        "request_id": "01M9EKJ9XAQ092DGXNGA76QQ2K",
+        "actor": "demo.admin",
+        "trigger": "reload-retired: authenticated date projection read"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/time/overtime/policies",
+        "operation_id": "timeOvertimePoliciesShow",
+        "actual_path": "/v1/time/overtime/policies",
+        "http": 200,
+        "query": {
+          "as_of": "2026-12-12"
+        },
+        "request_id": "01M9EKJ9YPVGXCHWTBZPXEC4W1",
+        "actor": "demo.admin",
+        "trigger": "reload-retired: authenticated date projection read"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/time/overtime/policies",
+        "operation_id": "timeOvertimePoliciesShow",
+        "actual_path": "/v1/time/overtime/policies",
+        "http": 200,
+        "query": {},
+        "request_id": "01M9EKF33F5MFKTKTR0WB9V11C",
+        "actor": "demo.admin",
+        "trigger": "UI refresh after publish"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/time/overtime/policies",
+        "operation_id": "timeOvertimePoliciesShow",
+        "actual_path": "/v1/time/overtime/policies",
+        "http": 200,
+        "query": {},
+        "request_id": "01M9EKJ5YQ9DT6NY180VXG62P4",
+        "actor": "demo.admin",
+        "trigger": "UI refresh after retire"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/time/overtime/policies",
+        "operation_id": "timeOvertimePoliciesShow",
+        "actual_path": "/v1/time/overtime/policies",
+        "http": 200,
+        "query": {},
+        "request_id": "01M9EKH61HGKFZ1FQPTTHYTY1W",
+        "actor": "demo.manager",
+        "trigger": "manager workspace UI reload"
+      }
+    ],
+    "post": [
+      {
+        "method": "POST",
+        "path_template": "/v1/time/overtime/policies",
+        "operation_id": "createOvertimePolicyVersion",
+        "actual_path": "/v1/time/overtime/policies",
+        "http": 201,
+        "query": {},
+        "request_id": "01M9EKF30BZHVXJZAXW515N0HC",
+        "actor": "demo.admin",
+        "trigger": "UI publish"
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/time/overtime/policies",
+        "operation_id": "createOvertimePolicyVersion",
+        "actual_path": "/v1/time/overtime/policies",
+        "http": 409,
+        "query": {},
+        "request_id": "01M9EKFVSJAQ38JN7T8PMX0ZQ2",
+        "actor": "demo.admin",
+        "trigger": "UI overlap"
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/time/overtime/policies/{id}/retire",
+        "operation_id": "retireOvertimePolicyVersion",
+        "actual_path": "/v1/time/overtime/policies/1/retire",
+        "http": 200,
+        "query": {},
+        "request_id": "01M9EKJ5V0C3KDC6FE48F9C12P",
+        "actor": "demo.admin",
+        "trigger": "UI retire"
+      }
+    ]
+  },
+  "audit_reconciliation": {
+    "success_request_ids": [
+      "01M9EKF30BZHVXJZAXW515N0HC",
+      "01M9EKJ5V0C3KDC6FE48F9C12P"
+    ],
+    "policy_id": 1,
+    "audit_ids": [
+      634,
+      635
+    ],
+    "success_receipt_ids": [
+      309,
+      313
+    ],
+    "conflict_no_policy_change": true,
+    "receipt_join": "command scope, returned synthetic policy ID/marker and response status"
+  },
+  "contract_comparison": {
+    "path": "/v1/time/overtime/policies",
+    "operation_id": "timeOvertimePoliciesShow",
+    "reference": "#/components/schemas/OvertimePolicy",
+    "actual_data_keys": [
+      "as_of",
+      "current",
+      "items",
+      "source",
+      "total"
+    ],
+    "missing_required_fields": [
+      "allow_pay",
+      "allow_timeoff",
+      "multiplier",
+      "note",
+      "statutory_holiday_multiplier"
+    ],
+    "observed_http": 200,
+    "observed_request_id": "01M9EKJ9RNFKMKBCA5KK39208E",
+    "as_of_undocumented": true,
+    "accepted_as_of": "2026-12-11",
+    "positive_as_of_sample_request_id": "01M9EKFPE2JCSVJSMH3HPTMN55"
+  },
+  "defect_context": {
+    "BUG-0079": [
+      "docs/openapi/openapi.yaml:431,26036-26058",
+      "backend/app/Modules/Time/Http/Controllers/TimeCatalogController.php:197-205",
+      "backend/app/Modules/Time/Services/OvertimeRequestService.php:307-341",
+      "frontend/src/modules/time/overtime/api.ts:757-771"
+    ]
+  },
+  "coverage_delta": {
+    "baseline": "employment-contract-ui-closed-loop-round86.json",
+    "status_updates": [],
+    "observed_distinct_get_templates_through_r87": 194,
+    "observed_path_placeholder_get_templates_through_r87": 66,
+    "get_templates_observed_in_r87": 1,
+    "non_get_templates_observed_in_r87": 2,
+    "policy_post_requests_in_r87": 3,
+    "outside_these_rounds_get_operation_ids": [
+      "listRequisitionOpenings"
+    ],
+    "overall_api_behaviour": "UNVERIFIED"
+  },
+  "cleanup": {
+    "sessions": {
+      "admin": {
+        "actor": "demo.admin",
+        "status": 200,
+        "request_id": "01M9EKJKRNA7YWEX3HVKMB22AV",
+        "landed_on": "/login",
+        "closed": true
+      },
+      "mgr": {
+        "actor": "demo.manager",
+        "status": 200,
+        "request_id": "01M9EKHCR7AZRPDW3RWDR27HTW",
+        "landed_on": "/login",
+        "closed": true
+      }
+    },
+    "retained_retired_future_synthetic_policy": true,
+    "no_effective_policy_today": true,
+    "no_live_policy_overlapping_fixture_date": true
+  },
+  "limits": [
+    "Only policy publishing, overlap and retirement were written using UI. Future reads used as_of; no clock, code, grant or DB write changes.",
+    "No overtime request, approval, confirmation, attendance, payroll or TIMEOFF settlement performed. Downstream counts are comparisons, not behavioral tests.",
+    "No object or field-ceiling isolation or replay/concurrency claims. No authorization bypass."
+  ]
+}

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
-import { listPayrollRunPickerRows, pickerError, type PayrollRunPickerRow } from './lookups'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { getPayrollRunPickerRow, listPayrollRunPickerRows, pickerError, type PayrollRunPickerRow } from './lookups'
 
 const props = withDefaults(
   defineProps<{
@@ -25,7 +25,10 @@ const loaded = ref(false)
 const error = ref<'forbidden' | 'error' | null>(null)
 const page = ref(1)
 const total = ref(0)
+const hydratedRows = ref<PayrollRunPickerRow[]>([])
+const hydrating = ref(false)
 let sequence = 0
+let hydrationSequence = 0
 
 const canLoadMore = computed(() =>
   loaded.value
@@ -47,6 +50,7 @@ function unknownRow(id: number): PayrollRunPickerRow {
 
 const options = computed<PayrollRunPickerRow[]>(() => {
   const known = new Map(rows.value.map((row) => [row.id, row]))
+  for (const row of hydratedRows.value) known.set(row.id, row)
   if (props.modelValue !== null && !known.has(props.modelValue)) {
     known.set(props.modelValue, unknownRow(props.modelValue))
   }
@@ -110,6 +114,33 @@ async function load(targetPage: number, append: boolean): Promise<void> {
   }
 }
 
+async function hydrateSelected(): Promise<void> {
+  const requestId = ++hydrationSequence
+  const id = props.modelValue
+  if (id === null) {
+    hydrating.value = false
+    return
+  }
+
+  if (rows.value.some((row) => row.id === id) || hydratedRows.value.some((row) => row.id === id)) {
+    hydrating.value = false
+    return
+  }
+
+  hydrating.value = true
+  try {
+    const row = await getPayrollRunPickerRow(id)
+    if (requestId !== hydrationSequence) return
+    hydratedRows.value = row === null ? [unknownRow(id)] : [row]
+  } catch (caught) {
+    if (requestId !== hydrationSequence) return
+    hydratedRows.value = [unknownRow(id)]
+    error.value = pickerError(caught).kind
+  } finally {
+    if (requestId === hydrationSequence) hydrating.value = false
+  }
+}
+
 function ensureLoaded(): void {
   if (loaded.value) return
   loaded.value = true
@@ -131,6 +162,7 @@ function onVisibleChange(visible: boolean): void {
 }
 
 function emitValue(value: number | null | undefined): void {
+  if (typeof value === 'number' && options.value.some((row) => row.id === value && row.status === 'UNKNOWN')) return
   emit(
     'update:modelValue',
     typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : null,
@@ -139,7 +171,15 @@ function emitValue(value: number | null | undefined): void {
 
 onBeforeUnmount(() => {
   sequence += 1
+  hydrationSequence += 1
 })
+
+watch(() => props.modelValue, () => {
+  hydrationSequence += 1
+  hydratedRows.value = []
+  error.value = null
+  void hydrateSelected()
+}, { immediate: true })
 </script>
 
 <template>
@@ -147,7 +187,7 @@ onBeforeUnmount(() => {
     <el-select
       :model-value="props.modelValue"
       :disabled="props.disabled"
-      :loading="loading"
+      :loading="loading || hydrating"
       filterable
       clearable
       :reserve-keyword="false"
@@ -175,7 +215,7 @@ onBeforeUnmount(() => {
       {{ error === 'forbidden' ? '没有读取工资批次的权限' : '无法加载工资批次' }}
       <el-button v-if="error === 'error'" size="small" :disabled="loading" @click="retry">重试</el-button>
     </p>
-    <p v-else-if="loading" class="object-picker__state" role="status">正在加载工资批次</p>
+    <p v-else-if="loading || hydrating" class="object-picker__state" role="status">正在加载工资批次</p>
     <p v-else-if="loaded && options.length === 0" class="object-picker__state">没有符合条件的工资批次</p>
     <el-button
       v-if="canLoadMore"

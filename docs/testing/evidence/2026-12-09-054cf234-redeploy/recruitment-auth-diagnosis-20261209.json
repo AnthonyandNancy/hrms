@@ -1,0 +1,97 @@
+{
+  "source": "Read-only follow-up diagnosis for round-47 recruitment requisition 403; deployed baseline 054cf2349b5389ff2cc7aeed424cb4e00367f41a. No POST retried and no business data changed.",
+  "baseline": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "actor": {
+    "username": "demo.hr",
+    "user_id": 2,
+    "auth_version": 2,
+    "roles": ["HR_ADMIN", "LINE_MANAGER"],
+    "wildcard": false
+  },
+  "grant_evidence": [
+    {
+      "capability": "recruitment.requisition.manage",
+      "anchor_type": "COMPANY",
+      "anchor_id": null,
+      "anchor_key": 0,
+      "field_profile": "P2_SENSITIVE",
+      "purpose_code": "DEMO_HR_ADMIN",
+      "valid_from": "2026-12-09",
+      "valid_to": "2027-12-09",
+      "source_role": null,
+      "source_binding_key": ""
+    },
+    {
+      "capability": "recruitment.requisition.manage",
+      "anchor_type": "COMPANY",
+      "anchor_id": null,
+      "anchor_key": 0,
+      "field_profile": "P2_SENSITIVE",
+      "purpose_code": "ROLE_HR_ADMIN",
+      "valid_from": "2026-12-09",
+      "valid_to": "2027-12-09",
+      "source_role": "HR_ADMIN",
+      "source_binding_key": "01M9CSKNW6AHEHG8EQ3AF0E5W8"
+    }
+  ],
+  "read_only_checks": {
+    "capabilities": {"path": "/v1/me/capabilities", "http": 200, "request_id": "01M9D09MP8WW172SRH2636GZAW"},
+    "permissions": {"path": "/v1/me/permissions", "http": 200, "request_id": "01M9D09NDN43N1TAAG888KGCKR"},
+    "user_permissions_preview": {"path": "/v1/users/2/permissions-preview", "http": 200, "request_id": "01M9D09PZMZVJCWH6M69RM3F8R"},
+    "role_bindings": {"path": "/v1/users/2/role-bindings", "http": 200, "request_id": "01M9D09WS8PA0F00DYBT56FGJP"},
+    "departments": {"path": "/v1/departments?page=1&page_size=100", "http": 200, "total": 8, "target_org_unit": {"id": 1, "code": "FACTORYHR-HQ", "type": "COMPANY", "status": "ACTIVE"}, "request_id": "01M9D0FXPCGPG2XKMXXC9NC4VW"},
+    "permissions_preview_recheck": {"http": 200, "request_id": "01M9D0SHFQK4KT11ZFYD7NBDG3"},
+    "route_options_probe": {"method": "OPTIONS", "http": 200, "request_id": "01M9D0J0ZY39TC51YBF4ZJNZS0"}
+  },
+  "live_authorization_recalculation": {
+    "business_date": "2026-12-09",
+    "capability_active": true,
+    "page_route_owned_and_active": true,
+    "permits": true,
+    "allows_COMPANY": true,
+    "allows_ORG_UNIT_1": false,
+    "allows_ORG_UNIT_2": false,
+    "private_controller_allow_read_only_call": {
+      "anchor": "ORG_UNIT(1)",
+      "result": "DENY",
+      "exception": "Illuminate\\Auth\\Access\\AuthorizationException",
+      "message": "Forbidden."
+    }
+  },
+  "source_chain": {
+    "route": "backend/routes/api.php:1183-1185 requires recruitment.requisition.manage at COMPANY anchor",
+    "controller": "backend/app/Modules/Talent/Http/Controllers/RecruitmentController.php:150-161 validates org_unit_id then calls allow(..., AnchorRef::orgUnit(org_unit_id))",
+    "allow": "RecruitmentController.php:822-829 throws AuthorizationException when authorizer denies",
+    "authorizer": "backend/app/Modules/IAM/Auth/CapabilityAuthorizer.php:471-489 requires matching anchor type except explicit wildcard and workflow special cases",
+    "catalog": "backend/app/Modules/IAM/Authorization/CapabilityCatalog.php:205 lists COMPANY, ORG_UNIT, ORG_SUBTREE as allowed anchor types; this does not make one COMPANY binding match an ORG_UNIT target",
+    "department": "org unit 1 exists and is ACTIVE; not an invalid-reference cause"
+  },
+  "original_failed_write": {
+    "path": "POST /v1/recruitment/requisitions",
+    "http": 403,
+    "request_id": "01M9CZEY91P7FZXHA0WQ2HGDVP",
+    "timestamp_utc": "2026-12-09T08:42:00Z",
+    "org_unit_id": 1,
+    "requisition_no": "AI_AUDIT_PR_20261209-REQ-001",
+    "collection_total_before": 0,
+    "collection_total_after": 0
+  },
+  "assessment": {
+    "finding": "Confirmed authorization inconsistency for this actor/request: route-level COMPANY authorization succeeds, but the controller's second ORG_UNIT object authorization denies despite two active COMPANY grants and an existing target org unit.",
+    "root_cause_boundary": "The current denial mechanism is proven by live read-only recalculation and source. Historical request logs do not carry the failed assertion/stack; attributing the original 403 specifically to the second assertion is high-confidence, not direct request-trace proof.",
+    "product_decision_unresolved": "Do not prescribe whether COMPANY scope should create across the company or whether HR_ADMIN should receive ORG_UNIT/ORG_SUBTREE grants; that is a product authorization-policy decision.",
+    "recommended_defect_id": "BUG-0044",
+    "severity": "P2",
+    "feature": "F09",
+    "no_write_retry": true
+  },
+  "not_verified": [
+    "successful requisition creation",
+    "openings subresource",
+    "cross-org negative boundary",
+    "alternate HR_ADMIN scope policy",
+    "historical 403 exception stack or authorization decision trace",
+    "logout after the read-only diagnostic"
+  ],
+  "server_5xx": 0
+}

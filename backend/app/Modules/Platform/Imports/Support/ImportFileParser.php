@@ -320,8 +320,9 @@ final class ImportFileParser
                 throw new ValidationException(['file' => ['导入文件最多包含 100 列。']]);
             }
 
+            $width = $indexed === [] ? 0 : max(array_keys($indexed)) + 1;
             $values = [];
-            for ($column = 0; $column < max(1, count($indexed)); $column++) {
+            for ($column = 0; $column < $width; $column++) {
                 $values[] = (string) ($indexed[$column] ?? '');
             }
 

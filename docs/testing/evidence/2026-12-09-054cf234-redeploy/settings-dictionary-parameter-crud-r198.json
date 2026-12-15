@@ -1,0 +1,276 @@
+{
+  "case_id": "LIVE-UI-SETTINGS-DICTIONARY-PARAMETER-CRUD-R198",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "user": "demo.admin",
+    "user_id": 1,
+    "roles": [
+      "SYSTEM_ADMIN",
+      "SUPER_ADMIN",
+      "AUDITOR"
+    ],
+    "auth": "normal_form_login"
+  },
+  "channel": "真实浏览器原生设置页+会话内 fetch+只读DB+源码核实",
+  "page": "/system/settings → 页签「字典」「参数」；POST/PATCH /v1/system/dictionaries、PUT /v1/system/parameters",
+  "purpose": "解除 R129 的阻塞（当时字典/参数目录为空、页面只能编辑既有条目），通过先行创建再实测完整增/改路径与原生渲染。",
+  "unblocks": {
+    "r129_row": "LIVE-UI-SETTINGS-DICTIONARY-PARAMETER-EMPTY-R129",
+    "original_blocker": "server dictionary catalog 为空、parameters 也为 0，原生页面只能编辑既有条目，故未验证名称/顺序/启用状态编辑与参数值更新",
+    "how_unblocked": "发现存在 `POST /v1/system/dictionaries` 创建端点（仅 SYSTEM_ADMIN@COMPANY），demo.admin 恰好具备该角色；创建后再执行编辑，即可覆盖 R129 原先未验证的编辑路径",
+    "r129_status_unchanged_by_this_report": "本条不改 R129 行；由 verifier 按规则决定是否将其由 BLOCKED 改判"
+  },
+  "executed": [
+    {
+      "step": "创建字典条目（未带幂等键，被拒）",
+      "method": "POST",
+      "path": "/v1/system/dictionaries",
+      "status": 422,
+      "request_id": "01M9G37KTQX2TA8KRE8TFJ29FV",
+      "response": {
+        "fields": {
+          "idempotency_key": [
+            "A valid Idempotency-Key header is required (1-128 characters)."
+          ]
+        },
+        "reason": "IDEMPOTENCY_KEY_REQUIRED"
+      },
+      "note": "我方遗漏幂等头，属输入错误，非缺陷"
+    },
+    {
+      "step": "创建字典条目（带幂等键）",
+      "method": "POST",
+      "path": "/v1/system/dictionaries",
+      "status": 201,
+      "request_id": "01M9G37R74BRRTZNN2KQPPTCFA",
+      "request_body": {
+        "type": "AUDIT_R198_TYPE",
+        "code": "OPT_A",
+        "label": "AUDIT-R198 合成选项A",
+        "sort_order": 10,
+        "active": true
+      },
+      "response": {
+        "id": 1,
+        "type": "AUDIT_R198_TYPE",
+        "code": "OPT_A",
+        "label": "AUDIT-R198 合成选项A",
+        "sort_order": 10,
+        "active": true
+      }
+    },
+    {
+      "step": "编辑字典条目（R129 未验证路径）",
+      "method": "PATCH",
+      "path": "/v1/system/dictionaries/1",
+      "status": 200,
+      "request_id": "01M9G37X2J8NKTBD0Z69EHG18D",
+      "request_body": {
+        "label": "AUDIT-R198 改名后",
+        "sort_order": 20,
+        "active": false
+      },
+      "response": {
+        "id": 1,
+        "label": "AUDIT-R198 改名后",
+        "sort_order": 20,
+        "active": false
+      },
+      "note": "**名称、排序、启用状态三项编辑均生效**——正是 R129 未验证的内容"
+    },
+    {
+      "step": "重复条目（负向）",
+      "method": "POST",
+      "path": "/v1/system/dictionaries",
+      "status": 409,
+      "request_id": "01M9G37X4QEWF52C28E9QWSWZ3",
+      "response": {
+        "code": "CONFLICT",
+        "reason": "DICTIONARY_ENTRY_EXISTS"
+      },
+      "note": "同 type+code 被正确拒绝"
+    },
+    {
+      "step": "写入参数值",
+      "method": "PUT",
+      "path": "/v1/system/parameters",
+      "status": 200,
+      "request_id": "01M9G3849TDR1JRYHYS9E42WK3",
+      "request_body": {
+        "key": "audit.r198.limit",
+        "value": 25
+      },
+      "response": {
+        "id": 1,
+        "key": "audit.r198.limit",
+        "scope": "COMPANY",
+        "value": 25,
+        "sensitive": false,
+        "masked": false
+      }
+    },
+    {
+      "step": "非法参数结构（负向）",
+      "method": "PUT",
+      "path": "/v1/system/parameters",
+      "status": 422,
+      "request_id": "01M9G384C04S12KX7MS446MY01",
+      "request_body": {
+        "key": "audit.r198.limit",
+        "values": [
+          1,
+          2
+        ]
+      },
+      "response": {
+        "fields": {
+          "value": [
+            "Parameters must be stored as a JSON object containing exactly one value key."
+          ]
+        },
+        "reason": "INVALID_PARAMETER_SHAPE"
+      },
+      "note": "拒绝 `values` 复数形态；源码亦显式拒绝 predicate/condition/sql 字段"
+    }
+  ],
+  "db_facts": {
+    "observed_at_utc": "2026-12-10T13:47:00Z",
+    "sys_dictionaries": [
+      {
+        "id": 1,
+        "type": "AUDIT_R198_TYPE",
+        "code": "OPT_A",
+        "label": "AUDIT-R198 改名后",
+        "sort_order": 20,
+        "active": 0
+      }
+    ],
+    "sys_parameters": [
+      {
+        "id": 1,
+        "key": "audit.r198.limit",
+        "scope": "COMPANY",
+        "sensitive": false,
+        "value": 25
+      }
+    ],
+    "note": "两表原本均为 0 行，本轮各新增 1 行"
+  },
+  "ui_facts": {
+    "dictionary_tab": {
+      "tab": "字典",
+      "api_called": "GET /v1/system/dictionaries?page=1&page_size=100 → 200",
+      "rendered": {
+        "has_type": true,
+        "has_updated_label": true,
+        "has_inactive_state": true
+      },
+      "note": "原生页签**真实渲染**出创建并改名后的条目"
+    },
+    "parameter_tab": {
+      "tab": "参数",
+      "api_called": "GET /v1/system/parameters?page=1&page_size=100 → 200",
+      "rendered_text_after_typed_params_heading": "平台运行参数 / 本公司 / 25 / 编辑",
+      "note": "参数**确实渲染**——但展示为『平台运行参数 · 本公司 · 25 · 编辑』，**不显示原始 key 文本**；我最初以 `includes('audit.r198.limit')` 判定为未渲染，属**我方断言方式不当**，已更正"
+    },
+    "feature_switches": {
+      "count": 5,
+      "labels": [
+        "薪资核算",
+        "考勤假期",
+        "员工自助",
+        "招聘管理",
+        "报表导出"
+      ],
+      "all_disabled": true,
+      "note": "开关由服务端代码目录返回，未登记的业务开关不出现"
+    }
+  },
+  "defect": null,
+  "defect_note": "字典增/改、重复拒绝、参数写入、非法结构拒绝、原生渲染均正确，未发现缺陷。",
+  "self_correction": {
+    "issue": "我先用 `innerText.includes('audit.r198.limit')` 判定参数页签未渲染该参数",
+    "actual": "页面在『类型化参数』下以『平台运行参数 / 本公司 / 25 / 编辑』形式渲染，**只显示值不显示原始 key**；接口返回 total=1 且 UI 明确写『共 1 项参数』",
+    "resolution": "属**我方断言字段选择错误**，非产品缺陷；已按渲染文本复核确认参数存在"
+  },
+  "write_scope": {
+    "non_get_requests": 6,
+    "breakdown": [
+      {
+        "method": "POST",
+        "path": "/v1/system/dictionaries",
+        "status": 422,
+        "purpose": "缺幂等键（我方输入错误）"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/system/dictionaries",
+        "status": 201,
+        "purpose": "创建条目"
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/system/dictionaries/1",
+        "status": 200,
+        "purpose": "编辑名称/排序/启用"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/system/dictionaries",
+        "status": 409,
+        "purpose": "重复条目（被拒）"
+      },
+      {
+        "method": "PUT",
+        "path": "/v1/system/parameters",
+        "status": 200,
+        "purpose": "写入参数值"
+      },
+      {
+        "method": "PUT",
+        "path": "/v1/system/parameters",
+        "status": 422,
+        "purpose": "非法结构（被拒）"
+      }
+    ],
+    "business_writes": 3,
+    "business_writes_note": "成功写入 3 次：字典创建(201)、字典编辑(200)、参数写入(200)",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "sys_dictionaries 新增 1 行（AUDIT_R198_TYPE/OPT_A，已停用）；sys_parameters 新增 1 行（audit.r198.limit=25）",
+    "note": "未删除这两行合成数据；未切换任何功能开关"
+  },
+  "session": {
+    "login": "normal_form_login",
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "status": 200,
+      "request_id": "01M9G3AEZVAYB161AJHHKNC5B9"
+    },
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "PASS",
+  "assertion_limit": "仅判：①字典创建 201（type/code/label/sort_order/active 全部落库）；②**编辑 200**（名称→改名后、排序 10→20、启用→停用，正是 R129 未验证项）；③重复 type+code → **409 DICTIONARY_ENTRY_EXISTS**；④参数写入 200（value=25、scope=COMPANY、非敏感）；⑤非法参数结构 → **422 INVALID_PARAMETER_SHAPE**（拒绝 values 复数形态，源码另禁 predicate/condition/sql）；⑥原生「字典」页签渲染出创建并改名后的条目；⑦原生「参数」页签显示「共 1 项参数」并以『平台运行参数/本公司/25/编辑』渲染该值。据此判 PASS，不登记缺陷。**未验证**：功能开关的实际切换效果、敏感参数的遮罩读取、字典条目的删除路径、参数历史版本。",
+  "artifacts": {
+    "screenshot": {
+      "path": "output/playwright/r198-settings-dictionary-parameter.png",
+      "bytes": 51439,
+      "sha256": "192fb01297d4a7a8e93c2b1f7bc71c660f09f34ab8a296d0cea0d0ac90fc5034",
+      "note": "系统设置页「字典」页签，可见 AUDIT_R198_TYPE 条目；参数渲染以 innerText 与接口响应为准。"
+    }
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false,
+  "evidence_revision": {
+    "at_utc": "2026-12-10T13:49:00Z",
+    "change": "修正 write_scope.non_get_requests 由 5 → 6（breakdown 实为 6 条：422/201/200/409/200/422）；business_writes=3 不变。另注明 sys_parameters 实际列为 value_json（{\"value\":25}），证据记录的是投影值 25，语义一致。",
+    "verdict_unchanged": true,
+    "found_by": "verifier 独立复核"
+  }
+}

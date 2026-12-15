@@ -1,0 +1,77 @@
+{
+  "case_id": "LIVE-API-IAM-USER-EMPLOYMENT-BINDING-R183",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器（原生用户管理页 + 会话内 fetch）+只读DB+源码核实",
+  "page": "GET /v1/users；/system/users",
+  "purpose": "验证规则 12『员工是业务对象，不是账号』的实际落地：①账号→员工关联走 employment_user_links 而非 users.person_id；②入职流程不创建账号；③用户列表正确投影关联。",
+  "executed": [
+    {
+      "step": "读取用户列表",
+      "method": "GET",
+      "path": "/v1/users",
+      "query": "page=1&page_size=20",
+      "status": 200,
+      "response_facts": {
+        "total": 7,
+        "item_keys": ["id", "username", "display_name", "email", "status", "is_privileged", "mfa_enrolled", "auth_version", "last_login_at", "roles", "employment_binding"],
+        "employment_bindings": [
+          {"id": 1, "username": "demo.admin", "binding": {"employment_id": 5, "employee_no": "DEMO-0006", "person_name": "刘洋"}},
+          {"id": 2, "username": "demo.hr", "binding": {"employment_id": 4, "employee_no": "DEMO-0005", "person_name": "陈静"}},
+          {"id": 3, "username": "demo.manager", "binding": {"employment_id": 1, "employee_no": "DEMO-0001", "person_name": "张伟"}},
+          {"id": 4, "username": "demo.employee", "binding": {"employment_id": 2, "employee_no": "DEMO-0002", "person_name": "李娜"}},
+          {"id": 5, "username": "demo.payroll", "binding": null},
+          {"id": 6, "username": "demo.payroll.approver", "binding": null},
+          {"id": 7, "username": "demo.payroll.publisher", "binding": null}
+        ]
+      }
+    },
+    {
+      "step": "原生用户管理页",
+      "method": "GET",
+      "path": "/system/users",
+      "status": 200,
+      "ui_facts": {"renders_employee_binding": true, "evidence": "页面 innerText 含 `DEMO-0001` 与 `张伟`"}
+    }
+  ],
+  "read_only_db_facts": {
+    "observed_at_utc": "2026-12-10T12:33:00Z",
+    "users_total": 7,
+    "users_person_id_null": 7,
+    "employment_user_links_total": 4,
+    "links": [
+      {"user_id": 3, "employment_id": 1},
+      {"user_id": 4, "employment_id": 2},
+      {"user_id": 2, "employment_id": 4},
+      {"user_id": 1, "employment_id": 5}
+    ],
+    "note": "users.person_id 全为 null，但 employment_user_links 有 4 条且与接口 employment_binding 完全对应"
+  },
+  "rule12_verification": {
+    "claim_1": "账号→员工关联通过 employment_user_links（而非 users.person_id）",
+    "evidence_1": "4 条 link 与接口返回的 4 条 employment_binding 逐一对应；users.person_id 全 null 但绑定正常返回",
+    "claim_2": "入职/员工模块不创建 IAM 账号",
+    "evidence_2": "`grep -rln 'User::query()->create' backend/app` 仅命中 `backend/app/Modules/IAM/Http/Controllers/UserAdminController.php` 一处；Lifecycle 与 People 模块中**0 处**创建用户",
+    "conclusion": "规则 12『员工是业务对象，不是账号』在代码层面成立：账号创建唯一入口在 IAM 模块，入职不产生账号"
+  },
+  "self_correction": {
+    "wrong_probe": "我最初按 `employment_id` 字段读用户列表，得到全为 null，一度怀疑关联投影失效",
+    "actual": "接口字段名是 `employment_binding`（嵌套对象），按该字段读取后 7 条中有 4 条正确绑定",
+    "resolution": "误判源于我取错字段名，非产品缺陷；已按正确字段复核",
+    "note": "同时纠正了 R170/R171 期间『person_id 全 null 即无关联』的不完整理解——关联实际在 link 表"
+  },
+  "defect": null,
+  "defect_note": "关联投影、界面渲染与规则 12 架构约束均正确，未发现缺陷。",
+  "write_scope": {"non_get_requests": [], "business_writes": 0, "note": "全程只读", "permission_changed": false, "api_or_db_bypass": false},
+  "residual_state": {"fact": "未做任何写入；用户与关联数据保持原状", "note": "本轮为只读验证"},
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FZ4CYM307JXTG20Y7S75DK"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：①`GET /v1/users` 返回 7 个账号，其中 4 个带 `employment_binding`（employment_id 5/4/1/2），3 个为 null，且与 `employment_user_links` 4 条完全对应；②原生 `/system/users` 页面真实渲染员工关联（含 DEMO-0001/张伟）；③`User::query()->create` 全库仅存在于 IAM 模块，Lifecycle/People 中 0 处——规则 12 成立。据此判 PASS，不登记缺陷。**未验证**：新建账号时 `employment_id` 关联写入的实际效果（未在本轮创建账号）、解除关联/换绑路径、关联有效期边界。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r183-user-employment-binding.png", "bytes": 79480, "sha256": "86b602962ed42a4caf619a79e254270358b3be721540e9798faca8a287b22f90", "note": "该图为用户管理页，可见员工关联列；字段对照以接口响应与 DB link 行为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

@@ -1,0 +1,254 @@
+{
+  "record_type": "real-browser read-only post-approval lifecycle and employee workspace verification",
+  "case_id": "LIVE-UI-ONBOARDING-WORKSPACE-READONLY-GOAL38",
+  "recorded_at": "2026-12-10T02:52:22Z",
+  "deployment": {
+    "target": "http://localhost:5180",
+    "head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http": 200,
+    "meta_request_id": "01M9EXM2RTES0DAZ9X50W5J1CW",
+    "meta_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_server_time": "2026-12-10T02:48:20Z",
+    "commit_matches": true,
+    "spa_matches": true
+  },
+  "session": {
+    "browser_session": "lead-goal38-lifecycle-hr",
+    "actor": "demo.hr",
+    "me_http": 200,
+    "me_request_id": "01M9EXM2SC7V2Q0ER98JZATNZD",
+    "user_id": 2,
+    "roles": ["HR_ADMIN", "LINE_MANAGER"],
+    "tenant_timezone": "Asia/Shanghai"
+  },
+  "fixture_source": {
+    "source_evidence": "docs/testing/evidence/2026-12-09-054cf234-redeploy/onboarding-approval-effect-goal37.json",
+    "case_id": 12,
+    "case_no": "CASE-20261210-000003",
+    "employment_id": 1013,
+    "synthetic_employee_no": "AUDIT_G36_ONBOARD_20261210",
+    "company_business_date": "2026-12-10",
+    "hire_date": "2026-12-16",
+    "located_without_guessing": true
+  },
+  "history_deduplication": {
+    "r94_goal37": "Goal37 already asserted the approval HTTP response, decision, effect APPLIED and downstream database rows. This round does not recount those as new approval/DB assertions.",
+    "r83": "R83's case #8 was WITHDRAWN and only exercised terminal readback. This round uses the separate R94-approved case #12 and does not reuse the withdrawal observation.",
+    "new_observation": "This round tests whether the normal movement detail and employee workspace actually reflect the approved future-dated case, and whether the business-date UI filter exposes the future-dated employment only from 2026-12-16. It also records a normal UI date-filtered 404 boundary."
+  },
+  "ui_path": [
+    "/login",
+    "/dashboard",
+    "员工档案 → 异动列表",
+    "/hr/movements",
+    "CASE-20261210-000003 row 查看详情",
+    "/hr/movements/12",
+    "查看员工档案",
+    "/hr/employees/1013 (normal link from approved case)",
+    "员工列表 breadcrumb",
+    "/hr/employees",
+    "业务日期 calendar 2026-12-16",
+    "查询",
+    "AUDIT_G36 row 查看",
+    "/hr/employees/1013 (normal row link)"
+  ],
+  "movement_list_and_detail": [
+    {
+      "method": "GET",
+      "path": "/v1/lifecycle/cases?page=1&page_size=10&as_of=2026-12-10",
+      "http": 200,
+      "request_id": "01M9EXMC991H30YRFGT77STV6N",
+      "total": 3,
+      "note": "Normal UI list. Case 12 row: APPROVED/APPLIED, domain_status EFFECTIVE, lane SCHEDULED, employment_id 1013, employee_status PROBATION, effective_date 2026-12-16. R83 case 8 remains WITHDRAWN and is deliberately not reused."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/lifecycle/cases/12",
+      "http": 200,
+      "request_id": "01M9EXMXJ40CJTNW1B3CB8S551",
+      "note": "Normal row detail. application APPROVED, effect APPLIED, domain EFFECTIVE, result_employment_id 1013, effective_at 2026-12-10T02:38:18Z, effective_date 2026-12-16. lifecycle checklist exactly 5 PENDING items."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/cases/12",
+      "http": 200,
+      "request_id": "01M9EXMXYC7T9DDHVFDV00MD08",
+      "note": "Workflow projection: APPROVED/APPLIED; current_assignee_user_id null; decision_context is_awaiting_me false and can_decide false; effect 9 APPLIED attempts 1; case is read-only."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/cases/12/timeline",
+      "http": 200,
+      "request_id": "01M9EXMXYGMQ9MR8M03S0VMTEJ",
+      "count": 8,
+      "note": "Timeline has the prior R94 decision/effect events and closes at 2026-12-10T02:38:18Z. This readback is verification, not a new approval write."
+    }
+  ],
+  "checklist_boundary": {
+    "movement_detail_ui": {
+      "checklist_rendered": false,
+      "items_in_lifecycle_projection": 5,
+      "all_pending": true,
+      "task_codes": [
+        "ACCOUNT_PROVISION",
+        "CONTRACT_SIGNATURE",
+        "EQUIPMENT",
+        "PAYROLL_ENROLLMENT",
+        "PROBATION_END_DATE"
+      ],
+      "note": "The normal movement detail contains the checklist in the lifecycle projection but the MovementDetailPage.vue source has no checklist section/callsite. No checklist completion control was used."
+    },
+    "employee_detail_ui": {
+      "checklist_area_reachable": false,
+      "reason": "The normal approved-case employee link opened /hr/employees/1013, but the normal UI employee detail request omitted as_of, defaulted to company business date 2026-12-10 and returned 404. The employee page rendered '员工不存在或不在你的数据范围内'. No checklist tab or area was visible. A direct checklist GET remains separate evidence below and is not claimed as UI."
+    },
+    "direct_api_supplement": {
+      "method": "GET",
+      "path": "/v1/employees/1013/onboarding-checklist",
+      "http": 200,
+      "request_id": "01M9EXT8WZ4VAS91H8R30NW4G8",
+      "total": 5,
+      "items": [
+        {"id": 1, "task_code": "ACCOUNT_PROVISION", "status": "PENDING", "required": true, "completed_at": null},
+        {"id": 2, "task_code": "CONTRACT_SIGNATURE", "status": "PENDING", "required": true, "completed_at": null},
+        {"id": 3, "task_code": "EQUIPMENT", "status": "PENDING", "required": false, "completed_at": null},
+        {"id": 4, "task_code": "PAYROLL_ENROLLMENT", "status": "PENDING", "required": true, "completed_at": null},
+        {"id": 5, "task_code": "PROBATION_END_DATE", "status": "PENDING", "required": true, "completed_at": null}
+      ],
+      "note": "Authenticated direct GET only; explicitly not a UI observation."
+    }
+  },
+  "task_observation": {
+    "workflow_task_11_status": "APPROVED",
+    "workflow_task_11_pending": false,
+    "my_tasks_http": 200,
+    "my_tasks_request_id": "01M9EXT4BCQV4VYEFABCA95N27",
+    "my_tasks_total": 0,
+    "lifecycle_checklist_tasks": {
+      "count": 5,
+      "status": "PENDING",
+      "note": "The two task concepts are separate: prior workflow task 11 is completed/approved and no longer pending; the five onboarding checklist tasks remain PENDING."
+    }
+  },
+  "employee_workspace": {
+    "normal_link_from_case": {
+      "path": "/v1/employees/1013",
+      "http": 404,
+      "request_id": "01M9EXNRBTZYV739BDQF1T5RX8",
+      "ui": "员工不存在或不在你的数据范围内",
+      "cause": "Normal EmployeeDetailPage getEmployee call omits as_of, so the server applies the company business date 2026-12-10 before the 2026-12-16 valid_from."
+    },
+    "normal_lifecycle_case_link": {
+      "path": "/v1/lifecycle/cases/1013",
+      "http": 404,
+      "request_id": "01M9EXNRENRKRSGJAZ72WB44S8",
+      "note": "Normal UI emitted this supplemental lookup on the same 404 detail page. It is not used as a positive assertion."
+    },
+    "normal_employee_date_filter": {
+      "selected_business_date": "2026-12-16",
+      "query_http": 200,
+      "query_request_id": "01M9EXRD7B6H0BF7JDNY68RW67",
+      "total": 19,
+      "fixture_row_visible": true,
+      "fixture_row": {
+        "employee_no": "AUDIT_G36_ONBOARD_20261210",
+        "department": "平台组",
+        "status_label": "试用 全职",
+        "hire_date_label": "2026年12月16日",
+        "link_url": "/hr/employees/1013"
+      }
+    },
+    "normal_row_link_on_hire_date": {
+      "path": "/v1/employees/1013",
+      "http": 404,
+      "request_id": "01M9EXRZK8GRE804D071J4JPCE",
+      "ui": "员工不存在或不在你的数据范围内",
+      "note": "Even after the list was filtered by the hire date, the employee detail link still omits as_of and therefore returns 404 on the current company business date."
+    },
+    "direct_api_temporal_supplement": {
+      "before_hire_date": {
+        "method": "GET",
+        "path": "/v1/employees/1013?as_of=2026-12-10",
+        "http": 404,
+        "request_id": "01M9EXTQCTS5WRZNGBS4DWB21G"
+      },
+      "on_hire_date": {
+        "method": "GET",
+        "path": "/v1/employees/1013?as_of=2026-12-16",
+        "http": 200,
+        "request_id": "01M9EXTJKJ8JGFJBYYWJ567A4H",
+        "whitelisted_fields": {
+          "employment_id": 1013,
+          "employee_no": "AUDIT_G36_ONBOARD_20261210",
+          "status": "PROBATION",
+          "hire_date": "2026-12-16",
+          "valid_from": "2026-12-16",
+          "org_unit_name": "平台组",
+          "assignment_id": 21,
+          "assignment_type": "PRIMARY",
+          "assignment_valid_from": "2026-12-16",
+          "assignment_valid_to": "9999-12-31",
+          "terms_effective_from": "2026-12-16",
+          "work_location": "合成审计场地G36",
+          "work_schedule": "STANDARD",
+          "active_contracts": []
+        }
+      },
+      "note": "Direct authenticated GETs are temporal supplements only and are not described as a UI employee-detail or checklist observation."
+    }
+  },
+  "database_read_only_reconciliation": {
+    "access": "Read-only MySQL SELECT. No INSERT, UPDATE, DELETE, migration or schema write.",
+    "case": "id 12, CASE-20261210-000003, APPROVED / APPLIED",
+    "intent": "id 3, EFFECTIVE, employment_id 1013, result_employment_id 1013, planned_effective_on 2026-12-16",
+    "workflow_task": "id 11, hr_review, assignee 2, APPROVED; 0 PENDING workflow tasks for case 12",
+    "employment": "id 1013, PROBATION, valid_from 2026-12-16, hire_date 2026-12-16",
+    "lifecycle_checklist": "5 rows for employment 1013, all PENDING"
+  },
+  "findings": {
+    "case_status_separate_from_pending_work": true,
+    "case": "APPROVED / APPLIED / EFFECTIVE",
+    "workflow_pending_task": "NONE (task 11 APPROVED; /v1/tasks/my total 0)",
+    "checklist_pending": "5 PENDING lifecycle checklist tasks",
+    "date_semantics": {
+      "as_of_2026_12_10": "employment 1013 absent (total 18)",
+      "as_of_2026_12_16": "employment 1013 present as PROBATION (total 19)",
+      "assertion": "The plan/record exists and the effect is applied, but the employee is not effective on the company business day before the future hire date."
+    },
+    "normal_ui_boundary": "The employee list honors the selected business date and shows #1013 on 2026-12-16, but the normal employee-detail navigation and detail UI do not carry as_of, so opening the row still returns 404 on the current company day. This is an observed normal-UI limitation, not an authorization bypass or a checklist PASS."
+  },
+  "assertion": {
+    "status": "PASS_READONLY_WORKSPACE_BOUNDARY",
+    "new_distinct_assertion": "A normal authenticated demo.hr session reads approved case #12 as APPROVED/APPLIED with no pending workflow task, confirms the five onboarding checklist tasks are PENDING via projection/direct authenticated API while recording that no normal checklist UI area is exposed, and independently demonstrates the business-date boundary: the employee list at 2026-12-10 omits #1013, the list at 2026-12-16 includes it, while the normal employee-detail link still 404s because it omits as_of.",
+    "not_a_new_pass": [
+      "R94/Goal37 approval, decision and effect APPLIED are reused as target-state evidence, not recounted as a new write assertion.",
+      "R83 case #8 withdrawal terminal readback is not reused.",
+      "Direct API reads are not counted as a UI checklist pass."
+    ]
+  },
+  "not_verified": [
+    "No checklist completion, waiver, or PATCH was performed.",
+    "No approval, rejection, withdrawal, compensation, payroll, IAM or permission change was performed.",
+    "No normal UI checklist section was found; the checklist is not claimed as UI-verified.",
+    "The future hire date was not advanced by changing the system clock; only explicit as_of/query-date reads were used.",
+    "No cross-role or cross-org boundary was tested."
+  ],
+  "safety": {
+    "business_write_performed": false,
+    "write_methods_used": [],
+    "checklist_mutated": false,
+    "authorization_changed": false,
+    "source_openapi_report_or_index_changed": false,
+    "credentials_or_tokens_recorded": false,
+    "only_synthetic_state_whitelisted_counts_and_request_ids_retained": true
+  },
+  "cleanup": {
+    "logout_http": 200,
+    "logout_request_id": "01M9EXTX0E2Z9KZHMXTEGSAGQN",
+    "post_logout_me_http": 401,
+    "post_logout_me_request_id": "01M9EXV258P4JDN4X96VQKRE09",
+    "browser_session_closed": true,
+    "temporary_snapshots_removed": true
+  }
+}

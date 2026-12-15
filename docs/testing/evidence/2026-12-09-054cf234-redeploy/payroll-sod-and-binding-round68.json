@@ -1,0 +1,118 @@
+{
+  "record_type": "Payroll separation-of-duties and role-binding audit on a non-empty calculated run; includes one authorized state transition",
+  "case_id": "LIVE-PAY-054-SOD-R68",
+  "observed_at_utc": {
+    "start": "2026-12-09T19:07:20Z",
+    "end": "2026-12-09T19:09:15Z"
+  },
+  "source": "Isolated Playwright CLI session payflow-r68; normal UI logins as demo.admin then demo.payroll.approver; same-origin POSTs with CSRF and fresh Idempotency-Key.",
+  "deployment": {
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "origin": "http://localhost:5180"
+  },
+  "run": {
+    "id": 10,
+    "period": "2026-07",
+    "before": "CALCULATED",
+    "after": "REVIEWED",
+    "gross_cents": 36420000,
+    "net_cents": 29333300,
+    "reviewed_by": 1,
+    "approved_by": null
+  },
+  "observations": {
+    "member_assignment": {
+      "path": "POST /v1/payroll/runs/10/members",
+      "attempts": [
+        {
+          "user_id": 6,
+          "member_role": "REVIEWER",
+          "http_status": 404,
+          "request_id": "01M9E38F9CF6CBBT1BZE5JBV84"
+        },
+        {
+          "user_id": 7,
+          "member_role": "APPROVER",
+          "http_status": 404,
+          "request_id": "01M9E38FCZXH7KC67MBQDMA1PF"
+        },
+        {
+          "user_id": 1,
+          "member_role": "PUBLISHER",
+          "http_status": 404,
+          "request_id": "01M9E38FFKVKC4NVJQ5238PMP8"
+        }
+      ],
+      "result": "all 404; the run still has only the PREPARER member (user 5)"
+    },
+    "review_succeeded": {
+      "path": "POST /v1/payroll/runs/10/review",
+      "http_status": 200,
+      "request_id": "01M9E38FJPA01EC42JV33WEZFK",
+      "result": "run transitioned CALCULATED -> REVIEWED with reviewed_by=1",
+      "note": "approved although demo.admin is not a run member and no user is MFA-enrolled"
+    },
+    "sod_enforced": {
+      "path": "POST /v1/payroll/runs/10/approve",
+      "actor": "demo.admin (same actor that reviewed)",
+      "http_status": 409,
+      "business_code": "CONFLICT",
+      "reason": "SOD_CONFLICT",
+      "step": "approve",
+      "request_id": "01M9E39DYAG0PH9N3MQ96TAQH0",
+      "result": "correctly refused"
+    },
+    "approver_denied": {
+      "path": "POST /v1/payroll/runs/10/approve",
+      "actor": "demo.payroll.approver",
+      "http_status": 403,
+      "business_code": "FORBIDDEN",
+      "reason": "CAPABILITY_DENIED",
+      "request_id": "01M9E3AA8V6RBBJ3TND1YM0TRE",
+      "capabilities_reported_by_me_permissions": [
+        "payroll.run.approve",
+        "payroll.run.close",
+        "payroll.run.publish",
+        "payroll.run.read",
+        "payroll.run.review",
+        "payroll.payslip.read"
+      ]
+    }
+  },
+  "mfa_gate": {
+    "middleware": "mfa.step-up on review/approve/publish/mark-paid",
+    "config_flag": "iam.mfa.enabled",
+    "effective_value": false,
+    "env": "IAM_MFA_ENABLED=false",
+    "no_user_enrolled": true,
+    "assessment": "Bypass is by design per ADR-0038 (MFA is opt-in defence-in-depth; username+password is the only required login flow), so the review succeeding without MFA is NOT a defect."
+  },
+  "role_binding_inconsistency": {
+    "finding": "Every run-scoped capability claim in the role catalog is unbacked by an authority binding. PAYROLL_APPROVER's role_capabilities list payroll.run.approve/close/publish/read/review, and PAYROLL_SPECIALIST lists payroll.run.prepare/correct/read, yet no authority_bindings row exists for ANY user for payroll.run.review, payroll.run.approve, payroll.run.publish or payroll.run.close.",
+    "users_inspected": {
+      "5": "payroll.compensation.import/manage/read, payroll.parameters.read only",
+      "6": "payroll.compensation.read, payroll.parameters.read, payroll.salary-adjustment.manage only",
+      "7": "payroll.compensation.read, payroll.parameters.read, payroll.salary-adjustment.manage only"
+    },
+    "consequence": "A user assigned the PAYROLL_APPROVER role sees payroll.run.* in its own permission listing but is denied at execution, and cannot be made a run member either (member assignment returns 404). Approval can only be performed by the wildcard demo.admin, which then trips separation-of-duties against its own review.",
+    "classification": "IAM data/binding inconsistency, newly registered as a finding. Not repaired by this audit."
+  },
+  "assessment": {
+    "result": "PASS_WITH_REGISTERED_FINDING",
+    "claim": "Two independent controls behaved correctly on a non-empty payroll run: separation of duties refused a same-actor approval with 409 SOD_CONFLICT, and the approver account's approve call was refused with 403 CAPABILITY_DENIED. A review transition did succeed and persisted (CALCULATED -> REVIEWED, reviewed_by=1). That review was performed by the wildcard administrator, who is not a run member, because no non-admin account holds a run-scoped payroll binding and run membership assignment itself returns 404 - a role-catalog/binding inconsistency recorded here.",
+    "not_claimed": [
+      "Approve, publish, mark-paid, close and correction were NOT completed end-to-end; the run is left in REVIEWED with approved_by null.",
+      "The 404 on member assignment was not root-caused; it is recorded as observed behaviour, not diagnosed.",
+      "Separation of duties was tested only for the review/approve pair; reviewer-vs-publisher and approver-vs-publisher pairs were not exercised.",
+      "MFA step-up was not exercised because the feature is disabled by configuration (ADR-0038); its enforcement path remains untested.",
+      "The review transition wrote real state (REVIEWED, reviewed_by=1) which was not rolled back."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 1,
+    "write_detail": "Run 10 transitioned CALCULATED -> REVIEWED with reviewed_by=1 and a review comment flag; no payslip amounts changed. Left in place, not rolled back.",
+    "credentials_or_tokens_retained": false,
+    "session": "Both logins ended with normal UI logout; browser closed."
+  }
+}

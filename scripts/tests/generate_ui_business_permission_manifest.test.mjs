@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -150,6 +150,47 @@ test('renders a PHP artifact that parses', () => {
     assert.equal(existsSync(php), true, 'repository PHP binary is required')
     const lint = spawnSync(php, ['-l', phpFile], { encoding: 'utf8' })
     assert.equal(lint.status, 0, lint.stdout + lint.stderr)
+  } finally {
+    rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
+test('bounds catalog initializers before trailing exports and ignores bracket-like strings/comments', () => {
+  const fixture = mkdtempSync(join(tmpdir(), 'hrms-ui-permissions-catalog-'))
+  try {
+    const catalog = `export const UI_BUSINESS_OPERATION_LABELS = {
+  read: '查看 (详情) as const []',
+  create: '新增',
+} as const
+
+export const UI_BUSINESS_PERMISSIONS: UiBusinessPermissionDefinition[] = [
+  {
+    key: 'people.employee',
+    pageCode: 'hr-employees',
+    kind: 'RESOURCE',
+    label: '员工 [档案]',
+    responsibility: '说明包含 ) } ] 和 // 字符',
+    sortOrder: 10,
+    operations: [{ key: 'read', label: '查看 (档案)' }],
+  },
+]
+
+export const UI_BUSINESS_CONSUMERS: Record<string, string[]> = {
+  'fixture.vue': ['people.employee'],
+  // comment with unmatched brackets: ( [ {
+  /* comment with unmatched brackets: ) ] } */
+}
+
+export const TRAILING_EXPORT = 'after catalog'
+`
+    mkdirSync(join(fixture, 'frontend/src/authorization'), { recursive: true })
+    writeFileSync(join(fixture, 'frontend/src/authorization/uiBusinessPermissionCatalog.ts'), catalog)
+
+    const parsed = readCatalogSource(fixture)
+    assert.deepEqual(parsed.operations, { read: '查看 (详情) as const []', create: '新增' })
+    assert.equal(parsed.permissions.length, 1)
+    assert.equal(parsed.permissions[0].key, 'people.employee')
+    assert.deepEqual(parsed.consumers, { 'fixture.vue': ['people.employee'] })
   } finally {
     rmSync(fixture, { recursive: true, force: true })
   }

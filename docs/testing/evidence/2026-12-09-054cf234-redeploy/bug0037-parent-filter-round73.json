@@ -1,0 +1,76 @@
+{
+  "record_type": "Real-browser retest of BUG-0037 (page catalog parent filter accepts only internal codes); read-only; zero writes",
+  "case_id": "RETEST-054CF234-BUG-0037",
+  "defect": "BUG-0037",
+  "observed_at_utc": {
+    "start": "2026-12-09T19:21:45Z",
+    "end": "2026-12-09T19:23:17Z"
+  },
+  "source": "Isolated Playwright CLI session bug37b-r73; normal UI login as demo.admin; /system/pages exercised through its visible 所属目录 filter plus corroborating same-origin GETs.",
+  "deployment": {
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "origin": "http://localhost:5180"
+  },
+  "observations": {
+    "control_shape": {
+      "field": "所属目录",
+      "rendered_as": "free-text el-input (data-testid system-pages-filter-parent)",
+      "is_picker": false,
+      "note": "Contradicts the repository rule that object references use pickers, not raw foreign-key text entry."
+    },
+    "baseline": {
+      "paragraph": "共 55 条记录，第 1 页，共 3 页"
+    },
+    "table_shows_display_names": {
+      "sample_cells": {
+        "目录": "目录",
+        "parent_display": "根目录"
+      },
+      "meaning": "The sampled business view labels the parent by display name; the picker/lookup is missing."
+    },
+    "display_name_query": {
+      "input": "仪表盘",
+      "action": "查询",
+      "observed_page_total": 0,
+      "observed_ui": "暂无页面",
+      "separate_permission_table_total": 204,
+      "result": "Display name did not resolve the directory; the page list reflected the zero-result API response."
+    },
+    "api_corroboration": [
+      {
+        "path": "/v1/system/pages?parent=仪表盘&page=1&page_size=5",
+        "http_status": 200,
+        "total": 0,
+        "request_id": "01M9E442Y7THHW1GZT0FNE0J83"
+      },
+      {
+        "path": "/v1/system/pages?parent=menu-group-0853bf3c01440ea8&page=1&page_size=5",
+        "http_status": 200,
+        "total": 1,
+        "request_id": "01M9E4437A291R89PD10ZRB54M"
+      }
+    ]
+  },
+  "assessment": {
+    "result": "FAIL_REPRODUCED",
+    "claim": "The free-text control does not resolve the sampled parent display name 仪表盘 (empty UI and API total=0), while the exact corresponding page code returns its child (total=1). This is a picker/discoverability problem, not ignored filtering.",
+    "source_anchors_previously_recorded": [
+      "frontend/src/modules/platform/pages/SystemPagesPage.vue renders filters.parent as a free-text el-input",
+      "OpenAPI iam.yaml documents the parameter as 'Parent id or parent page code'",
+      "Backend compares numeric input against parent_id and otherwise requires an exact parent_code match, so neither a title nor a partially-visible name can match"
+    ],
+    "not_claimed": [
+      "The numeric parent_id form was not exercised in this run.",
+      "Other filters on the same page (name, type, status, menu visibility) were not re-asserted here; earlier rounds covered them.",
+      "No fix was implemented; this is an evidence record only.",
+      "The 204 rows belong to a different table. The code-to-title mapping and the numeric comparison were established in round 57, not repeated here."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "session": "Normal UI logout returned to /login; browser closed."
+  },
+  "correction_evidence": "page-list-snapshot-reconciliation-round75.json"
+}

@@ -1,0 +1,94 @@
+{
+  "record_type": "Real-browser retest of BUG-0027 (HR account opening a roster-visible employee profile) on the current baseline; read-only",
+  "case_id": "RETEST-054-BUG-0027",
+  "defect": "BUG-0027",
+  "observed_at_utc": {
+    "start": "2026-12-09T19:02:56Z",
+    "end": "2026-12-09T19:04:02Z"
+  },
+  "source": "Isolated Playwright CLI session bug27-r66; normal UI login as demo.hr with the repository's DEMO_SEED password; roster, detail API and detail UI all exercised.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "actor": {
+    "username": "demo.hr",
+    "roles": [
+      "HR_ADMIN",
+      "LINE_MANAGER"
+    ]
+  },
+  "prior_blocker_resolved": "The earlier round could not establish an HR session because the documented demo password was rejected after the database rebuild. On this baseline demo.hr authenticates normally with the seeded password, so the retest precondition is now satisfied.",
+  "observations": {
+    "roster": {
+      "path": "/v1/employees?page=1&page_size=100",
+      "http_status": 200,
+      "request_id": "01M9E3095570Y5MGSCM1Q7JKJW",
+      "total": 18
+    },
+    "detail_api_sweep": {
+      "paths": "/v1/employees/{employment_id} for all 18 roster rows",
+      "attempted": 18,
+      "http_200": 18,
+      "http_500": 0,
+      "failures": [],
+      "sample_request_ids": {
+        "1": "01M9E30DJMEF7J496NCRDRGC7K",
+        "2": "01M9E30DN4F0YXRT00HA4Y1317",
+        "3": "01M9E30DQ3HHQJESRPKQEG3ZE6",
+        "6": "01M9E30DWZT0CCPZNXX0V6DZQ4"
+      }
+    },
+    "detail_ui": {
+      "path": "/hr/employees/1",
+      "title": "员工档案详情 · HRMS",
+      "rendered": true,
+      "content": "张伟 · DEMO-0001 / 基本信息 / field-policy notice"
+    },
+    "subresources": [
+      {
+        "path": "/v1/employees/1/contacts",
+        "http_status": 200
+      },
+      {
+        "path": "/v1/employees/1/education",
+        "http_status": 200
+      },
+      {
+        "path": "/v1/employees/1/experiences",
+        "http_status": 200
+      },
+      {
+        "path": "/v1/employees/1/certificates",
+        "http_status": 200
+      },
+      {
+        "path": "/v1/employments/1/contracts",
+        "http_status": 200,
+        "total": 0
+      },
+      {
+        "path": "/v1/employments/2/contracts",
+        "http_status": 200,
+        "total": 0
+      }
+    ],
+    "probe_correction": "Two earlier probes returned 404: /v1/employees/1/contracts and /v1/employees/1/movements. Route inspection showed these paths are not registered - contracts live under /v1/employments/{employmentId}/contracts and there is no employee-scoped movements endpoint. Re-probing the correct contract path returned 200, so the 404s were wrongly probed paths, not product defects."
+  },
+  "assessment": {
+    "result": "PASS_NOT_REPRODUCED",
+    "claim": "On baseline 054cf234 the BUG-0027 symptom did not reproduce: demo.hr authenticated normally, received an 18-row roster, opened all 18 roster-visible employee detail records with HTTP 200 and zero 5xx, and the /hr/employees/1 detail page rendered in the real UI. The previously reported SQLSTATE 42x22 500 was not observed on any roster row.",
+    "not_claimed": [
+      "This does not prove the underlying BUG-0027 code path is fixed for every scope shape; only the standard HR_ADMIN+LINE_MANAGER account over the current 18-row roster was exercised.",
+      "Field-level projection on the detail payload was not asserted here (see the separate field-ceiling cases).",
+      "No employee create/update/archive/restore action was executed; this was a read-only retest.",
+      "Two other roles that BUG-0027 referenced (AUDITOR, ATTENDANCE_SPECIALIST combinations) were not re-run."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "session": "Normal UI logout returned to /login; browser closed."
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "case_id": "LIVE-UI-CONTRACT-ACTIVATE-AMEND-TIMELINE-R165",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.hr", "user_id": 2, "roles": ["HR_ADMIN", "LINE_MANAGER"], "auth": "normal_form_login"},
+  "channel": "真实浏览器（原生页面 + 会话内 fetch）+只读DB+源码核实",
+  "page": "/hr/contracts/4?employment_id=1012（合同台账详情 → 版本时间线）；POST /v1/employment-contracts/4/activate；POST /v1/employment-contracts/4/amendments",
+  "purpose": "覆盖此前零覆盖的合同激活与变更写路径，并检验版本时间线展示是否与后端版本类型一致。",
+  "executed": [
+    {
+      "step": "DRAFT 合同走 API 变更（负向）",
+      "method": "POST",
+      "path": "/v1/employment-contracts/4/amendments",
+      "status": 409,
+      "request_id": "01M9FSQMSN635S1MVE1665JJMF",
+      "response": {"code": "CONFLICT", "message": "Only an active contract can be amended.", "reason": "CONTRACT_NOT_AMENDABLE"},
+      "note": "符合设计：API 变更走 amend()（要求 ACTIVE）；DRAFT 变更走导入 handler 的 amendDraft()。该 409 属正确拒绝，非缺陷"
+    },
+    {
+      "step": "激活草稿合同",
+      "method": "POST",
+      "path": "/v1/employment-contracts/4/activate",
+      "status": 200,
+      "request_id": "01M9FSRDW0VFA6PYFMB69CYWVP",
+      "request_body": {"effective_from": "2026-12-10"},
+      "response_facts": {"status": "ACTIVE", "display_status": "EFFECTIVE", "display_status_label": "生效中"}
+    },
+    {
+      "step": "变更生效合同",
+      "method": "POST",
+      "path": "/v1/employment-contracts/4/amendments",
+      "status": 201,
+      "request_id": "01M9FSRM613PNC525GD6DZQD6Z",
+      "request_body": {"effective_date": "2026-12-10", "reason": "AUDIT-R165 合成生效合同变更", "changes": {"terms_summary": "AUDIT-R165 amended active terms"}}
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T10:59:00Z",
+    "contract_4": {"id": 4, "status": "ACTIVE", "terms_summary": "AUDIT-R165 amended active terms"},
+    "versions": [
+      {"id": 8, "change_type": "CREATION", "terms_version": 1, "document_version": 1, "effective_from": "2026-12-10", "status": "RECORDED"},
+      {"id": 9, "change_type": "ACTIVATION", "terms_version": 2, "document_version": 2, "effective_from": "2026-12-10", "status": "RECORDED"},
+      {"id": 10, "change_type": "AMENDMENT", "terms_version": 3, "document_version": 3, "effective_from": "2026-12-10", "status": "RECORDED", "reason": "AUDIT-R165 合成生效合同变更"}
+    ],
+    "version_count": 3,
+    "append_only_check": "CREATION 版本 #8 内容与状态未被改写（仍 terms_version=1 / RECORDED）",
+    "audits": [
+      {"id": 1127, "action": "people.contract.version.appended", "request_id": "01M9FSRDW0VFA6PYFMB69CYWVP"},
+      {"id": 1128, "action": "people.contract.activated", "request_id": "01M9FSRDW0VFA6PYFMB69CYWVP"},
+      {"id": 1129, "action": "sensitive_field_access", "request_id": "01M9FSRDW0VFA6PYFMB69CYWVP"},
+      {"id": 1130, "action": "people.contract.version.appended", "request_id": "01M9FSRM613PNC525GD6DZQD6Z"},
+      {"id": 1131, "action": "people.contract.amended", "request_id": "01M9FSRM613PNC525GD6DZQD6Z"},
+      {"id": 1132, "action": "sensitive_field_access", "request_id": "01M9FSRM613PNC525GD6DZQD6Z"}
+    ],
+    "rejected_request_audits": 0
+  },
+  "ui_timeline_finding": {
+    "observed": "详情页「版本时间线」显示『3 个版本』与『签订、续签、变更与终止均追加版本；历史记录不可改写。』，但列表项中 ACTIVATION 版本被渲染为 **『未知变更』**（第 2 版）",
+    "frontend_labels": {"file": "frontend/src/modules/people/contracts/api.ts", "line": 206, "map": {"CREATION": "签订", "RENEWAL": "续签", "AMENDMENT": "变更", "TERMINATION": "终止"}, "fallback": "未知变更（第 256 行）"},
+    "backend_types": {"file": "backend/app/Modules/Lifecycle/Models/EmploymentContractVersion.php", "line": 30, "CHANGE_TYPES": ["CREATION", "ACTIVATION", "AMENDMENT", "TERMINATION", "RENEWAL"]},
+    "db_distinct_pre_existing": ["CREATION", "ACTIVATION", "AMENDMENT", "TERMINATION"],
+    "conclusion": "后端 5 类，前端标签缺 ACTIVATION → 任何被激活过的合同，其激活版本在 UI 上均显示『未知变更』"
+  },
+  "defect": {
+    "id": "BUG-0107",
+    "severity": "P3",
+    "field_class": "F14",
+    "title": "合同版本时间线缺少 ACTIVATION 标签，激活版本一律显示『未知变更』",
+    "impact": "HR 在合同详情看到的是不可解释的『未知变更』项，无法区分『激活』与真正的条款变更；审计追溯时需回查 API/DB。时间线是本页主要信息载体，标签缺失直接削弱可读性。",
+    "not_claimed": "未改前端；未验证 RENEWAL 标签在真实续签数据上的展示（该类型前端有映射）；未验证打印/导出中的同类标签"
+  },
+  "write_scope": {
+    "non_get_requests": 3,
+    "breakdown": [
+      {"method": "POST", "path": "/v1/employment-contracts/4/amendments", "status": 409, "purpose": "DRAFT 变更（正确拒绝）"},
+      {"method": "POST", "path": "/v1/employment-contracts/4/activate", "status": 200, "purpose": "激活草稿合同"},
+      {"method": "POST", "path": "/v1/employment-contracts/4/amendments", "status": 201, "purpose": "变更生效合同"}
+    ],
+    "business_writes": 2,
+    "contract_activated": 1,
+    "version_appended": 2,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "合同 #4 现为 ACTIVE、terms_summary=AUDIT-R165 amended active terms，版本台账 3 条（CREATION/ACTIVATION/AMENDMENT）",
+    "note": "未终止该合同；未撤销变更（版本台账为 append-only，不应删除）"
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FSTFH7ZQPFB8C8ZK8D449F"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅判：①DRAFT 合同走 API 变更被正确拒绝（409 CONTRACT_NOT_AMENDABLE，符合 amend()/amendDraft() 分工，非缺陷）；②激活 200（DRAFT→ACTIVE，显示『生效中』）；③生效后变更 201，版本台账追加 ACTIVATION(#9) 与 AMENDMENT(#10)，terms_version 1→2→3，CREATION(#8) 未被改写，6 条审计与 requestID 对账；④但 UI 版本时间线把 ACTIVATION 渲染为『未知变更』（前端标签缺该类型，后端 CHANGE_TYPES 有 5 类）。据此登记 BUG-0107（P3/F14）。未验证：RENEWAL 在真实续签数据上的标签、打印/导出同类标签。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r165-contract-amendment-versioned.png", "bytes": 74041, "sha256": "18e67186a1b2462d311d989fcb40ee6f9c72c98845080866f464e0c7eafea02d", "note": "该图为合同 #4 详情页，可见『3 个版本』与『未知变更』条目；标签缺失判定以 api.ts:206 映射与后端 CHANGE_TYPES 对照为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

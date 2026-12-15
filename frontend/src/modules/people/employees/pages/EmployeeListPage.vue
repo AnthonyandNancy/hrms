@@ -170,7 +170,7 @@ function onPageSizeChange(next: number): void {
 }
 
 function view(row: EmployeeRow): void {
-  void router.push(`/hr/employees/${row.employment_id}`)
+  void router.push({ path: `/hr/employees/${row.employment_id}`, query: { as_of: asOf.value } })
 }
 
 function openCreate(): void {

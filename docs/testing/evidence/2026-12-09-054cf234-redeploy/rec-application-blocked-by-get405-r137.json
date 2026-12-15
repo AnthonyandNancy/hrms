@@ -1,0 +1,54 @@
+{
+  "case_id": "LIVE-UI-REC-APPLICATION-BLOCKED-BY-GET-405-R137",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.hr", "user_id": 2},
+  "channel": "真实浏览器+API读回+源码核实",
+  "page": "/recruitment/candidates/1 → 应聘申请",
+  "precondition": {
+    "requisition": "R137 已使需求 #2（REQ-2026-451488）状态 APPROVED",
+    "opening": "R137 已使 opening #2（EXTERNAL）状态 OPEN",
+    "applications_existing": 0
+  },
+  "native_steps": [
+    "demo.hr 打开候选人 #1 详情，原生“应聘申请”页签",
+    "页面立即显示 alert：The HTTP method is not supported for this endpoint.",
+    "原生“新增应聘申请”打开对话框，招聘需求下拉只有占位项“请选择已批准需求”，无任何可选需求",
+    "直接点“提交”，前端校验提示“请选择招聘需求。”，未发出任何 POST"
+  ],
+  "observed": {
+    "applications_read": {"method": "GET", "path": "/v1/recruitment/candidates/1/applications", "status": 405, "code": "METHOD_NOT_ALLOWED", "request_id": "01M9FHCHWJC4V7QQDZ7BBH6VG6"},
+    "requisitions_read": {"method": "GET", "path": "/v1/recruitment/requisitions", "query": "page=1&page_size=100", "status": 200, "request_id": "01M9FHCHWMV3C17WHDEWG8VHPQ", "items": [{"requisition_id": 1, "status": "CLOSED"}, {"requisition_id": 2, "status": "APPROVED"}]},
+    "dialog_requisition_options": ["请选择已批准需求"],
+    "submit_validation": "请选择招聘需求。",
+    "post_attempts": 0
+  },
+  "root_cause_from_source": {
+    "file": "frontend/src/modules/talent/recruiting/components/CandidateApplicationsPanel.vue",
+    "load_function": "async load() 使用 Promise.all([listApplications(candidateId), listRequisitions({},1,100)])；任一 Promise 拒绝即进入 catch，catch 内同时把 applications 与 error 置空/置错",
+    "consequence": "GET …/applications 的 405 使整个 load() 失败，即使 requisitions 请求本身 200 且含 APPROVED 需求，requisitions.value 也保留为空数组，导致下拉无可选项",
+    "render_rule": "选项 :disabled=\"requisition.status !== 'APPROVED'\"",
+    "changed_source": false
+  },
+  "defect_relationship": {
+    "primary": "BUG0075（既有）：GET /v1/recruitment/candidates/{id}/applications 返回 405，原生申请列表无法显示",
+    "aggravated_effect": "本轮新观察到并证据化：该 405 通过 Promise.all 连带清空“招聘需求”下拉，使原生“新增应聘申请”在前置条件已满足（存在 APPROVED 需求 + OPEN 岗位）时仍无法提交",
+    "registration": "复用 BUG0075，不新开缺陷号；本条作为该缺陷影响面扩大的补充证据"
+  },
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T08:34:00Z",
+    "candidate_applications": 0,
+    "requisition_2_status": "APPROVED",
+    "opening_2_status": "OPEN"
+  },
+  "write_scope": {"non_get_requests": [], "business_writes": 0, "application_created": false, "permission_changed": false, "api_or_db_bypass": false},
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FHFK8PXSCEWQVF07K8SYFK"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅判：在前置条件已满足（需求 #2 APPROVED、岗位 #2 OPEN、候选人 #1 存在）时，原生“新增应聘申请”仍无法提交，原因是 GET /v1/recruitment/candidates/1/applications 返回 405 并通过 Promise.all 清空需求下拉；本轮零业务写入、零 POST。不判后端申请创建接口本身不可用（未直调 POST 绕过 UI），不新开缺陷号，不声称已完成应聘申请正向链路。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r137-rec-application-blocked.png", "bytes": 50570, "sha256": "46b7916f33499ab43788231d3bec706e304887866bf2c4ce0db9d9b08eed9e8e"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

@@ -1,0 +1,16 @@
+Deployment preflight
+Started: 2026-12-09T06:51:30Z
+Git branch: main
+Git HEAD: 054cf2349b5389ff2cc7aeed424cb4e00367f41a
+Git subject: fix(testing): add live audit evidence for f75f088e and closeout review
+Working tree: docs/evidence modifications only
+Release tag: main-054cf234-20261209T065200Z-cn-deploy
+Host URL: http://localhost:5180
+Docker version 29.9.2, build a82e528
+minio Up 6 hours (healthy) minio/minio:latest
+mysql Up 6 hours (healthy) mysql:8.4
+nginx Up 6 hours (healthy) factoryhr/frontend:main-f75f088e-20261209T010200Z-cn-deploy
+php-app Up 6 hours (healthy) factoryhr/php-app:main-f75f088e-20261209T010200Z-cn-deploy
+php-scheduler Up 6 hours (healthy) factoryhr/php-app:main-f75f088e-20261209T010200Z-cn-deploy
+php-worker Up 6 hours (healthy) factoryhr/php-app:main-f75f088e-20261209T010200Z-cn-deploy
+redis Up 6 hours (healthy) redis:7-alpine

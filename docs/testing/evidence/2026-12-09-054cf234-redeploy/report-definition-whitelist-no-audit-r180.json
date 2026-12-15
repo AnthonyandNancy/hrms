@@ -1,0 +1,94 @@
+{
+  "case_id": "LIVE-API-REPORT-DEFINITION-WHITELIST-NO-AUDIT-R180",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.hr", "user_id": 2, "roles": ["HR_ADMIN", "LINE_MANAGER"], "auth": "normal_form_login"},
+  "channel": "真实浏览器（会话内 fetch）+只读DB+源码核实",
+  "page": "POST/GET /v1/reporting/definitions（此前零覆盖）",
+  "purpose": "覆盖报表自定义定义写入路径，验证投影白名单与字段白名单双重防护，并检验审计。",
+  "precondition": {"system_definitions": 7, "custom_definitions_before": 0, "grants": [{"role_code": "HR_ADMIN", "anchor_type": "COMPANY"}, {"role_code": "HR_SPECIALIST", "anchor_type": "ORG_UNIT"}, {"role_code": "REPORT_VIEWER", "anchor_type": "ORG_UNIT"}]},
+  "executed": [
+    {
+      "step": "创建自定义定义（合法投影与字段）",
+      "method": "POST",
+      "path": "/v1/reporting/definitions",
+      "status": 201,
+      "request_id": "01M9FYB384BT6ZCJX6CMHGZ2J7",
+      "request_body": {"code": "AUDIT_R180_DEF", "name": "AUDIT-R180 合成报表定义", "description": "仅用于审计验证", "source_projection": "workforce", "fields": ["employee_no", "org_path"]},
+      "response": {"id": 8, "code": "AUDIT_R180_DEF", "domain": "PEOPLE", "sourceProjection": "workforce", "isSystem": false, "asOfSupported": true}
+    },
+    {
+      "step": "非法 source_projection（负向）",
+      "method": "POST",
+      "path": "/v1/reporting/definitions",
+      "status": 422,
+      "request_id": "01M9FYBAW6TSJ2EWSQKKXDKXCQ",
+      "response": {"fields": {"source_projection": ["Unknown report source projection."]}, "reason": "UNKNOWN_REPORT_SOURCE"}
+    },
+    {
+      "step": "非白名单字段（负向）",
+      "method": "POST",
+      "path": "/v1/reporting/definitions",
+      "status": 422,
+      "request_id": "01M9FYBAXRNABJ59THP4XRZ3EB",
+      "response": {"fields": {"fields": ["Field secret_salary is not in the approved whitelist for workforce."]}, "reason": "UNKNOWN_REPORT_FIELD"},
+      "note": "字段白名单按投影校验，拒绝越界字段——重要的数据暴露防护"
+    },
+    {
+      "step": "读取定义列表",
+      "method": "GET",
+      "path": "/v1/reporting/definitions",
+      "query": "page=1&page_size=100",
+      "status": 200,
+      "response_facts": {"total": 8, "contains_AUDIT_R180_DEF": true}
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T12:20:00Z",
+    "definition_8": {"id": 8, "code": "AUDIT_R180_DEF", "is_system": 0, "source_projection": "workforce", "fields_json": "[{\"key\":\"employee_no\",\"label\":\"工号\",\"profile\":\"P0_PUBLIC\",\"exportable\":true},{\"key\":\"org_path\",\"label\":\"组织\",\"profile\":\"P0_PUBLIC\",\"exportable\":true}]", "active": 1},
+    "definitions_total": 8,
+    "audits_for_create_request": [],
+    "audits_for_two_rejected_requests": 0,
+    "definition_related_audit_rows_anywhere": 0
+  },
+  "defect": {
+    "id": "BUG-0113",
+    "severity": "P3",
+    "field_class": "F11",
+    "title": "报表自定义定义创建声明了 auditAction 但未写任何审计；reporting.definition.created 全库 0 条",
+    "evidence_chain": [
+      "ReportingController::createDefinition 构造 CommandDefinition 时传 `auditAction: 'reporting.definition.created'`",
+      "`backend/app/Shared/Commands/CommandRunner.php` 中 `grep -c audit` = **0**，即 runner 本身不写审计",
+      "`ReportCatalogService::createCustom` 亦无审计调用",
+      "实测：创建 201 后按 requestID 查 audit_events 命中 0；按 action LIKE '%definition%' 全库查亦为 0",
+      "对比：同期 notice-template / position-grade / position-qualification 等路径实测**均有**审计 → 说明审计需各控制器显式调用，本条缺失"
+    ],
+    "impact": "报表定义的创建（可决定哪些数据字段可被导出）无审计留痕，无法追溯谁在何时新增了可导出字段的定义；与规则 17「证据驱动」及审计可追溯要求不一致。",
+    "related_reading": "另观察到 `CommandDefinition.auditAction` 在全库有 **100 处声明**，而 CommandRunner 不消费该字段——存在『声明了却没生效』的系统性风险，但**本轮只实测本条为缺失**，未逐条验证其余 99 处，不作推广",
+    "not_claimed": "未改源码；未验证其余 99 处 auditAction 声明是否都缺审计（其中多条实测是有审计的）；未验证定义创建是否需要额外审批"
+  },
+  "write_scope": {
+    "non_get_requests": 3,
+    "breakdown": [
+      {"method": "POST", "path": "/v1/reporting/definitions", "status": 201, "purpose": "创建自定义定义"},
+      {"method": "POST", "path": "/v1/reporting/definitions", "status": 422, "purpose": "非法投影（被拒）"},
+      {"method": "POST", "path": "/v1/reporting/definitions", "status": 422, "purpose": "非白名单字段（被拒）"}
+    ],
+    "business_writes": 1,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "report_definitions 新增 #8（is_system=0、active=1、source_projection=workforce）",
+    "note": "未删除该自定义定义；未停用"
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FYDCQXQE61P8Y2PP9G3GGW"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅判：①创建自定义定义 201（#8、is_system=false、workforce 投影）；②**双重白名单防护正确**——非法投影 422 UNKNOWN_REPORT_SOURCE、非白名单字段 422 UNKNOWN_REPORT_FIELD（含具体字段名）；③列表 total=8 且含新定义；④**但创建未写任何审计**（按 requestID 与全局 action 查均 0，源码 CommandRunner 无审计、createCustom 无审计）。据此登记 BUG-0113（P3/F11）。**未验证**：其余 99 处 auditAction 声明是否同样缺失、定义创建是否需要审批、自定义定义被用于导出后的字段裁剪效果。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r180-report-definition-no-audit.png", "bytes": 81768, "sha256": "5409dc10c2dc3fb53c440d7fc99c4ea6a419511986f86da85b4cc82c3b55bb62", "note": "该图为报表目录页；白名单与审计判定以三条 requestID 响应与 DB 查询为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

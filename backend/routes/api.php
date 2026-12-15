@@ -39,6 +39,7 @@ use App\Modules\Payroll\Http\Controllers\PayrollPayslipController;
 use App\Modules\Payroll\Http\Controllers\PayrollReportController;
 use App\Modules\Payroll\Http\Controllers\PayrollRunController;
 use App\Modules\Payroll\Http\Controllers\PayrollStatutoryParameterController;
+use App\Modules\Payroll\Http\Middleware\ResolveManagementPayslipRun;
 use App\Modules\People\Http\Controllers\ContractLifecycleController;
 use App\Modules\People\Http\Controllers\EmployeeController;
 use App\Modules\People\Http\Controllers\EmployeeDocumentController;
@@ -979,6 +980,14 @@ Route::prefix('engagement')->middleware(['auth.session', 'csrf.header'])->group(
         ->whereNumber('notice')
         ->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:engagement.notice.publish,COMPANY'])
         ->name('engagement.notices.publish');
+    Route::post('/notices/{notice}/schedule', [NoticeGovernanceController::class, 'schedule'])
+        ->whereNumber('notice')
+        ->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:engagement.notice.publish,COMPANY', IdempotentCommand::class])
+        ->name('engagement.notices.schedule');
+    Route::post('/notices/{notice}/schedule/cancel', [NoticeGovernanceController::class, 'cancelSchedule'])
+        ->whereNumber('notice')
+        ->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:engagement.notice.publish,COMPANY', IdempotentCommand::class])
+        ->name('engagement.notices.schedule.cancel');
     Route::post('/notices/{notice}/revisions', [NoticeGovernanceController::class, 'createRevision'])
         ->whereNumber('notice')
         ->middleware('capability:engagement.notice.manage')
@@ -1191,6 +1200,10 @@ Route::prefix('recruitment')->middleware(['auth.session', 'csrf.header'])->group
         ->whereNumber('id')
         ->middleware(['csrf.header', 'capability:recruitment.requisition.manage,COMPANY'])
         ->name('recruitment.requisitions.close');
+    Route::get('/candidates/{id}/applications', [RecruitmentController::class, 'applications'])
+        ->whereNumber('id')
+        ->middleware('capability:recruitment.candidate.read')
+        ->name('recruitment.applications.index');
     Route::patch('/candidates/{id}/stage', [RecruitmentController::class, 'moveCandidateStage'])
         ->whereNumber('id')
         ->middleware(['csrf.header', 'capability:recruitment.candidate.manage'])
@@ -1425,7 +1438,7 @@ Route::prefix('payroll')->middleware(['auth.session', 'csrf.header'])->group(fun
         ->middleware('capability:payroll.run.read,COMPANY')
         ->name('payroll.items.index');
     Route::post('/items', [PayrollCatalogController::class, 'storeItem'])
-        ->middleware('capability:payroll.run.prepare,COMPANY')
+        ->middleware('capability:payroll.configuration.manage,COMPANY')
         ->middleware(IdempotentCommand::class)
         ->name('payroll.items.store');
     Route::get('/schemes', [PayrollCatalogController::class, 'schemes'])
@@ -1436,34 +1449,34 @@ Route::prefix('payroll')->middleware(['auth.session', 'csrf.header'])->group(fun
         ->name('payroll.rules.index');
     Route::post('/scheme-items/{id}/rules', [PayrollCatalogController::class, 'storeRule'])
         ->whereNumber('id')
-        ->middleware('capability:payroll.run.prepare,COMPANY')
+        ->middleware('capability:payroll.configuration.manage,COMPANY')
         ->middleware(IdempotentCommand::class)
         ->name('payroll.rules.store');
     Route::post('/rules/{id}/publish', [PayrollCatalogController::class, 'publishRule'])
         ->whereNumber('id')
-        ->middleware('capability:payroll.run.prepare,COMPANY')
+        ->middleware('capability:payroll.configuration.publish,COMPANY')
         ->middleware(IdempotentCommand::class)
         ->name('payroll.rules.publish');
     Route::post('/rules/{id}/retire', [PayrollCatalogController::class, 'retireRule'])
         ->whereNumber('id')
-        ->middleware('capability:payroll.run.prepare,COMPANY')
+        ->middleware('capability:payroll.configuration.manage,COMPANY')
         ->middleware(IdempotentCommand::class)
         ->name('payroll.rules.retire');
     Route::post('/items/{id}/versions', [PayrollCatalogController::class, 'storeVersion'])
         ->whereNumber('id')
-        ->middleware('capability:payroll.run.prepare,COMPANY')
+        ->middleware('capability:payroll.configuration.manage,COMPANY')
         ->middleware(IdempotentCommand::class)
         ->name('payroll.items.versions.store');
     Route::post('/items/{id}/retire', [PayrollCatalogController::class, 'retire'])
         ->whereNumber('id')
-        ->middleware('capability:payroll.run.prepare,COMPANY')
+        ->middleware('capability:payroll.configuration.manage,COMPANY')
         ->middleware(IdempotentCommand::class)
         ->name('payroll.items.retire');
     Route::get('/reports/summary', [PayrollReportController::class, 'summary'])
         ->middleware('capability:payroll.report.read,COMPANY')
         ->name('payroll.reports.summary');
     Route::post('/schemes', [PayrollCatalogController::class, 'storeScheme'])
-        ->middleware('capability:payroll.run.prepare,COMPANY')
+        ->middleware('capability:payroll.configuration.manage,COMPANY')
         ->middleware(IdempotentCommand::class)
         ->name('payroll.schemes.store');
 
@@ -1584,7 +1597,7 @@ Route::prefix('payroll')->middleware(['auth.session', 'csrf.header'])->group(fun
         ->name('payroll.management.payslips.export');
     Route::get('/management/payslips/{id}', [PayrollPayslipController::class, 'managementShow'])
         ->whereNumber('id')
-        ->middleware('capability:payroll.payslip.read,PAYROLL_RUN,id')
+        ->middleware([ResolveManagementPayslipRun::class, 'capability:payroll.payslip.read,PAYROLL_RUN,resolved_payslip_run'])
         ->name('payroll.management.payslips.show');
 
     Route::get('/statutory-parameters', [PayrollStatutoryParameterController::class, 'index'])

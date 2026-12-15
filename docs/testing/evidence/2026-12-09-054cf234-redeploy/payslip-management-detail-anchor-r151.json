@@ -1,0 +1,54 @@
+{
+  "case_id": "LIVE-API-PAYSLIP-DETAIL-ANCHOR-R151",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.payroll", "user_id": 5, "roles": ["PAYROLL_SPECIALIST"], "auth": "normal_form_login"},
+  "channel": "真实浏览器（已认证会话内直接请求 API）+只读DB+源码核实",
+  "page": "/v1/payroll/management/payslips（列表）与 /v1/payroll/management/payslips/{id}（详情）",
+  "purpose": "覆盖此前未验证的管理侧工资条（PAYROLL_RUN 锚点）读取，并检验详情路由的锚点解析是否正确。",
+  "membership_baseline": {
+    "user5_member_runs": [7, 8, 9, 10],
+    "run10": {"id": 10, "period": "2026-07", "status": "CLOSED"},
+    "payslips_by_run": [{"run_id": 10, "count": 18, "min_id": 1, "max_id": 18}, {"run_id": 11, "count": 18, "min_id": 19, "max_id": 36}]
+  },
+  "observed": {
+    "list_authorized": {"method": "GET", "path": "/v1/payroll/management/payslips", "query": "run_id=10", "status": 200, "request_id": "01M9FNZCTSTVAM9QHZMGRSFB6W", "total": 18, "note": "合法成员（PREPARER）可读 run #10 全部 18 条工资条"},
+    "list_unauthorized_run": {"path": "/v1/payroll/management/payslips?run_id=1", "status": 403, "request_id": "01M9FP07Y77FYMA90WEQHYB7J1", "reason": "CAPABILITY_DENIED", "note": "非成员 run 正确拒绝"},
+    "detail_denied_despite_membership": [
+      {"path": "/v1/payroll/management/payslips/18", "status": 403, "request_id": "01M9FP34DTHW3913TG8BP0HTJ9", "payslip_run_id": 10},
+      {"path": "/v1/payroll/management/payslips/1", "status": 403, "request_id": "01M9FP3BDJ7631AY01PR4QDBE9", "payslip_run_id": 10}
+    ],
+    "detail_allowed_by_id_collision": [
+      {"path": "/v1/payroll/management/payslips/7", "status": 200, "request_id": "01M9FP5CPES4EACVC98SSQVXD0", "payslip_run_id": 10, "note": "工资条 id=7 恰好等于用户为成员的 run #7"},
+      {"path": "/v1/payroll/management/payslips/10", "status": 200, "request_id": "01M9FP5GMZ33CPBVR5KEQ17FTX", "payslip_run_id": 10, "note": "工资条 id=10 恰好等于用户为成员的 run #10"}
+    ],
+    "control_query_run_id_18": {"path": "/v1/payroll/management/payslips?run_id=18", "status": 403, "request_id": "01M9FP3J6RMTBYKKD61AXASE5H", "note": "run #18 不存在且用户非成员 → 403，与 id 作为 run 锚点的解释一致"}
+  },
+  "root_cause_from_source": {
+    "file": "backend/app/Modules/IAM/Http/Middleware/RequireCapability.php",
+    "function": "anchorIdFor()",
+    "code": "AnchorType::PAYROLL_RUN => [$request->route('payrollRun'), $request->route('run'), $request->route('id')]",
+    "route": "backend/routes/api.php:1585-1588 → GET /management/payslips/{id} with middleware 'capability:payroll.payslip.read,PAYROLL_RUN,id'",
+    "explanation": "详情路由的 {id} 是**工资条 id**，被当作 PAYROLL_RUN 锚点使用；因此授权判断按「工资条 id」比对用户的 run 成员资格，只有在两者数值偶然相等时才放行",
+    "changed_source": false
+  },
+  "defect": {
+    "id": "BUG-0100",
+    "severity": "P2",
+    "field_class": "F11",
+    "title": "管理侧工资条详情把工资条 id 误当 PAYROLL_RUN 锚点，成员读取本人 run 内工资条被 403，而 id 与成员 run 号巧合相等时才放行",
+    "impact": "①合法成员无法按 url 打开 run 内绝大多数工资条详情（18 条中仅 4 条偶然可读）；②放行条件是数值巧合，授权语义与本意（工资条所属 run）不一致，属授权正确性缺陷；③当前数据下未造成跨 run 数据泄露（见 leak_check）",
+    "leak_check": {"conclusion": "未发现实际跨 run 泄露", "reason": "payslip id 1–18 全部属 run 10，而用户 5 是 run 10 成员；id 7/8/9/10 对应的 run 7/8/9/10 亦均为其成员，因此 200 返回的数据仍在自身 run 范围内。若将来存在「工资条 id 等于非成员 run id」的数据，该路由将放行跨 run 读取（理论风险，未实测）"},
+    "not_claimed": "未修改源码/路由/中间件；未构造跨 run 泄露样本；未验证修复后行为或其他角色（PAYROLL_APPROVER/SUPER_ADMIN）"
+  },
+  "write_scope": {"non_get_requests": [], "business_writes": 0, "permission_changed": false, "api_or_db_bypass": false},
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FP6SRD2PWC6Y3RBP0XTVBZ"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "本用例含两部分：①PASS 部分——管理侧列表 /v1/payroll/management/payslips?run_id=10 对成员返回 200/18 条（requestID 01M9FNZCTSTVAM9QHZMGRSFB6W），对非成员 run #1 正确 403；②FAIL 部分——详情 /management/payslips/{id} 在用户为 run #10 成员的情况下，工资条 #1/#18 返回 403，而 #7/#10 返回 200，且 run_id=18 亦 403，源码证明 {id} 被当作 PAYROLL_RUN 锚点。据此登记 BUG-0100（P2/F11）。未验证：其他角色、修复后行为、构造跨 run 泄露样本、工资条 PDF/导出等其他管理侧读路径。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r151-payslip-detail-anchor-403.png", "bytes": 13180, "sha256": "db519feb331fc2104eae07da6ebf1f83d4c275ce4f860ed8d1f0a55ee7b273b8"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

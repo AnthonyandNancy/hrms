@@ -6,6 +6,7 @@ import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
 import PositionPicker from '@/shared/ui/pickers/PositionPicker.vue'
 import ContractPicker from '@/shared/ui/pickers/ContractPicker.vue'
 import SalarySchemePicker from '@/shared/ui/pickers/SalarySchemePicker.vue'
+import PayrollRunPicker from '@/shared/ui/pickers/PayrollRunPicker.vue'
 import { ApiError } from '@/api/errors'
 
 const resource = vi.hoisted(() => ({
@@ -243,6 +244,148 @@ describe('EmployeePicker', () => {
     { status: 'ARCHIVED' },
     { purpose: 'filter' },
   ]
+
+  it.each(contexts)('hydrates an off-page selection in the new context without loading the list %j', async (context) => {
+    const wrapper = mountPicker(EmployeePicker, { modelValue: 7, asOf: '2026-11-28' })
+    try {
+      await openSelect(wrapper)
+      expect(wrapper.get('.object-picker__selection').text()).toContain('张样例（0007）')
+      lookup.employees.mockClear()
+      resource.get.mockClear()
+      resource.get.mockResolvedValueOnce({
+        employment_id: 7, employee_no: '0007', person_name: '新日期合成员工', status: 'ACTIVE',
+        current_assignment: { org_unit_name: '新部门', position_title: '新岗位' },
+      })
+      await wrapper.setProps(context)
+      await flushPromises()
+      expect(resource.get).toHaveBeenCalledExactlyOnceWith('/v1/employees/7', { as_of: 'asOf' in context ? context.asOf : '2026-11-28' })
+      expect(lookup.employees).not.toHaveBeenCalled()
+      expect(wrapper.get('.object-picker__selection').text()).toBe('新日期合成员工（0007）')
+      expect(wrapper.text()).not.toContain('张样例')
+      expect(bodyText()).toContain('新部门')
+      expect(bodyText()).toContain('新岗位')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('hydrates only distinct selected ids outside the first page without a list request', async () => {
+    const wrapper = mountPicker(EmployeePicker, { modelValue: [7, 77, 77], multiple: true, asOf: '2026-11-28' })
+    try {
+      resource.get.mockImplementation((path: string) => Promise.resolve({
+        employment_id: Number(path.split('/').at(-1)), employee_no: path.endsWith('/7') ? '0007' : '0077',
+        person_name: path.endsWith('/7') ? '合成甲' : '页外合成乙', status: 'ACTIVE',
+      }))
+      await wrapper.setProps({ asOf: '2026-12-01' })
+      await flushPromises()
+      expect(resource.get).toHaveBeenCalledTimes(2)
+      expect(resource.get).toHaveBeenCalledWith('/v1/employees/7', { as_of: '2026-12-01' })
+      expect(resource.get).toHaveBeenCalledWith('/v1/employees/77', { as_of: '2026-12-01' })
+      expect(lookup.employees).not.toHaveBeenCalled()
+      expect(wrapper.get('.object-picker__selection').text()).toContain('合成甲（0007）')
+      expect(wrapper.get('.object-picker__selection').text()).toContain('页外合成乙（0077）')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it.each([null, []])('does not hydrate an empty selection on context changes (%j)', async (modelValue) => {
+    const wrapper = mountPicker(EmployeePicker, { modelValue, multiple: Array.isArray(modelValue), asOf: '2026-11-28' })
+    try {
+      await wrapper.setProps({ asOf: '2026-12-01', orgUnitId: 20, status: 'ACTIVE', purpose: 'filter' })
+      await flushPromises()
+      expect(resource.get).not.toHaveBeenCalled()
+      expect(lookup.employees).not.toHaveBeenCalled()
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it.each([
+    new ApiError('FORBIDDEN', 'Forbidden', { status: 403 }),
+    new ApiError('NOT_FOUND', 'Not found', { status: 404 }),
+    new ApiError('UNAUTHENTICATED', 'Unauthorized', { status: 401 }),
+  ])('forgets old authorized names when selected-id hydration is denied ($code)', async (denied) => {
+    const wrapper = mountPicker(EmployeePicker, { modelValue: 7, asOf: '2026-11-28' })
+    try {
+      await openSelect(wrapper)
+      expect(wrapper.get('.object-picker__selection').text()).toContain('张样例（0007）')
+      resource.get.mockRejectedValueOnce(denied)
+      lookup.employees.mockClear()
+      await wrapper.setProps({ asOf: '2026-12-01' })
+      await flushPromises()
+      expect(resource.get).toHaveBeenCalledExactlyOnceWith('/v1/employees/7', { as_of: '2026-12-01' })
+      expect(lookup.employees).not.toHaveBeenCalled()
+      expect(wrapper.get('.object-picker__selection').text()).toBe('未知选项 #7')
+      expect(wrapper.text()).not.toContain('张样例')
+      expect(wrapper.findComponent({ name: 'ElSelect' }).props('loading')).toBe(false)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('restores a selected label when a fresh authorized list follows denied hydration', async () => {
+    const wrapper = mountPicker(EmployeePicker, { modelValue: 7, asOf: '2026-11-28' })
+    try {
+      resource.get.mockRejectedValueOnce(new ApiError('NOT_FOUND', 'Not found', { status: 404 }))
+      await wrapper.setProps({ asOf: '2026-12-01' })
+      await flushPromises()
+      expect(wrapper.get('.object-picker__selection').text()).toBe('未知选项 #7')
+      await openSelect(wrapper)
+      expect(wrapper.get('.object-picker__selection').text()).toBe('张样例（0007）')
+      expect(wrapper.findComponent({ name: 'ElOption' }).props('disabled')).toBe(false)
+      expect(resource.get).toHaveBeenCalledExactlyOnceWith('/v1/employees/7', { as_of: '2026-12-01' })
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it.each(['success', 'error'])('ignores stale hydration %s and finally while the new context is loading', async (outcome) => {
+    let resolveOld: (value: unknown) => void = () => undefined
+    let rejectOld: (error: unknown) => void = () => undefined
+    let resolveCurrent: (value: unknown) => void = () => undefined
+    const old = new Promise((resolve, reject) => { resolveOld = resolve; rejectOld = reject })
+    const current = new Promise((resolve) => { resolveCurrent = resolve })
+    const wrapper = mountPicker(EmployeePicker, { modelValue: 7, asOf: '2026-11-28' })
+    try {
+      resource.get.mockReturnValueOnce(old).mockReturnValueOnce(current)
+      await wrapper.setProps({ asOf: '2026-12-01' })
+      await wrapper.setProps({ asOf: '2026-12-02' })
+      expect(resource.get).toHaveBeenCalledTimes(2)
+      if (outcome === 'success') resolveOld({ employment_id: 7, employee_no: '0007', person_name: '旧授权姓名', status: 'ACTIVE' })
+      else rejectOld(new ApiError('FORBIDDEN', 'Forbidden', { status: 403 }))
+      await flushPromises()
+      expect(wrapper.text()).not.toContain('旧授权姓名')
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+      expect(wrapper.findComponent({ name: 'ElSelect' }).props('loading')).toBe(true)
+      resolveCurrent({ employment_id: 7, employee_no: '0007', person_name: '当前授权姓名', status: 'ACTIVE' })
+      await flushPromises()
+      expect(wrapper.get('.object-picker__selection').text()).toBe('当前授权姓名（0007）')
+      expect(wrapper.findComponent({ name: 'ElSelect' }).props('loading')).toBe(false)
+      expect(lookup.employees).not.toHaveBeenCalled()
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('invalidates pending hydration when selection is cleared', async () => {
+    let resolveOld: (value: unknown) => void = () => undefined
+    const wrapper = mountPicker(EmployeePicker, { modelValue: 7, asOf: '2026-11-28' })
+    try {
+      resource.get.mockReturnValueOnce(new Promise((resolve) => { resolveOld = resolve }))
+      await wrapper.setProps({ asOf: '2026-12-01' })
+      expect(resource.get).toHaveBeenCalledTimes(1)
+      await wrapper.setProps({ modelValue: null })
+      resolveOld({ employment_id: 7, employee_no: '0007', person_name: '已清除授权姓名', status: 'ACTIVE' })
+      await flushPromises()
+      expect(wrapper.find('.object-picker__selection').exists()).toBe(false)
+      expect(bodyText()).not.toContain('已清除授权姓名')
+      expect(wrapper.findComponent({ name: 'ElSelect' }).props('loading')).toBe(false)
+      expect(resource.get).toHaveBeenCalledTimes(1)
+    } finally {
+      wrapper.unmount()
+    }
+  })
 
   it.each(contexts)('invalidates a pending response and its loading state on context change %j', async (context) => {
     let resolveOld: (value: unknown) => void = () => undefined
@@ -627,5 +770,97 @@ describe('SalarySchemePicker', () => {
 
     expect(wrapper.text()).toContain('没有可用薪酬方案')
     expect(document.querySelectorAll('[data-testid^="scheme-option-"]')).toHaveLength(0)
+  })
+})
+
+describe('Step38 PayrollRunPicker selected-id hydration', () => {
+  const run = { id: 77, period: '2026-12', run_type: 'REGULAR', status: 'DRAFT', pay_date: '2027-01-05', employee_count: 2 }
+
+  it('hydrates a prefilled off-page run through its existing read route without loading the directory', async () => {
+    resource.get.mockResolvedValueOnce(run)
+    const wrapper = mountPicker(PayrollRunPicker, { modelValue: 77 })
+    try {
+      await flushPromises()
+      expect(resource.get).toHaveBeenCalledExactlyOnceWith('/v1/payroll/runs/77')
+      expect(wrapper.get('.object-picker__selection').text()).toBe('2026-12 · 草稿 · #77')
+      expect(wrapper.findComponent({ name: 'ElOption' }).props('disabled')).toBe(false)
+      expect(resource.post).not.toHaveBeenCalled()
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it.each([
+    new ApiError('FORBIDDEN', 'Forbidden', { status: 403 }),
+    new ApiError('NOT_FOUND', 'Not found', { status: 404 }),
+  ])('keeps a denied or missing hydrated run unknown and disabled ($code)', async (denied) => {
+    resource.get.mockRejectedValueOnce(denied)
+    const wrapper = mountPicker(PayrollRunPicker, { modelValue: 77 })
+    try {
+      await flushPromises()
+      expect(resource.get).toHaveBeenCalledExactlyOnceWith('/v1/payroll/runs/77')
+      expect(wrapper.get('.object-picker__selection').text()).toBe('未知选项 #77')
+      expect(wrapper.findComponent({ name: 'ElOption' }).props('disabled')).toBe(true)
+      wrapper.findComponent({ name: 'ElSelect' }).vm.$emit('update:modelValue', 77)
+      await flushPromises()
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      expect(resource.post).not.toHaveBeenCalled()
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('rejects a mismatched hydration id instead of labelling the selected run with another object', async () => {
+    resource.get.mockResolvedValueOnce({ ...run, id: 78 })
+    const wrapper = mountPicker(PayrollRunPicker, { modelValue: 77 })
+    try {
+      await flushPromises()
+      expect(resource.get).toHaveBeenCalledExactlyOnceWith('/v1/payroll/runs/77')
+      expect(wrapper.get('.object-picker__selection').text()).toBe('未知选项 #77')
+      expect(wrapper.findComponent({ name: 'ElOption' }).props('disabled')).toBe(true)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('discards a late hydration after selection changes and retains the current loading state', async () => {
+    let resolveOld: (value: unknown) => void = () => undefined
+    let resolveCurrent: (value: unknown) => void = () => undefined
+    resource.get.mockReturnValueOnce(new Promise((resolve) => { resolveOld = resolve }))
+      .mockReturnValueOnce(new Promise((resolve) => { resolveCurrent = resolve }))
+    const wrapper = mountPicker(PayrollRunPicker, { modelValue: 77 })
+    try {
+      await flushPromises()
+      await wrapper.setProps({ modelValue: 78 })
+      expect(resource.get).toHaveBeenNthCalledWith(2, '/v1/payroll/runs/78')
+      resolveOld({ ...run, period: 'STALE_PERIOD' })
+      await flushPromises()
+      expect(bodyText()).not.toContain('STALE_PERIOD')
+      expect(wrapper.findComponent({ name: 'ElSelect' }).props('loading')).toBe(true)
+      resolveCurrent({ ...run, id: 78, period: '2027-01' })
+      await flushPromises()
+      expect(wrapper.get('.object-picker__selection').text()).toBe('2027-01 · 草稿 · #78')
+      expect(wrapper.findComponent({ name: 'ElSelect' }).props('loading')).toBe(false)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('drops pending hydration when the optional run is cleared', async () => {
+    let resolveOld: (value: unknown) => void = () => undefined
+    resource.get.mockReturnValueOnce(new Promise((resolve) => { resolveOld = resolve }))
+    const wrapper = mountPicker(PayrollRunPicker, { modelValue: 77 })
+    try {
+      await flushPromises()
+      expect(resource.get).toHaveBeenCalledExactlyOnceWith('/v1/payroll/runs/77')
+      await wrapper.setProps({ modelValue: null })
+      resolveOld(run)
+      await flushPromises()
+      expect(wrapper.find('.object-picker__selection').exists()).toBe(false)
+      expect(bodyText()).not.toContain('2026-12')
+      expect(wrapper.findComponent({ name: 'ElSelect' }).props('loading')).toBe(false)
+    } finally {
+      wrapper.unmount()
+    }
   })
 })

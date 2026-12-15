@@ -1,0 +1,386 @@
+{
+  "schema": "training-readonly-parallel-goal32/v1",
+  "case_id": "LIVE-TRAIN-READONLY-GOAL32-20261210",
+  "record_type": "Independent real-browser read-only verification from existing logs, snapshots and request IDs; no new login or action during evidence writing",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9ET9D6JFS9V6X7X2Z2PWM4B",
+      "server_time": "2026-12-10T01:50:05Z",
+      "sha_match": true
+    },
+    "footer_build_sha_visible": true
+  },
+  "actor": {
+    "username": "demo.hr",
+    "user_id": 2,
+    "roles": [
+      "HR_ADMIN",
+      "LINE_MANAGER"
+    ],
+    "is_privileged": false,
+    "identity": {
+      "method": "GET",
+      "path": "/v1/me",
+      "http": 200,
+      "request_id": "01M9ET9FCKCYKJ26T7SP9EN9ND"
+    },
+    "authentication": "Normal Playwright CLI UI form login in isolated session lead-goal32-training-read-demo-hr; credential omitted."
+  },
+  "history_and_baseline": {
+    "sources_read_before_scope_selection": [
+      "docs/testing/evidence/2026-12-09-054cf234-redeploy/live-case-index-054cf234.tsv",
+      "docs/testing/evidence/2026-12-09-054cf234-redeploy/leave-onbehalf-and-training-20261209.json",
+      "docs/testing/后台管理系统全量测试与缺陷审计报告.md"
+    ],
+    "prior_training_state": {
+      "collection_case": "LIVE-TRAIN-054-PLAN-SESSION-001",
+      "status": "PASS_LIMITED",
+      "existing_synthetic_plan_id": 1,
+      "existing_synthetic_plan_code": "AI_AUDIT_TRAIN_20261209-PLAN1",
+      "existing_synthetic_session_id": 1,
+      "existing_synthetic_session_state": "CANCELLED",
+      "existing_program": {
+        "program_id": 1,
+        "code": "DEMO-SAFETY",
+        "title": "职场安全培训",
+        "state": "ACTIVE"
+      },
+      "reuse_note": "The plan and session were created by the prior synthetic audit and reused read-only. No training row was created, modified or deleted in this round."
+    },
+    "coverage_gap_selected": "The prior evidence covered plan/session creation and API readback, but did not record a normal-browser non-empty Training Reports tab readback or the Enrollment tab loading an existing synthetic session with the employee directory."
+  },
+  "fresh_ui_observations": {
+    "training_plans_tab": {
+      "url": "/training",
+      "page_title": "培训计划 · HRMS",
+      "visible": true,
+      "row_count_text": "共 1 条记录",
+      "row": {
+        "plan_id": 1,
+        "code": "AI_AUDIT_TRAIN_20261209-PLAN1",
+        "title": "AI_AUDIT_TRAIN_20261209 Training Plan",
+        "year": 2026,
+        "budget_cents": 1000000,
+        "currency": "CNY",
+        "status_zh": "启用中"
+      },
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T01-50-15-016Z.yml",
+      "snapshot_note": "The CLI reported the artifact but its file is empty; the rendered state is also corroborated by the following request and the later Reports tab snapshot."
+    },
+    "enrollment_tab": {
+      "url": "/training?tab=enrollments&program=1&session=1",
+      "page_title": "培训计划 · HRMS",
+      "visible_heading": "场次报名",
+      "visible_capacity": "剩余 10 / 容量 10",
+      "visible_empty_state": "该场次还没有报名",
+      "enrollment_total": 0,
+      "employee_directory_total": 18,
+      "employee_directory_loaded": true,
+      "whitelist": [
+        "total",
+        "visible_heading",
+        "visible_capacity",
+        "visible_empty_state"
+      ],
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T01-50-51-795Z.yml",
+      "snapshot_note": "The named artifact is empty; the state was captured in the follow-up snapshot command and is corroborated by requests #127, #128, #131, #134 and #135."
+    },
+    "reports_tab_non_empty": {
+      "url": "/training?tab=reports&program=1&session=1",
+      "page_title": "培训计划 · HRMS",
+      "visible_heading": "培训报表",
+      "row_count_text": "共 1 条记录",
+      "visible_row": {
+        "plan": "AI_AUDIT_TRAIN_20261209-PLAN1 · AI_AUDIT_TRAIN_20261209 Training Plan",
+        "year": "2026",
+        "budget_display": "¥10,000.00",
+        "cost_display": "¥0.00",
+        "course_session": "0 / 1",
+        "enrolled_completed": "0 / 0",
+        "completion_rate": "0.00%",
+        "exam_pass": "0 · 0.00%",
+        "study_minutes": "0 分钟",
+        "feedback": "—",
+        "average_rating": "0.00%"
+      },
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T01-51-57-819Z.yml",
+      "snapshot_present": true
+    }
+  },
+  "request_evidence": {
+    "plans": {
+      "method": "GET",
+      "path": "/v1/training/plans",
+      "query": {
+        "as_of": "2026-12-10"
+      },
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9ET9R4FWZ6VRDSTNCEJ4FNV",
+      "total": 1,
+      "whitelist": [
+        "plan_id",
+        "code",
+        "title",
+        "year",
+        "budget_cents",
+        "currency",
+        "status",
+        "recorded_at"
+      ]
+    },
+    "programs": {
+      "method": "GET",
+      "path": "/v1/training/programs",
+      "query": {
+        "as_of": "2026-12-10"
+      },
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9ET9R6825WSH5GVFA54FSDN",
+      "total": 1,
+      "whitelist": [
+        "program_id",
+        "code",
+        "title",
+        "status",
+        "session_count",
+        "enrolled_count",
+        "remaining_seats"
+      ]
+    },
+    "sessions": {
+      "method": "GET",
+      "path": "/v1/training/sessions",
+      "query": {
+        "as_of": "2026-12-10",
+        "program_id": "1"
+      },
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9ET9R8EPHZ9XBC6BVZDKQ44",
+      "total": 1,
+      "whitelist": [
+        "session_id",
+        "program_id",
+        "plan_id",
+        "starts_on",
+        "status",
+        "capacity"
+      ]
+    },
+    "enrollments": {
+      "method": "GET",
+      "path": "/v1/training/enrollments",
+      "query": {
+        "session_id": "1"
+      },
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9ETAWA1SD09MZW4CB6XR0Z7",
+      "total": 0,
+      "note": "The enrollment panel rendered its real empty state; no enrollment row was synthesized."
+    },
+    "employees_for_enrollment_picker": {
+      "method": "GET",
+      "path": "/v1/employees",
+      "query": {
+        "as_of": "2026-12-10",
+        "page": "1",
+        "page_size": "100",
+        "include_archived": "0"
+      },
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9ETAWBG3SZVVNY53F8QX287",
+      "total": 18,
+      "whitelist": [
+        "total",
+        "http"
+      ],
+      "personal_values_retained": false
+    },
+    "reports": {
+      "method": "GET",
+      "path": "/v1/training/reports",
+      "query": {
+        "as_of": "2026-12-10"
+      },
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9ETCTC0E3GGJE5NKPC0H3CN",
+      "total": 1,
+      "whitelist": [
+        "plan_id",
+        "code",
+        "title",
+        "year",
+        "budget_cents",
+        "training_cost_cents",
+        "currency",
+        "course_count",
+        "session_count",
+        "enrolled_count",
+        "completed_count",
+        "completion_rate_bps",
+        "exam_pass_count",
+        "exam_pass_rate_bps",
+        "study_minutes_total",
+        "feedback_count",
+        "average_feedback_rating_bps"
+      ]
+    },
+    "blocked_training_collections_for_demo_hr": [
+      {
+        "path": "/v1/training/exams",
+        "http": 403,
+        "code": "FORBIDDEN",
+        "request_id": "01M9ETCE3AW7VEH3QXJBEBMX02"
+      },
+      {
+        "path": "/v1/training/checkins",
+        "http": 403,
+        "code": "FORBIDDEN",
+        "request_id": "01M9ETCE56TA8FEACCZ2RR6Y71"
+      },
+      {
+        "path": "/v1/training/feedback",
+        "http": 403,
+        "code": "FORBIDDEN",
+        "request_id": "01M9ETCE7NGCK2ZC64R3PGDC7Y"
+      }
+    ]
+  },
+  "ordinary_manager_crosscheck": {
+    "actor": {
+      "username": "demo.manager",
+      "user_id": 3,
+      "roles": [
+        "LINE_MANAGER"
+      ],
+      "identity_http": 200,
+      "identity_request_id": "01M9ETGNV41531822CDA42HZ1S"
+    },
+    "normal_page_entry": {
+      "url": "/training?tab=reports&program=1",
+      "result": "SPA redirected to /forbidden?from=/training?tab=reports%26program=1&reason=PAGE_NOT_GRANTED",
+      "visible_heading": "你没有访问此页面的权限",
+      "training_page_api_request_issued": false,
+      "request_evidence": "The page transition issued no /v1/training/* read; request IDs absent because no training request was made."
+    },
+    "direct_read_checks": [
+      {
+        "path": "/v1/training/programs?as_of=2026-12-10",
+        "http": 403,
+        "code": "FORBIDDEN",
+        "request_id": "01M9ETH220CHY7PCE42FQTNNSG",
+        "reason": "CAPABILITY_DENIED",
+        "capability": "training.program.read",
+        "anchor_type": "SELF"
+      },
+      {
+        "path": "/v1/training/reports?as_of=2026-12-10",
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9ETH245GEBGAGNVS55BXXWG",
+        "total": 1,
+        "plan_id": 1
+      }
+    ],
+    "manager_training_grants": [
+      {
+        "capability": "training.feedback.manage",
+        "anchor_type": "MANAGED",
+        "field_profile": "P1_INTERNAL"
+      },
+      {
+        "capability": "training.report.read",
+        "anchor_type": "MANAGED",
+        "field_profile": "P1_INTERNAL"
+      }
+    ],
+    "assessment": "The page entry denial and the /v1/training/reports 200 are on different authorization surfaces: page access requires training.program.read, whereas the report API requires training.report.read at MANAGED. This observation is not a finding of privilege bypass. Object and field isolation are NOT VERIFIED because only one synthetic plan universe was present and no different-team non-empty comparison was performed."
+  },
+  "scope_and_boundaries": {
+    "business_writes": 0,
+    "authorization_writes": 0,
+    "report_writes": 0,
+    "database_writes_direct_or_indirect": 0,
+    "training_records_created_modified_or_deleted": 0,
+    "synthetic_marker_observed": "AI_AUDIT_TRAIN_20261209",
+    "non_get_requests": [
+      {
+        "method": "POST",
+        "path": "/v1/auth/login",
+        "http": 200,
+        "classification": "normal UI session lifecycle only"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/logout",
+        "http": 200,
+        "classification": "normal UI session lifecycle only"
+      }
+    ],
+    "business_non_get_requests": [],
+    "server_errors_5xx": [],
+    "console_errors_observed": {
+      "demo.hr_round": 3,
+      "attribution": "The console error details were not retained; no root cause or business failure is claimed."
+    },
+    "personal_data_retained": false,
+    "credentials_or_tokens_retained": false,
+    "other_agents_sessions_touched": false
+  },
+  "cleanup": {
+    "browser_session_demo_hr": {
+      "logout_http": 200,
+      "logout_request_id": "01M9ETJVKFVB6WW61VVHSGXW73",
+      "post_logout_me_http": 401,
+      "post_logout_me_code": "UNAUTHENTICATED",
+      "post_logout_me_request_id": "01M9ETK2XJFP5TYZ5KWMKGTHTM",
+      "closed": true
+    },
+    "browser_session_demo_manager": {
+      "logout_http": 200,
+      "logout_request_id": "01M9ETKKCCPYZPHZCG50FKVW30",
+      "post_logout_me_http": 401,
+      "post_logout_me_code": "UNAUTHENTICATED",
+      "post_logout_me_request_id": "01M9ETKSVYJNTBPMSWQEMGBVWG",
+      "closed": true
+    },
+    "business_cleanup_required": false,
+    "retained_prior_synthetic_records": [
+      {
+        "resource": "training_plan",
+        "id": 1,
+        "state": "ACTIVE",
+        "reason": "Pre-existing synthetic audit record; read-only reuse"
+      },
+      {
+        "resource": "training_session",
+        "id": 1,
+        "state": "CANCELLED",
+        "reason": "Pre-existing synthetic audit record; read-only reuse"
+      }
+    ]
+  },
+  "not_verified": [
+    "Training exam, check-in and feedback panels: demo.hr collections returned 403 and no alternate path was used.",
+    "Non-empty enrollment panel: the existing synthetic session had zero enrollments.",
+    "Object and field isolation for a manager: no different-team synthetic non-empty data was compared.",
+    "Any training create/update/delete/cancel action in this round: explicitly out of scope."
+  ],
+  "assessment": {
+    "status": "PASS_LIMITED",
+    "summary": "A normal browser session read back the existing synthetic training plan and session, rendered the enrollment empty state with a loaded employee directory, and displayed a non-empty plan-level Reports row. The ordinary manager page entry was correctly redirected to /forbidden; the separate report API remained readable under its own MANAGED training.report.read grant. No business write or 5xx occurred.",
+    "formal_index": "Not added; report and index files were not edited per instruction."
+  }
+}

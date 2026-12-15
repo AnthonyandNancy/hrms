@@ -1,0 +1,321 @@
+{
+  "schema": "training-enrollment-goal38/v1",
+  "case_id": "LIVE-TRAIN-ENROLLMENT-GOAL38-20261210",
+  "record_type": "One native-UI positive enrollment of a verified DEMO_SEED synthetic employee into the existing course-linked synthetic session; no report/index/code/authorization changes",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9EXKDPYJ649A79KCGM27V39",
+      "server_time": "2026-12-10T02:47:58Z",
+      "sha_match": true
+    },
+    "footer_build_sha_visible": true
+  },
+  "actor": {
+    "username": "demo.admin",
+    "user_id": 1,
+    "roles": [
+      "AUDITOR",
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN"
+    ],
+    "is_privileged": true,
+    "tenant_timezone": "Asia/Shanghai",
+    "identity": {
+      "method": "GET",
+      "path": "/v1/me",
+      "http": 200,
+      "request_id": "01M9EXKGHK9YHZGXF6CN4HQXG3"
+    },
+    "authentication": "Normal Playwright CLI UI form login in dedicated session lead-goal38-training-admin; credential omitted."
+  },
+  "time_window": {
+    "timezone": "Asia/Shanghai",
+    "session_local_window": "2026-12-10 09:00-11:00",
+    "stored_utc_window": "2026-12-10T01:00:00Z to 2026-12-10T03:00:00Z",
+    "enrollment_submitted_local": "2026-12-10 10:49:17",
+    "enrollment_submitted_utc": "2026-12-10T02:49:17Z",
+    "inside_window_at_submit": true,
+    "time_rule_note": "The submission occurred inside the scheduled window. No time-window enforcement test was performed; no clock or rule was bypassed."
+  },
+  "preconditions": {
+    "session": {
+      "session_id": 2,
+      "program_id": 1,
+      "course_id": 1,
+      "course_code": "AI_AUDIT_TRAIN_GOAL36_COURSE1",
+      "status": "SCHEDULED",
+      "capacity": 10,
+      "location": "AI_AUDIT_TRAIN_GOAL37 Room",
+      "starts_on": "2026-12-10",
+      "starts_at": "2026-12-10T01:00:00Z",
+      "ends_at": "2026-12-10T03:00:00Z",
+      "request_id": "01M9EXKQQW2CMD74GRRMG7NR12"
+    },
+    "session_2_enrollments_before": {
+      "total": 0,
+      "request_id": "01M9EXKQSZ92FCZNK1KWZPD2RE"
+    },
+    "existing_cancelled_session_1": {
+      "session_id": 1,
+      "status": "CANCELLED",
+      "touched": false,
+      "request_id": "01M9EXKQV852W14GGNBW79F33G"
+    },
+    "employee_selected_from_native_picker": "李娜（DEMO-0002）平台组 · 未分配岗位 · 在职",
+    "employee_db_preflight": {
+      "employment_id": 2,
+      "employee_no": "DEMO-0002",
+      "source_type": "DEMO_SEED",
+      "status": "ACTIVE",
+      "demo_seed_verified": true,
+      "person_name_retained": false,
+      "observed_at_utc": "2026-12-10T02:49:11Z"
+    },
+    "duplicate_pair_check": {
+      "total_enrollments_before": 0,
+      "session_2_pairs_before": 0,
+      "result": "no existing (session 2, employment 2) pair"
+    },
+    "side_effect_review": {
+      "notification_paths_in_enrollment_service": 0,
+      "payment_or_payroll_effect": false,
+      "account_provisioning": false,
+      "external_delivery": false,
+      "assessment": "enroll() creates one training_enrollments row and one audit event under the session row lock; no notification, payment or account path exists in that service."
+    }
+  },
+  "native_ui_journey": [
+    {
+      "step": 1,
+      "action": "Open /training?tab=sessions&program=1&session=2 (session operation center)",
+      "result": "场次操作中心 #2 rendered; 报名 tab showed 剩余 10 / 容量 10 and empty enrollment state",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T02-48-16-023Z.yml",
+      "snapshot_note": "The CLI named this artifact but its file is empty; the live DOM facts are corroborated by later drawer snapshots and request IDs."
+    },
+    {
+      "step": 2,
+      "action": "Click 报名",
+      "result": "Native 报名培训 dialog opened with employee picker and 2026年12月10日 09:00 label",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T02-48-38-402Z.yml"
+    },
+    {
+      "step": 3,
+      "action": "Open the employee picker",
+      "result": "Listbox showed the real employee directory; selected 李娜（DEMO-0002）平台组 · 未分配岗位 · 在职",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T02-48-49-171Z.yml"
+    },
+    {
+      "step": 4,
+      "action": "Select DEMO-0002 and verify no training write had yet occurred",
+      "result": "Dialog displayed 李娜（DEMO-0002）; request list contained no POST/PUT/PATCH/DELETE for /v1/training/*",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T02-48-58-834Z.yml"
+    },
+    {
+      "step": 5,
+      "action": "Click 确认报名 exactly once",
+      "result": "Dialog closed; success status 报名成功，容量与名单来自服务端最新事实; list showed 李娜 DEMO-0002 已报名; capacity label changed to 剩余 9 / 容量 10",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T02-49-18-336Z.yml"
+    },
+    {
+      "step": 6,
+      "action": "Cold reload /training?tab=enrollments&program=1&session=2",
+      "result": "Cold page still showed 剩余 9 / 容量 10 and 共 1 条记录 with 李娜 DEMO-0002 已报名",
+      "snapshot_artifact": ".playwright-cli/page-2026-12-10T02-49-41-214Z.yml",
+      "snapshot_note": "The CLI named this artifact but its file is empty; the settled cold DOM was captured in the follow-up snapshot command and is corroborated by requests #142 and #148."
+    }
+  ],
+  "enrollment_created": {
+    "enrollment_id": 1,
+    "session_id": 2,
+    "employment_id": 2,
+    "employee_no": "DEMO-0002",
+    "status": "ENROLLED",
+    "attended": false,
+    "completion_result": null,
+    "score": null,
+    "completed_at": null,
+    "create_request": {
+      "method": "POST",
+      "path": "/v1/training/enrollments",
+      "http": 201,
+      "code": "CREATED",
+      "request_id": "01M9EXNT7JV86VQWG8SNRR058S",
+      "request_body_whitelist": {
+        "session_id": 2,
+        "employment_id": 2
+      },
+      "idempotency_key_retained": false,
+      "note": "A generated training-enroll Idempotency-Key was present; its value is intentionally omitted."
+    },
+    "cold_readback_requests": [
+      {
+        "method": "GET",
+        "path": "/v1/training/enrollments",
+        "query": {
+          "session_id": "2"
+        },
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EXPM3GDHJJVNXTY2WPRC4A",
+        "total": 1,
+        "source_hash": "8e25ca4a6047ca587afe8a170c8b94a5058d908fc58b87b2c731c40e6b61d4a5"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/training/enrollments",
+        "query": {
+          "session_id": "2"
+        },
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EXPMAA51XB3BZ3BWPPT7Z0",
+        "total": 1
+      }
+    ]
+  },
+  "read_only_db_verification": {
+    "method": "docker exec factoryhr-php-app-1 php with an Eloquent read-only probe; no INSERT/UPDATE/DELETE",
+    "observed_at_utc": "2026-12-10T02:50:17Z",
+    "counts": {
+      "training_courses": 1,
+      "training_sessions": 2,
+      "training_enrollments": 1
+    },
+    "enrollment_row": {
+      "id": 1,
+      "session_id": 2,
+      "employment_id": 2,
+      "status": "ENROLLED",
+      "attended": false,
+      "completion_result": null,
+      "score": null,
+      "recorded_at": "2026-12-10T02:49:17.000000Z"
+    },
+    "employee_verification": {
+      "employment_id": 2,
+      "employee_no": "DEMO-0002",
+      "source_type": "DEMO_SEED",
+      "status": "ACTIVE",
+      "demo_seed_verified": true,
+      "person_name_retained": false
+    },
+    "session_target": {
+      "id": 2,
+      "course_id": 1,
+      "course_code": "AI_AUDIT_TRAIN_GOAL36_COURSE1",
+      "status": "SCHEDULED",
+      "capacity": 10
+    },
+    "capacity_after": {
+      "active_enrollments": 1,
+      "remaining": 9
+    },
+    "session_1_state": {
+      "id": 1,
+      "course_id": null,
+      "starts_on": "2026-12-15",
+      "status": "CANCELLED",
+      "unchanged": true
+    },
+    "all_enrollment_pairs": [
+      {
+        "id": 1,
+        "session_id": 2,
+        "employment_id": 2,
+        "status": "ENROLLED"
+      }
+    ],
+    "audit": {
+      "id": 816,
+      "actor_user_id": 1,
+      "action": "talent.training.enrolled",
+      "aggregate_type": "training_enrollment",
+      "aggregate_id": "1",
+      "request_id": "01M9EXNT7JV86VQWG8SNRR058S",
+      "occurred_at": "2026-12-10T02:49:17.000000Z",
+      "request_id_matches_create": true
+    }
+  },
+  "boundaries": {
+    "business_writes": 1,
+    "business_write_scope": "POST /v1/training/enrollments only",
+    "enrollments_created": 1,
+    "other_training_rows_created": 0,
+    "other_training_rows_modified": 0,
+    "existing_cancelled_session_1_modified": false,
+    "session_dates_changed": false,
+    "checkins": 0,
+    "exams_or_feedback": 0,
+    "enrollment_cancellation_or_completion": 0,
+    "notifications_sent": false,
+    "payments_or_payroll_effects": false,
+    "accounts_provisioned": false,
+    "authorization_or_source_changes": false,
+    "report_or_index_edits": false,
+    "direct_db_writes": false,
+    "real_person_data_used": false,
+    "non_get_requests": [
+      {
+        "method": "POST",
+        "path": "/v1/auth/login",
+        "http": 200,
+        "classification": "normal UI session lifecycle"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/training/enrollments",
+        "http": 201,
+        "classification": "the single authorized native-UI synthetic enrollment"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/auth/logout",
+        "http": 200,
+        "classification": "normal UI session lifecycle"
+      }
+    ],
+    "server_errors_5xx": [],
+    "credentials_or_tokens_retained": false,
+    "personal_values_retained": false
+  },
+  "cleanup": {
+    "enrollment_retained": {
+      "enrollment_id": 1,
+      "state": "ENROLLED",
+      "reason": "This round is scoped to the positive enrollment only; enrollment cancellation was explicitly out of scope. The marked synthetic pair is the positive fixture."
+    },
+    "existing_records_untouched": [
+      "training_course:1",
+      "training_session:1",
+      "training_session:2 dates/capacity/status",
+      "training_program:1"
+    ],
+    "browser_session": {
+      "logout_http": 200,
+      "logout_request_id": "01M9EXREP6C7SP683SKSP8246G",
+      "post_logout_me_http": 401,
+      "post_logout_me_code": "UNAUTHENTICATED",
+      "post_logout_me_request_id": "01M9EXRQC7M48QRSPM5VDFJVAG",
+      "closed": true
+    }
+  },
+  "not_verified": [
+    "Duplicate enrollment replay/idempotency behavior for the same (session, employment) pair was not exercised.",
+    "Capacity exhaustion and concurrent enrollment race were not exercised.",
+    "Check-in, attendance, exam, feedback, completion and enrollment cancellation were intentionally not exercised.",
+    "Enrollment outside the scheduled time window: the submission was inside the window, so the time rule is not verified.",
+    "Notification, payment and account side effects were reviewed as absent in source and not observed; absence is not claimed for unrelated asynchronous systems."
+  ],
+  "assessment": {
+    "status": "PASS_LIMITED",
+    "summary": "demo.admin enrolled the verified DEMO_SEED synthetic employee DEMO-0002 (employment 2) into the existing course-linked synthetic session 2 through the native enrollment dialog exactly once. POST returned 201 with enrollment_id=1 and status ENROLLED; cold reload showed the row with 剩余 9 / 容量 10; the read-only DB probe matched one enrollment row, one active pair and one audit event. The cancelled session 1 and all other training rows were untouched. No notification, payment or account path was triggered; no 5xx.",
+    "formal_index": "Not added; report and index files were not edited."
+  }
+}

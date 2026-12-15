@@ -1,0 +1,153 @@
+{
+  "case_id": "LIVE-API-SHIFT-SCHEDULE-PARADIGM-RUNTIME-R212",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "user": "demo.admin",
+    "user_id": 1,
+    "roles": [
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN",
+      "AUDITOR"
+    ],
+    "auth": "normal_form_login"
+  },
+  "channel": "真实浏览器（会话内 fetch）+只读DB",
+  "page": "POST /v1/time/shift-schedules（同一班次重放 / 换模板冲突）",
+  "purpose": "R211 仅以**静态阅读**得出『系统存在幂等重放(A)与显式冲突(B)两种范式』。本轮用**真实 API 行为**验证该结论，为 BUG-0123『偏离既有范式』的定性补上运行时证据。",
+  "supplements": {
+    "bug": "BUG-0123",
+    "r211_gap": "R211 明确未验证 27 个守卫块的运行时行为"
+  },
+  "precondition": {
+    "existing_schedule": {
+      "id": 2,
+      "employment_id": 3,
+      "business_date": "2026-12-01",
+      "shift_template_id": 2
+    },
+    "shift_templates_used": {
+      "1": "STANDARD",
+      "2": "AUDIT8H"
+    }
+  },
+  "executed": [
+    {
+      "step": "路由定位纠错（两次 404 后修正）",
+      "method": "source + HTTP",
+      "result": {
+        "wrong_paths_tried": [
+          "/v1/attendance/shifts",
+          "/v1/shift-schedules"
+        ],
+        "both_404_rids": [
+          "01M9G82QN7DXFZD9M7N0EFPKY8",
+          "01M9G8337PFM2P6HPHV9MKD64E",
+          "01M9G8516H83NN8JN7QR32WKYD"
+        ],
+        "correct_path": "/v1/time/shift-schedules"
+      },
+      "note": "**两次 404 是我路径猜错**（该路由在 `Route::prefix('time')` 分组内，`api.php:685` 起）。能力检查已确认 `time.shift.schedule.manage` 存在，故非权限问题。"
+    },
+    {
+      "step": "★ 范式 A（幂等重放）运行时验证：同模板重复提交",
+      "method": "POST",
+      "path": "/v1/time/shift-schedules",
+      "status": 201,
+      "request_id": "01M9G85BM1Z4S3A2P7CHRXD91P",
+      "request_body": {
+        "employment_id": 3,
+        "business_date": "2026-12-01",
+        "shift_template_id": 2
+      },
+      "response": {
+        "schedule_id": 2,
+        "employment_id": 3,
+        "business_date": "2026-12-01",
+        "shift_template_id": 2,
+        "replayed": true
+      },
+      "note": "**201 + `replayed: true`**——参数一致时幂等重放，未产生重复行"
+    },
+    {
+      "step": "★ 范式 B（显式冲突）运行时验证：换不同模板",
+      "method": "POST",
+      "path": "/v1/time/shift-schedules",
+      "status": 409,
+      "request_id": "01M9G85BQS5TMF420W60VE96PF",
+      "request_body": {
+        "employment_id": 3,
+        "business_date": "2026-12-01",
+        "shift_template_id": 1
+      },
+      "response": {
+        "code": "CONFLICT",
+        "reason": "SCHEDULE_CONFLICT",
+        "business_date": "2026-12-01"
+      },
+      "note": "**409 + 稳定 reason `SCHEDULE_CONFLICT`**——参数不同时显式告知，**不是静默丢弃**"
+    }
+  ],
+  "db_facts": {
+    "observed_at_utc": "2026-12-10T15:12:00Z",
+    "schedule_after": [
+      {
+        "id": 2,
+        "shift_template_id": 2
+      }
+    ],
+    "note": "终态与测试前一致（仍 id=2 / template=2）；幂等重放未新增行，409 未写入"
+  },
+  "findings": {
+    "paradigm_A_runtime_confirmed": "同模板重复提交 → **201 + replayed=true**，DB 未新增行。**与 R211 静态阅读一致**。",
+    "paradigm_B_runtime_confirmed": "换不同模板 → **409 + reason=SCHEDULE_CONFLICT**，附 `business_date` 上下文。**与 R211 静态阅读一致**。",
+    "bug0123_contrast_strengthened": "同一系统内，**班次排班**在『同键不同值』时明确返回 409 告知调用方；而**培训签到**在 `checked_out_at` 由 null 变具体时间（同属同键不同值）时**直接返回旧快照、既不更新也不报错**。→ **BUG-0123 偏离既有范式**这一结论，现由**运行时行为**支撑，不再只是静态推断。",
+    "correction_to_my_own_probe": "我最初两次用错路径（`/v1/attendance/shifts`、`/v1/shift-schedules`）导致 404，一度可能误判为『功能不可用』；核对 `api.php:685` 的 `Route::prefix('time')` 后改用 `/v1/time/shift-schedules` 即成功。**404 是探针错误，不是缺陷**。"
+  },
+  "defect": null,
+  "defect_note": "本条为 BUG-0123 的运行时阳性对照，不新开缺陷号；BUG-0123 判定与 P2/F11 不变。",
+  "write_scope": {
+    "non_get_requests": 2,
+    "breakdown": [
+      {
+        "method": "POST",
+        "path": "/v1/time/shift-schedules",
+        "status": 201,
+        "purpose": "同模板重放（replayed=true，无新增行）"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/shift-schedules",
+        "status": 409,
+        "purpose": "换模板触发 SCHEDULE_CONFLICT"
+      }
+    ],
+    "business_writes": 0,
+    "business_writes_note": "**两次请求均未改变任何业务状态**：201 是幂等重放（DB 未新增行），409 未写入。按规则不得记作写入。",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "shift_schedules#2 仍为 employment_id=3 / 2026-12-01 / shift_template_id=2，与测试前一致",
+    "note": "无变更，无需复原"
+  },
+  "session": {
+    "login": "normal_form_login",
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "status": 200,
+      "request_id": "01M9G85W5MVBA7FNZTQ2FNNJV4"
+    },
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "PASS",
+  "assertion_limit": "仅判：①同模板重复提交 `POST /v1/time/shift-schedules` → **201 且 `replayed:true`**，DB 未新增行（范式 A）；②换不同模板 → **409 且 `reason=SCHEDULE_CONFLICT`**（范式 B）；③由此确认系统对『同键不同值』**有显式告知范式**，与 R211 静态阅读一致，**加强 BUG-0123 偏离范式的定性**。**未验证**：其余 26 个守卫块的运行时行为、Controller 层 upsert、以及 settle 等其它范式的实际响应。",
+  "artifacts": {
+    "note": "本轮为 API+DB 核对，未新增截图；路由定位纠错的 404 已如实记录为探针错误"
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

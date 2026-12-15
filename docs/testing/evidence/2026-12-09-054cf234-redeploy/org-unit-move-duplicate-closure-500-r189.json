@@ -1,0 +1,276 @@
+{
+  "case_id": "LIVE-API-ORG-UNIT-MOVE-DUPLICATE-CLOSURE-500-R189",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "user": "demo.hr",
+    "user_id": 2,
+    "roles": [
+      "HR_ADMIN",
+      "LINE_MANAGER"
+    ],
+    "auth": "normal_form_login"
+  },
+  "channel": "真实浏览器（会话内 fetch）+容器错误日志+只读DB+源码核实",
+  "page": "POST /v1/org-units/{id}/move（合法移动，此前 R188 只验证了非法拒绝分支）",
+  "purpose": "补齐 R188 未验证项：合法组织移动的实际执行。结果发现合法移动稳定 500。",
+  "precondition": {
+    "unit_107": {
+      "id": 107,
+      "code": "ORG-TECH",
+      "parent_id": 2,
+      "valid_from": "2021-01-01",
+      "valid_to": "9999-12-31"
+    },
+    "unit_2": {
+      "id": 2,
+      "code": "ORG-ENG",
+      "parent_id": 1,
+      "valid_from": "2020-01-01",
+      "valid_to": "9999-12-31"
+    },
+    "target_parent_4": {
+      "id": 4,
+      "code": "ORG-SALES",
+      "parent_id": 1
+    }
+  },
+  "executed": [
+    {
+      "step": "合法移动 unit 107 → parent 4",
+      "method": "POST",
+      "path": "/v1/org-units/107/move",
+      "status": 500,
+      "request_id": "01M9G0SJ8JXJKXTXFVC3G1BRQH",
+      "request_body": {
+        "new_parent_id": 4,
+        "effective_from": "2026-12-10",
+        "reason": "AUDIT-R189 合成组织移动验证合法路径"
+      },
+      "response": {
+        "code": "INTERNAL",
+        "message": "An unexpected error occurred."
+      }
+    },
+    {
+      "step": "合法移动 unit 2 → parent 4（复现）",
+      "method": "POST",
+      "path": "/v1/org-units/2/move",
+      "status": 500,
+      "request_id": "01M9G0VQ42349Z7ABEMC8CA17X",
+      "response": {
+        "code": "INTERNAL"
+      },
+      "note": "**第二样本再次 500，稳定复现**"
+    },
+    {
+      "step": "负向对照：有效期窗口外的单元",
+      "method": "POST",
+      "paths": [
+        "/v1/org-units/108/move",
+        "/v1/org-units/109/move"
+      ],
+      "status": 422,
+      "request_ids": [
+        "01M9G0VGPXRSXCC3X750NZAQCP",
+        "01M9G0V4RS8PKD7FQJ8H6QQ44Y"
+      ],
+      "response": {
+        "fields": {
+          "effective_from": [
+            "The move must take effect inside the current organization validity window."
+          ]
+        }
+      },
+      "note": "这两个单元被窗口校验提前挡住，未到达闭包写入，故未触发 500——说明 500 发生在窗口校验**之后**"
+    }
+  ],
+  "root_cause": {
+    "exception": "Illuminate\\Database\\UniqueConstraintViolationException / SQLSTATE[23000] 1062 Duplicate entry '1-107-2026-12-10' for key 'org_unit_closure.PRIMARY'",
+    "failing_sql_fragment": "insert into org_unit_closure ... values (107,0,107,...), (1,2,107,...), (1,2,107,...), (4,1,107,...), (4,1,107,...)",
+    "source": {
+      "file": "backend/app/Modules/Organization/Services/OrgUnitService.php",
+      "method": "appendClosure（约 419-452 行）",
+      "code_fact": "先插入自身行 (ancestor=unit, depth=0)，再遍历父级的闭包行，对每一行 `$rows[] = [...]` **直接追加、未去重**；最后 `DB::table('org_unit_closure')->insert($rows)` 一次性批量插入",
+      "why_duplicates": "父级的闭包表中同一 ancestor 存在**多条不同 valid_from 的重叠行**（见 data_facts），遍历后即产生相同 (ancestor_id, descendant_id, valid_from) 的两条记录，违反主键"
+    },
+    "primary_key": [
+      "ancestor_id",
+      "descendant_id",
+      "valid_from"
+    ],
+    "line": "Trigger: OrgUnitService.php:451 `DB::table('org_unit_closure')->insert($rows)`"
+  },
+  "data_facts": {
+    "observed_at_utc": "2026-12-10T13:04:00Z",
+    "closure_rows_for_descendant_4": [
+      {
+        "ancestor_id": 1,
+        "depth": 1,
+        "valid_from": "2020-01-01",
+        "source_type": "MIGRATION"
+      },
+      {
+        "ancestor_id": 1,
+        "depth": 1,
+        "valid_from": "2026-01-01",
+        "source_type": "DEMO_SEED"
+      },
+      {
+        "ancestor_id": 4,
+        "depth": 0,
+        "valid_from": "2020-01-01",
+        "source_type": "MIGRATION"
+      },
+      {
+        "ancestor_id": 4,
+        "depth": 0,
+        "valid_from": "2026-01-01",
+        "source_type": "DEMO_SEED"
+      }
+    ],
+    "note_why_this_matters": "目标父级 4 对同一 ancestor(1 和 4) 各有两条有效期（MIGRATION 2020 起、DEMO_SEED 2026 起）。遍历时同一 ancestor 被复制两次且 valid_from 相同（均为 2026-12-10），直接撞主键",
+    "impact_scope": {
+      "corrected": true,
+      "affected_parents_with_same_ancestor_overlap": [
+        2,
+        3,
+        4,
+        109
+      ],
+      "detail": [
+        {
+          "descendant_id": 2,
+          "ancestor_id": 1,
+          "count": 2
+        },
+        {
+          "descendant_id": 2,
+          "ancestor_id": 2,
+          "count": 2
+        },
+        {
+          "descendant_id": 3,
+          "ancestor_id": 1,
+          "count": 2
+        },
+        {
+          "descendant_id": 3,
+          "ancestor_id": 3,
+          "count": 2
+        },
+        {
+          "descendant_id": 4,
+          "ancestor_id": 1,
+          "count": 2
+        },
+        {
+          "descendant_id": 4,
+          "ancestor_id": 4,
+          "count": 2
+        },
+        {
+          "descendant_id": 109,
+          "ancestor_id": 1,
+          "count": 2
+        },
+        {
+          "descendant_id": 109,
+          "ancestor_id": 109,
+          "count": 2
+        }
+      ],
+      "reading": "只有 4 个单元（2/3/4/109）的闭包存在**同一 ancestor 的多条行**；其余单元虽有多行但 ancestor 互异。因此『移到 2/3/4/109 作为新父级』会命中主键冲突，并非所有移动都失败。",
+      "corrects_prior_claim": {
+        "wrong": "原文称『全部 9 个有父级的组织单元闭包都存在同 ancestor 的重叠行』",
+        "why_wrong": "我先前用 `groupBy('descendant_id')` 统计每组总行数（2/3/4/102/.../109 都为 >=2），把『多行』误读成『同一 ancestor 有多行』；正确分组应按 `(descendant_id, ancestor_id)`",
+        "correct": "按 `(descendant_id, ancestor_id)` 分组后，同 ancestor 重复仅出现在 descendant 2/3/4/109",
+        "impact_on_defect": "**BUG-0114 结论不受影响**：两次实际失败的新父级均为 #4，其闭包对 ancestor 1 与 4 各 2 行，批量插入必然撞主键；同时说明影响面是『移到部分父级失败』而非『全部移动失败』"
+      }
+    },
+    "rollback_verified": {
+      "unit2_parent_after": 1,
+      "unit2_updated_at_after": "2026-12-09T06:59:43Z",
+      "audit_rows_for_both_requests": 0,
+      "outbox_rows_for_org_unit_2": 0,
+      "closure_total_after": 30,
+      "note": "两次 500 均**完整回滚**：组织树未变、无审计、无 outbox 事件、闭包行数未增"
+    }
+  },
+  "defect": {
+    "id": "BUG-0114",
+    "severity": "P2",
+    "field_class": "F11",
+    "title": "合法组织单元移动稳定 500：appendClosure 未去重，父级闭包重叠行导致 org_unit_closure 主键冲突",
+    "impact": "组织架构调整在**目标父级闭包含同祖先重复行时**100% 失败：实测移到 #4 两次均 500。受影响的父级为 2/3/4/109（其闭包存在同 ancestor 重复）。这是核心 HR 操作（部门/组换上级）的功能不可用；数据未损坏（事务回滚）。",
+    "evidence_strength": "两个不同源单元（107、2）移到同一目标父级 #4 各触发一次 500；容器日志明确 SQLSTATE 1062 与重复值；源码定位 appendClosure 未去重；DB 证实目标父级 #4 闭包对 ancestor 1/4 各有 2 行。",
+    "not_claimed": "未改源码/数据；未尝试其它 new_parent_id 组合（但根因与目标父级无关，因源父级闭包同样重叠）；未验证生产/其它环境的种子数据是否同样重叠；未验证修复后的行为"
+  },
+  "write_scope": {
+    "non_get_requests": 4,
+    "breakdown": [
+      {
+        "method": "POST",
+        "path": "/v1/org-units/107/move",
+        "status": 500,
+        "purpose": "合法移动（服务端失败）"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/org-units/2/move",
+        "status": 500,
+        "purpose": "合法移动（复现）"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/org-units/108/move",
+        "status": 422,
+        "purpose": "窗口外（正确拒绝）"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/org-units/109/move",
+        "status": 422,
+        "purpose": "窗口外（正确拒绝）"
+      }
+    ],
+    "business_writes": 0,
+    "business_writes_note": "两次 500 均回滚、两次 422 被拒——**净业务写入为 0**",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "组织树、闭包表、审计、outbox 均保持测试前状态（unit2 parent=1、unit107 parent=2、closure 30 行）",
+    "note": "未手工修改闭包表或任何业务数据"
+  },
+  "session": {
+    "login": "normal_form_login",
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "status": 200,
+      "request_id": "01M9G0WG0WYT8B24W742T8AGVH"
+    },
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "FAIL",
+  "assertion_limit": "仅判：①合法移动 unit107→parent4 返回 **500 INTERNAL**（01M9G0SJ8JXJKXTXFVC3G1BRQH）；②unit2→parent4 再次 **500**（01M9G0VQ42349Z7ABEMC8CA17X），稳定复现；③容器日志明确 SQLSTATE 1062 主键冲突且 SQL 中出现重复值 (1,2,107)×2 与 (4,1,107)×2；④源码 appendClosure 遍历父级闭包时未去重；⑤目标父级闭包对同一 ancestor 存在多条有效期行；⑥两次失败均完整回滚（无审计/无 outbox/树未变）。据此登记 **BUG-0114（P2/F11）**。**未验证**：其它 new_parent_id 组合（根因指向源父级闭包重叠，预期同样失败但未逐个实测）、生产种子数据是否同样重叠、修复后行为。",
+  "artifacts": {
+    "screenshot": {
+      "path": "output/playwright/r189-org-move-500.png",
+      "bytes": 75611,
+      "sha256": "ae292bccc53c4c1eca4400441218262cffa716d121a24bae120a6d5ebff7f9eb",
+      "note": "组织架构树页（与 R188 正确截图字节相同，同页同状态）；500 判定以 move 响应、容器日志与 DB 回滚事实为准，非以截图判定。",
+      "honesty": "该截图**不能显示 500 错误本身**（错误通过接口响应与日志确认）；本用例的 UI 侧未点击执行移动"
+    }
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false,
+  "evidence_revision": {
+    "at_utc": "2026-12-10T13:09:00Z",
+    "change": "修正 impact_scope：原『9 个单元全部有同 ancestor 多行』系我用 groupBy('descendant_id') 统计总行数导致的口径错误；按 (descendant_id, ancestor_id) 正确分组后仅 2/3/4/109 存在同 ancestor 重复。同步收紧 defect.impact 与 evidence_strength 表述。",
+    "verdict_unchanged": true
+  }
+}

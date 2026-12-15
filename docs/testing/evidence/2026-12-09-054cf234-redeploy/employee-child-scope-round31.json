@@ -1,0 +1,115 @@
+{
+  "record_type": "Real-browser read-only employee child-resource scope check; sanitized",
+  "case_id": "LIVE-EMP-CHILD-SCOPE-R31",
+  "observed_at_utc": {
+    "start": "2026-12-09T12:05:27Z",
+    "end": "2026-12-09T12:07:14Z"
+  },
+  "source": "Independent Playwright CLI session lead-emp-subresource-r31; normal UI login; no MCP tab selection.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "meta_http": 200,
+    "meta_request_id": "01M9DB3H3WA6VKSEA4R77TKGJV",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "actor": {
+    "username": "demo.manager",
+    "roles": ["LINE_MANAGER"],
+    "is_privileged": false,
+    "identity_http": 200,
+    "identity_request_id": "01M9DB410ZD25S65QWED3CVXEB",
+    "authentication": "Normal UI login; credential sourced from container environment, not retained."
+  },
+  "method": {
+    "page": "/hr/employees/2",
+    "page_title": "员工档案详情 · HRMS",
+    "navigation": "Education, contacts, and work-experience tabs were clicked in the UI to discover and trigger each child-resource GET.",
+    "in_scope_subject": "employment_id=2; previously documented managed employee.",
+    "out_of_scope_subject": "employment_id=6; previously documented existing company employee outside this LINE_MANAGER's managed set.",
+    "captured_data": "Only HTTP status, request ID, response code, count, and response envelope keys; no employee values retained."
+  },
+  "observations": {
+    "in_scope_child_resources": [
+      {
+        "method": "GET",
+        "path": "/v1/employees/2/education",
+        "http_status": 200,
+        "business_code": "OK",
+        "request_id": "01M9DB4HFA1S9HDDQ071NS8AKQ",
+        "total": 0,
+        "response_keys": ["items", "page", "page_size", "total"],
+        "ui_state": "共 0 条记录；暂无教育经历记录"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/employees/2/contacts",
+        "http_status": 200,
+        "business_code": "OK",
+        "request_id": "01M9DB4ZT93P6N9FJTZEGCBJDC",
+        "total": 0,
+        "response_keys": ["items", "page", "page_size", "total"],
+        "ui_state": "共 0 条记录；暂无家庭/紧急联系人记录"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/employees/2/experiences",
+        "http_status": 200,
+        "business_code": "OK",
+        "request_id": "01M9DB5FNFBV51ETHN2KNTB6KS",
+        "total": 0,
+        "response_keys": ["items", "page", "page_size", "total"],
+        "ui_state": "共 0 条记录；暂无工作经历记录"
+      }
+    ],
+    "out_of_scope_child_resources": [
+      {
+        "method": "GET",
+        "path": "/v1/employees/6/education",
+        "http_status": 404,
+        "business_code": "NOT_FOUND",
+        "request_id": "01M9DB5VGB29093VNYKK30NGW8"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/employees/6/contacts",
+        "http_status": 404,
+        "business_code": "NOT_FOUND",
+        "request_id": "01M9DB5VJYWSFR3MZRC0WZFAM3"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/employees/6/experiences",
+        "http_status": 404,
+        "business_code": "NOT_FOUND",
+        "request_id": "01M9DB5VN06YDN0TKA2NBQJPAJ"
+      }
+    ],
+    "logout": {
+      "method": "Normal UI account menu",
+      "result": "Returned to /login",
+      "completed": true
+    },
+    "console": {
+      "error_count_at_employee_detail": 1,
+      "error_count_after_child_tabs_and_scope_checks": 3,
+      "warnings": 0,
+      "details": "Errors not individually attributed; no zero-console-error claim."
+    }
+  },
+  "assessment": {
+    "result": "PASS_LIMITED",
+    "claim": "For this LINE_MANAGER session, the three UI-discovered child-resource routes returned the expected empty-list envelope for the documented managed subject and 404 NOT_FOUND for the documented out-of-scope existing subject, consistent with parent-object scope enforcement.",
+    "not_claimed": [
+      "No nonempty child-resource field projection or child-record ownership behavior was tested because the in-scope resources were empty.",
+      "This single actor, subject pair, and three GET routes do not establish full role/object scope coverage.",
+      "No conclusion about field-level authorization is made."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "employee_values_retained": false,
+    "session": "Normal UI logout completed; browser closed."
+  }
+}

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { listEmployeePickerRows, pickerError, type EmployeePickerRow } from './lookups'
+import { getEmployeePickerRow, listEmployeePickerRows, pickerError, type EmployeePickerRow } from './lookups'
 
 const props = withDefaults(
   defineProps<{
@@ -29,11 +29,14 @@ const emit = defineEmits<{
 
 const rows = ref<EmployeePickerRow[]>([])
 const selectedRows = ref<EmployeePickerRow[]>([])
+const hydratedRows = ref<EmployeePickerRow[]>([])
+const hydrating = ref(false)
 const loading = ref(false)
 const loaded = ref(false)
 const error = ref<'forbidden' | 'error' | null>(null)
 const q = ref('')
 let sequence = 0
+let hydrationSequence = 0
 let debounce: ReturnType<typeof setTimeout> | null = null
 
 const selectedIds = computed<number[]>(() => {
@@ -57,6 +60,9 @@ const options = computed<EmployeePickerRow[]>(() => {
   if (error.value === 'forbidden') return selectedIds.value.map(unknownRow)
   const known = new Map(rows.value.map((row) => [row.employmentId, row]))
   for (const row of selectedRows.value) known.set(row.employmentId, row)
+  for (const row of hydratedRows.value) {
+    if (row.status !== 'UNKNOWN' || !known.has(row.employmentId)) known.set(row.employmentId, row)
+  }
   for (const id of selectedIds.value) if (!known.has(id)) known.set(id, unknownRow(id))
   return Array.from(known.values())
 })
@@ -74,6 +80,28 @@ function optionLabel(row: EmployeePickerRow): string {
 
 function statusLabel(status: string): string {
   return ({ ACTIVE: '在职', ARCHIVED: '已归档', PROBATION: '试用期', LEFT: '已离职' } as Record<string, string>)[status] ?? status
+}
+
+async function hydrateSelected(): Promise<void> {
+  const requestId = ++hydrationSequence
+  const known = new Set([...rows.value, ...selectedRows.value, ...hydratedRows.value].map((row) => row.employmentId))
+  const ids = [...new Set(selectedIds.value)].filter((id) => !known.has(id))
+  hydrating.value = ids.length > 0
+  if (ids.length === 0) return
+  const asOf = props.asOf
+  try {
+    const result = await Promise.all(ids.map(async (id) => {
+      try {
+        return await getEmployeePickerRow(id, asOf) ?? unknownRow(id)
+      } catch {
+        return unknownRow(id)
+      }
+    }))
+    if (requestId !== hydrationSequence) return
+    hydratedRows.value = [...hydratedRows.value, ...result]
+  } finally {
+    if (requestId === hydrationSequence) hydrating.value = false
+  }
 }
 
 async function load(): Promise<void> {
@@ -139,12 +167,26 @@ watch(() => [props.asOf, props.orgUnitId, props.status, props.purpose] as const,
   loading.value = false
   rows.value = []
   selectedRows.value = []
+  hydratedRows.value = []
+  hydrationSequence += 1
+  hydrating.value = false
   loaded.value = false
   error.value = null
 })
 
+watch(
+  () => [props.asOf, props.orgUnitId, props.status, props.purpose, selectedIds.value] as const,
+  () => {
+    selectedRows.value = selectedRows.value.filter((row) => selectedIds.value.includes(row.employmentId))
+    hydratedRows.value = hydratedRows.value.filter((row) => selectedIds.value.includes(row.employmentId))
+    void hydrateSelected()
+  },
+  { deep: true },
+)
+
 onBeforeUnmount(() => {
   sequence += 1
+  hydrationSequence += 1
   if (debounce !== null) clearTimeout(debounce)
 })
 </script>
@@ -155,7 +197,7 @@ onBeforeUnmount(() => {
       :model-value="props.modelValue ?? (props.multiple ? [] : null)"
       :multiple="props.multiple"
       :disabled="props.disabled"
-      :loading="loading"
+      :loading="loading || hydrating"
       filterable
       remote
       clearable

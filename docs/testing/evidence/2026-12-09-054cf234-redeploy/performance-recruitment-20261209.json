@@ -1,0 +1,120 @@
+{
+  "source": "Round 46 follow-up; isolated CLI sessions leave-ob and training-loop. Evidence transcribed from completed subagent run results; no credentials recorded.",
+  "baseline": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "performance": {
+    "status": "PASS_LIMITED",
+    "baseline": {
+      "http": 200,
+      "total": 0,
+      "request_id": "01M9CZAXJ31NKKD4FDHPZDSPQ1"
+    },
+    "create": {
+      "method": "POST",
+      "path": "/v1/performance/cycles",
+      "http": 201,
+      "request_id": "01M9CZE65K2D835YS8NEGDQXWM",
+      "payload": {
+        "name": "AI_AUDIT_PR_20261209 Performance Cycle 2026",
+        "period_from": "2026-01-01",
+        "period_to": "2026-12-31"
+      },
+      "id": 1,
+      "state": "ACTIVE",
+      "collection_total_before": 0,
+      "collection_total_after": 1
+    },
+    "verify_list": {
+      "http": 200,
+      "total": 1,
+      "matched": true,
+      "state": "ACTIVE",
+      "request_id": "01M9CZEC3S2EWWSEQ3H6VYKA9W"
+    },
+    "verify_detail": {
+      "path": "GET /v1/performance/cycles/1",
+      "http": 404,
+      "request_id": "01M9CZEH2WGWDY7Z21WX3RJ9DE",
+      "finding": "not documented/implemented; UI route rendered cycle via collection data"
+    },
+    "publish_attempt": {
+      "path": "POST /v1/performance/cycles/1/publish",
+      "http": 409,
+      "code": "CONFLICT",
+      "reason": "REVIEWS_NOT_SUBMITTED",
+      "request_id": "01M9CZENKP1ZPKXXR5MM8Z5MD6",
+      "total_unchanged": 1,
+      "state_after": "ACTIVE",
+      "finding": "publish success path not tested"
+    },
+    "cleanup": {
+      "delete_or_cancel_documented": false,
+      "retained_id": 1,
+      "retained_state": "ACTIVE",
+      "reason": "no documented/routed delete or cancel operation"
+    },
+    "contract_evidence": {
+      "openapi_path": "docs/openapi/openapi.yaml:19490-19527",
+      "finding": "POST has no requestBody schema; generated client requestBody?: never, while runtime accepted name, period_from, period_to and created the cycle"
+    },
+    "not_verified": [
+      "publish success path",
+      "detail-by-id API",
+      "cycle removal",
+      "audit/DB row"
+    ]
+  },
+  "recruitment": {
+    "status": "FAIL_LIMITED",
+    "baseline": {
+      "http": 200,
+      "total": 0,
+      "request_id": "01M9CZAXMQAWQWBVTZ3754N6H9"
+    },
+    "resolved_org_unit": {
+      "http": 200,
+      "id": 1,
+      "name": "锦禾人事管理系统总部",
+      "request_id": "01M9CZP5P9BH5ABSP4YFKVYSKE"
+    },
+    "create_attempt": {
+      "method": "POST",
+      "path": "/v1/recruitment/requisitions",
+      "http": 403,
+      "code": "FORBIDDEN",
+      "request_id": "01M9CZEY91P7FZXHA0WQ2HGDVP",
+      "payload": {
+        "org_unit_id": 1,
+        "requisition_no": "AI_AUDIT_PR_20261209-REQ-001",
+        "title": "AI_AUDIT_PR_20261209 Synthetic Requisition",
+        "headcount": 1,
+        "budget_minor": 1000000,
+        "budget_currency": "CNY",
+        "target_start_date": "2026-03-01"
+      },
+      "total_before": 0,
+      "total_after": 0
+    },
+    "final_collection": {
+      "http": 200,
+      "total": 0,
+      "request_id": "01M9CZFV1HDRSXPN8EW7A5Z2W6"
+    },
+    "authorization_discrepancy": {
+      "live_observation": "subagent reported /v1/me/capabilities includes recruitment.requisition.manage at COMPANY scope and recruitment-requests page ACTIVE",
+      "static_route": "backend/routes/api.php:1183-1185 applies capability:recruitment.requisition.manage,COMPANY",
+      "static_controller": "backend/app/Modules/Talent/Http/Controllers/RecruitmentController.php:145-161 performs a second allow() against AnchorRef::orgUnit(org_unit_id)",
+      "capability_definition": "backend/app/Modules/IAM/Authorization/CapabilityCatalog.php:205 allows ORG_UNIT, ORG_SUBTREE, COMPANY anchors",
+      "assessment": "the second object-scope denial is a plausible cause, not conclusively isolated; do not assert a confirmed root cause without grant projection/authorizer trace"
+    },
+    "cleanup": "not applicable; no row created",
+    "not_verified": [
+      "successful requisition creation",
+      "openings subresource",
+      "authorized scope comparison"
+    ]
+  },
+  "unintended_writes": [],
+  "server_5xx": 0,
+  "deployed_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "session": "demo.hr UI logout completed"
+}

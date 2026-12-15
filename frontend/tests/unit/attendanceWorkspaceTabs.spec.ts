@@ -7,6 +7,9 @@ import { resolve } from 'node:path'
 import { useSessionStore } from '@/stores/session'
 import ElementPlus from 'element-plus'
 import AttendanceWorkspacePage from '@/modules/time/attendance/pages/AttendanceWorkspacePage.vue'
+import AttendanceRecordTable from '@/modules/time/attendance/components/AttendanceRecordTable.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import { exportAttendanceRecords } from '@/modules/time/attendance/api'
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -337,6 +340,147 @@ describe('M09 attendance role-aware workspace tabs', () => {
     expect(wrapper.text()).toContain('原始打卡')
   })
 
+  it('clears nonempty projections when querying with an empty month', async () => {
+    const { wrapper } = await mountPage(['time.attendance.read', 'time.punch.read', 'time.attendance.manage'], '?tab=punches&month=2026-11&employee=1')
+    await flushPromises()
+    resource.get.mockImplementation((path: string) => Promise.resolve(path === '/v1/time/attendance/records'
+      ? { ...recordPage(), page: 2, total: 41 }
+      : punchPage()))
+    const table = wrapper.getComponent(AttendanceRecordTable)
+    table.vm.$emit('update:page', 2)
+    await flushPromises()
+    expect(table.props()).toMatchObject({ records: expect.any(Array), punches: expect.any(Array), page: 2, total: 41 })
+    const calls = resource.get.mock.calls.length
+
+    await wrapper.get('[data-testid="attendance-month"]').setValue('')
+    wrapper.getComponent(SearchPanel).vm.$emit('query', {})
+    await flushPromises()
+
+    expect(resource.get.mock.calls).toHaveLength(calls)
+    expect(table.props()).toMatchObject({ records: [], punches: [], page: 1, total: 0, loading: false, error: '' })
+    wrapper.unmount()
+  })
+
+  it.each(['resolve', 'reject'] as const)('ignores late punches responses after punch.read is revoked: %s', async (outcome) => {
+    const { wrapper } = await mountPage(['time.attendance.read', 'time.punch.read', 'time.attendance.manage'], '?tab=punches&month=2026-11&employee=1')
+    await flushPromises()
+    const pending: Record<string, Array<{ resolve: (value: unknown) => void; reject: (reason: unknown) => void }>> = {
+      '/v1/time/attendance/records': [],
+      '/v1/time/punches': [],
+    }
+    resource.get.mockImplementation((path: string) => {
+      if (path in pending) {
+        return new Promise((resolve, reject) => pending[path]!.push({ resolve, reject }))
+      }
+      return Promise.resolve({ items: [] })
+    })
+    const table = wrapper.getComponent(AttendanceRecordTable)
+    table.vm.$emit('update:page', 2)
+    await flushPromises()
+    expect(pending['/v1/time/attendance/records']).toHaveLength(1)
+    expect(pending['/v1/time/punches']).toHaveLength(1)
+
+    useSessionStore().$patch({ capabilities: ['time.attendance.read', 'time.attendance.manage'] })
+    await flushPromises()
+    expect(table.props()).toMatchObject({ punches: [], error: '', loading: true })
+
+    pending['/v1/time/attendance/records']![0]!.resolve({ ...recordPage(), page: 2, total: 41 })
+    await flushPromises()
+    expect(table.props()).toMatchObject({ records: expect.any(Array), punches: [], page: 2, total: 41, loading: false, error: '' })
+    if (outcome === 'resolve') {
+      pending['/v1/time/punches']![0]!.resolve(punchPage())
+    } else {
+      pending['/v1/time/punches']![0]!.reject(new Error('obsolete punch error'))
+    }
+    await flushPromises()
+    expect(table.props()).toMatchObject({ punches: [], loading: false, error: '' })
+    wrapper.unmount()
+  })
+
+  it('keeps records loading while a stale request settles after a newer request starts', async () => {
+    const { wrapper } = await mountPage(['time.attendance.read', 'time.punch.read', 'time.attendance.manage'], '?tab=punches&month=2026-11&employee=1')
+    await flushPromises()
+    const pending: Array<{ resolve: (value: unknown) => void; reject: (reason: unknown) => void }> = []
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/time/attendance/records') {
+        return new Promise((resolve, reject) => pending.push({ resolve, reject }))
+      }
+      if (path === '/v1/time/punches') return Promise.resolve(punchPage())
+      return Promise.resolve({ items: [] })
+    })
+    const table = wrapper.getComponent(AttendanceRecordTable)
+    const originalRecords = table.props('records')
+    table.vm.$emit('update:page', 2)
+    await flushPromises()
+    table.vm.$emit('update:page', 3)
+    await flushPromises()
+    expect(pending).toHaveLength(2)
+    expect(table.props('loading')).toBe(true)
+
+    pending[0]!.resolve({ ...recordPage(), page: 2, total: 41 })
+    await flushPromises()
+    expect(table.props('loading')).toBe(true)
+    expect(table.props('records')).toEqual(originalRecords)
+    expect(table.props('page')).toBe(1)
+
+    pending[1]!.resolve({ ...recordPage(), page: 3, total: 42 })
+    await flushPromises()
+    expect(table.props()).toMatchObject({ records: expect.any(Array), page: 3, total: 42, loading: false })
+    wrapper.unmount()
+  })
+
+  it('resets nonempty page two projections to an empty first page', async () => {
+    const { wrapper } = await mountPage(['time.attendance.read', 'time.punch.read', 'time.attendance.manage'], '?tab=punches&month=2026-11&employee=1')
+    await flushPromises()
+    resource.get.mockImplementation((path: string) => Promise.resolve(path === '/v1/time/attendance/records' ? { ...recordPage(), page: 2, total: 41 } : punchPage()))
+    const table = wrapper.getComponent(AttendanceRecordTable)
+    table.vm.$emit('update:page', 2)
+    await flushPromises()
+    expect(table.props('page')).toBe(2)
+    const calls = resource.get.mock.calls.length
+    wrapper.getComponent(SearchPanel).vm.$emit('reset', {})
+    await flushPromises()
+    expect(table.props()).toMatchObject({ records: [], punches: [], page: 1, total: 0, error: '', loading: false })
+    expect(wrapper.text()).toContain('当前条件下没有考勤明细')
+    expect(resource.get.mock.calls).toHaveLength(calls)
+    wrapper.unmount()
+  })
+
+  it.each(['resolve', 'reject'] as const)('ignores late page responses after reset: %s', async (outcome) => {
+    const { wrapper } = await mountPage(['time.attendance.read', 'time.punch.read', 'time.attendance.manage'], '?tab=punches&month=2026-11&employee=1')
+    await flushPromises()
+    const pending: Array<{ resolve: (value: unknown) => void; reject: (reason: unknown) => void }> = []
+    resource.get.mockImplementation(() => new Promise((resolve, reject) => pending.push({ resolve, reject })))
+    const table = wrapper.getComponent(AttendanceRecordTable)
+    table.vm.$emit('update:page', 2)
+    await flushPromises()
+    expect(pending).toHaveLength(2)
+    wrapper.getComponent(SearchPanel).vm.$emit('reset', {})
+    await flushPromises()
+    expect(table.props()).toMatchObject({ records: [], punches: [], page: 1, total: 0, error: '', loading: false })
+    if (outcome === 'resolve') {
+      pending[0]!.resolve({ ...recordPage(), page: 2, total: 41 })
+      pending[1]!.resolve(punchPage())
+    } else {
+      pending.forEach((request) => request.reject(new Error('obsolete page error')))
+    }
+    await flushPromises()
+    expect(table.props()).toMatchObject({ records: [], punches: [], page: 1, total: 0, error: '', loading: false })
+    wrapper.unmount()
+  })
+
+  it('clears previous records and punches errors on reset', async () => {
+    resource.get.mockImplementation(() => Promise.reject(new Error('old load error')))
+    const { wrapper } = await mountPage(['time.attendance.read', 'time.punch.read', 'time.attendance.manage'], '?tab=punches&month=2026-11&employee=1')
+    await flushPromises()
+    const table = wrapper.getComponent(AttendanceRecordTable)
+    expect(table.props('error')).toContain('old load error')
+    wrapper.getComponent(SearchPanel).vm.$emit('reset', {})
+    await flushPromises()
+    expect(table.props('error')).toBe('')
+    wrapper.unmount()
+  })
+
   it('downloads the server CSV through the audited export endpoint', async () => {
     const originalCreate = URL.createObjectURL
     const originalRevoke = URL.revokeObjectURL
@@ -360,7 +504,7 @@ describe('M09 attendance role-aware workspace tabs', () => {
       await flushPromises()
 
       expect(fetchMock).toHaveBeenCalledWith(
-        expect.stringContaining('/attendance/records/export?'),
+        `${window.location.origin}/v1/time/attendance/records/export?from=2026-11-01&to=2026-11-30&employment_id=1`,
         expect.objectContaining({ credentials: 'include' }),
       )
       const firstExportUrl = String((fetchMock.mock.calls as unknown as Array<[string]>)[0]?.[0] ?? '')
@@ -373,6 +517,58 @@ describe('M09 attendance role-aware workspace tabs', () => {
       vi.unstubAllGlobals()
       Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: originalCreate })
       Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: originalRevoke })
+    }
+  })
+
+  it.each(['/v1', '/v1/', 'https://api.example.test/v1', 'https://api.example.test/v1/'])(
+    'preserves the complete versioned export path for base %s', async (base) => {
+      vi.stubEnv('VITE_API_BASE_URL', base)
+      const fetchMock = vi.fn(async () => new Response('employee_no,status\nE0001,LATE\n', {
+        headers: { 'Content-Type': 'text/csv; charset=UTF-8' },
+      }))
+      vi.stubGlobal('fetch', fetchMock)
+      try {
+        await exportAttendanceRecords({ from: '2026-11-01', to: '2026-11-30', employmentId: 22 })
+        const origin = base.startsWith('https:') ? 'https://api.example.test' : window.location.origin
+        expect(fetchMock).toHaveBeenCalledWith(
+          `${origin}/v1/time/attendance/records/export?from=2026-11-01&to=2026-11-30&employment_id=22`,
+          expect.objectContaining({ credentials: 'include', headers: { Accept: 'text/csv' } }),
+        )
+      } finally {
+        vi.unstubAllEnvs()
+        vi.unstubAllGlobals()
+      }
+    },
+  )
+
+  it.each([
+    ['text/html', '<!doctype html><html><body>Login</body></html>'],
+    ['application/json', '{"message":"unauthenticated"}'],
+    ['text/plain', 'not a CSV export'],
+    ['text/csv', '<html><body>Login</body></html>'],
+  ])('rejects a 200 %s response without a download or success message', async (mime, body) => {
+    const originalCreate = URL.createObjectURL
+    const createObjectURL = vi.fn(() => 'blob:invalid-export')
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: createObjectURL })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(body, {
+      status: 200, headers: { 'Content-Type': mime },
+    })))
+    let wrapper: ReturnType<typeof mount> | undefined
+    try {
+      ;({ wrapper } = await mountPage(
+        ['time.attendance.read', 'time.punch.read', 'time.attendance.manage', 'time.attendance.export'],
+        '?tab=punches&month=2026-11&employee=1',
+      ))
+      await flushPromises()
+      await wrapper.get('[data-testid="attendance-export"]').trigger('click')
+      await flushPromises()
+      expect(createObjectURL).not.toHaveBeenCalled()
+      expect(wrapper.text()).not.toContain('考勤明细 CSV 已生成并下载')
+      expect(wrapper.text()).toContain('导出失败')
+    } finally {
+      wrapper?.unmount()
+      vi.unstubAllGlobals()
+      Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: originalCreate })
     }
   })
 

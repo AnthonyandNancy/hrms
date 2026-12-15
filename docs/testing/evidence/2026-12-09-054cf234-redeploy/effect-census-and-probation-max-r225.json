@@ -1,0 +1,74 @@
+{
+  "case_id": "LIVE-OPS-EFFECT-CENSUS-AND-PROBATION-MAX-R225",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"type": "read-only ops/code audit", "note": "无浏览器写入，仅 DB 聚合查询与源码核对"},
+  "channel": "只读DB聚合 + 源码核实",
+  "page": "cases / effects 全表普查；lifecycle.probation_confirm 历史 effect 比对",
+  "purpose": "①对全系统 Case 与 effect 执行做一次普查，量化『审批已通过但业务未落地』的真实发生次数；②核实 R224 遗留的『5 条未判定 noop 模板』是否曾被实际执行；③核查普查中发现的既有 FAILED probation effect 的真实原因。",
+  "supplements": {"bugs": ["BUG-0116", "BUG-0110", "BUG-0111", "BUG-0112", "BUG-0128"], "r224_open": "R224 遗留：5 条 noop 模板（#5/#6/#7/#8/#10）是否另有落地点未验证"},
+  "census": {
+    "cases_by_type_status": {
+      "LEAVE_REQUEST": {"WITHDRAWN": 1, "APPROVED": 2},
+      "payroll.approval": {"APPROVED": 1},
+      "NOTICE_APPROVAL": {"APPROVED": 1},
+      "TRAVEL_REQUEST": {"APPROVED": 5},
+      "ONBOARDING": {"WITHDRAWN": 1, "APPROVED": 1},
+      "REQUISITION_APPROVAL": {"APPROVED": 2},
+      "OVERTIME_REQUEST": {"APPROVED": 1},
+      "TERMS_CHANGE": {"SUBMITTED": 1},
+      "ASSIGNMENT_CHANGE": {"SUBMITTED": 2},
+      "EMPLOYEE_PROFILE_CHANGE": {"APPROVED": 1},
+      "OFFBOARD": {"SUBMITTED": 1},
+      "PROBATION_CONFIRM": {"APPROVED": 4},
+      "CONTRACT_RENEW": {"SUBMITTED": 1},
+      "ATTENDANCE_CORRECTION": {"APPROVED": 1},
+      "PERFORMANCE_APPEAL": {"APPROVED": 1}
+    },
+    "effects_by_type_status": {
+      "time.leave.pending.release": {"APPLIED": 1},
+      "time.leave.apply": {"REVERSED": 2},
+      "workflow.payroll.publish": {"APPLIED": 1},
+      "workflow.noop": {"APPLIED": 8},
+      "talent.requisition.approve": {"APPLIED": 2},
+      "lifecycle.onboarding": {"APPLIED": 1},
+      "people.employee.change.apply": {"APPLIED": 1},
+      "lifecycle.probation_confirm": {"FAILED": 2, "APPLIED": 2},
+      "time.leave.reverse": {"REVERSED": 2}
+    }
+  },
+  "findings": {
+    "noop_exactly_maps_to_four_registered_bugs": {
+      "fact": "全系统 **8 条 `workflow.noop` 且 status=APPLIED** 的 effect，其所属 Case 类型分布为：**TRAVEL_REQUEST 5、OVERTIME_REQUEST 1、ATTENDANCE_CORRECTION 1、PERFORMANCE_APPEAL 1**（合计 8，逐条 join 核对）",
+      "mapping": "TRAVEL_REQUEST → BUG-0110；OVERTIME_REQUEST → BUG-0111；ATTENDANCE_CORRECTION → BUG-0112；PERFORMANCE_APPEAL → BUG-0128",
+      "significance": "**8 次『审批通过但业务对象零变更』全部落在已登记的 4 个缺陷上**，没有发现第 5 个未知的 noop 落地点"
+    },
+    "undetermined_five_never_executed": {
+      "fact": "R224 未判定的 5 条 noop 模板（#5 transfer.request、#6 contract.renewal、#7 onboarding.request、#8 offboarding.request、#10 generic.approval）**在 effects 表中没有任何执行记录**",
+      "corroboration": "对应 Case 类型亦从未被批准：**TERMS_CHANGE SUBMITTED 1、ASSIGNMENT_CHANGE SUBMITTED 2、OFFBOARD SUBMITTED 1、CONTRACT_RENEW SUBMITTED 1**（均无 APPROVED），`ONBOARDING` 唯一 APPROVED 的 Case 走的是真实 effect `lifecycle.onboarding`（APPLIED 1）",
+      "verdict": "因此**这 5 条模板没有造成任何已观测的业务损害**，继续维持『**未判定**』；本次普查为其补充了经验依据：**它们从未被执行**"
+    },
+    "notice_approval_zero_effect_rows": {
+      "fact": "`NOTICE_APPROVAL` 有 1 条 APPROVED，但 effects 表中**没有任何对应 effect 行**",
+      "verdict": "与 R224 结论一致——该模板 `effects: []`，公告发布由专用控制器完成；**不判缺陷**"
+    },
+    "bug0116_second_branch_proven": {
+      "fact": "**既有的** effect #12（case #19，`AUDIT-R140`，employment 1012，effective_date=2026-12-31）→ status **FAILED**、`failure_reason` 仍为『The given data was invalid.』；同一员工的 effect #13（`AUDIT-R141`，effective_date=2026-01-28）→ **APPLIED**",
+      "computed": "employment 1012 的 `hire_date=2025-09-01`；2026-12-31 距入职 **486 天 > 180**；2026-01-28 距入职 **149 天 ≤ 180**",
+      "root_cause": "`ProbationConfirmEffectHandler` 在 `effective > hire + config('lifecycle.probation_max_days', 180)` 时抛 `ValidationException(['effective_date' => ['Probation confirmation exceeds the configured maximum.']])->withReason('PROBATION_MAX_EXCEEDED')`",
+      "significance": "这是 **BUG-0116 的第二个独立分支**（第一个由 R222 证明为『effective 必须晚于 hire』）。两条不同规则——**日期等于入职日** 与 **超过 180 天上限**——都塌缩成同一句 **`The given data was invalid.`**，调用方无法区分。",
+      "not_self_induced": "**effect #12 发生于 2026-12-10 08:52:34，属本会话 R222 之前的既有数据**，并非本轮测试造成，说明该问题在真实使用中已经发生"
+    }
+  },
+  "defect": {"id": "BUG-0116", "note": "本条为既有 BUG-0116 补充**第二个具体分支**（超 180 天上限），判定与 P3/F11 不变。"},
+  "defect_note": "登记为 BUG-0116 的补充实证；同时为 §26.302 的『未判定 5 条』补充『从未执行』的经验依据（不改变其未判定状态）。",
+  "write_scope": {"non_get_requests": [], "business_writes": 0, "note": "纯只读：聚合查询与源码核对，未调用任何写接口", "permission_changed": false, "api_or_db_bypass": false},
+  "residual_state": {"fact": "无任何变更；cases 与 effects 全部保持原状", "note": "本轮仅普查与核对"},
+  "session": {"login": "none", "logout": "not_applicable", "post_logout_me_status": "NOT_APPLICABLE", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅判：①effects 表中 `workflow.noop`+APPLIED 共 **8** 条，其 Case 类型**精确对应** TRAVEL_REQUEST 5 / OVERTIME_REQUEST 1 / ATTENDANCE_CORRECTION 1 / PERFORMANCE_APPEAL 1，即已登记的 BUG-0110/0111/0112/0128；②R224 未判定的 5 条 noop 模板**在 effects 表中零执行记录**，对应 Case 类型亦无 APPROVED，故维持『未判定』并补充『从未执行』依据；③NOTICE_APPROVAL 有 1 条 APPROVED 但**零 effect 行**，与空 effects 设计一致；④既有 effect #12（2026-12-31，距入职 486 天>180）**FAILED**、effect #13（2026-01-28，149 天）**APPLIED**，证明 BUG-0116 存在**第二个分支（超 180 天上限）**，且该失败**非本轮造成**。据此为 BUG-0116 补充第二分支实证，判定与 P3/F11 不变。**未验证**：其余 noop 模板在将来被批准时的行为；`PROBATION_MAX_EXCEEDED` reason 是否在任何 API 响应中可见。",
+  "artifacts": {"note": "本轮为只读普查，未新增截图"},
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

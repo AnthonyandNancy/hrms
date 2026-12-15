@@ -1,0 +1,175 @@
+{
+  "case_id": "LIVE-API-IMPORT-RETRY-FAILED-R214",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "user": "demo.admin",
+    "user_id": 1,
+    "roles": [
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN",
+      "AUDITOR"
+    ],
+    "auth": "normal_form_login"
+  },
+  "channel": "真实浏览器（会话内 fetch + 原生员工页导入历史）+只读DB+源码核实",
+  "page": "POST /v1/imports/jobs/11/retry-failed；/hr/employees → 导入历史",
+  "purpose": "解除 R98 的长期 BLOCKED：该行明写『Backend retry-failed not tested (no request sent)』——本轮**首次实际发送该请求**，验证后端重试是否可用，并核对 UI 是否提供重试入口。",
+  "prior_status": {
+    "case": "LIVE-UI-IMPORT-FAILED-ROW-RETRY-R98",
+    "status": "BLOCKED",
+    "reason_excerpt": "no reachable native UI failed-row retry entry for verified FAILED/retryable row 2 of job #11 ... Backend retry-failed not tested (no request sent)."
+  },
+  "precondition": {
+    "job_11": {
+      "id": 11,
+      "type": "positions",
+      "mode": "create",
+      "status": "FAILED",
+      "total_rows": 1,
+      "failed_rows": 1,
+      "committed_rows": 0,
+      "preview_hash": "ebc755dbb91c2eed6205469bea260b81934020cbb51db21f9502960057e4f3ff"
+    },
+    "row_21": {
+      "id": 21,
+      "source_row": 2,
+      "external_key": "AUDIT-G40-IMPORT-NEW",
+      "validation_status": "VALID",
+      "result_status": "FAILED",
+      "retryable": 1,
+      "error_code": "POSITION_CODE_EXISTS",
+      "error_message": "岗位编码已存在，已跳过重复创建。"
+    },
+    "position_exists": {
+      "id": 5,
+      "code": "AUDIT-G40-IMPORT-NEW",
+      "status": "ACTIVE"
+    }
+  },
+  "executed": [
+    {
+      "step": "★ 首次实际调用 retry-failed（R98 从未发送过该请求）",
+      "method": "POST",
+      "path": "/v1/imports/jobs/11/retry-failed",
+      "status": 200,
+      "request_id": "01M9G8RAKFPFFSVPEC8PP18F44",
+      "request_body": {
+        "preview_hash": "ebc755dbb91c2eed6205469bea260b81934020cbb51db21f9502960057e4f3ff"
+      },
+      "response": {
+        "id": 11,
+        "status": "PARTIAL",
+        "total_rows": 1,
+        "valid_rows": 1,
+        "committed_rows": 0
+      },
+      "note": "**200 OK，job 状态 FAILED → PARTIAL**，审计 `platform.import.retried`"
+    },
+    {
+      "step": "DB 核对重试后行状态",
+      "method": "read-only DB",
+      "result": {
+        "job": {
+          "status": "PARTIAL",
+          "failed_rows": 1,
+          "committed_rows": 0
+        },
+        "row": {
+          "id": 21,
+          "result_status": "FAILED",
+          "retryable": 1,
+          "error_code": "POSITION_CODE_EXISTS"
+        }
+      },
+      "note": "行仍 FAILED、failed_rows=1——**因为业务冲突真实存在**（岗位编码 AUDIT-G40-IMPORT-NEW 已在 positions#5 存在，实测确认）"
+    },
+    {
+      "step": "★ 原生 UI 重试入口检查",
+      "method": "browser DOM",
+      "path": "/hr/employees → 导入历史",
+      "result": {
+        "retry_buttons": 0,
+        "row_count": 26,
+        "text_mentions_retry": false,
+        "text_mentions_failed": false
+      },
+      "note": "**页面上没有任何『重试』按钮，整页文本不含『重试』字样**——UI 确实缺少重试入口"
+    }
+  ],
+  "source_facts": {
+    "route": "backend/routes/api.php:152 `Route::post('/jobs/{id}/retry-failed', [ImportController::class, 'retryFailed'])`",
+    "controller": "backend/app/Modules/Platform/Imports/Http/Controllers/ImportController.php:248-262 —— 需 `preview_hash`（size:64），调用 ImportJobService::retryFailed",
+    "service": "ImportJobService.php:289-333 —— 只取 `result_status IN (FAILED, SKIPPED)` 且 `retryable=true` 的行重试；重试后 `status = failed===0 ? SUCCEEDED : PARTIAL`",
+    "why_row_still_failed": "该行错误为 `POSITION_CODE_EXISTS`（岗位编码已存在），属**真实业务冲突**，重试必然再次失败；`retryable=true` 表示该行**技术上可被重试提交**，不代表冲突会自动消失",
+    "frontend_route_declares_api": "frontend/src/router/registry.ts:167 的 `/system/audit` requiredApis 含 `POST /v1/imports/jobs/{id}/retry-failed`——**契约层声明了该操作**，但员工页导入历史未提供按钮"
+  },
+  "findings": {
+    "backend_retry_works": "**后端 retry-failed 可用**：200 + 状态 FAILED→PARTIAL + 审计 `platform.import.retried`。R98 遗留的『后端未测』缺口**已补上**。",
+    "row_failure_is_correct": "重试后该行仍 FAILED 是**正确行为**：`POSITION_CODE_EXISTS` 是真实业务冲突（岗位 #5 存在），不是重试机制缺陷。",
+    "ui_lacks_retry_entry": "**UI 确实没有重试入口**：26 行数据的导入历史中 `重试` 按钮 0 个、文本不含『重试』。R98 的 UI 观察**被证实**。",
+    "classification": "因此本条结论是：**后端能力存在且可用，UI 未接入**——与 BUG-0117（onboarding checklist）、BUG-0118（training plan_id）、BUG-0124（notice publishAt）属**同一类『后端可用、UI 无入口』模式**。"
+  },
+  "defect": {
+    "id": "BUG-0125",
+    "severity": "P3",
+    "field_class": "F14",
+    "title": "导入失败行重试无 UI 入口：后端 retry-failed 可用（实测 200 + 审计），页面无重试按钮",
+    "impact": "HR 无法在界面上重试导入失败行——即使某行的失败原因已修复（例如补建缺失的关联对象后），也只能通过直接调 API 重试。这使导入失败行的补救流程在 UI 上**不可达**。",
+    "why_p3": "导入主流程（上传/预览/提交/错误文件下载）可用；缺失的是**失败行的补救入口**，且当前 job #11 的行本身因真实冲突无法通过重试解决，故未造成数据不一致。",
+    "evidence_triple": [
+      "API：`POST /v1/imports/jobs/11/retry-failed` → **200**，job `FAILED → PARTIAL`，审计 `platform.import.retried`",
+      "UI：`/hr/employees → 导入历史` 26 行数据中**『重试』按钮 0 个**，整页文本不含『重试』",
+      "契约：`registry.ts:167` 的 `/system/audit` requiredApis **已声明** `POST /v1/imports/jobs/{id}/retry-failed`，但员工页导入历史未接入"
+    ],
+    "relation_to_bug0081": {
+      "bug_0081": "R98 记载『extends the same BUG-0081 history-detail path』（导入历史详情路径缺陷）",
+      "relation": "BUG-0081 是导入历史**详情**路径问题；本条是**重试入口缺失**，属不同可操作点",
+      "decision": "**独立编号 BUG-0125**；若 verifier 判断与 BUG-0081 高度重合，可改为追加说明而不新开号——请据实权衡"
+    },
+    "not_claimed": "未判断产品是否要求 UI 必须提供重试（但契约层已声明该 API）；未验证其它导入类型（员工/候选人）的重试 UI；未验证重试在「冲突已修复」后能否真正成功（当前 job 冲突未修复）"
+  },
+  "write_scope": {
+    "non_get_requests": 1,
+    "breakdown": [
+      {
+        "method": "POST",
+        "path": "/v1/imports/jobs/11/retry-failed",
+        "status": 200,
+        "purpose": "首次实际调用重试端点"
+      }
+    ],
+    "business_writes": 1,
+    "business_writes_note": "job #11 状态由 FAILED 改为 PARTIAL（真实状态变更）；行 #21 仍 FAILED、committed_rows 仍 0，**无业务对象被创建**",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "import_jobs#11 状态由 FAILED 变为 **PARTIAL**（failed_rows=1, committed_rows=0）；import_rows#21 仍 FAILED；未创建任何岗位",
+    "note": "这是重试请求的**正常结果**（重试执行了但因真实冲突仍失败），非残留污染；未删除审计"
+  },
+  "session": {
+    "login": "normal_form_login",
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "status": 200,
+      "request_id": "01M9G8TPR7FB1GNMQAVPS1XRA5"
+    },
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "FAIL",
+  "assertion_limit": "仅判：①`POST /v1/imports/jobs/11/retry-failed` **可用** → 200 requestID 01M9G8RAKFPFFSVPEC8PP18F44，job `FAILED→PARTIAL`，审计 `platform.import.retried`（**补上 R98 的『后端未测』缺口**）；②该行仍 FAILED 是**正确行为**（`POSITION_CODE_EXISTS`，岗位 #5 实存）；③原生 `/hr/employees → 导入历史` 26 行中 **重试按钮 0 个、文本不含『重试』**；④`registry.ts:167` 已声明该 API 但员工页未接入。据此登记 **BUG-0125（P3/F14）**，并把 R98 由 BLOCKED **改判为 FAIL**。**未验证**：其它导入类型的重试 UI、冲突修复后重试能否成功、产品是否要求 UI 提供重试。",
+  "artifacts": {
+    "screenshot": {
+      "path": "output/playwright/r214-import-retry-no-ui.png",
+      "bytes": 55221,
+      "sha256": "1b24e4b182a9d3d00e201455dc73168a8c0763f1969d735fcec120cf501f8add",
+      "note": "员工页导入历史（26 行、无重试按钮）；后端可用性以 200 + 状态变更 + 审计为准。"
+    }
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

@@ -6,6 +6,7 @@ import ActionGate from '@/components/ActionGate.vue'
 import BusinessField from '@/shared/ui/BusinessField.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
+import { formatDateTimeInTimezone } from '@/utils/format'
 import {
   createDraft,
   createNextRevision,
@@ -52,6 +53,7 @@ type DraftForm = {
   orgUnitId: number | null
   roleCodes: string[]
   requiresAck: boolean
+  publishAt: string
 }
 
 const form = reactive<DraftForm>({
@@ -61,6 +63,7 @@ const form = reactive<DraftForm>({
   orgUnitId: null,
   roleCodes: [],
   requiresAck: true,
+  publishAt: '',
 })
 const current = ref<Notice | null>(null)
 const baseline = ref('')
@@ -108,6 +111,7 @@ const formModel = computed<Record<string, unknown>>(() => ({
   orgUnitId: form.orgUnitId,
   roleCodes: form.roleCodes,
   requiresAck: form.requiresAck,
+  publishAt: form.publishAt,
 }))
 const serialisedForm = computed(() => JSON.stringify(formModel.value))
 const dirty = computed(() => (isEditableDraft.value || current.value === null) && serialisedForm.value !== baseline.value)
@@ -144,6 +148,7 @@ function hydrate(source: Notice | null): void {
     form.orgUnitId = null
     form.roleCodes = []
     form.requiresAck = true
+    form.publishAt = ''
   } else {
     form.title = source.title
     form.body = source.body.join('\n')
@@ -151,6 +156,7 @@ function hydrate(source: Notice | null): void {
     form.orgUnitId = source.orgUnitIds[0] ?? null
     form.roleCodes = [...(source.roleCodes ?? [])]
     form.requiresAck = source.requiresAck
+    form.publishAt = source.scheduledAt ?? ''
   }
   baseline.value = JSON.stringify({
     title: form.title,
@@ -159,6 +165,7 @@ function hydrate(source: Notice | null): void {
     orgUnitId: form.orgUnitId,
     roleCodes: form.roleCodes,
     requiresAck: form.requiresAck,
+    publishAt: form.publishAt,
   })
   if (source !== null) void refreshAudiencePreview()
 }
@@ -196,6 +203,10 @@ function validate(): boolean {
   if (form.audience === 'ROLE' && form.roleCodes.length === 0) {
     localFieldErrors.value.roleCodes = '按角色发布时请选择至少一个角色。'
   }
+  const publishAt = form.publishAt.trim()
+  if (publishAt !== '' && (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(publishAt) || !Number.isFinite(Date.parse(publishAt)))) {
+    localFieldErrors.value.publishAt = '计划发布时间需为带时区的 ISO 8601 时间，例如 2026-12-20T09:30:00+08:00。'
+  }
   return Object.keys(localFieldErrors.value).length === 0
 }
 
@@ -208,6 +219,7 @@ function draftInput(): NoticeDraftInput {
     orgUnitIds: form.audience === 'ORG' && form.orgUnitId !== null ? [Number(form.orgUnitId)] : undefined,
     roleCodes: form.audience === 'ROLE' ? [...form.roleCodes] : undefined,
     requiresAck: form.requiresAck,
+    publishAt: form.publishAt.trim() || null,
   }
 }
 
@@ -219,6 +231,7 @@ function applySaved(saved: Notice): void {
   form.orgUnitId = saved.orgUnitIds[0] ?? null
   form.roleCodes = [...(saved.roleCodes ?? [])]
   form.requiresAck = saved.requiresAck
+  form.publishAt = saved.scheduledAt ?? ''
   baseline.value = JSON.stringify({
     title: form.title,
     body: form.body,
@@ -226,6 +239,7 @@ function applySaved(saved: Notice): void {
     orgUnitId: form.orgUnitId,
     roleCodes: form.roleCodes,
     requiresAck: form.requiresAck,
+    publishAt: form.publishAt,
   })
   localFieldErrors.value = {}
   apiFieldErrors.value = {}
@@ -439,6 +453,16 @@ function close(): void {
         <el-checkbox v-model="form.requiresAck" data-testid="notice-requires-ack">需要阅读确认</el-checkbox>
       </BusinessField>
 
+      <BusinessField
+        label="计划发布时间"
+        prop="publishAt"
+        :error="fieldErrors.publishAt"
+        help="仅记录显式计划，不代表已发布；留空可取消草稿计划。请填写带时区的 ISO 8601 时间。"
+        :span="2"
+      >
+        <el-input v-model="form.publishAt" data-testid="notice-publish-at" placeholder="2026-12-20T09:30:00+08:00" />
+      </BusinessField>
+
       <BusinessField label="受众人数" prop="audiencePreview">
         <div class="notice-composer__preview">
           <el-button
@@ -466,6 +490,8 @@ function close(): void {
         <div><dt>版本</dt><dd>{{ current?.revisionNo }}</dd></div>
         <div><dt>状态</dt><dd>{{ current?.status }}</dd></div>
         <div><dt>受众</dt><dd>{{ current?.audienceLabel || audienceLabel }}</dd></div>
+        <div><dt>计划发布时间</dt><dd>{{ formatDateTimeInTimezone(current?.scheduledAt) }}</dd></div>
+        <div><dt>实际发布时间</dt><dd>{{ formatDateTimeInTimezone(current?.publishedAt) }}</dd></div>
       </dl>
     </div>
 

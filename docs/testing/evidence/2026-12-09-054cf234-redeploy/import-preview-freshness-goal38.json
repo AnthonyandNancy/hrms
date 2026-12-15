@@ -1,0 +1,252 @@
+{
+  "round": 38,
+  "record_type": "Read-only analysis plus one minimal synthetic position and one valid import preview; stale-preview native contrast NOT executed",
+  "observed_at": "2026-12-10T10:55:28+08:00",
+  "observed_at_utc": "2026-12-10T02:55:28Z",
+  "origin": "http://localhost:5180",
+  "session": {
+    "name": "lead-goal38-import-auditor38",
+    "isolation": "Dedicated Playwright CLI session; no other agent session opened, reused or closed.",
+    "login": "Normal UI form login as demo.admin",
+    "logout": "Normal UI account menu -> 退出登录 -> confirm 退出"
+  },
+  "deployment": {
+    "head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_path": "/v1/meta",
+    "meta_http": 200,
+    "meta_request_id": "01M9EXP3KFB4GA3851DR270DDM",
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "dual_sha_matches_expected": true,
+    "actor": {
+      "path": "/v1/me",
+      "http": 200,
+      "request_id": "01M9EXP3M3NFR6FNBMQM4KMMN4",
+      "user_id": 1,
+      "username": "demo.admin"
+    }
+  },
+  "business_timezone": {
+    "source": "deployed company_profile.timezone",
+    "value": "Asia/Shanghai",
+    "config_default": "backend/config/hrms.php default_timezone env('HRMS_DEFAULT_TIMEZONE', 'Asia/Shanghai')",
+    "hrms_default_timezone_env_overridden": false,
+    "app_timezone": "UTC (storage layer; not used to claim business dates here)",
+    "timezone_testing_performed": false
+  },
+  "prior_evidence_reviewed": {
+    "goal37": {
+      "path": "docs/testing/evidence/2026-12-09-054cf234-redeploy/import-row-preconditions-goal37.json",
+      "result": "UNVERIFIED_NO_TRUE_FAILED_ROW",
+      "reused_claim": "Batch #6 has validation failures only, not execution FAILED rows."
+    },
+    "r88": {
+      "path": "docs/testing/evidence/2026-12-09-054cf234-redeploy/position-import-update-ui-closed-loop-round88.json",
+      "result_context": "BUG-0080 preview diff and BUG-0081 history-detail link findings; not re-tested as new passes here."
+    }
+  },
+  "native_mechanism_read": {
+    "preview_hash_source": "backend/app/Modules/Platform/Imports/Services/ImportValidationService.php:173-178",
+    "preview_hash_inputs": ["schema_version", "file_hash", "scope_hash", "mode", "preview.rows"],
+    "preview_hash_excludes": "current state of the target record",
+    "stale_guard": "ImportValidationService::assertPreviewCurrent; commit and retry compare the submitted preview_hash to import_jobs.preview_hash, mismatch => IMPORT_PREVIEW_STALE",
+    "commit_recheck": "Owning domain handler re-resolves and re-validates references/conflicts at commit; position update handler also re-resolves by code and only writes real diffs.",
+    "implication": "Editing the synthetic target after preview does not change the stored preview hash. A stale preview is likely accepted and can write later values or skip if no diff; staleness is only enforced against the preview_hash string, not target state."
+  },
+  "writes_performed": [
+    {
+      "step": "create_minimal_synthetic_position",
+      "channel": "Normal UI: /hr/positions -> 新增岗位 -> fill code/title -> 保存",
+      "method": "POST",
+      "path": "/v1/positions",
+      "http": 201,
+      "code": "CREATED",
+      "request_id": "01M9EXQKR6TY3DMNA513HQK4JV",
+      "payload_summary": "{\"code\":\"AUDIT-G38-POS\",\"title\":\"AUDIT-G38 合成岗位-预览新鲜度\"}",
+      "result": "position id=4, status ACTIVE, no org unit, no headcount limit; audit org.position.created id=819"
+    }
+  ],
+  "preview_flow": {
+    "file": {
+      "original_name": "audit-g38-pos-update.csv",
+      "location": ".playwright-cli/audit-g38-pos-update.csv",
+      "sha256": "43c06a2a4a4493896206dbc3ae57b4d9e041dfdd8d96969c09a3955423ee2a93",
+      "bytes": 151,
+      "encoding": "UTF-8 BOM",
+      "rows": [
+        ["岗位编码", "岗位名称", "部门编码", "职级", "编制上限", "生效日期", "失效日期"],
+        ["AUDIT-G38-POS", "AUDIT-G38 合成岗位-预览新鲜度", "", "", "5", "", ""]
+      ]
+    },
+    "channel": "Normal UI: 导入岗位 -> 更新 mode -> 下一步 -> choose local CSV -> 上传并校验 (one upload only)",
+    "upload": {
+      "method": "POST",
+      "path": "/v1/imports/jobs",
+      "http": 201,
+      "code": "CREATED",
+      "request_id": "01M9EXV5X0HBZBGEJTKMAPNYQG",
+      "job_id": 9,
+      "audit_id": 821,
+      "audit_action": "platform.import.uploaded"
+    },
+    "validate": {
+      "method": "POST",
+      "path": "/v1/imports/jobs/9/validate",
+      "http": 200,
+      "code": "OK",
+      "request_id": "01M9EXV61FSF8DHXSSCJBC5B9B",
+      "audit_id": 822,
+      "audit_action": "platform.import.validated"
+    },
+    "valid_preview_ui": {
+      "batch_label": "批次 #9",
+      "mode_label": "更新",
+      "status_label": "可提交",
+      "total": "总计 1 行",
+      "valid": "可导入 1 行",
+      "invalid": "错误 0 行",
+      "row": "2 VALID update",
+      "commit_button_present": true,
+      "note": "预览没有写入任何业务数据。确认提交后系统会重新校验权限和引用，并逐行执行。"
+    },
+    "post_preview_job_state": {
+      "status": "READY",
+      "total_rows": 1,
+      "valid_rows": 1,
+      "invalid_rows": 0,
+      "committed_rows": 0,
+      "failed_rows": 0,
+      "committed_at": null,
+      "preview_hash_present": true,
+      "rows": [
+        {
+          "source_row": 2,
+          "external_key": "AUDIT-G38-POS",
+          "validation_status": "VALID",
+          "action": "update",
+          "result_status": null,
+          "error_code": null,
+          "retryable": false
+        }
+      ]
+    },
+    "upload_or_preview_token_saved": false
+  },
+  "zero_owning_domain_write_proof": {
+    "channel": "Read-only DB::select via docker exec factoryhr-php-app-1 artisan tinker; no DB writes.",
+    "counts_before": {
+      "positions": 3,
+      "import_jobs": 8,
+      "import_rows": 18,
+      "assignments": 21,
+      "employments": 19,
+      "persons": 19,
+      "authority_bindings": 650
+    },
+    "counts_after_preview": {
+      "positions": 4,
+      "import_jobs": 9,
+      "import_rows": 19,
+      "assignments": 21,
+      "employments": 19,
+      "persons": 19,
+      "authority_bindings": 650
+    },
+    "delta_explained": "positions +1 from the authorized UI position create; import_jobs +1 and import_rows +1 from the authorized one-time upload/preview; no assignments/employments/persons/authority_bindings delta.",
+    "position_4_after_preview": {
+      "id": 4,
+      "code": "AUDIT-G38-POS",
+      "title": "AUDIT-G38 合成岗位-预览新鲜度",
+      "status": "ACTIVE",
+      "headcount_limit": null,
+      "updated_at": "2026-12-10 02:50:16.000000",
+      "unchanged_by_preview": true
+    },
+    "audit_for_position_4_and_job_9": [
+      {"id": 819, "action": "org.position.created", "aggregate_type": "position", "aggregate_id": "4", "request_id": "01M9EXQKR6TY3DMNA513HQK4JV"},
+      {"id": 821, "action": "platform.import.uploaded", "aggregate_type": "import_job", "aggregate_id": "9", "request_id": "01M9EXV5X0HBZBGEJTKMAPNYQG"},
+      {"id": 822, "action": "platform.import.validated", "aggregate_type": "import_job", "aggregate_id": "9", "request_id": "01M9EXV61FSF8DHXSSCJBC5B9B"}
+    ]
+  },
+  "r88_untouched_proof": {
+    "position_3": {
+      "id": 3,
+      "code": "AUDIT-R88-POSITION-UPDATE",
+      "title": "AUDIT_R88_SYNTHETIC_POSITION",
+      "status": "DISABLED",
+      "headcount_limit": null,
+      "updated_at": "2026-12-10 00:01:08.000000"
+    },
+    "unchanged_this_session": true,
+    "r88_import_jobs_6_7_8_committed_state_unchanged": true
+  },
+  "native_ui_observations": {
+    "audit_history_new_row": "#9 audit-g38-pos-update.csv positions 可提交 0 / 0 / 1 2026-12-10 10:52",
+    "audit_page_request_ids": {
+      "audit_events": "01M9EXYZEVTEC48ZE5DMW4DZTZ",
+      "import_history": "01M9EXYZF0MRPCQRXXJE2R8B07"
+    },
+    "batch_link_click": {
+      "href": "/system/audit?import=9",
+      "http_requests_after_click": ["GET /v1/audit/events", "GET /v1/imports/jobs"],
+      "job_detail_request": false,
+      "visible_dialog": false,
+      "result": "Original UI link only changes the query parameter and does not load the import job detail; consistent with prior BUG-0081 behavior but recorded here as observation, not as a new defect claim."
+    }
+  },
+  "stale_preview_contrast": {
+    "precondition_reliability": "Conditionally reproducible but not safely executable under the current constraints.",
+    "why_conditionally_possible": "A valid preview exists for job #9 and target position #4 is synthetic. A second normal UI action could edit position #4 while keeping the existing browser session, then the original preview could be re-submitted if its drawer/job state were still available.",
+    "why_not_executed": [
+      "Constraint explicitly forbids commit, retry, a second upload or additional modification until lead confirms.",
+      "Closing the import drawer discards the in-memory job/preview state; the native audit batch link does not reopen job detail, so there is no normal-UI route back to submit the old PREVIEW after closing.",
+      "The preview hash does not include target state; expected behavior is acceptance/overwrite or skip, not a stale block. Proving that requires a business commit, which is not authorized.",
+      "Executing it could overwrite the synthetic target and create post-preview business write, beyond the allowed minimal create/preview."
+    ],
+    "expected_if_executed": "IMPORT_PREVIEW_STALE would only fire if the submitted preview_hash string differs from import_jobs.preview_hash. Editing the position does not alter that hash, so block is not expected; domain re-validation or skip/write is more likely.",
+    "actual_stale_block_observed": false
+  },
+  "assessment": {
+    "result": "PREVIEW_VERIFIED_STALE_CONTRAST_NOT_RUN",
+    "claim": "A unique synthetic position AUDIT-G38-POS was created through the normal UI, and one clearly synthetic CSV was uploaded and validated once through the normal position import wizard, producing a valid READY preview for job #9. The preview wrote no owning-domain business data: only platform import job/row tables changed, and assignments/employments/persons/authority_bindings counts stayed constant. The stale-preview contrast (valid preview -> separate edit of the synthetic target -> old preview submission) was analyzed but NOT executed because it requires a commit/additional target modification and is not expected to trigger the native stale guard.",
+    "not_claimed": [
+      "No stale-preview block was observed or claimed.",
+      "No commit, retry, second upload, publish or extra target modification was performed.",
+      "No BUG-0080/BUG-0081 re-test is claimed; the batch link observation is recorded only.",
+      "No retry-failed behavior or execution FAILED row claim; prior goal37 limitation remains.",
+      "No timezone/date behavior test; only the deployed Asia/Shanghai business timezone was read from company_profile/config.",
+      "No real records, R88 fixtures or other agents' sessions/files were touched."
+    ]
+  },
+  "cleanup": {
+    "commit_or_retry_or_publish": false,
+    "drawer_closed": "Normal UI cancel -> 放弃并关闭; no visible dialogs remained",
+    "retained_synthetic_state": {
+      "position_id": 4,
+      "code": "AUDIT-G38-POS",
+      "status": "ACTIVE",
+      "note": "Created this session; not disabled/deleted because additional modification was not authorized."
+    },
+    "retained_import_batch": {
+      "job_id": 9,
+      "status": "READY",
+      "committed_rows": 0,
+      "failed_rows": 0,
+      "note": "Valid preview retained; no commit performed."
+    },
+    "session": {
+      "logout": "normal UI logout",
+      "post_logout_url": "http://localhost:5180/login",
+      "post_logout_me_http": 401,
+      "post_logout_me_code": "UNAUTHENTICATED",
+      "browser_closed": true
+    },
+    "files_outside_evidence": "Only ignored local fixture .playwright-cli/audit-g38-pos-update.csv was created; no report/index/auth/source changes."
+  },
+  "limits": [
+    "Only normal UI for the allowed create/upload/preview; one upload total.",
+    "No commit/retry/stale contrast/second upload.",
+    "No raw preview token or full response saved; only HTTP codes, request IDs, row/status summaries and whitelisted DB state.",
+    "Overall import behavior and other domains remain outside this round."
+  ]
+}

@@ -152,6 +152,28 @@ function totalOf(value: unknown, fallback: number): number {
   return isRecord(value) && typeof value.total === 'number' && value.total >= 0 ? value.total : fallback
 }
 
+function employeePickerRow(row: RecordValue): EmployeePickerRow | null {
+  const employmentId = integer(row.employment_id)
+  if (employmentId === null) return null
+  const assignment = isRecord(row.current_assignment) ? row.current_assignment : {}
+  return {
+    employmentId,
+    employeeNo: text(row.employee_no) ?? `员工 #${employmentId}`,
+    displayName: text(row.person_name) ?? '未命名员工',
+    departmentName: text(row.org_unit_name) ?? text(assignment.org_unit_name),
+    positionName: text(row.position_title) ?? text(assignment.position_title),
+    status: text(row.status) ?? 'UNKNOWN',
+    hireDate: text(row.hire_date),
+  }
+}
+
+/** Resolve a selected employment through the existing capability-scoped detail read. */
+export async function getEmployeePickerRow(employmentId: number, asOf: string): Promise<EmployeePickerRow | null> {
+  const raw = await resourceGet<unknown>(`/v1/employees/${employmentId}`, { as_of: asOf })
+  const row = isRecord(raw) ? employeePickerRow(raw) : null
+  return row?.employmentId === employmentId ? row : null
+}
+
 /**
  * Purpose-scoped employee lookup for pickers. The server enforces
  * people.employee.read plus its row scope; this function only maps the
@@ -169,20 +191,7 @@ export async function listEmployeePickerRows(query: EmployeeLookupQuery): Promis
   })
 
   const items = itemsOf(raw)
-    .map((row): EmployeePickerRow | null => {
-      const employmentId = integer(row.employment_id)
-      if (employmentId === null) return null
-      const assignment = isRecord(row.current_assignment) ? row.current_assignment : {}
-      return {
-        employmentId,
-        employeeNo: text(row.employee_no) ?? `员工 #${employmentId}`,
-        displayName: text(row.person_name) ?? '未命名员工',
-        departmentName: text(row.org_unit_name) ?? text(assignment.org_unit_name),
-        positionName: text(row.position_title) ?? text(assignment.position_title),
-        status: text(row.status) ?? 'UNKNOWN',
-        hireDate: text(row.hire_date),
-      }
-    })
+    .map(employeePickerRow)
     .filter((row): row is EmployeePickerRow => row !== null)
 
   return {
@@ -390,6 +399,24 @@ export async function listPayrollRunPickerRows(
     page: pageOf(raw, page),
     pageSize,
     total: totalOf(raw, items.length),
+  }
+}
+
+/** Resolve a preselected run through the existing read-only detail route. */
+export async function getPayrollRunPickerRow(id: number): Promise<PayrollRunPickerRow | null> {
+  const raw = await resourceGet<unknown>(`/v1/payroll/runs/${id}`)
+  const row = isRecord(raw) ? raw : null
+  if (row === null) return null
+  const runId = integer(row.id)
+  if (runId === null || runId !== id) return null
+
+  return {
+    id: runId,
+    period: requiredText(row.period, 'period'),
+    runType: requiredText(row.run_type, 'run_type'),
+    status: requiredText(row.status ?? row.state, 'status'),
+    payDate: requiredText(row.pay_date, 'pay_date'),
+    employeeCount: requiredNonNegativeInteger(row.employee_count, 'employee_count'),
   }
 }
 

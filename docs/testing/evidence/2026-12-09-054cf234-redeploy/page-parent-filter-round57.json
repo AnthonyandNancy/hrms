@@ -1,0 +1,112 @@
+{
+  "record_type": "Real-browser current-baseline retest of BUG-0037 page parent-name filter; sanitized",
+  "case_id": "RETEST-054CF234-BUG-0037",
+  "defect": "BUG-0037",
+  "observed_at_utc": {
+    "start": "2026-12-09T14:07:51Z",
+    "end": "2026-12-09T14:10:05Z"
+  },
+  "source": "Isolated Playwright CLI session lead-bug37-r57; normal UI login as demo.admin; /system/pages UI filter plus same-origin GETs. Aggregate read-only DB checks of iam_pages and audit_events afterwards.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http_status": 200,
+    "meta_request_id": "01M9DJ3MYZTD2YP3P1TH9E0M11"
+  },
+  "actor": {
+    "username": "demo.admin",
+    "roles": [
+      "AUDITOR",
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN"
+    ],
+    "is_privileged": true,
+    "authentication": "Normal UI form login; credential omitted."
+  },
+  "observations": {
+    "baseline_catalog": {
+      "method": "GET",
+      "path": "/v1/system/pages?page=1&page_size=100",
+      "http_status": 200,
+      "business_code": "OK",
+      "total": 55,
+      "item_count": 55
+    },
+    "identified_real_child": {
+      "page_code": "dashboard",
+      "label": "首页看板",
+      "parent_code": "menu-group-0853bf3c01440ea8",
+      "parent_name_zh": "仪表盘",
+      "parent_id": 1
+    },
+    "parent_filter_by_display_name": {
+      "method": "GET",
+      "path": "/v1/system/pages?parent=%E4%BB%AA%E8%A1%A8%E7%9B%98&page=1&page_size=100",
+      "http_status": 200,
+      "business_code": "OK",
+      "total": 0,
+      "item_count": 0,
+      "request_id": "01M9DJ52DHCTV0QE4XHXGERS07",
+      "repeat_request_id": "01M9DJ54G5450118SEXY25459H"
+    },
+    "parent_filter_by_code": {
+      "method": "GET",
+      "path": "/v1/system/pages?parent=menu-group-0853bf3c01440ea8&page=1&page_size=100",
+      "http_status": 200,
+      "business_code": "OK",
+      "total": 1,
+      "item_count": 1,
+      "first_labels": [
+        "首页看板"
+      ],
+      "request_id": "01M9DJ52HJ2E26WB1KPFP1VVNS"
+    },
+    "parent_filter_by_id": {
+      "method": "GET",
+      "path": "/v1/system/pages?parent=1&page=1&page_size=100",
+      "http_status": 200,
+      "business_code": "OK",
+      "total": 1,
+      "item_count": 1,
+      "first_labels": [
+        "首页看板"
+      ],
+      "request_id": "01M9DJ52PS4YNYDB73XHA65M6E"
+    },
+    "ui_query_with_display_name": {
+      "input": "仪表盘",
+      "submit": "查询",
+      "rendered_empty_state": "暂无页面",
+      "rendered_empty_body": "当前筛选条件下没有页面。可以调整筛选，或新增目录/页面。",
+      "visible_total_after_filter": null
+    }
+  },
+  "assessment": {
+    "result": "FAIL_RECONFIRMED",
+    "claim": "On the current baseline, filtering /system/pages by a real parent directory display name ('仪表盘') returned HTTP 200 with total=0 and the UI rendered its empty state, while filtering the same relation by that directory's parent_code or numeric parent_id returned the correct single child page. The display-name filter therefore still does not resolve parent names, reconfirming BUG-0037.",
+    "not_claimed": [
+      "Only one parent directory and one child were compared; no exhaustive matrix over every directory or ambiguous names.",
+      "The test does not decide the intended UI contract (whether the parent filter should accept display names or only codes); it records the observed mismatch with the current UI text input.",
+      "No page, directory, permission or UI-permission write was performed; the defect remains FAIL and is not remediated by this evidence."
+    ]
+  },
+  "side_effect_control": {
+    "incident": "While setting the filter, a '新增目录' button click opened a create drawer; it was dismissed with Escape without submitting.",
+    "verification_method": "Read-only aggregate SELECTs immediately after the session.",
+    "iam_pages_count": 55,
+    "pages_created_last_10_minutes": 0,
+    "page_related_audit_events_last_15_minutes": 0,
+    "confirmed_no_create_write": true
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "personal_values_retained": false,
+    "session": "Normal UI account-menu logout returned to /login; isolated browser closed.",
+    "console": {
+      "errors_observed": 1,
+      "warnings_observed": 0
+    }
+  }
+}

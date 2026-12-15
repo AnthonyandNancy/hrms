@@ -327,7 +327,8 @@ export interface paths {
             };
             cookie?: never;
         };
-        get?: never;
+        /** 查询候选人应聘申请 */
+        get: operations["listCandidateApplications"];
         put?: never;
         /** 新增应聘申请 */
         post: operations["createCandidateApplication"];
@@ -371,7 +372,14 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** 修改培训课程 */
+        /**
+         * 修改培训课程
+         * @description Updates only title, instructor, duration_minutes, materials and status.
+         *     Supplying code, plan_id, delivery_mode, cost_cents or currency, including
+         *     null, an empty value or the original value, returns 422 with
+         *     TRAINING_COURSE_IMMUTABLE_FIELD and field validation details before any
+         *     catalogue, command-ledger or audit write. Omit these immutable keys.
+         */
         patch: operations["updateTrainingCourse"];
         trace?: never;
     };
@@ -887,7 +895,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Authorized benefit plan options for an employee object picker */
+        /**
+         * Authorized benefit plan options for an employee object picker
+         * @description Server resolves omitted `as_of` from the company business date in the company profile timezone. Plans are effective in the half-open range `effective_from <= as_of` and (`effective_to` is null or `effective_to > as_of`). With `employment_id`, candidates are limited to that employee's enrollment plan IDs effective at the same date; an unknown or unenrolled employee returns an empty list and never falls back to all plans.
+         */
         get: operations["benefitsReferencePlans"];
         put?: never;
         post?: never;
@@ -2131,7 +2142,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List immutable revisions of a logical notice */
+        /**
+         * List immutable revisions of a logical notice
+         * @description The route keeps the read capability, while the service requires read+manage capability with object coverage. The server returns 404 when `allowed.history` is false; the notice body remains independently readable.
+         */
         get: operations["engagementNoticesRevisionsIndex"];
         put?: never;
         /** Create the next draft revision from a retracted notice */
@@ -2151,7 +2165,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Idempotently acknowledge a notice */
+        /**
+         * Idempotently acknowledge a notice
+         * @description Idempotent recipient acknowledgement of the current published, nontrashed, unexpired revision. Nonrecipients, unpublished or future notices, trashed, noncurrent or expired revisions fail closed with 404. A recipient notice with requiresAck=false returns the existing ACK_NOT_REQUIRED 409. Consult `Notice.allowed.acknowledge`; false is not inferred from session or manage authority.
+         */
         post: operations["engagementNoticesAcknowledge"];
         delete?: never;
         options?: never;
@@ -2219,7 +2236,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Publish a notice only after its Workflow Case is approved */
+        /**
+         * Publish a notice only after its Workflow Case is approved
+         * @description Writes actual publication evidence at the current instant while preserving the requested explicit plan.
+         */
         post: operations["engagementNoticesPublish"];
         delete?: never;
         options?: never;
@@ -2321,7 +2341,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Submit a draft notice to its Workflow approval case */
+        /**
+         * Submit a draft notice to its Workflow approval case
+         * @description Submits the draft while preserving its explicit requested plan; no scheduler execution is implied.
+         */
         post: operations["engagementNoticesSubmit"];
         delete?: never;
         options?: never;
@@ -3228,7 +3251,7 @@ export interface paths {
         };
         /**
          * List published payslips for run members
-         * @description Distinct from the SELF payslip route. The caller must hold payroll.payslip.read and be a recorded member of each returned run. Money keys are omitted when the field profile does not permit them.
+         * @description Distinct from the SELF payslip route. A run_id is required; period and employment_id only refine that run's results. The caller must hold payroll.payslip.read for the run and be a recorded member. Published payslip snapshots remain readable for PUBLISHED, PAID and CLOSED runs. Money keys are omitted when the field profile does not permit them. A missing or invalid run anchor is rejected by the capability gate with 403; invalid supplemental filters are rejected with 422.
          */
         get: operations["payrollManagementPayslipsIndex"];
         put?: never;
@@ -4482,7 +4505,7 @@ export interface paths {
         head?: never;
         /**
          * Update an open requisition
-         * @description A closed requisition is immutable and returns 409.
+         * @description A closed requisition is immutable and returns 409. The nullable owner employment reference may be assigned, retained by omission, or explicitly cleared; it is validated through the People directory and is never an actor, approver, or permission anchor.
          */
         patch: operations["updateRequisition"];
         trace?: never;
@@ -4496,7 +4519,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Close a requisition */
+        /**
+         * Close a requisition
+         * @description Closes the parent and only OPEN child openings in the same transaction, recording closed_at for each child. Applications, offers, and history remain unchanged; replay does not create new history. A closed parent rejects new applications and openings, and late approval effects fail closed.
+         */
         post: operations["closeRequisition"];
         delete?: never;
         options?: never;
@@ -5662,8 +5688,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Append-only leave ledger drill-down for the signed-in employee
-         * @description Requires capability `time.leave.ledger.read`. Entries and summary explain the balance.
+         * Append-only leave ledger drill-down for the selected employee
+         * @description Requires capability `time.leave.ledger.read`. Management actors must explicitly select employment_id; the subject never defaults to the acting account. SELF actors may omit employment_id to read their existing session employment only. Out-of-scope subjects return 404. Entries and summary explain the balance.
          */
         get: operations["timeLeaveLedger"];
         put?: never;
@@ -5781,7 +5807,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read code-owned overtime policy defaults */
+        /**
+         * Read company overtime policy versions and the date-effective current version
+         * @description No configured version returns empty items, total zero and current null; no default policy is fabricated.
+         */
         get: operations["timeOvertimePoliciesShow"];
         put?: never;
         /** 发布加班政策版本 */
@@ -6258,10 +6287,27 @@ export interface paths {
         get: operations["trainingSessionCheckinsIndex"];
         put?: never;
         /**
-         * Record an idempotent check-in for an enrolled employment
-         * @description Idempotent per (session, employment). A repeat returns the same
-         *     check-in row as 200; the first call returns 201. Study minutes are
-         *     derived from check-in/check-out and never accepted from the client.
+         * Record a check-in or fill its first checkout for an enrolled employment
+         * @description Unique per (session, employment). The first call creates a check-in and
+         *     returns 201. For an existing row, a non-null checked_out_at fills only
+         *     a null checkout under a row lock and returns 200. Original checked_in_at,
+         *     recorded_by, recorded_at and the original check-in audit are preserved;
+         *     the first checkout appends its own audit evidence. An omitted or null
+         *     checkout returns the existing row without clearing a recorded checkout.
+         *
+         *     The existing timestamp columns persist whole seconds. Checkout inputs
+         *     for an existing row are normalized to UTC and canonicalized to that
+         *     precision before comparison and storage. The same persisted second is
+         *     an idempotent 200 without a row or audit rewrite; a different completed
+         *     second returns 409 TRAINING_CHECKOUT_CONFLICT. A canonical checkout
+         *     before the original check-in returns 422 TRAINING_CHECKOUT_TIME_INVALID.
+         *     Client-supplied checked_in_at never replaces existing check-in evidence.
+         *
+         *     Same Idempotency-Key and payload replay the original command response;
+         *     reusing a key with a different payload returns 409
+         *     IDEMPOTENCY_PAYLOAD_MISMATCH. Study minutes, records and reports remain
+         *     live derivations from persisted check-in/check-out evidence; no client
+         *     study-minute value is accepted or stored.
          */
         post: operations["trainingSessionCheckinsStore"];
         delete?: never;
@@ -6744,6 +6790,21 @@ export interface components {
             payroll_treatment?: "PAID" | "PARTIAL" | "UNPAID" | "UNRESOLVED";
             paid_ratio_scaled?: number | null;
         };
+        LeaveOnBehalfResult: {
+            case_id: number;
+            case_no: string;
+            application_status: string;
+            effect_status: string;
+            leave_type_id: number;
+            leave_type_code: string;
+            policy_version_id: number;
+            requested_minutes: number;
+            actor_user_id: number;
+            subject_employment_id: number;
+            projection_id: number;
+            /** @constant */
+            replayed: false;
+        };
         OvertimeRecordCatalog: {
             id: number;
             employment_id: number;
@@ -6819,12 +6880,39 @@ export interface components {
             settlement_count: number;
         };
         OvertimePolicy: {
+            items: components["schemas"]["OvertimePolicyVersion"][];
+            total: number;
+            /** Format: date */
+            as_of: string;
+            /** @constant */
+            source: "COMPANY_VERSION";
+            current: components["schemas"]["OvertimePolicyVersion"] | null;
+        };
+        OvertimePolicyVersion: {
+            id: number;
+            version: number;
+            status: string;
+            /** Format: date */
+            effective_from: string;
+            /** Format: date */
+            effective_to: string;
+            time_unit_minutes: number;
             multiplier: string;
+            statutory_holiday_multiplier: string;
             allow_pay: boolean;
             allow_timeoff: boolean;
-            statutory_holiday_multiplier: string;
-            source: string;
-            note: string;
+            allocation: string;
+            rounding: string;
+            legal_basis: string | null;
+            /** @constant */
+            source: "COMPANY_VERSION";
+            /** Format: date-time */
+            published_at: string;
+            published_by: number;
+            /** Format: date-time */
+            retired_at: string | null;
+            retired_by: number | null;
+            retire_reason: string | null;
         };
         MyPermissionsData: {
             menus: {
@@ -7669,6 +7757,8 @@ export interface components {
             version: number;
             previous_contract_id: number | null;
             renewed_by_id: number | null;
+            /** @description Exact template-row reference selected at creation; null means no reference. The reference is retained when later template versions are published. */
+            template_id: number | null;
             days_to_expiry: number | null;
         };
         EmploymentContractLifecycle: {
@@ -7703,7 +7793,7 @@ export interface components {
             contract_id: number;
             employment_id: number;
             /** @enum {string} */
-            change_type: "AMENDMENT" | "TERMINATION" | "RENEWAL";
+            change_type: "CREATION" | "ACTIVATION" | "AMENDMENT" | "TERMINATION" | "RENEWAL";
             terms_version: number;
             document_version: number;
             /** Format: date */
@@ -8176,6 +8266,25 @@ export interface components {
             /** Format: date-time */
             converted_at: string | null;
             business_replayed: boolean;
+        };
+        RecruitmentRequisition: {
+            requisition_id: number;
+            requisition_no: string;
+            title: string;
+            org_unit_id: number;
+            org_unit_name: string | null;
+            owner_employment_id: number | null;
+            /** @enum {string} */
+            status: "DRAFT" | "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "CLOSED" | "ON_HOLD";
+            headcount: number;
+            /** @description Integer minor units; never a float. */
+            budget_minor: number | null;
+            budget_currency: string | null;
+            /** Format: date */
+            target_start_date: string | null;
+            /** Format: date-time */
+            opened_at: string | null;
+            case_id: number | null;
         };
         RequisitionOpening: {
             opening_id: number;
@@ -9832,6 +9941,21 @@ export interface components {
                 source_id: string;
             }[];
         };
+        /** @description Management detail reuses the same payslip per-run P3 field decision for summary and line money. When P3 money is hidden, rate_scaled and amount_cents are omitted, never null or zero; all other line metadata is retained. Visible values remain persisted integers. */
+        ManagementPayslipDetail: components["schemas"]["PayslipSummary"] & {
+            period: string | null;
+            lines: {
+                item_code: string;
+                category: string;
+                quantity_scaled: number;
+                unit: string;
+                rate_scaled?: number;
+                amount_cents?: number;
+                taxable: boolean;
+                source_type: string;
+                source_id: string;
+            }[];
+        };
         StatutoryParameter: {
             id: number;
             parameter_set: string;
@@ -9884,12 +10008,12 @@ export interface components {
             roleCodes: string[];
             /**
              * Format: date-time
-             * @description Actual publication instant. Null for drafts and for a future planned publication.
+             * @description Actual publication evidence in UTC; null until an actual publication exists. An explicit requested future time alone is not publication evidence.
              */
             publishedAt: string | null;
             /**
              * Format: date-time
-             * @description Planned/requested publication instant stored on the revision; never presented as actual publication.
+             * @description Explicit requested/planned instant stored separately on the revision; null when no explicit plan was supplied. Never inferred from legacy publish_at or presented as actual publication. Preserved through draft edits and approval submission.
              */
             scheduledAt?: string | null;
             /** Format: date-time */
@@ -9902,6 +10026,12 @@ export interface components {
             authorName: string | null;
             requiresAck: boolean;
             acknowledged: boolean;
+            allowed: {
+                /** @description Server-authoritative allowance for this actor and current notice revision. True only when acknowledgement is required and not already recorded, the caller has engagement.notice.read, and the current published, nontrashed, unexpired revision includes the caller in both its frozen recipient set and live audience. Not a grant or management permission. */
+                acknowledge: boolean;
+                /** @description Server-authoritative allowance to request immutable revision history. Requires engagement.notice.read and engagement.notice.manage with object coverage. False or missing client evidence must not block reading the notice body. */
+                history: boolean;
+            };
             acknowledgementCount: number;
             audienceCount: number;
             aggregate_id?: number;
@@ -9967,11 +10097,16 @@ export interface components {
             runId: number;
             definitionCode: string;
             title: string;
+            /** @description Server-owned report definition description. */
             subtitle: string;
             columns: {
                 [key: string]: unknown;
             }[];
             rows: {
+                [key: string]: unknown;
+            }[];
+            /** @description Backward-compatible alias of rows. */
+            items: {
                 [key: string]: unknown;
             }[];
             chart: {
@@ -9981,6 +10116,17 @@ export interface components {
             /** Format: date-time */
             generatedAt: string;
             watermark: string | null;
+            page: number;
+            page_size: number;
+            /** @description Report-specific aggregate over the authorized projection (row count for non-payroll reports; visible employer-cost minor units for PAYROLL_COST, or 0 when unavailable). totalRows is always the number of returned rows. */
+            total: number;
+            /** Format: date */
+            as_of: string;
+            /** @enum {string} */
+            freshness: "LIVE" | "MATERIALIZED" | "STALE";
+            source_hash: string;
+            partial: boolean;
+            partial_reason: string | null;
         };
         ExportJobCreated: {
             id: string;
@@ -10211,7 +10357,7 @@ export interface components {
             data?: components["schemas"]["PayslipPage"];
         };
         ManagementPayslipDetailEnvelope: components["schemas"]["Envelope"] & {
-            data?: components["schemas"]["PayslipDetail"];
+            data?: components["schemas"]["ManagementPayslipDetail"];
         };
         ManagementPayslipExportEnvelope: components["schemas"]["Envelope"] & {
             data?: {
@@ -10951,6 +11097,27 @@ export interface components {
         BenefitProjection: components["schemas"]["ProjectionPagination"] & {
             items?: unknown[];
         };
+        BenefitReferencePlan: {
+            id: number;
+            code: string;
+            name: string;
+            version: number;
+            /** Format: date */
+            effective_from: string;
+            /** Format: date */
+            effective_to: string | null;
+        };
+        BenefitReferencePlanList: {
+            items: components["schemas"]["BenefitReferencePlan"][];
+            total: number;
+            page: number;
+            page_size: number;
+            /** Format: date */
+            as_of: string;
+        };
+        BenefitReferencePlanListEnvelope: components["schemas"]["Envelope"] & {
+            data?: components["schemas"]["BenefitReferencePlanList"];
+        };
         NoticeAudiencePreview: {
             notice_id: number;
             /** @enum {string} */
@@ -11543,16 +11710,27 @@ export interface operations {
             };
         };
         responses: {
-            /** @description 代员工提交请假 */
+            /** @description Same key and payload replay the original response with the same body, including replayed false. */
             200: {
+                headers: {
+                    /** @description Always true on a completed command replay. */
+                    "Idempotency-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["LeaveOnBehalfResult"];
+                    };
+                };
+            };
+            /** @description First write creates the on-behalf leave request. */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope"] & {
-                        data?: {
-                            [key: string]: unknown;
-                        };
+                        data?: components["schemas"]["LeaveOnBehalfResult"];
                     };
                 };
             };
@@ -11581,7 +11759,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    [key: string]: unknown;
+                    reason: string;
                 };
             };
         };
@@ -11814,6 +11992,34 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    listCandidateApplications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["RecruitmentCandidateId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 候选人应聘申请分页列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Paginated"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     createCandidateApplication: {
         parameters: {
             query?: never;
@@ -11916,6 +12122,18 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    code?: never;
+                    plan_id?: never;
+                    delivery_mode?: never;
+                    cost_cents?: never;
+                    currency?: never;
+                    title?: string;
+                    instructor?: string | null;
+                    duration_minutes?: number;
+                    materials?: string | null;
+                    /** @enum {string} */
+                    status?: "ACTIVE" | "ARCHIVED";
+                } & {
                     [key: string]: unknown;
                 };
             };
@@ -12913,6 +13131,8 @@ export interface operations {
     benefitsReferencePlans: {
         parameters: {
             query?: {
+                /** @description Business date. Defaults to today in the legal entity timezone. */
+                as_of?: components["parameters"]["AsOf"];
                 employment_id?: number;
             };
             header?: never;
@@ -12927,7 +13147,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BenefitProjectionEnvelope"];
+                    "application/json": components["schemas"]["BenefitReferencePlanListEnvelope"];
                 };
             };
             401: components["responses"]["Unauthenticated"];
@@ -15557,7 +15777,10 @@ export interface operations {
                     signed_on?: string | null;
                     /** @enum {string} */
                     status?: "DRAFT" | "ACTIVE";
+                    /** @description Exact published template-row reference valid on the command business date. Omit or null for no reference; creation never selects the latest version or copies the template body. */
+                    template_id?: number | null;
                     terms_summary?: string | null;
+                    reason?: string | null;
                 };
             };
         };
@@ -15984,7 +16207,10 @@ export interface operations {
                     audienceLabel?: string | null;
                     orgUnitIds?: number[];
                     roleCodes?: string[];
-                    /** Format: date-time */
+                    /**
+                     * Format: date-time
+                     * @description Explicit requested/planned UTC instant only; omission or null creates a draft with no explicit plan (scheduledAt null) and does not publish or authorize or guarantee a scheduler.
+                     */
                     publishAt?: string | null;
                     requiresAck?: boolean;
                 };
@@ -16128,7 +16354,10 @@ export interface operations {
                     audienceLabel?: string | null;
                     orgUnitIds?: number[];
                     roleCodes?: string[];
-                    /** Format: date-time */
+                    /**
+                     * Format: date-time
+                     * @description Omission preserves the stored explicit plan; explicit null clears it; a supplied date-time replaces the plan while the draft is editable. It never overwrites actual publication evidence.
+                     */
                     publishAt?: string | null;
                     requiresAck?: boolean;
                 };
@@ -18204,8 +18433,8 @@ export interface operations {
     };
     payrollManagementPayslipsIndex: {
         parameters: {
-            query?: {
-                run_id?: number;
+            query: {
+                run_id: number;
                 employment_id?: number;
                 period?: string;
             };
@@ -19189,7 +19418,20 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** Format: date */
+                    period_from: string;
+                    /**
+                     * Format: date
+                     * @description Must be strictly after period_from.
+                     */
+                    period_to: string;
+                };
+            };
+        };
         responses: {
             201: components["responses"]["Envelope"];
             401: components["responses"]["Unauthenticated"];
@@ -20944,11 +21186,22 @@ export interface operations {
                     budget_currency?: string | null;
                     /** Format: date */
                     target_start_date?: string | null;
+                    owner_employment_id?: number | null;
                 };
             };
         };
         responses: {
-            201: components["responses"]["Envelope"];
+            /** @description Canonical persisted requisition with its approval Case */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["RecruitmentRequisition"];
+                    };
+                };
+            };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["WorkflowSubmissionConflict"];
@@ -20980,6 +21233,7 @@ export interface operations {
                     budget_currency?: string | null;
                     /** Format: date */
                     target_start_date?: string | null;
+                    owner_employment_id?: number | null;
                 };
             };
         };
@@ -21312,12 +21566,14 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            /** @description Export expired or download cap reached */
-            410: {
+            /** @description Export is not ready, expired, or has reached its download limit. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
             };
             500: components["responses"]["InternalError"];
         };
@@ -23881,6 +24137,8 @@ export interface operations {
     timeLeaveLedger: {
         parameters: {
             query: {
+                /** @description Required for management scope; optional only for the existing SELF subject fallback. */
+                employment_id?: number;
                 leave_type: string;
                 /** @description Business date. Defaults to today in the legal entity timezone. */
                 as_of?: components["parameters"]["AsOf"];
@@ -24301,14 +24559,17 @@ export interface operations {
     };
     timeOvertimePoliciesShow: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Business date for current; omission or null uses today in the company timezone. */
+                as_of?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Overtime policy defaults */
+            /** @description Company policy versions and the current version or null for the selected date */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -24321,6 +24582,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -25602,21 +25864,23 @@ export interface operations {
                     employment_id: number;
                     /**
                      * Format: date-time
-                     * @description RFC3339 instant with an explicit UTC offset or Z; null delegates to the server clock.
+                     * @description RFC3339 instant with an explicit UTC offset or Z; omitted/null delegates to the server clock on creation and never replaces existing check-in evidence.
                      */
                     checked_in_at?: string | null;
                     /**
                      * Format: date-time
-                     * @description RFC3339 instant with an explicit UTC offset or Z.
+                     * @description RFC3339 instant with an explicit UTC offset or Z. For an existing row, fills a null checkout once at persisted whole-second precision; omitted/null is a no-write replay.
                      */
                     checked_out_at?: string | null;
                 };
             };
         };
         responses: {
-            /** @description Existing check-in replayed without changing times */
+            /** @description Existing check-in returned after first checkout or an unchanged replay */
             200: {
                 headers: {
+                    /** @description True when the same command key and payload replayed the stored response. */
+                    "Idempotency-Replayed"?: "true";
                     [name: string]: unknown;
                 };
                 content: {

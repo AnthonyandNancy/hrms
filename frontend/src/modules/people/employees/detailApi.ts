@@ -123,8 +123,10 @@ function section(key: string, kind: string, label: string, payload: unknown): Em
   return { key, kind, label, rows, total: totalOf(payload, rows.length) }
 }
 
-export async function getEmployee(employmentId: number): Promise<EmployeeRecord> {
-  const payload = await resourceGet<unknown>(`/v1/employees/${employmentId}`)
+export async function getEmployee(employmentId: number, asOf?: string): Promise<EmployeeRecord> {
+  const payload = await (asOf === undefined
+    ? resourceGet<unknown>(`/v1/employees/${employmentId}`)
+    : resourceGet<unknown>(`/v1/employees/${employmentId}`, { as_of: asOf }))
   if (!isRecord(payload)) {
     throw new Error('员工详情返回了无法识别的数据结构')
   }

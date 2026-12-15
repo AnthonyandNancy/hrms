@@ -3,6 +3,8 @@ import BusinessField from '@/shared/ui/BusinessField.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import ActionGate from '@/components/ActionGate.vue'
+import { ApiError } from '@/api/errors'
+import { useSessionStore } from '@/stores/session'
 import {
   EXPORT_PURPOSE_OPTIONS,
   createExport,
@@ -29,6 +31,13 @@ const emit = defineEmits<{
   created: [job: ExportJob]
 }>()
 
+const session = useSessionStore()
+const canReadHistory = computed(() => session.status === 'authenticated' && session.can('reporting.export.read'))
+let contextVersion = 0
+let authorityVersion = 0
+let historySequence = 0
+let historyInFlight: number | null = null
+
 const purpose = ref<ExportPurpose | ''>('BUSINESS_OPERATION')
 const selectedFields = ref<string[]>([])
 const submitting = ref(false)
@@ -48,23 +57,46 @@ const jobStatus = computed(() => (job.value === null ? '' : exportStatusText(job
 const downloading = ref(false)
 
 async function downloadJob(): Promise<void> {
-  if (job.value === null || downloading.value) return
+  const currentJob = job.value
+  const url = downloadHref.value
+  if (currentJob === null || downloading.value || submitting.value || url === '') return
+  const version = contextVersion
+  const downloadAuthority = authorityVersion
   downloading.value = true
   errorMessage.value = ''
+  // An older poll must not overwrite the post-download count read.
+  historySequence += 1
+  historyInFlight = null
+  let refreshCount = false
   try {
-    const blob = await downloadExportUrl(downloadHref.value)
+    const blob = await downloadExportUrl(url)
+    // A report switch must not discard already-claimed bytes for this owner.
+    // Changed authority must still prevent delivery of the previous owner's file.
+    if (downloadAuthority !== authorityVersion || session.status !== 'authenticated') return
     const href = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = href
-    link.download = job.value.fileName || `export-${job.value.id}.csv`
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    URL.revokeObjectURL(href)
+    try {
+      const link = document.createElement('a')
+      link.href = href
+      link.download = currentJob.fileName || `export-${currentJob.id}.csv`
+      document.body.appendChild(link)
+      try {
+        link.click()
+      } finally {
+        link.remove()
+      }
+    } finally {
+      URL.revokeObjectURL(href)
+    }
+    refreshCount = true
   } catch (reason) {
-    errorMessage.value = exportDenialCopy(reason)
+    if (version !== contextVersion) return
+    errorMessage.value = exportDenialCopy(reason, 'download')
+    refreshCount = reason instanceof ApiError && reason.serverReason === 'EXPORT_DOWNLOAD_LIMIT_REACHED'
   } finally {
-    downloading.value = false
+    if (version === contextVersion) {
+      if (refreshCount) await refreshHistory(version, currentJob.id)
+      if (version === contextVersion) downloading.value = false
+    }
   }
 }
 
@@ -73,15 +105,29 @@ function resetFields(): void {
 }
 
 watch(
-  () => props.definition.code,
+  [() => session.principal?.userId, () => session.status, () => session.authVersion,
+    canReadHistory, () => session.can('reporting.export')],
+  () => { authorityVersion += 1 },
+  { flush: 'sync' },
+)
+
+watch(
+  [() => props.definition.code, () => session.principal?.userId, () => session.status,
+    () => session.authVersion, canReadHistory, () => session.can('reporting.export')],
   () => {
+    contextVersion += 1
+    historySequence += 1
+    historyInFlight = null
     stopPolling()
     job.value = null
     errorMessage.value = ''
     successMessage.value = ''
+    submitting.value = false
+    downloading.value = false
     resetFields()
+    void refreshHistory(contextVersion)
   },
-  { immediate: true },
+  { immediate: true, flush: 'sync' },
 )
 
 function stopPolling(): void {
@@ -92,6 +138,7 @@ function stopPolling(): void {
 }
 
 async function submit(): Promise<void> {
+  if (submitting.value || downloading.value || session.status !== 'authenticated' || !session.can('reporting.export')) return
   errorMessage.value = ''
   successMessage.value = ''
   if (selectedFields.value.length === 0) {
@@ -103,7 +150,12 @@ async function submit(): Promise<void> {
     return
   }
 
+  const version = ++contextVersion
+  downloading.value = false
   submitting.value = true
+  historySequence += 1
+  historyInFlight = null
+  stopPolling()
   try {
     const created = await createExport({
       reportCode: props.definition.code,
@@ -112,6 +164,7 @@ async function submit(): Promise<void> {
       asOf: props.asOf,
       filters: { ...props.filters },
     })
+    if (version !== contextVersion) return
     job.value = created
     successMessage.value = '导出任务已创建；文件带水印并记录审计日志。'
     emit('created', created)
@@ -121,33 +174,52 @@ async function submit(): Promise<void> {
       startPolling()
     }
   } catch (reason) {
-    errorMessage.value = exportDenialCopy(reason)
+    if (version === contextVersion) errorMessage.value = exportDenialCopy(reason)
   } finally {
-    submitting.value = false
+    if (version === contextVersion) submitting.value = false
+  }
+}
+
+async function refreshHistory(version: number, jobId?: string): Promise<void> {
+  if (!canReadHistory.value || version !== contextVersion) return
+  const sequence = ++historySequence
+  historyInFlight = sequence
+  const reportCode = props.definition.code
+  try {
+    const history = await listExportHistory()
+    if (version !== contextVersion || sequence !== historySequence) return
+    const updated = history.items.find((item) => item.reportCode === reportCode
+      && (jobId === undefined || item.id === jobId))
+    if (updated !== undefined) {
+      job.value = updated
+      if (updated.status === 'QUEUED' || updated.status === 'RUNNING') startPolling()
+      else stopPolling()
+    }
+  } catch {
+    // An optional history read must not turn a completed create/download into
+    // a false command failure. Keep the last server-supplied job untouched.
+    if (version === contextVersion && sequence === historySequence) stopPolling()
+  } finally {
+    if (historyInFlight === sequence) historyInFlight = null
   }
 }
 
 function startPolling(): void {
   stopPolling()
-  pollTimer = setInterval(async () => {
-    // A single POST response is the only status source the current public
-    // contract exposes for a just-created job; the owner-scoped history
-    // endpoint is the read seam. Polling stops as soon as the job reports a
-    // terminal state. Any transport failure leaves the last honest status.
-    try {
-      const history = await listExportHistory()
-      const updated = history.items.find((item) => item.id === job.value?.id)
-      if (updated !== undefined) {
-        job.value = updated
-        if (updated.status === 'COMPLETED' || updated.status === 'FAILED') stopPolling()
-      }
-    } catch {
-      stopPolling()
-    }
+  if (!canReadHistory.value) return
+  pollTimer = setInterval(() => {
+    if (historyInFlight !== null || job.value === null || downloading.value) return
+    void refreshHistory(contextVersion, job.value.id)
   }, 2500)
 }
 
-onBeforeUnmount(stopPolling)
+onBeforeUnmount(() => {
+  authorityVersion += 1
+  contextVersion += 1
+  historySequence += 1
+  stopPolling()
+})
+
 </script>
 
 <template>
@@ -194,7 +266,7 @@ onBeforeUnmount(stopPolling)
           <el-button
             type="primary"
             :loading="submitting"
-            :disabled="submitting || exportableFields.length === 0"
+            :disabled="submitting || downloading || exportableFields.length === 0"
             data-testid="export-submit"
             @click="submit"
           >

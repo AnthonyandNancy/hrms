@@ -49,6 +49,7 @@ const session = useSessionStore()
 
 const canRead = computed(() => session.can('people.contract.read'))
 const canManage = computed(() => session.can('people.contract.manage'))
+const canCreate = computed(() => canManage.value && session.uiCan('people.contract', 'create'))
 const canAmend = computed(() => session.can('people.contract.amend'))
 const canTerminate = computed(() => session.can('people.contract.terminate'))
 const canManageTemplates = computed(() => session.can('people.contract.template.manage'))
@@ -316,7 +317,7 @@ function onPageSizeChange(next: number): void {
 }
 
 function openCreate(): void {
-  if (!canManage.value) return
+  if (!canCreate.value) return
   drawerMode.value = 'create'
   renewalSource.value = null
   saveError.value = null
@@ -441,7 +442,7 @@ onBeforeUnmount(() => {
           刷新
         </el-button>
         <el-button
-          v-if="canManage && !forbidden && activeTab !== 'templates'"
+          v-if="canCreate && !forbidden && activeTab !== 'templates'"
           type="primary"
           data-testid="contract-create"
           @click="openCreate"

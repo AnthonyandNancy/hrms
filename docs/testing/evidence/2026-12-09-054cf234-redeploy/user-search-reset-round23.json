@@ -1,0 +1,82 @@
+{
+  "record_type": "Real-browser read-only user search/reset regression retest; sanitized",
+  "case_id": "RETEST-054CF234-BUG-0030",
+  "observed_at_utc": {
+    "start": "2026-12-09T10:40:23Z",
+    "end": "2026-12-09T10:41:51Z"
+  },
+  "source": "Isolated playwright-cli session lead-user-reset-r23; normal UI login as demo.admin; synthetic no-match search only; no business writes.",
+  "deployment": {
+    "environment": "local",
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_before": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http_status": 200,
+      "request_id": "01M9D685KE2GWEFES38ZH7BYB4"
+    },
+    "meta_after_logout": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http_status": 200,
+      "request_id": "01M9D6AG3JK88J9GKKT8QN0E2K"
+    }
+  },
+  "actor": {
+    "username": "demo.admin",
+    "is_privileged": true,
+    "roles": ["AUDITOR", "SUPER_ADMIN", "SYSTEM_ADMIN"],
+    "identity_request_id": "01M9D685KRGJ8TCPXJ3NNNVMR2",
+    "authentication": "normal UI login; credential omitted"
+  },
+  "steps": [
+    "Opened /system/users; initial UI showed 7 accounts.",
+    "Entered synthetic search text AI_AUDIT_NO_MATCH_20261209 and clicked Query.",
+    "UI showed 0 accounts; resource timing included GET /v1/users?page=1&page_size=20&q=AI_AUDIT_NO_MATCH_20261209.",
+    "Clicked the UI Reset button and inspected the resulting page and request URLs.",
+    "The search textbox still contained AI_AUDIT_NO_MATCH_20261209; UI still showed 0 accounts; observed requests after reset still contained q=AI_AUDIT_NO_MATCH_20261209.",
+    "Issued read-only corroborating GETs for the filtered and unfiltered collection."
+  ],
+  "observations": {
+    "filtered_query": {
+      "method": "GET",
+      "path": "/v1/users?page=1&page_size=20&q=AI_AUDIT_NO_MATCH_20261209",
+      "http_status": 200,
+      "code": "OK",
+      "request_id": "01M9D69HZPMXDN9KW50R76ZM1Q",
+      "total": 0,
+      "items_count": 0
+    },
+    "unfiltered_baseline": {
+      "method": "GET",
+      "path": "/v1/users?page=1&page_size=20",
+      "http_status": 200,
+      "request_id": "01M9D6957Z2FCP0AXYRWYQJWX9",
+      "total": 7,
+      "items_count": 7
+    },
+    "ui_after_reset": {
+      "search_text_cleared": false,
+      "displayed_accounts": 0,
+      "caption": "共 0 条记录，第 1 页，共 1 页",
+      "observed_resource_urls_after_reset": [
+        "/v1/users?page=1&page_size=20&q=AI_AUDIT_NO_MATCH_20261209"
+      ]
+    }
+  },
+  "expected_after_reset": "Search field empty, request without q, and all 7 accounts restored.",
+  "result": "FAIL; BUG-0030 remains reproducible on backend and SPA SHA 054cf2349b5389ff2cc7aeed424cb4e00367f41a.",
+  "cleanup": {
+    "business_data": "No account or business data was created or modified; only a read-only synthetic search was submitted.",
+    "session": "Normal UI account-menu logout returned to /login.",
+    "credentials": "No password, token, cookie, or browser storage value retained."
+  },
+  "boundaries": [
+    "This verifies one admin session and user-list search/reset only.",
+    "No user status/role filters or pagination behavior was exercised.",
+    "A separate unfiltered GET confirmed total 7; the UI itself remained at 0 after reset.",
+    "One pre-login console error was present; no zero-console-error claim is made."
+  ]
+}

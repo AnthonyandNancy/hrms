@@ -1,0 +1,89 @@
+{
+  "record_type": "Real-browser read-only negative/positive authorization probes on previously uncovered routes; sanitized",
+  "case_id": "LIVE-IAM-READ-PROBES-R53",
+  "observed_at_utc": {
+    "start": "2026-12-09T13:57:47Z",
+    "end": "2026-12-09T13:58:30Z"
+  },
+  "source": "Isolated Playwright CLI session lead-neg-read-r53; normal UI login as demo.manager (LINE_MANAGER); same-origin GET requests only. These routes were among the 47 routes lacking a negative-test manifest entry in round 52.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http_status": 200,
+    "meta_request_id": "01M9DHH60NYNM1JKT3HY7CJ6WK"
+  },
+  "actor": {
+    "username": "demo.manager",
+    "roles": ["LINE_MANAGER"],
+    "is_privileged": false,
+    "identity_http_status": 200,
+    "identity_request_id": "01M9DHHHQF9YY4H4G8R2JRWKQ1",
+    "authentication": "Normal UI form login; credential omitted."
+  },
+  "observations": [
+    {
+      "method": "GET",
+      "path": "/v1/time/leave/reports/summary?from=2026-12-01&to=2026-12-31",
+      "route_guard": "capability:time.leave.read",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DHHR4QK1KA13FWP6NHGM6Z",
+      "result": "Authorized read returned a projection with as_of/rows/source_hash/total and total=1.",
+      "personal_values_retained": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/travel/reports/summary?from=2026-12-01&to=2026-12-31",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DHHR7ATPDR7XE32D5E20PT",
+      "result": "Authorized read returned as_of/rows/source_hash/total with total=0."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/payroll/reports/summary?period=2026-12",
+      "http_status": 403,
+      "business_code": "FORBIDDEN",
+      "request_id": "01M9DHHR96T5NKBMQHB2ZD1HTE",
+      "result": "reason=CAPABILITY_DENIED, capability=payroll.report.read, anchor_type=COMPANY; no report data returned."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/time/overtime/settlements?employment_id=2",
+      "http_status": 200,
+      "business_code": "OK",
+      "request_id": "01M9DHHRAMXHM3K5GCFK9MQ8M0",
+      "result": "Authorized read returned items/page/page_size/total with total=0 and item_count=0."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/time/attendance/records/export?from=2026-12-01&to=2026-12-31",
+      "http_status": 403,
+      "business_code": "FORBIDDEN",
+      "request_id": "01M9DHHRDEMA2ENA312YMVW17Z",
+      "result": "reason=CAPABILITY_DENIED, capability=time.attendance.export, anchor_type=SELF; response was JSON, no CSV and no audit-producing export executed."
+    }
+  ],
+  "assessment": {
+    "result": "PASS_LIMITED_ROUTE_PROBES",
+    "claim": "Five previously uncovered routes from the 47-entry negative-manifest gap were exercised once in a real authenticated browser session. Three authorized GETs returned 200 with the documented projection shapes (leave summary total=1, travel summary total=0, overtime settlements total=0), and two unauthorized GETs returned 403 FORBIDDEN with explicit CAPABILITY_DENIED code, capability and anchor type. No writes occurred.",
+    "not_claimed": [
+      "This covers 5 of the 47 negative-manifest gaps only; 42 remain without runtime coverage in this round.",
+      "A 200 response does not prove object scope, field ceilings, or correctness of the aggregate values returned by the summary projections.",
+      "The 403 responses verify route-level capability denial for this single LINE_MANAGER actor only, not all roles or all anchor combinations.",
+      "The export route was denied before serialization; the authorized export path, CSV content and audit row remain unexecuted and unverified."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "credentials_or_tokens_retained": false,
+    "personal_values_retained": false,
+    "session": "Normal UI account-menu logout returned to /login; isolated browser closed.",
+    "console": {
+      "errors_observed": 3,
+      "warnings_observed": 0,
+      "details": "Three cumulative console errors were reported and not attributed; no zero-error claim."
+    }
+  }
+}

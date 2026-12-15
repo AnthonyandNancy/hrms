@@ -1,0 +1,63 @@
+{
+  "case_id": "LIVE-UI-PAYROLL-SOD-SAME-USER-R153",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.payroll", "user_id": 5, "roles": ["PAYROLL_SPECIALIST"], "auth": "normal_form_login"},
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/payroll/runs/9（准备人=user5）→ 分配成员 → 复核页签",
+  "purpose": "验证 R152 明确未覆盖的 SoD 反向：同一个人既是制单人又被加为复核人时，复核动作是否被拒绝。",
+  "precondition": {
+    "run_9": {"id": 9, "period": "2026-08", "status_before": "CALCULATED_WITH_BLOCKERS", "prepared_by": 5, "reviewed_by": null},
+    "members_before": [{"user_id": 5, "member_role": "PREPARER"}]
+  },
+  "native_steps": [
+    "demo.payroll（user 5，run #9 的 PREPARER）打开 /payroll/runs/9，原生“分配成员”",
+    "填 成员用户编号=5（本人）、角色默认“复核人”、原因 AUDIT-R153 同人复核 SoD 反向验证，原生“确认”",
+    "刷新后打开“复核”页签，读取页面提示与可用操作"
+  ],
+  "executed": {
+    "step": "把本人加入为复核人",
+    "method": "POST",
+    "path": "/v1/payroll/runs/9/members",
+    "status": 201,
+    "request_id": "01M9FPN4DQRGYBSYXHC13E1E9D",
+    "response": {"run_id": 9, "user_id": 5, "member_role": "REVIEWER", "assigned_by": 5}
+  },
+  "sod_enforcement_observed": {
+    "ui": {"review_tab_text": "复核人必须与制单人不同；差异直接来自服务端对账结果，页面不会把缺失金额补成 0。", "submit_review_button": "不存在"},
+    "server_allowed_actions": {"method": "GET", "path": "/v1/payroll/runs/9", "status": 200, "request_id": null, "allowed_actions": ["payroll.run.detail.assign-member", "payroll.run.detail.void-correction"], "note": "服务端未返回任何 review 动作，说明不是仅靠前端隐藏按钮"},
+    "conclusion": "SoD 在服务端强制：制单人不能成为自己批次的复核执行者"
+  },
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T10:06:30Z",
+    "run_9": {"id": 9, "status": "CALCULATED_WITH_BLOCKERS", "prepared_by": 5, "reviewed_by": null, "reviewed_at": null},
+    "members": [{"user_id": 5, "member_role": "PREPARER"}, {"user_id": 5, "member_role": "REVIEWER"}],
+    "member_audit": [{"id": 1105, "action": "payroll.run.member.assigned", "aggregate_type": "payroll_run", "aggregate_id": "9"}],
+    "review_audit_count_for_run9": 0,
+    "note": "状态未推进、无复核审计，说明未发生复核写入"
+  },
+  "write_scope": {
+    "non_get_requests": 1,
+    "breakdown": [{"method": "POST", "path": "/v1/payroll/runs/9/members", "status": 201, "purpose": "把制单人本人加为 REVIEWER（构造 SoD 场景）"}],
+    "business_writes": 1,
+    "member_assigned": true,
+    "run_status_changed": false,
+    "review_submitted": false,
+    "money_changed": false,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "run #9 仍为 CALCULATED_WITH_BLOCKERS、reviewed_by=null；成员同时含 user5 的 PREPARER 与 REVIEWER 两条",
+    "note": "为构造 SoD 场景而添加的 REVIEWER 成员未撤销；未继续尝试其他方式强行复核"
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FPPQM4BM9QGH6FRGPAYHCK"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：把制单人加入 REVIEWER 后，原生复核页仍无“提交复核”按钮，且服务端 GET /v1/payroll/runs/9 的 allowed_actions 不含任何 review 动作；run #9 状态保持 CALCULATED_WITH_BLOCKERS、reviewed_by 仍 null、无复核审计，证明 SoD 由服务端强制而非仅前端隐藏。未验证：是否存在 API 直调可绕过、其他角色（PAYROLL_APPROVER/SUPER_ADMIN）同人场景、批准/发布阶段的 SoD、成员分配本身的审批要求。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r153-payroll-sod-same-user.png", "bytes": 59194, "sha256": "5117aee6f9fb3c9ad15ca8e038974df0d6b9fd0419ba561efca54441c3dfa1c4"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

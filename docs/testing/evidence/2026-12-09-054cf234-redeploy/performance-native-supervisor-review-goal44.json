@@ -1,0 +1,226 @@
+{
+  "record_type": "Goal-44 isolated performance supervisor-review native-UI availability check; read-only; zero writes; sanitized; no names, amounts, credentials, raw headers or raw responses",
+  "case_id": "LIVE-UI-PERF-SUPERVISOR-REVIEW-G44",
+  "observed_at_utc": {
+    "start": "2026-12-10T03:52:03Z",
+    "end": "2026-12-10T03:55:25Z"
+  },
+  "source": "Isolated Playwright CLI session lead-goal44-performance-manager; normal UI login as demo.manager; native controls only; no API or DB supplementation used for any write.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "git_head": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_request_id": "01M9F18QQG44R5BSYC5VCF35PD"
+  },
+  "actor": {
+    "username": "demo.manager",
+    "user_id": 3,
+    "employment_id": 1,
+    "roles": ["LINE_MANAGER"],
+    "is_privileged": false,
+    "wildcard": false,
+    "auth_version": 1,
+    "me_request_id": "01M9F19QDEQN5RWYPGAG6RG9T8"
+  },
+  "authority_read_only": {
+    "observed_via": "docker exec factoryhr-mysql-1 mysql SELECT only",
+    "employment_link": {
+      "user_id": 3,
+      "employment_id": 1,
+      "employee_no": "DEMO-0001",
+      "source_type": "DEMO_SEED",
+      "status": "ACTIVE"
+    },
+    "grants": [
+      {"capability": "performance.review.manage", "anchor_type": "MANAGED", "anchor_id": null, "field_profile": "P2_SENSITIVE", "valid_from": "2026-12-09", "valid_to": "2027-12-09", "purpose": "DEMO_LINE_MANAGER"},
+      {"capability": "performance.review.submit", "anchor_type": "MANAGED", "anchor_id": null, "field_profile": "P2_SENSITIVE", "valid_from": "2026-12-09", "valid_to": "2027-12-09", "purpose": "DEMO_LINE_MANAGER"}
+    ],
+    "wildcard_grant_count": 0,
+    "denied_pages_include": ["recruitment-requests", "payroll", "system-users", "system-roles"],
+    "grants_do_not_include": ["performance.result.publish", "performance.calibration.manage", "performance.appeal.manage"]
+  },
+  "scope_control": {
+    "only_performance_branch": true,
+    "recruitment_touched": false,
+    "reused_existing_synthetic_objects_only": true,
+    "object_ids_selected_via_native_ui_not_guessed": true,
+    "reporting_line_read_only": {
+      "subject_employment_id": 2,
+      "subject_employee_no": "DEMO-0002",
+      "subject_source_type": "DEMO_SEED",
+      "subject_status": "ACTIVE",
+      "primary_manager_assignment_id": 1,
+      "manager_employment_id": 1,
+      "manager_employment_no": "DEMO-0001",
+      "line_matches_review_manager": true
+    },
+    "cycle": {
+      "cycle_id": 1,
+      "name": "AI_AUDIT_PR_20261209 Performance Cycle 2026",
+      "status": "ACTIVE",
+      "published": false
+    },
+    "review": {
+      "review_id": 1,
+      "status_before": "SUBMITTED",
+      "submitted_at": "2026-12-10 03:46:29",
+      "self_rating": null,
+      "manager_rating": null,
+      "manager_assessment": null,
+      "goal_self_score": "88",
+      "goal_manager_score": null
+    },
+    "precondition_db_read_only": {
+      "performance_reviews": 1,
+      "performance_cycles": 1,
+      "performance_calibrations": 0,
+      "performance_appeals": 0,
+      "performance_result_snapshots": 0,
+      "performance_bonus_mappings": 0,
+      "workflow_tasks": 11,
+      "cases": 11,
+      "notifications": 6,
+      "notification_outbox": 6
+    }
+  },
+  "source_constraints_observed": [
+    "PerformanceService.submitReview only accepts a DRAFT review and transitions it to SUBMITTED; a SUBMITTED review returns 409 REVIEW_DECIDED.",
+    "PerformanceController.storeReview is a create-or-save for draft reviews only; decided reviews are rejected with 409 and never rewritten.",
+    "The scoring drawer marks any decided review readOnly and disables all score inputs and both save/submit buttons.",
+    "No separate supervisor-review save route or manager-review endpoint exists in OpenAPI/routes; only the draft-only review POST and the one-way submit POST are routed."
+  ],
+  "native_ui_observations": [
+    {
+      "step": "login",
+      "assertion": "normal login form accepted demo.manager; redirected to /dashboard"
+    },
+    {
+      "step": "menu_entry",
+      "assertion": "绩效考核 menu expands to 绩效周期 link; entry present for this LINE_MANAGER actor"
+    },
+    {
+      "step": "workspace",
+      "assertion": "共 1 个周期; row AI_AUDIT_PR_20261209 Performance Cycle 2026 / 评分中 / 1 人 / 已提交 1 人 / 100%",
+      "request_ids": ["01M9F1CSC9JGTFQZ0E23PR7ANY"]
+    },
+    {
+      "step": "cycle_detail",
+      "assertion": "周期 #1 detail rendered; 评分中; 已提交 1 人 / 待提交 0 人 / 进度 100%; 发布结果 disabled",
+      "request_ids": ["01M9F1D1DSM5V07MT12Z8C75ZY"]
+    },
+    {
+      "step": "review_tab",
+      "assertion": "row 员工 #2 / 主管 #1 / 已提交（只读） / AUDIT-G42-GOAL · 100% / 100% 权重已分配 / 自评 — / 主管 — / 待服务端计算; only 查看 action; no 评分 or supervisor save action",
+      "request_ids": ["01M9F1D1GNGRVWSXW2RBD1B88M"]
+    },
+    {
+      "step": "review_drawer_read_only",
+      "assertion": "已提交 + 只读 badge; banner 该评估已提交或周期已发布，评分与目标为只读; all score inputs disabled; goal row AUDIT-G42-GOAL 100% self 88 manager —; 保存 and 提交主管复核 both disabled"
+    }
+  ],
+  "entry_and_action_distinction": {
+    "page_entry_available": true,
+    "cycle_and_review_visible": true,
+    "self_or_manager_save_action_visible": false,
+    "supervisor_save_action_visible": false,
+    "supervisor_save_control_present": false,
+    "all_score_controls_disabled": true,
+    "action_gated_by_review_status": "SUBMITTED is treated as decided/read-only"
+  },
+  "write": {
+    "count": 0,
+    "native_save_attempted": false,
+    "reason": "No native enabled supervisor-review save control exists for SUBMITTED review#1; all inputs and both footer buttons are disabled, and the only routed save path rejects non-DRAFT reviews.",
+    "retried": false,
+    "api_or_db_bypass": false
+  },
+  "after_state_db_read_only": {
+    "observed_via": "docker exec factoryhr-mysql-1 mysql SELECT only; no SQL write performed",
+    "review": {
+      "id": 1,
+      "status": "SUBMITTED",
+      "submitted_at": "2026-12-10 03:46:29",
+      "manager_rating": null,
+      "manager_assessment": null
+    },
+    "cycle": {
+      "id": 1,
+      "status": "ACTIVE",
+      "published_at": null,
+      "published_by": null
+    },
+    "performance_result_snapshots": 0,
+    "performance_bonus_mappings": 0,
+    "performance_calibrations": 0,
+    "performance_appeals": 0,
+    "workflow_tasks": 11,
+    "cases": 11,
+    "notifications": 6,
+    "notification_outbox": 6
+  },
+  "collection_totals": {
+    "reviews_before": 1,
+    "reviews_after": 1,
+    "cycles_before": 1,
+    "cycles_after": 1,
+    "calibrations_before": 0,
+    "calibrations_after": 0,
+    "appeals_before": 0,
+    "appeals_after": 0,
+    "snapshots_before": 0,
+    "snapshots_after": 0,
+    "bonus_mappings_before": 0,
+    "bonus_mappings_after": 0,
+    "workflow_tasks_before": 11,
+    "workflow_tasks_after": 11,
+    "cases_before": 11,
+    "cases_after": 11,
+    "notifications_before": 6,
+    "notifications_after": 6,
+    "unintended_writes": []
+  },
+  "manager_review_stage": {
+    "entered_page": true,
+    "review_visible_read_only": true,
+    "server_side_supervisor_save_available": false,
+    "manager_rating_saved": false,
+    "manager_rating_still_null": true,
+    "workflow_instance_created": false,
+    "workflow_task_created_or_assigned": false,
+    "final_rating_computed": false,
+    "final_rating_ui": "待服务端计算",
+    "result_snapshot_created": false,
+    "bonus_mapping_created": false,
+    "published": false,
+    "blocked_reason": "SUBMITTED review is treated as decided/immutable; no native supervisor-review save entry or enabled control exists in this build."
+  },
+  "assessment": {
+    "result": "BLOCKED_NO_NATIVE_SUPERVISOR_SAVE_ENTRY",
+    "claim": "demo.manager is the verified DEMO_SEED direct manager for subject employment 2 with non-wildcard MANAGED performance.review.manage and performance.review.submit grants, and can enter /performance and the known synthetic cycle #1. However, the submitted review is presented read-only with no supervisor save action, and the only routed review save path rejects non-DRAFT reviews. No manager review was saved and no business fact changed.",
+    "not_claimed": [
+      "Route-level or API-level authorization denial was NOT inferred from the missing UI control; no request-level object-scope denial was tested.",
+      "No manager review/approval workflow was exercised; absence of a separate manager-review workflow in schema/routes is observed, not proven as a product requirement gap.",
+      "No manager rating of 85 or any other value was entered or persisted."
+    ]
+  },
+  "cleanup": {
+    "action": "NONE_REQUIRED",
+    "reason": "Zero business writes in this round; nothing created to remove",
+    "audit_rows_deleted": false
+  },
+  "session": {
+    "logout": "native account menu 退出登录 -> confirm 退出",
+    "logout_http": 200,
+    "logout_request_id": "01M9F1EWSD366WVA6M1DBWJE06",
+    "redirect": "/login",
+    "cookies_after": "none",
+    "browser": "closed"
+  },
+  "not_verified": [
+    "Whether a separate supervisor-review/save workflow should exist for SUBMITTED reviews is not verified against product requirements.",
+    "No manager rating, manager comment, approval, calibration, appeal, publication, payroll, bonus mapping or notification was written.",
+    "No alternate role, admin override, authority change or direct API/DB write was used; therefore no statement is made about how such a path would behave.",
+    "Manager UI access was exercised for one DEMO account, one synthetic cycle and one submitted review only."
+  ]
+}

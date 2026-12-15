@@ -1,0 +1,68 @@
+{
+  "case_id": "LIVE-UI-WORKFLOW-TEMPLATE-DUPLICATE-CONFLICT-R122",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/workflow → 模板设置 → 新建版本",
+  "native_steps": [
+    "正常登录后进入审批流程中心 → 原生“模板设置”面板 → 原生“新建版本”",
+    "填与 R121 相同的模板代码 audit.r121.synthetic.template、相同版本号 1、合成名称",
+    "原生“保存版本”单击一次"
+  ],
+  "executed": {
+    "method": "POST",
+    "path": "/v1/workflow/templates",
+    "status": 409,
+    "code": "CONFLICT",
+    "reason": "WORKFLOW_TEMPLATE_VERSION_IMMUTABLE",
+    "message": "A workflow template version is immutable once created.",
+    "request_id": "01M9FCP748DAANR4ZTPMKV16KW",
+    "ui_feedback": "对话框内 alert“数据状态已发生变化，请刷新后重试。”；抽屉未关闭"
+  },
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T07:11:55Z",
+    "existing_template": {
+      "id": 23,
+      "code": "audit.r121.synthetic.template",
+      "name": "AUDIT-R121 合成流程模板",
+      "version": 1,
+      "status": "DRAFT",
+      "created_at": "2026-12-10T07:08:03Z"
+    },
+    "template_count": 23,
+    "template_count_delta": "23→23（无新增行）",
+    "existing_leave_request_unchanged": [{"id": 1, "version": 2, "status": "PUBLISHED"}],
+    "template_audit_rows": [
+      {"id": 979, "action": "workflow.template.version.created", "aggregate_type": "workflow_template", "aggregate_id": "23", "request_id": "01M9FCFM0KNRP24VATM252K98W"}
+    ],
+    "new_audit_rows_for_conflict": 0,
+    "note": "冲突被拒，未产生新模板行、未改写既有行、未新增模板审计"
+  },
+  "write_scope": {
+    "non_get_requests": 1,
+    "breakdown": [{"method": "POST", "path": "/v1/workflow/templates", "status": 409, "purpose": "重复代码+版本提交（被拒）"}],
+    "business_state_changes": 0,
+    "permission_changed": false,
+    "api_or_db_bypass": false,
+    "retry": false
+  },
+  "interaction_observation": {
+    "name_field_concatenation": "自动化 fill 时名称输入框已有上一次的值，导致最终显示“AUDIT-R121 合成流程模板AUDIT-R122 重复版本测试”。这是测试工具填充导致的拼接，不是产品缺陷，不登记 BUG；实际提交的 code/version 仍为预期值并正确命中冲突。"
+  },
+  "session": {
+    "login": "normal_form_login",
+    "logout": "NOT_RECORDED",
+    "browser_closed": true,
+    "session_revoke_state": "UNKNOWN",
+    "note": "本轮浏览器已关闭，但未捕获到 POST /v1/auth/logout；取证时只读 DB 显示对应 session 行（01M9FCNF…）revoked_at=null。未执行管理端“撤销全部会话”（会影响其他会话、超出授权），故不声称已撤销。"
+  },
+  "result": "PASS",
+  "assertion_limit": "仅判：同代码同版本第二次原生提交返回 409 CONFLICT / WORKFLOW_TEMPLATE_VERSION_IMMUTABLE，UI 提示“数据状态已发生变化，请刷新后重试”，且模板行数 23→23、既有 #23 未改写、无新增模板审计。未验证：不同代码、不同版本、并发双提交、幂等键重放返回原结果、发布/归档状态迁移。会话注销未记录，不得据此判会话管理行为。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r122-template-duplicate-409.png", "bytes": 95839, "sha256": "f8dbd4254b57b6e8569e75f5986bb0fe5723aa13a723be529a3152119845532a"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

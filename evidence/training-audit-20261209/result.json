@@ -1,0 +1,74 @@
+{
+  "audit": "HRMS training lifecycle synthetic write audit",
+  "deployedSha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "actor": "demo.hr",
+  "baseUrl": "http://localhost:5180",
+  "marker": "AI_AUDIT_TRAIN_20261209",
+  "schemas": {
+    "POST /v1/training/programs": {
+      "http": 200,
+      "requiredFields": ["code", "title"],
+      "optionalFields": ["default_capacity"],
+      "missingFields": []
+    },
+    "POST /v1/training/plans": {
+      "http": 201,
+      "requiredFields": ["code", "title", "year"],
+      "optionalFields": ["budget_cents", "currency", "status"],
+      "missingFields": []
+    },
+    "POST /v1/training/courses": {
+      "http": 403,
+      "requiredFields": ["code", "title"],
+      "optionalFields": ["plan_id", "instructor", "delivery_mode", "duration_minutes", "cost_cents", "currency", "materials", "status"],
+      "missingFields": [],
+      "access": "BLOCKED"
+    },
+    "POST /v1/training/sessions": {
+      "http": 201,
+      "requiredFields": ["program_id", "starts_on", "ends_on", "starts_at", "ends_at", "capacity"],
+      "optionalFields": ["plan_id", "course_id", "location"],
+      "missingFields": []
+    }
+  },
+  "baselines": {
+    "programs": {"http": 200, "total": 1, "ids": [1], "demoSafety": {"program_id": 1, "code": "DEMO-SAFETY", "title": "职场安全培训", "status": "ACTIVE"}},
+    "plans": {"http": 200, "total": 0, "ids": []},
+    "courses": {"http": 403, "total": null, "ids": [], "reason": "CAPABILITY_DENIED training.course.manage"},
+    "sessions": {"http": 200, "total": 0, "ids": []}
+  },
+  "steps": [
+    {"step": "baseline", "method": "GET", "path": "/v1/training/programs", "http": 200, "code": "OK", "requestId": "01M9CZA5RBPEGS0VEV1KBDQ7GF", "detail": "total=1; DEMO-SAFETY program_id=1 read only"},
+    {"step": "baseline", "method": "GET", "path": "/v1/training/plans", "http": 200, "code": "OK", "requestId": "01M9CZA7ZBM09JNQZ5EHN4C3F2", "detail": "total=0"},
+    {"step": "baseline", "method": "GET", "path": "/v1/training/courses", "http": 403, "code": "FORBIDDEN", "requestId": "01M9CZABZ8EPY31KBBFX033M68", "detail": "CAPABILITY_DENIED training.course.manage; BLOCKED"},
+    {"step": "baseline", "method": "GET", "path": "/v1/training/sessions", "http": 200, "code": "OK", "requestId": "01M9CZAE9W5CTGNKKG68BMK25Z", "detail": "total=0"},
+    {"step": "create-plan", "method": "POST", "path": "/v1/training/plans", "http": 201, "code": "CREATED", "requestId": "01M9CZCCPAKK02CC6CVA8WAH0N", "detail": "plan_id=1; collections before=programs 1, plans 0, courses 403, sessions 0; after=programs 1, plans 1, courses 403, sessions 0"},
+    {"step": "verify-plan", "method": "GET", "path": "/v1/training/plans", "http": 200, "code": "OK", "requestId": "01M9CZCV1MRSBTNB7WA74D49EA", "detail": "total=1; plan_id=1 present with marker; status=ACTIVE"},
+    {"step": "create-session", "method": "POST", "path": "/v1/training/sessions", "http": 201, "code": "CREATED", "requestId": "01M9CZD8ZCECPCWV1TSWTSQHW8", "detail": "session_id=1; program_id=1 read-only; plan_id=1 own plan; course_id=null; before=programs 1, plans 1, courses 403, sessions 0; after=programs 1, plans 1, courses 403, sessions 1"},
+    {"step": "checkins", "method": "GET", "path": "/v1/training/sessions/1/checkins", "http": 403, "code": "FORBIDDEN", "requestId": "01M9CZDJYRDXPKJTZQ7SK5MX2D", "detail": "CAPABILITY_DENIED training.checkin.manage; NOT_TESTED"},
+    {"step": "cancel-session", "method": "PATCH", "path": "/v1/training/sessions/1", "http": 200, "code": "OK", "requestId": "01M9CZE11XK67DQXWSP5FBRM18", "detail": "status SCHEDULED -> CANCELLED; before=programs 1, plans 1, sessions 1; after=programs 1, plans 1, sessions 1"},
+    {"step": "logout", "method": "POST", "path": "/v1/auth/logout", "http": 200, "code": "OK", "requestId": "01M9CZFXF6FB4ZAP3MNBZ0N03N", "detail": "UI logout confirmed; GET /v1/me afterwards 401 UNAUTHENTICATED request_id=01M9CZJAJMVRMNHPM46WMGVY8W"}
+  ],
+  "created": {
+    "plan": {"id": 1, "code": "AI_AUDIT_TRAIN_20261209-PLAN1", "title": "AI_AUDIT_TRAIN_20261209 Training Plan", "year": 2026, "budget_cents": 1000000, "currency": "CNY", "status": "ACTIVE", "requestId": "01M9CZCCPAKK02CC6CVA8WAH0N"},
+    "session": {"id": 1, "program_id": 1, "plan_id": 1, "course_id": null, "starts_on": "2026-12-15", "ends_on": "2026-12-15", "starts_at": "2026-12-15T01:00:00Z", "ends_at": "2026-12-15T03:00:00Z", "capacity": 10, "location": "AI_AUDIT_TRAIN_20261209 Room", "status": "CANCELLED", "requestId": "01M9CZD8ZCECPCWV1TSWTSQHW8"}
+  },
+  "cleanup": {
+    "session": {"id": 1, "action": "PATCH status=CANCELLED", "http": 200, "requestId": "01M9CZE11XK67DQXWSP5FBRM18", "finalStatus": "CANCELLED", "retained": true, "reason": "No documented DELETE for training sessions; status transition is the documented cancellation path."},
+    "plan": {"id": 1, "action": "NONE", "finalStatus": "ACTIVE", "retained": true, "reason": "No documented delete or archive transition for training plans; POST /v1/training/plans is the only plan mutation and PATCH exists only for programs, courses and sessions. Audit rows are also never deleted."}
+  },
+  "unintendedWrites": [],
+  "findings": [
+    "DEMO-SAFETY program_id=1 was used only as a read-only FK reference for the synthetic session; it was not modified.",
+    "The demo.hr role has training.plan.manage and training.session.manage at COMPANY, but lacks training.course.manage and training.checkin.manage; course listing/creation and check-in reads are BLOCKED with 403 CAPABILITY_DENIED.",
+    "The training session schema permits course_id=null, so a session was legitimately created without creating a course.",
+    "No plan delete/archive route exists in OpenAPI or backend routes; the synthetic plan is retained ACTIVE with marker visible in GET /v1/training/plans.",
+    "Exactly one plan and one session were created; no program or course was created."
+  ],
+  "serverErrors5xx": [],
+  "notVerified": [
+    "Course catalogue baseline/create: BLOCKED by 403 training.course.manage.",
+    "Session check-ins subresource: BLOCKED by 403 training.checkin.manage.",
+    "Plan archival/deletion: no documented operation; retained ACTIVE."
+  ]
+}

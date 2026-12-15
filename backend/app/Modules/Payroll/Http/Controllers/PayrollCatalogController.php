@@ -77,7 +77,7 @@ final class PayrollCatalogController
         ];
 
         $result = $this->commands->run(
-            $this->definition('payroll.item.create', 'payroll.item.created'),
+            $this->definition('payroll.item.create', 'payroll.configuration.manage', 'payroll.item.created'),
             $payload,
             function () use ($payload): array {
                 $principal = $this->principals->resolve();
@@ -129,7 +129,7 @@ final class PayrollCatalogController
         ];
 
         $result = $this->commands->run(
-            $this->definition('payroll.item.version', 'payroll.item.versioned'),
+            $this->definition('payroll.item.version', 'payroll.configuration.manage', 'payroll.item.versioned'),
             $payload,
             function () use ($payload, $id): array {
                 $principal = $this->principals->resolve();
@@ -161,7 +161,7 @@ final class PayrollCatalogController
         ];
 
         $result = $this->commands->run(
-            $this->definition('payroll.item.retire', 'payroll.item.retired'),
+            $this->definition('payroll.item.retire', 'payroll.configuration.manage', 'payroll.item.retired'),
             $payload,
             function () use ($id, $payload): array {
                 $principal = $this->principals->resolve();
@@ -217,7 +217,7 @@ final class PayrollCatalogController
             'rounding_mode' => (string) ($data['rounding_mode'] ?? 'HALF_UP'),
         ];
         $result = $this->commands->run(
-            $this->definition('payroll.rule_version.create', 'payroll.rule_version.drafted'),
+            $this->definition('payroll.rule_version.create', 'payroll.configuration.manage', 'payroll.rule_version.drafted'),
             $payload,
             function () use ($payload): array {
                 $principal = $this->principals->resolve();
@@ -241,7 +241,7 @@ final class PayrollCatalogController
     public function publishRule(Request $request, int $id): JsonResponse
     {
         $result = $this->commands->run(
-            $this->definition('payroll.rule_version.publish', 'payroll.rule_version.published'),
+            $this->definition('payroll.rule_version.publish', 'payroll.configuration.publish', 'payroll.rule_version.published'),
             ['rule_version_id' => $id],
             function () use ($id): array {
                 $principal = $this->principals->resolve();
@@ -259,7 +259,7 @@ final class PayrollCatalogController
     {
         $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']]);
         $result = $this->commands->run(
-            $this->definition('payroll.rule_version.retire', 'payroll.rule_version.retired'),
+            $this->definition('payroll.rule_version.retire', 'payroll.configuration.manage', 'payroll.rule_version.retired'),
             ['rule_version_id' => $id, 'reason' => (string) $data['reason']],
             function () use ($id, $data): array {
                 $principal = $this->principals->resolve();
@@ -348,11 +348,11 @@ final class PayrollCatalogController
         ]);
     }
 
-    private function definition(string $name, string $auditAction): CommandDefinition
+    private function definition(string $name, string $capability, string $auditAction): CommandDefinition
     {
         return new CommandDefinition(
             name: $name,
-            capability: 'payroll.run.prepare',
+            capability: $capability,
             anchor: \App\Shared\Authorization\AnchorType::COMPANY,
             idempotent: true,
             invariants: [],

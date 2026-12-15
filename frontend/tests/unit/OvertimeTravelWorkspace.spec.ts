@@ -6,7 +6,8 @@ import ElementPlus from 'element-plus'
 import { ApiError } from '@/api/errors'
 import OvertimeRequestDrawer from '@/modules/time/overtime/components/OvertimeRequestDrawer.vue'
 import OvertimeRecordTable from '@/modules/time/overtime/components/OvertimeRecordTable.vue'
-import TravelRequestDrawer from '@/modules/time/overtime/components/TravelRequestDrawer.vue'
+import OvertimeTravelRequestDrawer from '@/modules/time/overtime/components/TravelRequestDrawer.vue'
+import TimeTravelRequestDrawer from '@/modules/time/travel/components/TravelRequestDrawer.vue'
 import TravelExpensePanel from '@/modules/time/overtime/components/TravelExpensePanel.vue'
 import {
   formatMinorUnits,
@@ -342,6 +343,26 @@ describe('Overtime confirmation and settlement', () => {
 })
 
 describe('Travel requests and expenses', () => {
+  it('uses the real time travel drawer label for a new request', async () => {
+    const wrapper = mountComponent(TimeTravelRequestDrawer, { modelValue: true, mode: 'request' })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('员工')
+    expect(wrapper.text()).not.toContain('{{ isChange ?')
+  })
+
+  it('uses the real time travel drawer label for a change', async () => {
+    const wrapper = mountComponent(TimeTravelRequestDrawer, {
+      modelValue: true,
+      mode: 'change',
+      request: approvedTravelRequest(),
+    })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('出差员工')
+    expect(wrapper.text()).not.toContain('{{ isChange ?')
+  })
+
   it('formats API currency, rejects decimal minor units and keeps a stable key across a 422 retry', async () => {
     expect(formatMinorUnits(123456, 'EUR')).toBe('€1,234.56')
     expect(formatMinorUnits(4899, 'USD')).toBe('$48.99')
@@ -412,7 +433,7 @@ describe('Travel requests and expenses', () => {
       )
       .mockResolvedValueOnce(travelRequestRaw({ status: 'PENDING_APPROVAL' }))
 
-    const wrapper = mountComponent(TravelRequestDrawer, { modelValue: true, currency: 'CNY' })
+    const wrapper = mountComponent(OvertimeTravelRequestDrawer, { modelValue: true, currency: 'CNY' })
     await flushPromises()
     await wrapper.get('[data-testid="travel-from-date"]').setValue('2026-12-10')
     await wrapper.get('[data-testid="travel-to-date"]').setValue('2026-12-12')
@@ -435,7 +456,7 @@ describe('Travel requests and expenses', () => {
 
   it('keeps planned estimated cost in the UI without inventing an unsupported transport field', async () => {
     resource.post.mockResolvedValue(travelRequestRaw({ status: 'PENDING_APPROVAL' }))
-    const wrapper = mountComponent(TravelRequestDrawer, { modelValue: true, currency: 'CNY' })
+    const wrapper = mountComponent(OvertimeTravelRequestDrawer, { modelValue: true, currency: 'CNY' })
     await flushPromises()
 
     expect(wrapper.get('[data-testid="travel-estimated-disclosure"]').text()).toContain('接口')

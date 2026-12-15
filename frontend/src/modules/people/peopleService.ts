@@ -45,35 +45,6 @@ async function employeePage(pageSize = 20): Promise<PeopleReadState> {
   }))
 }
 
-async function importsForEmployees(): Promise<PeopleReadState> {
-  const employees = await employeePage(30)
-  const rows: PeopleRow[] = []
-  let total = 0
-
-  for (const employee of employees.rows) {
-    const id = Number(employee.employment_id ?? 0)
-    if (id <= 0) continue
-    const imports = await readPeopleList(`/v1/employees/${id}/imports`)
-    for (const batch of imports.rows) {
-      rows.push({
-        ...batch,
-        employee_name: employee.person_name ?? `员工 #${id}`,
-        employee_no: employee.employee_no ?? '',
-        employment_id: id,
-      })
-    }
-    total += imports.total
-  }
-
-  return {
-    rows,
-    total,
-    partial: employees.total > employees.rows.length,
-    primaryId: employees.rows[0] ? Number(employees.rows[0].employment_id ?? 0) || null : null,
-    partialNote: employees.total > employees.rows.length ? '仅加载前 30 名员工的导入批次。' : '',
-  }
-}
-
 /**
  * Position sub-resource pages are catalogue views: the position list is the
  * page subject and each position's requirements/incumbents are read from its
@@ -173,8 +144,6 @@ export async function loadPeoplePage(
       case 'employee-timeline':
         if (id === null) return emptyState()
         return toReadState(await readPeopleList(`/v1/employments/${id}/timeline`))
-      case 'employee-imports':
-        return await importsForEmployees()
       case 'org-tree':
         return toReadState(await readPeopleList('/v1/org-units/tree', { as_of: asOf }))
       case 'department-list':
@@ -248,6 +217,8 @@ export async function loadPeoplePage(
           page_size: 20,
         }))
     }
+    // Legacy read kinds remain in the shared type but have no active loader.
+    return emptyState()
   } catch (error) {
     return serviceError(error, `加载${config.title}失败`)
   }

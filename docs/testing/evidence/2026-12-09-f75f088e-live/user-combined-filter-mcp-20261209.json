@@ -1,0 +1,62 @@
+{
+  "record_type": "Playwright MCP real-browser combined user-filter test; summarized and sanitized",
+  "case_id": "LIVE-ADM-020",
+  "observed_at": {
+    "local": "2026-12-09 13:38–13:39 Asia/Singapore",
+    "utc": "2026-12-09T05:38Z–2026-12-09T05:39Z"
+  },
+  "deployment": {
+    "environment": "local",
+    "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+    "spa_build_sha": "f75f088e43251a6ac4fbe4cf64c8c599081c5391"
+  },
+  "role": "demo.admin (credential omitted)",
+  "scope": "Read-only combined status and role filter; no business data mutations.",
+  "source_expectation": [
+    {
+      "file": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "lines": "174-190,518-530",
+      "behavior": "Send nonempty status and role_code filters together and render the returned page and total."
+    },
+    {
+      "file": "backend/app/Modules/Iam/Http/Controllers/UserAdminController.php",
+      "lines": "53-105",
+      "behavior": "Apply exact status predicate together with an effective active role-membership predicate."
+    },
+    {
+      "file": "backend/app/Modules/Iam/Authorization/RoleTemplateCatalog.php",
+      "lines": "379-385",
+      "behavior": "PAYROLL_APPROVER covers review, approval, publish and close payroll runs; publishing is therefore not represented by a separate publisher role in this catalog."
+    }
+  ],
+  "precondition": "Normal UI login. The user list showed two active accounts assigned the PAYROLL_APPROVER role and the test account previously created in a disabled state.",
+  "steps": [
+    "Open /system/users.",
+    "Select status 在职.",
+    "Select role 薪资审批人.",
+    "Submit the combined filter and verify both query parameters, rows and total.",
+    "Log out normally."
+  ],
+  "expected": "Both predicates are sent and intersected; only active users with a currently effective PAYROLL_APPROVER binding are returned.",
+  "actual": {
+    "request": "GET /v1/users?page=1&page_size=20&status=ACTIVE&role_code=PAYROLL_APPROVER",
+    "http_status": 200,
+    "business_code": "OK",
+    "request_id": "01M9CN034RFSJYAT0ZHJXBSBD1",
+    "total": 2,
+    "returned_rows": [
+      "demo.payroll.approver: status ACTIVE; role PAYROLL_APPROVER",
+      "demo.payroll.publisher: status ACTIVE; role PAYROLL_APPROVER"
+    ],
+    "ui": "共 2 个账号; both rows show 在职 and 薪资审批人.",
+    "role_name_note": "The second account display name contains 发布人 but its assigned role is PAYROLL_APPROVER. The compiled role catalog describes this role as including payroll publish authority, so the name alone does not establish a defect.",
+    "logout": {
+      "request": "POST /v1/auth/logout",
+      "http_status": 200,
+      "browser_location": "/login"
+    },
+    "console": "No error was observed in the combined-filter interaction. The cumulative browser error log retained the earlier anonymous /v1/me 401 entries and expected duplicate-username /v1/users 422; none correspond to this successful GET."
+  },
+  "result": "PASS for the tested ACTIVE AND PAYROLL_APPROVER combined-filter path. Other filter combinations, no-match cases, role expiration/revocation, pagination and direct database state were not tested.",
+  "evidence_limit": "MCP snapshots were generated under D:\\Develop\\playwright-mcp\\output and were not copied into the repository; this JSON records observed results and request ID, not a screenshot."
+}

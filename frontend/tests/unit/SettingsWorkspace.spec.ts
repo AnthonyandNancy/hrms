@@ -95,7 +95,7 @@ async function mountPage(component: object, capabilities: string[], path = '/ben
 }
 
 function listResponse(items: unknown[], overrides: Record<string, unknown> = {}) {
-  return { items, page: 1, page_size: 20, total: items.length, ...overrides }
+  return { items, page: 1, page_size: 20, total: items.length, as_of: '2026-12-10', ...overrides }
 }
 
 const calendar = {

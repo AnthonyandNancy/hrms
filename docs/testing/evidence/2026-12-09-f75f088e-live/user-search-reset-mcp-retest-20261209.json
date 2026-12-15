@@ -1,0 +1,39 @@
+{
+  "record_type": "Playwright MCP real-browser retest; sanitized",
+  "observed_at_utc": "2026-12-09T05:15:34Z to 2026-12-09T05:17:05Z",
+  "browser_timezone": "Asia/Singapore",
+  "deployment": {
+    "environment": "local",
+    "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+    "spa_build_sha": "f75f088e43251a6ac4fbe4cf64c8c599081c5391"
+  },
+  "role": "demo.admin (credential omitted)",
+  "case_id": "LIVE-ADM-002 duplicate MCP retest; does not add a unique case",
+  "steps": [
+    "Logged in through the normal UI and opened /system/users.",
+    "Confirmed initial user list displayed 7 accounts.",
+    "Filled the username/display-name/email search with synthetic no-match value AI_AUDIT_NO_MATCH_20261209 and submitted.",
+    "Confirmed GET /v1/users?page=1&page_size=20&q=AI_AUDIT_NO_MATCH_20261209 returned HTTP 200, total 0.",
+    "Clicked the UI Reset button."
+  ],
+  "actual_after_reset": {
+    "search_field": "Still displayed AI_AUDIT_NO_MATCH_20261209",
+    "list": "Still displayed 0 accounts",
+    "reset_request": "GET /v1/users?page=1&page_size=20&q=AI_AUDIT_NO_MATCH_20261209",
+    "http_status": 200,
+    "response": {
+      "code": "OK",
+      "total": 0,
+      "items": []
+    },
+    "request_id": "01M9CKNP9E707ETQRAJQPEJTDR",
+    "duration_ms": 52
+  },
+  "expected_after_reset": "Search field cleared; query has no q parameter; full initial list of 7 accounts restored.",
+  "result": "FAIL; BUG-0030 reproduced. This is duplicate confirmation of the existing unique LIVE-ADM-002 case and does not change case counts.",
+  "console": "No post-login JavaScript runtime error observed. Console retained two pre-login GET /v1/me 401 Unauthorized resource messages from anonymous bootstrap.",
+  "cleanup": {
+    "business_data": "No business data created or modified; only a read-only synthetic search string was submitted.",
+    "session": "Normal logout UI flow returned to /login; credentials, cookies, tokens, account rows, and personal data not stored."
+  }
+}

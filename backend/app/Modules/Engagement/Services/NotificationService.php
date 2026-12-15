@@ -143,13 +143,15 @@ final class NotificationService implements NotificationDeliveryRetry
             }
         });
 
-        foreach ($reservations as $reservation) {
-            if ($reservation->status === NotificationDeliveryStatus::SENT) {
-                continue;
-            }
+        DB::afterCommit(function () use ($reservations): void {
+            foreach ($reservations as $reservation) {
+                if ($reservation->status === NotificationDeliveryStatus::SENT) {
+                    continue;
+                }
 
-            $this->attempt($reservation);
-        }
+                $this->attempt($reservation);
+            }
+        });
 
         return $ids;
     }

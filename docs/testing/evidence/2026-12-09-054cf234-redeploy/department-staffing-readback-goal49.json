@@ -1,0 +1,220 @@
+{
+  "case_id": "LIVE-UI-DEPARTMENT-STAFFING-ASOF-R106",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "executed_at_local": "2026-12-10T13:31:00+08:00",
+  "executed_at_utc": "2026-12-10T05:31:00Z",
+  "company_timezone": "Asia/Shanghai",
+  "actor": {
+    "user": "demo.admin",
+    "user_id": 1,
+    "auth": "normal_form_login",
+    "privileged": true
+  },
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/hr/departments?tab=staffing&dept=3",
+  "route": "原生菜单 部门管理 → 组织架构树 → 搜索平台组 → 选中节点 → 编制页签",
+  "native_actions": [
+    "原生搜索框输入“平台组”并点“查询”",
+    "原生树节点“平台组 ORG-PLATFORM · 团队”单击选中",
+    "原生页签“编制”单击",
+    "原生业务日期控件打开 2026-12 日历并单击 gridcell 16",
+    "原生“查询”按钮单击一次"
+  ],
+  "precondition": {
+    "org_unit_id": 3,
+    "org_unit_code": "ORG-PLATFORM",
+    "org_unit_name": "平台组",
+    "org_unit_type": "TEAM",
+    "org_unit_status": "ACTIVE",
+    "org_unit_valid_from": "2021-01-01",
+    "org_unit_valid_to": "9999-12-31",
+    "headcount_versions_for_3_count": 0,
+    "headcount_limit": null,
+    "note": "headcount_limit=null 表示未编译任何编制上限版本；本轮不推断缺编/超编计算正确性"
+  },
+  "observations": [
+    {
+      "business_date": "2026-12-10",
+      "is_company_business_day": true,
+      "native_tree_label": "平台组 ORG-PLATFORM · 团队 在编 7 人",
+      "native_staffing_panel": {
+        "编制上限": "未设置",
+        "在岗人数": "7 人",
+        "缺编": "—",
+        "超编": "否",
+        "版本": "—",
+        "版本生效日": "—"
+      },
+      "http": {
+        "method": "GET",
+        "path": "/v1/departments/staffing",
+        "query": "as_of=2026-12-10&org_unit_id=3",
+        "status": 200,
+        "request_id": "01M9F6YQDHWN7V3YQVZVQ8YPKC",
+        "response_item": {
+          "org_unit_id": 3,
+          "code": "ORG-PLATFORM",
+          "name": "平台组",
+          "headcount_limit": null,
+          "staffed": 7,
+          "vacancies": null,
+          "overstaffed": false,
+          "version": null,
+          "effective_from": null
+        },
+        "page": 1,
+        "page_size": 1,
+        "total": 1
+      },
+      "department_list_read": {
+        "method": "GET",
+        "path": "/v1/departments",
+        "query": "as_of=2026-12-10",
+        "status": 200,
+        "request_id": null,
+        "org_unit_3_headcount": 7,
+        "note": "该请求的 request_id 未在本轮取证时保留，故不填写"
+      }
+    },
+    {
+      "business_date": "2026-12-16",
+      "is_company_business_day": true,
+      "native_tree_label": "平台组 ORG-PLATFORM · 团队 在编 8 人",
+      "native_staffing_panel": {
+        "编制上限": "未设置",
+        "在岗人数": "8 人",
+        "缺编": "—",
+        "超编": "否",
+        "版本": "—",
+        "版本生效日": "—"
+      },
+      "http": {
+        "staffing": {
+          "method": "GET",
+          "path": "/v1/departments/staffing",
+          "query": "as_of=2026-12-16&org_unit_id=3",
+          "status": 200,
+          "request_id": "01M9F6ZR5G7GAMABC74FC6QZB9",
+          "response_item": {
+            "org_unit_id": 3,
+            "code": "ORG-PLATFORM",
+            "name": "平台组",
+            "headcount_limit": null,
+            "staffed": 8,
+            "vacancies": null,
+            "overstaffed": false,
+            "version": null,
+            "effective_from": null
+          },
+          "page": 1,
+          "page_size": 1,
+          "total": 1
+        },
+        "departments": {
+          "method": "GET",
+          "path": "/v1/departments",
+          "query": "as_of=2026-12-16",
+          "status": 200,
+          "request_id": "01M9F6ZR2BEHXYVMX3A37R17ZX",
+          "org_unit_3_headcount": 8
+        },
+        "tree": {
+          "method": "GET",
+          "path": "/v1/org-units/tree",
+          "query": "as_of=2026-12-16",
+          "status": 200,
+          "request_id": "01M9F6ZR2CPF7KAG8PHBYJT1C5"
+        }
+      }
+    }
+  ],
+  "read_only_db": {
+    "source": "output/playwright/r106-dept-staffing-db.php via docker exec php (read-only, service-equivalent)",
+    "observed_at_utc": "2026-12-10T05:33:19Z",
+    "staffed_service": {
+      "on_2026_12_10": 7,
+      "on_2026_12_16": 8
+    },
+    "member_employment_ids": {
+      "on_2026_12_10": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        1005,
+        1012
+      ],
+      "on_2026_12_16": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        1005,
+        1012,
+        1013
+      ]
+    },
+    "synthetic_employment_1013": {
+      "employment_id": 1013,
+      "person_id": 19,
+      "employee_no": "AUDIT_G36_ONBOARD_20261210",
+      "status": "PROBATION",
+      "employment_type": "FULL_TIME",
+      "valid_from": "2026-12-16",
+      "valid_to": "9999-12-31",
+      "assignment_id": 21,
+      "assignment_org_unit_id": 3,
+      "assignment_type": "PRIMARY",
+      "is_primary": true,
+      "assignment_valid_from": "2026-12-16",
+      "assignment_valid_to": "9999-12-31",
+      "included_on_2026_12_10": false,
+      "included_on_2026_12_16": true
+    },
+    "counts": {
+      "employments": 19,
+      "assignments": 21,
+      "org_units": 9,
+      "org_unit_headcount_versions": 0
+    },
+    "read_only": true,
+    "business_writes": 0
+  },
+  "write_scope": {
+    "non_get_requests": [],
+    "business_writes": 0,
+    "headcount_version_created": false,
+    "department_patch": false,
+    "member_change": false
+  },
+  "session": {
+    "login": "normal_form_login",
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "status": 200,
+      "request_id": "01M9F72XVR2D9XGECMR0HQ2D24"
+    },
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "PASS",
+  "assertion_limit": "仅判：同一合成组织 #3 上，原生日期控件在 2026-12-10 与 2026-12-16 两个公司业务日分别返回并投影 staffed=7 与 staffed=8，且只读 service-equivalent 查询同一口径下成员集合恰增合成任职 #1013；同时 headcount_limit/version/effective_from 为 null，未产生任何编制版本或业务写。未验证：缺编/超编计算正确性、编制版本追加/历史、其他组织/角色/租户、授权对象隔离、跨月或多日批量、归档任职排除、并发与重放。",
+  "artifacts": {
+    "screenshot": {
+      "path": "output/playwright/r106-department-staffing-2026-12-16.png",
+      "bytes": 78108,
+      "sha256": "ccd44f6f41b3c0b9751c593ebb5cde96de5c30e8fca868dbc9447dd3e566c861"
+    },
+    "db_output": {
+      "path": "output/playwright/r106-dept-staffing-db.json",
+      "bytes": 932,
+      "sha256": "0881361c71a73d25cc6b5f04e240d5e4abf8a09f96c2f92c99812ed01d6ac4e9"
+    }
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false,
+  "executed_at_note": "为两次原生查询的时间近似值；只读 DB 快照观测于 2026-12-10T05:33:19Z"
+}

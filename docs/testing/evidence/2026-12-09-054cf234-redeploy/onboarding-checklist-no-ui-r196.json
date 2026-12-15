@@ -1,0 +1,92 @@
+{
+  "case_id": "LIVE-UI-ONBOARDING-CHECKLIST-NO-UI-R196",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.hr", "user_id": 2, "roles": ["HR_ADMIN", "LINE_MANAGER"], "auth": "normal_form_login"},
+  "channel": "真实浏览器原生页面+网络请求监听+会话内 API 探测+只读DB+源码/前端源码核实",
+  "page": "/hr/movements（含入职办理筛选）与案例详情；后端 /v1/employees/{id}/onboarding-checklist、PATCH /v1/onboarding-tasks/{id}",
+  "purpose": "复核 R109『原生页面无入职清单控件』的 BLOCKED 结论是否仍成立，并判断这是『控件缺失』还是『UI 完全未接入』。",
+  "relates_to": {
+    "r109_row": "LIVE-UI-ONBOARDING-CHECKLIST-NATIVE-GAP-R109（R109）",
+    "relationship": "本条是 R109 阻塞项的**专项复核**，产出独立用例与结论；**R109 行本身的状态不变**（由 verifier 决定是否另行更新其备注，本条不自动改动 R109）"
+  },
+  "executed": [
+    {
+      "step": "原生异动工作台（含入职办理筛选）控件扫描",
+      "method": "browser DOM inspection",
+      "path": "/hr/movements",
+      "result": {"has_checklist_wording": false, "checkbox_count": 0},
+      "note": "页面上无『清单/待办事项/办理事项/核对项』等文案，也无任何复选框控件"
+    },
+    {
+      "step": "全新加载时的清单相关网络调用计数",
+      "method": "browser network observation",
+      "path": "/hr/movements（重新登录取证）",
+      "result": {"onboarding_checklist_or_tasks_calls": 0, "cases_calls": 0},
+      "note": "页面**从未调用** `/v1/employees/{id}/onboarding-checklist` 或 `PATCH /v1/onboarding-tasks/{id}`"
+    },
+    {
+      "step": "案例详情负载结构",
+      "method": "GET",
+      "path": "/v1/cases/12",
+      "status": 200,
+      "response_keys": ["id", "case_no", "type", "subject_type", "subject_id", "title", "payload", "application_status", "effect_status", "requester_user_id", "requester_display_name", "current_assignee_user_id", "current_assignee_display_name", "decided_by_user_id", "decided_by_display_name", "template_id", "template_version", "business_date", "submitted_at", "closed_at", "current_node_key", "is_mine", "is_awaiting_me", "decision_context", "effects"],
+      "note": "**响应中不含 checklist 字段**"
+    },
+    {
+      "step": "清单端点本身可用性",
+      "method": "GET",
+      "path": "/v1/employees/1013/onboarding-checklist",
+      "status": 200,
+      "response_facts": {"items_present": true, "first_task": {"id": 1, "case_id": 12, "task_code": "ACCOUNT_PROVISION", "status": "DONE"}},
+      "note": "后端端点**正常工作**，数据完整"
+    }
+  ],
+  "source_facts": {
+    "backend_routes_exist": [
+      "backend/routes/api.php:1114 GET /employees/{employment_id}/onboarding-checklist (lifecycle.onboarding-checklist.index)",
+      "backend/routes/api.php:1119 PATCH /onboarding-tasks/{id} (lifecycle.onboarding-tasks.update)"
+    ],
+    "frontend_no_renderer": {
+      "grep_vue": "`grep -rln 'checklist\\|Checklist' frontend/src --include='*.vue'` → **0 个文件**",
+      "grep_consumption": "`grep -rn '\\.checklist' frontend/src --include='*.vue' --include='*.ts'` → 仅命中 `lifecycle/api.ts:702,703`（**类型解析**），**无任何页面/组件消费**",
+      "lifecycle_dir": "frontend/src/modules/people/lifecycle/ 下只有 api.ts、pages/、components/（MovementFormDrawer.vue、MovementTimeline.vue）——**无 Checklist 组件**"
+    },
+    "declared_but_unwired": {
+      "registry": "frontend/src/router/registry.ts 中 `/hr/movements` 的 requiredApis **包含** `PATCH /v1/onboarding-tasks/{id}`",
+      "contradiction": "该 API 被声明为页面必需能力，但页面既**不渲染**清单控件，也**不调用**该端点（实测调用计数 0）——声明与实际实现不一致"
+    }
+  },
+  "defect": {
+    "id": "BUG-0117",
+    "severity": "P2",
+    "field_class": "F14",
+    "title": "入职清单前端完全未接入：后端清单读/写端点齐备，但 UI 无任何控件且从未调用",
+    "impact": "入职清单（开通账号、签署合同、准备设备、薪资登记、试用期日期等）**无法通过管理后台完成**——HR 在原生界面上看不到、也无法勾选/豁免任何清单项。清单状态只能靠接口手工维护。对『入职办理』这一核心流程构成功能缺失。",
+    "why_p2": "影响核心入职流程的可用性（HR 无法在 UI 完成清单），非仅可诊断性问题；但无数据损坏、无越权，故 P2 而非 P1。",
+    "evidence_chain": [
+      "后端两端点存在且正常（GET 清单 200 返回任务；PATCH 更新 200 已在 R181/R182 实测）",
+      "前端零渲染：.vue 中 checklist 命中 0；.checklist 仅类型解析无消费",
+      "运行时零调用：全新加载 /hr/movements 时清单端点调用计数 = 0，页面无复选框（0 个）",
+      "案例详情响应不含 checklist 字段",
+      "registry.ts 声明 PATCH /v1/onboarding-tasks/{id} 为 /hr/movements 的 requiredApi，与实际未接线矛盾"
+    ],
+    "not_claimed": "未判断应把它放在哪个页面（移动端/员工详情/异动详情皆可能）；未验证是否存在于未访问的其它页面（本轮覆盖 /hr/movements 与案例详情，前端源码全局检索为 0 处渲染）；未改动任何前端代码"
+  },
+  "resolves_prior_blocked": {
+    "r109_question": "R109 当时 BLOCKED 于『四个原生页面均无清单控件』，疑为未找对入口",
+    "answer": "**不是找错入口**——前端源码层面**根本没有任何清单渲染组件**，运行时也从不调用该端点。R109 的观察是正确的，本质是**前端未接入**而非寻路失败。",
+    "new_status_recommendation": "建议把 R109 由 BLOCKED 更新为 FAIL 并关联 BUG-0117；**但本条不自动改 R109 行**，请 verifier 按规则处置（若改，需保留原行历史并在 §26.274 说明）"
+  },
+  "write_scope": {"non_get_requests": [], "business_writes": 0, "note": "纯只读：仅浏览页面与 GET 探测，未更新任何清单任务", "permission_changed": false, "api_or_db_bypass": false},
+  "residual_state": {"fact": "未修改任何清单任务状态；case#12 的 5 个任务维持 4 DONE + 1 WAIVED（R182 结果）", "note": "本轮只读"},
+  "session": {"login": "normal_form_login ×2", "logout": "POST /v1/auth/logout 200", "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅判：①原生 /hr/movements（含入职办理筛选）**无清单文案、无复选框（0 个）**；②全新加载时清单端点调用计数 **0**；③`/v1/cases/12` 响应**不含 checklist 字段**；④后端 `GET /v1/employees/1013/onboarding-checklist` **200 且数据完整**；⑤前端 `.vue` 中 checklist **命中 0**、`.checklist` 仅类型解析无消费、无 Checklist 组件；⑥registry.ts 声明该 PATCH 为 requiredApi 却未接线。据此登记 **BUG-0117（P2/F14）**，并确认 R109 的 BLOCKED 观察正确（本质为前端未接入）。**未验证**：是否存在于其它未访问页面（源码全局检索为 0）、应在哪个页面呈现、写入路径的 UI 交互。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r196-onboarding-checklist-no-ui.png", "bytes": 74349, "sha256": "808f74c8bfde6a04c181ad5ad30f1c17889a882ff40b1dd6ce466e71dc63eb5b", "note": "异动列表页（与 R181/R182 截图同字节，同页同状态）；『无控件』以 DOM 扫描（checkbox=0）与网络调用计数（0）为准，非以截图判定。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

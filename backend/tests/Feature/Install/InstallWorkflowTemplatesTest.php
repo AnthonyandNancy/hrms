@@ -7,8 +7,11 @@ namespace Tests\Feature\Install;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\User;
 use App\Modules\Workflow\Contracts\WorkflowCaseGateway;
+use App\Modules\Workflow\Enums\EffectStatus;
 use App\Modules\Workflow\Models\CaseModel;
+use App\Modules\Workflow\Models\Effect;
 use App\Modules\Workflow\Models\WorkflowTemplate;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Tests\TestCase;
@@ -49,10 +52,11 @@ final class InstallWorkflowTemplatesTest extends TestCase
                 'aggregate_id_field' => 'case_id',
             ]]],
             'talent.performance_appeal' => ['绩效申诉', '申诉审核', null, [[
-                'type' => 'workflow.noop',
+                'type' => 'talent.performance_appeal.close',
                 'execution' => 'LOCAL',
                 'aggregate_type' => 'case',
                 'aggregate_id_field' => 'case_id',
+                'outcome_effect_type' => 'talent.performance_appeal.close',
             ]]],
         ];
         $this->assertDatabaseCount('workflow_templates', 0);
@@ -132,5 +136,61 @@ final class InstallWorkflowTemplatesTest extends TestCase
         $this->assertSame($attributes, $template->refresh()->getAttributes());
         $this->assertSame('Notice approval', $snapshot['name']);
         $this->assertSame($snapshot, $case->refresh()->template_snapshot_json);
+    }
+
+    public function test_install_appends_appeal_template_version_without_rewriting_legacy_case_or_effect(): void
+    {
+        Role::query()->create(['code' => 'HR_ADMIN', 'name' => '人事管理员', 'purpose' => 'Synthetic legacy fixture']);
+        $requester = User::factory()->create([
+            'username' => 'legacy-appeal-requester',
+            'email' => 'legacy-appeal-requester@example.test',
+        ]);
+        $gateway = app(WorkflowCaseGateway::class);
+        $legacyId = $gateway->ensureTemplate('talent.performance_appeal', 'Synthetic legacy appeal', [
+            'nodes' => [
+                ['key' => 'start', 'type' => 'START', 'sequence' => 1],
+                ['key' => 'hr_review', 'type' => 'APPROVAL', 'sequence' => 2, 'assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_ADMIN'], 'required_count' => 1],
+                ['key' => 'end', 'type' => 'END', 'sequence' => 3],
+            ],
+            'effects' => [['type' => 'workflow.noop', 'execution' => 'LOCAL', 'aggregate_type' => 'case', 'aggregate_id_field' => 'case_id']],
+        ]);
+        $legacyTemplate = WorkflowTemplate::query()->findOrFail($legacyId);
+        $templateBefore = $legacyTemplate->getRawOriginal();
+        $legacyCase = $gateway->createCase(10, 'PERFORMANCE_APPEAL', 'performance_review', 991, 'Synthetic install appeal', ['review_id' => 991], 'talent.performance_appeal', '2026-11-23', false);
+        $case = CaseModel::query()->findOrFail((int) $legacyCase->id);
+        $caseBefore = $case->template_snapshot_json;
+        $legacyEffect = Effect::query()->create([
+            'case_id' => $case->id,
+            'effect_type' => 'workflow.noop',
+            'aggregate_type' => 'case',
+            'aggregate_id' => (string) $case->id,
+            'effect_seq' => 1,
+            'status' => EffectStatus::APPLIED,
+            'attempts' => 1,
+            'applied_at' => CarbonImmutable::now(),
+            'payload_json' => ['case_payload' => ['review_id' => 991]],
+        ]);
+
+        $exit = Artisan::call('hrms:install', self::INSTALL_OPTIONS);
+
+        $this->assertSame(0, $exit, Artisan::output());
+        $this->assertSame($templateBefore, $legacyTemplate->refresh()->getRawOriginal());
+        $this->assertSame($caseBefore, $case->refresh()->template_snapshot_json);
+        $this->assertSame('workflow.noop', $legacyEffect->refresh()->effect_type);
+        $this->assertSame(EffectStatus::APPLIED, $legacyEffect->status);
+        $this->assertSame(1, $legacyEffect->attempts);
+
+        $newTemplate = WorkflowTemplate::query()
+            ->where('code', 'talent.performance_appeal')
+            ->where('version', '>', $legacyTemplate->version)
+            ->latest('version')
+            ->firstOrFail();
+        $this->assertSame('talent.performance_appeal.close', $newTemplate->definition_json['effects'][0]['type']);
+        $this->assertSame('talent.performance_appeal.close', $newTemplate->definition_json['effects'][0]['outcome_effect_type']);
+
+        $newCase = $gateway->createCase(10, 'PERFORMANCE_APPEAL', 'performance_review', 992, 'Synthetic new install appeal', ['review_id' => 992], 'talent.performance_appeal', '2026-11-23', false);
+        $newCaseModel = CaseModel::query()->findOrFail((int) $newCase->id);
+        $this->assertSame((int) $newTemplate->id, (int) $newCaseModel->template_id);
+        $this->assertSame('talent.performance_appeal.close', $newCaseModel->template_snapshot_json['effects'][0]['type']);
     }
 }

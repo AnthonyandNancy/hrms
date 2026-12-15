@@ -1,0 +1,76 @@
+{
+  "case_id": "LIVE-UI-EXPORT-DOWNLOAD-FLAG-OFF-R148",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/reports → 导出报表（创建后行内“下载 CSV（短效签名）”）",
+  "purpose": "补齐 BUG-0097 影响面最后一环：在 export_enabled=false 下，导出文件是否真能被取走（下载）。R147 只验证了创建，未点击下载。",
+  "flag_state": {
+    "api": {"method": "GET", "path": "/v1/platform/features", "status": 200, "export_enabled": false},
+    "note": "沿用 R147 同一会话前一小时内的读数（5 个开关全 false）；本轮未再次切换或修改开关"
+  },
+  "native_steps": [
+    "demo.admin 打开 /reports，导出面板设 目的=业务运营、字段=员工/组织/到期日/剩余天数/合同状态",
+    "原生“创建导出任务” → 202，面板显示“已完成 · 行数 0 · 下载 0 / 5”与短效签名下载按钮",
+    "原生“下载 CSV（短效签名）”单击一次"
+  ],
+  "executed": [
+    {
+      "step": "创建导出任务",
+      "method": "POST",
+      "path": "/v1/reporting/exports",
+      "status": 202,
+      "request_id": "01M9FMJMZHJ2CG2N051W170SW1",
+      "response": {"id": "3", "reportCode": "CONTRACT_EXPIRY", "status": "QUEUED", "purpose": "BUSINESS_OPERATION"}
+    },
+    {
+      "step": "下载导出文件",
+      "method": "GET",
+      "path": "/v1/reporting/exports/3/download",
+      "query": "expires=…&signature=…（短效签名）",
+      "status": 200,
+      "request_id": "01M9FMK2TRPT4E3C2KHKT1GWC0",
+      "response_headers": {"content-type": "text/csv; charset=UTF-8", "content-disposition": "attachment; filename=\"contract_expiry-3.csv\"", "x-content-type-options": "nosniff"}
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T09:29:40Z",
+    "export_job_3": {"id": 3, "report_code": "CONTRACT_EXPIRY", "status": "COMPLETED", "download_count": 1, "max_downloads": 5, "file_object_id": 16, "watermark": "1 · 2026-12-10T09:29:31Z · BUSINESS_OPERATION"},
+    "file_size_bytes": 63,
+    "export_jobs_total": 3,
+    "audit_rows": [
+      {"id": 1029, "action": "reporting.export.downloaded", "aggregate_type": "export_job", "aggregate_id": "3", "request_id": "01M9FMK2TRPT4E3C2KHKT1GWC0"}
+    ]
+  },
+  "defect_extension": {
+    "id": "BUG-0097",
+    "severity": "P2",
+    "field_class": "F11",
+    "status": "影响面证据链闭合（复用既有缺陷号，不新开）",
+    "new_fact": "export_enabled=false 时，导出文件不仅可创建，还可通过短效签名 URL 实际下载为 CSV（200、text/csv、attachment；download_count 0→1；审计 reporting.export.downloaded #1029）",
+    "now_verified_chain": ["创建导出任务 202（R147）", "文件生成 COMPLETED（R147/R148）", "下载取走 200（R148）"],
+    "still_not_verified": ["重复下载至达上限后的拒绝", "签名过期后的拒绝", "self_service_enabled 读写路径", "开关 true→false 的即时生效语义", "修复后行为"],
+    "not_claimed": "未切换任何开关、未改源码/路由/中间件；操作者为已授权账号，故不声称数据泄露或未授权导出"
+  },
+  "write_scope": {
+    "non_get_requests": 1,
+    "breakdown": [{"method": "POST", "path": "/v1/reporting/exports", "status": 202, "purpose": "创建导出任务"}],
+    "business_writes": 1,
+    "download_reads": 1,
+    "download_count_incremented": true,
+    "job_created": true,
+    "flag_changed": false,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FMM0ESHF6EZTNAVPMCN8TZ"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅判：export_enabled=false 时，原生导出链路可完整走通——创建任务 202、job #3 COMPLETED（file_object_id=16、63 B、水印齐备）、原生下载返回 200 text/csv attachment 且 download_count 0→1、写 auditing reporting.export.downloaded（#1029）。作为 BUG-0097 影响面闭合证据；未验证重复下载上限拒绝、签名过期拒绝、self_service_enabled、开关切换语义、修复后行为；未切换开关或修改源码，不声称数据泄露（操作者为已授权账号）。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r148-export-downloaded-flag-off.png", "bytes": 76845, "sha256": "c2d5786256048652e8b07dfe1a4aca7ef9b374d9d79f22ad89b97379bf026f61"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

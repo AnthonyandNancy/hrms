@@ -1,0 +1,39 @@
+{
+  "record_type": "Playwright MCP real-browser duplicate username negative test; sanitized",
+  "observed_at": {
+    "local": "2026-12-09 13:27–13:28 Asia/Singapore",
+    "utc": "2026-12-09T05:27:18Z–2026-12-09T05:28:23Z"
+  },
+  "deployment": {
+    "environment": "local",
+    "commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+    "spa_build_sha": "f75f088e43251a6ac4fbe4cf64c8c599081c5391"
+  },
+  "role": "demo.admin (credential omitted)",
+  "case_id": "LIVE-ADM-017",
+  "source_expectations": [
+    "backend/app/Modules/Iam/Http/Controllers/UserAdminController.php:212-232 validates username format/length and rejects a case-normalized duplicate.",
+    "frontend/src/modules/platform/components/UserCreateDialog.vue maps a server-side username-taken validation error to a field-level Chinese message."
+  ],
+  "precondition": "Normal UI login; existing demo.hr account visible; list contained 8 rows including the disabled, no-role AI test account from LIVE-ADM-016.",
+  "steps": [
+    "Open the add-user dialog.",
+    "Enter existing username demo.hr, a synthetic display name, and a valid synthetic password.",
+    "Submit through the UI; do not retrieve the request body because it contains a password.",
+    "Verify API result, inline validation, and unchanged list count; cancel and log out."
+  ],
+  "expected": "Duplicate username is rejected, no account is created, field-specific feedback explains the conflict, and existing user data remains unchanged.",
+  "actual": {
+    "request": "POST /v1/users",
+    "http_status": 422,
+    "business_code": "VALIDATION_FAILED",
+    "field_error": "username: The username has already been taken.",
+    "request_id": "01M9CMATHJCJNVETXSQNKB4BHG",
+    "ui_message": "该用户名已被使用，请换一个。",
+    "list_count": "8 before and after; only the preexisting demo.hr row remains.",
+    "request_body": "Not fetched or stored; it contains the synthetic password.",
+    "console": "One browser console entry: 'Failed to load resource' for the expected HTTP 422. No JavaScript runtime error was observed; field-level UI response remained functional.",
+    "cleanup": "The dialog was canceled; no new row was created. Normal logout returned to /login."
+  },
+  "result": "PASS for duplicate username rejection and field-level error mapping in the tested UI path. Direct database state and case-variant duplicate behavior were not independently tested."
+}

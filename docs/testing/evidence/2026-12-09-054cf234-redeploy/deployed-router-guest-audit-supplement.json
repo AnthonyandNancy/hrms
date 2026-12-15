@@ -1,0 +1,358 @@
+{
+  "schema": "deployed-router-guest-audit-supplement/v1",
+  "record_type": "Sanitized real-tool observation supplement: deployed bundle inventory, anonymous SPA navigation, and login control/keyboard checks. No business, authorization, report or database writes.",
+  "generated_at_utc": "2026-12-10T01:52:00Z",
+  "report_section": "26.163",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "environment": "local",
+    "meta_observed_at_utc": "2026-12-10T01:36:12Z",
+    "meta_request_id": "01M9ESG0NBMQ015WV4G69QADFV",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "build_time": "2026-12-09T06:52:00Z",
+    "sha_basis": "Verifier read-only GET /v1/meta and page footer showed the same SHA. The lead's separate browser batches also observed the same deployed SHA."
+  },
+  "provenance": {
+    "statement": "The anonymous-navigation, 131-asset and bundle-shape batches below are sanitized summaries of real tool results supplied by the lead's independent browser/static audit contexts on 2026-12-10. Raw browser logs, request bodies, credentials and authenticated secrets are not reproduced. This verifier independently re-read /v1/meta and the entry asset hash/MIME at 2026-12-10T01:36Z; other supplied batches were not re-executed by this verifier.",
+    "not_claimed_as": [
+      "functional pass of any route, action, API, role or field policy",
+      "OpenAPI operation coverage",
+      "authenticated role/object/field authorization coverage",
+      "screen-reader or full WCAG conformance"
+    ]
+  },
+  "static_inventory": {
+    "observed_at_utc": "2026-12-10T01:14:21.565Z",
+    "method": "Static extraction from the deployed SPA build manifest and route/action metadata.",
+    "registered_routes": 38,
+    "route_layers": {
+      "base": 4,
+      "business": 23,
+      "platform": 11
+    },
+    "actor_modes": {
+      "management": 35,
+      "public": 3
+    },
+    "declared_menus": 27,
+    "actions": 202,
+    "binding_references_total": 323,
+    "binding_references_deduplicated": 302,
+    "actions_all_present_in_own_page_required_apis": true,
+    "nested_route_not_in_38": "/system/pages/:pageCode/permissions",
+    "worktree_cross_check": {
+      "observed_at_utc": "2026-12-10T01:44:00Z",
+      "source": "frontend/src/router/registry.ts and frontend/src/generated/pageActions.ts at git HEAD 054cf234; both files are unmodified in the worktree",
+      "registry_paths": 38,
+      "registry_layers": {
+        "base": 4,
+        "business": 23,
+        "platform": 11
+      },
+      "declared_menus": 27,
+      "generated_page_action_entries": 208,
+      "unique_api_literals_among_actions": 203,
+      "discrepancy_note": "The deployed-bundle extraction reports 202 actions; the current generated worktree manifest contains 208 PAGE_ACTIONS entries and 203 unique API literals. The difference is unresolved and was not silently reconciled. Neither count is an OpenAPI operation denominator or a functional coverage numerator."
+    },
+    "assertion_limit": "Inventory only. Action presence in requiredApis does not prove execution, backend authorization, menu visibility, object scope or field ceiling."
+  },
+  "asset_inventory": {
+    "observed_at_utc": [
+      "2026-12-10T01:22:03.238Z",
+      "2026-12-10T01:23:14.714Z"
+    ],
+    "method": "Independent browser GET of assets referenced by the 38 registered main JavaScript entries plus all other deduplicated JS/CSS assets.",
+    "main_js_entry_count": 38,
+    "other_assets_total": 93,
+    "other_assets_breakdown": {
+      "js": 42,
+      "css": 51
+    },
+    "result": {
+      "checked_asset_count": 131,
+      "http_status": 200,
+      "mime_correct": true,
+      "non_empty": true,
+      "redirected": false
+    },
+    "verifier_entry_recheck": {
+      "entry_asset_path": "/assets/index-Cz-OBBWh.js",
+      "entry_asset_sha256": "fb6297f6f7949ec1f34dbbd932c4d36c66e08de066cb1e40789f509ff44cb128",
+      "entry_http_status": 200,
+      "entry_content_type": "application/javascript; charset=utf-8",
+      "entry_size_bytes": 1268016,
+      "entry_redirect_url": "",
+      "entry_stylesheet_path": "/assets/index-C2UzN1Jc.css",
+      "entry_stylesheet_http_status": 200,
+      "entry_stylesheet_content_type": "text/css",
+      "entry_stylesheet_size_bytes": 390825
+    },
+    "assertion_limit": "Delivery-layer only; not a functional, visual, authorization or business assertion."
+  },
+  "bundle_shape_scan": {
+    "observed_at_utc": "2026-12-10T01:28:45.265Z",
+    "method": "Static scan of 80 deployed JavaScript files for import wrappers and method-plus-path literal shapes.",
+    "js_files_scanned": 80,
+    "files_with_import_wrappers": 31,
+    "regex_match_count": 358,
+    "method_path_shapes_total": 312,
+    "method_shape_breakdown": {
+      "GET": 153,
+      "POST": 134,
+      "PATCH": 13,
+      "DELETE": 6,
+      "PUT": 6
+    },
+    "reconciliation_against_302_bindings": {
+      "matched": 235,
+      "wrapper_only": 77,
+      "wrapper_only_breakdown": {
+        "GET": 70,
+        "POST": 7
+      },
+      "manifest_only": 67
+    },
+    "examples_wrapper_only": [
+      "permission impact preview POST",
+      "import type GET",
+      "payroll reconciliation GET",
+      "recruitment application GET"
+    ],
+    "example_boundary": "The recruitment application GET corresponds to the already registered BUG-0075. No financial, permission or other write operation was exercised. Absence of a literal in the scanned bundle was not treated as proof that an operation is unimplemented.",
+    "assertion_limit": "Static shape comparison only; it neither executes operations nor proves OpenAPI compliance."
+  },
+  "anonymous_navigation": {
+    "batch_1_utc": "2026-12-10T01:16:26.921Z",
+    "batch_2_utc": "2026-12-10T01:16:47.345Z",
+    "method": "Independent unauthenticated browser navigation, one fresh navigation per path.",
+    "management_static_paths": {
+      "tested": 28,
+      "total": 28,
+      "paths": [
+        "/workspace",
+        "/dashboard",
+        "/reports",
+        "/hr/employees",
+        "/hr/departments",
+        "/hr/positions",
+        "/hr/movements",
+        "/hr/contracts",
+        "/attendance",
+        "/leave",
+        "/overtime",
+        "/travel",
+        "/payroll",
+        "/performance",
+        "/recruitment/requests",
+        "/recruitment/candidates",
+        "/training",
+        "/notices",
+        "/account",
+        "/system/users",
+        "/system/roles",
+        "/system/pages",
+        "/system/permissions",
+        "/workflow",
+        "/benefits",
+        "/system/settings",
+        "/notifications",
+        "/system/audit"
+      ],
+      "uniform_result": {
+        "landing_html_status": 200,
+        "client_redirect": "/login",
+        "redirect_target_preserved": true,
+        "business_get_observed": false,
+        "write_observed": false
+      }
+    },
+    "synthetic_detail_paths": [
+      "/hr/employees/2",
+      "/recruitment/candidates/1",
+      "/workflow/cases/10"
+    ],
+    "query_sample_paths": [
+      "/reports?report=RECRUITMENT_FUNNEL&as_of=2026-12-10",
+      "/overtime?tab=confirm",
+      "/attendance?tab=summary&month=2026-12&employee=2"
+    ],
+    "query_samples_note": "Query samples are navigation variants, not additional registered routes.",
+    "primary_navigations_total": 34,
+    "uniform_anonymous_result": "HTML 200 followed by client redirect to /login with target preserved; no observed business GET or write.",
+    "anonymous_me_401_count": 35,
+    "anonymous_me_401_note": "Includes the initial login page load in the same anonymous context.",
+    "supplemental_route_shape_only": {
+      "observed_at_utc": "2026-12-10T01:20:02.306Z",
+      "paths": [
+        "/hr/movements/0",
+        "/hr/contracts/0",
+        "/payroll/runs/0",
+        "/performance/cycles/0"
+      ],
+      "result": "Same redirect behavior; no business request. Not an object-existence or nonexistent-ID test.",
+      "outside_34_navigations": true
+    },
+    "nested_permission_route": {
+      "observed_at_utc": "2026-12-10T01:23:00.722Z",
+      "path": "/system/pages/overtime/permissions",
+      "result": "Same anonymous redirect behavior; recorded separately from the 35/35 anonymous /v1/me count.",
+      "in_38_registered_routes": false
+    },
+    "unknown_and_terminal_routes": {
+      "unknown_path_observed_at_utc": "2026-12-10T01:20:15.678Z",
+      "unknown_path": "/__factoryhr_audit_missing_path__",
+      "unknown_result": "Client redirect to /not-found",
+      "direct_terminal_routes": [
+        "/login",
+        "/forbidden",
+        "/not-found"
+      ],
+      "direct_terminal_result": "HTML 200 rendered; HTML 200 is not an HTTP 403/404 assertion.",
+      "back_home_observed_at_utc": "2026-12-10T01:20:35.665Z",
+      "not_found_home_result": "/login?redirect=/",
+      "forbidden_home_result": "/login?redirect=/",
+      "forbidden_back_result": "previous page restored exactly"
+    },
+    "assertion_limit": "Anonymous SPA routing and redirect behavior only. Authenticated role access, object scope, field ceiling, post-login restore and business behavior were not tested."
+  },
+  "login_control_observation": {
+    "observed_batches_utc": [
+      "2026-12-10T01:34:43.946Z",
+      "2026-12-10T01:35:51.275Z"
+    ],
+    "method": "Independent browser inspection of /login with synthetic, non-authenticating input; no real password and no successful authentication.",
+    "deployment": {
+      "http": 200,
+      "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+      "spa": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+    },
+    "mouse_reveal_batch": {
+      "before": {
+        "password_type": "password",
+        "invalid": false
+      },
+      "icon_elements": [
+        {
+          "tag": "I",
+          "role": null,
+          "accessible_name": null,
+          "title": null,
+          "tabindex": null,
+          "visible": true
+        }
+      ],
+      "reveal": {
+        "available": true,
+        "revealed_type": "text",
+        "masked_type": "password",
+        "sample_length_preserved": true,
+        "post_emitted": false
+      }
+    },
+    "short_password_batch": {
+      "route": "/login",
+      "keyboard_sequence": [
+        "password",
+        "button:登录",
+        "BODY",
+        "account",
+        "password",
+        "button:登录"
+      ],
+      "visible_toggle": true,
+      "toggle_is_keyboard_stop": false,
+      "visible_short_password_helper": true,
+      "password_input": {
+        "invalid": true,
+        "type": "password",
+        "aria_describedby_count": 1,
+        "description_contains_short_password_error": true
+      },
+      "short_sample": {
+        "help_visible": true,
+        "invalid": true,
+        "account_invalid": false,
+        "same_origin_login": true,
+        "own_posts": []
+      },
+      "writes": []
+    },
+    "source_coordinates": {
+      "login_password_field": "frontend/src/views/LoginView.vue:173-190",
+      "show_password_prop": "frontend/src/views/LoginView.vue:181",
+      "password_aria_invalid": "frontend/src/views/LoginView.vue:186",
+      "password_aria_describedby": "frontend/src/views/LoginView.vue:187",
+      "password_error_message": "frontend/src/views/LoginView.vue:190",
+      "password_min_length_schema": "frontend/src/utils/validation.ts:5-9",
+      "element_plus_toggle_visibility": "frontend/node_modules/element-plus/es/components/input/src/input.vue_vue_type_script_setup_true_lang.mjs:139",
+      "element_plus_toggle_render": "frontend/node_modules/element-plus/es/components/input/src/input.vue_vue_type_script_setup_true_lang.mjs:480-493",
+      "accessibility_guidelines": "docs/05-ui-guidelines.md:157,164"
+    },
+    "duplicate_check": {
+      "old_baseline_login_cases": [
+        "LIVE-AUTH-001",
+        "LIVE-AUTH-002",
+        "LIVE-AUTH-003",
+        "LIVE-AUTH-004",
+        "LIVE-AUTH-005"
+      ],
+      "current_new_baseline_login_related_cases_in_index": [
+        "LIVE-LOCAL-ANON-PREFLIGHT-R31"
+      ],
+      "result": "No current new-baseline case covers the mouse password reveal, 7-character client-side short-password rejection, or keyboard focus skipping the reveal control. LIVE-AUTH-002 covers empty fields only and belongs to the old f75f088e baseline. The indexed new-baseline preflight covers the login shell, /v1/meta and anonymous /v1/me only; it does not duplicate these observations."
+    },
+    "defect_candidate": {
+      "observed_phenomenon": "Keyboard Tab traversal (6 stops: password -> 登录 -> BODY -> account -> password -> 登录) skips the visible password reveal icon; the icon is an <i> element with no role, accessible name, title or tabindex, while mouse reveal works.",
+      "code_cause_candidate": "LoginView enables Element Plus show-password; Element Plus renders a click-only ElIcon with no keyboard/ARIA affordance at the cited bundle lines.",
+      "severity_family_candidate": "Accessibility/keyboard operability",
+      "bug_id_after_duplicate_check": "BUG-0088",
+      "bug_id_note": "BUG-0088 was unused in the report at the time of this supplement and no duplicate login-control case exists in the current new-baseline index. The case index and final defect disposition remain for root adjudication; no index edit was made by this verifier.",
+      "not_claimed": "No full screen-reader matrix; no claim that the entire login page is inaccessible; no claim that keyboard-only users cannot authenticate, because the password field and submit button remain keyboard-reachable."
+    },
+    "no_real_credentials": true,
+    "authenticated": false
+  },
+  "case_id_for_login_defect": "LIVE-UI-LOGIN-PASSWORD-KEYBOARD-R91",
+  "contract_tab_candidate_pointer": {
+    "evidence_file": "docs/testing/evidence/2026-12-09-054cf234-redeploy/contract-readonly-parallel-goal32.json",
+    "disposition": "Deferred to section 26.164 at the lead's instruction. This supplement does not place contract findings or counts in section 26.163.",
+    "verifier_duplicate_notes": {
+      "BUG-0039": "Different: OpenAPI change_type enum mismatch.",
+      "BUG-0040": "Different: create reason omitted from OpenAPI.",
+      "BUG-0077": "Different: contract timeline values rendered from snapshot top-level.",
+      "R65_R76_missing_context": "Different path: prior records were direct parameterless/invalid-ID detail visits; R65 left no-context deep links unverified.",
+      "BUG-0081": "Different: system-audit import query not consumed; different page and mechanism."
+    },
+    "source_coordinate_notes": [
+      "frontend/src/stores/tabs.ts:31-37 - tab identity contains route name and path params, not query.",
+      "frontend/src/layouts/AppShell.vue:301-304 - tab activation pushes route name and params only.",
+      "frontend/src/modules/people/contracts/pages/ContractDetailPage.vue:143-152 - detail requires route.query.employment_id before requesting.",
+      "frontend/src/modules/people/contracts/pages/ContractWorkspacePage.vue:401 - ledger link creates the query-bearing detail URL."
+    ]
+  },
+  "index_and_report_state": {
+    "new_baseline_index_path": "docs/testing/evidence/2026-12-09-054cf234-redeploy/live-case-index-054cf234.tsv",
+    "new_baseline_index_rows": 203,
+    "new_baseline_index_columns": 7,
+    "new_baseline_counts": {
+      "PASS": 146,
+      "FAIL": 52,
+      "UNVERIFIED": 1,
+      "BLOCKED": 4
+    },
+    "new_baseline_index_sha256_before_supplement": "3df4684e8e457215c7253b2fda8b632131e95a501e609112ddaee7a822f5596b",
+    "old_baseline_index_path": "docs/testing/evidence/2026-12-09-f75f088e-live/live-case-index.tsv",
+    "old_baseline_index_sha256_before_supplement": "7c060d50d62a36715725e3a63f6aa3d1314eb79971e3032efa1482b1bd0f9aeb",
+    "counts_changed_by_supplement": false,
+    "assertion_limit": "No new live case was added or reclassified in the TSV. Static inventory, anonymous navigation and login-control observations remain outside the 203-case denominator until root adjudicates new case IDs."
+  },
+  "boundaries": [
+    "No business data, authorization logic, migration or source code was modified.",
+    "No HTTP write was sent; no PUT to field policies; no authenticated API was called in these supplemented observations.",
+    "No role, object-scope, field-ceiling, menu-visibility or OpenAPI conformance conclusion is drawn from static extraction or anonymous routing.",
+    "All HTTP 200/MIME results are delivery checks, not functional passes.",
+    "The login observations used synthetic input only; no real password was captured and no session was created.",
+    "The contract tab candidate is only a deferred pointer; the 4-version timeline and empty template table are not re-counted as PASS."
+  ]
+}

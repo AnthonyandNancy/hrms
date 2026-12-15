@@ -1,0 +1,188 @@
+{
+  "record_type": "Real-browser negative authorization sweep completing the non-GET manifest gaps; zero writes",
+  "case_id": "LIVE-API-NONGET-NEG-R64",
+  "observed_at_utc": {
+    "start": "2026-12-09T18:56:35Z",
+    "end": "2026-12-09T18:57:10Z"
+  },
+  "source": "Isolated Playwright CLI session neg2-r64; normal UI login as demo.manager (LINE_MANAGER, non-privileged); one request per route with fresh Idempotency-Key.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "actor": {
+    "username": "demo.manager",
+    "roles": [
+      "LINE_MANAGER"
+    ],
+    "is_privileged": false
+  },
+  "observations": {
+    "explicit_capability_denials": [
+      {
+        "method": "DELETE",
+        "path": "/v1/employees/2/certificates/1",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "people.employee.manage",
+        "anchor_type": "SELF",
+        "request_id": "01M9E2MMXKZGKGQ7ZVFCDA6WKD"
+      },
+      {
+        "method": "DELETE",
+        "path": "/v1/employees/2/contacts/1",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "people.employee.manage",
+        "anchor_type": "SELF",
+        "request_id": "01M9E2MMZ0WXBKXK0NXAZ8JFBP"
+      },
+      {
+        "method": "DELETE",
+        "path": "/v1/employees/2/education/1",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "people.employee.manage",
+        "anchor_type": "SELF",
+        "request_id": "01M9E2MN06A0EWV9MAPV0C4AXN"
+      },
+      {
+        "method": "DELETE",
+        "path": "/v1/employees/2/experiences/1",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "people.employee.manage",
+        "anchor_type": "SELF",
+        "request_id": "01M9E2MN1DWF1T9GDC9EJ55W41"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/items/1/versions",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "payroll.run.prepare",
+        "anchor_type": "COMPANY",
+        "request_id": "01M9E2MN2NN44J0261KRBAR0J6"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/rules/1/retire",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "payroll.run.prepare",
+        "anchor_type": "COMPANY",
+        "request_id": "01M9E2MN445AWKWX6KC80J5067"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/runs/10/corrections/void",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "payroll.run.correct",
+        "anchor_type": "PAYROLL_RUN",
+        "request_id": "01M9E2MN5YEB5VGAB30Q1SJCDP"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/payroll/scheme-items/1/rules",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "payroll.run.prepare",
+        "anchor_type": "COMPANY",
+        "request_id": "01M9E2MN7F6VP5PCZ9D76CE8A1"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/performance/bonus-mappings/1/approve",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "performance.result.publish",
+        "anchor_type": "COMPANY",
+        "request_id": "01M9E2MN921QXSK38DEVAJ1V75"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/leave/policies/1/retire",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "time.leave.policy.manage",
+        "anchor_type": "COMPANY",
+        "request_id": "01M9E2MNAFF37HGNYY5YC098BN"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/leave/requests/on-behalf",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "time.leave.request.on-behalf",
+        "anchor_type": "COMPANY",
+        "request_id": "01M9E2MNBZAKCDNZMR4ZMHFVKD"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/leave/requests/2/revoke",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "time.leave.admin",
+        "anchor_type": "SELF",
+        "request_id": "01M9E2MNDXZDKRAGZBYC5SFPBT"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/overtime/policies/1/retire",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "time.overtime.manage",
+        "anchor_type": "COMPANY",
+        "request_id": "01M9E2MNF5VMRB7CTJW2YS9M8K"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/time/overtime/requests/1/approve",
+        "http_status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "time.overtime.manage",
+        "anchor_type": "SELF",
+        "request_id": "01M9E2MNGC32YSJD2X6VMG3XQA"
+      }
+    ]
+  },
+  "coverage": {
+    "remaining_nonget_gaps_probed": 14,
+    "explicit_capability_denials": 14,
+    "nonget_gaps_total": 36,
+    "cumulative_probed": 36,
+    "cumulative_denials": 35,
+    "authorized_object_missing": 1,
+    "note": "Combined with round 63 (21 denials) and the travel-change route (authorized, object missing), all 36 non-GET manifest-gap routes now have at least one runtime observation."
+  },
+  "assessment": {
+    "result": "PASS_LIMITED_NEGATIVE_SWEEP",
+    "claim": "The final 14 non-GET manifest-gap routes were each exercised once by a non-privileged LINE_MANAGER and all 14 returned HTTP 403 FORBIDDEN with reason=CAPABILITY_DENIED plus capability code and anchor type. Together with round 63 this gives runtime negative observations for all 36 non-GET gap routes (35 explicit denials, 1 authorized-but-object-missing). No writes occurred.",
+    "not_claimed": [
+      "Negative capability denial does not validate any positive path, business rule, idempotency or state-machine transition.",
+      "Results cover a single non-privileged actor; other roles, anchors and payloads were not cross-tested.",
+      "The absence of a negative-test manifest entry is still a repository test-coverage gap even though these runtime probes now exist.",
+      "The travel request change route's positive flow remains untested because no trip record exists."
+    ]
+  },
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "zero_write_evidence": {
+      "leave_types": 3,
+      "leave_request_projections": 2,
+      "leave_policy_versions": 3,
+      "overtime_policy_versions": 0,
+      "performance_bonus_mappings": 0,
+      "payroll_items": 2,
+      "audit_events_since_probe_start": 0
+    },
+    "credentials_or_tokens_retained": false,
+    "session": "Normal UI logout returned to /login; browser closed.",
+    "console": {
+      "errors_observed": 15,
+      "warnings_observed": 0
+    }
+  }
+}

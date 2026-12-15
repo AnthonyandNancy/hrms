@@ -1,0 +1,56 @@
+{
+  "case_id": "LIVE-UI-DEPARTMENT-EDIT-R132",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/hr/departments?dept=109 → 编辑部门",
+  "native_steps": [
+    "正常登录后打开部门 #109（AUDIT-R131 合成部门）详情",
+    "原生“编辑部门”打开对话框，读取字段：部门名称、部门编码、上级部门（选择器）、组织类型、生效日期、失效日期、负责人",
+    "仅将部门名称改为“AUDIT-R131 合成部门-编辑后”，其余字段保持原值",
+    "原生“保存”单击一次"
+  ],
+  "executed": {
+    "method": "PATCH",
+    "path": "/v1/departments/109",
+    "status": 200,
+    "request_id": "01M9FFCE288SK1YTKN3ABZZZ38",
+    "request_body": {"code": "AUDIT-R131-DEPT", "name": "AUDIT-R131 合成部门-编辑后", "type": "DEPARTMENT", "valid_from": "2026-12-10", "valid_to": null, "manager_employment_id": null},
+    "response": {
+      "moved": false,
+      "old_org_unit_id": null,
+      "org_unit": {"id": 109, "parent_id": 1, "code": "AUDIT-R131-DEPT", "name": "AUDIT-R131 合成部门-编辑后", "type": "DEPARTMENT", "status": "ACTIVE", "manager_employment_id": null, "headcount_limit": null, "valid_from": "2026-12-10", "valid_to": "9999-12-31"}
+    },
+    "ui_feedback": "详情标题更新为 AUDIT-R131 合成部门-编辑后"
+  },
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T07:58:44Z",
+    "row": {"id": 109, "parent_id": 1, "code": "AUDIT-R131-DEPT", "name": "AUDIT-R131 合成部门-编辑后", "type": "DEPARTMENT", "status": "ACTIVE", "valid_from": "2026-12-10", "valid_to": "9999-12-31", "updated_at": "2026-12-10T07:58:44Z"},
+    "org_unit_count": 10,
+    "audit_rows": [
+      {"id": 998, "action": "org.unit.created", "aggregate_id": "109", "request_id": "01M9FF5MNDRP2HG5TXHXFMM8EN"},
+      {"id": 999, "action": "org.unit.updated", "aggregate_id": "109", "request_id": "01M9FFCE288SK1YTKN3ABZZZ38"}
+    ]
+  },
+  "defect": {
+    "id": "BUG-0098",
+    "severity": "P3",
+    "field_class": "F15",
+    "title": "部门“编辑部门”对话框的上级部门选择器回显裸 ID（如“1”）而非部门名称",
+    "reproducible": true,
+    "observed": "两次打开同一部门 #109 的编辑对话框，上级部门摘要均稳定显示“1”；而详情页“上级部门”字段正确显示“锦禾人事管理系统总部”",
+    "impact": "编辑时无法从控件确认当前上级是哪个部门，只能看到内部 ID，易导致误改上级；不影响保存成功",
+    "not_claimed": "未修改源码、未验证其他部门/层级、未验证保存后上级是否真的被改错；未测试选中新上级的行为"
+  },
+  "write_scope": {"non_get_requests": 1, "patch_path": "/v1/departments/109", "business_writes": 1, "name_changed": true, "parent_changed": false, "org_unit_count_unchanged": true, "permission_changed": false, "api_or_db_bypass": false, "retry": false},
+  "session": {"login": "normal_form_login", "logout": "NOT_RECORDED", "browser_closed": true, "session_lifecycle": "该会话（01M9FFBF…）随后通过原生 /account 页面撤销（DELETE /v1/auth/sessions/01M9FFBFTBZ33R06S1YA0BHHGW => 200），DB revoked_at 已填充"},
+  "result": "PASS",
+  "assertion_limit": "本用例 PASS 仅判：一次原生编辑仅改名（PATCH 200）后 #109 名称更新、parent_id 仍为 1、类型与有效期不变、org_units 仍 10 行、写 1 条 org.unit.updated 审计（#999）并与 requestID 对账。同时记录 BUG-0098（P3/F15）：编辑对话框上级部门回显裸 ID“1”而非名称，详情页正确显示名称。未验证编码冲突/格式校验、失效早于生效拒绝、真正改上级的迁移行为、组织树闭包重建、其他部门或角色。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r132-department-edit-parent-id.png", "bytes": 67872, "sha256": "fd8345e70626e81a87621f103a634f60bd63dd02672df3f10374e4e26722cbe2"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

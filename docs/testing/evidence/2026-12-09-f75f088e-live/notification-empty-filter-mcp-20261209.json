@@ -1,0 +1,65 @@
+{
+  "record_type": "Playwright MCP real-browser notification filter observation; summarized from actual MCP calls",
+  "case_id": "LIVE-NOTIF-FILTER-EMPTY-001",
+  "observed_at": {
+    "local": "2026-12-09 13:59–14:04 Asia/Singapore",
+    "utc": "2026-12-09 05:59–06:04 UTC"
+  },
+  "target": {
+    "base_url": "http://localhost:5180",
+    "route": "/notifications",
+    "environment": "local test/development deployment",
+    "deployed_sha": "f75f088e43251a6ac4fbe4cf64c8c599081c5391"
+  },
+  "actor": {
+    "account": "demo.admin",
+    "credentials": "not recorded",
+    "exact role claims": "not re-read for this case"
+  },
+  "source_expectation": {
+    "frontend": "frontend/src/modules/platform/pages/NotificationsPage.vue:81-100, 200-217, 322-350; notification filter is local to the current inbox snapshot; business-type filter is rendered only if type options exist",
+    "api": "frontend/src/modules/platform/api/notifications.ts; GET /v1/engagement/notifications",
+    "expected_behavior": "Read-state filter selection/query and reset update the applied local filter; with a truly empty inbox, no rows should appear. Type filtering cannot be exercised if there are no notification types."
+  },
+  "actions_and_observations": [
+    {
+      "action": "Opened /notifications after a normal UI login.",
+      "result": "Page loaded, showed empty inbox ('当前没有站内通知') and '全部 0'."
+    },
+    {
+      "action": "Inspected GET /v1/engagement/notifications.",
+      "result": "HTTP 200, 60 ms, request ID 01M9CP6799PYDKA6R719Z8RC1Y; response envelope code OK and data []."
+    },
+    {
+      "action": "Selected 未读 0 and clicked 查询.",
+      "result": "Selection was reflected in the control; the empty inbox remained. The network request list still contained only the original GET."
+    },
+    {
+      "action": "Selected 已读 and clicked 查询.",
+      "result": "Selection was reflected in the control; the empty inbox remained. The network request list still contained only the original GET."
+    },
+    {
+      "action": "Clicked 重置.",
+      "result": "Control returned to 全部 0; the network request list still contained only the original GET."
+    },
+    {
+      "action": "Checked console after interaction and used normal UI logout.",
+      "result": "Console reported 0 errors; POST /v1/auth/logout returned HTTP 200, request ID 01M9CPDZ6P1YTH337Z4XMV3G8X; returned to /login."
+    }
+  ],
+  "outcome": "UNVERIFIED for filter semantics because the API returned no records; only the controls' selection, empty-state behavior, reset, and no-extra-request behavior were observed.",
+  "limits": [
+    "No notification row existed; unread/read filtering cannot be distinguished against data.",
+    "The type filter did not render because there were no type options; type-specific filtering is blocked by empty data.",
+    "No read/mark-read action or notification creation was performed.",
+    "Backend logs/database were not accessed."
+  ],
+  "evidence": {
+    "playwright_snapshots": "MCP-generated snapshots: page-2026-12-09T05-59-56-431Z.yml (initial), page-2026-12-09T06-01-06-546Z.yml (unread), page-2026-12-09T06-03-26-400Z.yml (read), page-2026-12-09T06-03-39-386Z.yml (reset); generated outside repository at D:\\Develop\\playwright-mcp\\output",
+    "request": "GET /v1/engagement/notifications; HTTP 200; duration 60 ms; request ID 01M9CP6799PYDKA6R719Z8RC1Y; response data=[]",
+    "logout": "POST /v1/auth/logout; HTTP 200; request ID 01M9CPDZ6P1YTH337Z4XMV3G8X",
+    "console": "browser_console_messages(level=error): 0 messages/errors/warnings",
+    "backend_logs": "not accessed",
+    "database": "not queried"
+  }
+}

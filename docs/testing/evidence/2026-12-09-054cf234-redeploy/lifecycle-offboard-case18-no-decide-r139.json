@@ -1,0 +1,87 @@
+{
+  "case_id": "LIVE-UI-LIFECYCLE-OFFBOARD-CASE18-NO-DECIDE-R139",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actors": {
+    "requester": {"user": "demo.admin", "user_id": 1},
+    "approver": {"user": "demo.hr", "user_id": 2}
+  },
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/hr/employees/1012 → 发起异动（离职办理）→ /workflow/cases/18",
+  "subject": {"employment_id": 1012, "employee_no": "E012", "status_before": "PROBATION", "hire_date": "2025-09-01", "primary_assignment": 20},
+  "native_steps": [
+    "demo.admin 打开员工 E012 详情，“发起异动”并把类型切换为“离职办理”",
+    "选择员工 郭欣（E012）、最后工作日 2026-12-31、离职类型 主动离职、离职原因代码 AUDIT-R139-SYNTHETIC、需要最终薪资结算=需要",
+    "原生“提交审批”，得到“员工异动已提交：CASE-20261210-000009”",
+    "切换 demo.hr 打开 /workflow/cases/18，页面提示“你可以查看该案例，但没有审批决策权限。”，无同意/驳回控件"
+  ],
+  "executed": {
+    "method": "POST",
+    "path": "/v1/lifecycle/offboardings",
+    "status": 201,
+    "request_id": "01M9FJ2ZNCA0QHK2JP6G7EGB86",
+    "response": {"case_id": 18, "case_no": "CASE-20261210-000009", "case_type": "OFFBOARD", "application_status": "SUBMITTED", "effect_status": "NONE"}
+  },
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T08:46:30Z",
+    "case": {
+      "id": 18,
+      "case_no": "CASE-20261210-000009",
+      "type": "OFFBOARD",
+      "subject_type": "employment",
+      "subject_id": 1012,
+      "status": "SUBMITTED",
+      "effect_status": "NONE",
+      "requester_user_id": 1,
+      "template_id": 15,
+      "template_version": 1,
+      "payload": {"submit": true, "reason_code": "AUDIT-R139-SYNTHETIC", "employment_id": 1012, "termination_type": "RESIGNATION", "last_working_date": "2026-12-31", "final_payroll_required": true}
+    },
+    "template_snapshot_code": "lifecycle.offboard",
+    "template_snapshot_effect": "lifecycle.offboard",
+    "case_members": [{"user_id": 1, "role": "REQUESTER"}, {"user_id": 2, "role": "APPROVER"}],
+    "employment_1012_unchanged": {"status": "PROBATION", "termination_date": null, "valid_to": "9999-12-31"},
+    "assignment_20_unchanged": {"valid_from": "2025-09-01", "valid_to": "9999-12-31"},
+    "decision_rows_created": 0
+  },
+  "defect_recurrence": {
+    "id": "BUG-0094",
+    "severity": "P2",
+    "field_class": "F11",
+    "status": "再次复现（新增受影响类型 OFFBOARD）",
+    "observed": "案例 #18 类型 OFFBOARD，当前处理人为 demo.hr，但同一账号打开详情只读到“没有审批决策权限”，无法提交离职审批",
+    "root_cause": "backend/app/Modules/Workflow/Domain/AssignedApprovalNode.php 的模板代码白名单仅含 'lifecycle.onboarding' 与 'lifecycle.probation_confirm'；实际生命周期模板为 'lifecycle.offboard'（模板 #15），而白名单里的近似值 'offboarding.request'（模板 #8）属于另一套模板，因此以 lifecycle.offboard 创建的审批节点不被识别为可决策节点",
+    "additional_whitelist_gaps_observed_statically": ["lifecycle.assignment_change（模板 #13，已由 R111/R136 实测）", "lifecycle.terms_change（模板 #14，已由 R115 实测）", "lifecycle.contract_renew（模板 #16，未实测）", "lifecycle.rehire（模板 #17，未实测）"],
+    "changed_source": false
+  },
+  "write_scope": {
+    "non_get_requests": 1,
+    "breakdown": [{"method": "POST", "path": "/v1/lifecycle/offboardings", "status": 201, "purpose": "提交离职异动（创建案例）"}],
+    "business_writes": 1,
+    "case_created": true,
+    "employment_or_assignment_modified": false,
+    "decision_submitted": false,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "员工 E012（employment 1012）仍为 PROBATION、termination_date=null、任职 #20 仍长期有效；离职案例 #18 停在 SUBMITTED",
+    "cleanup_status": "该合成员工本就未被本用例终止，未产生脏数据；案例 #18 作为待审批样本保留",
+    "note": "不得声称离职已生效或任职已终止"
+  },
+  "session": {
+    "login": "normal_form_login（两个账号顺序使用）",
+    "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FJ62ZE8WVTRCM3257QBKJ2"},
+    "requester_logout_request_id": "01M9FJ3WNQMJZMDK7VPP2XTJVJ",
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "FAIL",
+  "assertion_limit": "仅判：原生“离职办理”可成功创建 OFFBOARD 案例 #18（201、template lifecycle.offboard、requester/approver 关系正确），但当前处理人 demo.hr 无法决策，BUG-0094 在 OFFBOARD 类型上再次复现，且源码白名单确认缺少 lifecycle.offboard。未验证：审批通过后的离职生效（入职状态、任职终止、最终薪资结算、outbox 事件）、驳回/退回、合同续签 lifecycle.contract_renew 与再入职 lifecycle.rehire（仅静态观察，未实测）、管理员覆盖路径；未改源码、未直调决定接口。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r139-offboard-no-decide.png", "bytes": 69515, "sha256": "a439c48e25333ec9c898ab9d4e8c7166157c34745815a7ac5347a79a306cd9f0"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

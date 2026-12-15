@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowRight, Lock, Setting } from '@element-plus/icons-vue'
+import { ArrowRight, Hide, Lock, Setting, View } from '@element-plus/icons-vue'
 import { useSessionStore } from '@/stores/session'
 import { loginSchema, totpSchema, validate } from '@/utils/validation'
 import { errorCopy } from '@/api/errors'
@@ -21,6 +21,7 @@ const totpCode = ref('')
 const errors = reactive<Record<string, string>>({})
 const totpError = ref('')
 const submitting = ref(false)
+const passwordVisible = ref(false)
 const totpSubmitting = ref(false)
 const expiredVisible = ref(route.query.expired === '1')
 
@@ -30,6 +31,37 @@ const companyLabel = computed(() => session.principal?.companyName ?? 'HRMS')
 function clearErrors(): void {
   for (const key of Object.keys(errors)) delete errors[key]
   totpError.value = ''
+}
+
+function togglePasswordVisibility(): void {
+  const activeElement = document.activeElement
+  passwordVisible.value = !passwordVisible.value
+  void nextTick(() => {
+    if (activeElement instanceof HTMLElement) activeElement.focus()
+  })
+}
+
+function handlePasswordToggleKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Enter') {
+    event.preventDefault()
+    event.stopPropagation()
+    togglePasswordVisibility()
+  } else if (event.key === ' ') {
+    event.preventDefault()
+    event.stopPropagation()
+  }
+}
+
+function handlePasswordToggleKeyup(event: KeyboardEvent): void {
+  if (event.key === 'Enter') {
+    event.preventDefault()
+    event.stopPropagation()
+    return
+  }
+  if (event.key !== ' ') return
+  event.preventDefault()
+  event.stopPropagation()
+  togglePasswordVisibility()
 }
 
 function requestedRedirect(): string | null {
@@ -177,8 +209,7 @@ onMounted(() => {
             <el-input
               id="login-password"
               v-model="form.password"
-              type="password"
-              show-password
+              :type="passwordVisible ? 'text' : 'password'"
               autocomplete="current-password"
               size="large"
               placeholder="请输入密码"
@@ -186,7 +217,23 @@ onMounted(() => {
               :aria-invalid="Boolean(errors.password)"
               aria-describedby="login-password-error"
               @keyup.enter="submitLogin"
-            />
+            >
+              <template #suffix>
+                <el-button
+                  link
+                  native-type="button"
+                  :aria-label="passwordVisible ? '隐藏密码' : '显示密码'"
+                  :aria-pressed="passwordVisible"
+                  class="login-password__toggle"
+                  @mousedown.prevent
+                  @click="togglePasswordVisibility"
+                  @keydown="handlePasswordToggleKeydown"
+                  @keyup="handlePasswordToggleKeyup"
+                >
+                  <el-icon aria-hidden="true"><View v-if="passwordVisible" /><Hide v-else /></el-icon>
+                </el-button>
+              </template>
+            </el-input>
             <p v-if="errors.password" id="login-password-error" class="field-error">{{ errors.password }}</p>
 
             <el-button
@@ -487,6 +534,10 @@ onMounted(() => {
 .login-form__submit {
   width: 100%;
   margin-top: var(--v25-space-5);
+}
+
+.login-password__toggle {
+  padding: 0;
 }
 
 .login-form__back {

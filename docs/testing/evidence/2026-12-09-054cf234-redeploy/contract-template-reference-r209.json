@@ -1,0 +1,235 @@
+{
+  "case_id": "LIVE-UI-CONTRACT-TEMPLATE-REFERENCE-R209",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "user": "demo.hr",
+    "user_id": 2,
+    "roles": [
+      "HR_ADMIN",
+      "LINE_MANAGER"
+    ],
+    "auth": "normal_form_login"
+  },
+  "channel": "真实浏览器（原生合同页 + 会话内 fetch）+只读DB+源码核实",
+  "page": "/hr/contracts → 新建合同抽屉；POST /v1/employments/1/contracts；POST /v1/employment-contracts/5/amendments",
+  "purpose": "解除 R96 的长期 BLOCKED：R96 记为『原生表单与 create 接口均不接受 template_id』，本轮用 UI 字段扫描 + 创建/变更双通道实测 + DB 核对，判断这是**真实缺陷**还是仅 UI 未暴露。",
+  "prior_status": {
+    "case": "LIVE-UI-CONTRACT-TEMPLATE-REFERENCE-R96",
+    "status": "BLOCKED",
+    "reason_excerpt": "the native contract form and create contract/api/controller/service accept no template_id"
+  },
+  "precondition": {
+    "contract_templates": [
+      {
+        "id": 1,
+        "code": "AUDIT-G37-CONTRACT-TEMPLATE-20261210",
+        "version": 1,
+        "status": "ARCHIVED"
+      },
+      {
+        "id": 2,
+        "code": "AUDIT-G37-CONTRACT-TEMPLATE-20261210",
+        "version": 2,
+        "status": "PUBLISHED"
+      }
+    ],
+    "existing_contracts": [
+      {
+        "id": 1,
+        "template_id": null
+      },
+      {
+        "id": 2,
+        "template_id": null
+      },
+      {
+        "id": 3,
+        "template_id": null
+      }
+    ],
+    "note": "**模板概念存在（2 个模板，其中一个 PUBLISHED），但既有合同 template_id 全为 null**"
+  },
+  "executed": [
+    {
+      "step": "原生『新建合同』抽屉字段扫描",
+      "method": "browser DOM",
+      "result": {
+        "labels": [
+          "员工 *",
+          "合同编号 *",
+          "合同类型 *",
+          "开始日期 *",
+          "结束日期",
+          "试用期结束",
+          "工作地点",
+          "签署日期",
+          "条款摘要",
+          "保存后立即生效（不保留草稿）"
+        ],
+        "select_count": 2,
+        "selects": [
+          "员工",
+          "合同类型"
+        ]
+      },
+      "note": "**10 个字段中没有任何『合同模板』选择项**；2 个 select 分别是员工与合同类型"
+    },
+    {
+      "step": "页面『模板』字样排查（防误判）",
+      "method": "browser innerText",
+      "result": {
+        "context": "…签订、续签、变更和终止均保留历史。刷新／新建合同／合同台账／到期管理／合同模板…"
+      },
+      "note": "『模板』仅出现在**页面说明文字**与**独立的『合同模板』页签**中，**并非创建表单的字段选择器**"
+    },
+    {
+      "step": "★ 创建合同时传 template_id=2",
+      "method": "POST",
+      "path": "/v1/employments/1/contracts",
+      "status": 201,
+      "request_id": "01M9G6V6JEESYKAYR2TZTWGQRM",
+      "request_body": {
+        "contract_no": "AUDIT-R209-C-TPL",
+        "contract_type": "FIXED_TERM",
+        "start_date": "2027-01-01",
+        "end_date": "2027-12-31",
+        "template_id": 2,
+        "reason": "AUDIT-R209 验证 template_id 是否被接受"
+      },
+      "response": {
+        "id": 5,
+        "contract_no": "AUDIT-R209-C-TPL",
+        "status": "ACTIVE"
+      },
+      "note": "**201 CREATED**——但响应体中未见 template_id 生效"
+    },
+    {
+      "step": "DB 核对创建结果",
+      "method": "read-only DB",
+      "result": {
+        "contract_5": {
+          "id": 5,
+          "contract_no": "AUDIT-R209-C-TPL",
+          "template_id": null,
+          "status": "ACTIVE"
+        },
+        "audit_actions": [
+          "people.contract.created",
+          "people.contract.version.appended",
+          "sensitive_field_access"
+        ]
+      },
+      "note": "**template_id 仍为 null**——请求被静默丢弃（既有审计，证明命令执行了但字段未写入）"
+    },
+    {
+      "step": "★ 对照：变更接口传 changes.template_id=2",
+      "method": "POST",
+      "path": "/v1/employment-contracts/5/amendments",
+      "status": 201,
+      "request_id": "01M9G6VM7T4XNWXV9WB856B2TQ",
+      "request_body": {
+        "effective_date": "2027-02-01",
+        "reason": "AUDIT-R209 验证变更通道可设 template_id",
+        "changes": {
+          "template_id": 2
+        }
+      },
+      "note": "**201 CREATED**"
+    },
+    {
+      "step": "DB 核对变更结果",
+      "method": "read-only DB",
+      "result": {
+        "contract_5": {
+          "id": 5,
+          "template_id": 2
+        },
+        "latest_version": {
+          "id": 12,
+          "change_type": "AMENDMENT",
+          "effective_from": "2027-02-01"
+        }
+      },
+      "note": "**template_id 成功写入为 2**——证明该能力在系统中确实存在"
+    }
+  ],
+  "source_facts": {
+    "store_validation": "backend/app/Modules/People/Http/Controllers/EmploymentContractController.php:76-89 —— validate 白名单含 contract_no/contract_type/start_date/end_date/probation_end_date/work_location/signed_on/status/terms_summary/agreed_salary_cents/agreed_currency/renewal_of_contract_id/reason，**不含 template_id**",
+    "amend_validation": "backend/app/Modules/People/Http/Controllers/ContractLifecycleController.php:152 —— `'changes.template_id' => ['sometimes','nullable','integer','min:1']`，**接受并生效**",
+    "amend_explicit_guard": "同一方法第 157-160 行有注释：『Laravel drops unvalidated nested keys from validated(), which would hide an unsupported amendment field. Keep the raw map so the service can reject unknown keys explicitly with a stable 422.』——说明团队**已知**该静默丢弃机制并在变更路径做了防护，**但创建路径未做**",
+    "field_policy": "backend/app/Modules/People/Contracts/ContractFieldPolicy.php:50 将 template_id 定义为 P1_INTERNAL（字段存在且有分级）",
+    "view_projection": "backend/app/Modules/People/Contracts/EmploymentContractView.php:58 会返回 template_id，说明读侧支持该字段",
+    "frontend_absence": "frontend/src/modules/people/contracts/components/ContractFormDrawer.vue 中模板相关命中仅为 `<template>` 标签，**无 templateId/template_id 绑定**"
+  },
+  "defect": {
+    "id": "BUG-0122",
+    "severity": "P3",
+    "field_class": "F11",
+    "title": "合同创建接口静默丢弃 template_id（201 但未写入），且原生新建表单无模板选择；变更通道却支持",
+    "impact": "创建合同时无法指定合同模板：API 调用返回 **201 Created** 却把 `template_id` 丢弃（DB 仍为 null），UI 表单也没有模板选择项。结果是**新建合同永远无法关联模板**，只能事后走一次变更（AMENDMENT）补设——为一次普通创建引入了不必要的历史版本。同时形成『创建不支持、变更支持』的不对称。",
+    "why_p3": "合同其余字段与主流程可用；工作流可通过变更接口迂回达成；无数据损坏或越权。但 201 静默丢弃会误导集成方。",
+    "evidence_triple": [
+      "UI：新建合同抽屉 10 字段，**无模板选择器**（『模板』字样仅出现在页签与说明文字）",
+      "API：`POST /v1/employments/1/contracts` 带 template_id=2 → **201**，但 DB `employment_contracts#5.template_id = null`",
+      "对照：同一合同走 `POST /v1/employment-contracts/5/amendments` 带 changes.template_id=2 → **201** 且 DB **template_id = 2**"
+    ],
+    "relation_to_bug0119": {
+      "bug_0119": "Talent 课程 update 静默丢弃 5 个字段",
+      "bug_0120": "Organization 岗位 update 静默丢弃 code（有审计 before==after）",
+      "relation": "本条是**同类『Laravel 校验白名单外的字段被静默丢弃』的第三个模块实例**（People 合同创建），但**场景不同：这是创建路径而非更新路径**，且**同模块的变更路径显式防护了该机制**（源码注释可见），更说明创建路径的遗漏是疏忽而非设计",
+      "decision": "**独立编号 BUG-0122**（模块与路径均不同），不合并"
+    },
+    "not_claimed": "未判断产品是否要求新建时必须选模板（但**模板表存在 PUBLISHED 模板**、变更接口支持、字段策略将其列为 P1_INTERNAL，均指向应支持）；未验证模板与合同内容的实际渲染关系；未验证 LIST/DETAIL 是否展示模板名"
+  },
+  "write_scope": {
+    "non_get_requests": 2,
+    "breakdown": [
+      {
+        "method": "POST",
+        "path": "/v1/employments/1/contracts",
+        "status": 201,
+        "purpose": "创建合同并传 template_id（被丢弃）"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/employment-contracts/5/amendments",
+        "status": 201,
+        "purpose": "变更设置 template_id（成功）"
+      }
+    ],
+    "business_writes": 2,
+    "business_writes_note": "两次均真实写入：创建合同 #5、追加版本 #12（AMENDMENT，template_id=2）",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "**新增合成合同 #5（contract_no=AUDIT-R209-C-TPL, employment_id=1, ACTIVE, template_id=2）与版本 #12（AMENDMENT, effective 2027-02-01）未删除**",
+    "note": "该合同是验证模板关联而建立的合成数据；template_id 最终为 2 是通过变更通道写入的。保留以便后续验证模板关联的读侧展示。",
+    "caution": "注意此合同关联的 employment#1 为 DEMO-0001（种子员工），合同为**合成**合同号，未修改任何既有合同或员工数据"
+  },
+  "session": {
+    "login": "normal_form_login",
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "status": 200,
+      "request_id": "01M9G6XEXKWX99BE0FD466AC7C"
+    },
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "FAIL",
+  "assertion_limit": "仅判：①原生新建合同抽屉 **10 字段中无模板选择器**，页面『模板』字样仅见于独立页签与说明文字；②`POST /v1/employments/1/contracts` 带 `template_id=2` → **201** 但 DB `#5.template_id=null`（静默丢弃，且有 created/appended 审计）；③**对照** `POST /v1/employment-contracts/5/amendments` 带 `changes.template_id=2` → **201** 且 DB `#5.template_id=2`；④源码 `store` 白名单无 template_id、`amend` 白名单有 `changes.template_id` 且第 157-160 行有**显式防静默丢弃注释**。据此登记 **BUG-0122（P3/F11）**，并把 R96 由 BLOCKED **改判为 FAIL**。**未验证**：产品是否要求新建必选模板、模板渲染关系、列表/详情是否展示模板名。",
+  "artifacts": {
+    "screenshot": {
+      "path": "output/playwright/r209-contract-template-missing.png",
+      "bytes": 56948,
+      "sha256": "dd5fdc0f1f0b04a32911cf914aafdf9b6e1c07e889ac0ddc5d88ce5e8d129c2f",
+      "note": "合同台账页（可见独立『合同模板』页签，但新建表单无模板字段）；字段缺失以 DOM 标签清单为准。"
+    }
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

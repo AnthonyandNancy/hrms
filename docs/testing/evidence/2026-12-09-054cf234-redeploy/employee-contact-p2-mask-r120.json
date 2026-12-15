@@ -1,0 +1,85 @@
+{
+  "case_id": "LIVE-UI-EMPLOYEE-CONTACT-P2-MASK-R120",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/hr/employees/2 → 联系方式",
+  "native_steps": [
+    "正常登录后进入员工 #2 详情页 → 原生页签“联系方式”（0 条）",
+    "原生“新增联系人” → 填合成姓名、关系“父母”、合成手机号、合成邮箱、勾选紧急联系人",
+    "原生“保存”单击一次"
+  ],
+  "executed": {
+    "method": "POST",
+    "path": "/v1/employees/2/contacts",
+    "status": 201,
+    "request_id": "01M9FC6FDF0K0E1P2T1EKFK3F6",
+    "response": {
+      "id": 1,
+      "employment_id": 2,
+      "name": "AUDIT-R120 合成联系人",
+      "relationship": "PARENT",
+      "phone": {"display": null, "masked": true, "profile": "P2_SENSITIVE", "revealable": false, "exportable": false},
+      "email": "audit-r120-contact@example.test",
+      "is_emergency": true,
+      "is_primary": false,
+      "superseded_at": null
+    }
+  },
+  "p2_masking_verification": {
+    "api_phone_object": {"display": null, "masked": true, "profile": "P2_SENSITIVE", "revealable": false, "exportable": false},
+    "ui_cell": "电话列显示“无权查看”，不渲染明文或掩码数字",
+    "db_storage": {
+      "field_names": ["phone_ciphertext"],
+      "phone_is_plaintext_11_digits": false,
+      "stored_length": 200,
+      "note": "仅记录字段名/长度/是否明文判定，未记录任何密文或明文值"
+    },
+    "other_fields": "姓名/关系/邮箱/紧急联系人正常返回并可显示"
+  },
+  "bug_0095_extension": {
+    "action": "原生“退役联系人 #1” → 有效原因 → “确认退役”",
+    "http": {"method": "DELETE", "path": "/v1/employees/2/contacts/1", "status": 419, "code": "CSRF_FAILED", "request_id": "01M9FC7GWAE0VXCW0TZ7Q3VRXF"},
+    "db_after": {"contact_rows": 1, "superseded_at": null, "retire_audit_rows": 0},
+    "note": "contacts 成为 BUG-0095 的第三类已实测受影响资源（此前 certificates、education 已实测；experiences 仍仅结构同路径未实测）"
+  },
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T07:04:07Z",
+    "contact_row": {
+      "id": 1,
+      "employment_id": 2,
+      "name": "AUDIT-R120 合成联系人",
+      "relationship": "PARENT",
+      "phone_field_names": ["phone_ciphertext"],
+      "phone_is_plaintext_11_digits": false,
+      "stored_length": 200,
+      "email": "audit-r120-contact@example.test",
+      "is_emergency": 1,
+      "is_primary": 0,
+      "superseded_at": null
+    },
+    "contact_count": 1
+  },
+  "write_scope": {
+    "non_get_requests": 2,
+    "breakdown": [
+      {"method": "POST", "path": "/v1/employees/2/contacts", "status": 201, "purpose": "创建合成联系人（成功业务写）"},
+      {"method": "DELETE", "path": "/v1/employees/2/contacts/1", "status": 419, "purpose": "退役联系人（被拒，CSRF_FAILED）"}
+    ],
+    "successful_business_writes": 1,
+    "rejected_requests": 1,
+    "retire_succeeded": false,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FC84JGDVB4RTHSXNYRMRV2"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "本用例 PASS 仅判：一次原生联系人创建（201）后，响应与 UI 对电话字段执行 P2 遮蔽（display=null、masked=true、revealable=false、exportable=false、UI 显示“无权查看”），且 DB 仅存 phone_ciphertext（非 11 位明文）；未验证解密/揭示入口、导出、字段策略编译、其他角色或 P0–P3 对比。同时该记录附带的退役操作返回 419 CSRF_FAILED，属 BUG-0095 的第三类已实测受影响资源，不新开缺陷号、不重复计数，也不影响本用例对“创建+遮蔽”的限定判定。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r120-contact-p2-masked.png", "bytes": 76454, "sha256": "99475e718ede1e5f87f31549f0e92e307e1ea5f2dc656f4ed6911514c63d4f61"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

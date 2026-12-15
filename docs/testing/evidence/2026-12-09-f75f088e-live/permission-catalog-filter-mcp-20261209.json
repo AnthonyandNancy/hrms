@@ -1,0 +1,189 @@
+{
+  "case_ids": ["LIVE-ADM-022"],
+  "source": "Playwright MCP real browser, normal UI login as demo.admin",
+  "deployment": {
+    "environment": "local",
+    "backend_commit": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+    "spa_build": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+    "buildLabelInFooter": "f75f088e43251a6ac4fbe4cf64c8c599081c5391",
+    "note": "Working tree HEAD differs from deployed SHA; conclusions apply to the deployed SHA only."
+  },
+  "page_template": "/system/pages",
+  "scope": "Permission catalog (right pane, 权限目录) search panel only. Page catalog (left pane) and all write actions were not exercised.",
+  "screens": {
+    "page_catalog": {
+      "total": 55,
+      "pageSize": 20,
+      "pages": 3,
+      "observed": "Page catalog list rendered 55 records; no page-catalog filter was submitted in this round."
+    },
+    "permission_catalog": {
+      "total": 204,
+      "pageSize": 20,
+      "pages": 11,
+      "sort": "code",
+      "direction": "asc"
+    }
+  },
+  "requests": [
+    {
+      "networkIndex": 803,
+      "step": "initial load",
+      "method": "GET",
+      "path": "/v1/system/permissions",
+      "query": {"page": "1", "page_size": "20", "sort": "code", "direction": "asc"},
+      "http": 200,
+      "code": "OK",
+      "total": 204,
+      "count": 20,
+      "requestId": "01M9CRDY8B1BXMWBSJC44X1WXA"
+    },
+    {
+      "networkIndex": 805,
+      "step": "name positive",
+      "method": "GET",
+      "path": "/v1/system/permissions",
+      "query": {"name": "读取页面目录", "page": "1", "page_size": "20", "sort": "code", "direction": "asc"},
+      "http": 200,
+      "code": "OK",
+      "total": 1,
+      "count": 1,
+      "requestId": "01M9CRE92042K1G68XVBASPJ7Q",
+      "matchedCode": "iam.page.read",
+      "matchedNameZh": "读取页面目录",
+      "matchedRisk": "medium",
+      "matchedState": "ACTIVE",
+      "uiRows": 1,
+      "uiRowText": "读取页面目录 / 身份与权限 / 查看 / 页面管理 / 启用 / 中风险 / 1"
+    },
+    {
+      "networkIndex": 806,
+      "step": "reset after name positive",
+      "method": "GET",
+      "path": "/v1/system/permissions",
+      "query": {"page": "1", "page_size": "20", "sort": "code", "direction": "asc"},
+      "http": 200,
+      "code": "OK",
+      "total": 204,
+      "count": 20,
+      "requestId": "01M9CREJVFE6SQS6R93MPFX271",
+      "uiEffect": "The 中文名称 input was emptied and the table header returned to 共 204 条记录, so reset cleared the committed condition instead of re-issuing it."
+    },
+    {
+      "networkIndex": 807,
+      "step": "name no-match",
+      "method": "GET",
+      "path": "/v1/system/permissions",
+      "query": {"name": "AI_AUDIT_NO_MATCH_PERM_20261209", "page": "1", "page_size": "20", "sort": "code", "direction": "asc"},
+      "http": 200,
+      "code": "OK",
+      "total": 0,
+      "count": 0,
+      "requestId": "01M9CRETP0BVRE9VCE5ZAF6BZ2",
+      "uiEmptyState": "暂无权限资源 / 当前筛选条件下没有权限资源。"
+    },
+    {
+      "networkIndex": 808,
+      "step": "reset after name no-match",
+      "method": "GET",
+      "path": "/v1/system/permissions",
+      "query": {"page": "1", "page_size": "20", "sort": "code", "direction": "asc"},
+      "http": 200,
+      "code": "OK",
+      "total": 204,
+      "count": 20,
+      "requestId": "01M9CRFBRQCSA4GZ9EXSGFNREE"
+    },    {
+      "networkIndex": 809,
+      "step": "state DISABLED",
+      "method": "GET",
+      "path": "/v1/system/permissions",
+      "query": {"state": "DISABLED", "page": "1", "page_size": "20", "sort": "code", "direction": "asc"},
+      "http": 200,
+      "code": "OK",
+      "total": 0,
+      "count": 0,
+      "requestId": "01M9CRFP5W911YQ3Y5PG5C04HB"
+    },
+    {
+      "networkIndex": 810,
+      "step": "state DISABLED + risk high",
+      "method": "GET",
+      "path": "/v1/system/permissions",
+      "query": {"state": "DISABLED", "risk": "high", "page": "1", "page_size": "20", "sort": "code", "direction": "asc"},
+      "http": 200,
+      "code": "OK",
+      "total": 0,
+      "count": 0,
+      "requestId": "01M9CRG62Y32Y21BQRFG02EY39"
+    },
+    {
+      "networkIndex": 811,
+      "step": "reset after state+risk",
+      "method": "GET",
+      "path": "/v1/system/permissions",
+      "query": {"page": "1", "page_size": "20", "sort": "code", "direction": "asc"},
+      "http": 200,
+      "code": "OK",
+      "total": 204,
+      "count": 20,
+      "requestId": "01M9CRGDQF5AH03952DXWVKV5D"
+    },
+    {
+      "networkIndex": 812,
+      "step": "risk high only",
+      "method": "GET",
+      "path": "/v1/system/permissions",
+      "query": {"risk": "high", "page": "1", "page_size": "20", "sort": "code", "direction": "asc"},
+      "http": 200,
+      "code": "OK",
+      "total": 95,
+      "count": 20,
+      "requestId": "01M9CRGRADCZ9S5MYEYRJDA94Y",
+      "note": "Positive non-empty risk filter: all sampled items in the first page carry risk=high and state=ACTIVE."
+    },
+    {
+      "networkIndex": 813,
+      "step": "reset after risk high",
+      "method": "GET",
+      "path": "/v1/system/permissions",
+      "query": {"page": "1", "page_size": "20", "sort": "code", "direction": "asc"},
+      "http": 200,
+      "code": "OK",
+      "total": 204,
+      "count": 20,
+      "requestId": "01M9CRH12HF6C5S1W9Y7NBRXK0",
+      "uiEffect": "The table returned to 共 204 条记录 with an unfiltered query. The exact rendered placeholder text of both selects after this final reset was not re-snapshotted, so only the cleared query and restored count are asserted."
+    }
+  ],
+  "assertions": [
+    "Name filter is a server-side query parameter (name=) and returns the single matching capability iam.page.read for the exact Chinese name tested.",
+    "No-match name returns HTTP 200 with total=0 and the dedicated empty state; zero rows is not treated as a business failure.",
+    "State filter is a server-side query parameter (state=DISABLED); the catalog currently has no disabled capability, so total=0.",
+    "State and risk combine as AND on the server (state=DISABLED&risk=high) and return total=0.",
+    "Risk filter alone is a server-side parameter (risk=high) and returns a non-empty result (total=95), with sampled rows all high risk.",
+    "Reset after the name filter and after the state+risk filter both clear the inputs and re-issue an unfiltered request that restores 204; unlike BUG-0030 on /system/users, this panel's reset does not retain stale conditions.",
+    "No permission create/update/retire/activate request was sent; only GET /v1/system/permissions appears for this panel."
+  ],
+  "not_verified": [
+    "The 权限编码, 模块 and 动作类型 text filters were not submitted.",
+    "Sorting and pagination changes on the permission catalog were not exercised.",
+    "No DISABLED capability exists in this catalog, so the state=DISABLED branch returned zero rows and was not positively confirmed with a non-empty disabled sample.",
+    "Capability detail, edit, bind-page, roles and disable dialogs were not opened.",
+    "No backend log or direct MySQL query was performed, so database-level state is unverified.",
+    "Authorization negatives (a user lacking iam.permission resources) were not tested; this round ran only as demo.admin."
+  ],
+  "status": "PASS for the assertions listed above only",
+  "console": {
+    "during_round": "0 errors, 0 warnings after the login 401 settled",
+    "lifetime_session_errors": [
+      "1 x 401 on GET /v1/me from the anonymous bootstrap before login (expected)"
+    ]
+  },
+  "cleanup": {
+    "logout": {"method": "POST", "path": "/v1/auth/logout", "http": 200, "networkIndex": 814},
+    "finalPath": "/login",
+    "unexpectedWrites": []
+  },
+  "credentials": "demo.admin password intentionally omitted from this evidence file."
+}

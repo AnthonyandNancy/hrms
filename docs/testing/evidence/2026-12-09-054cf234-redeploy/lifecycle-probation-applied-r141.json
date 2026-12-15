@@ -1,0 +1,88 @@
+{
+  "case_id": "LIVE-UI-LIFECYCLE-PROBATION-APPLIED-R141",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actors": {
+    "requester": {"user": "demo.admin", "user_id": 1},
+    "approver": {"user": "demo.hr", "user_id": 2}
+  },
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/hr/employees/1012 → 发起异动（试用期转正）→ /workflow/cases/20",
+  "purpose": "对照 R140（生效日超 180 天导致 effect FAILED），以合法生效日 2026-02-28（入职 2025-09-01 + 179 天）验证试用期转正的成功路径，确认 BUG-0099 描述的是失败后的呈现/升级语义而非功能整体不可用。",
+  "native_steps": [
+    "demo.admin 在员工 E012 详情“发起异动”→ 类型“试用期转正”",
+    "选择员工 郭欣（E012）、生效日期 2026-02-28（日期选择器选定 2026 年 2 月 28 日）、转正意见 AUDIT-R141 合法生效日转正验证",
+    "原生“提交审批” → 201，CASE-20261210-000011（case #20）",
+    "切换 demo.hr 打开 /workflow/cases/20，填写审批意见，点“同意”后“提交同意”"
+  ],
+  "executed": [
+    {
+      "step": "创建转正异动",
+      "method": "POST",
+      "path": "/v1/lifecycle/probation-confirmations",
+      "status": 201,
+      "request_id": "01M9FJRA95Y64S2DD6E93TT429",
+      "response": {"case_id": 20, "case_no": "CASE-20261210-000011", "case_type": "PROBATION_CONFIRM", "application_status": "SUBMITTED", "effect_status": "NONE"}
+    },
+    {
+      "step": "审批转正",
+      "method": "POST",
+      "path": "/v1/cases/20/decisions",
+      "status": 200,
+      "request_id": "01M9FJTM1DRANRR4WTQDHNJK3M",
+      "response": {"case_id": 20, "application_status": "APPROVED", "effect_status": "APPLIED", "effects": [{"effect_id": 13, "effect_type": "lifecycle.probation_confirm", "status": "APPLIED", "attempts": 1, "requires_escalation": false, "failure_summary": null}]}
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T08:59:09Z",
+    "employment_1012": {"id": 1012, "status": "ACTIVE", "valid_from": "2025-09-01", "valid_to": "9999-12-31", "termination_date": null, "updated_at": "2026-12-10T08:58:55Z"},
+    "assignment_20_unchanged": {"id": 20, "valid_from": "2025-09-01", "valid_to": "9999-12-31"},
+    "case_20": {"status": "APPROVED", "effect_status": "APPLIED", "closed_at": "2026-12-10T08:58:55Z"},
+    "effect_13": {"status": "APPLIED", "attempts": 1, "applied_at": "2026-12-10T08:58:55Z", "failure_reason": null},
+    "outbox_event": {"event_type": "employment.probation.confirmed.v1", "aggregate_type": "case", "aggregate_id": "20", "aggregate_version": 1, "published_at": null},
+    "audit_rows": [
+      {"id": 1012, "action": "lifecycle.effect.before_frozen", "aggregate_type": "lifecycle_intent", "aggregate_id": "9"},
+      {"id": 1013, "action": "people.employment.status_changed", "aggregate_type": "employment", "aggregate_id": "1012"},
+      {"id": 1014, "action": "lifecycle.effect.applied", "aggregate_type": "lifecycle_intent", "aggregate_id": "9"},
+      {"id": 1015, "action": "workflow.decision.recorded", "aggregate_type": "case", "aggregate_id": "20"}
+    ]
+  },
+  "contrast_with_r140": {
+    "r140": {"effective_date": "2026-12-31", "days_after_hire": 486, "result": "decision 200 / effect FAILED / employment 仍 PROBATION"},
+    "r141": {"effective_date": "2026-02-28", "days_after_hire": 180, "result": "decision 200 / effect APPLIED / employment ACTIVE"},
+    "conclusion": "同一转正功能在合法生效日下可完整生效；R140 的 BUG-0099 结论应理解为“生效失败时的状态呈现与升级语义”问题，而非转正功能不可用。"
+  },
+  "write_scope": {
+    "non_get_requests": 2,
+    "breakdown": [
+      {"method": "POST", "path": "/v1/lifecycle/probation-confirmations", "status": 201},
+      {"method": "POST", "path": "/v1/cases/20/decisions", "status": 200}
+    ],
+    "business_writes": 2,
+    "case_created": true,
+    "decision_recorded": true,
+    "employment_status_changed": true,
+    "assignment_rows_modified": 0,
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "员工 E012（1012）现为 ACTIVE；案例 #19 仍为 APPROVED/FAILED，案例 #20 为 APPROVED/APPLIED",
+    "note": "R140 的失败案例未重试、未回滚；本轮未直改库。E012 状态由 PROBATION 变 ACTIVE 是本用例预期的合成业务结果。"
+  },
+  "session": {
+    "login": "normal_form_login（两个账号顺序使用）",
+    "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FJVF9VVZGAJ6P8T6CCTZ33"},
+    "requester_logout_request_id": "01M9FJRWF8Y3XW34YWSM0KR51M",
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "PASS",
+  "assertion_limit": "仅判：以合法生效日 2026-02-28 的转正异动可创建（201）并被审批人正常批准（200），业务生效成功（effect #13 APPLIED、attempts=1），员工 1012 状态 PROBATION→ACTIVE，写 before_frozen / status_changed / effect.applied / decision.recorded 四条审计，且产出 employment.probation.confirmed.v1 outbox 事件（published_at=null）。未验证：outbox 后续消费与下游订阅、生效日边界（恰好 180 天/181 天）、驳回/退回、其他员工或角色、R140 失败案例的重试或覆盖路径。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r141-probation-applied.png", "bytes": 68420, "sha256": "7092dd4b3bbc583dc92aac1928225ee978e3707d369e6d4fa75a4e41941a08d3"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

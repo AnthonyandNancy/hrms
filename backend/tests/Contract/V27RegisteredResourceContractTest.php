@@ -70,7 +70,7 @@ final class V27RegisteredResourceContractTest extends TestCase
 
         $this->assertSame($dispositionIdentities, $registryIdentities, 'Generated page actions must match the exact PAGE_ACTION identities in the disposition registry.');
         $this->assertCount(38, $pages);
-        $this->assertCount(208, $registryIdentities);
+        $this->assertCount(210, $registryIdentities);
         $this->assertCount(49, $serviceActions);
         $this->assertArrayHasKey('system-permissions', $pages, 'system-permissions must be present after Step 12.');
         $this->assertCount(6, $pages['system-permissions']['actions']);
@@ -189,6 +189,32 @@ final class V27RegisteredResourceContractTest extends TestCase
         }
     }
 
+    public function test_candidate_detail_retains_the_applications_read_api_and_exact_capability_index(): void
+    {
+        /** @var array<string, mixed> $resources */
+        $resources = json_decode(
+            (string) file_get_contents($this->repositoryRoot().'/docs/generated/registered-resources.json'),
+            true,
+            flags: JSON_THROW_ON_ERROR,
+        );
+        $detail = $resources['pages']['recruitment-candidates-by-id'];
+        $this->assertSame('detail', $detail['kind']);
+        $this->assertSame('recruitment.candidate.read', $detail['required_read_code']);
+        $this->assertSame([
+            'GET /v1/recruitment/candidates',
+            'GET /v1/recruitment/candidates/{id}/applications',
+            'POST /v1/recruitment/candidates/{id}/communications',
+            'POST /v1/recruitment/candidates/{id}/evaluations',
+            'POST /v1/recruitment/candidates/{id}/interviews',
+        ], $detail['required_apis']);
+
+        $index = array_column($resources['api_capabilities'], 'capability_codes', 'api');
+        $this->assertSame(['recruitment.candidate.read'], $index['GET /v1/recruitment/candidates/{id}/applications']);
+        $this->assertSame(['recruitment.candidate.manage'], $index['POST /v1/recruitment/candidates/{id}/applications']);
+        $this->assertSame(['recruitment.candidate.read'], $index['GET /v1/recruitment/candidates']);
+        $this->assertNotContains('POST /v1/recruitment/candidates/{id}/applications', $detail['required_apis']);
+    }
+
     public function test_page_codes_and_generated_menu_keys_are_exactly_consistent(): void
     {
         $root = $this->repositoryRoot();
@@ -234,8 +260,8 @@ final class V27RegisteredResourceContractTest extends TestCase
         $this->assertSame(self::DISPOSITION_COLUMNS, $header);
 
         $rows = array_map(static fn (string $line): array => str_getcsv($line, ',', '"', ''), $lines);
-        $this->assertCount(257, $rows);
-        $this->assertCount(208, array_filter($rows, static fn (array $row): bool => $row[5] === 'PAGE_ACTION'));
+        $this->assertCount(259, $rows);
+        $this->assertCount(210, array_filter($rows, static fn (array $row): bool => $row[5] === 'PAGE_ACTION'));
         $this->assertSame([], array_values(array_filter(
             $rows,
             static fn (array $row): bool => count($row) !== count(self::DISPOSITION_COLUMNS)

@@ -1,6 +1,6 @@
 /* eslint-disable vue/one-component-per-file */
 import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import ElementPlus, { ElMessageBox } from 'element-plus'
@@ -10,6 +10,10 @@ import { useSessionStore } from '@/stores/session'
 import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import BenefitsPage from '@/modules/platform/pages/BenefitsPage.vue'
 import StatutoryParametersPanel from '@/modules/platform/components/StatutoryParametersPanel.vue'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import PayrollRunPicker from '@/shared/ui/pickers/PayrollRunPicker.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
+import { listBenefitEnrollments, listBenefitPlans, listBenefitTransactions } from '@/modules/platform/api/settings'
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -107,7 +111,7 @@ async function openEditor(wrapper: { get: (selector: string) => { trigger: (even
 }
 
 function listResponse(items: unknown[], overrides: Record<string, unknown> = {}) {
-  return { items, page: 1, page_size: 100, total: items.length, ...overrides }
+  return { items, page: 1, page_size: 100, total: items.length, as_of: '2026-12-10', ...overrides }
 }
 
 const plan = {
@@ -211,7 +215,7 @@ const statutoryRows = [
 function mockBenefitsAndStatutory() {
   resource.get.mockImplementation((path: string) => {
     if (path === '/v1/benefits/references/plans') {
-      return Promise.resolve({ items: [{ id: 10, code: 'SUPPLEMENTARY_MEDICAL', name: '补充医疗', version: 1, effective_from: '2026-01-01', effective_to: null }], page: 1, page_size: 100, total: 1 })
+      return Promise.resolve(listResponse([{ id: 10, code: 'SUPPLEMENTARY_MEDICAL', name: '补充医疗', version: 1, effective_from: '2026-01-01', effective_to: null }]))
     }
     if (path === '/v1/benefits/plans') return Promise.resolve(listResponse([plan]))
     if (path === '/v1/benefits/enrollments') return Promise.resolve(listResponse([enrollment]))
@@ -229,6 +233,11 @@ beforeEach(() => {
   resource.delete.mockReset()
   resource.get.mockResolvedValue(listResponse([]))
   resource.post.mockResolvedValue({})
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
 })
 
   it('hides benefit plan creation when only the entry is granted', async () => {
@@ -582,7 +591,8 @@ describe('benefits workspace', () => {
     await flushPromises()
     await wrapper.get('[data-testid="benefit-transaction-enrollment"]').setValue('20')
     await flushPromises()
-    await wrapper.get('[data-testid="benefit-transaction-payroll-run"]').setValue('77')
+    wrapper.findComponent(PayrollRunPicker).vm.$emit('update:modelValue', 77)
+    await flushPromises()
     await wrapper.get('[data-testid="benefit-transaction-submit"]').trigger('click')
     await flushPromises()
 
@@ -639,5 +649,383 @@ describe('benefits workspace', () => {
 
     expect(wrapper.find('[data-testid="statutory-parameters-panel"]').text()).toContain('社会保险')
     expect(wrapper.find('[data-testid="statutory-version-open"]').exists()).toBe(false)
+  })
+})
+
+describe('Step38 benefit write boundaries', () => {
+  const actions = [
+    { tab: 'plans', testId: 'benefit-plan-create', operation: 'create' },
+    { tab: 'enrollments', testId: 'benefit-enrollment-create', operation: 'update' },
+    { tab: 'transactions', testId: 'benefit-transaction-create', operation: 'update' },
+    { tab: 'transactions', testId: 'benefit-transaction-reverse-30', operation: 'delete' },
+  ] as const
+
+  it.each(actions.flatMap((action) => [false, true].flatMap((capability) => [false, true].map((ui) => ({
+    ...action, capability, ui,
+  })))))('requires benefit.manage and the exact $operation operation for $testId (cap=$capability ui=$ui)', async ({
+    tab, testId, operation, capability, ui,
+  }) => {
+    mockBenefitsAndStatutory()
+    const wrapper = await mountBenefits(`/benefits?tab=${tab}`, capability ? ['benefit.read', 'benefit.manage'] : ['benefit.read'])
+    try {
+      useSessionStore().uiBusinessPermissions = [{
+        permission_key: 'benefits.plan', page_code: 'benefits',
+        operations: ['read', ...(ui ? [operation] : [])],
+      }]
+      await flushPromises()
+      expect(wrapper.find(`[data-testid="${testId}"]`).exists()).toBe(capability && ui)
+      expect(useSessionStore().capabilities).not.toContain('payroll.run.read')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it.each([
+    { tab: 'plans', operation: 'create', method: 'submitPlan' },
+    { tab: 'enrollments', operation: 'update', method: 'submitEnrollment' },
+    { tab: 'transactions', operation: 'update', method: 'submitTransaction' },
+  ])('blocks direct $method after the exact $operation operation is revoked', async ({ tab, method, operation }) => {
+    mockBenefitsAndStatutory()
+    const wrapper = await mountBenefits(`/benefits?tab=${tab}`, ['benefit.read', 'benefit.manage'])
+    try {
+      await flushPromises()
+      const vm = wrapper.vm as unknown as {
+        form: Record<string, unknown>
+        enrollmentForm: Record<string, unknown>
+        transactionForm: Record<string, unknown>
+        submitPlan: () => Promise<void>
+        submitEnrollment: () => Promise<void>
+        submitTransaction: () => Promise<void>
+      }
+      Object.assign(vm.form, { code: 'SYNTHETIC_PLAN', name: '合成方案', employerRate: '16', employeeRate: '8', effectiveFrom: '2026-12-10' })
+      Object.assign(vm.enrollmentForm, { employmentId: 1001, planId: 10, baseYuan: '10000', effectiveFrom: '2026-12-10' })
+      Object.assign(vm.transactionForm, { enrollmentId: 20, period: '2026-12', payrollRunId: null })
+      useSessionStore().uiBusinessPermissions = [{
+        permission_key: 'benefits.plan', page_code: 'benefits',
+        operations: ['read', ...['create', 'update', 'delete'].filter((key) => key !== operation)],
+      }]
+      await vm[method as 'submitPlan' | 'submitEnrollment' | 'submitTransaction']()
+      expect(resource.post).not.toHaveBeenCalled()
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('does not prompt or POST a direct reversal without the delete UI operation', async () => {
+    mockBenefitsAndStatutory()
+    const prompt = vi.spyOn(ElMessageBox, 'prompt').mockResolvedValue({ value: 'Synthetic direct reversal reason.' } as never)
+    const wrapper = await mountBenefits('/benefits?tab=transactions', ['benefit.read', 'benefit.manage'])
+    try {
+      useSessionStore().uiBusinessPermissions = [{ permission_key: 'benefits.plan', page_code: 'benefits', operations: ['read', 'create', 'update'] }]
+      await flushPromises()
+      const vm = wrapper.vm as unknown as { reverseTransactionRow: (row: object) => Promise<void> }
+      await vm.reverseTransactionRow({ id: 30, entryType: 'RECORD' })
+      expect(prompt).not.toHaveBeenCalled()
+      expect(resource.post).not.toHaveBeenCalled()
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it.each(['capability', 'operation'])('does not POST when the %s is revoked while the reversal prompt is open', async (revoked) => {
+    mockBenefitsAndStatutory()
+    let resolvePrompt: (value: { value: string }) => void = () => undefined
+    const promptResult = new Promise<{ value: string }>((resolve) => { resolvePrompt = resolve })
+    const prompt = vi.spyOn(ElMessageBox, 'prompt').mockImplementation(() => promptResult as never)
+    const wrapper = await mountBenefits('/benefits?tab=transactions', ['benefit.read', 'benefit.manage'])
+    try {
+      await flushPromises()
+      const vm = wrapper.vm as unknown as { reverseTransactionRow: (row: object) => Promise<void> }
+      const pending = vm.reverseTransactionRow({ id: 30, entryType: 'RECORD' })
+      expect(prompt).toHaveBeenCalledOnce()
+      if (revoked === 'capability') useSessionStore().capabilities = ['benefit.read']
+      else useSessionStore().uiBusinessPermissions = [{ permission_key: 'benefits.plan', page_code: 'benefits', operations: ['read', 'create'] }]
+      resolvePrompt({ value: 'Synthetic revoked reversal reason.' })
+      await pending
+      expect(resource.post).not.toHaveBeenCalled()
+    } finally {
+      wrapper.unmount()
+    }
+  })
+})
+
+describe('Step38 company date and reference selection', () => {
+  it('retains the server as_of on all benefit read adapters without substituting browser today', async () => {
+    const serverDate = '2027-01-01'
+    resource.get.mockResolvedValue(listResponse([], { as_of: serverDate }))
+    expect(await listBenefitPlans()).toHaveProperty('asOf', serverDate)
+    expect(await listBenefitEnrollments()).toHaveProperty('asOf', serverDate)
+    expect(await listBenefitTransactions()).toHaveProperty('asOf', serverDate)
+  })
+
+  it('renders future, effective and ended enrollments from the server company day and half-open ranges', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2040-02-01T00:00:00Z'))
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/benefits/plans') return Promise.resolve(listResponse([plan], { as_of: '2027-01-01' }))
+      if (path === '/v1/benefits/enrollments') return Promise.resolve(listResponse([
+        { ...enrollment, id: 21, effective_from: '2027-01-02' },
+        { ...enrollment, id: 22, effective_from: '2027-01-01', effective_to: '2027-01-02' },
+        { ...enrollment, id: 23, effective_from: '2026-01-01', effective_to: '2027-01-01' },
+        { ...enrollment, id: 24, effective_from: '2026-01-01', effective_to: null },
+      ], { as_of: '2027-01-01' }))
+      return Promise.resolve(listResponse([]))
+    })
+    const wrapper = await mountBenefits('/benefits?tab=enrollments', ['benefit.read', 'benefit.manage'])
+    try {
+      await flushPromises()
+      const rows = wrapper.get('[data-testid="benefit-enrollment-table"]').findAll('tbody tr')
+      expect(rows).toHaveLength(4)
+      expect(rows[0]!.text()).toContain('待生效')
+      expect(rows[1]!.text()).toContain('有效版本')
+      expect(rows[2]!.text()).toContain('已终止')
+      expect(rows[3]!.text()).toContain('有效版本')
+      await openEditor(wrapper, 'benefit-enrollment-create')
+      expect(wrapper.findComponent(EmployeePicker).props('asOf')).toBe('2027-01-01')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('passes the enrollment effective date to the reference read, clears the old plan and ignores a late employee response', async () => {
+    let resolveOld: (value: unknown) => void = () => undefined
+    const oldResponse = new Promise((resolve) => { resolveOld = resolve })
+    resource.get.mockImplementation((path: string, query?: Record<string, unknown>) => {
+      if (path === '/v1/benefits/plans') return Promise.resolve(listResponse([plan]))
+      if (path === '/v1/benefits/enrollments') return Promise.resolve(listResponse([enrollment]))
+      if (path === '/v1/benefits/references/plans') {
+        if (query?.employment_id === 1001) return oldResponse
+        return Promise.resolve(listResponse([{ ...plan, id: 12, code: 'CURRENT_PLAN' }]))
+      }
+      return Promise.resolve(listResponse([]))
+    })
+    const wrapper = await mountBenefits('/benefits?tab=enrollments', ['benefit.read', 'benefit.manage'])
+    try {
+      await flushPromises()
+      await openEditor(wrapper, 'benefit-enrollment-create')
+      const picker = wrapper.findComponent(EmployeePicker)
+      picker.vm.$emit('update:modelValue', 1001)
+      await flushPromises()
+      picker.vm.$emit('update:modelValue', 1002)
+      await flushPromises()
+      expect(resource.get).toHaveBeenCalledWith('/v1/benefits/references/plans', { employment_id: 1002, as_of: '2026-12-10' })
+      await wrapper.get('[data-testid="benefit-enrollment-plan"]').setValue('12')
+      const date = wrapper.findAllComponents(BusinessDatePicker).find((item) => item.props('modelValue') === '2026-12-10')!
+      date.vm.$emit('update:modelValue', '2027-01-01')
+      await flushPromises()
+      expect(resource.get).toHaveBeenCalledWith('/v1/benefits/references/plans', { employment_id: 1002, as_of: '2027-01-01' })
+      expect((wrapper.vm as unknown as { enrollmentForm: { planId: number | null } }).enrollmentForm.planId).toBeNull()
+      resolveOld(listResponse([{ ...plan, id: 11, code: 'STALE_PLAN' }]))
+      await flushPromises()
+      expect(wrapper.get('[data-testid="benefit-enrollment-plan"]').text()).toContain('CURRENT_PLAN')
+      expect(wrapper.get('[data-testid="benefit-enrollment-plan"]').text()).not.toContain('STALE_PLAN')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('keeps an empty employee-scoped reference list empty and never reuses the workspace plans', async () => {
+    mockBenefitsAndStatutory()
+    const wrapper = await mountBenefits('/benefits?tab=enrollments', ['benefit.read', 'benefit.manage'])
+    try {
+      await flushPromises()
+      await openEditor(wrapper, 'benefit-enrollment-create')
+      resource.get.mockImplementation((path: string) => Promise.resolve(path === '/v1/benefits/references/plans' ? listResponse([]) : listResponse([enrollment])))
+      wrapper.findComponent(EmployeePicker).vm.$emit('update:modelValue', 1001)
+      await flushPromises()
+      expect(wrapper.get('[data-testid="benefit-enrollment-plan"]').findAll('option')).toHaveLength(0)
+      expect(resource.get).toHaveBeenCalledWith('/v1/benefits/references/plans', { employment_id: 1001, as_of: '2026-12-10' })
+      expect((wrapper.vm as unknown as { enrollmentForm: { planId: number | null } }).enrollmentForm.planId).toBeNull()
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('uses the read-only payroll run picker with a number-or-null model and no implicit payroll grant', async () => {
+    mockBenefitsAndStatutory()
+    const wrapper = await mountBenefits('/benefits?tab=transactions', ['benefit.read', 'benefit.manage'])
+    try {
+      await flushPromises()
+      await openEditor(wrapper, 'benefit-transaction-create')
+      const picker = wrapper.findComponent(PayrollRunPicker)
+      expect(picker.exists()).toBe(true)
+      expect(picker.props('modelValue')).toBeNull()
+      picker.vm.$emit('update:modelValue', 77)
+      await flushPromises()
+      expect((wrapper.vm as unknown as { transactionForm: { payrollRunId: number | null } }).transactionForm.payrollRunId).toBe(77)
+      picker.vm.$emit('update:modelValue', null)
+      await flushPromises()
+      expect((wrapper.vm as unknown as { transactionForm: { payrollRunId: number | null } }).transactionForm.payrollRunId).toBeNull()
+      expect(useSessionStore().capabilities).toEqual(['benefit.read', 'benefit.manage'])
+      expect(resource.post).not.toHaveBeenCalled()
+    } finally {
+      wrapper.unmount()
+    }
+  })
+})
+
+describe('Step38 scoped reference races', () => {
+  function deferred() {
+    let resolve: (value: unknown) => void = () => undefined
+    let reject: (reason: unknown) => void = () => undefined
+    const promise = new Promise((onResolve, onReject) => { resolve = onResolve; reject = onReject })
+    return { promise, resolve, reject }
+  }
+
+  it.each(['success', 'error'])('ignores stale plan %s and finally while the current employee/date read is loading', async (outcome) => {
+    const oldRead = deferred()
+    const currentRead = deferred()
+    resource.get.mockImplementation((path: string, query?: Record<string, unknown>) => {
+      if (path === '/v1/benefits/plans') return Promise.resolve(listResponse([plan]))
+      if (path === '/v1/benefits/enrollments') return Promise.resolve(listResponse([enrollment]))
+      if (path === '/v1/benefits/references/plans') return query?.as_of === '2027-01-01' ? currentRead.promise : oldRead.promise
+      return Promise.resolve(listResponse([]))
+    })
+    const wrapper = await mountBenefits('/benefits?tab=enrollments', ['benefit.read', 'benefit.manage'])
+    try {
+      await flushPromises()
+      await openEditor(wrapper, 'benefit-enrollment-create')
+      wrapper.findComponent(EmployeePicker).vm.$emit('update:modelValue', 1001)
+      await flushPromises()
+      const vm = wrapper.vm as unknown as { enrollmentForm: { effectiveFrom: string; planId: number | null } }
+      vm.enrollmentForm.planId = 10
+      vm.enrollmentForm.effectiveFrom = '2027-01-01'
+      await flushPromises()
+      expect(vm.enrollmentForm.planId).toBeNull()
+      if (outcome === 'success') oldRead.resolve(listResponse([{ ...plan, id: 11, code: 'STALE_PLAN' }]))
+      else oldRead.reject(new ApiError('FORBIDDEN', 'Old scoped read denied', { status: 403 }))
+      await flushPromises()
+      expect(wrapper.get('[data-testid="benefit-enrollment-plan"]').attributes('loading')).toBe('true')
+      expect(wrapper.get('[data-testid="benefit-enrollment-editor"]').text()).not.toContain('没有权限')
+      expect(wrapper.get('[data-testid="benefit-enrollment-plan"]').text()).not.toContain('STALE_PLAN')
+      currentRead.resolve(listResponse([{ ...plan, id: 12, code: 'CURRENT_PLAN' }], { as_of: '2027-01-01' }))
+      await flushPromises()
+      expect(wrapper.get('[data-testid="benefit-enrollment-plan"]').text()).toContain('CURRENT_PLAN')
+    } finally {
+      oldRead.resolve(listResponse([]))
+      currentRead.resolve(listResponse([]))
+      wrapper.unmount()
+    }
+  })
+
+  it('cancels loading and stale plan errors when the employee selection is cleared', async () => {
+    const oldRead = deferred()
+    mockBenefitsAndStatutory()
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/benefits/references/plans') return oldRead.promise
+      if (path === '/v1/benefits/plans') return Promise.resolve(listResponse([plan]))
+      if (path === '/v1/benefits/enrollments') return Promise.resolve(listResponse([enrollment]))
+      return Promise.resolve(listResponse([]))
+    })
+    const wrapper = await mountBenefits('/benefits?tab=enrollments', ['benefit.read', 'benefit.manage'])
+    try {
+      await flushPromises()
+      await openEditor(wrapper, 'benefit-enrollment-create')
+      const picker = wrapper.findComponent(EmployeePicker)
+      picker.vm.$emit('update:modelValue', 1001)
+      await flushPromises()
+      picker.vm.$emit('update:modelValue', null)
+      await flushPromises()
+      expect(wrapper.get('[data-testid="benefit-enrollment-plan"]').attributes('loading')).toBe('false')
+      oldRead.reject(new ApiError('FORBIDDEN', 'Cleared scoped read denied', { status: 403 }))
+      await flushPromises()
+      expect(wrapper.get('[data-testid="benefit-enrollment-editor"]').text()).not.toContain('没有权限')
+      expect(wrapper.get('[data-testid="benefit-enrollment-plan"]').findAll('option')).toHaveLength(0)
+    } finally {
+      oldRead.resolve(listResponse([]))
+      wrapper.unmount()
+    }
+  })
+
+  it.each(['success', 'error'])('ignores stale transaction enrollment %s and finally after the employee changes', async (outcome) => {
+    const oldRead = deferred()
+    const currentRead = deferred()
+    resource.get.mockImplementation((path: string, query?: Record<string, unknown>) => {
+      if (path === '/v1/benefits/enrollments') return query?.employment_id === 1001 ? oldRead.promise : currentRead.promise
+      if (path === '/v1/benefits/transactions') return Promise.resolve(listResponse([transaction]))
+      return Promise.resolve(listResponse([]))
+    })
+    const wrapper = await mountBenefits('/benefits?tab=transactions', ['benefit.read', 'benefit.manage'])
+    try {
+      await flushPromises()
+      await openEditor(wrapper, 'benefit-transaction-create')
+      const picker = wrapper.findComponent(EmployeePicker)
+      picker.vm.$emit('update:modelValue', 1001)
+      await flushPromises()
+      const vm = wrapper.vm as unknown as { transactionForm: { enrollmentId: number | null }; enrollmentOptionsLoading: boolean; enrollmentOptionsError: string }
+      vm.transactionForm.enrollmentId = 20
+      picker.vm.$emit('update:modelValue', 1002)
+      await flushPromises()
+      expect(vm.transactionForm.enrollmentId).toBeNull()
+      if (outcome === 'success') oldRead.resolve(listResponse([{ ...enrollment, id: 21 }]))
+      else oldRead.reject(new ApiError('FORBIDDEN', 'Old enrollment read denied', { status: 403 }))
+      await flushPromises()
+      expect(vm.enrollmentOptionsLoading).toBe(true)
+      expect(vm.enrollmentOptionsError).toBe('')
+      expect(wrapper.get('[data-testid="benefit-transaction-enrollment"]').find('option[value="21"]').exists()).toBe(false)
+      currentRead.resolve(listResponse([{ ...enrollment, id: 22, employment_id: 1002 }]))
+      await flushPromises()
+      expect(wrapper.get('[data-testid="benefit-transaction-enrollment"]').find('option[value="22"]').exists()).toBe(true)
+    } finally {
+      oldRead.resolve(listResponse([]))
+      currentRead.resolve(listResponse([]))
+      wrapper.unmount()
+    }
+  })
+
+  it('clears transaction enrollment candidates and loading when the employee selection is cleared', async () => {
+    const oldRead = deferred()
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/benefits/enrollments') return oldRead.promise
+      if (path === '/v1/benefits/transactions') return Promise.resolve(listResponse([transaction]))
+      return Promise.resolve(listResponse([]))
+    })
+    const wrapper = await mountBenefits('/benefits?tab=transactions', ['benefit.read', 'benefit.manage'])
+    try {
+      await flushPromises()
+      await openEditor(wrapper, 'benefit-transaction-create')
+      const picker = wrapper.findComponent(EmployeePicker)
+      picker.vm.$emit('update:modelValue', 1001)
+      await flushPromises()
+      picker.vm.$emit('update:modelValue', null)
+      await flushPromises()
+      const vm = wrapper.vm as unknown as { enrollmentOptionsLoading: boolean; enrollmentOptionsError: string }
+      expect(vm.enrollmentOptionsLoading).toBe(false)
+      oldRead.resolve(listResponse([enrollment]))
+      await flushPromises()
+      expect(vm.enrollmentOptionsError).toBe('')
+      expect(wrapper.get('[data-testid="benefit-transaction-enrollment"]').findAll('option')).toHaveLength(0)
+    } finally {
+      oldRead.resolve(listResponse([]))
+      wrapper.unmount()
+    }
+  })
+
+  it('keeps plan references independent from pending transaction enrollment candidates', async () => {
+    const planRead = deferred()
+    resource.get.mockImplementation((path: string, query?: Record<string, unknown>) => {
+      if (path === '/v1/benefits/references/plans') return planRead.promise
+      if (path === '/v1/benefits/plans') return Promise.resolve(listResponse([plan]))
+      if (path === '/v1/benefits/enrollments') return Promise.resolve(listResponse([{ ...enrollment, id: query?.employment_id === 1002 ? 22 : 20 }]))
+      return Promise.resolve(listResponse([]))
+    })
+    const wrapper = await mountBenefits('/benefits?tab=enrollments', ['benefit.read', 'benefit.manage'])
+    try {
+      await flushPromises()
+      await openEditor(wrapper, 'benefit-enrollment-create')
+      wrapper.findComponent(EmployeePicker).vm.$emit('update:modelValue', 1001)
+      await flushPromises()
+      const vm = wrapper.vm as unknown as { transactionEmployeeId: number | null; enrollmentOptions: { id: number }[] }
+      vm.transactionEmployeeId = 1002
+      await flushPromises()
+      expect(vm.enrollmentOptions.map((row) => row.id)).toEqual([22])
+      expect(wrapper.get('[data-testid="benefit-enrollment-plan"]').attributes('loading')).toBe('true')
+      planRead.resolve(listResponse([plan]))
+      await flushPromises()
+      expect(vm.enrollmentOptions.map((row) => row.id)).toEqual([22])
+    } finally {
+      planRead.resolve(listResponse([]))
+      wrapper.unmount()
+    }
   })
 })

@@ -6,6 +6,9 @@ namespace Tests\Feature\Organization;
 
 use App\Modules\Organization\Models\OrgUnit;
 use App\Modules\Organization\Models\Position;
+use App\Modules\Platform\Models\AuditEvent;
+use Illuminate\Support\Facades\Event;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\PeopleTestCase;
 
 final class PositionApiTest extends PeopleTestCase
@@ -28,14 +31,18 @@ final class PositionApiTest extends PeopleTestCase
             'grade' => 'P5',
             'headcount_limit' => 3,
             'valid_from' => '2026-01-01',
-        ], ['Idempotency-Key' => 'pos-create-1'])->assertCreated();
+        ], ['Idempotency-Key' => 'pos-create-1'])->assertCreated()->assertJsonPath('data.status', 'ACTIVE');
 
         $id = (int) $created->json('data.id');
         $this->assertDatabaseHas('positions', [
             'id' => $id,
             'code' => 'ENG-001',
             'headcount_limit' => 3,
+            'status' => 'ACTIVE',
         ]);
+
+        $createdAudit = AuditEvent::query()->where('action', 'org.position.created')->sole();
+        $this->assertSame('ACTIVE', $createdAudit->after_json['status']);
 
         $this->getJson('/v1/positions?as_of=2026-11-23')
             ->assertOk()
@@ -83,6 +90,98 @@ final class PositionApiTest extends PeopleTestCase
         $this->authorizer->deniedCapabilities = ['org.position.manage'];
 
         $this->patchJson("/v1/positions/{$position->id}", ['title' => 'Denied'])->assertForbidden();
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    #[DataProvider('invalidUpdatePayloads')]
+    public function test_immutable_or_missing_mutable_fields_are_explicit_validation_errors(array $payload, string $field): void
+    {
+        $position = $this->position($this->scenario()->orgUnit('IMM-ORG'), 'IMM-001');
+
+        $this->patchJson("/v1/positions/{$position->id}", $payload, [
+            'Idempotency-Key' => 'pos-invalid-update',
+        ])->assertUnprocessable()
+            ->assertJsonPath('code', 'VALIDATION_FAILED')
+            ->assertJsonStructure(['data' => ['fields' => [$field]]]);
+
+        $this->assertDatabaseHas('positions', [
+            'id' => $position->id,
+            'code' => 'IMM-001',
+            'title' => 'Synthetic Position',
+        ]);
+        $this->assertDatabaseCount('audit_events', 0);
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>, string}>
+     */
+    public static function invalidUpdatePayloads(): array
+    {
+        return [
+            'code only' => [['code' => 'IMM-002'], 'code'],
+            'unchanged code' => [['code' => 'IMM-001'], 'code'],
+            'null code' => [['code' => null], 'code'],
+            'code with title' => [['code' => 'IMM-002', 'title' => 'Changed'], 'code'],
+            'unsupported only' => [['org_unit_id' => 999], 'title'],
+            'empty' => [[], 'title'],
+        ];
+    }
+
+    public function test_unchanged_business_fields_do_not_save_or_audit_even_with_a_new_key_or_replay(): void
+    {
+        $position = $this->position($this->scenario()->orgUnit('SAME-ORG'), 'SAME-001');
+        $position->forceFill(['grade' => null])->save();
+        Event::fake(['eloquent.saving: '.Position::class]);
+        $payload = [
+            'title' => '  Synthetic Position  ',
+            'grade' => null,
+            'headcount_limit' => '2',
+            'status' => 'ACTIVE',
+        ];
+
+        $first = $this->patchJson("/v1/positions/{$position->id}", $payload, [
+            'Idempotency-Key' => 'pos-unchanged',
+        ])->assertOk();
+        $replay = $this->patchJson("/v1/positions/{$position->id}", $payload, [
+            'Idempotency-Key' => 'pos-unchanged',
+        ])->assertOk()->assertHeader('Idempotency-Replayed', 'true');
+        $this->assertSame($first->json('data'), $replay->json('data'));
+        $this->patchJson("/v1/positions/{$position->id}", $payload, [
+            'Idempotency-Key' => 'pos-unchanged-new-key',
+        ])->assertOk();
+
+        Event::assertNotDispatched('eloquent.saving: '.Position::class);
+        $this->assertDatabaseCount('audit_events', 0);
+    }
+
+    public function test_nullable_fields_can_be_cleared_and_update_replay_does_not_duplicate_audit(): void
+    {
+        $position = $this->position($this->scenario()->orgUnit('CLEAR-ORG'), 'CLEAR-001');
+        $payload = ['title' => 'Synthetic Revised Position', 'grade' => null, 'headcount_limit' => null];
+        $first = $this->patchJson("/v1/positions/{$position->id}", $payload, [
+            'Idempotency-Key' => 'pos-clear',
+        ])->assertOk()
+            ->assertJsonPath('data.grade', null)
+            ->assertJsonPath('data.headcount_limit', null);
+        $replay = $this->patchJson("/v1/positions/{$position->id}", $payload, [
+            'Idempotency-Key' => 'pos-clear',
+        ])->assertOk()->assertHeader('Idempotency-Replayed', 'true');
+
+        $this->assertSame($first->json('data'), $replay->json('data'));
+        $this->assertDatabaseHas('positions', [
+            'id' => $position->id,
+            'title' => 'Synthetic Revised Position',
+            'grade' => null,
+            'headcount_limit' => null,
+        ]);
+        $updatedAudit = AuditEvent::query()->where('action', 'org.position.updated')->sole();
+        $this->assertSame('P4', $updatedAudit->before_json['grade']);
+        $this->assertNull($updatedAudit->after_json['grade']);
+        $this->assertSame(2, $updatedAudit->before_json['headcount_limit']);
+        $this->assertNull($updatedAudit->after_json['headcount_limit']);
+        $this->assertDatabaseCount('audit_events', 1);
     }
 
     private function position(OrgUnit $org, string $code): Position

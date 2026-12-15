@@ -1,0 +1,189 @@
+{
+  "case_id": "LIVE-UI-LIFECYCLE-SALARY-CHANGE-DRAFT-SUBMIT-R108",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "user": "demo.admin",
+    "user_id": 1,
+    "auth": "normal_form_login",
+    "privileged": true
+  },
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/hr/movements?tab=salary",
+  "native_actions": [
+    "正常登录 → 员工档案 → 异动列表",
+    "原生类型导航点“调薪”，原生“查询”后确认调薪案例 0 条",
+    "原生“发起异动”打开抽屉，原生类型下拉选“调薪”",
+    "原生员工选择器打开并选中李娜（DEMO-0002）",
+    "原生日历控件选 2026-12-20，填写新基本工资 888800、币种 CNY、合成原因",
+    "原生“保存草稿”单击一次",
+    "列表刷新后出现 CASE-20261210-000004，原生“查看详情”",
+    "原生详情页“提交审批”单击一次",
+    "为复现员工标签问题再次打开抽屉并重新选择同一员工（未提交、未保存），随后取消"
+  ],
+  "precondition": {
+    "salary_cases_before": 0,
+    "cases_before": 11,
+    "employment_terms_before": 19,
+    "audit_events_before": 939,
+    "employment_2_terms": [
+      {
+        "id": 2,
+        "version": 1,
+        "effective_from": "2026-01-01",
+        "effective_to": "9999-12-31",
+        "salary_scheme_code": "DEMO-SCHEME"
+      }
+    ],
+    "list_http": {
+      "method": "GET",
+      "path": "/v1/lifecycle/cases",
+      "query": "page=1&page_size=10&as_of=2026-12-10&kind=salary",
+      "status": 200,
+      "total": 0
+    }
+  },
+  "executed": {
+    "draft": {
+      "method": "POST",
+      "path": "/v1/lifecycle/salary-changes",
+      "status": 201,
+      "request_id": "01M9F88ABK24S9E1677D6BQFCS",
+      "request_body": {
+        "employment_id": 2,
+        "effective_date": "2026-12-20",
+        "base_salary_minor": 888800,
+        "salary_currency": "CNY",
+        "salary_scheme_code": null,
+        "reason": "AUDIT-R108 合成调薪草稿，不提交审批",
+        "submit": false
+      },
+      "response": {
+        "case_id": 13,
+        "case_no": "CASE-20261210-000004",
+        "case_type": "TERMS_CHANGE",
+        "application_status": "DRAFT",
+        "effect_status": "NONE"
+      },
+      "ui_feedback": "列表新增 1 行“调薪 / CASE-20261210-000004 / 李娜 DEMO-0002 / 2026年12月20日 / demo.admin / 草稿 / 未生效 待审批”"
+    },
+    "submit": {
+      "method": "POST",
+      "path": "/v1/cases/13/submit",
+      "status": 200,
+      "request_id": "01M9F8BAZ9XYVQDGED9ES9P70B",
+      "response": {
+        "id": 13,
+        "application_status": "SUBMITTED",
+        "effect_status": "NONE"
+      },
+      "ui_feedback": "草稿已提交审批。"
+    }
+  },
+  "post_readback": {
+    "case_detail_http": {
+      "method": "GET",
+      "path": "/v1/lifecycle/cases/13",
+      "status": 200,
+      "detail_shows": {
+        "employee": "李娜（DEMO-0002）",
+        "case_no": "CASE-20261210-000004",
+        "effective_date": "2026年12月20日",
+        "new_base_salary": "¥8,888.00",
+        "reason": "AUDIT-R108 合成调薪草稿，不提交审批",
+        "application_status": "草稿→已提交",
+        "effect_status": "未生效"
+      }
+    },
+    "read_only_db": {
+      "observed_at_utc": "2026-12-10T05:56:00Z",
+      "case": {
+        "id": 13,
+        "case_no": "CASE-20261210-000004",
+        "type": "TERMS_CHANGE",
+        "status": "SUBMITTED",
+        "effect_status": "NONE",
+        "subject_type": "employment",
+        "subject_id": 2,
+        "submitted_at": "2026-12-10T05:55:48Z"
+      },
+      "employment_terms_count": 19,
+      "employment_2_terms_rows": [
+        {
+          "id": 2,
+          "version": 1,
+          "effective_from": "2026-01-01",
+          "effective_to": "9999-12-31",
+          "salary_scheme_code": "DEMO-SCHEME"
+        }
+      ],
+      "new_terms_version_for_2026_12_20": false,
+      "case_count": 12,
+      "audit_event_count": 941,
+      "delta": {
+        "cases": "11→12",
+        "employment_terms": "19→19",
+        "audit_events": "939→941",
+        "new_audit_actions": [
+          "lifecycle.case.created",
+          "workflow.case.submitted"
+        ]
+      },
+      "audit_rows": [
+        {
+          "id": 941,
+          "action": "lifecycle.case.created",
+          "aggregate_type": "lifecycle_intent",
+          "aggregate_id": "4",
+          "request_id": "01M9F88ABK24S9E1677D6BQFCS"
+        },
+        {
+          "id": 942,
+          "action": "workflow.case.submitted",
+          "aggregate_type": "case",
+          "aggregate_id": "13",
+          "request_id": "01M9F8BAZ9XYVQDGED9ES9P70B"
+        }
+      ]
+    }
+  },
+  "write_scope": {
+    "business_writes": 2,
+    "post_paths": [
+      "POST /v1/lifecycle/salary-changes",
+      "POST /v1/cases/13/submit"
+    ],
+    "employee_terms_changed": false,
+    "salary_changed": false,
+    "approval_decision_submitted": false,
+    "case_effect_applied": false,
+    "retry": false,
+    "api_or_db_bypass": false
+  },
+  "interaction_observation": {
+    "employee_picker_label_transient": "首次选中同一合成员工后，选择器摘要短暂显示“未知选项 #2”，补齐员工选项后同一页面再次选择则正确显示“李娜（DEMO-0002）”；详情页与列表均正确。记录为竞态/显示时序观察，未复现为稳定缺陷，不登记新 BUG。"
+  },
+  "session": {
+    "login": "normal_form_login",
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "status": 200,
+      "request_id": "01M9F8C1KQ7GXQT721X31AT2VE"
+    },
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "PASS",
+  "assertion_limit": "仅判：一条合成调薪案例的原生草稿创建（201、DRAFT/NONE）与随后一次原生提交（200、SUBMITTED/NONE），以及该过程中 EmploymentTerms 行数与员工 #2 的既有条款均未变化；列表与详情对员工、生效日、金额显示一致。未验证：审批通过、生效事务、条款版本追加、金额/公式/币种换算正确性、并发、幂等重放、其他异动类型或角色、薪资与工资条联动。",
+  "artifacts": {
+    "screenshot": {
+      "path": "output/playwright/r108-salary-change-submitted.png",
+      "bytes": 77547,
+      "sha256": "9fb978534a264f42f2198f88e7dab3364ba70433b32a7b2e4015950fb0212132"
+    }
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

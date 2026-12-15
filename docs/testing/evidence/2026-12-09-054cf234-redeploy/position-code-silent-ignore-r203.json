@@ -1,0 +1,107 @@
+{
+  "case_id": "LIVE-API-POSITION-CODE-SILENT-IGNORE-R203",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.hr", "user_id": 2, "roles": ["HR_ADMIN", "LINE_MANAGER"], "auth": "normal_form_login"},
+  "channel": "真实浏览器（会话内 fetch）+只读DB+源码核实",
+  "page": "PATCH /v1/positions/5（code 字段静默忽略验证）",
+  "purpose": "实测上轮仅作『未实测旁证』的猜测：PositionController::update 白名单不含 code，其行为是否与课程（BUG-0119）同类。",
+  "prior_hint": {
+    "from_round": "R202",
+    "text": "R202 报告中明确写『PositionController::update 白名单为 title/grade/headcount_limit/status（不含 code），本轮仅扫描白名单宽度、未逐个实测——不得据此把岗位写成已确认缺陷』",
+    "this_round": "本轮即对该猜测做实测，避免长期停留在推测状态"
+  },
+  "precondition": {
+    "position_5": {"id": 5, "code": "AUDIT-G40-IMPORT-NEW", "title": "AUDIT-G40 并行先建岗位", "status": "ACTIVE", "headcount_limit": null}
+  },
+  "executed": [
+    {
+      "step": "PATCH 岗位 5，仅传 code",
+      "method": "PATCH",
+      "path": "/v1/positions/5",
+      "status": 200,
+      "request_id": "01M9G4JSGTA39D2GW63K5QBFCM",
+      "request_body": {"code": "AUDIT-R203-CODE"},
+      "response": {"id": 5, "code": "AUDIT-G40-IMPORT-NEW", "title": "AUDIT-G40 并行先建岗位", "status": "ACTIVE"},
+      "note": "**200 但 code 未变**——字段被忽略"
+    },
+    {
+      "step": "对照组：PATCH 同一岗位改 title",
+      "method": "PATCH",
+      "path": "/v1/positions/5",
+      "status": 200,
+      "request_id": "01M9G4JZ82G4VYQ0T1AY7M99PN",
+      "request_body": {"title": "AUDIT-R203 改名对照"},
+      "response": {"id": 5, "title": "AUDIT-R203 改名对照"},
+      "note": "**对照组生效**——端点本身可用"
+    },
+    {
+      "step": "复原标题",
+      "method": "PATCH",
+      "path": "/v1/positions/5",
+      "status": 200,
+      "request_id": "01M9G4KGKTH0A4XE4VG2ZX6JXF",
+      "request_body": {"title": "AUDIT-G40 并行先建岗位"},
+      "response": {"title": "AUDIT-G40 并行先建岗位"}
+    }
+  ],
+  "db_facts": {
+    "observed_at_utc": "2026-12-10T14:11:00Z",
+    "position_5_final": {"id": 5, "code": "AUDIT-G40-IMPORT-NEW", "title": "AUDIT-G40 并行先建岗位"},
+    "code_request_audit": {
+      "request_id": "01M9G4JSGTA39D2GW63K5QBFCM",
+      "count": 1,
+      "action": "org.position.updated",
+      "before_json": "{\"code\": \"AUDIT-G40-IMPORT-NEW\", \"grade\": null, \"title\": \"AUDIT-G40 并行先建岗位\", \"status\": \"ACTIVE\", \"valid_to\": \"9999-12-31\", \"valid_from\": \"2026-12-10\", \"org_unit_id\": null, \"headcount_limit\": null}",
+      "after_json": "{\"code\": \"AUDIT-G40-IMPORT-NEW\", \"grade\": null, \"title\": \"AUDIT-G40 并行先建岗位\", \"status\": \"ACTIVE\", \"valid_to\": \"9999-12-31\", \"valid_from\": \"2026-12-10\", \"org_unit_id\": null, \"headcount_limit\": null}",
+      "note": "**before 与 after 完全相同**——审计记录了一次『什么都没改』的更新"
+    }
+  },
+  "root_cause": {
+    "file": "backend/app/Modules/Organization/Http/Controllers/PositionController.php",
+    "method": "update（第 179 行起）",
+    "whitelist": ["title", "grade", "headcount_limit", "status"],
+    "code_fact": "第 184-189 行 validate 白名单**不含 `code`**；请求携带的 `code` 被 Laravel 丢弃且不报错",
+    "why_audit_exists_unlike_course": "第 195-199 行显式遍历白名单字段并组装 `$payload`，随后**仍以（仅含 position_id 的）payload 执行命令并写入审计**；而课程侧因 `$data` 为空、命令层未产生实际变更而零审计。两者**表现不同、根因同源**（都是 update 白名单窄于 create）"
+  },
+  "defect": {
+    "id": "BUG-0120",
+    "severity": "P3",
+    "field_class": "F11",
+    "title": "岗位 PATCH 静默忽略 code 字段并写入空变更审计（before==after）",
+    "impact": "岗位编码在创建后无法通过 API 修改：调用方传 `code` 会收到 **200 OK** 但编码不变。且审计会记录一条 **before 与 after 完全相同**的 `org.position.updated`，既不能反映调用方意图，也会污染审计流，增加排查成本。",
+    "why_p3": "当前原生 UI 是否暴露 code 编辑入口未验证；即便暴露，影响限于岗位编码不可改（岗位其余字段与主流程可用），无数据损坏与越权。",
+    "distinguish_from_bug0119": {
+      "bug_0119": "课程：`plan_id`/`code`/`delivery_mode`/`cost_cents`/`currency` 五项被忽略，且**该请求零审计**（命令层未执行）",
+      "bug_0120": "岗位：`code` 被忽略，但**仍写入审计**且 `before==after`（命令层执行了但无实际变更）",
+      "common_root": "两者都是 update 白名单窄于 create 白名单导致字段被 Laravel 静默丢弃",
+      "why_separate_ids": "模块不同（Talent 课程 vs Organization 岗位）、可观测表现不同（零审计 vs 空变更审计）→ **独立编号，不合并**"
+    },
+    "not_claimed": "未验证岗位 code 是否应在创建后可改（产品决定）；未验证 UI 是否暴露该字段；未系统排查其余控制器是否存在同类不对称（本轮仅实测岗位一处）"
+  },
+  "write_scope": {
+    "non_get_requests": 3,
+    "breakdown": [
+      {"method": "PATCH", "path": "/v1/positions/5", "status": 200, "purpose": "传 code（被忽略）"},
+      {"method": "PATCH", "path": "/v1/positions/5", "status": 200, "purpose": "改 title（对照组，生效）"},
+      {"method": "PATCH", "path": "/v1/positions/5", "status": 200, "purpose": "复原 title"}
+    ],
+    "business_writes": 2,
+    "business_writes_note": "实际变更 2 次（title 改名、title 复原）；`code` 那一次**未产生业务变更**（但留下 1 条空变更审计）",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "position#5 已完全复原（code=AUDIT-G40-IMPORT-NEW、title=AUDIT-G40 并行先建岗位）；审计保留 3 条 org.position.updated（含 1 条 before==after 的空变更记录）",
+    "note": "业务状态已复原；审计不可回滚，空变更审计行保留属正常"
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9G4M21JMPY4XSXQ9YH8WHHY"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅判：①`PATCH /v1/positions/5` 仅传 `code` → **200** 但响应 `code` 未变；②该请求**确实写入 1 条审计** `org.position.updated`，但 **before_json 与 after_json 完全相同**（空变更）；③**对照组**改 `title` 生效（200 且标题变化）；④源码 `PositionController::update`（179 行起）白名单为 title/grade/headcount_limit/status，**不含 code**，且 195-199 行仍以白名单 payload 执行命令并写审计；⑤岗位已完全复原。据此登记 **BUG-0120（P3/F11）**，并与 BUG-0119 区分（零审计 vs 空变更审计）。**未验证**：产品是否要求 code 可改、UI 是否暴露该字段、其它控制器是否同类。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r203-position-code-silent-ignore.png", "bytes": 84661, "sha256": "b7eeec828b5bc4d8619aa16096037ec38819f049b9ec135ffc2338dc20322874", "note": "岗位目录页（与 R178 同字节，同页同状态）；静默忽略与空变更审计以 PATCH 响应、DB 行与 audit before/after 为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

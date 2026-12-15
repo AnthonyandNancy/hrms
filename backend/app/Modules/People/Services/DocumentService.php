@@ -266,6 +266,24 @@ final class DocumentService
         return $url;
     }
 
+    /**
+     * @return array{contents: string, mime: string, original_name: string}|null
+     */
+    public function download(Document $document): ?array
+    {
+        $file = $this->files->metadata((int) $document->getAttribute('file_object_id'));
+
+        if ($file === null) {
+            return null;
+        }
+
+        return [
+            'contents' => $this->reader->contents((int) $file->id),
+            'mime' => $file->mime,
+            'original_name' => $file->originalName,
+        ];
+    }
+
     public function contents(Document $document): string
     {
         return $this->reader->contents((int) $document->getAttribute('file_object_id'));

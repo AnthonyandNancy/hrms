@@ -1,0 +1,2181 @@
+{
+  "round": 85,
+  "report_section": "26.157",
+  "origin": "http://localhost:5180",
+  "deployment": {
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "business_time": {
+    "date": "2026-12-10",
+    "timezone": "Asia/Shanghai",
+    "audit_storage": "UTC"
+  },
+  "record_type": "Normal candidate import and independent recruitment panels with a single unassigned synthetic candidate",
+  "case_results": {
+    "LIVE-UI-REC-XLSX-TEMPLATE-R85": {
+      "status": "PASS",
+      "channel": "真实浏览器+文件",
+      "page_templates": "/recruitment/candidates",
+      "api_observations": "真实“下载导入模板” GET 200；保存并验证 candidates-template.xlsx（4 个工作表，6 列，数据表只有表头）。",
+      "assertion_limit": "限新增模式候选人 XLSX 模板；不是导入字段逐项通过。",
+      "extra_files": [
+        "r85-candidates-template.xlsx"
+      ]
+    },
+    "LIVE-UI-REC-XLSX-PREVIEW-R85": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/candidates",
+      "api_observations": "上传 POST 201；校验 POST 200，任务 #5 READY，1 条新增／0 错误；候选人、申请、人员与任职未新增。",
+      "assertion_limit": "限任务和预览零业务写入；来源字段不通过，另见 BUG-0074。",
+      "extra_files": [
+        "r85-audit-candidate-create.xlsx"
+      ]
+    },
+    "LIVE-UI-REC-XLSX-COMMIT-R85": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/candidates",
+      "api_observations": "点击确认，POST 200；任务 #5 SUCCEEDED，源行 2 指向 Talent 导入记录 #1，再关联新增候选人 #1；列表回显，未建员工或账号。",
+      "assertion_limit": "限单条新增记录和无下游建档；不代表字段保真、更新、重试或重放通过。"
+    },
+    "LIVE-UI-REC-CANDIDATE-INTERVIEWS-EMPTY-R85": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/candidates → /recruitment/candidates/:id",
+      "api_observations": "真实候选人行进入档案，合成对象、NEW、无联系资料和关联需求；接口 interviews 200/0，概览正常显示空面试。",
+      "assertion_limit": "限概览与实际候选人上的空列表；非空面试或安排未测，面试安排页另有 BUG-0075。"
+    },
+    "LIVE-UI-REC-EVALUATION-PREREQUISITE-R85": {
+      "status": "PASS",
+      "channel": "真实浏览器+API",
+      "page_templates": "/recruitment/candidates/:id → 面试评价",
+      "api_observations": "真实 tab 拉取评价和面试，200/0；缺已完成面试时点击评价提交得到前端提示、无 POST。",
+      "assertion_limit": "仅验证空列表与缺面试门控；未用接口跳过界面执行评价。"
+    },
+    "LIVE-UI-REC-COMMUNICATION-R85": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/candidates/:id → 沟通记录",
+      "api_observations": "缺正文及同意依据不发 POST，填写纯合成 OTHER/INBOUND 记录返回 201，冷加载 GET 200/1 并对账读取审计。",
+      "assertion_limit": "只是登记记录；候选人无联系方式，未发送邮件、短信或外部消息。"
+    },
+    "LIVE-UI-REC-TALENT-POOL-R85": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/candidates/:id → 人才库",
+      "api_observations": "空标签不发 POST，新增标签和原因 201；冷加载 GET 200/1，同 ID 和内容，落库 ACTIVE。",
+      "assertion_limit": "仅单个合成标签；到期及保留流程未测。"
+    },
+    "LIVE-UI-REC-TALENT-POOL-DEDUP-R85": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/candidates/:id → 人才库",
+      "api_observations": "再次实际提交同名标签，409 TALENT_POOL_TAG_DUPLICATE；前端提示、仍 1 行，无新增标签或成功审计。",
+      "assertion_limit": "顺序业务去重，不是原请求幂等重放或并发。"
+    },
+    "LIVE-IAM-REC-HR-CONTROLS-R85": {
+      "status": "PASS",
+      "channel": "真实浏览器+API",
+      "page_templates": "/recruitment/candidates → /recruitment/candidates/:id",
+      "api_observations": "非通配 HR 的招聘 UI 操作仅 read，虽有导入 capability 但无导入入口；无沟通 capability 因而无标签页；有管理人才库 capability 可正常打开并看到样本。",
+      "assertion_limit": "人才库显示“加入人才库”但未点击；无 API 直接拒绝、跨组织或字段上限结论。"
+    },
+    "LIVE-UI-REC-XLSX-SPARSE-DATA-R85": {
+      "status": "FAIL",
+      "channel": "真实浏览器+API+文件+只读DB+源码",
+      "page_templates": "/recruitment/candidates → XLSX 导入",
+      "api_observations": "BUG-0074：上传的工作簿 E2 原有来源，预览判有效且显示新增 1，但来源在预览及候选人记录中都为空；档案显示未登记。",
+      "assertion_limit": "只证实稀疏 XLSX 这一例；同一字节的只读解析复算定位列截断。未测试 CSV 或其他导入类型。",
+      "defect": {
+        "id": "BUG-0074",
+        "severity": "P2",
+        "category": "F10"
+      },
+      "extra_files": [
+        "r85-audit-candidate-create.xlsx"
+      ]
+    },
+    "LIVE-UI-REC-APPLICATION-READ-R85": {
+      "status": "FAIL",
+      "channel": "真实浏览器+API+源码",
+      "page_templates": "/recruitment/candidates/:id → 应聘申请／面试安排",
+      "api_observations": "BUG-0075：两个标签正常打开后前端均调用应聘列表 GET 405；面试列表自身 200 但面试面板也显示失败。",
+      "assertion_limit": "OpenAPI 和路由只有 POST；405 不计入 OpenAPI GET 覆盖。未提交应聘或面试。",
+      "defect": {
+        "id": "BUG-0075",
+        "severity": "P2",
+        "category": "F09"
+      }
+    },
+    "LIVE-UI-REC-REQUISITION-OPENINGS-R85": {
+      "status": "BLOCKED",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/requests → 详情 → 岗位开放",
+      "api_observations": "HR 招聘需求工作台 200/0 且无需求行可进入；只读库中需求、开放岗位均为 0；没有请求 listRequisitionOpenings。",
+      "assertion_limit": "保留历史 BUG-0044；本轮未重试需求创建、未改授权、未对虚构 ID 探测。",
+      "extra_files": [
+        "recruitment-requisition-retest-round62.json"
+      ]
+    }
+  },
+  "request_observations": {
+    "documented_get": [
+      {
+        "method": "GET",
+        "path_template": "/v1/imports/types/{type}/template",
+        "operation_id": "importTemplateShow",
+        "path": "/v1/imports/types/candidates/template",
+        "query": {
+          "mode": "create",
+          "format": "xlsx"
+        },
+        "http": 200,
+        "request_id": "01M9EGYFJ5FWP0KP6TGABMGEX3",
+        "actor": "demo.admin",
+        "channel": "template control + browser-saved workbook"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/recruitment/candidates",
+        "operation_id": "recruitmentCandidatesIndex",
+        "path": "/v1/recruitment/candidates",
+        "query": {
+          "candidate_id": "1",
+          "page": "1",
+          "page_size": "1"
+        },
+        "http": 200,
+        "request_id": "01M9EH8KFDWNJAX5VDE7YZW3EK",
+        "actor": "demo.admin",
+        "channel": "candidate row click and filtered data read"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/recruitment/candidates/{id}/interviews",
+        "operation_id": "listCandidateInterviews",
+        "path": "/v1/recruitment/candidates/1/interviews",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EH8KESNY49YX2Z0KQV4ED4",
+        "actor": "demo.admin",
+        "channel": "candidate row click and empty interview GET"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/recruitment/candidates/{id}/interviews",
+        "operation_id": "listCandidateInterviews",
+        "path": "/v1/recruitment/candidates/1/interviews",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EH92ASTK4KS779NKMZKSC6",
+        "actor": "demo.admin",
+        "channel": "interviews tab; network headers/status, application fetch separately failed"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/recruitment/candidates/{id}/evaluations",
+        "operation_id": "recruitmentCandidateEvaluationsIndex",
+        "path": "/v1/recruitment/candidates/1/evaluations",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EHAY1RY74GAV26X47C09C6",
+        "actor": "demo.admin",
+        "channel": "evaluation tab; empty list and missing-interview guard"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/recruitment/candidates/{id}/interviews",
+        "operation_id": "listCandidateInterviews",
+        "path": "/v1/recruitment/candidates/1/interviews",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EHAY1R04HT6JNEPDTET0NC",
+        "actor": "demo.admin",
+        "channel": "evaluation tab related read"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsIndex",
+        "path": "/v1/recruitment/requisitions",
+        "query": {
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EHAXX20D4ZNC5RW8GAXC18",
+        "actor": "demo.admin",
+        "channel": "application tab lookup"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/recruitment/candidates/{id}/communications",
+        "operation_id": "recruitmentCandidateCommunicationsIndex",
+        "path": "/v1/recruitment/candidates/1/communications",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EHBH2JWV0TRVP2041MPX2H",
+        "actor": "demo.admin",
+        "channel": "tab opened; network headers/status and empty UI"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/recruitment/candidates/{id}/talent-pool",
+        "operation_id": "recruitmentCandidateTalentPoolIndex",
+        "path": "/v1/recruitment/candidates/1/talent-pool",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EHE87424N9GF0K52KFW610",
+        "actor": "demo.admin",
+        "channel": "tab opened; network headers/status and empty UI"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/recruitment/candidates/{id}/communications",
+        "operation_id": "recruitmentCandidateCommunicationsIndex",
+        "path": "/v1/recruitment/candidates/1/communications",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EHCVJKCXFMGNY51SHVBX5P",
+        "actor": "demo.admin",
+        "channel": "real tab UI, persisted fixture row"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/recruitment/candidates/{id}/communications",
+        "operation_id": "recruitmentCandidateCommunicationsIndex",
+        "path": "/v1/recruitment/candidates/1/communications",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EHFGNEGYV9MM2F6RH8310S",
+        "actor": "demo.admin",
+        "channel": "real tab UI, persisted fixture row"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/recruitment/candidates/{id}/talent-pool",
+        "operation_id": "recruitmentCandidateTalentPoolIndex",
+        "path": "/v1/recruitment/candidates/1/talent-pool",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EHEMGCTNGWA3BPAXNGEGZE",
+        "actor": "demo.admin",
+        "channel": "real tab UI, persisted fixture row"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/recruitment/candidates/{id}/talent-pool",
+        "operation_id": "recruitmentCandidateTalentPoolIndex",
+        "path": "/v1/recruitment/candidates/1/talent-pool",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EHFJMXNK4SAHH0120JA53R",
+        "actor": "demo.admin",
+        "channel": "real tab UI, persisted fixture row"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/recruitment/candidates",
+        "operation_id": "recruitmentCandidatesIndex",
+        "path": "/v1/recruitment/candidates",
+        "query": {
+          "candidate_id": "1",
+          "page": "1",
+          "page_size": "1"
+        },
+        "http": 200,
+        "request_id": "01M9EHJFRX0SF78B5F6EYJ23MB",
+        "actor": "demo.hr",
+        "channel": "authorized HR row click"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/recruitment/candidates/{id}/talent-pool",
+        "operation_id": "recruitmentCandidateTalentPoolIndex",
+        "path": "/v1/recruitment/candidates/1/talent-pool",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EHJG0F4EJSMH81AKJV1JF1",
+        "actor": "demo.hr",
+        "channel": "authorized HR talent pool tab"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsIndex",
+        "path": "/v1/recruitment/requisitions",
+        "query": {
+          "page": "1",
+          "page_size": "50"
+        },
+        "http": 200,
+        "request_id": "01M9EHPGW002Q3XJ7A6VY3VFJS",
+        "actor": "demo.hr",
+        "channel": "real recruitment requisition workspace empty state"
+      }
+    ],
+    "documented_post": [
+      {
+        "method": "POST",
+        "path_template": "/v1/imports/jobs",
+        "operation_id": "importJobsStore",
+        "path": "/v1/imports/jobs",
+        "query": {},
+        "http": 201,
+        "request_id": "01M9EH1X31B752KT2WJRMTY5K9",
+        "actor": "demo.admin",
+        "channel": "upload and validate button"
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/imports/jobs/{id}/validate",
+        "operation_id": "importJobsValidate",
+        "path": "/v1/imports/jobs/5/validate",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EH1XN2Q08WVV48T2GJFSW1",
+        "actor": "demo.admin",
+        "channel": "same button; automatic validation"
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/imports/jobs/{id}/commit",
+        "operation_id": "importJobsCommit",
+        "path": "/v1/imports/jobs/5/commit",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EH5GBHBWTDXPCPY5JEFE04",
+        "actor": "demo.admin",
+        "channel": "explicit commit after read-only zero-write inspection"
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/recruitment/candidates/{id}/communications",
+        "operation_id": "recruitmentCandidateCommunicationsStore",
+        "path": "/v1/recruitment/candidates/1/communications",
+        "query": {},
+        "http": 201,
+        "request_id": "01M9EHCVFW96D44JPCT0KG9KHJ",
+        "actor": "demo.admin",
+        "channel": "positive browser form submission"
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/recruitment/candidates/{id}/talent-pool",
+        "operation_id": "recruitmentCandidateTalentPoolStore",
+        "path": "/v1/recruitment/candidates/1/talent-pool",
+        "query": {},
+        "http": 201,
+        "request_id": "01M9EHEMCZ0QR4P70VEWSD35QZ",
+        "actor": "demo.admin",
+        "channel": "positive browser form submission"
+      },
+      {
+        "method": "POST",
+        "path_template": "/v1/recruitment/candidates/{id}/talent-pool",
+        "operation_id": "recruitmentCandidateTalentPoolStore",
+        "path": "/v1/recruitment/candidates/1/talent-pool",
+        "query": {},
+        "http": 409,
+        "request_id": "01M9EHFCKPR2T8T1RWNFRKPR78",
+        "actor": "demo.admin",
+        "channel": "another form submission, business duplicate conflict (not idempotency replay)"
+      }
+    ],
+    "offspec_browser_requests": [
+      {
+        "method": "GET",
+        "path": "/v1/recruitment/candidates/1/applications",
+        "http": 405,
+        "request_id": "01M9EH92B3EQ677P6T2CBW7C09",
+        "actor": "demo.admin",
+        "reason_not_counted": "No OpenAPI GET operation; POST-only path"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/recruitment/candidates/1/applications",
+        "query": {},
+        "http": 405,
+        "request_id": "01M9EHAXX2RJ5572MY3WBWEYAX",
+        "code": "METHOD_NOT_ALLOWED",
+        "total": null,
+        "rows": 0,
+        "actor": "demo.admin",
+        "reason_not_counted": "No OpenAPI GET operation; POST-only path"
+      }
+    ]
+  },
+  "import_flow": {
+    "template": {
+      "observed_at_utc": "2026-12-09T23:06:50.077Z",
+      "path": "/v1/imports/types/candidates/template?mode=create&format=xlsx",
+      "http": 200,
+      "request_id": "01M9EGYFJ5FWP0KP6TGABMGEX3",
+      "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "filename": "candidates-template.xlsx",
+      "content_disposition": "attachment; filename=\"candidates-template.xlsx\"",
+      "schema_version": "v1",
+      "mode": "create",
+      "download_event": true
+    },
+    "workbook": {
+      "sheets": [
+        "填写数据",
+        "填写说明",
+        "可选字典",
+        "模板信息"
+      ],
+      "headers": [
+        "候选人编号",
+        "姓名",
+        "邮箱",
+        "手机号",
+        "来源",
+        "招聘需求编号"
+      ],
+      "row": [
+        null,
+        "AUDIT_R85_CANDIDATE_20261210",
+        null,
+        null,
+        "AUDIT_R85_SYNTHETIC",
+        null
+      ],
+      "template": {
+        "scratch_file": "r85-candidate-template-downloaded.xlsx",
+        "bytes": 5168,
+        "sha256": "bbbe6e536a327d10396d8dd40c4158831945a21cfa3e505228ea9c9f60ff656c",
+        "retained_evidence_file": "r85-candidates-template.xlsx"
+      },
+      "input": {
+        "scratch_file": "audit-r85-candidate-create.xlsx",
+        "bytes": 7230,
+        "sha256": "095cf02cc37013dfd8e1e8a1701349974d806bb2ce2cd1d9660f176f1cf4db41",
+        "retained_evidence_file": "r85-audit-candidate-create.xlsx"
+      },
+      "no_external_links_formulas_or_macros": true
+    },
+    "upload": {
+      "method": "POST",
+      "path": "/v1/imports/jobs",
+      "http": 201,
+      "request_id": "01M9EH1X31B752KT2WJRMTY5K9",
+      "code": "CREATED",
+      "job": {
+        "id": 5,
+        "type": "candidates",
+        "mode": "create",
+        "original_name": "audit-r85-candidate-create.xlsx",
+        "schema_version": "v1",
+        "format": "xlsx",
+        "status": "UPLOADED",
+        "total_rows": 0,
+        "valid_rows": 0,
+        "invalid_rows": 0,
+        "committed_rows": 0,
+        "failed_rows": 0,
+        "file_hash": "095cf02cc37013dfd8e1e8a1701349974d806bb2ce2cd1d9660f176f1cf4db41",
+        "file_size": 7230
+      },
+      "rows": []
+    },
+    "validation": {
+      "method": "POST",
+      "path": "/v1/imports/jobs/5/validate",
+      "http": 200,
+      "request_id": "01M9EH1XN2Q08WVV48T2GJFSW1",
+      "code": "OK",
+      "job": {
+        "id": 5,
+        "type": "candidates",
+        "mode": "create",
+        "original_name": "audit-r85-candidate-create.xlsx",
+        "schema_version": "v1",
+        "format": "xlsx",
+        "status": "READY",
+        "total_rows": 1,
+        "valid_rows": 1,
+        "invalid_rows": 0,
+        "committed_rows": 0,
+        "failed_rows": 0,
+        "file_hash": "095cf02cc37013dfd8e1e8a1701349974d806bb2ce2cd1d9660f176f1cf4db41",
+        "file_size": 7230
+      },
+      "rows": [
+        {
+          "source_row": 2,
+          "validation_status": "VALID",
+          "action": "new",
+          "error_code": null,
+          "error_field": null,
+          "entity_type": null,
+          "entity_id": null,
+          "result_status": null
+        }
+      ],
+      "preview": {
+        "mode": "create",
+        "total": 1,
+        "new": 1,
+        "update": 0,
+        "error": 0,
+        "has_preview_digest": true,
+        "from_source_row_2": true
+      }
+    },
+    "preview_ui": {
+      "valid_rows": 1,
+      "invalid_rows": 0,
+      "new_rows": 1,
+      "commit_visible": true
+    },
+    "commit": {
+      "stage": "commit",
+      "started_utc": "2026-12-09T23:10:39.937Z",
+      "commit": {
+        "method": "POST",
+        "path": "/v1/imports/jobs/5/commit",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EH5GBHBWTDXPCPY5JEFE04",
+        "code": "OK",
+        "reason": null,
+        "file_matches": true,
+        "job": {
+          "id": 5,
+          "type": "candidates",
+          "format": "xlsx",
+          "mode": "create",
+          "schema_version": "v1",
+          "status": "SUCCEEDED",
+          "total_rows": 1,
+          "valid_rows": 1,
+          "invalid_rows": 0,
+          "committed_rows": 1,
+          "failed_rows": 0,
+          "rows": [
+            {
+              "source_row": 2,
+              "validation_status": "VALID",
+              "action": "new",
+              "error_code": null,
+              "error_field": null,
+              "entity_type": "candidate_import",
+              "entity_id": 1,
+              "result_status": "SUCCEEDED"
+            }
+          ],
+          "preview": {
+            "total": 1,
+            "new": 1,
+            "update": 0,
+            "error": 0,
+            "has_preview_digest": true,
+            "entries": [
+              {
+                "source_row": 2,
+                "status": "VALID",
+                "action": "new",
+                "error_code": null
+              }
+            ]
+          }
+        }
+      },
+      "ui": {
+        "drawer_closed": true,
+        "candidate_visible": true,
+        "candidate_visible_instances": 1
+      },
+      "finished_utc": "2026-12-09T23:10:40.967Z"
+    },
+    "sparse_parse_diagnosis": {
+      "file_sha256": "095cf02cc37013dfd8e1e8a1701349974d806bb2ce2cd1d9660f176f1cf4db41",
+      "source_row": 2,
+      "parsed_source": "",
+      "headers": [
+        "候选人编号",
+        "姓名",
+        "邮箱",
+        "手机号",
+        "来源",
+        "招聘需求编号"
+      ],
+      "declared_cells": {
+        "B2": "AUDIT_R85_CANDIDATE_20261210",
+        "E2": "AUDIT_R85_SYNTHETIC"
+      }
+    }
+  },
+  "candidate_detail": {
+    "trigger": "literal synthetic row link in real list mode",
+    "candidate": {
+      "method": "GET",
+      "path": "/v1/recruitment/candidates",
+      "query": {
+        "candidate_id": "1",
+        "page": "1",
+        "page_size": "1"
+      },
+      "http": 200,
+      "request_id": "01M9EH8KFDWNJAX5VDE7YZW3EK",
+      "code": "OK",
+      "shape": "items",
+      "rows": 1,
+      "total": 1,
+      "fixture": {
+        "candidate_id": 1,
+        "display_name": "AUDIT_R85_CANDIDATE_20261210",
+        "source": null,
+        "status": "NEW",
+        "has_email": false,
+        "has_mobile": false,
+        "application_id": null,
+        "requisition_id": null,
+        "offer_id": null,
+        "onboarding_case_id": null,
+        "converted_employment_id": null
+      }
+    },
+    "interviews": {
+      "method": "GET",
+      "path": "/v1/recruitment/candidates/1/interviews",
+      "query": {},
+      "http": 200,
+      "request_id": "01M9EH8KESNY49YX2Z0KQV4ED4",
+      "code": "OK",
+      "shape": "items",
+      "rows": 0,
+      "total": 0,
+      "fixture": null
+    },
+    "profile": {
+      "path": "/recruitment/candidates/1",
+      "marker_visible": true,
+      "source_unrecorded": true,
+      "import_source_visible": false,
+      "no_email": true,
+      "no_phone_registered": true,
+      "unassociated_requisition": true,
+      "no_interviews": true
+    },
+    "observed_at_utc": "2026-12-09T23:12:21.713Z"
+  },
+  "interview_tab_first_request": {
+    "method": "GET",
+    "path": "/v1/recruitment/candidates/1/interviews",
+    "http": 200,
+    "request_id": "01M9EH92ASTK4KS779NKMZKSC6"
+  },
+  "prerequisites": {
+    "interview_alert": "The HTTP method is not supported for this endpoint.",
+    "interview_form": {
+      "no_approved_application_notice": true,
+      "submitted": false
+    },
+    "applications_read": {
+      "method": "GET",
+      "path": "/v1/recruitment/candidates/1/applications",
+      "query": {},
+      "http": 405,
+      "request_id": "01M9EHAXX2RJ5572MY3WBWEYAX",
+      "code": "METHOD_NOT_ALLOWED",
+      "total": null,
+      "rows": 0
+    },
+    "requisitions_read": {
+      "method": "GET",
+      "path": "/v1/recruitment/requisitions",
+      "query": {
+        "page": "1",
+        "page_size": "100"
+      },
+      "http": 200,
+      "request_id": "01M9EHAXX20D4ZNC5RW8GAXC18",
+      "code": "OK",
+      "total": 0,
+      "rows": 0
+    },
+    "applications_ui": {
+      "alert": "The HTTP method is not supported for this endpoint.",
+      "table_visible": false
+    },
+    "evaluations_read": {
+      "method": "GET",
+      "path": "/v1/recruitment/candidates/1/evaluations",
+      "query": {},
+      "http": 200,
+      "request_id": "01M9EHAY1RY74GAV26X47C09C6",
+      "code": "OK",
+      "total": 0,
+      "rows": 0
+    },
+    "evaluations_interviews_read": {
+      "method": "GET",
+      "path": "/v1/recruitment/candidates/1/interviews",
+      "query": {},
+      "http": 200,
+      "request_id": "01M9EHAY1R04HT6JNEPDTET0NC",
+      "code": "OK",
+      "total": 0,
+      "rows": 0
+    },
+    "evaluations_ui": {
+      "empty_notice": "还没有面试评价；评价必须归属该候选人的真实面试。",
+      "record_button_visible": true,
+      "submit_enabled": true,
+      "guard": "请选择该候选人已完成的面试；不能为未参加面试的人造评价。",
+      "closed_normally": true
+    },
+    "non_get_requests": []
+  },
+  "record_forms": {
+    "communication": {
+      "add": {
+        "kind": "communication",
+        "mode": "add",
+        "before_empty_notice": true,
+        "required_field_ui": {
+          "message": "请填写沟通正文和同意依据。",
+          "non_get_requests": 0
+        },
+        "post": {
+          "method": "POST",
+          "path": "/v1/recruitment/candidates/1/communications",
+          "http": 201,
+          "request_id": "01M9EHCVFW96D44JPCT0KG9KHJ",
+          "code": "CREATED",
+          "reason": null,
+          "total": null,
+          "rows": 0,
+          "record": {
+            "communication_id": 1,
+            "candidate_id": 1,
+            "channel": "OTHER",
+            "direction": "INBOUND",
+            "subject": "AUDIT_R85_INBOUND_NOTE",
+            "body": "AUDIT_R85_SYNTHETIC_COMMUNICATION_ONLY",
+            "consent_basis": "AUDIT_SYNTHETIC",
+            "sent_at": null,
+            "recorded_at": "2026-12-09T23:14:40Z"
+          }
+        },
+        "read_after_post": {
+          "method": "GET",
+          "path": "/v1/recruitment/candidates/1/communications",
+          "http": 200,
+          "request_id": "01M9EHCVJKCXFMGNY51SHVBX5P",
+          "code": "OK",
+          "reason": null,
+          "total": 1,
+          "rows": 1,
+          "record": {
+            "communication_id": 1,
+            "candidate_id": 1,
+            "channel": "OTHER",
+            "direction": "INBOUND",
+            "subject": "AUDIT_R85_INBOUND_NOTE",
+            "body": "AUDIT_R85_SYNTHETIC_COMMUNICATION_ONLY",
+            "consent_basis": "AUDIT_SYNTHETIC",
+            "sent_at": null,
+            "recorded_at": "2026-12-09T23:14:40Z"
+          }
+        },
+        "row_visible": true,
+        "detail_visible": true,
+        "dialog_closed": true,
+        "non_get_requests": [
+          {
+            "method": "POST",
+            "same_origin": true,
+            "path": "/v1/recruitment/candidates/1/communications"
+          }
+        ],
+        "at_utc": "2026-12-09T23:14:41.724Z"
+      },
+      "cold_read": {
+        "kind": "communication",
+        "mode": "readback",
+        "cold_read": {
+          "method": "GET",
+          "path": "/v1/recruitment/candidates/1/communications",
+          "http": 200,
+          "request_id": "01M9EHFGNEGYV9MM2F6RH8310S",
+          "code": "OK",
+          "reason": null,
+          "total": 1,
+          "rows": 1,
+          "record": {
+            "communication_id": 1,
+            "candidate_id": 1,
+            "channel": "OTHER",
+            "direction": "INBOUND",
+            "subject": "AUDIT_R85_INBOUND_NOTE",
+            "body": "AUDIT_R85_SYNTHETIC_COMMUNICATION_ONLY",
+            "consent_basis": "AUDIT_SYNTHETIC",
+            "sent_at": null,
+            "recorded_at": "2026-12-09T23:14:40Z"
+          }
+        },
+        "row_visible": true,
+        "detail_visible": true,
+        "non_get_requests": [],
+        "at_utc": "2026-12-09T23:16:08.032Z"
+      }
+    },
+    "talent": {
+      "add": {
+        "kind": "talent-pool",
+        "mode": "add",
+        "before_empty_notice": true,
+        "required_field_ui": {
+          "message": "请填写人才库标签。",
+          "non_get_requests": 0
+        },
+        "post": {
+          "method": "POST",
+          "path": "/v1/recruitment/candidates/1/talent-pool",
+          "http": 201,
+          "request_id": "01M9EHEMCZ0QR4P70VEWSD35QZ",
+          "code": "CREATED",
+          "reason": "AUDIT_R85_SYNTHETIC_POOL_REASON",
+          "total": null,
+          "rows": 0,
+          "record": {
+            "tag_id": 1,
+            "candidate_id": 1,
+            "tag": "AUDIT_R85_POOL",
+            "reason": "AUDIT_R85_SYNTHETIC_POOL_REASON",
+            "retention_until": null,
+            "status": "ACTIVE",
+            "recorded_at": "2026-12-09T23:15:39Z"
+          }
+        },
+        "read_after_post": {
+          "method": "GET",
+          "path": "/v1/recruitment/candidates/1/talent-pool",
+          "http": 200,
+          "request_id": "01M9EHEMGCTNGWA3BPAXNGEGZE",
+          "code": "OK",
+          "reason": null,
+          "total": 1,
+          "rows": 1,
+          "record": {
+            "tag_id": 1,
+            "candidate_id": 1,
+            "tag": "AUDIT_R85_POOL",
+            "reason": "AUDIT_R85_SYNTHETIC_POOL_REASON",
+            "retention_until": null,
+            "status": "ACTIVE",
+            "recorded_at": "2026-12-09T23:15:39Z"
+          }
+        },
+        "row_visible": true,
+        "detail_visible": true,
+        "dialog_closed": true,
+        "non_get_requests": [
+          {
+            "method": "POST",
+            "same_origin": true,
+            "path": "/v1/recruitment/candidates/1/talent-pool"
+          }
+        ],
+        "at_utc": "2026-12-09T23:15:40.047Z"
+      },
+      "cold_read": {
+        "kind": "talent-pool",
+        "mode": "readback",
+        "cold_read": {
+          "method": "GET",
+          "path": "/v1/recruitment/candidates/1/talent-pool",
+          "http": 200,
+          "request_id": "01M9EHFJMXNK4SAHH0120JA53R",
+          "code": "OK",
+          "reason": null,
+          "total": 1,
+          "rows": 1,
+          "record": {
+            "tag_id": 1,
+            "candidate_id": 1,
+            "tag": "AUDIT_R85_POOL",
+            "reason": "AUDIT_R85_SYNTHETIC_POOL_REASON",
+            "retention_until": null,
+            "status": "ACTIVE",
+            "recorded_at": "2026-12-09T23:15:39Z"
+          }
+        },
+        "row_visible": true,
+        "detail_visible": true,
+        "non_get_requests": [],
+        "at_utc": "2026-12-09T23:16:10.062Z"
+      }
+    }
+  },
+  "sequential_dedup": {
+    "kind": "talent-pool",
+    "mode": "dedup",
+    "post": {
+      "method": "POST",
+      "path": "/v1/recruitment/candidates/1/talent-pool",
+      "http": 409,
+      "request_id": "01M9EHFCKPR2T8T1RWNFRKPR78",
+      "code": "CONFLICT",
+      "reason": "TALENT_POOL_TAG_DUPLICATE",
+      "total": null,
+      "rows": 0,
+      "record": null
+    },
+    "duplicate_alert_visible": true,
+    "tag_count": 1,
+    "non_get_requests": [
+      {
+        "method": "POST",
+        "same_origin": true,
+        "path": "/v1/recruitment/candidates/1/talent-pool"
+      }
+    ],
+    "at_utc": "2026-12-09T23:16:04.715Z"
+  },
+  "role_controls": {
+    "admin": {
+      "ctx": {
+        "actor": "demo.admin",
+        "who_http": 200,
+        "permissions_http": 200,
+        "meta_http": 200,
+        "permissions_request_id": "01M9EHJBMMFSMD6ZEYFJQQ9C65",
+        "wildcard": true,
+        "action_codes": [
+          "platform.import.job.manage",
+          "recruitment.candidate.import",
+          "recruitment.candidate.manage",
+          "recruitment.candidate.read",
+          "recruitment.communication.manage",
+          "recruitment.evaluation.manage",
+          "recruitment.interview.manage",
+          "recruitment.requisition.manage",
+          "recruitment.requisition.read",
+          "recruitment.talent-pool.manage"
+        ],
+        "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "scopes": [
+          {
+            "code": "platform.import.job.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P2_SENSITIVE"
+          },
+          {
+            "code": "platform.import.job.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P2_SENSITIVE"
+          },
+          {
+            "code": "platform.import.job.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "platform.import.job.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "recruitment.candidate.import",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "recruitment.candidate.import",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "recruitment.candidate.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "recruitment.candidate.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "recruitment.candidate.read",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "recruitment.candidate.read",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "recruitment.communication.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "recruitment.communication.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "recruitment.evaluation.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "recruitment.evaluation.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "recruitment.interview.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "recruitment.interview.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "recruitment.requisition.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "recruitment.requisition.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "recruitment.requisition.read",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "recruitment.requisition.read",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "recruitment.talent-pool.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          },
+          {
+            "code": "recruitment.talent-pool.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P3_RESTRICTED"
+          }
+        ],
+        "pages": [
+          {
+            "code": "recruitment-candidates-by-id",
+            "state": "ACTIVE"
+          },
+          {
+            "code": "recruitment-requests",
+            "state": "ACTIVE"
+          },
+          {
+            "code": "recruitment-candidates",
+            "state": "ACTIVE"
+          }
+        ],
+        "ops": [
+          {
+            "key": "talent.recruitment",
+            "operations": [
+              "approve",
+              "create",
+              "read",
+              "update"
+            ]
+          }
+        ]
+      },
+      "detail_controls": {
+        "evaluation": true,
+        "communication": true,
+        "pool": true,
+        "interview": true,
+        "overview": true
+      },
+      "recruitment_requests": []
+    },
+    "hr": {
+      "ctx": {
+        "actor": "demo.hr",
+        "who_http": 200,
+        "permissions_http": 200,
+        "meta_http": 200,
+        "permissions_request_id": "01M9EHJEK2Y8A280STK1JF65VQ",
+        "wildcard": false,
+        "action_codes": [
+          "platform.import.job.manage",
+          "recruitment.candidate.import",
+          "recruitment.candidate.manage",
+          "recruitment.candidate.read",
+          "recruitment.evaluation.manage",
+          "recruitment.interview.manage",
+          "recruitment.requisition.manage",
+          "recruitment.requisition.read",
+          "recruitment.talent-pool.manage"
+        ],
+        "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "scopes": [
+          {
+            "code": "platform.import.job.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P2_SENSITIVE"
+          },
+          {
+            "code": "platform.import.job.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P2_SENSITIVE"
+          },
+          {
+            "code": "recruitment.candidate.import",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P2_SENSITIVE"
+          },
+          {
+            "code": "recruitment.candidate.import",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P2_SENSITIVE"
+          },
+          {
+            "code": "recruitment.candidate.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P2_SENSITIVE"
+          },
+          {
+            "code": "recruitment.candidate.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P2_SENSITIVE"
+          },
+          {
+            "code": "recruitment.candidate.read",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P2_SENSITIVE"
+          },
+          {
+            "code": "recruitment.candidate.read",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P2_SENSITIVE"
+          },
+          {
+            "code": "recruitment.evaluation.manage",
+            "anchor": "MANAGED",
+            "anchor_id": null,
+            "profile": "P2_SENSITIVE"
+          },
+          {
+            "code": "recruitment.interview.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "recruitment.interview.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "recruitment.requisition.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P2_SENSITIVE"
+          },
+          {
+            "code": "recruitment.requisition.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P2_SENSITIVE"
+          },
+          {
+            "code": "recruitment.requisition.read",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "recruitment.requisition.read",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "code": "recruitment.talent-pool.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P2_SENSITIVE"
+          },
+          {
+            "code": "recruitment.talent-pool.manage",
+            "anchor": "COMPANY",
+            "anchor_id": null,
+            "profile": "P2_SENSITIVE"
+          }
+        ],
+        "pages": [
+          {
+            "code": "recruitment-candidates-by-id",
+            "state": "ACTIVE"
+          },
+          {
+            "code": "recruitment-requests",
+            "state": "ACTIVE"
+          },
+          {
+            "code": "recruitment-candidates",
+            "state": "ACTIVE"
+          }
+        ],
+        "ops": [
+          {
+            "key": "talent.recruitment",
+            "operations": [
+              "read"
+            ]
+          }
+        ]
+      },
+      "list_controls": {
+        "import_visible": false,
+        "known_candidate_visible": true
+      },
+      "candidate_read": {
+        "method": "GET",
+        "path": "/v1/recruitment/candidates",
+        "query": {
+          "candidate_id": "1",
+          "page": "1",
+          "page_size": "1"
+        },
+        "http": 200,
+        "request_id": "01M9EHJFRX0SF78B5F6EYJ23MB",
+        "total": 1,
+        "count": 1,
+        "known_candidate": true,
+        "known_pool_tag": false
+      },
+      "detail_controls": {
+        "evaluation": true,
+        "communication": false,
+        "pool": true,
+        "interview": true,
+        "overview": true
+      },
+      "pool_read": {
+        "method": "GET",
+        "path": "/v1/recruitment/candidates/1/talent-pool",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EHJG0F4EJSMH81AKJV1JF1",
+        "total": 1,
+        "count": 1,
+        "known_candidate": false,
+        "known_pool_tag": true
+      },
+      "pool_ui": {
+        "tag_visible": true,
+        "displayed_reason": true,
+        "add_visible": true
+      },
+      "recruitment_requests": [
+        {
+          "method": "GET",
+          "path": "/v1/recruitment/candidates",
+          "query": {
+            "candidate_id": "1",
+            "page": "1",
+            "page_size": "1"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/recruitment/candidates/1/interviews",
+          "query": {}
+        },
+        {
+          "method": "GET",
+          "path": "/v1/recruitment/offers",
+          "query": {
+            "candidate_id": "1",
+            "page": "1",
+            "page_size": "20"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/recruitment/candidates/1/talent-pool",
+          "query": {}
+        }
+      ]
+    }
+  },
+  "openings_blocker": {
+    "actor": "demo.hr",
+    "requisitions": {
+      "method": "GET",
+      "path": "/v1/recruitment/requisitions",
+      "query": {
+        "page": "1",
+        "page_size": "50"
+      },
+      "http": 200,
+      "request_id": "01M9EHPGW002Q3XJ7A6VY3VFJS",
+      "total": 0,
+      "rows": 0
+    },
+    "ui": {
+      "path": "/recruitment/requests",
+      "empty_notice": true,
+      "row_detail_controls": 0,
+      "create_visible": true
+    },
+    "opening_requests": [],
+    "non_get_requests": [],
+    "historical_blocker": "BUG-0044; no creation retry, grant change or invented requisition ID"
+  },
+  "read_only_db": {
+    "before": {
+      "observed_at_utc": "2026-12-09T23:05:32Z",
+      "counts": {
+        "Candidate": 0,
+        "CandidateApplication": 0,
+        "CandidateCommunication": 0,
+        "CandidateConversion": 0,
+        "CandidateEvaluation": 0,
+        "CandidateImport": 0,
+        "Interview": 0,
+        "Offer": 0,
+        "Requisition": 0,
+        "RequisitionOpening": 0,
+        "TalentPoolTag": 0
+      }
+    },
+    "preview": {
+      "observed_at_utc": "2026-12-09T23:10:11Z",
+      "business_date": "2026-12-10",
+      "counts": {
+        "Candidate": 0,
+        "CandidateApplication": 0,
+        "CandidateCommunication": 0,
+        "CandidateConversion": 0,
+        "CandidateEvaluation": 0,
+        "CandidateImport": 0,
+        "Interview": 0,
+        "Offer": 0,
+        "Requisition": 0,
+        "RequisitionOpening": 0,
+        "TalentPoolTag": 0,
+        "Person": 18,
+        "Employment": 18,
+        "User": 7
+      },
+      "candidates": [],
+      "jobs": [
+        {
+          "id": 5,
+          "type": "candidates",
+          "mode": "create",
+          "format": "xlsx",
+          "schema_version": "v1",
+          "status": "READY",
+          "original_name": "audit-r85-candidate-create.xlsx",
+          "file_hash": "095cf02cc37013dfd8e1e8a1701349974d806bb2ce2cd1d9660f176f1cf4db41",
+          "file_size": 7230,
+          "uploaded_by": 1,
+          "total_rows": 1,
+          "valid_rows": 1,
+          "invalid_rows": 0,
+          "committed_rows": 0,
+          "failed_rows": 0,
+          "validated_at": "2026-12-09T23:08:42.000000Z",
+          "committed_at": null
+        }
+      ],
+      "job_rows": [
+        {
+          "job_id": 5,
+          "source_row": 2,
+          "validation_status": "VALID",
+          "action": "new",
+          "error_code": null,
+          "error_field": null,
+          "entity_type": null,
+          "entity_id": null,
+          "result_status": null
+        }
+      ],
+      "related_counts": {
+        "CandidateApplication": 0,
+        "Interview": 0,
+        "Offer": 0,
+        "CandidateConversion": 0
+      },
+      "evaluations": [],
+      "communications": [],
+      "talent_pool_tags": [],
+      "audit_events": [
+        {
+          "id": 589,
+          "request_id": "01M9EH1X31B752KT2WJRMTY5K9",
+          "actor_user_id": 1,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "5",
+          "occurred_at": "2026-12-09T23:08:42.000000Z"
+        },
+        {
+          "id": 590,
+          "request_id": "01M9EH1XN2Q08WVV48T2GJFSW1",
+          "actor_user_id": 1,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "5",
+          "occurred_at": "2026-12-09T23:08:42.000000Z"
+        }
+      ]
+    },
+    "committed": {
+      "observed_at_utc": "2026-12-09T23:10:43Z",
+      "business_date": "2026-12-10",
+      "counts": {
+        "Candidate": 1,
+        "CandidateApplication": 0,
+        "CandidateCommunication": 0,
+        "CandidateConversion": 0,
+        "CandidateEvaluation": 0,
+        "CandidateImport": 1,
+        "Interview": 0,
+        "Offer": 0,
+        "Requisition": 0,
+        "RequisitionOpening": 0,
+        "TalentPoolTag": 0,
+        "Person": 18,
+        "Employment": 18,
+        "User": 7
+      },
+      "candidates": [
+        {
+          "id": 1,
+          "display_name": "AUDIT_R85_CANDIDATE_20261210",
+          "source": null,
+          "status": "NEW",
+          "linked_person_id": null,
+          "recorded_at": "2026-12-09T23:10:40.000000Z",
+          "no_contact_data_or_hashes": true
+        }
+      ],
+      "jobs": [
+        {
+          "id": 5,
+          "type": "candidates",
+          "mode": "create",
+          "format": "xlsx",
+          "schema_version": "v1",
+          "status": "SUCCEEDED",
+          "original_name": "audit-r85-candidate-create.xlsx",
+          "file_hash": "095cf02cc37013dfd8e1e8a1701349974d806bb2ce2cd1d9660f176f1cf4db41",
+          "file_size": 7230,
+          "uploaded_by": 1,
+          "total_rows": 1,
+          "valid_rows": 1,
+          "invalid_rows": 0,
+          "committed_rows": 1,
+          "failed_rows": 0,
+          "validated_at": "2026-12-09T23:08:42.000000Z",
+          "committed_at": "2026-12-09T23:10:40.000000Z"
+        }
+      ],
+      "job_rows": [
+        {
+          "job_id": 5,
+          "source_row": 2,
+          "validation_status": "VALID",
+          "action": "new",
+          "error_code": null,
+          "error_field": null,
+          "entity_type": "candidate_import",
+          "entity_id": 1,
+          "result_status": "SUCCEEDED"
+        }
+      ],
+      "related_counts": {
+        "CandidateApplication": 0,
+        "Interview": 0,
+        "Offer": 0,
+        "CandidateConversion": 0
+      },
+      "evaluations": [],
+      "communications": [],
+      "talent_pool_tags": [],
+      "audit_events": [
+        {
+          "id": 589,
+          "request_id": "01M9EH1X31B752KT2WJRMTY5K9",
+          "actor_user_id": 1,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "5",
+          "occurred_at": "2026-12-09T23:08:42.000000Z"
+        },
+        {
+          "id": 590,
+          "request_id": "01M9EH1XN2Q08WVV48T2GJFSW1",
+          "actor_user_id": 1,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "5",
+          "occurred_at": "2026-12-09T23:08:42.000000Z"
+        },
+        {
+          "id": 591,
+          "request_id": "01M9EH5GBHBWTDXPCPY5JEFE04",
+          "actor_user_id": 1,
+          "action": "talent.candidate.imported",
+          "aggregate_type": "candidate",
+          "aggregate_id": "1",
+          "occurred_at": "2026-12-09T23:10:40.000000Z"
+        },
+        {
+          "id": 593,
+          "request_id": "01M9EH5GBHBWTDXPCPY5JEFE04",
+          "actor_user_id": 1,
+          "action": "platform.import.committed",
+          "aggregate_type": "import_job",
+          "aggregate_id": "5",
+          "occurred_at": "2026-12-09T23:10:40.000000Z"
+        }
+      ]
+    },
+    "before_duplicate": {
+      "observed_at_utc": "2026-12-09T23:15:42Z",
+      "business_date": "2026-12-10",
+      "counts": {
+        "Candidate": 1,
+        "CandidateApplication": 0,
+        "CandidateCommunication": 1,
+        "CandidateConversion": 0,
+        "CandidateEvaluation": 0,
+        "CandidateImport": 1,
+        "Interview": 0,
+        "Offer": 0,
+        "Requisition": 0,
+        "RequisitionOpening": 0,
+        "TalentPoolTag": 1,
+        "Person": 18,
+        "Employment": 18,
+        "User": 7
+      },
+      "candidates": [
+        {
+          "id": 1,
+          "display_name": "AUDIT_R85_CANDIDATE_20261210",
+          "source": null,
+          "status": "NEW",
+          "linked_person_id": null,
+          "recorded_at": "2026-12-09T23:10:40.000000Z",
+          "no_contact_data_or_hashes": true
+        }
+      ],
+      "jobs": [
+        {
+          "id": 5,
+          "type": "candidates",
+          "mode": "create",
+          "format": "xlsx",
+          "schema_version": "v1",
+          "status": "SUCCEEDED",
+          "original_name": "audit-r85-candidate-create.xlsx",
+          "file_hash": "095cf02cc37013dfd8e1e8a1701349974d806bb2ce2cd1d9660f176f1cf4db41",
+          "file_size": 7230,
+          "uploaded_by": 1,
+          "total_rows": 1,
+          "valid_rows": 1,
+          "invalid_rows": 0,
+          "committed_rows": 1,
+          "failed_rows": 0,
+          "validated_at": "2026-12-09T23:08:42.000000Z",
+          "committed_at": "2026-12-09T23:10:40.000000Z"
+        }
+      ],
+      "job_rows": [
+        {
+          "job_id": 5,
+          "source_row": 2,
+          "validation_status": "VALID",
+          "action": "new",
+          "error_code": null,
+          "error_field": null,
+          "entity_type": "candidate_import",
+          "entity_id": 1,
+          "result_status": "SUCCEEDED"
+        }
+      ],
+      "related_counts": {
+        "CandidateApplication": 0,
+        "Interview": 0,
+        "Offer": 0,
+        "CandidateConversion": 0
+      },
+      "domain_imports": [
+        {
+          "id": 1,
+          "requisition_id": null,
+          "source": "IMPORT",
+          "status": "COMPLETED",
+          "row_count": 1,
+          "accepted_count": 1,
+          "rejected_count": 0,
+          "recorded_at": "2026-12-09T23:10:40.000000Z",
+          "only_fixture_candidate_ids": [
+            1
+          ]
+        }
+      ],
+      "evaluations": [],
+      "communications": [
+        {
+          "id": 1,
+          "candidate_id": 1,
+          "channel": "OTHER",
+          "direction": "INBOUND",
+          "subject": "AUDIT_R85_INBOUND_NOTE",
+          "body": "AUDIT_R85_SYNTHETIC_COMMUNICATION_ONLY",
+          "consent_basis": "AUDIT_SYNTHETIC",
+          "sent_at": null,
+          "recorded_at": "2026-12-09T23:14:40.000000Z"
+        }
+      ],
+      "talent_pool_tags": [
+        {
+          "id": 1,
+          "candidate_id": 1,
+          "tag": "AUDIT_R85_POOL",
+          "reason": "AUDIT_R85_SYNTHETIC_POOL_REASON",
+          "retention_until": null,
+          "status": "ACTIVE",
+          "recorded_at": "2026-12-09T23:15:39.000000Z"
+        }
+      ],
+      "audit_events": [
+        {
+          "id": 589,
+          "request_id": "01M9EH1X31B752KT2WJRMTY5K9",
+          "actor_user_id": 1,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "5",
+          "occurred_at": "2026-12-09T23:08:42.000000Z"
+        },
+        {
+          "id": 590,
+          "request_id": "01M9EH1XN2Q08WVV48T2GJFSW1",
+          "actor_user_id": 1,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "5",
+          "occurred_at": "2026-12-09T23:08:42.000000Z"
+        },
+        {
+          "id": 591,
+          "request_id": "01M9EH5GBHBWTDXPCPY5JEFE04",
+          "actor_user_id": 1,
+          "action": "talent.candidate.imported",
+          "aggregate_type": "candidate",
+          "aggregate_id": "1",
+          "occurred_at": "2026-12-09T23:10:40.000000Z"
+        },
+        {
+          "id": 592,
+          "request_id": "01M9EH5GBHBWTDXPCPY5JEFE04",
+          "actor_user_id": 1,
+          "action": "talent.candidate_import.completed",
+          "aggregate_type": "candidate_import",
+          "aggregate_id": "1",
+          "occurred_at": "2026-12-09T23:10:40.000000Z"
+        },
+        {
+          "id": 593,
+          "request_id": "01M9EH5GBHBWTDXPCPY5JEFE04",
+          "actor_user_id": 1,
+          "action": "platform.import.committed",
+          "aggregate_type": "import_job",
+          "aggregate_id": "5",
+          "occurred_at": "2026-12-09T23:10:40.000000Z"
+        },
+        {
+          "id": 594,
+          "request_id": "01M9EHCVFW96D44JPCT0KG9KHJ",
+          "actor_user_id": 1,
+          "action": "talent.candidate_communication.logged",
+          "aggregate_type": "candidate_communication",
+          "aggregate_id": "1",
+          "occurred_at": "2026-12-09T23:14:40.000000Z"
+        },
+        {
+          "id": 595,
+          "request_id": "01M9EHCVJKCXFMGNY51SHVBX5P",
+          "actor_user_id": 1,
+          "action": "sensitive_field_access",
+          "aggregate_type": "candidate_communication",
+          "aggregate_id": "1",
+          "occurred_at": "2026-12-09T23:14:40.000000Z"
+        },
+        {
+          "id": 596,
+          "request_id": "01M9EHEMCZ0QR4P70VEWSD35QZ",
+          "actor_user_id": 1,
+          "action": "talent.talent_pool_tag.created",
+          "aggregate_type": "talent_pool_tag",
+          "aggregate_id": "1",
+          "occurred_at": "2026-12-09T23:15:39.000000Z"
+        },
+        {
+          "id": 597,
+          "request_id": "01M9EHEMGCTNGWA3BPAXNGEGZE",
+          "actor_user_id": 1,
+          "action": "sensitive_field_access",
+          "aggregate_type": "talent_pool_tag",
+          "aggregate_id": "1",
+          "occurred_at": "2026-12-09T23:15:39.000000Z"
+        }
+      ]
+    },
+    "final": {
+      "observed_at_utc": "2026-12-09T23:21:12Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "matched_command_receipts": [
+        {
+          "id": 299,
+          "scope": "POST:v1/imports/jobs",
+          "status": "COMPLETED",
+          "response_status": 201,
+          "response_request_id": "01M9EH1X31B752KT2WJRMTY5K9",
+          "matched_fixture_by": "job"
+        },
+        {
+          "id": 300,
+          "scope": "POST:v1/imports/jobs/{id}/validate",
+          "status": "COMPLETED",
+          "response_status": 200,
+          "response_request_id": "01M9EH1XN2Q08WVV48T2GJFSW1",
+          "matched_fixture_by": "job"
+        },
+        {
+          "id": 301,
+          "scope": "POST:v1/imports/jobs/{id}/commit",
+          "status": "COMPLETED",
+          "response_status": 200,
+          "response_request_id": "01M9EH5GBHBWTDXPCPY5JEFE04",
+          "matched_fixture_by": "job"
+        },
+        {
+          "id": 302,
+          "scope": "CMD:talent.recruitment.communication",
+          "status": "COMPLETED",
+          "response_status": 201,
+          "response_request_id": null,
+          "matched_fixture_by": "communication"
+        },
+        {
+          "id": 303,
+          "scope": "CMD:talent.recruitment.talent-pool",
+          "status": "COMPLETED",
+          "response_status": 201,
+          "response_request_id": null,
+          "matched_fixture_by": "tag"
+        }
+      ],
+      "persisted_preview_facts": [
+        {
+          "job_id": 5,
+          "rows": [
+            {
+              "source_row": 2,
+              "status": "VALID",
+              "display_name_matches_marker": true,
+              "source": null,
+              "has_contact_fields": false
+            }
+          ]
+        }
+      ],
+      "counts": {
+        "Candidate": 1,
+        "CandidateApplication": 0,
+        "CandidateCommunication": 1,
+        "CandidateConversion": 0,
+        "CandidateEvaluation": 0,
+        "CandidateImport": 1,
+        "Interview": 0,
+        "Offer": 0,
+        "Requisition": 0,
+        "RequisitionOpening": 0,
+        "TalentPoolTag": 1,
+        "Person": 18,
+        "Employment": 18,
+        "User": 7
+      },
+      "candidates": [
+        {
+          "id": 1,
+          "display_name": "AUDIT_R85_CANDIDATE_20261210",
+          "source": null,
+          "status": "NEW",
+          "linked_person_id": null,
+          "recorded_at": "2026-12-09T23:10:40.000000Z",
+          "no_contact_data_or_hashes": true
+        }
+      ],
+      "jobs": [
+        {
+          "id": 5,
+          "type": "candidates",
+          "mode": "create",
+          "format": "xlsx",
+          "schema_version": "v1",
+          "status": "SUCCEEDED",
+          "original_name": "audit-r85-candidate-create.xlsx",
+          "file_hash": "095cf02cc37013dfd8e1e8a1701349974d806bb2ce2cd1d9660f176f1cf4db41",
+          "file_size": 7230,
+          "uploaded_by": 1,
+          "total_rows": 1,
+          "valid_rows": 1,
+          "invalid_rows": 0,
+          "committed_rows": 1,
+          "failed_rows": 0,
+          "validated_at": "2026-12-09T23:08:42.000000Z",
+          "committed_at": "2026-12-09T23:10:40.000000Z"
+        }
+      ],
+      "job_rows": [
+        {
+          "job_id": 5,
+          "source_row": 2,
+          "validation_status": "VALID",
+          "action": "new",
+          "error_code": null,
+          "error_field": null,
+          "entity_type": "candidate_import",
+          "entity_id": 1,
+          "result_status": "SUCCEEDED"
+        }
+      ],
+      "related_counts": {
+        "CandidateApplication": 0,
+        "Interview": 0,
+        "Offer": 0,
+        "CandidateConversion": 0
+      },
+      "domain_imports": [
+        {
+          "id": 1,
+          "requisition_id": null,
+          "source": "IMPORT",
+          "status": "COMPLETED",
+          "row_count": 1,
+          "accepted_count": 1,
+          "rejected_count": 0,
+          "recorded_at": "2026-12-09T23:10:40.000000Z",
+          "only_fixture_candidate_ids": [
+            1
+          ]
+        }
+      ],
+      "evaluations": [],
+      "communications": [
+        {
+          "id": 1,
+          "candidate_id": 1,
+          "channel": "OTHER",
+          "direction": "INBOUND",
+          "subject": "AUDIT_R85_INBOUND_NOTE",
+          "body": "AUDIT_R85_SYNTHETIC_COMMUNICATION_ONLY",
+          "consent_basis": "AUDIT_SYNTHETIC",
+          "sent_at": null,
+          "recorded_at": "2026-12-09T23:14:40.000000Z"
+        }
+      ],
+      "talent_pool_tags": [
+        {
+          "id": 1,
+          "candidate_id": 1,
+          "tag": "AUDIT_R85_POOL",
+          "reason": "AUDIT_R85_SYNTHETIC_POOL_REASON",
+          "retention_until": null,
+          "status": "ACTIVE",
+          "recorded_at": "2026-12-09T23:15:39.000000Z"
+        }
+      ],
+      "audit_events": [
+        {
+          "id": 589,
+          "request_id": "01M9EH1X31B752KT2WJRMTY5K9",
+          "actor_user_id": 1,
+          "action": "platform.import.uploaded",
+          "aggregate_type": "import_job",
+          "aggregate_id": "5",
+          "occurred_at": "2026-12-09T23:08:42.000000Z"
+        },
+        {
+          "id": 590,
+          "request_id": "01M9EH1XN2Q08WVV48T2GJFSW1",
+          "actor_user_id": 1,
+          "action": "platform.import.validated",
+          "aggregate_type": "import_job",
+          "aggregate_id": "5",
+          "occurred_at": "2026-12-09T23:08:42.000000Z"
+        },
+        {
+          "id": 591,
+          "request_id": "01M9EH5GBHBWTDXPCPY5JEFE04",
+          "actor_user_id": 1,
+          "action": "talent.candidate.imported",
+          "aggregate_type": "candidate",
+          "aggregate_id": "1",
+          "occurred_at": "2026-12-09T23:10:40.000000Z"
+        },
+        {
+          "id": 592,
+          "request_id": "01M9EH5GBHBWTDXPCPY5JEFE04",
+          "actor_user_id": 1,
+          "action": "talent.candidate_import.completed",
+          "aggregate_type": "candidate_import",
+          "aggregate_id": "1",
+          "occurred_at": "2026-12-09T23:10:40.000000Z"
+        },
+        {
+          "id": 593,
+          "request_id": "01M9EH5GBHBWTDXPCPY5JEFE04",
+          "actor_user_id": 1,
+          "action": "platform.import.committed",
+          "aggregate_type": "import_job",
+          "aggregate_id": "5",
+          "occurred_at": "2026-12-09T23:10:40.000000Z"
+        },
+        {
+          "id": 594,
+          "request_id": "01M9EHCVFW96D44JPCT0KG9KHJ",
+          "actor_user_id": 1,
+          "action": "talent.candidate_communication.logged",
+          "aggregate_type": "candidate_communication",
+          "aggregate_id": "1",
+          "occurred_at": "2026-12-09T23:14:40.000000Z"
+        },
+        {
+          "id": 595,
+          "request_id": "01M9EHCVJKCXFMGNY51SHVBX5P",
+          "actor_user_id": 1,
+          "action": "sensitive_field_access",
+          "aggregate_type": "candidate_communication",
+          "aggregate_id": "1",
+          "occurred_at": "2026-12-09T23:14:40.000000Z"
+        },
+        {
+          "id": 596,
+          "request_id": "01M9EHEMCZ0QR4P70VEWSD35QZ",
+          "actor_user_id": 1,
+          "action": "talent.talent_pool_tag.created",
+          "aggregate_type": "talent_pool_tag",
+          "aggregate_id": "1",
+          "occurred_at": "2026-12-09T23:15:39.000000Z"
+        },
+        {
+          "id": 597,
+          "request_id": "01M9EHEMGCTNGWA3BPAXNGEGZE",
+          "actor_user_id": 1,
+          "action": "sensitive_field_access",
+          "aggregate_type": "talent_pool_tag",
+          "aggregate_id": "1",
+          "occurred_at": "2026-12-09T23:15:39.000000Z"
+        },
+        {
+          "id": 598,
+          "request_id": "01M9EHFGNEGYV9MM2F6RH8310S",
+          "actor_user_id": 1,
+          "action": "sensitive_field_access",
+          "aggregate_type": "candidate_communication",
+          "aggregate_id": "1",
+          "occurred_at": "2026-12-09T23:16:08.000000Z"
+        },
+        {
+          "id": 599,
+          "request_id": "01M9EHFJMXNK4SAHH0120JA53R",
+          "actor_user_id": 1,
+          "action": "sensitive_field_access",
+          "aggregate_type": "talent_pool_tag",
+          "aggregate_id": "1",
+          "occurred_at": "2026-12-09T23:16:10.000000Z"
+        },
+        {
+          "id": 600,
+          "request_id": "01M9EHJG0F4EJSMH81AKJV1JF1",
+          "actor_user_id": 2,
+          "action": "sensitive_field_access",
+          "aggregate_type": "talent_pool_tag",
+          "aggregate_id": "1",
+          "occurred_at": "2026-12-09T23:17:45.000000Z"
+        }
+      ]
+    }
+  },
+  "audit_reconciliation": {
+    "successful_write_requests": 5,
+    "write_audit_events": 7,
+    "matched_completed_receipts": 5,
+    "joined_to_request_id_in_receipt": 3,
+    "joined_to_response_marker_and_scope_in_receipt": 2,
+    "sensitive_access_audit_events": 5,
+    "duplicate_success_audit_rows": 0
+  },
+  "defect_context": {
+    "BUG-0074": [
+      "backend/app/Modules/Platform/Imports/Support/ImportFileParser.php:286-330",
+      "backend/app/Modules/Platform/Imports/Services/ImportValidationService.php:38-73",
+      "backend/app/Modules/Talent/Imports/CandidateImportHandler.php:86-134,202-231"
+    ],
+    "BUG-0075": [
+      "frontend/src/modules/talent/recruiting/api.ts:743-746",
+      "frontend/src/modules/talent/recruiting/components/CandidateApplicationsPanel.vue:54-70",
+      "frontend/src/modules/talent/recruiting/components/CandidateInterviewsPanel.vue:54-70",
+      "backend/routes/api.php:1234-1237",
+      "docs/openapi/openapi.yaml:10059-10100"
+    ],
+    "BUG-0044": "Historical request/ORG_UNIT controller diagnosis; the current normal HR workspace has no parent fixture."
+  },
+  "coverage_delta": {
+    "r76_crosswalk": "api-path-get-crosswalk-round76.json",
+    "status_updates": [
+      {
+        "method": "GET",
+        "path_template": "/v1/recruitment/candidates/{id}/interviews",
+        "operation_id": "listCandidateInterviews",
+        "path": "/v1/recruitment/candidates/1/interviews",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EH8KESNY49YX2Z0KQV4ED4",
+        "actor": "demo.admin",
+        "channel": "candidate row click and empty interview GET",
+        "r76_status": "NOT_RUN_R76",
+        "r85_status": "HTTP_200_EMPTY_EXISTING_CANDIDATE"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/recruitment/candidates/{id}/evaluations",
+        "operation_id": "recruitmentCandidateEvaluationsIndex",
+        "path": "/v1/recruitment/candidates/1/evaluations",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EHAY1RY74GAV26X47C09C6",
+        "actor": "demo.admin",
+        "channel": "evaluation tab; empty list and missing-interview guard",
+        "r76_status": "NOT_RUN_R76",
+        "r85_status": "HTTP_200_EMPTY_EXISTING_CANDIDATE"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/recruitment/candidates/{id}/communications",
+        "operation_id": "recruitmentCandidateCommunicationsIndex",
+        "path": "/v1/recruitment/candidates/1/communications",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EHFGNEGYV9MM2F6RH8310S",
+        "actor": "demo.admin",
+        "channel": "real tab UI, persisted fixture row",
+        "r76_status": "NOT_RUN_R76",
+        "r85_status": "HTTP_200_ONE_PERSISTED_SYNTHETIC_RECORD"
+      },
+      {
+        "method": "GET",
+        "path_template": "/v1/recruitment/candidates/{id}/talent-pool",
+        "operation_id": "recruitmentCandidateTalentPoolIndex",
+        "path": "/v1/recruitment/candidates/1/talent-pool",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EHFJMXNK4SAHH0120JA53R",
+        "actor": "demo.admin",
+        "channel": "real tab UI, persisted fixture row",
+        "r76_status": "NOT_RUN_R76",
+        "r85_status": "HTTP_200_ONE_PERSISTED_SYNTHETIC_RECORD"
+      }
+    ],
+    "observed_distinct_get_templates_through_r85": 194,
+    "observed_path_placeholder_get_templates_through_r85": 66,
+    "outside_these_rounds_get_operation_ids": [
+      "listRequisitionOpenings"
+    ],
+    "path_placeholder_templates_outside_these_rounds": 1,
+    "non_get_requests_in_r85": 6,
+    "non_get_templates_observed_in_r85": 5,
+    "excludes_uncontracted_applications_get": true,
+    "overall_api_behaviour": "UNVERIFIED"
+  },
+  "cleanup": {
+    "sessions": {
+      "admin": {
+        "actor": "demo.admin",
+        "http": 200,
+        "request_id": "01M9EHR97K07E85PV4PB5AVE50",
+        "landed_on": "/login",
+        "closed": true
+      },
+      "hr": {
+        "actor": "demo.hr",
+        "http": 200,
+        "request_id": "01M9EHRMA9JW3FXM064CTA9CT1",
+        "landed_on": "/login",
+        "closed": true
+      }
+    },
+    "synthetic_candidate_import_communication_and_tag_retained": true
+  },
+  "limits": [
+    "The candidate is not a real person and has no contact data; no requisition, application, interview, evaluation, offer or conversion persisted.",
+    "The source-field loss was observed on a valid sparse XLSX and independently confirmed by the current parser on the exact uploaded bytes. No product fix or parser bypass was used.",
+    "The separate HR comparison is a role/operation UI observation, not an object isolation or field-ceiling test.",
+    "No business code, authorization, staging or commits changed. No production or direct DB writes."
+  ]
+}

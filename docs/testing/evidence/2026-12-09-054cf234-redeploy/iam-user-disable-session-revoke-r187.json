@@ -1,0 +1,104 @@
+{
+  "case_id": "LIVE-IAM-USER-DISABLE-SESSION-REVOKE-R187",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actors": {
+    "admin": {"user": "demo.admin", "user_id": 1},
+    "subject": {"user": "audit.r184.user", "user_id": 8}
+  },
+  "channel": "真实浏览器（两个独立会话）+只读DB+源码核实",
+  "page": "POST /v1/users/8/disable → 受试者活跃会话复查 → POST /v1/users/8/enable（复原）",
+  "purpose": "补齐 R186 未验证项：账号被禁用后，已存在的活跃会话是否立即失效，以及禁用后能否再登录。",
+  "precondition": {"user_8": {"id": 8, "status": "ACTIVE", "auth_version": 3, "roles": []}, "subject_session": "已登录并 /v1/me 200"},
+  "executed": [
+    {
+      "step": "受试者建立活跃会话",
+      "method": "GET",
+      "path": "/v1/me",
+      "status": 200,
+      "note": "禁用前的基线：会话有效"
+    },
+    {
+      "step": "禁用账号（专用端点）",
+      "method": "POST",
+      "path": "/v1/users/8/disable",
+      "status": 200,
+      "request_id": "01M9G04VB7YFQM4M1HW6F2SAR3",
+      "request_body": {"reason": "AUDIT-R187 禁用合成账号以验证会话失效"},
+      "response": {"id": 8, "status": "DISABLED", "auth_version": 3, "sessions_revoked": 1}
+    },
+    {
+      "step": "受试者会话立即复查（未重新登录）",
+      "results": [
+        {"path": "/v1/me", "status": 401, "code": "UNAUTHENTICATED"},
+        {"path": "/v1/me/permissions", "status": 401},
+        {"path": "/v1/users", "status": 401}
+      ],
+      "note": "**活跃会话立即全部失效**"
+    },
+    {
+      "step": "禁用状态下重新登录",
+      "method": "POST",
+      "path": "/v1/auth/login",
+      "status": 401,
+      "request_id": "01M9G056T8W5MZ5CQ9QRZF1SNS",
+      "response": {"code": "UNAUTHENTICATED", "message": "Authentication failed.", "reason": "BAD_CREDENTIALS"},
+      "note": "登录被拒，且**不泄露『账号已禁用』**（统一 BAD_CREDENTIALS）"
+    },
+    {
+      "step": "复原：重新启用",
+      "method": "POST",
+      "path": "/v1/users/8/enable",
+      "status": 200,
+      "request_id": "01M9G05XYGNN0WQ00WD11C7Y6X",
+      "request_body": {"reason": "AUDIT-R187 复原：重新启用合成账号"},
+      "response": {"id": 8, "status": "ACTIVE", "auth_version": 4, "sessions_revoked": 0}
+    }
+  ],
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T12:53:00Z",
+    "user_8_final": {"id": 8, "status": "ACTIVE", "auth_version": 4},
+    "disable_request_audit_events": [],
+    "disable_request_auth_events": [{"event_type": "user.disabled", "result": "SUCCESS"}],
+    "note": "禁用事件写入 auth_events（与 R184 的 user.created 同一通道），非 audit_events"
+  },
+  "design_notes": [
+    {"fact": "`PATCH /v1/users/{id}` 显式拒绝 `status` 字段，返回 DEDICATED_USER_STATUS_ENDPOINT，要求走专用 disable/enable 端点", "assessment": "设计严谨：状态变更与会话吊销耦合在专用命令中，避免普通资料更新误改状态"},
+    {"fact": "禁用响应含 `sessions_revoked: 1`，实测该数量与实际失效会话一致", "assessment": "可观测性好"},
+    {"fact": "禁用后登录返回统一 `BAD_CREDENTIALS` 而非 `ACCOUNT_DISABLED`", "assessment": "**不泄露账号存在性/状态**，属安全正面设计"}
+  ],
+  "defect": null,
+  "defect_note": "禁用即时吊销会话、禁用后拒绝登录、错误信息不泄露状态、专用端点隔离均正确，未发现缺陷。",
+  "write_scope": {
+    "non_get_requests": 3,
+    "breakdown": [
+      {"method": "POST", "path": "/v1/users/8/disable", "status": 200, "purpose": "禁用账号"},
+      {"method": "POST", "path": "/v1/auth/login", "status": 401, "purpose": "禁用下登录（被拒）"},
+      {"method": "POST", "path": "/v1/users/8/enable", "status": 200, "purpose": "复原启用"}
+    ],
+    "business_writes": 2,
+    "net_account_state_change": "无——禁用后已重新启用，账号 #8 最终 ACTIVE，与测试前一致",
+    "permission_changed": false,
+    "permission_changed_note": "仅临时禁用后复原；未授予/撤销任何角色（#8 绑定始终为空）",
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "user #8 最终 status=ACTIVE、auth_version=4（因禁用+启用各推进一次）、角色绑定为空",
+    "note": "未删除账号；auth_version 由 3 升至 4 属正常版本推进，非异常"
+  },
+  "session": {
+    "login": "normal_form_login ×2（admin + 受试者）",
+    "logout_request_ids": ["01M9G06H7Q46K8V7H9YRSMZY2G"],
+    "subject_session_note": "受试者会话已在禁用时被服务端吊销（401），无需也无法主动注销",
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "PASS",
+  "assertion_limit": "仅判：①专用 disable 端点 200（status=DISABLED、sessions_revoked=1）；②受试者**活跃会话立即**对 /v1/me、/v1/me/permissions、/v1/users 全部 401 UNAUTHENTICATED；③禁用状态下重新登录 401 BAD_CREDENTIALS（不泄露账号状态）；④enable 复原 200（ACTIVE、auth_version=4）；⑤禁用事件写入 auth_events。据此判 PASS，不登记缺陷。**未验证**：多会话（>1）同时吊销的计数准确性、禁用对 API token/长连接的影响、enable 后旧会话是否可恢复（应不可）、并发禁用/启用竞争。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r187-user-disabled-session-revoked.png", "bytes": 80367, "sha256": "1df6f050253abb9f34d089ce66325f120d8ad4876967e69faa70988c99c53d0d", "note": "该图为复原后的用户管理页；吊销判定以 disable 响应 sessions_revoked=1 与复查 401 为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

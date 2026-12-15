@@ -1,0 +1,74 @@
+{
+  "case_id": "LIVE-API-IAM-ACCESS-REVIEW-NO-UI-R162",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器（已认证会话）+只读DB无关（无写入）+源码核实",
+  "page": "GET /v1/access-review、GET /v1/auth/events；该路由族此前在索引中零覆盖",
+  "purpose": "覆盖访问复核（SoD 风险 / 长期未用高危授权）端点，并检验其在前端是否有真实出口。",
+  "executed": [
+    {
+      "step": "读取访问复核",
+      "method": "GET",
+      "path": "/v1/access-review",
+      "status": 200,
+      "request_id": "01M9FRRXHH9QBBBZ12YRP4K2PS",
+      "response_facts": {
+        "generated_at": "2026-12-10T10:42:50Z",
+        "unused_high_risk_bindings": [],
+        "sod_risks_count": 6,
+        "sod_risks": [
+          {"principal_id": 1, "capabilities": ["payroll.run.approve", "payroll.run.prepare"], "kind": "OBJECT_LEVEL"},
+          {"principal_id": 1, "capabilities": ["payroll.run.prepare", "payroll.run.publish"], "kind": "OBJECT_LEVEL"},
+          {"principal_id": 1, "capabilities": ["payroll.run.approve", "payroll.run.review"], "kind": "OBJECT_LEVEL"},
+          {"principal_id": 1, "capabilities": ["iam.audit.read", "iam.binding.manage"], "kind": "CUMULATIVE"},
+          {"principal_id": 1, "capabilities": ["iam.audit.read", "iam.role.manage"], "kind": "CUMULATIVE"},
+          {"principal_id": 1, "capabilities": ["iam.audit.read", "people.employee.manage"], "kind": "CUMULATIVE"}
+        ]
+      }
+    },
+    {
+      "step": "读取授权事件流（对照端点）",
+      "method": "GET",
+      "path": "/v1/auth/events",
+      "query": "page=1&page_size=5",
+      "status": 200,
+      "request_id": "01M9FRTJE5BBCB1BXJD2489KDV",
+      "response_facts": {"total": 622, "sample_event_types": ["login.succeeded", "logout"]}
+    }
+  ],
+  "ui_exit_finding": {
+    "conclusion": "访问复核（SoD 风险面板）在**生产前端没有任何 UI 出口**",
+    "evidence": [
+      "getAdminSnapshot() 在 frontend/src/api/http.ts:616 定义，其中以 `unwrap(client.get('/access-review')).catch(() => null)` 静默吞错",
+      "`grep -rn getAdminSnapshot frontend/src --include=*.vue --include=*.ts | grep -vE 'contracts.ts|mocks/'` → 仅 1 处命中，即 http.ts 的定义本身；**无任何页面或 store 调用它**",
+      "frontend/src 中 `accessReview` 只出现在 contracts.ts（类型定义）、http.ts（定义与 normaliser）与 mocks/adapter.ts；**.vue 文件 0 命中**",
+      "实际打开 /system/users 后只发出 GET /v1/users 与 GET /v1/roles，**未发出 GET /v1/access-review、GET /v1/capabilities**，页面亦无 SoD 风险区块"
+    ],
+    "risk": "静默吞错设计（`.catch(() => null)`）意味着即使未来接上 UI，端点失败也会渲染成「无风险」而不是报错——当前因无调用者而暂不可观测，但该模式本身是风险点"
+  },
+  "defect": {
+    "id": "BUG-0104",
+    "severity": "P3",
+    "field_class": "F14",
+    "title": "访问复核与授权事件端点已实现且有契约，但生产前端无任何出口；SoD 风险与长期未用高危授权无法在界面上查看",
+    "impact": "治理能力存在但不可达：管理员无法在界面发现 principal 1 同时持有 payroll.run.approve/prepare/publish/review 等 6 条 SoD 风险；交接或评审只能靠直接调用 API",
+    "not_claimed": "未判断产品是否有意仅提供 API；未验证若接上 UI 后的渲染正确性；未改变任何授权或数据"
+  },
+  "write_scope": {
+    "non_get_requests": [],
+    "business_writes": 0,
+    "note": "两条均为 GET 读；未创建/修改用户、角色、授权",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FRV480CCN83WRY1H9BTS37"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "FAIL",
+  "assertion_limit": "仅判：①GET /v1/access-review 正常返回（200，6 条 SoD 风险、unused_high_risk_bindings 为空、generated_at 有值），GET /v1/auth/events 正常返回（200，total=622）——后端能力可用；②生产前端**无任何调用者**（唯一命中是 http.ts 内定义，.vue 0 命中，实际打开 /system/users 未请求该端点、页面无 SoD 区块），据此登记 BUG-0104（P3/F14）。未验证：接入 UI 后的展示正确性、unused_high_risk_bindings 非空时的行为、产品对「仅 API」是否有意为之。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r162-system-users-no-sod-panel.png", "bytes": 79470, "sha256": "e31048ed586f6316067476afb6dcd8103c8248c1a267da06d1d6bbea8a380302", "note": "该截图为 /system/users 用户管理页，可见页面无 SoD 风险区块；端点可用性以 requestID 01M9FRRXHH9QBBBZ12YRP4K2PS 的响应体为准。"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

@@ -1,0 +1,76 @@
+{
+  "record_type": "Real-browser read-only page catalog parent-filter regression retest; sanitized",
+  "case_id": "RETEST-054CF234-BUG-0037",
+  "observed_at_utc": {
+    "start": "2026-12-09T10:43:36Z",
+    "end": "2026-12-09T10:44:52Z"
+  },
+  "source": "Isolated playwright-cli session lead-pages-parent-r24; normal UI login as demo.admin; read-only filter and GET requests only.",
+  "deployment": {
+    "environment": "local",
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_before": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http_status": 200,
+      "request_id": "01M9D6E26EHWW0ABBYVJ6H614"
+    },
+    "meta_after_logout": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http_status": 200,
+      "request_id": "01M9D6G0R96NBVY9N2XRBD6BT4"
+    }
+  },
+  "actor": {
+    "username": "demo.admin",
+    "is_privileged": true,
+    "roles": ["AUDITOR", "SUPER_ADMIN", "SYSTEM_ADMIN"],
+    "identity_request_id": "01M9D6E26SH6K2EJNQDZAY2K9N",
+    "authentication": "normal UI login; credential omitted"
+  },
+  "steps": [
+    "Opened /system/pages; the page directory initially showed 55 records.",
+    "Filled the visible free-text 所属目录 field with 员工档案 and submitted the UI search.",
+    "Observed the UI request URL include parent=员工档案 and the page directory render its no-results empty state.",
+    "Sent a read-only corroborating GET for the same parent value and an unfiltered list GET.",
+    "Logged out through the normal UI account-menu confirmation."
+  ],
+  "filtered_query": {
+    "method": "GET",
+    "path": "/v1/system/pages?parent=%E5%91%98%E5%B7%A5%E6%A1%A3%E6%A1%88&page=1&page_size=20&sort=sort_order&direction=asc",
+    "http_status": 200,
+    "business_code": "OK",
+    "request_id": "01M9D6F0G9RKV3FVPJVEJB2WN5",
+    "total": 0,
+    "items_count": 0,
+    "ui_state": "Page directory shows 暂无页面 and 当前筛选条件下没有页面."
+  },
+  "unfiltered_baseline": {
+    "method": "GET",
+    "path": "/v1/system/pages?page=1&page_size=20",
+    "http_status": 200,
+    "business_code": "OK",
+    "request_id": "01M9D6EJR13XHQSF2CH0KJ8HVE",
+    "total": 55,
+    "items_count": 20
+  },
+  "source_contract_observation": {
+    "file": "backend/app/Modules/IAM/Services/PageAdminService.php",
+    "filter_logic": "Parent filtering casts numeric inputs and compares parent_id; otherwise it compares exact parent_code.",
+    "browser_value_kind": "The user-facing page name 员工档案 was sent as a literal parent string, not as an observed parent_code or numeric parent_id."
+  },
+  "result": "FAIL; BUG-0037 remains reproducible on the current backend and SPA SHA. The parent filter is a free-text field; entering the displayed directory name returns zero although the unfiltered catalog contains 55 records.",
+  "cleanup": {
+    "business_data": "No page, permission, or business data was created or modified; only GET requests were sent.",
+    "session": "Normal UI account-menu logout returned to /login.",
+    "credentials": "No password, token, cookie, or browser-storage value retained."
+  },
+  "boundaries": [
+    "Only the parent-name filter behavior was exercised; page_code and numeric parent_id search were not tested.",
+    "The unfiltered GET count is 55; this does not claim that every catalog row is visible on page 1.",
+    "One pre-login console error existed; no zero-console-error claim is made."
+  ]
+}

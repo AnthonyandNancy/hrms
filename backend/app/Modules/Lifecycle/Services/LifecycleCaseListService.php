@@ -129,7 +129,7 @@ final class LifecycleCaseListService
             $reasons = [];
 
             foreach ($intents as $intent) {
-                [$row, $rowPartial, $reason] = $this->intentRow($intent, $asOf, $viewer->userId());
+                [$row, $rowPartial, $reason] = $this->intentRow($intent, $asOf, $viewer);
                 $rows[] = $row;
                 $partial = $partial || $rowPartial;
 
@@ -162,7 +162,7 @@ final class LifecycleCaseListService
         // frontend slicing and no full intent-table materialisation.
         $intents = $query->orderByDesc('planned_effective_on')->orderByDesc('id')->limit($offset + $pageSize)->get();
         foreach ($intents as $intent) {
-            [$row, $rowPartial, $reason] = $this->intentRow($intent, $asOf, $viewer->userId());
+            [$row, $rowPartial, $reason] = $this->intentRow($intent, $asOf, $viewer);
             $rows[] = $row;
             $partial = $partial || $rowPartial;
 
@@ -252,9 +252,9 @@ final class LifecycleCaseListService
     /**
      * @return array{0: array<string, mixed>, 1: bool, 2: string|null}
      */
-    private function intentRow(LifecycleIntent $intent, string $asOf, ?int $viewerUserId): array
+    private function intentRow(LifecycleIntent $intent, string $asOf, Principal $viewer): array
     {
-        $case = $this->workflow->projection((int) $intent->case_id);
+        $case = $this->workflow->projection((int) $intent->case_id, $viewer);
         $partial = false;
         $reason = null;
 
@@ -304,7 +304,7 @@ final class LifecycleCaseListService
         // omits the boolean. It must never turn an unrelated case into a todo.
         $isAwaitingMe = in_array($applicationStatus, self::OPEN_STATUSES, true)
             && (($case['is_awaiting_me'] ?? false) === true
-                || ($viewerUserId !== null && $currentAssignee === $viewerUserId));
+                || $currentAssignee === $viewer->userId());
 
         return [[
             'row_id' => 'case-'.(int) $intent->case_id,
@@ -446,6 +446,10 @@ final class LifecycleCaseListService
 
     private function lane(string $applicationStatus, string $effectStatus, ?string $effectiveDate, string $asOf): string
     {
+        if (in_array($applicationStatus, ['CANCELLED', 'WITHDRAWN', 'REJECTED'], true)) {
+            return 'TERMINAL';
+        }
+
         if (in_array($applicationStatus, self::OPEN_STATUSES, true)) {
             return 'PENDING_APPROVAL';
         }

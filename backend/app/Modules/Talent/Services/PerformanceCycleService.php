@@ -284,6 +284,17 @@ final class PerformanceCycleService
                 ]);
             }
 
+            $unrated = $reviews
+                ->filter(fn (PerformanceReview $review): bool => $this->finalRating($review) === null)
+                ->count();
+
+            if ($unrated > 0) {
+                throw new ConflictException('Every performance review must have an explicit rating before publication.', [
+                    'reason' => 'PERFORMANCE_RATING_REQUIRED',
+                    'unrated_reviews' => $unrated,
+                ]);
+            }
+
             $publishedAt = $this->clock->now();
 
             $cycle->forceFill([
@@ -473,6 +484,9 @@ final class PerformanceCycleService
                         'manager_rating' => $snapshot->manager_rating,
                         'calibrated_rating' => $snapshot->calibrated_rating,
                         'final_rating' => (string) $snapshot->final_rating,
+                        'score_scaled' => $snapshot->score_scaled,
+                        'grade' => $snapshot->grade,
+                        'source_revision' => $snapshot->source_revision,
                         'snapshot' => true,
                         'published_at' => $this->iso($snapshot->published_at),
                         'published_by' => (int) $snapshot->published_by,
@@ -784,11 +798,18 @@ final class PerformanceCycleService
 
     /**
      * Server-owned final rating rule. Calibration wins, then manager evidence,
-     * then self evidence. The value is stored verbatim as a string.
+     * then self evidence. Explicit zero is evidence, but null and blank are not.
+     * The selected value is stored verbatim; no numeric scale is inferred.
      */
-    private function finalRating(PerformanceReview $review): string
+    private function finalRating(PerformanceReview $review): ?string
     {
-        return (string) ($review->calibrated_rating ?? $review->manager_rating ?? $review->self_rating ?? '0');
+        foreach ([$review->calibrated_rating, $review->manager_rating, $review->self_rating] as $rating) {
+            if ($rating !== null && trim((string) $rating) !== '') {
+                return (string) $rating;
+            }
+        }
+
+        return null;
     }
 
     /**

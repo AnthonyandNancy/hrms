@@ -17,6 +17,41 @@ final class FieldPolicyService
     public function __construct(private readonly AuditRecorder $audit) {}
 
     /**
+     * Resolve declared field profiles and apply stored tightening overlays in
+     * one read for the current authorization decision.
+     *
+     * @param  list<string>  $fieldKeys
+     * @return array<string, FieldProfile>
+     */
+    public function effectiveProfiles(array $fieldKeys): array
+    {
+        $declared = SensitiveFieldCatalog::fields();
+        $keys = array_values(array_intersect(array_keys($declared), $fieldKeys));
+
+        if ($keys === []) {
+            return [];
+        }
+
+        $stored = FieldPolicy::query()
+            ->whereIn('field_key', $keys)
+            ->get()
+            ->keyBy('field_key');
+        $profiles = [];
+
+        foreach ($keys as $key) {
+            $base = $declared[$key];
+            $policy = $stored->get($key);
+            $requested = $policy !== null ? FieldProfile::tryFrom((string) $policy->field_profile) : null;
+
+            $profiles[$key] = $requested !== null && $requested->rank() > $base->rank()
+                ? $requested
+                : $base;
+        }
+
+        return $profiles;
+    }
+
+    /**
      * @return list<array{field_key: string, profile: string, declared_profile: string, can_tighten: bool}>
      */
     public function rows(): array

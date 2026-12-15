@@ -1,0 +1,76 @@
+{
+  "record_type": "Real-browser authenticated non-admin system-page/API denial checks; sanitized",
+  "observed_at_utc": {
+    "start": "2026-12-09T10:14:41Z",
+    "end": "2026-12-09T10:15:44Z"
+  },
+  "source": "Primary agent isolated playwright-cli session lead-nonadmin-iam-r19; normal UI login as demo.manager; GET-only after login.",
+  "deployment": {
+    "environment": "local",
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_request": {
+      "method": "GET",
+      "path": "/v1/meta",
+      "http_status": 200,
+      "request_id": "01M9D4S505Y5J976D68SM30E6A"
+    }
+  },
+  "actor": {
+    "username": "demo.manager",
+    "same_account_role_context": "LINE_MANAGER; is_privileged=false confirmed by /v1/me in companion case evidence request 01M9D4ND194DWKBZPCY80AR8X7",
+    "authentication": "normal UI login; credential omitted"
+  },
+  "cases": [
+    {
+      "case_id": "LIVE-IAM-054-NONADMIN-PAGES-ROUND19",
+      "page": "/system/pages",
+      "ui": {
+        "final_url": "http://localhost:5180/forbidden?from=/system/pages&reason=PAGE_NOT_GRANTED",
+        "heading": "你没有访问此页面的权限"
+      },
+      "api": {
+        "method": "GET",
+        "path": "/v1/system/pages?page=1&page_size=20",
+        "http_status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED",
+        "request_id": "01M9D4SKDF2GZRQZ3P09EHSKPH",
+        "page_items_returned": false
+      },
+      "result": "PASS for the tested demo.manager denial on page catalog route and its list GET."
+    },
+    {
+      "case_id": "LIVE-IAM-054-NONADMIN-USERS-ROUND19",
+      "page": "/system/users",
+      "ui": {
+        "final_url": "http://localhost:5180/forbidden?from=/system/users&reason=PAGE_NOT_GRANTED",
+        "heading": "你没有访问此页面的权限"
+      },
+      "api": {
+        "method": "GET",
+        "path": "/v1/users?page=1&page_size=20",
+        "http_status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED",
+        "request_id": "01M9D4SSZPZD94ZKEYFMS97KJN",
+        "user_items_returned": false
+      },
+      "result": "PASS for the tested demo.manager denial on user-admin route and its list GET."
+    }
+  ],
+  "cleanup": {
+    "logout": "normal UI account menu and confirmation",
+    "final_url": "http://localhost:5180/login",
+    "business_writes": 0,
+    "role_or_authorization_writes": 0
+  },
+  "boundaries": [
+    "Only this account and these two page/list endpoints were tested; do not infer authorization for other roles, system settings, object scopes, or field ceilings.",
+    "No database or audit table was queried.",
+    "Console had one error entry; it was not independently attributed, and no zero-console-error claim is made.",
+    "No business data or authorization was modified."
+  ],
+  "credentials": "No password, token, cookie, email, or browser storage value was written to this evidence."
+}

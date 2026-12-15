@@ -1,0 +1,71 @@
+{
+  "case_ids": ["LIVE-EMP-054-001", "LIVE-EMP-054-002", "BLOCKED-054-BUG-0027"],
+  "source": "Playwright MCP real browser on deployed SHA 054cf234, demo.admin normal UI login, read-only",
+  "deployment": {
+    "environment": "local",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_request_id": "01M9CSR724MG5Z48DMCABBYMQ3",
+    "footer_build_label_observed": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "scope": "Employee list render, employee detail object identity, and lazy-loaded detail tabs. No create/import/export/archive/edit request was submitted.",
+  "cases": [
+    {
+      "case_id": "LIVE-EMP-054-001",
+      "page": "/hr/employees",
+      "assertions": [
+        "GET /v1/employees?as_of=2026-12-09&page=1&page_size=20&include_archived=0 returned HTTP 200 with total=18 and a matching request_id (01M9CSW4YEZZCRXQZFPBH05VQY).",
+        "The table header rendered 员工列表，共 18 条，第 1 页，共 1 页 and 18 distinct employee rows, so the rendered row count equals the API total for this page.",
+        "Row DEMO-0001 showed 张伟 / 平台组 / 在职 全职 / 2026年1月1日, matching the API row for employment_id 1 (person_name 张伟, org_unit_name 平台组, status ACTIVE, employment_type FULL_TIME, hire_date 2026-01-01).",
+        "Rows expose a 查看 anchor to /hr/employees/{employment_id} plus a separate 归档 button; the archive button was NOT clicked."
+      ],
+      "result": "PASS",
+      "note": "An intermediate Playwright snapshot showed '共 0 条 / 暂无数据' while the request was still resolving; the settled DOM contained 18 rows. The empty snapshot was a loading-state artifact and is explicitly NOT recorded as a defect."
+    },
+    {
+      "case_id": "LIVE-EMP-054-002",
+      "page": "/hr/employees/1",
+      "assertions": [
+        "Clicking the row 查看 anchor navigated to /hr/employees/1 and issued GET /v1/employees/1 which returned HTTP 200.",
+        "The detail workspace rendered 张伟 · DEMO-0001 with the same 部门 平台组 / 状态 在职 / 入职日期 2026年1月1日 as the list row, so the detail object matches the list object for the fields both expose.",
+        "The page states that all tabs belong to this single employee and that missing or field-policy-hidden attributes render 无权查看; 岗位 rendered 无权查看 while 姓名/员工编号/部门/状态/入职日期 were visible. This is UI text only and does not prove masking: the seeded employee has position_id=null and the frontend maps null/empty positions to the same label.",
+        "Tabs are lazy: switching to 任职与异动 issued GET /v1/employments/1/timeline (HTTP 200, 3 records) only at that moment, and switching to 合同 issued GET /v1/employments/1/contracts only then.",
+        "The detail request ids observed were 01M9CSTJCNF7JTNFCDGMC97HT3 (direct read earlier in the session) and 1226 (UI navigation)."
+      ],
+      "result": "PASS for shared-field object identity and lazy tab loading; field masking remains UNVERIFIED",
+      "boundary": "The 合同 tab response was 401 because the session had been concurrently revoked by an external actor (see session_incident), so contract-tab CONTENT is NOT asserted as pass or fail."
+    }
+  ],
+  "blocked": [
+    {
+      "case_id": "BLOCKED-054-BUG-0027",
+      "defect": "BUG-0027",
+      "title": "人事账号打开名册可见员工详情后端 500",
+      "attempt": "Opened an isolated browser context and submitted the normal login form with demo.hr and the password recorded in docs/12-plan-completion-inventory.md:285 (Demo!2026Synthetic).",
+      "observed": "POST /v1/auth/login returned HTTP 401 with code UNAUTHENTICATED, data.reason=BAD_CREDENTIALS, request_id 01M9CSVCW8E362CDK9HF99Q8DH.",
+      "why_blocked": "The re-provisioned database does not accept the repository-documented demo password for demo.hr, so an HR-role session could not be established. BUG-0027 is role-specific (HR_ADMIN opening a visible roster row) and cannot be re-verified from the demo.admin wildcard session without forging identity.",
+      "not_asserted": "This round makes NO claim that BUG-0027 is fixed or still broken on 054cf234. It stays unverified on this baseline.",
+      "possible_followups": "Obtain the current demo.hr credential from the environment owner, or have the owner provision a dedicated HR_ADMIN synthetic account for retest."
+    }
+  ],
+  "session_incident": {
+    "summary": "The demo.admin session was revoked mid-round by a concurrent external actor, not by a product defect.",
+    "timeline": [
+      "07:05:09 GET /v1/employees/1/contracts returned 401 SESSION_INVALID (request_id 01M9CSXKBS83H0BAWA9Q3PX4YM); /v1/me also returned 401.",
+      "Backend access log showed PUT requests at 07:05:01 (422) and 07:05:02/07:05:21 (200) that this audit did not send.",
+      "GET /v1/audit/events (request_id 01M9CT0H1EXQHZHKSKE4HPCTGM, total 12) listed role.bindings.replaced at 07:05:03 and 07:05:23 plus security.sod_risk_accepted at 07:05:03, consistent with an external IAM write changing the actor's authorization version and invalidating the session."
+    ],
+    "conclusion": "Environment concurrency. The 401 on the contracts tab is therefore NOT reported as a contract-endpoint defect.",
+    "recovery": "Re-login as demo.admin succeeded and returned to /dashboard."
+  },
+  "not_verified": [
+    "Contract, certificates/attachments, education, experience, contacts and change-request tab contents.",
+    "Employee create/import/export/archive and the 归档 confirmation path.",
+    "Business-date and department filters and the include_archived toggle on this baseline.",
+    "Any non-admin role session (blocked for demo.hr by credentials).",
+    "Direct MySQL row-level comparison for the 18 employees; whether 岗位 was masked remains UNVERIFIED because the seeded position_id is null."
+  ],
+  "console": {"errors": "1 expected 401 resource error from the revoked session; no JavaScript runtime exception observed", "warnings": 0},
+  "cleanup": {"finalPath": "/dashboard", "unexpectedWrites": "none from this audit; external writes identified in session_incident belong to another actor"},
+  "credentials": "Passwords intentionally omitted from this evidence file."
+}

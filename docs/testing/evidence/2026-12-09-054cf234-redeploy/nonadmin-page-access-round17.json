@@ -1,0 +1,53 @@
+{
+  "record_type": "Read-only non-admin page access check; sanitized",
+  "observed_at_utc": "2026-12-09T09:53Z",
+  "requested_case": "LIVE-IAM-054-NONADMIN-PAGE-ACCESS-ROUND17",
+  "scope": {
+    "baseline_expected": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "page_under_test": "/system/permissions",
+    "api_under_test": "GET /v1/system/permissions",
+    "write_operations": 0
+  },
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "meta_http_status": 200,
+    "meta_request_id": "01M9D3HQY9Z4EYRA7N2KRQ20CQ",
+    "environment": "local",
+    "meta_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_build_time": "2026-12-09T06:52:00Z"
+  },
+  "authentication": {
+    "intended_actor": "demo.manager (preferred existing non-admin account)",
+    "status": "BLOCKED",
+    "reason": "No usable non-admin login credential was available in the assigned browser context; the audit did not attempt to obtain or infer one.",
+    "login_form_submitted": false
+  },
+  "anonymous_observation_only": {
+    "direct_navigation": "/system/permissions",
+    "observed_url_after_spa_handling": "/login?redirect=/system/permissions",
+    "observation": "The anonymous SPA session was sent to the login page. This does not establish the page-access decision for demo.manager or any other authenticated non-admin actor."
+  },
+  "authorized_nonadmin_test": {
+    "status": "NOT_TESTED",
+    "page_access_decision": null,
+    "api_get": {
+      "sent": false,
+      "http_status": null,
+      "business_code": null,
+      "request_id": null
+    },
+    "reason": "Authentication was not established. An anonymous GET would not determine the requested non-admin authorization outcome, so GET /v1/system/permissions was not issued."
+  },
+  "cleanup": {
+    "isolated_playwright_cli_session": "closed",
+    "ui_logout": "not applicable; no authenticated session was created",
+    "credential_containing_snapshot": false
+  },
+  "result": "NOT_TESTED",
+  "boundary": [
+    "The only API call made was the public GET /v1/meta used to confirm the deployed baseline.",
+    "The observed login redirect is anonymous behavior only, not evidence of role-based authorization.",
+    "No source, index, or report files were changed."
+  ]
+}

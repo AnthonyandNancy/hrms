@@ -8,7 +8,9 @@ use App\Modules\People\Contracts\DepartmentMembershipPort;
 use App\Modules\People\Models\Assignment;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
+use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
+use App\Shared\Time\BusinessDate;
 use App\Shared\Time\Clock;
 use Illuminate\Support\Facades\DB;
 
@@ -28,11 +30,30 @@ final class DepartmentMembershipService implements DepartmentMembershipPort
                 ->where('is_primary', true)
                 ->where('valid_from', '<=', $effectiveFrom)
                 ->where('valid_to', '>', $effectiveFrom)
+                ->orderByDesc('valid_from')
                 ->lockForUpdate()
                 ->first();
 
             if ($current === null) {
+                $firstAssignment = Assignment::query()
+                    ->where('employment_id', $employmentId)
+                    ->where('org_unit_id', $orgUnitId)
+                    ->where('is_primary', true)
+                    ->orderBy('valid_from')
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($firstAssignment !== null
+                    && BusinessDate::from($effectiveFrom)->isBefore(BusinessDate::from((string) $firstAssignment->valid_from))) {
+                    throw new ValidationException(['effective_from' => ['The effective date must be after the current assignment start.']]);
+                }
+
                 throw new NotFoundOrForbiddenException;
+            }
+
+            $effectiveDate = BusinessDate::from($effectiveFrom);
+            if (! $effectiveDate->isAfter(BusinessDate::from((string) $current->valid_from))) {
+                throw new ValidationException(['effective_from' => ['The effective date must be after the current assignment start.']]);
             }
 
             // Effective-dated removal: the historical row keeps its validity and
@@ -65,11 +86,29 @@ final class DepartmentMembershipService implements DepartmentMembershipPort
                 ->where('is_primary', true)
                 ->where('valid_from', '<=', $effectiveFrom)
                 ->where('valid_to', '>', $effectiveFrom)
+                ->orderByDesc('valid_from')
                 ->lockForUpdate()
                 ->first();
 
             if ($current === null) {
+                $firstAssignment = Assignment::query()
+                    ->where('employment_id', $employmentId)
+                    ->where('is_primary', true)
+                    ->orderBy('valid_from')
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($firstAssignment !== null
+                    && BusinessDate::from($effectiveFrom)->isBefore(BusinessDate::from((string) $firstAssignment->valid_from))) {
+                    throw new ValidationException(['effective_from' => ['The effective date must be after the current assignment start.']]);
+                }
+
                 throw new NotFoundOrForbiddenException;
+            }
+
+            $effectiveDate = BusinessDate::from($effectiveFrom);
+            if (! $effectiveDate->isAfter(BusinessDate::from((string) $current->valid_from))) {
+                throw new ValidationException(['effective_from' => ['The effective date must be after the current assignment start.']]);
             }
 
             if ((int) $current->org_unit_id === $targetOrgUnitId) {

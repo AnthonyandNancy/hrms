@@ -1,0 +1,128 @@
+{
+  "record_type": "Real-browser read-only leave management workspace check; sanitized",
+  "case_id": "LIVE-LEAVE-054-READONLY-001",
+  "observed_at_utc": {
+    "start": "2026-12-09T10:56:30Z",
+    "end": "2026-12-09T11:02:18Z"
+  },
+  "source": "Isolated playwright-cli session lead-leave-r26; normal UI login as demo.hr; GET reads, tabs and local status filters only.",
+  "deployment": {
+    "environment": "local",
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_login_request_id": "01M9D75PF6ZYJA9KDF56PM9E0D",
+    "meta_after_logout_request_id": "01M9D7FX04C118AZT7P0YT1B3J"
+  },
+  "actor": {
+    "username": "demo.hr",
+    "is_privileged": false,
+    "roles": ["HR_ADMIN", "LINE_MANAGER"],
+    "identity_request_id": "01M9D75PFJ8294E1BX9ZTY0C2V",
+    "authentication": "normal UI login; credential omitted",
+    "relevant_leave_grant_anchor_types": {
+      "time.leave.read": ["COMPANY", "MANAGED"],
+      "time.leave.ledger.read": ["COMPANY", "MANAGED"]
+    },
+    "permissions_request_id": "01M9D7A7GNS75R2A7BE4HAS0JC"
+  },
+  "observations": {
+    "workspace": {
+      "route": "/leave",
+      "ui_access": true,
+      "request_list": {
+        "path": "/v1/time/leave/requests?scope=all&page_size=100",
+        "http_status": 200,
+        "request_id": "01M9D7A7186JB29E4WG8TVGKWC",
+        "total": 1,
+        "sanitized_application_status_counts": {"WITHDRAWN": 1}
+      }
+    },
+    "selected_subject_reads": {
+      "employment_id_2": {
+        "requests": {
+          "path": "/v1/time/leave/requests?scope=all&employment_id=2&page_size=100",
+          "http_status": 200,
+          "request_id": "01M9D7A740X5C23M9GMVH5ZK8C",
+          "total": 1,
+          "sanitized_application_status_counts": {"WITHDRAWN": 1}
+        },
+        "balances": {
+          "path": "/v1/time/leave/balances?employment_id=2",
+          "http_status": 200,
+          "request_id": "01M9D7A78JG17JD8DMH29GJCSQ",
+          "row_count": 1,
+          "ui": "One balance card rendered; no balance values retained."
+        },
+        "ledger": {
+          "path": "/v1/time/leave/ledger?leave_type=PERSONAL&employment_id=2",
+          "http_status": 200,
+          "request_id": "01M9D7A7CSARMH5CRP7F8YBFBT",
+          "row_count": 2,
+          "entry_type_counts": {"RESERVE": 1, "RELEASE": 1},
+          "ui": "The ledger tab showed two entries; no amounts, reasons or source values retained."
+        }
+      },
+      "employment_id_6": {
+        "requests": {
+          "path": "/v1/time/leave/requests?scope=all&employment_id=6&page_size=100",
+          "http_status": 200,
+          "request_id": "01M9D7A76AFXEK0ERWQ43YGEJ5",
+          "total": 0
+        },
+        "balances": {
+          "path": "/v1/time/leave/balances?employment_id=6",
+          "http_status": 200,
+          "request_id": "01M9D7A7AQ8WSR7297XTZE89XC",
+          "row_count": 0
+        },
+        "ledger": {
+          "path": "/v1/time/leave/ledger?leave_type=PERSONAL&employment_id=6",
+          "http_status": 200,
+          "request_id": "01M9D7A7EMN5CSYT9B02931H0D",
+          "row_count": 0
+        },
+        "boundary": "An empty HTTP 200 result is not evidence of an authorization denial or of the exact effective subject scope; the actor has both COMPANY and MANAGED grants."
+      }
+    },
+    "status_filter_ui": {
+      "all_count": 1,
+      "visible_row_status": "WITHDRAWN",
+      "pending_count": 0,
+      "approved_count": 0,
+      "rejected_count": 0,
+      "pending_approved_rejected_clicks": "Each selected view rendered the honest empty-state message; no additional request-list GET was observed during these local tab filters."
+    },
+    "calendar": {
+      "ui_month": "2026-12",
+      "grid_day_event_count": 0,
+      "detail_list_withdrawn_item_count": 1,
+      "detail_status": "WITHDRAWN",
+      "interpretation_limit": "The withdrawn record appears in the detail list but not as a date-cell event, consistent with the UI copy that only approved leave appears on dates; no positive approved-calendar sample was available."
+    },
+    "summary": {
+      "ui_action": "Opened 假期汇总, set explicit range 2026-12-01 through 2026-12-31, selected employment_id=2 and submitted.",
+      "path": "/v1/time/leave/reports/summary?from=2026-12-01&to=2026-12-31&employment_id=2",
+      "http_status": 200,
+      "request_id": "01M9D7DCP7RJ52C53MPH7VS42Q",
+      "total_rows": 1,
+      "response_row_keys": ["balance_minutes", "case_ids", "consumed_minutes", "employment_id", "employment_ids", "granted_minutes", "leave_type_code", "leave_type_id", "leave_type_name", "month", "org_unit_id", "released_minutes", "requested_minutes", "reserved_minutes", "reversed_minutes", "unit"],
+      "ui": "One summary row rendered.",
+      "not_verified": "Summary response has no per-request application-status field, so inclusion or exclusion of withdrawn cases cannot be validated from this record."
+    }
+  },
+  "result": "PASS_LIMITED for the tested authorized read-only workspace path: leave request list, selected employee balances/ledger, status empty states, calendar view and summary endpoint loaded without error on the current baseline. This does not validate the end-to-end on-behalf creation/approval lifecycle or exact COMPANY-vs-MANAGED scope isolation.",
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "session": "Normal UI account-menu logout returned to /login.",
+    "credentials": "No password, token, cookie, browser storage or employee field values retained."
+  },
+  "boundaries": [
+    "Only one actor with overlapping HR_ADMIN and LINE_MANAGER roles was used.",
+    "The second employee query returned empty 200 responses; this cannot distinguish no data from an authorization-scope result.",
+    "No request creation, cancellation, approval, rejection, revoke, policy/type mutation, import or export was performed.",
+    "The existing leave closed-loop case remains BLOCKED for the not-executed authorized creation/approval workflow; this read-only check does not close it.",
+    "Summary totals were not semantically validated against approved-only business rules.",
+    "One pre-login console error was present; no zero-console-error claim is made."
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "case_id": "LIVE-UI-COMPANY-CALENDAR-PUBLISH-R126",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.admin", "user_id": 1, "auth": "normal_form_login", "privileged": true},
+  "channel": "真实浏览器+API读回+只读DB",
+  "page": "/system/settings → 日历",
+  "precondition": {
+    "calendar_rows_before": 1,
+    "version_before": 1,
+    "workweek": [1, 2, 3, 4, 5],
+    "standard_day_minutes": 480,
+    "timezone": "Asia/Shanghai",
+    "holidays_before": 0
+  },
+  "native_steps": [
+    "正常登录后进入公司设置，原生页签“日历”",
+    "只读确认当前版本 v1、中国标准时间（上海）、标准工作日 480 分钟、0 条节假日",
+    "原生“下一版本配置”添加节假日：日期 2026-12-26、名称 AUDIT-R126 合成调休补班、类型“调休补班”（本地待发布列表，尚未提交）",
+    "原生“发布工作日历”打开确认框（提示将发布 2026 年工作日历第 2 版；节假日快照会整体替换）",
+    "原生“确认发布”单击一次"
+  ],
+  "executed": {
+    "method": "POST",
+    "path": "/v1/system/calendars/publish",
+    "status": 200,
+    "request_id": "01M9FDZR2CPB5PZP3ZDPVTGG15",
+    "response": {
+      "version": 2,
+      "timezone": "Asia/Shanghai",
+      "workweek": [1, 2, 3, 4, 5],
+      "standard_day_minutes": 480,
+      "holidays": [{"date": "2026-12-26", "name": "AUDIT-R126 合成调休补班", "type": "MAKEUP"}]
+    },
+    "ui_feedback": "工作日历已发布，正在重新加载当前版本；页面显示当前版本 v2、第 2 版、节假日行 AUDIT-R126 合成调休补班"
+  },
+  "read_only_db_after": {
+    "observed_at_utc": "2026-12-10T07:34:36Z",
+    "calendar_rows": [
+      {"id": 1, "timezone": "Asia/Shanghai", "workweek_json": "[1, 2, 3, 4, 5]", "standard_day_minutes": 480, "version": 2, "created_at": "2026-12-09T06:59:19Z", "updated_at": "2026-12-10T07:34:20Z"}
+    ],
+    "calendar_row_count": 1,
+    "delta": {"version": "1→2", "row_count": "1→1（原地更新快照）"},
+    "audit_rows": [
+      {"id": 981, "action": "time.calendar.published", "aggregate_type": "company_calendar", "aggregate_id": "1", "request_id": "01M9FDZR2CPB5PZP3ZDPVTGG15"}
+    ]
+  },
+  "write_scope": {
+    "non_get_requests": 1,
+    "post_path": "/v1/system/calendars/publish",
+    "business_writes": 1,
+    "version_incremented": true,
+    "holiday_snapshot_replaced": true,
+    "timezone_unchanged": true,
+    "workweek_unchanged": true,
+    "standard_day_minutes_unchanged": true,
+    "permission_changed": false,
+    "api_or_db_bypass": false,
+    "retry": false
+  },
+  "session": {"login": "normal_form_login", "logout": {"method": "POST", "path": "/v1/auth/logout", "status": 200, "request_id": "01M9FE0RSPMWWB1PH7P0BB5TVV"}, "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：一次原生工作日历发布（200）使版本 1→2、节假日快照整体替换为含 1 条 MAKEUP 的新快照、时区/工作日/标准工时保持不变，且 DB 单行原地更新、审计 #981 与 requestID 对账。未验证：多版本历史留存与回滚、非法日期/重复日期校验、空工作日、时区切换副作用、调休补班对考勤计算的实际作用、其他年份/角色、并发或幂等重放。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r126-calendar-v2-published.png", "bytes": 66899, "sha256": "41c0982d9a937b92258a2c35a31390d0a40f308e991659f26f7485ebfca8b9b5"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

@@ -1,0 +1,2263 @@
+{
+  "round": 90,
+  "report_section": "26.162",
+  "origin": "http://localhost:5180",
+  "deployment": {
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a"
+  },
+  "business_time": {
+    "date": "2026-12-10",
+    "timezone": "Asia/Shanghai",
+    "audit_storage": "UTC"
+  },
+  "case_results": {
+    "LIVE-UI-REC-FORM-REQUIRED-PRECHECKS-R90": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/candidates/{id} → 应聘申请／面试安排／Offer",
+      "api_observations": "三个原生表单打开后均无可选需求；不选需求点提交，各自显示必填提示，未发送对应 POST。",
+      "assertion_limit": "只通过前端必填拦截；下拉选项不可用另判，未执行服务端写入或关单拦截。"
+    },
+    "LIVE-UI-REC-EVALUATION-PRECHECK-R90": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/candidates/{id} → 面试评价",
+      "api_observations": "评价和面试 GET 各 200/0；UI 空态正确，提交缺少面试的评价显示提示，未发评价 POST。",
+      "assertion_limit": "仅无关联面试样本；未验证已完成／未完成面试区分和评价落库。"
+    },
+    "LIVE-UI-REC-CONVERT-NO-OFFER-R90": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/candidates/{id} → 录用转入职",
+      "api_observations": "无 Offer 合成候选人仍可打开表单；空编号前端拦截。选有效演示部门、填合成编号后唯一 POST 409 CANDIDATE_NOT_ACCEPTED，中文原因和请求编号一致。",
+      "assertion_limit": "表单保留输入、没有结果链接；所查候选人、入职草稿、员工、转换回执及成功审计不变。仅业务前置拒绝，非权限或正向转入职。"
+    },
+    "LIVE-UI-REC-BOARD-CLOSED-PROJECTION-R90": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/requests → 详情 → 进度看板",
+      "api_observations": "看板 GET 200，已关闭需求、编制和缺口各 2，候选／面试／Offer／已入职均 0，唯一样本与 UI 和 DB 对上。",
+      "assertion_limit": "开放记录总数为 1 不代表渠道可接收申请；此项不重复确认 BUG-0085 修复。"
+    },
+    "LIVE-UI-REC-BUDGET-CLOSED-PROJECTION-R90": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/requests → 详情 → 预算与编制",
+      "api_observations": "预算 GET 200，CNY 873124 分、已承诺 0、差异 873124 分，界面分别显示 ¥8,731.24、¥0.00、¥8,731.24。",
+      "assertion_limit": "仅 CNY 与无承诺／无入职样本，未验证非零承诺、换币或字段范围。"
+    },
+    "LIVE-UI-REC-STATS-CLOSED-PROJECTION-R90": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/requests → 详情 → 招聘统计",
+      "api_observations": "招聘统计 GET 200，编制 2、面试／Offer／接受／入职均 0，页面展示填补率 0.00%、招聘时长为空；与业务事实一致。",
+      "assertion_limit": "仅无申请需求；非零漏斗、转化周期或历史日期未执行。"
+    },
+    "LIVE-UI-REC-FUNNEL-EMPTY-RUN-R90": {
+      "status": "PASS",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/reports → 招聘转化报表",
+      "api_observations": "手动选招聘转化报表后冷刷新保留选中。查询 POST 200，显示 2026-12-10、数据版本与有效空态；报表运行 #2 COMPLETED/0，与无有效应聘和无阶段投影记录一致。",
+      "assertion_limit": "仅当前日的空结果，不等于非零漏斗、组织隔离、导出或响应契约通过；深链接及契约另判。"
+    },
+    "LIVE-UI-REC-APPLICATION-DEPENDENCIES-R90": {
+      "status": "FAIL",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/candidates/{id} → 应聘申请／面试安排／Offer",
+      "api_observations": "BUG-0075 复现并扩展：三个面板均因应聘列表 GET 405 报错；招聘需求 GET 200/1，面试和 Offer GET 分别 200/0，仍无法独立显示相应已加载数据。",
+      "assertion_limit": "同一缺失路由与 Promise.all 依赖，不另计新缺陷。未装填或拦截响应，未提交应聘、面试或 Offer。",
+      "defect": {
+        "id": "BUG-0075",
+        "severity": "P2",
+        "category": "F09",
+        "new": false
+      }
+    },
+    "LIVE-UI-REC-FUNNEL-DEEPLINK-R90": {
+      "status": "FAIL",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/requests → 招聘统计 → /reports",
+      "api_observations": "BUG-0086：点击“打开报表中心 · 招聘漏斗”进入带 type=RECRUITMENT_FUNNEL 的 URL，却默认选中合同到期报表；招聘定义实际可见。",
+      "assertion_limit": "报表页读取 report 而非 type；手动切换及冷刷新通过，不是目录缺失。未断言报表被自动运行。",
+      "defect": {
+        "id": "BUG-0086",
+        "severity": "P3",
+        "category": "F15",
+        "new": true
+      }
+    },
+    "LIVE-API-REC-FUNNEL-RUN-CONTRACT-R90": {
+      "status": "FAIL",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/reports → 招聘转化报表 → 查询",
+      "api_observations": "BUG-0087：POST /v1/reporting/run 返回 200，data 包含 items 而不含 ReportRunResult 必填 rows、subtitle；前端兼容 items，结果可正常展示。",
+      "assertion_limit": "只断言本次 200 响应缺少必填字段，不推广到所有定义、所有响应或错误状态。",
+      "defect": {
+        "id": "BUG-0087",
+        "severity": "P2",
+        "category": "F09",
+        "new": true
+      }
+    },
+    "LIVE-UI-REC-APPLICATION-POSITIVE-R90": {
+      "status": "BLOCKED",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/candidates/{id} → 应聘申请",
+      "api_observations": "面板应聘 GET 405 导致未填充需求选项；当前唯一合成需求已关闭，未另建批准需求，不可通过正常选择器提交。",
+      "assertion_limit": "没有应聘 POST；已批准需求正例与关闭后的服务端拦截均未执行，不据此判定端点通过或失败。"
+    },
+    "LIVE-UI-REC-DOWNSTREAM-POSITIVE-R90": {
+      "status": "BLOCKED",
+      "channel": "真实浏览器+API+只读DB",
+      "page_templates": "/recruitment/candidates/{id} → 面试评价／Offer／录用转入职",
+      "api_observations": "无已批准应聘和面试／已接受 Offer；界面可打开但关联对象缺失。转入职仅执行无 Offer 拒绝样本。",
+      "assertion_limit": "面试、评价、Offer 创建／审批／接受、入职与员工落库正例未执行；未改授权或伪造关联数据。"
+    }
+  },
+  "browser": {
+    "candidate": {
+      "stage": "candidate",
+      "observed_at_utc": "2026-12-10T00:37:37.935Z",
+      "auth": {
+        "http": [
+          200,
+          200,
+          200
+        ],
+        "actor": "demo.admin",
+        "wildcard": true,
+        "sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "spa": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "permissions_request_id": "01M9EP4R1SHT1C8NRBYP1ZG5N3",
+        "capabilities": [
+          "recruitment.board.read",
+          "recruitment.budget.read",
+          "recruitment.candidate.convert",
+          "recruitment.candidate.import",
+          "recruitment.candidate.manage",
+          "recruitment.candidate.read",
+          "recruitment.communication.manage",
+          "recruitment.evaluation.manage",
+          "recruitment.interview.manage",
+          "recruitment.offer.accept",
+          "recruitment.offer.manage",
+          "recruitment.requisition.export",
+          "recruitment.requisition.manage",
+          "recruitment.requisition.read",
+          "recruitment.talent-pool.manage",
+          "reporting.report.read"
+        ],
+        "pages": [
+          "reports",
+          "recruitment-candidates-by-id",
+          "recruitment-requests",
+          "recruitment-candidates"
+        ]
+      },
+      "overview": {
+        "person": {
+          "method": "GET",
+          "path": "/v1/recruitment/candidates",
+          "query": {
+            "candidate_id": "1",
+            "page": "1",
+            "page_size": "1"
+          },
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9EP4TBQWGGJ9X68A0FTQ3WM",
+          "reason": null,
+          "rows": 1,
+          "meta": {
+            "as_of": "2026-12-10",
+            "page": 1,
+            "page_size": 1,
+            "total": 1,
+            "source_hash": "e750a51622a9684fed1da801f1919c18f9a0ed11d553369efeb6fa991ac54233",
+            "partial": false
+          },
+          "fixture": [
+            {
+              "candidate_id": 1,
+              "display_name": "AUDIT_R85_CANDIDATE_20261210",
+              "status": "NEW",
+              "application_id": null,
+              "requisition_id": null,
+              "offer_id": null,
+              "onboarding_case_id": null,
+              "converted_employment_id": null,
+              "conversion_status": null,
+              "has_email": false,
+              "has_mobile": false
+            }
+          ]
+        },
+        "interviews": {
+          "method": "GET",
+          "path": "/v1/recruitment/candidates/1/interviews",
+          "query": {},
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9EP4TBQ1NCG0GJ5BAH8JZ41",
+          "reason": null,
+          "rows": 0,
+          "meta": {
+            "page": 1,
+            "page_size": 1,
+            "total": 0
+          },
+          "fixture": []
+        },
+        "offers": {
+          "method": "GET",
+          "path": "/v1/recruitment/offers",
+          "query": {
+            "candidate_id": "1",
+            "page": "1",
+            "page_size": "20"
+          },
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9EP4TBQ7B3QZ5M6P5FZ7Z1H",
+          "reason": null,
+          "rows": 0,
+          "meta": {
+            "page": 1,
+            "page_size": 20,
+            "total": 0
+          },
+          "fixture": []
+        },
+        "fixture_visible": true,
+        "interview_empty": true,
+        "offer_empty": true
+      },
+      "application": {
+        "read": {
+          "method": "GET",
+          "path": "/v1/recruitment/candidates/1/applications",
+          "query": {},
+          "http": 405,
+          "code": "METHOD_NOT_ALLOWED",
+          "request_id": "01M9EP4TM99SXMVT5GF5ZNJXZQ",
+          "reason": null,
+          "rows": 0,
+          "meta": {},
+          "fixture": []
+        },
+        "requisitions_read": {
+          "method": "GET",
+          "path": "/v1/recruitment/requisitions",
+          "query": {
+            "page": "1",
+            "page_size": "100"
+          },
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9EP4TM90KCC98E1MVT949RE",
+          "reason": null,
+          "rows": 1,
+          "meta": {
+            "page": 1,
+            "page_size": 100,
+            "total": 1
+          },
+          "fixture": [
+            {
+              "requisition_id": 1,
+              "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+              "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+              "status": "CLOSED",
+              "org_unit_id": 3,
+              "case_id": 10,
+              "headcount": 2,
+              "budget_minor": 873124,
+              "budget_currency": "CNY"
+            }
+          ]
+        },
+        "panel_error": true,
+        "form_opened": true,
+        "options": {
+          "count": 1,
+          "placeholder_options": [
+            "请选择已批准需求"
+          ],
+          "fixture_option_count": 0
+        },
+        "local_guard": true
+      },
+      "interview": {
+        "read": {
+          "method": "GET",
+          "path": "/v1/recruitment/candidates/1/interviews",
+          "query": {},
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9EP4WJ81Q173N610NVW91YF",
+          "reason": null,
+          "rows": 0,
+          "meta": {
+            "page": 1,
+            "page_size": 1,
+            "total": 0
+          },
+          "fixture": []
+        },
+        "applications_read": {
+          "method": "GET",
+          "path": "/v1/recruitment/candidates/1/applications",
+          "query": {},
+          "http": 405,
+          "code": "METHOD_NOT_ALLOWED",
+          "request_id": "01M9EP4WJ8QSRR98BPG6HZRAYE",
+          "reason": null,
+          "rows": 0,
+          "meta": {},
+          "fixture": []
+        },
+        "panel_error": true,
+        "form_opened": true,
+        "options": {
+          "count": 1,
+          "placeholder_options": [
+            "请选择"
+          ],
+          "fixture_option_count": 0
+        },
+        "prerequisite_hint": true,
+        "local_guard": true
+      },
+      "evaluation": {
+        "read": {
+          "method": "GET",
+          "path": "/v1/recruitment/candidates/1/evaluations",
+          "query": {},
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9EP4Y7S9C80Z8JJ1QRDTRPH",
+          "reason": null,
+          "rows": 0,
+          "meta": {
+            "as_of": "2026-12-10",
+            "page": 1,
+            "page_size": 1,
+            "total": 0,
+            "source_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "partial": false
+          },
+          "fixture": []
+        },
+        "interviews_read": {
+          "method": "GET",
+          "path": "/v1/recruitment/candidates/1/interviews",
+          "query": {},
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9EP4Y7HGT25Y8GG0C79R9CV",
+          "reason": null,
+          "rows": 0,
+          "meta": {
+            "page": 1,
+            "page_size": 1,
+            "total": 0
+          },
+          "fixture": []
+        },
+        "empty_state": true,
+        "form_opened": true,
+        "options": {
+          "count": 1,
+          "placeholder_options": [
+            "请选择面试"
+          ],
+          "fixture_option_count": 0
+        },
+        "local_guard": true
+      },
+      "offer": {
+        "read": {
+          "method": "GET",
+          "path": "/v1/recruitment/offers",
+          "query": {
+            "candidate_id": "1",
+            "page": "1",
+            "page_size": "20"
+          },
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9EP5079RSE8DB433YPN60BD",
+          "reason": null,
+          "rows": 0,
+          "meta": {
+            "page": 1,
+            "page_size": 20,
+            "total": 0
+          },
+          "fixture": []
+        },
+        "applications_read": {
+          "method": "GET",
+          "path": "/v1/recruitment/candidates/1/applications",
+          "query": {},
+          "http": 405,
+          "code": "METHOD_NOT_ALLOWED",
+          "request_id": "01M9EP507739WC5FNB4YB9K00G",
+          "reason": null,
+          "rows": 0,
+          "meta": {},
+          "fixture": []
+        },
+        "panel_error": true,
+        "form_opened": true,
+        "options": {
+          "count": 1,
+          "placeholder_options": [
+            "请选择已批准需求"
+          ],
+          "fixture_option_count": 0
+        },
+        "local_guard": true
+      },
+      "conversion_gate": {
+        "offers_read": {
+          "method": "GET",
+          "path": "/v1/recruitment/offers",
+          "query": {
+            "candidate_id": "1",
+            "page": "1",
+            "page_size": "20"
+          },
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9EP521RAJC8YX7WWH2B6C4E",
+          "reason": null,
+          "rows": 0,
+          "meta": {
+            "page": 1,
+            "page_size": 20,
+            "total": 0
+          },
+          "fixture": []
+        },
+        "not_accepted_hint": true,
+        "open_control_visible": true,
+        "open_control_enabled": true
+      },
+      "non_get_requests": [],
+      "selected_response_count": 12
+    },
+    "convert": {
+      "stage": "convert",
+      "observed_at_utc": "2026-12-10T00:38:08.636Z",
+      "auth": {
+        "http": [
+          200,
+          200,
+          200
+        ],
+        "actor": "demo.admin",
+        "wildcard": true,
+        "sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "spa": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "permissions_request_id": "01M9EP5P0CGFZM01BWSM3BZHNQ",
+        "capabilities": [
+          "recruitment.board.read",
+          "recruitment.budget.read",
+          "recruitment.candidate.convert",
+          "recruitment.candidate.import",
+          "recruitment.candidate.manage",
+          "recruitment.candidate.read",
+          "recruitment.communication.manage",
+          "recruitment.evaluation.manage",
+          "recruitment.interview.manage",
+          "recruitment.offer.accept",
+          "recruitment.offer.manage",
+          "recruitment.requisition.export",
+          "recruitment.requisition.manage",
+          "recruitment.requisition.read",
+          "recruitment.talent-pool.manage",
+          "reporting.report.read"
+        ],
+        "pages": [
+          "reports",
+          "recruitment-candidates-by-id",
+          "recruitment-requests",
+          "recruitment-candidates"
+        ]
+      },
+      "empty_submit": {
+        "local_employee_no_required": true,
+        "writes": 0
+      },
+      "form": {
+        "fixture_selected": true,
+        "employee_marker_matches": true,
+        "optional_date_empty": true,
+        "not_accepted_hint": true
+      },
+      "post": {
+        "method": "POST",
+        "path": "/v1/recruitment/candidates/1/convert",
+        "query": {},
+        "http": 409,
+        "code": "CONFLICT",
+        "request_id": "01M9EP5RBAXB9TY7DHF95T8X73",
+        "reason": "CANDIDATE_NOT_ACCEPTED",
+        "rows": null,
+        "meta": {},
+        "fixture": []
+      },
+      "request_payload": {
+        "org_unit_id": 3,
+        "employee_no_matches": true,
+        "keys": [
+          "employee_no",
+          "org_unit_id"
+        ]
+      },
+      "idempotency_header_present": true,
+      "ui": {
+        "dialog_visible": true,
+        "localised_reason": true,
+        "same_request_id": true,
+        "employee_number_retained": true,
+        "no_result_links": true
+      },
+      "dialog_closed": true,
+      "non_get_requests": [
+        {
+          "method": "POST",
+          "path": "/v1/recruitment/candidates/1/convert"
+        }
+      ],
+      "selected_response_count": 1
+    },
+    "projections": {
+      "stage": "projections",
+      "observed_at_utc": "2026-12-10T00:39:34.545Z",
+      "auth": {
+        "http": [
+          200,
+          200,
+          200
+        ],
+        "actor": "demo.admin",
+        "wildcard": true,
+        "sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "spa": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+        "permissions_request_id": "01M9EP89WZCSSVJNY3BEDV9EQF",
+        "capabilities": [
+          "recruitment.board.read",
+          "recruitment.budget.read",
+          "recruitment.candidate.convert",
+          "recruitment.candidate.import",
+          "recruitment.candidate.manage",
+          "recruitment.candidate.read",
+          "recruitment.communication.manage",
+          "recruitment.evaluation.manage",
+          "recruitment.interview.manage",
+          "recruitment.offer.accept",
+          "recruitment.offer.manage",
+          "recruitment.requisition.export",
+          "recruitment.requisition.manage",
+          "recruitment.requisition.read",
+          "recruitment.talent-pool.manage",
+          "reporting.report.read"
+        ],
+        "pages": [
+          "reports",
+          "recruitment-candidates-by-id",
+          "recruitment-requests",
+          "recruitment-candidates"
+        ]
+      },
+      "fixture": {
+        "read": {
+          "method": "GET",
+          "path": "/v1/recruitment/requisitions",
+          "query": {
+            "page": "1",
+            "page_size": "50"
+          },
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9EP8D60F4HQAX97AYWJAV0S",
+          "reason": null,
+          "rows": 1,
+          "meta": {
+            "page": 1,
+            "page_size": 50,
+            "total": 1
+          },
+          "fixture": [
+            {
+              "requisition_id": 1,
+              "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+              "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+              "status": "CLOSED",
+              "org_unit_id": 3,
+              "case_id": 10,
+              "headcount": 2,
+              "budget_minor": 873124,
+              "budget_currency": "CNY"
+            }
+          ]
+        },
+        "openings": {
+          "method": "GET",
+          "path": "/v1/recruitment/requisitions/1/openings",
+          "query": {},
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9EP8DJJDJ24JNX7CKQQBB9E",
+          "reason": null,
+          "rows": 1,
+          "meta": {
+            "page": 1,
+            "page_size": 1,
+            "total": 1
+          },
+          "fixture": [
+            {
+              "opening_id": 1,
+              "requisition_id": 1,
+              "channel": "INTERNAL",
+              "status": "OPEN",
+              "published_at": "2026-12-10T00:21:38Z"
+            }
+          ]
+        },
+        "detail_visible": true
+      },
+      "board": {
+        "read": {
+          "method": "GET",
+          "path": "/v1/recruitment/board",
+          "query": {},
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9EP8E0F844WAGPPM2PQHK8N",
+          "reason": null,
+          "rows": 1,
+          "meta": {
+            "as_of": "2026-12-10",
+            "page": 1,
+            "page_size": 1,
+            "total": 1,
+            "source_hash": "9504654688e535b5bde221475cc38fc607500ab5d2c8883251a2935712978956",
+            "partial": false
+          },
+          "fixture": [
+            {
+              "requisition_id": 1,
+              "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+              "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+              "status": "CLOSED",
+              "org_unit_id": 3,
+              "headcount": 2,
+              "vacancy_count": 2,
+              "openings_count": 1,
+              "candidate_count": 0,
+              "interview_count": 0,
+              "offer_count": 0,
+              "accepted_offers": 0,
+              "hired_count": 0,
+              "fill_rate_bps": 0
+            }
+          ]
+        },
+        "cells": [
+          "AUDIT-R89-REQ-INTERNAL · AUDIT_R89_SYNTHETIC_REQUISITION",
+          "已关闭",
+          "2",
+          "0",
+          "0",
+          "0",
+          "0",
+          "2"
+        ],
+        "alert": false
+      },
+      "budget": {
+        "read": {
+          "method": "GET",
+          "path": "/v1/recruitment/budget",
+          "query": {},
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9EP8EAXFXG68PZTTFQTY1KX",
+          "reason": null,
+          "rows": 1,
+          "meta": {
+            "as_of": "2026-12-10",
+            "page": 1,
+            "page_size": 1,
+            "total": 1,
+            "source_hash": "649a57c9f0941dbfd5cc4b701baa7f7bf4779b4f24c98a3957adfc1b9b5b0265",
+            "partial": false
+          },
+          "fixture": [
+            {
+              "requisition_id": 1,
+              "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+              "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+              "status": "CLOSED",
+              "headcount": 2,
+              "budget_minor": 873124,
+              "budget_currency": "CNY",
+              "committed_offer_minor": 0,
+              "budget_variance_minor": 873124,
+              "filled_headcount": 0,
+              "vacancy_count": 2
+            }
+          ]
+        },
+        "cells": [
+          "AUDIT-R89-REQ-INTERNAL · AUDIT_R89_SYNTHETIC_REQUISITION",
+          "2",
+          "¥8,731.24",
+          "¥0.00",
+          "¥8,731.24",
+          "0",
+          "2"
+        ],
+        "alert": false
+      },
+      "reports": {
+        "read": {
+          "method": "GET",
+          "path": "/v1/recruitment/reports",
+          "query": {},
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9EP8EQZKDF5XS20M77KVV1X",
+          "reason": null,
+          "rows": 1,
+          "meta": {
+            "as_of": "2026-12-10",
+            "page": 1,
+            "page_size": 1,
+            "total": 1,
+            "source_hash": "01736b2488b204710ad77ca7d546d3e0f4c7a1954fe03687f175442beb00d216",
+            "partial": false
+          },
+          "fixture": [
+            {
+              "requisition_id": 1,
+              "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+              "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+              "status": "CLOSED",
+              "headcount": 2,
+              "openings_count": 1,
+              "candidate_count": 0,
+              "interview_count": 0,
+              "offer_count": 0,
+              "accepted_offers": 0,
+              "hired_count": 0,
+              "fill_rate_bps": 0,
+              "time_to_hire_days": null
+            }
+          ]
+        },
+        "cells": [
+          "AUDIT-R89-REQ-INTERNAL · AUDIT_R89_SYNTHETIC_REQUISITION",
+          "2",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0.00%",
+          "—"
+        ],
+        "alert": false
+      },
+      "report_navigation": {
+        "href": "/reports?type=RECRUITMENT_FUNNEL",
+        "definitions": {
+          "method": "GET",
+          "path": "/v1/reporting/definitions",
+          "query": {
+            "page": "1",
+            "page_size": "100"
+          },
+          "http": 200,
+          "code": "OK",
+          "request_id": "01M9EP8H30K8TXM4HYTY5JDEVX",
+          "reason": null,
+          "rows": 7,
+          "meta": {
+            "as_of": "2026-12-10",
+            "page": 1,
+            "page_size": 100,
+            "total": 7,
+            "source_hash": "40a1ce168064b9b197ab629681d213cd72785a5ecde14312791c3c44bc35005d",
+            "partial": false
+          },
+          "fixture": [
+            {
+              "code": "RECRUITMENT_FUNNEL",
+              "name": "招聘转化报表",
+              "domain": "RECRUITMENT"
+            }
+          ]
+        },
+        "before": {
+          "route": "/reports?type=RECRUITMENT_FUNNEL&report=CONTRACT_EXPIRY",
+          "selected_id": "report-definition-CONTRACT_EXPIRY",
+          "heading": "合同到期报表",
+          "recruitment_option_visible": true,
+          "recruitment_selected": false
+        },
+        "after": {
+          "route": "/reports?type=RECRUITMENT_FUNNEL&report=RECRUITMENT_FUNNEL",
+          "selected_id": "report-definition-RECRUITMENT_FUNNEL",
+          "heading": "招聘转化报表",
+          "recruitment_selected": true
+        },
+        "reload": {
+          "definitions": {
+            "method": "GET",
+            "path": "/v1/reporting/definitions",
+            "query": {
+              "page": "1",
+              "page_size": "100"
+            },
+            "http": 200,
+            "code": "OK",
+            "request_id": "01M9EP8JYPCKPBGQJW3HZH15BS",
+            "reason": null,
+            "rows": 7,
+            "meta": {
+              "as_of": "2026-12-10",
+              "page": 1,
+              "page_size": 100,
+              "total": 7,
+              "source_hash": "40a1ce168064b9b197ab629681d213cd72785a5ecde14312791c3c44bc35005d",
+              "partial": false
+            },
+            "fixture": [
+              {
+                "code": "RECRUITMENT_FUNNEL",
+                "name": "招聘转化报表",
+                "domain": "RECRUITMENT"
+              }
+            ]
+          },
+          "route": "/reports?type=RECRUITMENT_FUNNEL&report=RECRUITMENT_FUNNEL",
+          "selected_id": "report-definition-RECRUITMENT_FUNNEL",
+          "heading": "招聘转化报表",
+          "recruitment_selected": true
+        }
+      },
+      "non_get_requests": [],
+      "selected_response_count": 7
+    },
+    "report-run": {
+      "stage": "report-run",
+      "observed_at_utc": "2026-12-10T00:41:43.088Z",
+      "post": {
+        "method": "POST",
+        "path": "/v1/reporting/run",
+        "query": {},
+        "http": 200,
+        "code": "OK",
+        "request_id": "01M9EPC7FHGPHMV8B2YFSVW1RD",
+        "reason": null,
+        "rows": 0,
+        "meta": {
+          "as_of": "2026-12-10",
+          "page": 1,
+          "page_size": 1,
+          "total": 0,
+          "source_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "partial": false
+        },
+        "fixture": []
+      },
+      "payload": {
+        "definition_code": "RECRUITMENT_FUNNEL",
+        "as_of": "2026-12-10",
+        "filter_keys": []
+      },
+      "result": {
+        "runId": 2,
+        "definitionCode": "RECRUITMENT_FUNNEL",
+        "title": "招聘转化报表",
+        "total": 0,
+        "totalRows": 0,
+        "as_of": "2026-12-10",
+        "freshness": "MATERIALIZED",
+        "source_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "partial": false,
+        "generatedAt": "2026-12-10T00:41:43Z"
+      },
+      "columns": [
+        {
+          "key": "stage",
+          "label": "阶段"
+        },
+        {
+          "key": "count",
+          "label": "人数"
+        },
+        {
+          "key": "org_path",
+          "label": "组织"
+        }
+      ],
+      "rows": 0,
+      "response_keys": [
+        "as_of",
+        "chart",
+        "columns",
+        "definitionCode",
+        "drilldown",
+        "freshness",
+        "generatedAt",
+        "items",
+        "page",
+        "page_size",
+        "partial",
+        "partial_reason",
+        "runId",
+        "source_hash",
+        "title",
+        "total",
+        "totalRows",
+        "watermark"
+      ],
+      "ui": {
+        "empty": true,
+        "source_version_visible": true,
+        "business_date_visible": true,
+        "idle": false,
+        "error": false
+      },
+      "non_get_requests": [
+        {
+          "method": "POST",
+          "path": "/v1/reporting/run"
+        }
+      ],
+      "selected_response_count": 1
+    }
+  },
+  "read_only_db": {
+    "before": {
+      "observed_at_utc": "2026-12-10T00:34:02Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "synthetic_candidate_without_contacts_verified": true,
+      "candidate": {
+        "id": 1,
+        "status": "NEW",
+        "linked_person_id": null,
+        "updated_at": "2026-12-09T23:10:40.000000Z"
+      },
+      "requisition": {
+        "id": 1,
+        "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+        "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+        "status": "CLOSED",
+        "headcount": 2,
+        "budget_minor": 873124,
+        "budget_currency": "CNY",
+        "org_unit_id": 3,
+        "case_id": 10,
+        "updated_at": "2026-12-10T00:22:57.000000Z"
+      },
+      "counts": {
+        "Candidate": 1,
+        "CandidateApplication": 0,
+        "CandidateConversion": 0,
+        "CandidateEvaluation": 0,
+        "Interview": 0,
+        "Offer": 0,
+        "Requisition": 1,
+        "RequisitionOpening": 1,
+        "CaseModel": 9,
+        "Employment": 18,
+        "OnboardingDraft": 1,
+        "Person": 18,
+        "User": 7,
+        "AuthorityBinding": 650
+      },
+      "related_candidate_counts": {
+        "CandidateApplication": 0,
+        "CandidateConversion": 0,
+        "CandidateEvaluation": 0,
+        "Interview": 0,
+        "Offer": 0
+      },
+      "related_requisition_counts": {
+        "CandidateApplication": 0,
+        "Interview": 0,
+        "Offer": 0,
+        "RequisitionOpening": 1
+      },
+      "org": {
+        "id": 3,
+        "code": "ORG-PLATFORM",
+        "status": "ACTIVE",
+        "valid_from": "2021-01-01",
+        "valid_to": "9999-12-31",
+        "superseded_at": null
+      },
+      "openings": [
+        {
+          "id": 1,
+          "requisition_id": 1,
+          "channel": "INTERNAL",
+          "status": "OPEN",
+          "published_at": "2026-12-10T00:21:38.000000Z",
+          "closed_at": null,
+          "updated_at": "2026-12-10T00:21:38.000000Z"
+        }
+      ],
+      "employment_marker_exists": false,
+      "fixture_candidate_business_audits": [
+        {
+          "id": 591,
+          "action": "talent.candidate.imported",
+          "aggregate_type": "candidate",
+          "aggregate_id": "1",
+          "request_id": "01M9EH5GBHBWTDXPCPY5JEFE04"
+        }
+      ],
+      "conversion_success_audit_count": 0,
+      "conversion_receipt_statuses": []
+    },
+    "selector-check": {
+      "observed_at_utc": "2026-12-10T00:36:58Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "synthetic_candidate_without_contacts_verified": true,
+      "candidate": {
+        "id": 1,
+        "status": "NEW",
+        "linked_person_id": null,
+        "updated_at": "2026-12-09T23:10:40.000000Z"
+      },
+      "requisition": {
+        "id": 1,
+        "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+        "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+        "status": "CLOSED",
+        "headcount": 2,
+        "budget_minor": 873124,
+        "budget_currency": "CNY",
+        "org_unit_id": 3,
+        "case_id": 10,
+        "updated_at": "2026-12-10T00:22:57.000000Z"
+      },
+      "counts": {
+        "Candidate": 1,
+        "CandidateApplication": 0,
+        "CandidateConversion": 0,
+        "CandidateEvaluation": 0,
+        "Interview": 0,
+        "Offer": 0,
+        "Requisition": 1,
+        "RequisitionOpening": 1,
+        "CaseModel": 9,
+        "Employment": 18,
+        "OnboardingDraft": 1,
+        "Person": 18,
+        "User": 7,
+        "AuthorityBinding": 650
+      },
+      "related_candidate_counts": {
+        "CandidateApplication": 0,
+        "CandidateConversion": 0,
+        "CandidateEvaluation": 0,
+        "Interview": 0,
+        "Offer": 0
+      },
+      "related_requisition_counts": {
+        "CandidateApplication": 0,
+        "Interview": 0,
+        "Offer": 0,
+        "RequisitionOpening": 1
+      },
+      "org": {
+        "id": 3,
+        "code": "ORG-PLATFORM",
+        "status": "ACTIVE",
+        "valid_from": "2021-01-01",
+        "valid_to": "9999-12-31",
+        "superseded_at": null
+      },
+      "openings": [
+        {
+          "id": 1,
+          "requisition_id": 1,
+          "channel": "INTERNAL",
+          "status": "OPEN",
+          "published_at": "2026-12-10T00:21:38.000000Z",
+          "closed_at": null,
+          "updated_at": "2026-12-10T00:21:38.000000Z"
+        }
+      ],
+      "employment_marker_exists": false,
+      "fixture_candidate_business_audits": [
+        {
+          "id": 591,
+          "action": "talent.candidate.imported",
+          "aggregate_type": "candidate",
+          "aggregate_id": "1",
+          "request_id": "01M9EH5GBHBWTDXPCPY5JEFE04"
+        }
+      ],
+      "conversion_success_audit_count": 0,
+      "conversion_receipt_statuses": []
+    },
+    "after-candidate": {
+      "observed_at_utc": "2026-12-10T00:37:51Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "synthetic_candidate_without_contacts_verified": true,
+      "candidate": {
+        "id": 1,
+        "status": "NEW",
+        "linked_person_id": null,
+        "updated_at": "2026-12-09T23:10:40.000000Z"
+      },
+      "requisition": {
+        "id": 1,
+        "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+        "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+        "status": "CLOSED",
+        "headcount": 2,
+        "budget_minor": 873124,
+        "budget_currency": "CNY",
+        "org_unit_id": 3,
+        "case_id": 10,
+        "updated_at": "2026-12-10T00:22:57.000000Z"
+      },
+      "counts": {
+        "Candidate": 1,
+        "CandidateApplication": 0,
+        "CandidateConversion": 0,
+        "CandidateEvaluation": 0,
+        "Interview": 0,
+        "Offer": 0,
+        "Requisition": 1,
+        "RequisitionOpening": 1,
+        "CaseModel": 9,
+        "Employment": 18,
+        "OnboardingDraft": 1,
+        "Person": 18,
+        "User": 7,
+        "AuthorityBinding": 650
+      },
+      "related_candidate_counts": {
+        "CandidateApplication": 0,
+        "CandidateConversion": 0,
+        "CandidateEvaluation": 0,
+        "Interview": 0,
+        "Offer": 0
+      },
+      "related_requisition_counts": {
+        "CandidateApplication": 0,
+        "Interview": 0,
+        "Offer": 0,
+        "RequisitionOpening": 1
+      },
+      "org": {
+        "id": 3,
+        "code": "ORG-PLATFORM",
+        "status": "ACTIVE",
+        "valid_from": "2021-01-01",
+        "valid_to": "9999-12-31",
+        "superseded_at": null
+      },
+      "openings": [
+        {
+          "id": 1,
+          "requisition_id": 1,
+          "channel": "INTERNAL",
+          "status": "OPEN",
+          "published_at": "2026-12-10T00:21:38.000000Z",
+          "closed_at": null,
+          "updated_at": "2026-12-10T00:21:38.000000Z"
+        }
+      ],
+      "employment_marker_exists": false,
+      "fixture_candidate_business_audits": [
+        {
+          "id": 591,
+          "action": "talent.candidate.imported",
+          "aggregate_type": "candidate",
+          "aggregate_id": "1",
+          "request_id": "01M9EH5GBHBWTDXPCPY5JEFE04"
+        }
+      ],
+      "conversion_success_audit_count": 0,
+      "conversion_receipt_statuses": []
+    },
+    "before-convert": {
+      "observed_at_utc": "2026-12-10T00:38:06Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "synthetic_candidate_without_contacts_verified": true,
+      "candidate": {
+        "id": 1,
+        "status": "NEW",
+        "linked_person_id": null,
+        "updated_at": "2026-12-09T23:10:40.000000Z"
+      },
+      "requisition": {
+        "id": 1,
+        "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+        "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+        "status": "CLOSED",
+        "headcount": 2,
+        "budget_minor": 873124,
+        "budget_currency": "CNY",
+        "org_unit_id": 3,
+        "case_id": 10,
+        "updated_at": "2026-12-10T00:22:57.000000Z"
+      },
+      "counts": {
+        "Candidate": 1,
+        "CandidateApplication": 0,
+        "CandidateConversion": 0,
+        "CandidateEvaluation": 0,
+        "Interview": 0,
+        "Offer": 0,
+        "Requisition": 1,
+        "RequisitionOpening": 1,
+        "CaseModel": 9,
+        "Employment": 18,
+        "OnboardingDraft": 1,
+        "Person": 18,
+        "User": 7,
+        "AuthorityBinding": 650
+      },
+      "related_candidate_counts": {
+        "CandidateApplication": 0,
+        "CandidateConversion": 0,
+        "CandidateEvaluation": 0,
+        "Interview": 0,
+        "Offer": 0
+      },
+      "related_requisition_counts": {
+        "CandidateApplication": 0,
+        "Interview": 0,
+        "Offer": 0,
+        "RequisitionOpening": 1
+      },
+      "org": {
+        "id": 3,
+        "code": "ORG-PLATFORM",
+        "status": "ACTIVE",
+        "valid_from": "2021-01-01",
+        "valid_to": "9999-12-31",
+        "superseded_at": null
+      },
+      "openings": [
+        {
+          "id": 1,
+          "requisition_id": 1,
+          "channel": "INTERNAL",
+          "status": "OPEN",
+          "published_at": "2026-12-10T00:21:38.000000Z",
+          "closed_at": null,
+          "updated_at": "2026-12-10T00:21:38.000000Z"
+        }
+      ],
+      "employment_marker_exists": false,
+      "fixture_candidate_business_audits": [
+        {
+          "id": 591,
+          "action": "talent.candidate.imported",
+          "aggregate_type": "candidate",
+          "aggregate_id": "1",
+          "request_id": "01M9EH5GBHBWTDXPCPY5JEFE04"
+        }
+      ],
+      "conversion_success_audit_count": 0,
+      "conversion_receipt_statuses": []
+    },
+    "after-convert": {
+      "observed_at_utc": "2026-12-10T00:38:14Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "synthetic_candidate_without_contacts_verified": true,
+      "candidate": {
+        "id": 1,
+        "status": "NEW",
+        "linked_person_id": null,
+        "updated_at": "2026-12-09T23:10:40.000000Z"
+      },
+      "requisition": {
+        "id": 1,
+        "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+        "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+        "status": "CLOSED",
+        "headcount": 2,
+        "budget_minor": 873124,
+        "budget_currency": "CNY",
+        "org_unit_id": 3,
+        "case_id": 10,
+        "updated_at": "2026-12-10T00:22:57.000000Z"
+      },
+      "counts": {
+        "Candidate": 1,
+        "CandidateApplication": 0,
+        "CandidateConversion": 0,
+        "CandidateEvaluation": 0,
+        "Interview": 0,
+        "Offer": 0,
+        "Requisition": 1,
+        "RequisitionOpening": 1,
+        "CaseModel": 9,
+        "Employment": 18,
+        "OnboardingDraft": 1,
+        "Person": 18,
+        "User": 7,
+        "AuthorityBinding": 650
+      },
+      "related_candidate_counts": {
+        "CandidateApplication": 0,
+        "CandidateConversion": 0,
+        "CandidateEvaluation": 0,
+        "Interview": 0,
+        "Offer": 0
+      },
+      "related_requisition_counts": {
+        "CandidateApplication": 0,
+        "Interview": 0,
+        "Offer": 0,
+        "RequisitionOpening": 1
+      },
+      "org": {
+        "id": 3,
+        "code": "ORG-PLATFORM",
+        "status": "ACTIVE",
+        "valid_from": "2021-01-01",
+        "valid_to": "9999-12-31",
+        "superseded_at": null
+      },
+      "openings": [
+        {
+          "id": 1,
+          "requisition_id": 1,
+          "channel": "INTERNAL",
+          "status": "OPEN",
+          "published_at": "2026-12-10T00:21:38.000000Z",
+          "closed_at": null,
+          "updated_at": "2026-12-10T00:21:38.000000Z"
+        }
+      ],
+      "employment_marker_exists": false,
+      "fixture_candidate_business_audits": [
+        {
+          "id": 591,
+          "action": "talent.candidate.imported",
+          "aggregate_type": "candidate",
+          "aggregate_id": "1",
+          "request_id": "01M9EH5GBHBWTDXPCPY5JEFE04"
+        }
+      ],
+      "conversion_success_audit_count": 0,
+      "conversion_receipt_statuses": []
+    },
+    "final": {
+      "observed_at_utc": "2026-12-10T00:42:14Z",
+      "business_date": "2026-12-10",
+      "timezone": "Asia/Shanghai",
+      "synthetic_candidate_without_contacts_verified": true,
+      "candidate": {
+        "id": 1,
+        "status": "NEW",
+        "linked_person_id": null,
+        "updated_at": "2026-12-09T23:10:40.000000Z"
+      },
+      "requisition": {
+        "id": 1,
+        "requisition_no": "AUDIT-R89-REQ-INTERNAL",
+        "title": "AUDIT_R89_SYNTHETIC_REQUISITION",
+        "status": "CLOSED",
+        "headcount": 2,
+        "budget_minor": 873124,
+        "budget_currency": "CNY",
+        "org_unit_id": 3,
+        "case_id": 10,
+        "updated_at": "2026-12-10T00:22:57.000000Z"
+      },
+      "counts": {
+        "Candidate": 1,
+        "CandidateApplication": 0,
+        "CandidateConversion": 0,
+        "CandidateEvaluation": 0,
+        "Interview": 0,
+        "Offer": 0,
+        "Requisition": 1,
+        "RequisitionOpening": 1,
+        "CaseModel": 9,
+        "Employment": 18,
+        "OnboardingDraft": 1,
+        "Person": 18,
+        "User": 7,
+        "AuthorityBinding": 650
+      },
+      "related_candidate_counts": {
+        "CandidateApplication": 0,
+        "CandidateConversion": 0,
+        "CandidateEvaluation": 0,
+        "Interview": 0,
+        "Offer": 0
+      },
+      "related_requisition_counts": {
+        "CandidateApplication": 0,
+        "Interview": 0,
+        "Offer": 0,
+        "RequisitionOpening": 1
+      },
+      "org": {
+        "id": 3,
+        "code": "ORG-PLATFORM",
+        "status": "ACTIVE",
+        "valid_from": "2021-01-01",
+        "valid_to": "9999-12-31",
+        "superseded_at": null
+      },
+      "openings": [
+        {
+          "id": 1,
+          "requisition_id": 1,
+          "channel": "INTERNAL",
+          "status": "OPEN",
+          "published_at": "2026-12-10T00:21:38.000000Z",
+          "closed_at": null,
+          "updated_at": "2026-12-10T00:21:38.000000Z"
+        }
+      ],
+      "employment_marker_exists": false,
+      "fixture_candidate_business_audits": [
+        {
+          "id": 591,
+          "action": "talent.candidate.imported",
+          "aggregate_type": "candidate",
+          "aggregate_id": "1",
+          "request_id": "01M9EH5GBHBWTDXPCPY5JEFE04"
+        }
+      ],
+      "conversion_success_audit_count": 0,
+      "conversion_receipt_statuses": []
+    }
+  },
+  "report_read_only_db": {
+    "before": {
+      "observed_at_utc": "2026-12-10T00:41:41Z",
+      "business_date": "2026-12-10",
+      "active_applications_as_of": 0,
+      "source_sync": [
+        {
+          "id": 76,
+          "status": "AVAILABLE",
+          "computed_at": "2026-12-09T18:48:50.000000Z"
+        }
+      ],
+      "materialized_stage_rows": 0,
+      "report_runs": [],
+      "report_run_audits": [],
+      "export_jobs": 1
+    },
+    "after": {
+      "observed_at_utc": "2026-12-10T00:41:45Z",
+      "business_date": "2026-12-10",
+      "active_applications_as_of": 0,
+      "source_sync": [
+        {
+          "id": 76,
+          "status": "AVAILABLE",
+          "computed_at": "2026-12-09T18:48:50.000000Z"
+        }
+      ],
+      "materialized_stage_rows": 0,
+      "report_runs": [
+        {
+          "id": 2,
+          "definition_code": "RECRUITMENT_FUNNEL",
+          "requested_by": 1,
+          "status": "COMPLETED",
+          "row_count": 0,
+          "as_of": "2026-12-10",
+          "filters_empty": true,
+          "started_at_utc": "2026-12-10T00:41:43Z",
+          "completed_at_utc": "2026-12-10T00:41:43Z"
+        }
+      ],
+      "report_run_audits": [],
+      "export_jobs": 1
+    }
+  },
+  "request_observations": {
+    "contracted_get": [
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/candidates",
+        "operation_id": "recruitmentCandidatesIndex",
+        "path": "/v1/recruitment/candidates",
+        "query": {
+          "candidate_id": "1",
+          "page": "1",
+          "page_size": "1"
+        },
+        "http": 200,
+        "request_id": "01M9EP4TBQWGGJ9X68A0FTQ3WM",
+        "trigger": "从合成候选人列表打开详情"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/candidates/{id}/interviews",
+        "operation_id": "listCandidateInterviews",
+        "path": "/v1/recruitment/candidates/1/interviews",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EP4TBQ1NCG0GJ5BAH8JZ41",
+        "trigger": "打开档案概览同步读取面试列表"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/offers",
+        "operation_id": "listOffers",
+        "path": "/v1/recruitment/offers",
+        "query": {
+          "candidate_id": "1",
+          "page": "1",
+          "page_size": "20"
+        },
+        "http": 200,
+        "request_id": "01M9EP4TBQ7B3QZ5M6P5FZ7Z1H",
+        "trigger": "打开档案概览同步读取 Offer"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsIndex",
+        "path": "/v1/recruitment/requisitions",
+        "query": {
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EP4TM90KCC98E1MVT949RE",
+        "trigger": "应聘表单并行加载需求列表"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/candidates/{id}/interviews",
+        "operation_id": "listCandidateInterviews",
+        "path": "/v1/recruitment/candidates/1/interviews",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EP4WJ81Q173N610NVW91YF",
+        "trigger": "点击面试安排页签"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/candidates/{id}/evaluations",
+        "operation_id": "recruitmentCandidateEvaluationsIndex",
+        "path": "/v1/recruitment/candidates/1/evaluations",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EP4Y7S9C80Z8JJ1QRDTRPH",
+        "trigger": "点击面试评价页签"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/candidates/{id}/interviews",
+        "operation_id": "listCandidateInterviews",
+        "path": "/v1/recruitment/candidates/1/interviews",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EP4Y7HGT25Y8GG0C79R9CV",
+        "trigger": "评价表单并行加载面试列表"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/offers",
+        "operation_id": "listOffers",
+        "path": "/v1/recruitment/offers",
+        "query": {
+          "candidate_id": "1",
+          "page": "1",
+          "page_size": "20"
+        },
+        "http": 200,
+        "request_id": "01M9EP5079RSE8DB433YPN60BD",
+        "trigger": "点击 Offer 页签"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/offers",
+        "operation_id": "listOffers",
+        "path": "/v1/recruitment/offers",
+        "query": {
+          "candidate_id": "1",
+          "page": "1",
+          "page_size": "20"
+        },
+        "http": 200,
+        "request_id": "01M9EP521RAJC8YX7WWH2B6C4E",
+        "trigger": "点击录用转入职读取 Offer 前置"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsIndex",
+        "path": "/v1/recruitment/requisitions",
+        "query": {
+          "page": "1",
+          "page_size": "50"
+        },
+        "http": 200,
+        "request_id": "01M9EP8D60F4HQAX97AYWJAV0S",
+        "trigger": "返回需求工作台"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/requisitions/{id}/openings",
+        "operation_id": "listRequisitionOpenings",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EP8DJJDJ24JNX7CKQQBB9E",
+        "trigger": "点击合成已关闭需求详情"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/board",
+        "operation_id": "recruitmentBoard",
+        "path": "/v1/recruitment/board",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EP8E0F844WAGPPM2PQHK8N",
+        "trigger": "board 页签"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/budget",
+        "operation_id": "recruitmentBudget",
+        "path": "/v1/recruitment/budget",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EP8EAXFXG68PZTTFQTY1KX",
+        "trigger": "budget 页签"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/reports",
+        "operation_id": "recruitmentReports",
+        "path": "/v1/recruitment/reports",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EP8EQZKDF5XS20M77KVV1X",
+        "trigger": "reports 页签"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/reporting/definitions",
+        "operation_id": "reportingDefinitions",
+        "path": "/v1/reporting/definitions",
+        "query": {
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EP8H30K8TXM4HYTY5JDEVX",
+        "trigger": "点击招聘漏斗入口"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/reporting/definitions",
+        "operation_id": "reportingDefinitions",
+        "path": "/v1/reporting/definitions",
+        "query": {
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200,
+        "request_id": "01M9EP8JYPCKPBGQJW3HZH15BS",
+        "trigger": "手动选中招聘漏斗后冷刷新"
+      }
+    ],
+    "uncontracted_get_405": [
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/candidates/{id}/applications",
+        "operation_id": null,
+        "path": "/v1/recruitment/candidates/1/applications",
+        "query": {},
+        "http": 405,
+        "request_id": "01M9EP4TM99SXMVT5GF5ZNJXZQ",
+        "trigger": "点击应聘申请页签"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/candidates/{id}/applications",
+        "operation_id": null,
+        "path": "/v1/recruitment/candidates/1/applications",
+        "query": {},
+        "http": 405,
+        "request_id": "01M9EP4WJ8QSRR98BPG6HZRAYE",
+        "trigger": "面试面板依赖应聘列表"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "GET",
+        "path_template": "/v1/recruitment/candidates/{id}/applications",
+        "operation_id": null,
+        "path": "/v1/recruitment/candidates/1/applications",
+        "query": {},
+        "http": 405,
+        "request_id": "01M9EP507739WC5FNB4YB9K00G",
+        "trigger": "Offer 面板依赖应聘列表"
+      }
+    ],
+    "non_get": [
+      {
+        "actor": "demo.admin",
+        "method": "POST",
+        "path_template": "/v1/recruitment/candidates/{id}/convert",
+        "operation_id": "recruitmentCandidateConvert",
+        "path": "/v1/recruitment/candidates/1/convert",
+        "query": {},
+        "http": 409,
+        "request_id": "01M9EP5RBAXB9TY7DHF95T8X73",
+        "trigger": "真实转入职表单点击提交，没有已接受 Offer"
+      },
+      {
+        "actor": "demo.admin",
+        "method": "POST",
+        "path_template": "/v1/reporting/run",
+        "operation_id": "reportingRun",
+        "path": "/v1/reporting/run",
+        "query": {},
+        "http": 200,
+        "request_id": "01M9EPC7FHGPHMV8B2YFSVW1RD",
+        "trigger": "在招聘转化报表按公司日点击查询"
+      }
+    ],
+    "scoped_cli_log": [
+      {
+        "cli_no": 70,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsIndex",
+        "query": {
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200
+      },
+      {
+        "cli_no": 71,
+        "method": "GET",
+        "path": "/v1/recruitment/candidates",
+        "path_template": "/v1/recruitment/candidates",
+        "operation_id": "recruitmentCandidatesIndex",
+        "query": {
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200
+      },
+      {
+        "cli_no": 86,
+        "method": "GET",
+        "path": "/v1/recruitment/candidates",
+        "path_template": "/v1/recruitment/candidates",
+        "operation_id": "recruitmentCandidatesIndex",
+        "query": {
+          "candidate_id": "1",
+          "page": "1",
+          "page_size": "1"
+        },
+        "http": 200
+      },
+      {
+        "cli_no": 87,
+        "method": "GET",
+        "path": "/v1/recruitment/candidates/1/interviews",
+        "path_template": "/v1/recruitment/candidates/{id}/interviews",
+        "operation_id": "listCandidateInterviews",
+        "query": {},
+        "http": 200
+      },
+      {
+        "cli_no": 88,
+        "method": "GET",
+        "path": "/v1/recruitment/offers",
+        "path_template": "/v1/recruitment/offers",
+        "operation_id": "listOffers",
+        "query": {
+          "candidate_id": "1",
+          "page": "1",
+          "page_size": "20"
+        },
+        "http": 200
+      },
+      {
+        "cli_no": 90,
+        "method": "GET",
+        "path": "/v1/recruitment/candidates/1/applications",
+        "path_template": "/v1/recruitment/candidates/{id}/applications",
+        "operation_id": null,
+        "query": {},
+        "http": 405
+      },
+      {
+        "cli_no": 91,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsIndex",
+        "query": {
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200
+      },
+      {
+        "cli_no": 128,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsIndex",
+        "query": {
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200
+      },
+      {
+        "cli_no": 129,
+        "method": "GET",
+        "path": "/v1/recruitment/candidates",
+        "path_template": "/v1/recruitment/candidates",
+        "operation_id": "recruitmentCandidatesIndex",
+        "query": {
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200
+      },
+      {
+        "cli_no": 144,
+        "method": "GET",
+        "path": "/v1/recruitment/candidates",
+        "path_template": "/v1/recruitment/candidates",
+        "operation_id": "recruitmentCandidatesIndex",
+        "query": {
+          "candidate_id": "1",
+          "page": "1",
+          "page_size": "1"
+        },
+        "http": 200
+      },
+      {
+        "cli_no": 145,
+        "method": "GET",
+        "path": "/v1/recruitment/candidates/1/interviews",
+        "path_template": "/v1/recruitment/candidates/{id}/interviews",
+        "operation_id": "listCandidateInterviews",
+        "query": {},
+        "http": 200
+      },
+      {
+        "cli_no": 146,
+        "method": "GET",
+        "path": "/v1/recruitment/offers",
+        "path_template": "/v1/recruitment/offers",
+        "operation_id": "listOffers",
+        "query": {
+          "candidate_id": "1",
+          "page": "1",
+          "page_size": "20"
+        },
+        "http": 200
+      },
+      {
+        "cli_no": 148,
+        "method": "GET",
+        "path": "/v1/recruitment/candidates/1/applications",
+        "path_template": "/v1/recruitment/candidates/{id}/applications",
+        "operation_id": null,
+        "query": {},
+        "http": 405
+      },
+      {
+        "cli_no": 149,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsIndex",
+        "query": {
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200
+      },
+      {
+        "cli_no": 150,
+        "method": "GET",
+        "path": "/v1/recruitment/candidates/1/interviews",
+        "path_template": "/v1/recruitment/candidates/{id}/interviews",
+        "operation_id": "listCandidateInterviews",
+        "query": {},
+        "http": 200
+      },
+      {
+        "cli_no": 151,
+        "method": "GET",
+        "path": "/v1/recruitment/candidates/1/applications",
+        "path_template": "/v1/recruitment/candidates/{id}/applications",
+        "operation_id": null,
+        "query": {},
+        "http": 405
+      },
+      {
+        "cli_no": 152,
+        "method": "GET",
+        "path": "/v1/recruitment/candidates/1/evaluations",
+        "path_template": "/v1/recruitment/candidates/{id}/evaluations",
+        "operation_id": "recruitmentCandidateEvaluationsIndex",
+        "query": {},
+        "http": 200
+      },
+      {
+        "cli_no": 153,
+        "method": "GET",
+        "path": "/v1/recruitment/candidates/1/interviews",
+        "path_template": "/v1/recruitment/candidates/{id}/interviews",
+        "operation_id": "listCandidateInterviews",
+        "query": {},
+        "http": 200
+      },
+      {
+        "cli_no": 154,
+        "method": "GET",
+        "path": "/v1/recruitment/offers",
+        "path_template": "/v1/recruitment/offers",
+        "operation_id": "listOffers",
+        "query": {
+          "candidate_id": "1",
+          "page": "1",
+          "page_size": "20"
+        },
+        "http": 200
+      },
+      {
+        "cli_no": 155,
+        "method": "GET",
+        "path": "/v1/recruitment/candidates/1/applications",
+        "path_template": "/v1/recruitment/candidates/{id}/applications",
+        "operation_id": null,
+        "query": {},
+        "http": 405
+      },
+      {
+        "cli_no": 156,
+        "method": "GET",
+        "path": "/v1/recruitment/offers",
+        "path_template": "/v1/recruitment/offers",
+        "operation_id": "listOffers",
+        "query": {
+          "candidate_id": "1",
+          "page": "1",
+          "page_size": "20"
+        },
+        "http": 200
+      },
+      {
+        "cli_no": 161,
+        "method": "POST",
+        "path": "/v1/recruitment/candidates/1/convert",
+        "path_template": "/v1/recruitment/candidates/{id}/convert",
+        "operation_id": "recruitmentCandidateConvert",
+        "query": {},
+        "http": 409
+      },
+      {
+        "cli_no": 210,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsIndex",
+        "query": {
+          "page": "1",
+          "page_size": "50"
+        },
+        "http": 200
+      },
+      {
+        "cli_no": 212,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "path_template": "/v1/recruitment/requisitions/{id}/openings",
+        "operation_id": "listRequisitionOpenings",
+        "query": {},
+        "http": 200
+      },
+      {
+        "cli_no": 213,
+        "method": "GET",
+        "path": "/v1/recruitment/board",
+        "path_template": "/v1/recruitment/board",
+        "operation_id": "recruitmentBoard",
+        "query": {},
+        "http": 200
+      },
+      {
+        "cli_no": 214,
+        "method": "GET",
+        "path": "/v1/recruitment/budget",
+        "path_template": "/v1/recruitment/budget",
+        "operation_id": "recruitmentBudget",
+        "query": {},
+        "http": 200
+      },
+      {
+        "cli_no": 215,
+        "method": "GET",
+        "path": "/v1/recruitment/reports",
+        "path_template": "/v1/recruitment/reports",
+        "operation_id": "recruitmentReports",
+        "query": {},
+        "http": 200
+      },
+      {
+        "cli_no": 252,
+        "method": "GET",
+        "path": "/v1/reporting/definitions",
+        "path_template": "/v1/reporting/definitions",
+        "operation_id": "reportingDefinitions",
+        "query": {
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200
+      },
+      {
+        "cli_no": 300,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsIndex",
+        "query": {
+          "page": "1",
+          "page_size": "50"
+        },
+        "http": 200
+      },
+      {
+        "cli_no": 350,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions",
+        "path_template": "/v1/recruitment/requisitions",
+        "operation_id": "recruitmentRequisitionsIndex",
+        "query": {
+          "page": "1",
+          "page_size": "50"
+        },
+        "http": 200
+      },
+      {
+        "cli_no": 352,
+        "method": "GET",
+        "path": "/v1/recruitment/requisitions/1/openings",
+        "path_template": "/v1/recruitment/requisitions/{id}/openings",
+        "operation_id": "listRequisitionOpenings",
+        "query": {},
+        "http": 200
+      },
+      {
+        "cli_no": 353,
+        "method": "GET",
+        "path": "/v1/recruitment/board",
+        "path_template": "/v1/recruitment/board",
+        "operation_id": "recruitmentBoard",
+        "query": {},
+        "http": 200
+      },
+      {
+        "cli_no": 354,
+        "method": "GET",
+        "path": "/v1/recruitment/budget",
+        "path_template": "/v1/recruitment/budget",
+        "operation_id": "recruitmentBudget",
+        "query": {},
+        "http": 200
+      },
+      {
+        "cli_no": 355,
+        "method": "GET",
+        "path": "/v1/recruitment/reports",
+        "path_template": "/v1/recruitment/reports",
+        "operation_id": "recruitmentReports",
+        "query": {},
+        "http": 200
+      },
+      {
+        "cli_no": 392,
+        "method": "GET",
+        "path": "/v1/reporting/definitions",
+        "path_template": "/v1/reporting/definitions",
+        "operation_id": "reportingDefinitions",
+        "query": {
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200
+      },
+      {
+        "cli_no": 431,
+        "method": "GET",
+        "path": "/v1/reporting/definitions",
+        "path_template": "/v1/reporting/definitions",
+        "operation_id": "reportingDefinitions",
+        "query": {
+          "page": "1",
+          "page_size": "100"
+        },
+        "http": 200
+      },
+      {
+        "cli_no": 432,
+        "method": "POST",
+        "path": "/v1/reporting/run",
+        "path_template": "/v1/reporting/run",
+        "operation_id": "reportingRun",
+        "query": {},
+        "http": 200
+      }
+    ]
+  },
+  "report_run_contract": {
+    "schema": "ReportRunResult",
+    "required_keys": [
+      "chart",
+      "columns",
+      "definitionCode",
+      "generatedAt",
+      "rows",
+      "runId",
+      "subtitle",
+      "title",
+      "totalRows",
+      "watermark"
+    ],
+    "observed_keys": [
+      "as_of",
+      "chart",
+      "columns",
+      "definitionCode",
+      "drilldown",
+      "freshness",
+      "generatedAt",
+      "items",
+      "page",
+      "page_size",
+      "partial",
+      "partial_reason",
+      "runId",
+      "source_hash",
+      "title",
+      "total",
+      "totalRows",
+      "watermark"
+    ],
+    "missing_required_keys": [
+      "rows",
+      "subtitle"
+    ],
+    "frontend_fallback": "items"
+  },
+  "defect_context": {
+    "BUG-0075": [
+      "docs/openapi/openapi.yaml:10059",
+      "backend/routes/api.php:1234",
+      "frontend/src/modules/talent/recruiting/api.ts:743-746",
+      "frontend/src/modules/talent/recruiting/components/CandidateApplicationsPanel.vue:55-68",
+      "frontend/src/modules/talent/recruiting/components/CandidateInterviewsPanel.vue:50-64",
+      "frontend/src/modules/talent/recruiting/components/CandidateOffersPanel.vue:51-65"
+    ],
+    "BUG-0086": [
+      "frontend/src/modules/talent/recruiting/components/RequisitionReportsPanel.vue:51",
+      "frontend/src/modules/reporting/pages/ReportsPage.vue:51,76-121"
+    ],
+    "BUG-0087": [
+      "docs/openapi/openapi.yaml:6928-6969,7611-7617,22135-22168",
+      "backend/app/Modules/Reporting/Services/ReportService.php:46-81",
+      "frontend/src/modules/reporting/api.ts:965-992"
+    ]
+  },
+  "coverage_delta": {
+    "baseline": "recruitment-requisition-opening-ui-closed-loop-round89.json",
+    "status_updates": [],
+    "observed_distinct_get_templates_through_r90": 195,
+    "observed_path_placeholder_get_templates_through_r90": 67,
+    "outside_these_rounds_get_operation_ids": [],
+    "selected_contracted_get_samples_in_r90": 16,
+    "get_templates_with_selected_samples_in_r90": 10,
+    "selected_uncontracted_get_405_samples_in_r90": 3,
+    "scoped_contracted_get_network_statuses_in_r90": 31,
+    "scoped_uncontracted_get_405_network_statuses_in_r90": 4,
+    "non_get_templates_observed_in_r90": 2,
+    "non_get_requests_in_r90": 2,
+    "overall_api_behaviour": "UNVERIFIED"
+  },
+  "reconciliation": {
+    "conversion_no_success_audit_or_receipt_change": true,
+    "retained_report_run_id": 2,
+    "report_run_expected_row_count": 0,
+    "source_sync_unchanged": true,
+    "report_export_count_unchanged": true,
+    "report_run_audits_visible_in_allowlisted_join": 0
+  },
+  "cleanup": {
+    "actor": "demo.admin",
+    "http": 200,
+    "request_id": "01M9EPD15SYVSFQJ2NEDQNR5XS",
+    "landed_on": "/login",
+    "session_closed": true,
+    "retained_report_run_id": 2,
+    "synthetic_candidate_marker": "AUDIT_R85_CANDIDATE_20261210",
+    "synthetic_requisition_number": "AUDIT-R89-REQ-INTERNAL",
+    "used_employee_number_marker": "AUDIT-R90-NO-OFFER",
+    "employee_number_record_absent": true
+  },
+  "limits": [
+    "Only normal authorized localhost browser controls; no server writes outside the normal UI.",
+    "Conversion 409 is a business-rule rejection, not object-scope or permission evidence. No real person or external channel.",
+    "No positive application/interview/evaluation/offer/acceptance/onboarding tests, no server-side closed-requisition application attempt.",
+    "No concurrent writes, same-key replay, nonzero funnel result, exports, report object scoping or field-ceiling comparisons.",
+    "The uncontracted GET 405 does not add an OpenAPI operation. The aggregate 195/195 describes request evidence, not behavioral coverage."
+  ]
+}

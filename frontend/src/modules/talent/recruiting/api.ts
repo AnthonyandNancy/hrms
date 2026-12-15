@@ -29,6 +29,7 @@ export type Requisition = {
   budgetMinor: number | null
   budgetCurrency: string | null
   targetStartDate: string | null
+  ownerEmploymentId: number | null
   openedAt: string | null
   caseId: number | null
 }
@@ -47,6 +48,7 @@ export type RequisitionInput = {
   budget_minor: number | null
   budget_currency: string | null
   target_start_date: string | null
+  owner_employment_id: number | null
 }
 
 export type RequisitionPatch = {
@@ -56,6 +58,7 @@ export type RequisitionPatch = {
   budget_minor?: number | null
   budget_currency?: string | null
   target_start_date?: string | null
+  owner_employment_id?: number | null
 }
 
 export type CandidateStatus =
@@ -307,8 +310,8 @@ type Raw = Record<string, unknown>
 
 const REQUISITION_STATUS_LABELS: Readonly<Record<RequisitionStatus, string>> = {
   DRAFT: '草稿',
-  PENDING_APPROVAL: '招聘中',
-  APPROVED: '招聘中',
+  PENDING_APPROVAL: '审批中',
+  APPROVED: '已批准',
   REJECTED: '已关闭',
   CLOSED: '已关闭',
   ON_HOLD: '已暂停',
@@ -362,7 +365,7 @@ export const MOVABLE_STAGES: ReadonlyArray<{ key: string; label: string }> = [
 export const REQUISITION_STATUS_OPTIONS: ReadonlyArray<{ value: RequisitionStatus | ''; label: string }> = [
   { value: '', label: '全部状态' },
   { value: 'DRAFT', label: '草稿' },
-  { value: 'PENDING_APPROVAL', label: '招聘中' },
+  { value: 'PENDING_APPROVAL', label: '审批中' },
   { value: 'ON_HOLD', label: '已暂停' },
   { value: 'CLOSED', label: '已关闭' },
 ]
@@ -477,6 +480,7 @@ export function normaliseRequisition(raw: unknown): Requisition {
     budgetMinor: nullableInteger(row.budget_minor),
     budgetCurrency: nullableText(row.budget_currency),
     targetStartDate: nullableText(row.target_start_date),
+    ownerEmploymentId: nullableInteger(row.owner_employment_id),
     openedAt: nullableText(row.opened_at),
     caseId: nullableInteger(row.case_id),
   }
@@ -518,6 +522,7 @@ export async function createRequisition(input: RequisitionInput): Promise<Requis
     requisition_no: input.requisition_no?.trim(),
     title: input.title.trim(),
     headcount: input.headcount,
+    owner_employment_id: input.owner_employment_id,
   }
   if (input.budget_minor !== null) body.budget_minor = input.budget_minor
   if (input.budget_currency !== null && input.budget_currency.trim() !== '') {
@@ -541,6 +546,7 @@ export async function updateRequisition(id: number, patch: RequisitionPatch): Pr
   if (patch.budget_minor !== undefined) body.budget_minor = patch.budget_minor
   if (patch.budget_currency !== undefined) body.budget_currency = patch.budget_currency
   if (patch.target_start_date !== undefined) body.target_start_date = patch.target_start_date
+  if (patch.owner_employment_id !== undefined) body.owner_employment_id = patch.owner_employment_id
 
   const raw = await resourcePatch<unknown>(`/v1/recruitment/requisitions/${id}`, body, {
     idempotencyKey: nextIdempotencyKey(`requisition-update-${id}`),

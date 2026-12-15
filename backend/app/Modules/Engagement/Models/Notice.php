@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $body
  * @property array<string, mixed> $audience_json
  * @property \Carbon\CarbonImmutable $publish_at
+ * @property \Carbon\CarbonImmutable|null $planned_publish_at
  * @property \Carbon\CarbonImmutable|null $retract_at
  * @property \Carbon\CarbonImmutable|null $expires_at
  * @property int $created_by
@@ -58,6 +59,7 @@ final class Notice extends Model
         'body',
         'audience_json',
         'publish_at',
+        'planned_publish_at',
         'retract_at',
         'expires_at',
         'created_by',
@@ -87,6 +89,7 @@ final class Notice extends Model
         return [
             'audience_json' => 'array',
             'publish_at' => 'immutable_datetime',
+            'planned_publish_at' => 'immutable_datetime',
             'retract_at' => 'immutable_datetime',
             'expires_at' => 'immutable_datetime',
             'created_by' => 'integer',

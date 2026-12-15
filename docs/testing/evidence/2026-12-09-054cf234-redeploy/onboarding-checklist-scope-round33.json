@@ -1,0 +1,102 @@
+{
+  "record_type": "Real-browser read-only onboarding-checklist capability boundary check; sanitized",
+  "case_id": "LIVE-LIFECYCLE-ONBOARDING-READ-R33",
+  "observed_at_utc": {
+    "start": "2026-12-09T12:18:55Z",
+    "end": "2026-12-09T12:22:51Z"
+  },
+  "source": "Independent Playwright CLI session lead-onboarding-r33; normal UI logins for demo.manager and demo.hr; no MCP tab selection.",
+  "deployment": {
+    "origin": "http://localhost:5180",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "meta_http": 200,
+    "meta_request_id": "01M9DBW6BFRV7XC6CRKGF80DW8"
+  },
+  "route_discovery": {
+    "method": "Read-only source and OpenAPI inspection before requests",
+    "backend_route": "GET /v1/employees/{employment_id}/onboarding-checklist",
+    "route_capability": "lifecycle.case.read; route has no explicit anchor parameter",
+    "controller_gate": "LifecycleController::onboardingChecklist asserts lifecycle.case.read at COMPANY anchor before returning checklist projection",
+    "openapi_operation": "lifecycleOnboardingChecklist; x-capability lifecycle.case.read",
+    "frontend_ui_callsite": "No app-owned UI route/component callsite found; only generated API type contains the endpoint. Therefore the API path was code-discovered, not discovered through a visible UI control.",
+    "write_route_boundary": "PATCH /onboarding-tasks/{id} is a separate mutation and was not called."
+  },
+  "observations": {
+    "manager_only_managed_grant": {
+      "actor": "demo.manager",
+      "roles": ["LINE_MANAGER"],
+      "is_privileged": false,
+      "identity_http": 200,
+      "identity_request_id": "01M9DB410ZD25S65QWED3CVXEB",
+      "capabilities_http": 200,
+      "capabilities_request_id": "01M9DBX3F1XYE6Y4VPVRTPN0MH",
+      "relevant_grants": [{"capability": "lifecycle.case.read", "anchor_type": "MANAGED", "anchor_id": null}],
+      "method": "GET",
+      "path": "/v1/employees/2/onboarding-checklist",
+      "http_status": 403,
+      "business_code": "FORBIDDEN",
+      "request_id": "01M9DBXP8X752Y6SZZ2FZ74K5W",
+      "assessment": "MANAGED-only grant did not satisfy the endpoint's COMPANY-level controller gate, including for an employee previously documented as managed."
+    },
+    "company_granted_hr_actor": {
+      "actor": "demo.hr",
+      "roles": ["HR_ADMIN", "LINE_MANAGER"],
+      "is_privileged": false,
+      "identity_http": 200,
+      "identity_request_id": "01M9DBZZYKKKNCFE10F4WCNVC2",
+      "capabilities_http": 200,
+      "capabilities_request_id": "01M9DC001SAGY4YYAMDB2T2EF5",
+      "relevant_grants": [
+        {"capability": "lifecycle.case.read", "anchor_type": "COMPANY", "anchor_id": null},
+        {"capability": "lifecycle.case.read", "anchor_type": "COMPANY", "anchor_id": null},
+        {"capability": "lifecycle.case.read", "anchor_type": "MANAGED", "anchor_id": null}
+      ],
+      "reads": [
+        {
+          "method": "GET",
+          "path": "/v1/employees/2/onboarding-checklist",
+          "http_status": 200,
+          "business_code": "OK",
+          "request_id": "01M9DC0346VMTRA51ZV7GDRJB4",
+          "total": 0,
+          "item_count": 0,
+          "envelope_keys": ["items", "page", "page_size", "total"]
+        },
+        {
+          "method": "GET",
+          "path": "/v1/employees/6/onboarding-checklist",
+          "http_status": 200,
+          "business_code": "OK",
+          "request_id": "01M9DC1BJ7FS02YZZB6VT0Q30S",
+          "total": 0,
+          "item_count": 0,
+          "envelope_keys": ["items", "page", "page_size", "total"]
+        }
+      ],
+      "assessment": "Company-granted read returned an empty checklist envelope for both previously known subjects; no checklist content or existence distinction was observed."
+    },
+    "logout": {
+      "manager": "Normal UI logout completed before next actor login.",
+      "hr": "Normal account-menu logout returned to /login; browser closed."
+    },
+    "console": {
+      "errors_observed": 2,
+      "warnings_observed": 0,
+      "details": "CLI-reported cumulative errors were not individually attributed; no zero-error claim."
+    }
+  },
+  "result": "PASS_LIMITED: the declared COMPANY-level read gate allowed a company-granted actor and rejected a MANAGED-only actor. This is a narrow endpoint capability-boundary observation, not a full lifecycle workflow or field/scope validation.",
+  "limitations": [
+    "No UI caller for the checklist endpoint was found; access was tested by direct same-origin GET after static route/contract discovery.",
+    "All successful checklist responses had total=0, so checklist payload fields and task content were not tested.",
+    "Only two demo role combinations and two previously known subject IDs were observed; this is not a full role/object matrix.",
+    "No PATCH, checklist task completion, workflow mutation, business-data write, or database/audit verification was performed."
+  ],
+  "cleanup": {
+    "business_or_authorization_writes": 0,
+    "employee_values_or_checklist_contents_retained": false,
+    "credentials_or_tokens_retained": false,
+    "sessions": "Both actors logged out through the normal UI."
+  }
+}

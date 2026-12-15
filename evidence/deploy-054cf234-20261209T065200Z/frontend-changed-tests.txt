@@ -1,0 +1,25 @@
+
+ RUN  v3.2.7 D:/code/ai/factoryHR/frontend
+
+ ✓ tests/unit/resourceClientPath.spec.ts (12 tests) 16ms
+ ✓ tests/unit/v27UserRoleBindings.spec.ts (18 tests) 8458ms
+   ✓ V2.7 role assignment drawer > loads current and history bindings without displaying business scope  1608ms
+   ✓ V2.7 role assignment drawer > labels a history row whose role is now missing and keeps it out of the writable draft  628ms
+   ✓ V2.7 role assignment drawer > offers a multi-select of roles and never asks for business scope  378ms
+   ✓ V2.7 role assignment drawer > disables protected and inactive roles with a reason  671ms
+   ✓ V2.7 role assignment drawer > submits only role codes and validity, with no parameters field  442ms
+   ✓ V2.7 role assignment drawer > reports a specific server reason instead of a generic validation message  488ms
+   ✓ V2.7 role assignment drawer > keeps the draft and shows the request id when a validation failure has no specific reason  486ms
+   ✓ V2.7 role assignment drawer > blocks same-role overlapping windows before calling the API  322ms
+   ✓ V2.7 role assignment drawer > handles an SoD warning on confirm  407ms
+   ✓ V2.7 role assignment drawer > handles an SoD warning on cancel  435ms
+   ✓ V2.7 role assignment drawer > keeps the drawer open when the save is still pending  437ms
+   ✓ V2.7 role assignment drawer > warns about an existing binding above the current ceiling without changing its dates  645ms
+   ✓ V2.7 role assignment drawer > shows the server ceiling explanation and request id for a privilege escalation rejection  425ms
+   ✓ V2.7 role assignment drawer > keeps an edited validity window when the save fails  453ms
+
+ Test Files  2 passed (2)
+      Tests  30 passed (30)
+   Start at  15:00:25
+   Duration  19.23s (transform 855ms, setup 0ms, collect 12.20s, tests 8.47s, environment 6.74s, prepare 635ms)
+

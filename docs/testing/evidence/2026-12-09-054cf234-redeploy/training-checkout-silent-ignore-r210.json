@@ -1,0 +1,143 @@
+{
+  "case_id": "LIVE-API-TRAINING-CHECKOUT-SILENT-IGNORE-R210",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {
+    "user": "demo.admin",
+    "user_id": 1,
+    "roles": [
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN",
+      "AUDITOR"
+    ],
+    "auth": "normal_form_login"
+  },
+  "channel": "真实浏览器（会话内 fetch）+只读DB+源码核实",
+  "page": "POST /v1/training/sessions/2/checkins（对已有签到补记录签退时间）",
+  "purpose": "解除 R97 的长期 BLOCKED：R97 记为『无原生 UI 路径记录签退或编辑已有签到』。本轮判断这究竟是**纯 UI 缺口**（后端支持但未接入界面），还是**后端本身不支持更新**。",
+  "prior_status": {
+    "case": "LIVE-UI-TRAINING-CHECKOUT-R97",
+    "status": "BLOCKED",
+    "reason_excerpt": "no native UI path to record checkout or edit an existing check-in for synthetic session #2"
+  },
+  "precondition": {
+    "checkin_1": {
+      "id": 1,
+      "session_id": 2,
+      "employment_id": 2,
+      "checked_in_at": "2026-12-10 03:00:45",
+      "checked_out_at": null,
+      "recorded_by": 1,
+      "updated_at": "2026-12-10 03:00:45"
+    },
+    "note": "签到已存在，**签退为 null**；这正是 R97 想补的场景"
+  },
+  "executed": [
+    {
+      "step": "★ 对已有签到补传 checked_out_at",
+      "method": "POST",
+      "path": "/v1/training/sessions/2/checkins",
+      "status": 200,
+      "request_id": "01M9G767A1NJAWVMY96DMFG067",
+      "request_body": {
+        "employment_id": 2,
+        "checked_in_at": "2026-12-10T03:00:45Z",
+        "checked_out_at": "2026-12-10T05:30:00Z"
+      },
+      "response": {
+        "checkin_id": 1,
+        "session_id": 2,
+        "employment_id": 2,
+        "checked_in_at": "2026-12-10T03:00:45Z",
+        "checked_out_at": null,
+        "study_minutes": 0,
+        "recorded_at": "2026-12-10T03:00:45Z"
+      },
+      "note": "**200 OK，但响应里 checked_out_at 仍为 null、study_minutes 为 0**——签退被静默丢弃"
+    },
+    {
+      "step": "DB 核对",
+      "method": "read-only DB",
+      "result": {
+        "row": {
+          "id": 1,
+          "checked_in_at": "2026-12-10 03:00:45",
+          "checked_out_at": null,
+          "updated_at": "2026-12-10 03:00:45"
+        },
+        "audit_rows_for_request": 0
+      },
+      "note": "**checked_out_at 仍 null、updated_at 未变、该 requestID 零审计**——请求被完全忽略"
+    }
+  ],
+  "root_cause": {
+    "file": "backend/app/Modules/Talent/Services/TrainingLifecycleService.php",
+    "method": "checkin（第 141 行起）",
+    "code_fact": "第 163-167 行：查到 `$existing` 非 null 时**直接 `return ['created' => false, 'data' => $this->checkinData($existing)];`**——**完全跳过 `checked_out_at` 的解析与更新**。后续第 173-178 行的 `parseInstant($input['checked_out_at'])` 与写入只对**首次创建**生效。",
+    "controller_claim": "TrainingController::storeCheckin 第 355-356 行**确实声明**接受 `checked_in_at` 与 `checked_out_at`，且第 362 行按 `created ? 201 : 200` 返回——**接口契约上支持两者**",
+    "why_200": "既有记录分支返回 200（created=false）与当前快照，调用方看到成功，但**没有任何字段被更新**，且因无实际变更而**零审计**",
+    "no_update_route": "系统中不存在独立的签退更新端点；`checkin` 的 upsert 语义在既有记录分支上是**空操作**"
+  },
+  "defect": {
+    "id": "BUG-0123",
+    "severity": "P2",
+    "field_class": "F11",
+    "title": "培训签退无法记录：对已有签到传 checked_out_at 返回 200 却完全不更新（零审计）",
+    "impact": "**培训签退时间永远写不进去**：无论是重复调用签到接口（本轮实测）还是任何其它路径，既有签到分支都会直接返回当前快照。后果是 `checked_out_at` 恒为 null、`study_minutes`（学习时长）**恒为 0**——直接影响培训学时统计、年度学时合规与培训效果评估。",
+    "why_p2": "这不是界面缺字段，而是**业务数据无法写入**：学习时长是培训模块的核心产出指标，全站恒为 0 意味着该指标不可用。且 200 静默成功掩盖了失败，比显式报错更容易被长期忽略。",
+    "evidence_triple": [
+      "API：`POST /v1/training/sessions/2/checkins` 带 checked_out_at → **200**，响应 checked_out_at **null**、study_minutes **0**",
+      "DB：`training_checkins#1` checked_out_at **仍 null**、`updated_at` **未变**、该 requestID **零审计**",
+      "源码：`TrainingLifecycleService::checkin` 第 163-167 行在既有记录分支**直接 return**，跳过 checked_out_at 解析与写入；而 controller 第 355-356 行**声明接受**该字段"
+    ],
+    "relation_to_prior": {
+      "bug_0119_0120_0122": "均为『Laravel 校验白名单外字段被静默丢弃』",
+      "bug_0123": "**机制不同**——字段**在白名单内且被接受**，但**服务层对既有记录短路返回**，导致永不更新。属同一大类『200 静默不生效』的**另一个根因**",
+      "decision": "**独立编号 BUG-0123**，不合并"
+    },
+    "not_claimed": "未判断产品是否要求支持补录签退（但 R97 的存在、controller 声明接受该字段、以及 study_minutes 字段的存在均指向应支持）；未验证 UI 是否另有隐藏编辑入口（R97 已记录无原生路径）；未验证其它 session 的签到记录"
+  },
+  "write_scope": {
+    "non_get_requests": 1,
+    "breakdown": [
+      {
+        "method": "POST",
+        "path": "/v1/training/sessions/2/checkins",
+        "status": 200,
+        "purpose": "对既有签到补传 checked_out_at（被忽略）"
+      }
+    ],
+    "business_writes": 0,
+    "business_writes_note": "**请求返回 200 但未产生任何变更**（DB 逐字段无变化、updated_at 未变、零审计）——按规则不得记作一次写入",
+    "permission_changed": false,
+    "api_or_db_bypass": false
+  },
+  "residual_state": {
+    "fact": "无任何变更：training_checkins#1 仍为 checked_in_at=2026-12-10T03:00:45Z、checked_out_at=null、updated_at 未变",
+    "note": "本轮为验证性请求，未产生变更故无需复原"
+  },
+  "session": {
+    "login": "normal_form_login",
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "status": 200,
+      "request_id": "01M9G7788E171MFD55ZNNEXCAY"
+    },
+    "post_logout_me_status": "NOT_RECORDED",
+    "browser_closed": true
+  },
+  "result": "FAIL",
+  "assertion_limit": "仅判：①`POST /v1/training/sessions/2/checkins` 对**已有**签到传 `checked_out_at` → **200** 但响应 `checked_out_at=null`、`study_minutes=0`；②DB `training_checkins#1` 的 checked_out_at **仍 null**、`updated_at` **未变**、该 requestID **零审计**；③源码 `TrainingLifecycleService::checkin` 第 163-167 行既有记录分支**直接 return** 跳过更新；④而 `TrainingController::storeCheckin` 第 355-356 行**声明接受** `checked_in_at`/`checked_out_at`。据此登记 **BUG-0123（P2/F11）**，并把 R97 由 BLOCKED **改判为 FAIL**。**未验证**：产品是否要求支持补录、UI 是否另有隐藏入口、其它 session 的签到。",
+  "artifacts": {
+    "screenshot": {
+      "path": "output/playwright/r210-checkout-silent-ignore.png",
+      "bytes": 73337,
+      "sha256": "e98400e8ec6fed92a88eea1172586d86d974b60b40697cc040c83697d94e08ab",
+      "note": "培训工作台页面；签退丢弃以 200 响应 + DB 三字段 + 零审计为准。"
+    }
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

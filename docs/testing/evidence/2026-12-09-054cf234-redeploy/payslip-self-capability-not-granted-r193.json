@@ -1,0 +1,77 @@
+{
+  "case_id": "LIVE-IAM-PAYSLIP-SELF-CAPABILITY-NOT-GRANTED-R193",
+  "deployment_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+  "company_timezone": "Asia/Shanghai",
+  "business_date": "2026-12-10",
+  "actor": {"user": "demo.employee", "user_id": 4, "employment_id": 2, "auth": "normal_form_login"},
+  "channel": "真实浏览器原生登录+会话内 API 探测+只读DB+源码核实",
+  "page": "GET /v1/payroll/payslips、/v1/payroll/payslips/{id}（SELF 锚点）；/payroll 页面",
+  "purpose": "核查 BUG-0115 之后的问题：`payroll.payslip.read.self` 这个 SELF 端点是否也存在『锚点未落地』，或干脆无人可用。",
+  "precondition": {
+    "self_capability_grants": [],
+    "payslip_capabilities_present": [
+      {"role_code": "PAYROLL_SPECIALIST", "capability_code": "payroll.payslip.read", "anchor_type": "PAYROLL_RUN", "anchor_mode": "DYNAMIC", "anchor_key": "assigned_run"},
+      {"role_code": "PAYROLL_APPROVER", "capability_code": "payroll.payslip.read", "anchor_type": "PAYROLL_RUN", "anchor_mode": "DYNAMIC", "anchor_key": "assigned_run"}
+    ],
+    "payslips_total": ">=8（run_id=10，含 employment 1..6/1001/1002 等，含 gross_cents/net_cents）"
+  },
+  "executed": [
+    {
+      "step": "员工查询自己的工资单列表",
+      "method": "GET",
+      "path": "/v1/payroll/payslips",
+      "status": 403,
+      "response": {"reason": "CAPABILITY_DENIED", "capability": "payroll.payslip.read.self", "anchor_type": "SELF"}
+    },
+    {
+      "step": "按 id 查他人工资单（1）",
+      "method": "GET",
+      "path": "/v1/payroll/payslips/1",
+      "status": 403,
+      "response": {"reason": "CAPABILITY_DENIED", "capability": "payroll.payslip.read.self", "anchor_type": "SELF"}
+    },
+    {
+      "step": "按 id 查自己的工资单（2，属 employment 2）",
+      "method": "GET",
+      "path": "/v1/payroll/payslips/2",
+      "status": 403,
+      "response": {"reason": "CAPABILITY_DENIED", "capability": "payroll.payslip.read.self", "anchor_type": "SELF"}
+    },
+    {
+      "step": "访问薪资页面",
+      "method": "GET",
+      "path": "/payroll",
+      "result": {"landed_on": "/forbidden", "reason": "页面 capability 为 payroll.run.read，员工无此权限"},
+      "note": "前端把无权限用户导向 /forbidden，符合预期"
+    }
+  ],
+  "root_cause_analysis": {
+    "finding": "`payroll.payslip.read.self` 在 `role_capabilities` 中**零授予**（无任何角色持有该能力）",
+    "consequence": "该能力对应的两条 SELF 路由（`/v1/payroll/payslips`、`/v1/payroll/payslips/{id}`）对**任何账号**都返回 403——包括员工查自己的工资单",
+    "not_a_scoping_bug": "与 BUG-0115 不同：这里**不是锚点未落地导致越权**，而是**能力从未被授予**，故实际效果是**全部拒绝**（fail-closed），不存在跨主体泄露",
+    "design_alignment": "与规则 13『**无员工自助门户**』和规则 19『保持管理后台、不恢复员工自助』一致：工资单查看被设计为**管理端功能**（`payroll.payslip.read` + PAYROLL_RUN 锚点 + assigned_run），而非员工自助",
+    "therefore": "判定为**设计如此，非缺陷**"
+  },
+  "positive_observations": [
+    {"fact": "员工无法按 id 读取他人工资单（403），无跨主体薪资泄露", "assessment": "fail-closed，安全"},
+    {"fact": "员工也无法读取自己的工资单", "assessment": "与『无员工自助门户』的设计一致；若产品日后需要员工自助查薪，需另立需求并新增 SELF 业务授予（规则 13 要求前向迁移+管理端路径先行）"},
+    {"fact": "薪资页面 capability 为 payroll.run.read，员工被导向 /forbidden", "assessment": "前端路由守卫与管理端定位一致"}
+  ],
+  "defect": null,
+  "defect_note": "能力零授予导致 SELF 端点对所有人 403，属 fail-closed 且符合『无员工自助门户』设计，不判缺陷。",
+  "not_claimed": [
+    "未主张『工资单自助查看应当可用』——产品是否有此需求未核实",
+    "未验证若将来为某角色授予 payroll.payslip.read.self 后，端点是否会正确按 SELF 过滤（**这是潜在风险点**：参考 BUG-0115 的同类实现，需在授予前确认）"
+  ],
+  "write_scope": {"non_get_requests": [], "business_writes": 0, "note": "纯只读探测", "permission_changed": false, "api_or_db_bypass": false},
+  "residual_state": {"fact": "无写入；能力授予与工资单数据均未改动", "note": "本轮只读"},
+  "session": {"login": "normal_form_login ×2", "logout": "POST /v1/auth/logout 200（两次均正常注销）", "post_logout_me_status": "NOT_RECORDED", "browser_closed": true},
+  "result": "PASS",
+  "assertion_limit": "仅判：①`payroll.payslip.read.self` 零授予；②员工访问 `/v1/payroll/payslips`、`/payslips/1`、`/payslips/2` **均 403 CAPABILITY_DENIED**；③`/payroll` 页面导向 `/forbidden`；④实际效果为 fail-closed（**无跨主体薪资泄露**），与『无员工自助门户』设计一致，**不判缺陷**。**未验证**：若授予该能力后端点是否正确按 SELF 过滤（**潜在风险点**，与 BUG-0115 同类实现）、产品是否需要员工自助查薪。",
+  "artifacts": {
+    "screenshot": {"path": "output/playwright/r193-payslip-self-denied.png", "bytes": 39463, "sha256": "4bb2111605c256c17a85c50c76aafa89a2ca84c3ed78403cf575b94bdb27f472", "note": "员工访问 /payroll 被导向 /forbidden 的页面；403 判定以三条 API 响应为准。"},
+    "discarded": {"path": "output/playwright/r193-payslip-self-forbidden.png", "bytes": 12718, "sha256": "327e171f98cd43ccaf6c11b699cd50b77fce5413822733e9513d39af8c3240d8", "reason": "路径 /payroll/payslips 不存在，截到 404 页，不作证据"}
+  },
+  "sensitive_values_retained": false,
+  "credentials_recorded": false
+}

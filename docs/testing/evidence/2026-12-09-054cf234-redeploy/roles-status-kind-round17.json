@@ -1,0 +1,51 @@
+{
+  "record_type": "Independent real-browser read-only role status/kind filter audit; blocked before authentication; sanitized",
+  "case_id": "LIVE-IAM-054-ROLE-STATUS-KIND-ROUND17",
+  "observed_at_utc": "2026-12-09T09:52:56Z to 2026-12-09T09:55:54Z",
+  "source": "New isolated Playwright browser context roles-status-kind-r17 at http://localhost:5180; no credentials entered; no role or authorization writes.",
+  "deployment": {
+    "environment": "local",
+    "intended_route": "/system/roles",
+    "backend_commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "footer_build_label": "NOT_OBSERVED"
+  },
+  "authentication": {
+    "actor_requested": "demo.admin",
+    "method_requested": "normal UI login form",
+    "outcome": "BLOCKED_BEFORE_LOGIN",
+    "reason": "No safely configured demo.admin password source was available in this run. A presence-only check found no DEMO_SEED_PASSWORD key in backend/.env. No password was retrieved, entered, tried, saved, or included in artifacts.",
+    "anonymous_session_check": {
+      "method": "GET",
+      "path": "/v1/me",
+      "http_status": 401,
+      "observed": true
+    }
+  },
+  "meta_request": {
+    "method": "GET",
+    "path": "/v1/meta",
+    "http_status": 200,
+    "request_id": "01M9D3HDKC17WPR1W6JGBPTP1D",
+    "commit": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "spa_build_sha": "054cf2349b5389ff2cc7aeed424cb4e00367f41a",
+    "sha_match": true
+  },
+  "role_filter_audit": {
+    "result": "NOT_RUN",
+    "reason": "Normal demo.admin login could not be completed safely, so /system/roles was not opened in an authenticated session.",
+    "tested_filter_combinations": [],
+    "authenticated_get_v1_roles": "NOT_ISSUED",
+    "role_response_request_id": null,
+    "role_response_row_count": null,
+    "ui_filter_result": null,
+    "client_side_filter_transport": "NOT_TESTED; no claim is made about whether status/kind filtering issues a request."
+  },
+  "cleanup": {
+    "normal_ui_logout": "NOT_APPLICABLE; no authenticated session was created.",
+    "isolated_browser_tab": "Closed while on the login page.",
+    "role_or_authorization_writes": 0
+  },
+  "result": "BLOCKED. Deployment SHA was verified via GET /v1/meta, but the requested authenticated role filter and UI/API comparison were not performed. Stop condition followed; no credential discovery attempts or business writes were made.",
+  "credentials": "No password, token, or cookie value was stored or exposed. No credential-containing snapshot was created."
+}

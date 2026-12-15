@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import axios, { AxiosError } from 'axios'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ApiError, errorCopy } from '@/api/errors'
-import { resourceGet, resourcePost, resourcePatch } from '@/api/resourceClient'
+import { resourceGet, resourcePost, resourcePatch, resourceDelete } from '@/api/resourceClient'
 import { requestIdFromError } from '@/utils/renderErrors'
 import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
@@ -430,12 +429,13 @@ async function retire(id: number): Promise<void> {
 
   retiringId.value = id
   try {
-    // resourceDelete cannot carry the JSON command body, so call the shared
-    // client instance directly with the explicitly confirmed reason.
-    await deleteWithBody(`/v1/employees/${props.employmentId}/${props.resource}/${id}`, {
-      reason,
-      effective_from: todayBusinessDate(),
-    }, nextIdempotencyKey(`profile-${props.resource}-retire`))
+    await resourceDelete(`/v1/employees/${props.employmentId}/${props.resource}/${id}`, {
+      body: {
+        reason,
+        effective_from: todayBusinessDate(),
+      },
+      idempotencyKey: nextIdempotencyKey(`profile-${props.resource}-retire`),
+    })
     ElMessage.success(`${config.value.singular}已退役；历史版本仍保留。`)
     await reload()
   } catch (reasonValue) {
@@ -451,39 +451,6 @@ async function retire(id: number): Promise<void> {
     }
   } finally {
     retiringId.value = null
-  }
-}
-
-async function deleteWithBody(path: string, data: Record<string, unknown>, idempotencyKey: string): Promise<void> {
-  const base = import.meta.env.VITE_API_BASE_URL ?? '/v1'
-  const normalized = path.startsWith('/v1/') ? path.slice(3) : path
-  try {
-    await axios.delete(`${base}${normalized}`, {
-      data,
-      withCredentials: true,
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        'X-Requested-With': 'XMLHttpRequest',
-        'Idempotency-Key': idempotencyKey,
-      },
-    })
-  } catch (error) {
-    if (error instanceof ApiError) throw error
-    const axiosError = error as AxiosError<{
-      code?: string
-      message?: string
-      data?: { reason?: string; fields?: Record<string, string[]> }
-      request_id?: string
-    }>
-    if (!axiosError.response) throw new ApiError('NETWORK_ERROR', '网络连接失败', { status: 0 })
-    const body = axiosError.response.data
-    throw new ApiError((body?.code ?? 'INTERNAL') as ApiError['code'], body?.message ?? '记录退役未完成', {
-      status: axiosError.response.status,
-      requestId: body?.request_id ?? null,
-      fieldErrors: body?.data?.fields ?? {},
-      details: body?.data ?? {},
-    })
   }
 }
 
