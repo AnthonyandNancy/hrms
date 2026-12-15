@@ -1,0 +1,11 @@
+deployment	10	25	7	19	6	9	495	119	2
+contract_created	5	AI_FIX_CONTRACT_20261215080800	1013	DRAFT
+contract_created	7	AI_FIX_CONTRACT_20261215081034	1013	DRAFT
+archive_reopened	6	1015	2026-12-15	NULL	1	Synthetic fix same-day second archive
+archive_reopened	7	1016	2026-12-15	NULL	1	Synthetic fix same-day second archive
+manager_links	3:1001:DEMO_APPROVER_SEED,3:1004:DEMO_APPROVER_SEED,3:1005:DEMO_APPROVER_SEED
+audit_recent	495	1	USER	system.parameter.updated	01M9WCAXDW2VC6HFMN3ACAPEBM
+audit_recent	433	1	USER	feature_flag.changed	01M9WC26AZCEYZ1N5YYZD1G9D9
+audit_recent	432	1	USER	feature_flag.changed	01M9WC26915PHYPP2TR04CJ0T5
+audit_recent	317	NULL	SYSTEM	system.parameter.updated	01M9W0SD38DTCCTF1FJZ7QPYKV
+audit_recent	284	NULL	SYSTEM	system.parameter.updated	01M9W0G758SGSHDANVP9F7YAMK

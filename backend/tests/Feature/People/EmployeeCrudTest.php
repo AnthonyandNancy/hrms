@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
+use App\Modules\People\Contracts\EmploymentArchiveDirectory;
 use App\Modules\People\Models\Employment;
+use App\Modules\People\Models\EmploymentArchivePeriod;
 use Tests\Support\PeopleTestCase;
 
 final class EmployeeCrudTest extends PeopleTestCase
@@ -184,5 +186,67 @@ final class EmployeeCrudTest extends PeopleTestCase
             'archived_from' => '2026-12-01',
             'archived_to' => null,
         ]);
+    }
+
+    public function test_same_day_archive_restore_archive_reopens_period_without_duplicate(): void
+    {
+        $scenario = $this->scenario();
+        $employment = $scenario->employment($scenario->person(), 'ARCH-SAME-DAY-001');
+        $scenario->assignment($employment, $scenario->orgUnit('ARCH-SAME-DAY'));
+
+        $this->deleteJson('/v1/employees/'.$employment->id, [
+            'reason' => 'Synthetic same-day first archive',
+        ])->assertOk();
+        $this->postJson('/v1/employees/'.$employment->id.'/restore')->assertOk();
+
+        $this->deleteJson('/v1/employees/'.$employment->id, [
+            'reason' => 'Synthetic same-day second archive',
+        ])->assertOk()->assertJsonPath('data.employment_id', (int) $employment->id)
+            ->assertJsonPath('data.archive_reason', 'Synthetic same-day second archive');
+
+        $periods = EmploymentArchivePeriod::query()
+            ->where('employment_id', (int) $employment->id)
+            ->where('archived_from', '2026-11-23')
+            ->get();
+
+        $this->assertCount(1, $periods);
+        $period = $periods->first();
+        $this->assertNotNull($period);
+        $this->assertNull($period->archived_to);
+        $this->assertSame(10, (int) $period->archived_by);
+        $this->assertSame('Synthetic same-day second archive', (string) $period->archive_reason);
+        $this->assertNull($period->restored_by);
+        $this->assertNull($period->restore_reason);
+        $this->assertDatabaseCount('employment_archive_periods', 1);
+        $this->assertTrue(
+            app(EmploymentArchiveDirectory::class)->isArchivedOn((int) $employment->id, '2026-11-23'),
+        );
+
+        // Restore on the next day and archive again: the same-day reopened row
+        // is closed at the new business date and a distinct later interval is
+        // appended, preserving both halves of the history.
+        $this->clock->set('2026-11-24T01:00:00Z');
+        $this->postJson('/v1/employees/'.$employment->id.'/restore')->assertOk();
+        $this->deleteJson('/v1/employees/'.$employment->id, [
+            'reason' => 'Synthetic next-day archive',
+        ])->assertOk();
+
+        $all = EmploymentArchivePeriod::query()
+            ->where('employment_id', (int) $employment->id)
+            ->orderBy('archived_from')
+            ->get();
+        $this->assertCount(2, $all);
+        $this->assertDatabaseHas('employment_archive_periods', [
+            'employment_id' => (int) $employment->id,
+            'archived_from' => '2026-11-23',
+            'archived_to' => '2026-11-24',
+        ]);
+        $this->assertDatabaseHas('employment_archive_periods', [
+            'employment_id' => (int) $employment->id,
+            'archived_from' => '2026-11-24',
+            'archived_to' => null,
+        ]);
+        $this->assertTrue(app(EmploymentArchiveDirectory::class)->isArchivedOn((int) $employment->id, '2026-11-23'));
+        $this->assertTrue(app(EmploymentArchiveDirectory::class)->isArchivedOn((int) $employment->id, '2026-11-24'));
     }
 }

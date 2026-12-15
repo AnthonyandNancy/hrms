@@ -71,12 +71,18 @@ final class SeedDemoCommand extends Command
         $payrollRunId = app(PayrollRunDirectory::class)->latestRunId();
         $people = app(PeopleDirectory::class);
         $employmentWriter = app(PeopleEmploymentWriter::class);
+        // Map demo logins to the synthetic DEMO-0001..DEMO-0006 people seeded
+        // by people:seed-demo. The previous E001..E005 mapping pointed demo
+        // accounts at the migrated 12-person dataset (including linking the
+        // PAYROLL_SPECIALIST account to a manager employment), which both
+        // made manager approvals ambiguous/unresolvable and crossed the two
+        // synthetic fixtures (BUG-0134).
         $demoEmployments = [
-            'demo.hr' => 'E003',
-            'demo.manager' => 'E001',
-            'demo.employee' => 'E002',
-            'demo.payroll' => 'E004',
-            'demo.admin' => 'E005',
+            'demo.manager' => 'DEMO-0001',
+            'demo.employee' => 'DEMO-0002',
+            'demo.payroll' => 'DEMO-0004',
+            'demo.hr' => 'DEMO-0005',
+            'demo.admin' => 'DEMO-0006',
         ];
 
         foreach ($users as [$username, $displayName, $privileged, $roles]) {

@@ -40,6 +40,23 @@ use Tests\Support\PayrollTestCase;
  */
 final class ManagementPayslipTest extends PayrollTestCase
 {
+    public function test_management_payslip_reads_require_mfa_step_up_when_enabled(): void
+    {
+        config()->set('iam.mfa.enabled', true);
+        $base = $this->seedPayrollBase();
+        $run = $this->publishedRun((int) $base['scheme']->id);
+        $payslip = Payslip::query()->where('run_id', $run->id)->firstOrFail();
+        $this->registerRunMembership($run, 20);
+        $this->actAs(20, mfa: false);
+
+        $this->getJson('/v1/payroll/management/payslips?run_id='.(int) $run->id)
+            ->assertForbidden()
+            ->assertJsonPath('data.reason', 'MFA_STEP_UP_REQUIRED');
+        $this->getJson('/v1/payroll/management/payslips/'.(int) $payslip->id)
+            ->assertForbidden()
+            ->assertJsonPath('data.reason', 'MFA_STEP_UP_REQUIRED');
+    }
+
     public function test_run_member_lists_and_reads_published_payslips_with_p3_amounts(): void
     {
         $base = $this->seedPayrollBase();

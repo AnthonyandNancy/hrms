@@ -7,6 +7,8 @@ namespace Tests\Unit\Authorization;
 use App\Modules\IAM\Authorization\ObjectAllowedActionResolver;
 use App\Modules\IAM\Authorization\PageActionCatalog;
 use App\Modules\Payroll\Domain\PayrollRunSodRules;
+use App\Modules\Payroll\Enums\PayrollRunStatus;
+use App\Modules\Payroll\Services\PayrollStateMachine;
 use App\Modules\People\Contracts\PeopleDirectory;
 use App\Shared\Authorization\AnchorRef;
 use App\Shared\Authorization\AnchorType;
@@ -110,6 +112,74 @@ final class AllowedActionResolverTest extends TestCase
             $actions = $this->payrollActions($state);
             $actual = array_values(array_filter(['close', 'mark-paid', 'publish'], static fn (string $action): bool => in_array('payroll.run.detail.'.$action, $actions, true)));
             $this->assertSame($expected, $actual, $status.' / '.$payslips.' / '.$payment);
+        }
+    }
+
+    public function test_calculated_with_blockers_projects_cancel_action(): void
+    {
+        $actions = $this->payrollActions($this->payrollState('CALCULATED_WITH_BLOCKERS'));
+
+        $this->assertContains('payroll.run.detail.cancel', $actions);
+    }
+
+    public function test_cancel_projection_matches_payroll_state_machine_for_every_status(): void
+    {
+        foreach (PayrollRunStatus::cases() as $status) {
+            $actions = $this->payrollActions($this->payrollState($status->value));
+            $stateMachineAllows = in_array(
+                PayrollRunStatus::CANCELLED,
+                PayrollStateMachine::TRANSITIONS[$status->value] ?? [],
+                true,
+            );
+
+            if ($status->isSealed()) {
+                $this->assertNotContains('payroll.run.detail.cancel', $actions, $status->value.' is sealed.');
+
+                continue;
+            }
+
+            if ($stateMachineAllows) {
+                $this->assertContains(
+                    'payroll.run.detail.cancel',
+                    $actions,
+                    $status->value.' may transition to CANCELLED but cancel was not projected.',
+                );
+
+                continue;
+            }
+
+            $this->assertNotContains(
+                'payroll.run.detail.cancel',
+                $actions,
+                $status->value.' cannot transition to CANCELLED but cancel was projected.',
+            );
+        }
+    }
+
+    public function test_cancel_projection_follows_the_explicit_expected_state_matrix(): void
+    {
+        $expected = [
+            'DRAFT' => true,
+            'INPUT_LOCKED' => true,
+            'CALCULATED' => true,
+            'CALCULATED_WITH_BLOCKERS' => true,
+            'REVIEWED' => true,
+            'APPROVED' => true,
+            'PUBLISHED' => false,
+            'PAID' => false,
+            'CLOSED' => false,
+            'CANCELLED' => false,
+        ];
+
+        foreach ($expected as $status => $shouldAllowCancel) {
+            $actions = $this->payrollActions($this->payrollState($status));
+            $message = $status.' cancel projection must be '.($shouldAllowCancel ? 'present' : 'absent');
+
+            if ($shouldAllowCancel) {
+                $this->assertContains('payroll.run.detail.cancel', $actions, $message);
+            } else {
+                $this->assertNotContains('payroll.run.detail.cancel', $actions, $message);
+            }
         }
     }
 

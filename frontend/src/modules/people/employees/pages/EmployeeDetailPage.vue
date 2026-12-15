@@ -91,10 +91,24 @@ const activeTab = computed<EmployeeTabKey>(() => {
   return normaliseQueryTab(route.query.tab)
 })
 
-const canEdit = computed(() => session.can('people.employee.manage'))
-const canArchive = computed(() => session.can('people.employee.archive'))
-const canRestore = computed(() => session.can('people.employee.restore'))
-const movementKinds = computed(() => allowedMovementKinds(session.capabilities))
+// Write controls require both the backend capability and the matching UI
+// business permission (ADR-0047). The list page already intersects archive /
+// restore with uiCan; the detail page must not widen those controls to
+// read-only UI roles such as HR_ADMIN.
+const canEdit = computed(
+  () => session.can('people.employee.manage') && session.uiCan('people.employee.detail', 'update'),
+)
+const canArchive = computed(
+  () => session.can('people.employee.archive') && session.uiCan('people.employee', 'delete'),
+)
+const canRestore = computed(
+  () => session.can('people.employee.restore') && session.uiCan('people.employee', 'restore'),
+)
+const movementKinds = computed(() => (
+  session.uiCan('people.employee', 'update')
+    ? allowedMovementKinds(session.capabilities)
+    : []
+))
 const movementOpen = ref(false)
 const movementEmployees = ref<EmployeeOption[]>([])
 const movementOrgUnits = ref<OrgUnitOption[]>([])

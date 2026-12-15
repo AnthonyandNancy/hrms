@@ -222,6 +222,14 @@ compose_mutation_silently "migrations failed" run --rm --no-deps -T "${DATABASE_
 
 if [[ "${DEMO}" -eq 1 ]]; then
     log "installing the demo baseline plus the synthetic dataset"
+    # A demo deployment must be able to run the payroll lock/calculate loop
+    # immediately. DEMO statutory parameters are synthetic, explicitly marked
+    # is_demo=true, and never written by the production reference path unless
+    # the operator supplies APPROVED_BY and PAYROLL_YEAR (BUG-0138).
+    DEMO_PAYROLL_YEAR="${PAYROLL_YEAR:-2026}"
+    DEMO_APPROVED_BY="${APPROVED_BY:-1}"
+    [[ "${DEMO_PAYROLL_YEAR}" =~ ^[0-9]{4}$ ]] || die "PAYROLL_YEAR must be a four-digit year"
+    [[ "${DEMO_APPROVED_BY}" =~ ^[1-9][0-9]*$ ]] || die "APPROVED_BY must be a positive user id"
     compose_mutation_silently "demo hrms:install failed" run --rm --no-deps -T "${DATABASE_ENV[@]}" -e "DEMO_SEED_PASSWORD=${DEMO_SEED_PASSWORD}" bootstrap \
         php backend/artisan hrms:install \
         --company-code=DEMO-CN \
@@ -230,12 +238,19 @@ if [[ "${DEMO}" -eq 1 ]]; then
         --admin-username=demo.admin --admin-email=demo.admin@example.test \
         --admin-password="${DEMO_SEED_PASSWORD}" \
         --annual-days=15.00 --legal-basis="Synthetic demo policy, not legal advice" \
-        --enable=payroll,time,self_service
+        --enable=payroll,time,self_service \
+        --approved-by="${DEMO_APPROVED_BY}" \
+        --payroll-year="${DEMO_PAYROLL_YEAR}"
     compose_mutation_silently "iam:seed-demo failed" run --rm --no-deps -T "${DATABASE_ENV[@]}" bootstrap php backend/artisan iam:seed-demo
     compose_mutation_silently "people:seed-demo failed" run --rm --no-deps -T "${DATABASE_ENV[@]}" bootstrap php backend/artisan people:seed-demo
     compose_mutation_silently "talent:seed-demo failed" run --rm --no-deps -T "${DATABASE_ENV[@]}" bootstrap php backend/artisan talent:seed-demo
+    compose_mutation_silently "time:seed-demo failed" run --rm --no-deps -T "${DATABASE_ENV[@]}" bootstrap php backend/artisan time:seed-demo
+    compose_mutation_silently "people:seed-demo-approvers failed" run --rm --no-deps -T "${DATABASE_ENV[@]}" bootstrap php backend/artisan people:seed-demo-approvers
 else
     log "installing the production reference baseline"
+    # Production statutory parameters are never fabricated by default. Supply
+    # both APPROVED_BY and PAYROLL_YEAR only after the legal/statutory schedule
+    # has been approved and seeded, or run payroll:seed-parameters explicitly.
     compose_mutation_silently "hrms:install failed" run --rm --no-deps -T "${DATABASE_ENV[@]}" bootstrap php backend/artisan hrms:install \
         --company-code="${COMPANY_CODE}" \
         --company-name="${COMPANY_NAME}" \

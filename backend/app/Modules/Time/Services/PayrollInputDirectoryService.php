@@ -209,6 +209,17 @@ final class PayrollInputDirectoryService implements PayrollInputDirectory
             }
 
             $projection = $caseId > 0 ? $projections->get($caseId) : null;
+
+            // Terminal/revoked leave is not payroll time evidence. Without
+            // this guard a revoked case with residual (un-reversed) CONSUME
+            // could still surface paid leave minutes in the live attendance
+            // evidence even though hasRecordedAttendance() treats it as no
+            // Time evidence (BUG-0136).
+            if ($projection !== null
+                && in_array(strtoupper((string) $projection->state), ['REJECTED', 'WITHDRAWN', 'RETURNED', 'CANCELLED', 'RELEASED', 'REVOKED'], true)) {
+                continue;
+            }
+
             $policyId = $projection?->leave_policy_version_id;
             $policy = $policyId !== null ? $policies->get((int) $policyId) : null;
 
@@ -329,16 +340,97 @@ final class PayrollInputDirectoryService implements PayrollInputDirectory
         $start = BusinessDate::from($period.'-01');
         $end = BusinessDate::from(CarbonImmutable::parse($start->value(), 'UTC')->endOfMonth()->format('Y-m-d'));
 
-        return AttendanceDay::query()
+        if (AttendanceDay::query()
             ->where('employment_id', $employmentId)
             ->where('business_date', '>=', $start->value())
             ->where('business_date', '<=', $end->value())
-            ->exists()
-            || LeaveLedgerEntry::query()
-                ->where('employment_id', $employmentId)
-                ->where('account', 'CONSUME')
-                ->where('effective_on', '>=', $start->value())
-                ->where('effective_on', '<=', $end->value())
-                ->exists();
+            ->exists()) {
+            return true;
+        }
+
+        // RELEASE closes the submit-time hold and is not payroll leave.
+        // CONSUME is negative and REVERSE is positive; only a group with a
+        // remaining negative net consumption is payroll time evidence.
+        $entries = LeaveLedgerEntry::query()
+            ->where('employment_id', $employmentId)
+            ->whereIn('account', ['CONSUME', 'REVERSE'])
+            ->where('effective_on', '>=', $start->value())
+            ->where('effective_on', '<=', $end->value())
+            ->get(['case_id', 'source_type', 'source_id', 'quantity_minutes']);
+
+        /** @var array<int, int> $netByCase */
+        $netByCase = [];
+        /** @var array<string, int> $netBySource */
+        $netBySource = [];
+
+        foreach ($entries as $entry) {
+            if ($entry->case_id !== null && (int) $entry->case_id > 0) {
+                $caseId = (int) $entry->case_id;
+                $netByCase[$caseId] = ($netByCase[$caseId] ?? 0) + (int) $entry->quantity_minutes;
+
+                continue;
+            }
+
+            $sourceKey = (string) $entry->source_type.':'.(string) $entry->source_id;
+            $netBySource[$sourceKey] = ($netBySource[$sourceKey] ?? 0) + (int) $entry->quantity_minutes;
+        }
+
+        // A revoked/terminal case is never payroll time evidence for any
+        // period: its REVERSE may be effective in a later month while its
+        // CONSUME remains in the queried period.
+        $excludedCaseIds = $netByCase === []
+            ? []
+            : LeaveRequestProjection::query()
+                ->whereIn('case_id', array_keys($netByCase))
+                ->whereIn('state', ['REJECTED', 'WITHDRAWN', 'RETURNED', 'CANCELLED', 'RELEASED', 'REVOKED'])
+                ->pluck('case_id')
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->all();
+
+        foreach ($netByCase as $caseId => $net) {
+            if ($net < 0 && ! in_array($caseId, $excludedCaseIds, true)) {
+                return true;
+            }
+        }
+
+        foreach ($netBySource as $net) {
+            if ($net < 0) {
+                return true;
+            }
+        }
+
+        // A leave request that spans a month boundary posts its CONSUME on
+        // the request start date, which may sit in the previous month. When
+        // an active (non-terminal) projection overlaps this period and still
+        // has net consumption across its whole ledger chain, the period has
+        // payroll-relevant Time evidence. Fully reversed (net 0) and
+        // terminal/revoked cases are excluded by this same rule.
+        $overlappingCaseIds = LeaveRequestProjection::query()
+            ->where('employment_id', $employmentId)
+            ->where('from_date', '<=', $end->value())
+            ->where('to_date', '>=', $start->value())
+            ->whereNotIn('state', ['REJECTED', 'WITHDRAWN', 'RETURNED', 'CANCELLED', 'RELEASED', 'REVOKED'])
+            ->pluck('case_id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($overlappingCaseIds !== []) {
+            $nets = LeaveLedgerEntry::query()
+                ->whereIn('case_id', $overlappingCaseIds)
+                ->whereIn('account', ['CONSUME', 'REVERSE'])
+                ->selectRaw('case_id, SUM(quantity_minutes) AS net_minutes')
+                ->groupBy('case_id')
+                ->pluck('net_minutes', 'case_id');
+
+            foreach ($nets as $net) {
+                if ((int) $net < 0) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }

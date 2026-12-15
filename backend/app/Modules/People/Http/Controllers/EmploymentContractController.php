@@ -100,11 +100,18 @@ final class EmploymentContractController
             // instead of rejecting the now-RENEWED source contract.
             $this->assertRenewalTarget($employmentId, $data);
 
+            $projected = null;
+
+            // Projection runs inside the owning service's transaction (through
+            // its afterOpen hook). If field-policy projection fails, the
+            // contract row and creation version roll back together instead of
+            // returning an error after the row was already committed
+            // (BUG-0130).
             $contract = $this->contracts->open(
                 $employmentId,
                 $data,
                 $principal->userId(),
-                function (array $contract) use ($employmentId, $data, $principal): void {
+                function (array $contract) use ($employmentId, $data, $principal, &$projected): void {
                     $renewal = ($contract['previous_contract_id'] ?? null) !== null;
 
                     $this->versions->append(
@@ -131,14 +138,16 @@ final class EmploymentContractController
                         ],
                         actorUserId: $principal->userId(),
                     );
+
+                    $stored = EmploymentContract::query()->whereKey((int) $contract['id'])->first();
+
+                    $projected = $stored instanceof EmploymentContract
+                        ? $this->fields->project($principal, $stored, $contract, $this->businessDates->today()->value())
+                        : $contract;
                 },
             );
 
-            $stored = EmploymentContract::query()->whereKey((int) $contract['id'])->first();
-
-            return $stored instanceof EmploymentContract
-                ? $this->fields->project($principal, $stored, $contract, $this->businessDates->today()->value())
-                : $contract;
+            return $projected ?? $contract;
         };
 
         // Renewals are idempotent commands: with an Idempotency-Key the whole

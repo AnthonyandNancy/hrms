@@ -1,0 +1,614 @@
+{
+  "generatedAt": "2026-12-15T08:10:52.112Z",
+  "base": "http://localhost:5180",
+  "stamp": "20261215081034",
+  "results": [
+    {
+      "id": "FIX-0135-DEMO-BALANCE",
+      "bug": "BUG-0135",
+      "name": "演示员工 1 年假账户/期初余额已补齐（15 天）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "annual": {
+          "leaveTypeId": 1,
+          "leaveTypeCode": "ANNUAL",
+          "leaveTypeName": "年假",
+          "unit": "DAY",
+          "granted": 15,
+          "used": 0,
+          "pending": 0,
+          "available": 15,
+          "asOf": "2026-12-15",
+          "standardDayMinutes": 480,
+          "grantedMinutes": 7200,
+          "consumedMinutes": 0,
+          "reservedMinutes": 0,
+          "availableMinutes": 7200,
+          "balanceMinutes": 7200,
+          "balanceDays": "15.00"
+        },
+        "items": 1,
+        "reqId": "01M9WC1QDZ0QA5033K62WGBGCJ"
+      }
+    },
+    {
+      "id": "FIX-0135-DB",
+      "bug": "BUG-0135",
+      "name": "数据库存在 DEMO_OPENING 年假账户与期初 GRANT 流水",
+      "status": "PASS",
+      "detail": {
+        "queryResult": "1\n1"
+      }
+    },
+    {
+      "id": "FIX-0134-DB-LINKS",
+      "bug": "BUG-0134",
+      "name": "迁移主管任职已有有效账号关联（不制造歧义）",
+      "status": "PASS",
+      "detail": {
+        "links": [
+          "3:1001:DEMO_APPROVER_SEED",
+          "3:1004:DEMO_APPROVER_SEED",
+          "3:1005:DEMO_APPROVER_SEED"
+        ]
+      }
+    },
+    {
+      "id": "FIX-0134-MANAGER-ASSIGNEE",
+      "bug": "BUG-0134",
+      "name": "迁移主管 E001 账号关联后可解析审批人并提交请假（201）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "caseId": 27,
+        "subject": 1003,
+        "date": "2026-12-16",
+        "reqId": "01M9WC1R5ZZ21PGPZYCPDTF7BB"
+      }
+    },
+    {
+      "id": "FIX-0134-PENDING-TASK",
+      "bug": "BUG-0134",
+      "name": "新请假 Case 生成 PENDING 审批任务并指派 demo.manager（user 3）",
+      "status": "PASS",
+      "detail": {
+        "taskRows": [
+          "27:approval:3:PENDING"
+        ],
+        "caseId": 27
+      }
+    },
+    {
+      "id": "FIX-0129-DETAIL",
+      "bug": "BUG-0129",
+      "name": "多角色管理员员工详情 200（原 42S22 500）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "employeeNo": "DEMO-0001",
+        "reqId": "01M9WC1RHQZECQ6NKYPYYEFB29"
+      }
+    },
+    {
+      "id": "FIX-0129-TIMELINE",
+      "bug": "BUG-0129",
+      "name": "多角色管理员员工时间线 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "reqId": "01M9WC1RNFFA71PTWHWH5ZA6WD"
+      }
+    },
+    {
+      "id": "FIX-0129-PROFILE",
+      "bug": "BUG-0129",
+      "name": "多角色管理员档案子资源 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 0,
+        "reqId": "01M9WC1RQXRSJ5NTWFH4N2G8KW"
+      }
+    },
+    {
+      "id": "FIX-0129-MANAGER-404",
+      "bug": "BUG-0129",
+      "name": "经理读取授权外员工仍 404",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "reqId": "01M9WC1RT16275Q9Q7T2JP2JBH"
+      }
+    },
+    {
+      "id": "FIX-0130-LEDGER",
+      "bug": "BUG-0130",
+      "name": "多角色管理员合同台账 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 6,
+        "reqId": "01M9WC1RXQDG1V0GZ6PYQ4XRBM"
+      }
+    },
+    {
+      "id": "FIX-0130-DETAIL",
+      "bug": "BUG-0130",
+      "name": "多角色管理员合同详情 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "contractNo": "AI_EMP_AI_TEST_20261215-C1",
+        "reqId": "01M9WC1S5VFDJ90XV36YZX8469"
+      }
+    },
+    {
+      "id": "FIX-0130-CREATE",
+      "bug": "BUG-0130",
+      "name": "多角色管理员创建合同 201 且返回 id（无“报错但落库”）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 7,
+        "reqId": "01M9WC1S9Q0PBM7WDY220X5Q8H"
+      }
+    },
+    {
+      "id": "FIX-0130-CREATE-READBACK",
+      "bug": "BUG-0130",
+      "name": "新建合同可作为管理员回读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "contractNo": "AI_FIX_CONTRACT_20261215081034",
+        "reqId": "01M9WC1SDAVKTQH6CDHB34XG8A"
+      }
+    },
+    {
+      "id": "FIX-0130-DB",
+      "bug": "BUG-0130",
+      "name": "新建合同在数据库仅一条且状态 DRAFT",
+      "status": "PASS",
+      "detail": {
+        "queryResult": "AI_FIX_CONTRACT_20261215081034:1013:DRAFT"
+      }
+    },
+    {
+      "id": "FIX-0130-EXPORT",
+      "bug": "BUG-0130",
+      "name": "多角色管理员合同导出 200 且内容含员工编号/姓名",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "contentType": "text/csv; charset=UTF-8",
+        "bytes": 896,
+        "sample": "﻿合同编号,员工编号,员工姓名,合同类型,状态,起始日,截止日,签署日\nAI_OFFER_AI_TEST_20261215-C1,AI_OFFER_AI_TEST_20261215,AI测试候选人_AI_TEST_20261215,OPEN_ENDED,DRAFT,2027-01-15,,\nAI_FIX_CONTRACT_20261215081034,AI_EMP_AI_TEST_20261215,AI测试员工_AI_TEST_20261215,FIXED_TERM,DRAFT,2026-12-16,2027-12",
+        "reqId": "01M9WC1SPBENQAK14P2QWF23XJ"
+      }
+    },
+    {
+      "id": "FIX-0132-UI",
+      "bug": "BUG-0132",
+      "name": "HR_ADMIN 员工详情页不渲染编辑/发起异动/归档/恢复写按钮",
+      "status": "PASS",
+      "detail": {
+        "url": "http://localhost:5180/hr/employees/1?as_of=2026-12-15",
+        "hasSummary": 1,
+        "hasEdit": 0,
+        "hasMove": 0,
+        "hasArchive": 0,
+        "hasRestore": 0,
+        "bodyHead": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n待我处理 3\n招聘需求\n候选人\n培训管理\n公告通知\n员工档案\n/\n员工列表\n/\n员工档案详情\nDE\ndemo.hr\n员工档案详情\n张伟 · DEMO-0001\n\n同一员工对象、同一任务范围的员工详情工作区；不混入薪资、考勤或绩效页签。\n\n返回员工列表\n\n员工档案 · 同一员工对象\n\n张伟\n\n本页所有"
+      }
+    },
+    {
+      "id": "FIX-0131-ONBOARD",
+      "bug": "BUG-0131",
+      "name": "创建合成员工并审批入职用于归档回归",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "caseId": 28,
+        "app": "APPROVED",
+        "effect": "APPLIED",
+        "reqId": "01M9WC1XS2B28683XNC7SVP3PF"
+      }
+    },
+    {
+      "id": "FIX-0131-SAME-DAY",
+      "bug": "BUG-0131",
+      "name": "多角色管理员同日归档→恢复→再归档成功（无 1062/500）",
+      "status": "PASS",
+      "detail": {
+        "empId": 1016,
+        "first": 200,
+        "restore": 200,
+        "second": 200,
+        "reqId": "01M9WC1Y6X2CBJTXEE3BD5H1KW",
+        "reason": null
+      }
+    },
+    {
+      "id": "FIX-0131-DB",
+      "bug": "BUG-0131",
+      "name": "同日归档区间仅保留一行且为打开状态",
+      "status": "PASS",
+      "detail": {
+        "queryResult": "7:2026-12-15:NULL:1:Synthetic fix same-day second archive"
+      }
+    },
+    {
+      "id": "FIX-0140-ALLOWED",
+      "bug": "BUG-0140",
+      "name": "阻断批次 #4 详情 allowed_actions 含 payroll.run.detail.cancel",
+      "status": "PASS",
+      "detail": {
+        "id": 4,
+        "runStatus": "CALCULATED_WITH_BLOCKERS",
+        "allowed": [
+          "payroll.run.detail.assign-member",
+          "payroll.run.detail.cancel",
+          "payroll.run.detail.void-correction"
+        ],
+        "reqId": "01M9WC1YJSTB4Q1EGHJ30ZQTN5"
+      }
+    },
+    {
+      "id": "FIX-0140-UI-CANCEL-VISIBLE",
+      "bug": "BUG-0140",
+      "name": "阻断批次 #4 详情页显示“取消批次”按钮",
+      "status": "PASS",
+      "detail": {
+        "runId": 4,
+        "cancelVisible": 1,
+        "url": "http://localhost:5180/payroll/runs/4"
+      }
+    },
+    {
+      "id": "FIX-0136-BASELINE",
+      "bug": "BUG-0136",
+      "name": "run4 的阻断员工为撤销请假员工 4 且无有效 Time 证据",
+      "status": "PASS",
+      "detail": {
+        "runStatus": "CALCULATED_WITH_BLOCKERS",
+        "blocked": [
+          {
+            "employment_id": 4,
+            "status": "BLOCKED",
+            "failure_reason": "CLOSED_TIME_FACT_MISSING: The payroll period has Time evidence but no closed Time fact version.",
+            "gross_cents": 0,
+            "taxable_cents": 0,
+            "deductions_cents": 0,
+            "net_cents": 0,
+            "employer_cost_cents": 0
+          }
+        ],
+        "reqId": "01M9WC22WA46V0K05XPEHZ5DKJ"
+      }
+    },
+    {
+      "id": "FIX-0136-CANCEL-RUN4",
+      "bug": "BUG-0136",
+      "name": "阻断批次 #4 通过 API 取消成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "runStatus": "CANCELLED",
+        "reqId": "01M9WC230RFAMK0JEM92DHFSKA"
+      }
+    },
+    {
+      "id": "FIX-0136-RUN-A",
+      "bug": "BUG-0136",
+      "name": "取消后重建 2026-12 批次 A",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "runId": 5,
+        "reqId": "01M9WC234CQHMY1G619PZ9NRGJ"
+      }
+    },
+    {
+      "id": "FIX-0136-NO-REVOKED-BLOCKER",
+      "bug": "BUG-0136",
+      "name": "批次 C 中撤销请假员工 4 不再被 CLOSED_TIME_FACT_MISSING 阻断（且已正常计算）",
+      "status": "PASS",
+      "detail": {
+        "runId": 7,
+        "employee4": {
+          "employment_id": 4,
+          "status": "CALCULATED",
+          "failure_reason": null,
+          "gross_cents": 2100000,
+          "taxable_cents": 1285000,
+          "deductions_cents": 443500,
+          "net_cents": 1656500,
+          "employer_cost_cents": 2583000
+        },
+        "allBlocked": [
+          {
+            "employment_id": 2,
+            "failure_reason": "CLOSED_TIME_FACT_MISSING: The payroll period has Time evidence but no closed Time fact version."
+          }
+        ]
+      }
+    },
+    {
+      "id": "FIX-0136-RUN-B",
+      "bug": "BUG-0136",
+      "name": "重建 2026-12 批次 B 用于有效请假对照",
+      "status": "PASS",
+      "detail": {
+        "cancelA": 200,
+        "runB": 201,
+        "runBId": 6
+      }
+    },
+    {
+      "id": "FIX-0136-VALID-LEAVE-APPROVE",
+      "bug": "BUG-0136",
+      "name": "DEMO-0002 有效年假由指派主管审批通过（200，不触发管理员覆核原因校验）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "app": "APPROVED",
+        "effect": "APPLIED",
+        "reqId": "01M9WC61XM7QYE64SHPRE0XPQR"
+      }
+    },
+    {
+      "id": "FIX-0136-VALID-LEAVE-BLOCKER",
+      "bug": "BUG-0136",
+      "name": "批次 C 中有效请假员工 2 仍被 CLOSED_TIME_FACT_MISSING 要求 closed fact",
+      "status": "PASS",
+      "detail": {
+        "lock": 200,
+        "calculate": 200,
+        "runId": 7,
+        "runStatus": "CALCULATED_WITH_BLOCKERS",
+        "employee2": {
+          "employment_id": 2,
+          "status": "BLOCKED",
+          "failure_reason": "CLOSED_TIME_FACT_MISSING: The payroll period has Time evidence but no closed Time fact version.",
+          "gross_cents": 0,
+          "taxable_cents": 0,
+          "deductions_cents": 0,
+          "net_cents": 0,
+          "employer_cost_cents": 0
+        },
+        "reqId": "01M9WC62ZH5XKCYECN13NTQW37"
+      }
+    },
+    {
+      "id": "FIX-0137-FF",
+      "bug": "BUG-0137",
+      "name": "已认证功能开关变更成功",
+      "status": "PASS",
+      "detail": {
+        "on": 200,
+        "restore": 200,
+        "onReqId": "01M9WC26915PHYPP2TR04CJ0T5",
+        "restoreReqId": "01M9WC26AZCEYZ1N5YYZD1G9D9"
+      }
+    },
+    {
+      "id": "FIX-0137-DB-AUDIT",
+      "bug": "BUG-0137",
+      "name": "audit_events.actor_user_id=1、actor_type=USER、request_id 与响应头一致",
+      "status": "PASS",
+      "detail": {
+        "rows": [
+          "432:1:USER:feature_flag.changed:01M9WC26915PHYPP2TR04CJ0T5",
+          "433:1:USER:feature_flag.changed:01M9WC26AZCEYZ1N5YYZD1G9D9"
+        ],
+        "ffOnReqId": "01M9WC26915PHYPP2TR04CJ0T5",
+        "ffRestoreReqId": "01M9WC26AZCEYZ1N5YYZD1G9D9"
+      }
+    },
+    {
+      "id": "FIX-0137-AUTH-EVENTS",
+      "bug": "BUG-0137",
+      "name": "认证安全事件仍可查询",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 143,
+        "reqId": "01M9WC26K7NSE999S28YWXJF5B"
+      }
+    },
+    {
+      "id": "FIX-0139-HR-APPROVE-22",
+      "bug": "BUG-0139",
+      "name": "demo.hr 审批 Case #22（合同续签）不再 403（成功或可解释业务冲突）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "app": "APPROVED",
+        "effect": "FAILED",
+        "reqId": "01M9WC26QG53KCCMHYRDPBGVED"
+      }
+    },
+    {
+      "id": "FIX-0139-HR-APPROVE-24",
+      "bug": "BUG-0139",
+      "name": "demo.hr 审批 Case #24（再入职）不再 403（成功或可解释业务冲突）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "app": "APPROVED",
+        "effect": "APPLIED",
+        "reqId": "01M9WC26YYBN74GS11YPDF1TY8"
+      }
+    },
+    {
+      "id": "FIX-0141-DEFAULT",
+      "bug": "BUG-0141",
+      "name": "管理员仅传 employment_id 返回该员工行程（total>=1）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "items": [
+          {
+            "travel_id": 1,
+            "employment_id": 4,
+            "from_date": "2026-11-18",
+            "to_date": "2026-11-19",
+            "destination": "AI审计测试出差地",
+            "purpose": "AI审计测试出差申请",
+            "status": "APPROVED",
+            "case_id": 18,
+            "case_no": "CASE-20261215-000013",
+            "application_status": "APPROVED",
+            "change": null,
+            "attendance_link": {
+              "id": 1,
+              "travel_id": 1,
+              "employment_id": 4,
+              "from_date": "2026-11-18",
+              "to_date": "2026-11-19",
+              "source_case_id": 18,
+              "status": "ACTIVE",
+              "retired_at": null,
+              "retire_reason": null
+            }
+          }
+        ],
+        "reqId": "01M9WC274TPTPJEST31Q3Z8SKS"
+      }
+    },
+    {
+      "id": "FIX-0141-TEAM",
+      "bug": "BUG-0141",
+      "name": "显式 view=team&employment_id=4 与默认结果一致",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "reqId": "01M9WC277DAZ3GPE6YA96PH4BR"
+      }
+    },
+    {
+      "id": "FIX-0141-NONSELF-MY",
+      "bug": "BUG-0141",
+      "name": "非 SELF 显式 view=my 返回 422 VIEW_NOT_ALLOWED",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "reason": "VIEW_NOT_ALLOWED",
+        "reqId": "01M9WC27A5RNNCBSJNYDW8ZM56"
+      }
+    },
+    {
+      "id": "FIX-0141-MANAGED-NO-SUBJECT",
+      "bug": "BUG-0141",
+      "name": "MANAGED 无 subject 且非 team/my_approvals 仍 422 SUBJECT_REQUIRED",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "reason": "SUBJECT_REQUIRED",
+        "reqId": "01M9WC27CHJGPG0C6A20PRD203"
+      }
+    },
+    {
+      "id": "FIX-0138-STATUTORY-DB",
+      "bug": "BUG-0138",
+      "name": "部署数据库存在 9 条 DEMO 法定薪资参数（3 参数集，2026 生效）",
+      "status": "PASS",
+      "detail": {
+        "queryResult": [
+          "HOUSING_FUND:4:1:1:2026-01-01:2026-12-31",
+          "SOCIAL_INSURANCE:4:1:1:2026-01-01:2026-12-31",
+          "TAX:1:1:1:2026-01-01:2026-12-31"
+        ]
+      }
+    },
+    {
+      "id": "FIX-0134-NOMGR-SETUP",
+      "bug": "BUG-0134",
+      "name": "创建无主管合成员工（审批通过、manager_assignment_id=NULL）",
+      "status": "PASS",
+      "detail": {
+        "onboard": 201,
+        "approve": 200,
+        "empId": 1019,
+        "managerDb": "NULL",
+        "effect": "APPLIED",
+        "reqId": "01M9WCAWAP7S1T48GMGBK6GQ22"
+      }
+    },
+    {
+      "id": "FIX-0134-NOMGR-409",
+      "bug": "BUG-0134",
+      "name": "无有效主管账号关联时提交请假仍 409 WORKFLOW_ASSIGNEE_UNRESOLVED 且零写入",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "WORKFLOW_ASSIGNEE_UNRESOLVED",
+        "beforeCase": 25,
+        "afterCase": 25,
+        "beforeProj": 0,
+        "afterProj": 0,
+        "reqId": "01M9WCAX0QCHWCX4F12F1ZMQ8Z"
+      }
+    },
+    {
+      "id": "FIX-0137-PARAM-WRITE",
+      "bug": "BUG-0137",
+      "name": "已认证写入系统参数成功并返回 request_id",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "reqId": "01M9WCAXDW2VC6HFMN3ACAPEBM"
+      }
+    },
+    {
+      "id": "FIX-0137-PARAM-AUDIT",
+      "bug": "BUG-0137",
+      "name": "audit_events 系统参数审计 actor_user_id=1、actor_type=USER、request_id 一致",
+      "status": "PASS",
+      "detail": {
+        "rows": [
+          "495:1:USER:system.parameter.updated:01M9WCAXDW2VC6HFMN3ACAPEBM"
+        ],
+        "reqId": "01M9WCAXDW2VC6HFMN3ACAPEBM"
+      }
+    },
+    {
+      "id": "FIX-0137-HTTP-LOG",
+      "bug": "BUG-0137",
+      "name": "http.request 结构化日志包含 request_id 且 user_id=1",
+      "status": "PASS",
+      "detail": {
+        "logLine": "[2026-12-15 08:15:36] local.INFO: http.request {\"request_id\":\"01M9WCAXDW2VC6HFMN3ACAPEBM\",\"user_id\":1,\"route\":\"system.parameters.update\",\"method\":\"PUT\",\"path\":\"v1/system/parameters\",\"status\":200,\"duration_ms\":75.64}"
+      }
+    },
+    {
+      "id": "FIX-0137-SYSTEM-STAYS-SYSTEM",
+      "bug": "BUG-0137",
+      "name": "无操作者/系统审计行仍保持 actor_type=SYSTEM",
+      "status": "PASS",
+      "detail": {
+        "queryResult": "NULL:SYSTEM"
+      }
+    }
+  ],
+  "supplemental": {
+    "file": "bug-0136-positive-control.json",
+    "generatedAt": "2026-12-15T08:12:59.139Z"
+  },
+  "supplementalFiles": [
+    "supplemental-live.json",
+    "bug-0136-positive-control.json"
+  ]
+}

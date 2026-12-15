@@ -192,12 +192,16 @@ async function mountPage(
     'people.employee.archive',
     'people.employee.restore',
   ],
+  uiPermissions: Array<{ permission_key: string; page_code: string; operations: string[] }> = [
+    { permission_key: 'people.employee.detail', page_code: 'employee-detail', operations: ['read', 'create', 'update', 'delete'] },
+    { permission_key: 'people.employee', page_code: 'hr-employees', operations: ['read', 'create', 'update', 'delete', 'restore'] },
+  ],
 ): Promise<{ wrapper: VueWrapper; router: Router }> {
   const pinia = createPinia()
   setActivePinia(pinia)
   const session = useSessionStore()
   session.$patch({ status: 'authenticated', capabilities })
-  session.uiBusinessPermissions = [{ permission_key: 'people.employee.detail', page_code: 'employee-detail', operations: ['read', 'create', 'update', 'delete'] }]
+  session.uiBusinessPermissions = uiPermissions
 
   const router = createRouter({
     history: createMemoryHistory(),
@@ -360,6 +364,29 @@ describe('EmployeeDetailPage', () => {
     expect(actionButton(wrapper, '编辑')).toBeUndefined()
     expect(actionButton(wrapper, '归档')).toBeUndefined()
     expect(actionButton(wrapper, '恢复')).toBeUndefined()
+  })
+
+  it('intersects write capabilities with UI permissions (HR_ADMIN read-only detail)', async () => {
+    const { wrapper } = await mountPage(
+      '/hr/employees/1',
+      [
+        'people.employee.read',
+        'people.employee.manage',
+        'people.employee.archive',
+        'people.employee.restore',
+        'lifecycle.transfer.manage',
+        'lifecycle.probation.manage',
+      ],
+      [
+        { permission_key: 'people.employee', page_code: 'hr-employees', operations: ['read'] },
+        { permission_key: 'people.employee.detail', page_code: 'employee-detail', operations: ['read'] },
+      ],
+    )
+
+    expect(actionButton(wrapper, '编辑')).toBeUndefined()
+    expect(actionButton(wrapper, '归档')).toBeUndefined()
+    expect(actionButton(wrapper, '恢复')).toBeUndefined()
+    expect(wrapper.find('[data-testid="employee-move-open"]').exists()).toBe(false)
   })
 
   it('shows one movement entry only with at least one lifecycle capability', async () => {

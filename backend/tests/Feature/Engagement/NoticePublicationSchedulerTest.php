@@ -501,7 +501,7 @@ final class RecordingNoticePublicationAuthorizationEvidenceReader implements Not
 
     /**
      * @param  list<\App\Shared\Authorization\AnchorRef>  $anchors
-     * @return list<array{binding_id: int, anchor_type: string, anchor_id: int|null, valid_to: string|null}>
+     * @return list<array{binding_id: int, capability: string, anchor_type: string, anchor_id: int|null, valid_to: string|null}>
      */
     public function captureNoticePublicationEvidence(Principal $principal, array $anchors, string $businessDate): array
     {
@@ -519,6 +519,7 @@ final class RecordingNoticePublicationAuthorizationEvidenceReader implements Not
                 foreach ($validToValues as $valueIndex => $validTo) {
                     $evidence[] = [
                         'binding_id' => ($index * 100) + $valueIndex + 1,
+                        'capability' => 'engagement.notice.publish',
                         'anchor_type' => $anchor->type->value,
                         'anchor_id' => $anchor->id,
                         'valid_to' => $validTo,
@@ -531,7 +532,7 @@ final class RecordingNoticePublicationAuthorizationEvidenceReader implements Not
     }
 
     /**
-     * @param  list<array{binding_id: int, anchor_type: string, anchor_id: int|null, valid_to: string|null}>  $evidence
+     * @param  list<array{binding_id: int, capability: string, anchor_type: string, anchor_id: int|null, valid_to: string|null}>  $evidence
      * @param  list<\App\Shared\Authorization\AnchorRef>  $anchors
      */
     public function noticePublicationEvidenceIsCurrent(
@@ -595,7 +596,7 @@ final class RecordingNoticeApprovalPort implements NoticeApprovalPort
         return ['case_id' => $caseId, 'case_status' => 'APPROVED', 'effect_status' => 'NONE'];
     }
 
-    public function find(int $caseId): ?array
+    public function find(int $caseId): array
     {
         return ['status' => $this->status, 'payload' => ['notice_id' => $this->noticeId]];
     }

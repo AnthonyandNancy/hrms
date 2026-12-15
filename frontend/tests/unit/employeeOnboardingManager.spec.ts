@@ -143,9 +143,12 @@ describe('EmployeeCreateDrawer onboarding manager', () => {
     expect(resource.get).toHaveBeenLastCalledWith('/v1/employees', expect.objectContaining({ as_of: '2027-01-02' }))
 
     await wrapper.get('[data-testid="employee-valid-from"]').setValue('2027-03-04')
-    expect(resource.get).toHaveBeenCalledTimes(1)
+    await flushPromises()
+    // Changing the effective date rehydrates the already-selected manager for
+    // the new as_of; it must not reload the manager list until asked again.
+    expect(resource.get).toHaveBeenCalledWith('/v1/employees/77', { as_of: '2027-03-04' })
     await selectManager(wrapper)
-    expect(resource.get).toHaveBeenLastCalledWith('/v1/employees', expect.objectContaining({ as_of: '2027-03-04' }))
+    expect(resource.get).toHaveBeenCalledWith('/v1/employees', expect.objectContaining({ as_of: '2027-03-04' }))
     await wrapper.get('[data-testid="employee-save"]').trigger('click')
     await flushPromises()
     expect(resource.post.mock.calls[0]?.[1].assignment).toEqual(expect.objectContaining({

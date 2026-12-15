@@ -9,6 +9,7 @@ use App\Modules\Platform\Contracts\ImportHandlerRegistrar;
 use App\Modules\Time\Adapters\PeopleEmploymentDirectory;
 use App\Modules\Time\Adapters\WorkflowCaseAdapter;
 use App\Modules\Time\Console\SeedCalendarCommand;
+use App\Modules\Time\Console\SeedDemoLeaveAccountsCommand;
 use App\Modules\Time\Console\SeedLeaveTypesCommand;
 use App\Modules\Time\Contracts\AttendanceRecalculationDispatcher;
 use App\Modules\Time\Contracts\AttendanceWorkspaceReader;
@@ -108,6 +109,7 @@ final class TimeServiceProvider extends ServiceProvider
             $this->commands([
                 SeedLeaveTypesCommand::class,
                 SeedCalendarCommand::class,
+                SeedDemoLeaveAccountsCommand::class,
             ]);
         }
 

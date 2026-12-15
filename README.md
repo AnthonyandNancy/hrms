@@ -145,6 +145,15 @@ cd backend
 php artisan hrms:install   --company-code=ACME-CN --company-name="Acme China"   --country=CN --timezone=Asia/Shanghai --currency=CNY   --admin-username=installer --admin-email=installer@example.test   --admin-password="$(cat /run/secrets/admin_password)"   --annual-days=10.00 --legal-basis="Company policy appendix A"
 ```
 
+Statutory payroll parameters are **not** fabricated by a production install.
+Either pass both `--approved-by` and `--payroll-year` (the reference Compose
+deploy reads `APPROVED_BY` and `PAYROLL_YEAR` from the deployment environment;
+see `deploy/compose/.env.example`) to seed a versioned parameter set during
+installation, or leave them unset and run `php artisan payroll:seed-parameters
+--year=<year> --approved-by=<approved-user-id>` after the legal schedule has
+been approved. When neither is supplied the installer records
+`payroll_parameters=SKIPPED` and warns instead of inventing values.
+
 安装后，在用户管理中为指定审批账号分配人事管理员角色并选择「按当前待办授权」。就绪探针的 `data.workflow_assignees` 报告配置状态。
 
 默认配置下（`IAM_MFA_ENABLED=false`）登录只需账号与密码，安装器不创建 TOTP 因子，
@@ -253,11 +262,22 @@ cd backend
 php artisan iam:seed-demo      # 合成演示账号（仅本地）
 php artisan people:seed-demo   # synthetic org, people, assignments and terms
 php artisan talent:seed-demo
+php artisan time:seed-demo     # synthetic annual leave accounts + opening balances
+php artisan people:seed-demo-approvers  # link the demo manager account to manager employments
 ```
 
-`demo:seed` runs in **SHADOW** mode: domains owned by parallel modules are
-rehearsed and reconciled but not merged into live business tables, and
-`demo:verify` reports that honestly.
+`docker_up.sh --demo` runs those module seeds and the synthetic DEMO statutory
+payroll parameters (`APPROVED_BY=1`, `PAYROLL_YEAR=2026` by default; override
+with those environment variables) so the leave and payroll lock/calculate
+loops work immediately on a local demo instance. The production reference
+path never seeds those values by default.
+
+Prefer the manual migration dataset? Run `demo:seed --live` to import the
+12-person dataset into live business tables (`demo:seed` **without** `--live`
+stays in SHADOW rehearsal mode and `demo:verify` reports the mode honestly).
+After `demo:seed --live`, run `time:seed-demo` and
+`people:seed-demo-approvers` so demo leave accounts and manager approval
+account links exist for the imported dataset.
 
 ## Honest scope status
 

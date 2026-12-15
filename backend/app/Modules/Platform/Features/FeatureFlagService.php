@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Platform\Features;
 
-use App\Modules\Platform\Models\AuditEvent;
+use App\Modules\Platform\Services\AuditService;
 use App\Shared\RequestContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class FeatureFlagService
 {
+    public function __construct(private readonly AuditService $audit) {}
+
     /** @var array<string, bool> */
     public const DEFAULTS = [
         'payroll_enabled' => false,
@@ -66,32 +68,28 @@ final class FeatureFlagService
         );
 
         if ($before !== $enabled) {
-            AuditEvent::query()->create([
-                'actor_user_id' => $actorUserId,
-                'actor_type' => $actorUserId === null ? 'SYSTEM' : 'USER',
-                'action' => 'feature_flag.changed',
-                'aggregate_type' => 'feature_flag',
-                'aggregate_id' => $flag,
-                'before_json' => ['enabled' => $before],
-                'after_json' => ['enabled' => $enabled, 'reason' => $reason],
-                'metadata_json' => ['request_id' => RequestContext::requestId()],
-                'occurred_at' => $now,
-            ]);
+            $this->audit->record(
+                actorUserId: $actorUserId,
+                action: 'feature_flag.changed',
+                aggregateType: 'feature_flag',
+                aggregateId: $flag,
+                before: ['enabled' => $before],
+                after: ['enabled' => $enabled, 'reason' => $reason],
+                metadata: ['request_id' => RequestContext::requestId()],
+            );
         }
     }
 
     public function auditBlocked(string $flag, string $route): void
     {
-        AuditEvent::query()->create([
-            'actor_user_id' => RequestContext::userId(),
-            'actor_type' => RequestContext::userId() === null ? 'SYSTEM' : 'USER',
-            'action' => 'feature_flag.blocked',
-            'aggregate_type' => 'feature_flag',
-            'aggregate_id' => $flag,
-            'after_json' => ['enabled' => false, 'route' => $route],
-            'metadata_json' => ['request_id' => RequestContext::requestId()],
-            'occurred_at' => CarbonImmutable::now('UTC'),
-        ]);
+        $this->audit->record(
+            actorUserId: RequestContext::userId(),
+            action: 'feature_flag.blocked',
+            aggregateType: 'feature_flag',
+            aggregateId: $flag,
+            after: ['enabled' => false, 'route' => $route],
+            metadata: ['request_id' => RequestContext::requestId()],
+        );
     }
 
     private function assertKnown(string $flag): void

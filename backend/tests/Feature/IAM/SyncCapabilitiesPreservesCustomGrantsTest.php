@@ -87,7 +87,10 @@ final class SyncCapabilitiesPreservesCustomGrantsTest extends TestCase
 
         $directoryCount = count($menuGroups);
 
-        $this->assertSame(204, Capability::query()->count());
+        $this->assertSame(
+            count(app(\App\Modules\IAM\Authorization\CapabilityCatalog::class)->codes()),
+            Capability::query()->count(),
+        );
         $this->assertSame(38, IamPage::query()->where('node_type', '!=', 'DIRECTORY')->count());
         $this->assertSame($directoryCount, IamPage::query()->where('node_type', 'DIRECTORY')->count());
         $resources = require base_path('app/Modules/IAM/Authorization/registeredResources.generated.php');

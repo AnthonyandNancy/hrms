@@ -23,6 +23,8 @@ final class AssignedApprovalNode
             'lifecycle.assignment_change',
             'lifecycle.terms_change',
             'lifecycle.offboard',
+            'lifecycle.contract_renew',
+            'lifecycle.rehire',
         ], true)) {
             return ($node['key'] ?? null) === 'hr_review'
                 && ($node['type'] ?? null) === 'APPROVAL'

@@ -19,6 +19,7 @@ use App\Modules\IAM\Models\RoleUiPermission;
 use App\Modules\IAM\Models\User;
 use App\Modules\Organization\Models\OrgUnit;
 use App\Modules\Payroll\Models\PayrollRun;
+use App\Modules\Payroll\Models\StatutoryParameter;
 use App\Modules\People\Models\Employment;
 use App\Modules\Platform\Models\PlatformInstallationState;
 use App\Modules\Time\Models\LeaveType;
@@ -145,6 +146,33 @@ final class InstallCommandTest extends TestCase
         $this->assertSame(0, Employment::query()->count(), 'The installer must create zero employees.');
         $this->assertSame(0, PayrollRun::query()->count());
         $this->assertSame(0, CaseModel::query()->count());
+    }
+
+    public function test_statutory_parameters_are_not_seeded_without_explicit_approver_and_year(): void
+    {
+        $without = $this->installOptions();
+        $this->artisan('hrms:install', $without)->assertExitCode(0);
+        $this->assertSame(
+            0,
+            StatutoryParameter::query()->where('version', 'DEMO-2026-V1')->where('is_demo', true)->count(),
+            'Production installs must not fabricate statutory parameters without explicit approval evidence.',
+        );
+    }
+
+    public function test_statutory_parameters_are_seeded_when_approver_and_year_are_supplied(): void
+    {
+        $with = $this->installOptions() + [
+            '--approved-by' => '1',
+            '--payroll-year' => '2026',
+        ];
+        $this->artisan('hrms:install', $with)->assertExitCode(0);
+
+        $params = StatutoryParameter::query()->where('version', 'DEMO-2026-V1')->where('is_demo', true)->get();
+        $this->assertCount(9, $params);
+        $this->assertGreaterThanOrEqual(1, $params->where('parameter_set', 'TAX')->count());
+        $this->assertGreaterThanOrEqual(1, $params->where('parameter_set', 'SOCIAL_INSURANCE')->count());
+        $this->assertGreaterThanOrEqual(1, $params->where('parameter_set', 'HOUSING_FUND')->count());
+        $this->assertSame(1, (int) $params->first()->approved_by);
     }
 
     public function test_it_is_idempotent(): void

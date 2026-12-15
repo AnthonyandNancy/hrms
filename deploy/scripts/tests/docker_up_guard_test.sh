@@ -274,9 +274,17 @@ for mode in ordinary demo; do
     order 'artisan hrms:install' 'php-app php-worker php-scheduler nginx'
     absent 'DROP DATABASE'
     if [[ "$mode" == demo ]]; then
+        contains 'artisan hrms:install'
+        contains '--approved-by=1'
+        contains '--payroll-year=2026'
         for seed in iam people talent; do contains "artisan ${seed}:seed-demo"; order "artisan ${seed}:seed-demo" 'php-app php-worker'; done
+        contains 'artisan time:seed-demo'
+        contains 'artisan people:seed-demo-approvers'
+        order 'artisan talent:seed-demo' 'artisan time:seed-demo'
+        order 'artisan time:seed-demo' 'artisan people:seed-demo-approvers'
+        order 'artisan people:seed-demo-approvers' 'php-app php-worker'
         contains '/v1/auth/login'
-    else absent ':seed-demo'; absent '/v1/auth/login'; fi
+    else absent ':seed-demo'; absent '--approved-by='; absent '--payroll-year='; absent '/v1/auth/login'; fi
     [[ -z "$(find "${TMP_DIR}/locks" -name '*.lockdir' -print)" ]] || fail_test 'successful invocation retained lock'
 done
 

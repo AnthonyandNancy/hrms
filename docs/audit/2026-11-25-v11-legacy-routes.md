@@ -4,10 +4,10 @@
 > **不是**手工清单。`kernel` 由“控制器是否引用 CommandRunner/ProjectionResponder”判定，
 > 不依赖人工声明，因此新端点一旦使用内核就会自动升级。
 
-- v1 操作总数：**447**
-- 有能力的操作：**441**
+- v1 操作总数：**452**
+- 有能力的操作：**446**
 - 公共白名单操作：**6**
-- kernel 操作：**286**
+- kernel 操作：**291**
 
 ## 1. 台账
 
@@ -483,5 +483,8 @@
 | 448 | `GET` | `/v1/engagement/notices/{notice}/revisions` | `engagement.notice.read` | `—` | kernel | — |
 | 449 | `DELETE` | `/v1/engagement/notices/{notice}` | `engagement.notice.manage` | `COMPANY` | kernel | — |
 | 450 | `POST` | `/v1/engagement/notices/{notice}/restore-trash` | `engagement.notice.manage` | `COMPANY` | kernel | — |
+| 455 | `POST` | `/v1/engagement/notices/{notice}/schedule` | `engagement.notice.publish` | `COMPANY` | kernel | — |
+| 456 | `POST` | `/v1/engagement/notices/{notice}/schedule/cancel` | `engagement.notice.publish` | `COMPANY` | kernel | — |
+| 457 | `GET` | `/v1/recruitment/candidates/{id}/applications` | `recruitment.candidate.read` | `—` | kernel | — |
 | 453 | `GET` | `/v1/time/attendance/recalculations/{id}` | `time.attendance.manage` | `—` | kernel | — |
 | 454 | `POST` | `/v1/time/attendance/recalculations/{id}/retry` | `time.attendance.manage` | `—` | kernel | — |

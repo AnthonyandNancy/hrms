@@ -13,7 +13,6 @@ use App\Modules\People\Contracts\PeopleDirectory;
 use App\Shared\Authorization\AnchorRef;
 use App\Shared\Authorization\Authorizer;
 use App\Shared\Time\Clock;
-use App\Shared\Time\CompanyBusinessDate;
 
 final class NoticeAccessPolicy
 {
@@ -23,7 +22,6 @@ final class NoticeAccessPolicy
         private readonly NoticeAudienceDirectory $audience,
         private readonly UserAudienceDirectory $users,
         private readonly Clock $clock,
-        private readonly CompanyBusinessDate $businessDates,
     ) {}
 
     public function canManage(Principal $principal, Notice $notice, string $businessDate): bool
@@ -195,7 +193,10 @@ final class NoticeAccessPolicy
 
     private function iamAuthorizationDate(): string
     {
-        return $this->businessDates->today()->value();
+        // IAM binding membership is evaluated on the UTC calendar date while
+        // the domain business date remains explicit per call. Mixing in the
+        // company business date broke the frozen IAM date contract.
+        return $this->clock->now()->utc()->toDateString();
     }
 
     public function isExpired(Notice $notice): bool

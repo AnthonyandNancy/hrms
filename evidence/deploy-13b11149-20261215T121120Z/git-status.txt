@@ -1,0 +1,61 @@
+ M README.md
+ M backend/app/Modules/Engagement/Providers/EngagementServiceProvider.php
+ M backend/app/Modules/Engagement/Services/NoticeAccessPolicy.php
+ M backend/app/Modules/IAM/Auth/CapabilityAuthorizer.php
+ M backend/app/Modules/IAM/Authorization/EloquentPrincipalAuthorityReader.php
+ M backend/app/Modules/IAM/Authorization/ObjectAllowedActionResolver.php
+ M backend/app/Modules/IAM/Console/Commands/SeedDemoCommand.php
+ M backend/app/Modules/IAM/Http/Middleware/AuthenticateSession.php
+ M backend/app/Modules/People/Http/Controllers/ContractLifecycleController.php
+ M backend/app/Modules/People/Http/Controllers/EmploymentContractController.php
+ M backend/app/Modules/People/Models/EmploymentArchivePeriod.php
+ M backend/app/Modules/People/Providers/PeopleServiceProvider.php
+ M backend/app/Modules/People/Services/EloquentEmploymentArchiveDirectory.php
+ M backend/app/Modules/Platform/Features/FeatureFlagService.php
+ M backend/app/Modules/Time/Http/Controllers/TravelController.php
+ M backend/app/Modules/Time/Providers/TimeServiceProvider.php
+ M backend/app/Modules/Time/Services/PayrollInputDirectoryService.php
+ M backend/app/Modules/Time/Services/TimeFactVersionService.php
+ M backend/app/Modules/Workflow/Domain/AssignedApprovalNode.php
+ M backend/app/Shared/RequestId.php
+ M backend/routes/api.php
+ M backend/tests/Authorization/endpoint_matrix.php
+ M backend/tests/Feature/Engagement/NoticePublicationSchedulerTest.php
+ M backend/tests/Feature/IAM/SyncCapabilitiesPreservesCustomGrantsTest.php
+ M backend/tests/Feature/IAM/V27CatalogSyncTest.php
+ M backend/tests/Feature/Install/InstallCommandTest.php
+ M backend/tests/Feature/Organization/ClosureHistoryTest.php
+ M backend/tests/Feature/Payroll/ManagementPayslipTest.php
+ M backend/tests/Feature/Payroll/PayrollSnapshotTest.php
+ M backend/tests/Feature/People/EmployeeCrudTest.php
+ M backend/tests/Feature/Time/TimeFactVersionTest.php
+ M backend/tests/Feature/Time/TravelRequestFilterTest.php
+ M backend/tests/Feature/Workflow/V27RoleAssigneeTest.php
+ M backend/tests/Integration/Payroll/TimeToPayrollIntegrationTest.php
+ M backend/tests/Unit/Authorization/AllowedActionResolverTest.php
+ M backend/tests/Unit/Workflow/AssignedApprovalNodeTest.php
+ M deploy/compose/.env.example
+ M deploy/scripts/docker_up.sh
+ M deploy/scripts/tests/docker_up_guard_test.sh
+ M docs/audit/2026-11-25-v11-legacy-routes.md
+ M docs/openapi/openapi.yaml
+ M frontend/src/generated/api.ts
+ M frontend/src/modules/people/employees/pages/EmployeeDetailPage.vue
+ M frontend/tests/unit/EmployeeDetailPage.spec.ts
+ M frontend/tests/unit/LeaveWorkspace.spec.ts
+ M frontend/tests/unit/employeeOnboardingManager.spec.ts
+ M scripts/audit_action_manifest.mjs
+?? backend/app/Modules/People/Commands/SeedDemoApproversCommand.php
+?? backend/app/Modules/Time/Console/SeedDemoLeaveAccountsCommand.php
+?? backend/tests/Feature/Authorization/EmploymentOrgUnitConstrainTest.php
+?? backend/tests/Feature/People/MultiRoleAdminEmployeeDetailTest.php
+?? backend/tests/Feature/People/MultiRoleContractAuthorityTest.php
+?? backend/tests/Feature/People/SeedDemoApproversCommandTest.php
+?? backend/tests/Feature/Platform/AuthenticatedAuditActorTest.php
+?? backend/tests/Feature/Time/SeedDemoLeaveAccountsCommandTest.php
+?? docs/execution/
+?? docs/testing/evidence/2026-12-15-3ff23a2a/tools/fix-0136-positive-control.mjs
+?? docs/testing/evidence/2026-12-15-3ff23a2a/tools/fix-remediation-live.mjs
+?? docs/testing/evidence/2026-12-15-3ff23a2a/tools/fix-supplemental-live.mjs
+?? docs/testing/evidence/2026-12-15-fix-remediation/
+?? evidence/deploy-13b11149-20261215T121120Z/

@@ -1,0 +1,78 @@
+{
+  "generatedAt": "2026-12-15T08:15:36.983Z",
+  "base": "http://localhost:5180",
+  "stamp": "20261215081534",
+  "results": [
+    {
+      "id": "FIX-0134-NOMGR-SETUP",
+      "bug": "BUG-0134",
+      "name": "创建无主管合成员工（审批通过、manager_assignment_id=NULL）",
+      "status": "PASS",
+      "detail": {
+        "onboard": 201,
+        "approve": 200,
+        "empId": 1019,
+        "managerDb": "NULL",
+        "effect": "APPLIED",
+        "reqId": "01M9WCAWAP7S1T48GMGBK6GQ22"
+      }
+    },
+    {
+      "id": "FIX-0134-NOMGR-409",
+      "bug": "BUG-0134",
+      "name": "无有效主管账号关联时提交请假仍 409 WORKFLOW_ASSIGNEE_UNRESOLVED 且零写入",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "WORKFLOW_ASSIGNEE_UNRESOLVED",
+        "beforeCase": 25,
+        "afterCase": 25,
+        "beforeProj": 0,
+        "afterProj": 0,
+        "reqId": "01M9WCAX0QCHWCX4F12F1ZMQ8Z"
+      }
+    },
+    {
+      "id": "FIX-0137-PARAM-WRITE",
+      "bug": "BUG-0137",
+      "name": "已认证写入系统参数成功并返回 request_id",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "reqId": "01M9WCAXDW2VC6HFMN3ACAPEBM"
+      }
+    },
+    {
+      "id": "FIX-0137-PARAM-AUDIT",
+      "bug": "BUG-0137",
+      "name": "audit_events 系统参数审计 actor_user_id=1、actor_type=USER、request_id 一致",
+      "status": "PASS",
+      "detail": {
+        "rows": [
+          "495:1:USER:system.parameter.updated:01M9WCAXDW2VC6HFMN3ACAPEBM"
+        ],
+        "reqId": "01M9WCAXDW2VC6HFMN3ACAPEBM"
+      }
+    },
+    {
+      "id": "FIX-0137-HTTP-LOG",
+      "bug": "BUG-0137",
+      "name": "http.request 结构化日志包含 request_id 且 user_id=1",
+      "status": "PASS",
+      "detail": {
+        "logLine": "[2026-12-15 08:15:36] local.INFO: http.request {\"request_id\":\"01M9WCAXDW2VC6HFMN3ACAPEBM\",\"user_id\":1,\"route\":\"system.parameters.update\",\"method\":\"PUT\",\"path\":\"v1/system/parameters\",\"status\":200,\"duration_ms\":75.64}"
+      }
+    },
+    {
+      "id": "FIX-0137-SYSTEM-STAYS-SYSTEM",
+      "bug": "BUG-0137",
+      "name": "无操作者/系统审计行仍保持 actor_type=SYSTEM",
+      "status": "PASS",
+      "detail": {
+        "queryResult": "NULL:SYSTEM"
+      }
+    }
+  ]
+}

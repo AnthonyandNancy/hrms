@@ -40,18 +40,42 @@ final class EloquentPrincipalAuthorityReader implements PrincipalAuthorityReader
         );
 
         $grants = [];
+        $concreteCapabilities = [];
 
         foreach ($rows as $binding) {
             if (CapabilityWildcard::is((string) $binding->capability_code)) {
                 continue;
             }
 
-            $grants[(string) $binding->capability_code] = $this->row($binding);
+            // Preserve every concrete binding for the same capability. A
+            // caller may hold an HR_ADMIN COMPANY binding and an
+            // HR_SPECIALIST ORG_UNIT binding for the same capability; collapsing
+            // them into a capability-keyed map silently dropped the broader
+            // COMPANY scope and produced spurious 404s (BUG-0130).
+            $capability = (string) $binding->capability_code;
+            $row = $this->row($binding);
+            $fingerprint = $capability.'|'.$row['anchor_type'].'|'.($row['anchor_id'] ?? 'null').'|'.$row['field_profile'];
+
+            if (isset($concreteCapabilities[$fingerprint])) {
+                continue;
+            }
+
+            $concreteCapabilities[$fingerprint] = true;
+            $grants[] = $row;
         }
 
         if ($wildcard !== null) {
+            $covered = [];
+            foreach ($grants as $grant) {
+                $covered[(string) $grant['capability']] = true;
+            }
+
             foreach ($this->catalog->all() as $definition) {
-                $grants[$definition->code] ??= [
+                if (isset($covered[$definition->code])) {
+                    continue;
+                }
+
+                $grants[] = [
                     'capability' => $definition->code,
                     'anchor_type' => (string) $wildcard->anchor_type,
                     'anchor_id' => $wildcard->anchor_id === null ? null : (int) $wildcard->anchor_id,
@@ -62,7 +86,7 @@ final class EloquentPrincipalAuthorityReader implements PrincipalAuthorityReader
 
         $assigned = $this->assignedCases->grants($principal->userId(), $principal->authVersion(), $utcDate);
 
-        return [...array_values($grants), ...array_map(static fn (array $grant): array => [
+        return [...$grants, ...array_map(static fn (array $grant): array => [
             'capability' => $grant['capability_code'],
             'anchor_type' => $grant['anchor_type'],
             'anchor_id' => $grant['anchor_id'],

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Workflow;
 
 use App\Modules\IAM\Auth\CapabilityAuthorizer;
+use App\Modules\IAM\Authorization\AssignedCaseAuthority;
 use App\Modules\IAM\Contracts\Principal;
 use App\Modules\IAM\Http\Middleware\RequireCapability;
 use App\Modules\IAM\Models\AuthorityBinding;
@@ -261,18 +262,124 @@ final class V27RoleAssigneeTest extends PeopleTestCase
             'assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_ADMIN'],
         ];
 
-        foreach (['lifecycle.assignment_change', 'lifecycle.terms_change', 'lifecycle.offboard'] as $templateCode) {
+        foreach ([
+            'lifecycle.assignment_change',
+            'lifecycle.terms_change',
+            'lifecycle.offboard',
+            'lifecycle.contract_renew',
+            'lifecycle.rehire',
+        ] as $templateCode) {
             $this->assertTrue(AssignedApprovalNode::matches($templateCode, $validNode), $templateCode);
+            $this->assertFalse(AssignedApprovalNode::matches($templateCode, array_replace($validNode, ['key' => 'approval'])), $templateCode);
+            $this->assertFalse(AssignedApprovalNode::matches($templateCode, array_replace($validNode, ['type' => 'CC'])), $templateCode);
+            $this->assertFalse(AssignedApprovalNode::matches($templateCode, [
+                'key' => 'hr_review',
+                'type' => 'APPROVAL',
+                'assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_SPECIALIST'],
+            ]), $templateCode);
         }
 
-        $this->assertFalse(AssignedApprovalNode::matches('lifecycle.contract_renew', $validNode));
-        $this->assertFalse(AssignedApprovalNode::matches('lifecycle.assignment_change', array_replace($validNode, ['key' => 'approval'])));
-        $this->assertFalse(AssignedApprovalNode::matches('lifecycle.assignment_change', array_replace($validNode, ['type' => 'CC'])));
-        $this->assertFalse(AssignedApprovalNode::matches('lifecycle.assignment_change', [
-            'key' => 'hr_review',
-            'type' => 'APPROVAL',
-            'assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_SPECIALIST'],
-        ]));
+        $this->assertFalse(AssignedApprovalNode::matches('lifecycle.transfer', $validNode));
+        $this->assertFalse(AssignedApprovalNode::matches('lifecycle.unknown', $validNode));
+    }
+
+    public function test_assigned_hr_admin_gains_case_authority_for_contract_renew_and_rehire_only(): void
+    {
+        $this->app->bind(CaseMembershipDirectory::class, EloquentCaseMembershipDirectory::class);
+        $this->app->bind(Authorizer::class, CapabilityAuthorizer::class);
+        $approver = User::factory()->create(['auth_version' => 3]);
+        $unassigned = User::factory()->create(['auth_version' => 3]);
+        $this->dynamicRole('HR_ADMIN');
+        $this->activeRole((int) $approver->id, 'HR_ADMIN', 3);
+        $authorizer = app(CapabilityAuthorizer::class);
+        $approverPrincipal = new TestPrincipal((int) $approver->id, authVersion: 3);
+        $unassignedPrincipal = new TestPrincipal((int) $unassigned->id, authVersion: 3);
+        $date = '2026-11-23';
+
+        foreach (['lifecycle.contract_renew', 'lifecycle.rehire'] as $templateCode) {
+            $case = $this->assignedRoleCase($templateCode, 'hr_review', 'HR_ADMIN', (int) $approver->id, $date);
+            $scope = new AnchorRef(AnchorType::CASE, (int) $case->id);
+
+            $rows = app(AssignedCaseAuthority::class)->grants((int) $approver->id, 3, $date);
+            $this->assertContains((int) $case->id, array_map('intval', array_column(
+                array_filter($rows, static fn (array $row): bool => $row['anchor_id'] !== null),
+                'anchor_id',
+            )), $templateCode);
+            $this->assertTrue($authorizer->allows($approverPrincipal, 'workflow.case.decide', $scope, $date), $templateCode);
+            $this->assertFalse($authorizer->allows($unassignedPrincipal, 'workflow.case.decide', $scope, $date), $templateCode);
+            $this->assertFalse($authorizer->allows($approverPrincipal, 'workflow.case.decide', new AnchorRef(AnchorType::CASE, (int) $case->id + 1), $date), $templateCode);
+        }
+
+        foreach ([
+            'wrong key' => ['approval', 'APPROVAL', 'HR_ADMIN'],
+            'wrong type' => ['hr_review', 'CC', 'HR_ADMIN'],
+            'wrong role' => ['hr_review', 'APPROVAL', 'HR_SPECIALIST'],
+        ] as $label => [$nodeKey, $nodeType, $roleCode]) {
+            $case = $this->assignedRoleCase('lifecycle.rehire', $nodeKey, $roleCode, (int) $approver->id, $date, $nodeType);
+            $this->assertFalse(
+                $authorizer->allows($approverPrincipal, 'workflow.case.decide', new AnchorRef(AnchorType::CASE, (int) $case->id), $date),
+                $label,
+            );
+        }
+
+        $unsupported = $this->assignedRoleCase('lifecycle.transfer', 'hr_review', 'HR_ADMIN', (int) $approver->id, $date);
+        $this->assertFalse(
+            $authorizer->allows($approverPrincipal, 'workflow.case.decide', new AnchorRef(AnchorType::CASE, (int) $unsupported->id), $date),
+        );
+    }
+
+    public function test_assigned_hr_admin_can_decide_contract_renew_and_rehire_over_http(): void
+    {
+        $this->app->bind(CaseMembershipDirectory::class, EloquentCaseMembershipDirectory::class);
+        $this->app->bind(Authorizer::class, CapabilityAuthorizer::class);
+        $this->app['router']->aliasMiddleware('capability', RequireCapability::class);
+        $approver = User::factory()->create(['auth_version' => 3]);
+        $unassigned = User::factory()->create(['auth_version' => 3]);
+        $requester = User::factory()->create(['auth_version' => 3]);
+        $this->dynamicRole('HR_ADMIN');
+        $this->activeRole((int) $approver->id, 'HR_ADMIN', 3);
+        $date = '2026-11-23';
+
+        foreach (['lifecycle.contract_renew', 'lifecycle.rehire'] as $templateCode) {
+            $case = $this->assignedRoleCase($templateCode, 'hr_review', 'HR_ADMIN', (int) $approver->id, $date, 'APPROVAL', (int) $requester->id);
+            $scope = new AnchorRef(AnchorType::CASE, (int) $case->id);
+
+            $this->actAsPrincipal((int) $unassigned->id, 3);
+            $this->assertFalse(app(Authorizer::class)->allows(
+                new TestPrincipal((int) $unassigned->id, authVersion: 3),
+                'workflow.case.decide',
+                $scope,
+                $date,
+            ));
+            $this->postJson("/v1/cases/{$case->id}/decisions", ['action' => 'APPROVE'], [
+                'Idempotency-Key' => 'unassigned-'.$templateCode,
+            ])->assertForbidden()->assertJsonPath('data.anchor_type', 'CASE');
+            $this->assertSame(0, \App\Modules\Workflow\Models\Decision::query()->where('case_id', (int) $case->id)->count());
+
+            $this->actAsPrincipal((int) $approver->id, 3);
+            $this->postJson("/v1/cases/{$case->id}/decisions", [
+                'action' => 'APPROVE',
+                'comment' => 'Synthetic HR approval.',
+            ], [
+                'Idempotency-Key' => 'assigned-'.$templateCode,
+            ])->assertOk()
+                ->assertJsonPath('data.case_id', (int) $case->id)
+                ->assertJsonPath('data.application_status', 'APPROVED');
+
+            $this->assertDatabaseHas('decisions', [
+                'case_id' => (int) $case->id,
+                'node_key' => 'hr_review',
+                'actor_user_id' => (int) $approver->id,
+                'action' => 'APPROVE',
+            ]);
+            $this->assertDatabaseHas('cases', ['id' => (int) $case->id, 'status' => 'APPROVED']);
+            $this->assertDatabaseHas('workflow_tasks', [
+                'case_id' => (int) $case->id,
+                'node_key' => 'hr_review',
+                'assignee_user_id' => (int) $approver->id,
+                'status' => 'APPROVED',
+            ]);
+        }
     }
 
     public function test_role_candidates_intersect_requested_role_and_exclude_disabled_fixed_candidates(): void
@@ -353,6 +460,61 @@ final class V27RoleAssigneeTest extends PeopleTestCase
             'type' => 'APPROVAL',
             'assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_ADMIN'],
         ];
+    }
+
+    private function assignedRoleCase(
+        string $templateCode,
+        string $nodeKey,
+        string $roleCode,
+        int $approverUserId,
+        string $date,
+        string $nodeType = 'APPROVAL',
+        ?int $requesterUserId = null,
+    ): CaseModel {
+        $case = CaseModel::query()->create([
+            'case_no' => 'SYNTH-ASSIGNED-'.bin2hex(random_bytes(4)),
+            'type' => strtoupper(str_replace('.', '_', $templateCode)),
+            'subject_type' => 'person',
+            'subject_id' => 100,
+            'title' => 'Synthetic assigned lifecycle case',
+            'payload_json' => [],
+            'status' => 'SUBMITTED',
+            'requester_user_id' => $requesterUserId ?? 99999,
+            'template_version' => 1,
+            'template_snapshot_json' => [
+                'code' => $templateCode,
+                'nodes' => [[
+                    'key' => $nodeKey,
+                    'type' => $nodeType,
+                    'assignee_rule' => ['type' => 'ROLE', 'role_code' => $roleCode],
+                    'required_count' => 1,
+                ]],
+            ],
+            'business_date' => $date,
+        ]);
+        $case->instance()->create([
+            'current_node_key' => $nodeKey,
+            'status' => 'RUNNING',
+            'started_at' => $date.' 01:00:00',
+        ]);
+        $case->tasks()->create([
+            'node_key' => $nodeKey,
+            'assignee_user_id' => $approverUserId,
+            'status' => 'PENDING',
+            'created_at' => $date.' 01:00:00',
+        ]);
+
+        return $case;
+    }
+
+    private function actAsPrincipal(int $userId, int $authVersion): TestPrincipal
+    {
+        $principal = new TestPrincipal($userId, authVersion: $authVersion);
+        $this->app->instance(Principal::class, $principal);
+        $this->app->instance(\App\Shared\Auth\AuthenticatedPrincipal::class, $principal);
+        $this->app->make(\App\Modules\IAM\Auth\AuthenticationContext::class)->set($principal);
+
+        return $principal;
     }
 
     private function dynamicRole(string $roleCode): Role

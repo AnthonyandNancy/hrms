@@ -33,6 +33,11 @@ final class RequestId
 
         $request->attributes->set(self::ATTRIBUTE, $requestId);
         $this->context->set($requestId);
+        // Each inbound HTTP request starts without an actor. Authentication
+        // middleware sets the verified actor; resetting here prevents an actor
+        // from a previous request or a long-lived container from leaking into
+        // anonymous/system audit rows on the next request.
+        $this->context->setActor(null, null);
         Log::withContext(['request_id' => $requestId]);
 
         $response = $next($request);

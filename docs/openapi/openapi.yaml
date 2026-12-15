@@ -28205,7 +28205,81 @@ paths:
       operationId: listTravelRequests
       tags:
         - Time
-      summary: List authorized travel requests for an explicit employee subject
+      summary: List authorized travel requests for an explicit employee subject or team view
+      description: |
+        Lists travel requests visible to the authenticated actor. `view=my` is
+        SELF-only (the caller's own employment); a non-SELF actor that
+        explicitly sends `view=my` is rejected with 422 `VIEW_NOT_ALLOWED`.
+        Management actors must supply an explicit `employment_id` subject or
+        select `view=team` or `view=my_approvals`; a management actor that
+        supplies an explicit `employment_id` without a `view` defaults to
+        `view=team`. A management request with neither an explicit subject nor
+        a team/approval view is rejected with 422 `SUBJECT_REQUIRED`. Management
+        reads remain bounded by the actor's employment scope and never widen
+        beyond managed employment.
+      parameters:
+        - name: view
+          in: query
+          description: >-
+            Projection view. `my` applies to SELF callers only. A non-SELF
+            caller with an explicit `employment_id` and no `view` defaults to
+            `team`; without a subject, `team` or `my_approvals` is required.
+            An explicit non-SELF `view=my` is rejected with 422
+            `VIEW_NOT_ALLOWED`.
+          required: false
+          schema:
+            type: string
+            enum: [my, my_approvals, team]
+          allowEmptyValue: true
+        - name: employment_id
+          in: query
+          description: Explicit employee subject. Management actors must supply this or a team/approval view.
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+        - name: department_id
+          in: query
+          description: Restrict rows to employments in the organization unit on the query business date.
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [DRAFT, PENDING_APPROVAL, APPROVED, REJECTED, CANCELLED, COMPLETED]
+        - name: from
+          in: query
+          description: Include requests whose `to_date` is on or after this date.
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          description: Include requests whose `from_date` is on or before this date.
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
       responses:
         "200":
           description: Travel request rows
@@ -28229,6 +28303,18 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          description: >-
+            Validation failed, including `SUBJECT_REQUIRED` when a management
+            actor omits both an explicit `employment_id` subject and a
+            `team`/`my_approvals` view, or `VIEW_NOT_ALLOWED` when a non-SELF
+            actor explicitly requests `view=my`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "500":
           $ref: "#/components/responses/InternalError"
       x-capability: time.travel.read

@@ -1590,14 +1590,14 @@ Route::prefix('payroll')->middleware(['auth.session', 'csrf.header'])->group(fun
     // route is not widened: a management caller must hold payroll.payslip.read
     // and be a recorded member of the run.
     Route::get('/management/payslips', [PayrollPayslipController::class, 'management'])
-        ->middleware('capability:payroll.payslip.read,PAYROLL_RUN,run_id')
+        ->middleware(['mfa.step-up', 'capability:payroll.payslip.read,PAYROLL_RUN,run_id'])
         ->name('payroll.management.payslips.index');
     Route::get('/management/payslips/export', [PayrollPayslipController::class, 'managementExport'])
         ->middleware(['mfa.step-up', 'capability:payroll.export,PAYROLL_RUN,run_id'])
         ->name('payroll.management.payslips.export');
     Route::get('/management/payslips/{id}', [PayrollPayslipController::class, 'managementShow'])
         ->whereNumber('id')
-        ->middleware([ResolveManagementPayslipRun::class, 'capability:payroll.payslip.read,PAYROLL_RUN,resolved_payslip_run'])
+        ->middleware(['mfa.step-up', ResolveManagementPayslipRun::class, 'capability:payroll.payslip.read,PAYROLL_RUN,resolved_payslip_run'])
         ->name('payroll.management.payslips.show');
 
     Route::get('/statutory-parameters', [PayrollStatutoryParameterController::class, 'index'])

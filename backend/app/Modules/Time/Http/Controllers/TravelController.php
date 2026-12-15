@@ -43,12 +43,19 @@ final class TravelController
         $actor = $this->scope->actor($request);
         $today = $this->scope->today()->value();
         $requestedView = $request->query('view');
-        $view = is_string($requestedView) && $requestedView !== '' ? $requestedView : 'my';
+        $requestedEmploymentId = $request->query('employment_id');
+        $hasEmploymentId = (is_string($requestedEmploymentId) || is_int($requestedEmploymentId))
+            && trim((string) $requestedEmploymentId) !== '';
+        $view = is_string($requestedView) && $requestedView !== ''
+            ? $requestedView
+            : ($actor->scope !== 'SELF' && $hasEmploymentId ? 'team' : 'my');
 
         // V2.5 management views must not default to the caller's own
         // employment. The query's explicit employment_id (validated below) is
         // the subject; `my` is retained only for a SELF caller's historical
-        // self read.
+        // self read. A management caller that supplies an explicit subject
+        // without a view reads through the team view so the subject is not
+        // intersected with a zero self employment id.
         $employmentId = $view === 'my' && $actor->scope === 'SELF'
             ? $this->selfEmploymentId($actor)
             : 0;
@@ -65,6 +72,18 @@ final class TravelController
 
         if (! isset($data['view']) || $data['view'] === '') {
             $data['view'] = $view;
+        }
+
+        // `view=my` is the SELF caller's own employment projection. It must
+        // never silently become an empty management read: reject it
+        // explicitly so a management caller selects a subject, team or
+        // my_approvals view instead (BUG-0141).
+        if ($actor->scope !== 'SELF' && is_string($requestedView) && $requestedView === 'my') {
+            throw new ValidationException(
+                ['view' => ['view=my is reserved for SELF callers.']],
+                'view=my is reserved for SELF callers.',
+                ['reason' => 'VIEW_NOT_ALLOWED'],
+            );
         }
 
         // Management views require an explicit subject or an explicit team /

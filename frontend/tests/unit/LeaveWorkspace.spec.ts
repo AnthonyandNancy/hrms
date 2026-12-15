@@ -722,7 +722,9 @@ describe('Leave panel applied subject isolation', () => {
     const picker = wrapper.findComponent({ name: 'EmployeePicker' })
     picker.vm.$emit('update:modelValue', 3)
     await flushPromises()
-    expect(resource.get).not.toHaveBeenCalled()
+    // Selecting a picker value may hydrate the selected employee row, but a
+    // standalone panel must not query balances until the explicit search.
+    expect(resource.get).not.toHaveBeenCalledWith('/v1/time/leave/balances', expect.anything())
     await wrapper.get('[data-testid="leave-balance-subject-search"]').trigger('submit')
     await flushPromises()
     expect(resource.get).toHaveBeenCalledWith('/v1/time/leave/balances', { employment_id: 3 })

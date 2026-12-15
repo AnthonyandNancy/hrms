@@ -1,0 +1,55 @@
+
+ RUN  v3.2.7 D:/code/ai/factoryHR/frontend
+
+ ✓ tests/unit/openapiGeneration.spec.ts (3 tests) 8099ms
+   ✓ OpenAPI TypeScript generation > committed types are current and contain real paths and component schemas  2636ms
+   ✓ OpenAPI TypeScript generation > generates actual openapi-typescript output and detects stale files  5273ms
+ ✓ tests/unit/systemPagesPage.spec.ts (21 tests) 8366ms
+   ✓ DB-published page management workspace > selects a directory by its Chinese label and submits its exact page code  658ms
+   ✓ DB-published page management workspace > restores a filtered result under its same-version directory without granting actions on the locator  435ms
+   ✓ DB-published page management workspace > selects same-named directories by code and clears the parent filter on reset  468ms
+   ✓ DB-published page management workspace > loads the page list with server filters, pagination and server sort keys  470ms
+   ✓ DB-published page management workspace > renders empty, error and forbidden states without inventing local data  747ms
+   ✓ DB-published page management workspace > creates a directory through the drawer with only presentation metadata  582ms
+   ✓ DB-published page management workspace > creates a registered page by selecting a real resource and derives identity fields  630ms
+   ✓ DB-published page management workspace > edits page metadata from the drawer without resubmitting immutable identity  521ms
+   ✓ DB-published page management workspace > publishes, disables and deletes drafts through row actions  448ms
+   ✓ DB-published page management workspace > previews and applies resource synchronization only with the sync capability  772ms
+   ✓ DB-published page management workspace > offers directory rows the same node permission entry without requesting legacy relations  372ms
+   ✓ DB-published page management workspace > keeps the expand arrow and the page name on the same visual row  328ms
+   ✓ DB-published page management workspace > keeps the page name icon and title in one inline row with a readable full title  340ms
+   ✓ DB-published page management workspace > gates every write control on the page action projection while keeping read access independent  713ms
+   ✓ DB-published page management workspace > offers only genuinely creatable registered resources in the create-page drawer  508ms
+ ✓ tests/unit/systemUsersPage.spec.ts (33 tests) 11912ms
+   ✓ hides system user writes when only the entry is granted  586ms
+   ✓ system users permissions management > assigns a role through the multi-select with no business scope input  729ms
+   ✓ system users permissions management > assigns multiple roles without displaying business scope and sends only the relationship  775ms
+   ✓ system users permissions management > lists only roles the server marks assignable and explains the rest  485ms
+   ✓ system users permissions management > does not offer a role the server cannot assign  513ms
+   ✓ system users permissions management > loads user binding current and history then persists a whole replacement with one versioned PUT  506ms
+   ✓ system users permissions management > refreshes the current permission projection after changing another user roles  663ms
+   ✓ system users permissions management > expires the current session when the current user roles are changed  678ms
+   ✓ system users permissions management > assigns a selected role with a reason and idempotency key  670ms
+   ✓ system users permissions management > submits a scoped role without anchors because the role already owns its scope  660ms
+   ✓ system users permissions management > revokes a role and shows immediate denial reasons in the preview  501ms
+   ✓ system users permissions management > shows a clear role diff before saving additions and removals  671ms
+   ✓ system users permissions management > shows a Chinese role conflict and refreshes the list after a conflict  496ms
+   ✓ system users permissions management > clears all filters from page two and reloads page one exactly once through the real form  320ms
+ ✓ tests/unit/EmployeeDetailPage.spec.ts (32 tests) 1599ms
+   ✓ EmployeeDetailPage > prefills the movement drawer from the employee record and offers only allowed kinds  864ms
+ ✓ tests/unit/LeaveWorkspace.spec.ts (29 tests) 7161ms
+   ✓ renders no leave action button when the business read operation is denied  514ms
+   ✓ hides leave business operations when only the entry is granted  412ms
+   ✓ shows only the exact granted leave operations  309ms
+   ✓ LeaveWorkspace balances and request submission > previews before submitting and reuses the idempotency key for a retry of the same submission  894ms
+   ✓ LeaveWorkspace balances and request submission > shows the computed deduction and blocking conflicts from the preview before submit  537ms
+   ✓ LeaveWorkspace balances and request submission > blocks submission while a changed date range has no fresh preview  583ms
+   ✓ LeaveWorkspace balances and request submission > shows a server 422 inline, keeps the drawer open and exposes the request id  620ms
+   ✓ LeaveWorkspace states and capability guards > renders loading and then the empty state from real API outcomes  471ms
+ ✓ tests/unit/employeeOnboardingManager.spec.ts (7 tests) 477ms
+
+ Test Files  6 passed (6)
+      Tests  125 passed (125)
+   Start at  20:24:40
+   Duration  23.43s (transform 2.64s, setup 0ms, collect 19.18s, tests 37.61s, environment 6.90s, prepare 956ms)
+

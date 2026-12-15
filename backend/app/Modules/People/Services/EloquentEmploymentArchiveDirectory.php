@@ -25,6 +25,25 @@ final class EloquentEmploymentArchiveDirectory implements EmploymentArchiveDirec
             return;
         }
 
+        $sameDay = EmploymentArchivePeriod::query()
+            ->where('employment_id', $employmentId)
+            ->where('archived_from', $businessDate)
+            ->lockForUpdate()
+            ->first();
+
+        if ($sameDay !== null) {
+            $sameDay->forceFill([
+                'archived_to' => null,
+                'restored_by' => null,
+                'restore_reason' => null,
+                'archived_by' => $actorUserId,
+                'archive_reason' => $reason,
+                'recorded_at' => $this->clock->now(),
+            ])->save();
+
+            return;
+        }
+
         EmploymentArchivePeriod::query()->create([
             'employment_id' => $employmentId,
             'archived_from' => $businessDate,

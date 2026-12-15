@@ -217,11 +217,15 @@ final class CapabilityAuthorizer implements Authorizer
 
         $model = $query->getModel();
         $table = $model->getTable();
+        // Resolve the real FROM/alias on the outer builder before entering the
+        // nested where() closure: Eloquent creates a fresh inner builder there,
+        // which would otherwise reset an aliased query to the model's table.
+        $employmentAlias = $this->employmentTableAlias($table, $query->getQuery()->from);
 
-        return $query->where(function (Builder $outer) use ($grants, $p, $capability, $businessDate, $table): void {
+        return $query->where(function (Builder $outer) use ($grants, $p, $capability, $businessDate, $table, $employmentAlias): void {
             foreach ($grants as $grant) {
-                $outer->orWhere(function (Builder $inner) use ($grant, $p, $capability, $businessDate, $table): void {
-                    $this->constrainForGrant($inner, $grant, $p, $capability, $businessDate, $table);
+                $outer->orWhere(function (Builder $inner) use ($grant, $p, $capability, $businessDate, $table, $employmentAlias): void {
+                    $this->constrainForGrant($inner, $grant, $p, $capability, $businessDate, $table, $employmentAlias);
                 });
             }
         });
@@ -542,6 +546,7 @@ final class CapabilityAuthorizer implements Authorizer
         string $capability,
         string $businessDate,
         string $table,
+        ?string $employmentAlias = null,
     ): void {
         switch ($grant->anchorType) {
             case Anchor::SELF:
@@ -556,14 +561,14 @@ final class CapabilityAuthorizer implements Authorizer
 
             case Anchor::ORG_UNIT:
                 $unitIds = $grant->anchorId === null ? [] : [$grant->anchorId];
-                $this->whereColumnIn($query, $this->orgColumn($query), $unitIds);
+                $this->constrainOrgUnits($query, $unitIds, $businessDate, $employmentAlias);
                 break;
 
             case Anchor::ORG_SUBTREE:
                 $unitIds = $grant->anchorId === null
                     ? []
                     : $this->organization->descendantOrgUnitIds($grant->anchorId);
-                $this->whereColumnIn($query, $this->orgColumn($query), $unitIds);
+                $this->constrainOrgUnits($query, $unitIds, $businessDate, $employmentAlias);
                 break;
 
             case Anchor::CASE:
@@ -611,6 +616,73 @@ final class CapabilityAuthorizer implements Authorizer
         }
 
         $query->whereIn($column, $clean);
+    }
+
+    /**
+     * Apply an organization anchor to the constrained model.
+     *
+     * `employments` has no direct organization column: an employment's
+     * organization lives on its dated assignment rows owned by People.
+     * Emitting the generic `org_unit_id` predicate on that table produced an
+     * invalid SQL column for multi-role administrators whose OR group carried
+     * both a COMPANY and an ORG_UNIT/ORG_SUBTREE grant (BUG-0129). The
+     * employment path resolves ids through PersonEmploymentDirectory so IAM
+     * never reads People-owned tables directly. A derived table that already
+     * projects `org_unit_id` (for example the employee list query) keeps the
+     * direct-column path.
+     *
+     * @param  Builder<TModel>  $query
+     * @param  list<int|null>  $unitIds
+     *
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     */
+    private function constrainOrgUnits(Builder $query, array $unitIds, string $businessDate, ?string $employmentAlias = null): void
+    {
+        $clean = array_values(array_filter($unitIds, static fn (?int $id): bool => $id !== null && $id > 0));
+
+        if ($clean === []) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
+        if ($employmentAlias !== null) {
+            // IAM must not read the People-owned assignments table directly.
+            // Resolve the employment ids through the Shared contract, which
+            // People implements with the same as-of assignment semantics.
+            $employmentIds = $this->people->employmentIdsForOrgUnits($clean, $businessDate);
+            $this->whereColumnIn($query, $employmentAlias.'.id', $employmentIds);
+
+            return;
+        }
+
+        $this->whereColumnIn($query, $this->orgColumn($query), $clean);
+    }
+
+    /**
+     * The employment-table alias when `employments` is queried directly, or
+     * null when the query is a derived table that already projects its own
+     * `org_unit_id` column (for example the employee list query). Supporting
+     * `employments as e` avoids silently falling back to a nonexistent
+     * `org_unit_id` column for aliased employment queries.
+     */
+    private function employmentTableAlias(string $modelTable, mixed $from): ?string
+    {
+        if ($modelTable !== 'employments' || ! is_string($from)) {
+            return null;
+        }
+
+        $trimmed = trim($from);
+
+        if ($trimmed === 'employments') {
+            return 'employments';
+        }
+
+        if (preg_match('/^`?employments`?\s+(?:as\s+)?`?([A-Za-z_][A-Za-z0-9_]*)`?$/i', $trimmed, $matches) === 1) {
+            return $matches[1];
+        }
+
+        return null;
     }
 
     /**

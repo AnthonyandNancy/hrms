@@ -31,7 +31,7 @@ final class ObjectAllowedActionResolver implements AllowedActionResolver
         'payroll.run.detail.review' => ['CALCULATED'],
         'payroll.run.detail.approve' => ['REVIEWED'],
         'payroll.run.detail.publish' => ['APPROVED', 'PAID'],
-        'payroll.run.detail.cancel' => ['DRAFT', 'INPUT_LOCKED', 'CALCULATED', 'REVIEWED'],
+        'payroll.run.detail.cancel' => ['DRAFT', 'INPUT_LOCKED', 'CALCULATED', 'CALCULATED_WITH_BLOCKERS', 'REVIEWED', 'APPROVED'],
         'payroll.run.detail.reopen' => ['INPUT_LOCKED', 'CALCULATED', 'REVIEWED'],
         'payroll.run.detail.correct' => ['PUBLISHED', 'PAID', 'CLOSED'],
         'payroll.run.detail.mark-paid' => ['APPROVED', 'PUBLISHED'],

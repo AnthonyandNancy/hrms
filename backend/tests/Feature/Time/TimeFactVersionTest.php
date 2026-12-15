@@ -906,6 +906,87 @@ final class TimeFactVersionTest extends TimeHttpTestCase
         $this->assertNull(app(PayrollInputDirectory::class)->closedFactForPeriod(1, '2026-08'));
     }
 
+    public function test_revoked_leave_is_not_counted_as_an_eligible_time_fact(): void
+    {
+        $this->calendar();
+        $this->actingAsCloser();
+        $type = $this->leaveType();
+        $this->leavePolicy((int) $type->id, [
+            'mode' => 'ANNUAL_FIXED',
+            'minutes_per_year' => 4800,
+            'payroll_treatment' => 'PAID',
+            'paid_ratio_scaled' => 1_000_000,
+        ]);
+        $projection = $this->approvedLeave($type->id, 480, '2026-11-17');
+        $projection->forceFill(['state' => 'REVOKED'])->save();
+        $this->leaveReversal($projection, 480, '2026-11-17');
+
+        $response = $this->closeMonth('2026-11', 'revoked-eligible-block')
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'TIME_FACT_PRECHECK_FAILED');
+
+        $this->assertContains(
+            'NO_ELIGIBLE_TIME_FACTS',
+            array_column((array) $response->json('data.blockers'), 'code'),
+        );
+        $this->assertDatabaseCount('time_payroll_fact_versions', 0);
+        $this->assertDatabaseCount('time_payroll_fact_rows', 0);
+    }
+
+    public function test_revoked_leave_does_not_emit_a_leave_fact_row_even_with_residual_net(): void
+    {
+        $this->calendar();
+        $this->actingAsCloser();
+        $type = $this->leaveType();
+        $this->leavePolicy((int) $type->id, [
+            'mode' => 'ANNUAL_FIXED',
+            'minutes_per_year' => 4800,
+            'payroll_treatment' => 'PAID',
+            'paid_ratio_scaled' => 1_000_000,
+        ]);
+        $this->attendance('2026-11-02', 480, 480, 'NORMAL');
+        $projection = $this->approvedLeave($type->id, 480, '2026-11-19');
+        $projection->forceFill(['state' => 'REVOKED'])->save();
+        $this->leaveReversal($projection, 240, '2026-11-19');
+
+        $closed = $this->closeMonth('2026-11', 'revoked-residual-row')->assertCreated();
+        $versionId = (int) $closed->json('data.fact_version_id');
+
+        $this->assertSame(1, TimePayrollFactRow::query()->where('fact_version_id', $versionId)->count());
+        $this->assertDatabaseMissing('time_payroll_fact_rows', [
+            'fact_version_id' => $versionId,
+            'source_type' => 'LEAVE_REQUEST',
+            'approval_status' => 'REVOKED',
+        ]);
+    }
+
+    public function test_approved_leave_with_fully_reversed_ledger_is_not_eligible_time_evidence(): void
+    {
+        $this->calendar();
+        $this->actingAsCloser();
+        $type = $this->leaveType();
+        $this->leavePolicy((int) $type->id, [
+            'mode' => 'ANNUAL_FIXED',
+            'minutes_per_year' => 4800,
+            'payroll_treatment' => 'PAID',
+            'paid_ratio_scaled' => 1_000_000,
+        ]);
+        $projection = $this->approvedLeave($type->id, 480, '2026-11-17');
+        // State remains APPROVED but the ledger nets to zero (fully reversed).
+        $this->leaveReversal($projection, 480, '2026-11-17');
+
+        $response = $this->closeMonth('2026-11', 'approved-net-zero-block')
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'TIME_FACT_PRECHECK_FAILED');
+
+        $this->assertContains(
+            'NO_ELIGIBLE_TIME_FACTS',
+            array_column((array) $response->json('data.blockers'), 'code'),
+        );
+        $this->assertDatabaseCount('time_payroll_fact_versions', 0);
+        $this->assertDatabaseCount('time_payroll_fact_rows', 0);
+    }
+
     public function test_month_mutex_rolls_back_a_write_when_its_transaction_fails(): void
     {
         $this->calendar();

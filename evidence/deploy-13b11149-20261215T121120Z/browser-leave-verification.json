@@ -1,0 +1,15 @@
+### Result
+{
+  "url": "http://localhost:5180/leave",
+  "title": "请假管理 · HRMS",
+  "company": true,
+  "sha": true,
+  "has_leave": true
+}
+### Ran Playwright code
+```js
+await page.evaluate('() => ({url: location.href, title: document.title, company: document.body.innerText.includes(\'锦禾人事管理系统\'), sha: document.body.innerText.includes(\'13b11149f346641d8af32e6c28c3342264592c99\'), has_leave: document.body.innerText.includes(\'请假\') || document.body.innerText.includes(\'假期\')})');
+```
+### Page
+- Page URL: http://localhost:5180/leave
+- Page Title: 请假管理 · HRMS

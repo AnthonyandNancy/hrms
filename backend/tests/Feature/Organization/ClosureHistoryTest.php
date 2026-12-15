@@ -55,10 +55,29 @@ final class ClosureHistoryTest extends PeopleTestCase
             'effective_from' => '2026-12-01',
         ])->assertOk();
 
+        $beforeClosure = OrgUnitClosure::query()
+            ->where('descendant_id', $team->id)
+            ->orderBy('ancestor_id')
+            ->get()
+            ->map(static fn (OrgUnitClosure $row): array => $row->only(['ancestor_id', 'descendant_id', 'depth', 'valid_from', 'valid_to']))
+            ->all();
+
+        // A second move that predates the latest closure version is rejected
+        // as a stable closure conflict and must not mutate history.
         $this->postJson("/v1/org-units/{$team->id}/move", [
             'new_parent_id' => $c->id,
             'effective_from' => '2026-11-01',
-        ])->assertUnprocessable();
+        ])->assertConflict()
+            ->assertJsonPath('data.reason', 'ORG_CLOSURE_CONFLICT');
+
+        $afterClosure = OrgUnitClosure::query()
+            ->where('descendant_id', $team->id)
+            ->orderBy('ancestor_id')
+            ->get()
+            ->map(static fn (OrgUnitClosure $row): array => $row->only(['ancestor_id', 'descendant_id', 'depth', 'valid_from', 'valid_to']))
+            ->all();
+
+        $this->assertSame($beforeClosure, $afterClosure);
     }
 
     public function test_union_closures_are_derived_from_existing_ancestor_paths(): void

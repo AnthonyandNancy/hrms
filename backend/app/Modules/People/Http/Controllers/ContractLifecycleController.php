@@ -99,7 +99,7 @@ final class ContractLifecycleController
             array_map(static fn (array $row): array => [
                 $row['contract_no'] ?? '',
                 $row['employee_no'] ?? '',
-                $row['person_name'] ?? '',
+                $row['employee_name'] ?? $row['person_name'] ?? '',
                 $row['contract_type'] ?? '',
                 $row['status'] ?? '',
                 $row['start_date'] ?? '',

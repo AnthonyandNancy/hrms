@@ -7,8 +7,11 @@ namespace App\Modules\People\Models;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Append-only archived interval. `archived_to` is exclusive; NULL means the
- * employment is still archived. Restoring closes the row and never deletes it.
+ * Archived interval history. `archived_to` is exclusive; NULL means the
+ * employment is still archived. Restoring closes the row and never deletes
+ * it. A same-day archive -> restore -> archive reopens that date's row rather
+ * than inserting a duplicate under the unique (employment_id, archived_from)
+ * key; every action remains recorded in the audit trail.
  *
  * @property int $id
  * @property int $employment_id

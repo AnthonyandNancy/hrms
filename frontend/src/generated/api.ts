@@ -2247,6 +2247,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/engagement/notices/{notice}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Schedule an approved notice for its explicit planned publication time */
+        post: operations["engagementNoticesSchedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/engagement/notices/{notice}/schedule/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a scheduled notice publication intent */
+        post: operations["engagementNoticesScheduleCancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/engagement/notices/{notice}/reads": {
         parameters: {
             query?: never;
@@ -6362,7 +6396,19 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List authorized travel requests for an explicit employee subject */
+        /**
+         * List authorized travel requests for an explicit employee subject or team view
+         * @description Lists travel requests visible to the authenticated actor. `view=my` is
+         *     SELF-only (the caller's own employment); a non-SELF actor that
+         *     explicitly sends `view=my` is rejected with 422 `VIEW_NOT_ALLOWED`.
+         *     Management actors must supply an explicit `employment_id` subject or
+         *     select `view=team` or `view=my_approvals`; a management actor that
+         *     supplies an explicit `employment_id` without a `view` defaults to
+         *     `view=team`. A management request with neither an explicit subject nor
+         *     a team/approval view is rejected with 422 `SUBJECT_REQUIRED`. Management
+         *     reads remain bounded by the actor's employment scope and never widen
+         *     beyond managed employment.
+         */
         get: operations["listTravelRequests"];
         put?: never;
         /** Open a travel request for an explicit authorized employee; overlapping trips conflict */
@@ -10374,6 +10420,22 @@ export interface components {
         };
         NoticeEnvelope: components["schemas"]["Envelope"] & {
             data?: components["schemas"]["Notice"];
+        };
+        NoticePublicationIntentEnvelope: components["schemas"]["Envelope"] & {
+            data?: {
+                id: number;
+                notice_id: number;
+                revision_no: number;
+                /** @enum {string} */
+                status: "SCHEDULED" | "CANCELLED" | "RUNNING" | "FAILED" | "EXECUTED";
+                /** Format: date-time */
+                planned_publish_at?: string | null;
+                /** Format: date-time */
+                authorization_valid_until?: string | null;
+                cancellation_reason?: string | null;
+                /** Format: date-time */
+                cancelled_at?: string | null;
+            };
         };
         NoticeRevisionEnvelope: {
             code: string;
@@ -16605,6 +16667,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NoticeEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    engagementNoticesSchedule: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                notice: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Notice publication scheduled */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticePublicationIntentEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    engagementNoticesScheduleCancel: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                notice: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Notice publication schedule cancelled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticePublicationIntentEnvelope"];
                 };
             };
             401: components["responses"]["Unauthenticated"];
@@ -26057,7 +26191,21 @@ export interface operations {
     };
     listTravelRequests: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Projection view. `my` applies to SELF callers only. A non-SELF caller with an explicit `employment_id` and no `view` defaults to `team`; without a subject, `team` or `my_approvals` is required. An explicit non-SELF `view=my` is rejected with 422 `VIEW_NOT_ALLOWED`. */
+                view?: "my" | "my_approvals" | "team";
+                /** @description Explicit employee subject. Management actors must supply this or a team/approval view. */
+                employment_id?: number;
+                /** @description Restrict rows to employments in the organization unit on the query business date. */
+                department_id?: number;
+                status?: "DRAFT" | "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "CANCELLED" | "COMPLETED";
+                /** @description Include requests whose `to_date` is on or after this date. */
+                from?: string;
+                /** @description Include requests whose `from_date` is on or before this date. */
+                to?: string;
+                page?: number;
+                page_size?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -26079,6 +26227,16 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Validation failed, including `SUBJECT_REQUIRED` when a management actor omits both an explicit `employment_id` subject and a `team`/`my_approvals` view, or `VIEW_NOT_ALLOWED` when a non-SELF actor explicitly requests `view=my`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
             500: components["responses"]["InternalError"];
         };
     };

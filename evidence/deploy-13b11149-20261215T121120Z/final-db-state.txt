@@ -1,0 +1,54 @@
+ERROR 1054 (42S22) at line 26: Unknown column 'minutes' in 'field list'
+users=7
+persons=18
+employments=18
+org_units=8
+assignments=20
+employment_terms=18
+leave_accounts=18
+leave_ledger_entries=18
+stg_leave_openings=12
+payroll_ytd=12
+employment_user_links=7
+employment_user_links_active=7
+iam_ui_permissions=141
+payroll_runs=0
+cases=0
+archive_periods=0
+notice_publication_intents=0
+tables=189
+migrations=130
+migration_batches=1
+company=锦禾人事管理系统|CN|Asia/Shanghai|CNY
+root_org=FACTORYHR-HQ|锦禾人事管理系统总部|INSTALL
+multi_link_employments=0
+links=3:1:DEMO_SEED
+links=4:2:DEMO_SEED
+links=2:4:DEMO_SEED
+links=1:5:DEMO_SEED
+links=3:1001:DEMO_APPROVER_SEED
+links=3:1004:DEMO_APPROVER_SEED
+links=3:1005:DEMO_APPROVER_SEED
+ERROR 1054 (42S22) at line 4: Unknown column 'tax_year' in 'field list'
+demo_grants=1:1:7200
+demo_grants=2:1:7200
+demo_grants=3:1:7200
+demo_grants=4:1:7200
+demo_grants=5:1:7200
+demo_grants=6:1:7200
+statutory=0
+Field	Type	Null	Key	Default	Extra
+id	bigint unsigned	NO	PRI	NULL	auto_increment
+parameter_set	varchar(32)	NO	MUL	NULL	
+code	varchar(64)	NO		NULL	
+value_decimal	varchar(40)	YES		NULL	
+value_int	bigint	YES		NULL	
+effective_from	date	NO		NULL	
+effective_to	date	NO		9999-12-31	
+version	varchar(64)	NO		NULL	
+approved_by	bigint unsigned	NO		NULL	
+approved_at	datetime(6)	NO		NULL	
+evidence_ref	varchar(255)	NO		NULL	
+is_demo	tinyint(1)	NO		0	
+created_at	timestamp(6)	YES		NULL	
+updated_at	timestamp(6)	YES		NULL	

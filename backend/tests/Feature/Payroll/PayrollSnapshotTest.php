@@ -173,6 +173,82 @@ final class PayrollSnapshotTest extends PayrollTestCase
         $this->assertSame(400, (int) $payload['attendance']['worked_minutes']);
     }
 
+    public function test_revoked_leave_net_zero_does_not_raise_closed_time_fact_blocker(): void
+    {
+        $base = $this->seedPayrollBase(1_000_000);
+        $employmentId = (int) $base['employment_id'];
+
+        $leaveType = \App\Modules\Time\Models\LeaveType::query()->create([
+            'code' => 'ANNUAL',
+            'name' => 'Annual leave',
+            'is_statutory' => false,
+            'is_annual' => true,
+            'unit' => 'DAY',
+            'annual_entitlement_days' => '0.00',
+            'requires_attachment' => false,
+            'allow_negative' => false,
+            'expiry_rule_json' => null,
+            'legal_basis' => 'DEMO',
+            'version' => 1,
+        ]);
+
+        $caseId = 8101;
+        \App\Modules\Time\Models\LeaveRequestProjection::query()->create([
+            'employment_id' => $employmentId,
+            'actor_user_id' => 10,
+            'leave_type_id' => (int) $leaveType->id,
+            'case_id' => $caseId,
+            'from_date' => '2026-11-10',
+            'to_date' => '2026-11-10',
+            'minutes' => 480,
+            'state' => 'REVOKED',
+            'created_at' => $this->clock->now(),
+            'updated_at' => $this->clock->now(),
+        ]);
+        \App\Modules\Time\Models\LeaveLedgerEntry::query()->create([
+            'employment_id' => $employmentId,
+            'leave_type_id' => (int) $leaveType->id,
+            'account' => 'CONSUME',
+            'quantity_minutes' => -480,
+            'business_date' => '2026-11-10',
+            'effective_on' => '2026-11-10',
+            'source_type' => 'LEAVE_REQUEST',
+            'source_id' => (string) $caseId,
+            'case_id' => $caseId,
+            'reason' => 'Synthetic revoked leave consumption',
+            'entry_hash' => hash('sha256', 'snapshot-revoked-consume'),
+            'recorded_at' => $this->clock->now(),
+            'created_at' => $this->clock->now(),
+        ]);
+        \App\Modules\Time\Models\LeaveLedgerEntry::query()->create([
+            'employment_id' => $employmentId,
+            'leave_type_id' => (int) $leaveType->id,
+            'account' => 'REVERSE',
+            'quantity_minutes' => 480,
+            'business_date' => '2026-11-10',
+            'effective_on' => '2026-11-10',
+            'source_type' => 'LEAVE_REVOKE',
+            'source_id' => (string) $caseId,
+            'case_id' => $caseId,
+            'reason' => 'Synthetic revoked leave reversal',
+            'entry_hash' => hash('sha256', 'snapshot-revoked-reverse'),
+            'recorded_at' => $this->clock->now(),
+            'created_at' => $this->clock->now(),
+        ]);
+
+        $runs = app(PayrollRunService::class);
+        $run = $runs->createRun(10, ['scheme_id' => (int) $base['scheme']->id, 'period' => '2026-11']);
+        $run = $runs->lockInputs((int) $run->id, 10);
+        $payload = (array) PayrollInputSnapshot::query()->where('run_id', $run->id)->firstOrFail()->payload_json;
+
+        $blockerCodes = array_column((array) ($payload['blockers'] ?? []), 'code');
+        $this->assertNotContains('CLOSED_TIME_FACT_MISSING', $blockerCodes);
+
+        $result = app(CalculationService::class)->calculate($run, 10);
+        $this->assertSame(1, $result['calculated']);
+        $this->assertSame(PayrollRunStatus::CALCULATED, $run->refresh()->status);
+    }
+
     public function test_benefit_and_performance_inputs_are_frozen_and_enter_calculation(): void
     {
         $base = $this->seedPayrollBase();

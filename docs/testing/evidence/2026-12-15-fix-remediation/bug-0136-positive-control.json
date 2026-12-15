@@ -1,0 +1,125 @@
+{
+  "generatedAt": "2026-12-15T08:12:59.137Z",
+  "base": "http://localhost:5180",
+  "stamp": "20261215081256",
+  "results": [
+    {
+      "id": "FIX-0136-MANAGER-TASK",
+      "bug": "BUG-0136",
+      "name": "有效请假 Case #29 的审批任务指派 demo.manager（user 3）",
+      "status": "PASS",
+      "detail": {
+        "taskRow": "29:3:PENDING"
+      }
+    },
+    {
+      "id": "FIX-0136-VALID-LEAVE-APPROVE",
+      "bug": "BUG-0136",
+      "name": "DEMO-0002 有效年假由指派主管审批通过（200，不触发管理员覆核原因校验）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "app": "APPROVED",
+        "effect": "APPLIED",
+        "reqId": "01M9WC61XM7QYE64SHPRE0XPQR"
+      }
+    },
+    {
+      "id": "FIX-0136-VALID-LEAVE-EFFECT",
+      "bug": "BUG-0136",
+      "name": "审批后请假投影 APPROVED 且产生净消费 CONSUME 流水",
+      "status": "PASS",
+      "detail": {
+        "projection": "4:2:APPROVED:2026-12-16:2026-12-16",
+        "ledger": [
+          "RESERVE:-480:2026-12-15",
+          "RELEASE:480:2026-12-16",
+          "CONSUME:-480:2026-12-16"
+        ]
+      }
+    },
+    {
+      "id": "FIX-0136-CANCEL-RUN6",
+      "bug": "BUG-0136",
+      "name": "取消已计算的批次 #6 以创建干净的对照批次",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "runStatus": "CANCELLED",
+        "reqId": "01M9WC62C8P1PVV9DRSHQR3KP7"
+      }
+    },
+    {
+      "id": "FIX-0136-RUN-C",
+      "bug": "BUG-0136",
+      "name": "创建对照批次 C（2026-12）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "runId": 7,
+        "reqId": "01M9WC62F86KF3WWB10JTCVX5Q"
+      }
+    },
+    {
+      "id": "FIX-0136-VALID-LEAVE-BLOCKER",
+      "bug": "BUG-0136",
+      "name": "批次 C 中有效请假员工 2 仍被 CLOSED_TIME_FACT_MISSING 要求 closed fact",
+      "status": "PASS",
+      "detail": {
+        "lock": 200,
+        "calculate": 200,
+        "runId": 7,
+        "runStatus": "CALCULATED_WITH_BLOCKERS",
+        "employee2": {
+          "employment_id": 2,
+          "status": "BLOCKED",
+          "failure_reason": "CLOSED_TIME_FACT_MISSING: The payroll period has Time evidence but no closed Time fact version.",
+          "gross_cents": 0,
+          "taxable_cents": 0,
+          "deductions_cents": 0,
+          "net_cents": 0,
+          "employer_cost_cents": 0
+        },
+        "reqId": "01M9WC62ZH5XKCYECN13NTQW37"
+      }
+    },
+    {
+      "id": "FIX-0136-NO-REVOKED-BLOCKER",
+      "bug": "BUG-0136",
+      "name": "批次 C 中撤销请假员工 4 不再被 CLOSED_TIME_FACT_MISSING 阻断（且已正常计算）",
+      "status": "PASS",
+      "detail": {
+        "runId": 7,
+        "employee4": {
+          "employment_id": 4,
+          "status": "CALCULATED",
+          "failure_reason": null,
+          "gross_cents": 2100000,
+          "taxable_cents": 1285000,
+          "deductions_cents": 443500,
+          "net_cents": 1656500,
+          "employer_cost_cents": 2583000
+        },
+        "allBlocked": [
+          {
+            "employment_id": 2,
+            "failure_reason": "CLOSED_TIME_FACT_MISSING: The payroll period has Time evidence but no closed Time fact version."
+          }
+        ]
+      }
+    },
+    {
+      "id": "FIX-0136-DB-PROOF",
+      "bug": "BUG-0136",
+      "name": "数据库 payroll_run_employees 中员工 2 因有效请假被阻断、员工 4 未被撤销请假阻断",
+      "status": "PASS",
+      "detail": {
+        "rows": [
+          "2:BLOCKED:CLOSED_TIME_FACT_MISSING: The payroll period has Time evidence but no closed Tim",
+          "4:CALCULATED:"
+        ]
+      }
+    }
+  ]
+}

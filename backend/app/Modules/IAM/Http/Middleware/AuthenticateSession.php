@@ -9,6 +9,7 @@ use App\Modules\IAM\Auth\AuthenticationFailedException;
 use App\Modules\IAM\Auth\PrincipalResolver;
 use App\Shared\ApiResponse;
 use App\Shared\ErrorCode;
+use App\Shared\RequestContext;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,6 +34,7 @@ final class AuthenticateSession
             $this->context->set($principal);
             $request->attributes->set('iam.principal', $principal);
             app()->instance(\App\Shared\Auth\AuthenticatedPrincipal::class, $principal);
+            app(RequestContext::class)->setActor($principal->userId(), $principal->employmentId());
 
             return $next($request);
         }
@@ -49,6 +51,7 @@ final class AuthenticateSession
         }
 
         $this->context->set($principal);
+        app(RequestContext::class)->setActor((int) $user->id, $principal->employmentId());
         app()->instance(\App\Shared\Auth\AuthenticatedPrincipal::class, $principal);
         $request->attributes->set('iam.user', $user);
         $request->attributes->set('iam.principal', $principal);

@@ -1,0 +1,2691 @@
+diff --git a/README.md b/README.md
+index c1eab0da..b5e4f176 100644
+--- a/README.md
++++ b/README.md
+@@ -145,6 +145,15 @@ cd backend
+ php artisan hrms:install   --company-code=ACME-CN --company-name="Acme China"   --country=CN --timezone=Asia/Shanghai --currency=CNY   --admin-username=installer --admin-email=installer@example.test   --admin-password="$(cat /run/secrets/admin_password)"   --annual-days=10.00 --legal-basis="Company policy appendix A"
+ ```
+ 
++Statutory payroll parameters are **not** fabricated by a production install.
++Either pass both `--approved-by` and `--payroll-year` (the reference Compose
++deploy reads `APPROVED_BY` and `PAYROLL_YEAR` from the deployment environment;
++see `deploy/compose/.env.example`) to seed a versioned parameter set during
++installation, or leave them unset and run `php artisan payroll:seed-parameters
++--year=<year> --approved-by=<approved-user-id>` after the legal schedule has
++been approved. When neither is supplied the installer records
++`payroll_parameters=SKIPPED` and warns instead of inventing values.
++
+ 安装后，在用户管理中为指定审批账号分配人事管理员角色并选择「按当前待办授权」。就绪探针的 `data.workflow_assignees` 报告配置状态。
+ 
+ 默认配置下（`IAM_MFA_ENABLED=false`）登录只需账号与密码，安装器不创建 TOTP 因子，
+@@ -253,11 +262,22 @@ cd backend
+ php artisan iam:seed-demo      # 合成演示账号（仅本地）
+ php artisan people:seed-demo   # synthetic org, people, assignments and terms
+ php artisan talent:seed-demo
++php artisan time:seed-demo     # synthetic annual leave accounts + opening balances
++php artisan people:seed-demo-approvers  # link the demo manager account to manager employments
+ ```
+ 
+-`demo:seed` runs in **SHADOW** mode: domains owned by parallel modules are
+-rehearsed and reconciled but not merged into live business tables, and
+-`demo:verify` reports that honestly.
++`docker_up.sh --demo` runs those module seeds and the synthetic DEMO statutory
++payroll parameters (`APPROVED_BY=1`, `PAYROLL_YEAR=2026` by default; override
++with those environment variables) so the leave and payroll lock/calculate
++loops work immediately on a local demo instance. The production reference
++path never seeds those values by default.
++
++Prefer the manual migration dataset? Run `demo:seed --live` to import the
++12-person dataset into live business tables (`demo:seed` **without** `--live`
++stays in SHADOW rehearsal mode and `demo:verify` reports the mode honestly).
++After `demo:seed --live`, run `time:seed-demo` and
++`people:seed-demo-approvers` so demo leave accounts and manager approval
++account links exist for the imported dataset.
+ 
+ ## Honest scope status
+ 
+diff --git a/backend/app/Modules/Engagement/Providers/EngagementServiceProvider.php b/backend/app/Modules/Engagement/Providers/EngagementServiceProvider.php
+index 1497aa51..94d438c1 100644
+--- a/backend/app/Modules/Engagement/Providers/EngagementServiceProvider.php
++++ b/backend/app/Modules/Engagement/Providers/EngagementServiceProvider.php
+@@ -77,7 +77,6 @@ public function register(): void
+             $app->make(NoticeAudienceDirectory::class),
+             $app->make(UserAudienceDirectory::class),
+             $app->make(\App\Shared\Time\Clock::class),
+-            $app->make(\App\Shared\Time\CompanyBusinessDate::class),
+         ));
+ 
+         $this->app->bind(NoticeService::class, fn ($app): NoticeService => new NoticeService(
+diff --git a/backend/app/Modules/Engagement/Services/NoticeAccessPolicy.php b/backend/app/Modules/Engagement/Services/NoticeAccessPolicy.php
+index 1e44bd0c..4bd3c529 100644
+--- a/backend/app/Modules/Engagement/Services/NoticeAccessPolicy.php
++++ b/backend/app/Modules/Engagement/Services/NoticeAccessPolicy.php
+@@ -13,7 +13,6 @@
+ use App\Shared\Authorization\AnchorRef;
+ use App\Shared\Authorization\Authorizer;
+ use App\Shared\Time\Clock;
+-use App\Shared\Time\CompanyBusinessDate;
+ 
+ final class NoticeAccessPolicy
+ {
+@@ -23,7 +22,6 @@ public function __construct(
+         private readonly NoticeAudienceDirectory $audience,
+         private readonly UserAudienceDirectory $users,
+         private readonly Clock $clock,
+-        private readonly CompanyBusinessDate $businessDates,
+     ) {}
+ 
+     public function canManage(Principal $principal, Notice $notice, string $businessDate): bool
+@@ -195,7 +193,10 @@ public function isTarget(Principal $principal, Notice $notice, string $businessD
+ 
+     private function iamAuthorizationDate(): string
+     {
+-        return $this->businessDates->today()->value();
++        // IAM binding membership is evaluated on the UTC calendar date while
++        // the domain business date remains explicit per call. Mixing in the
++        // company business date broke the frozen IAM date contract.
++        return $this->clock->now()->utc()->toDateString();
+     }
+ 
+     public function isExpired(Notice $notice): bool
+diff --git a/backend/app/Modules/IAM/Auth/CapabilityAuthorizer.php b/backend/app/Modules/IAM/Auth/CapabilityAuthorizer.php
+index 62e3dd47..3817a2e1 100644
+--- a/backend/app/Modules/IAM/Auth/CapabilityAuthorizer.php
++++ b/backend/app/Modules/IAM/Auth/CapabilityAuthorizer.php
+@@ -217,11 +217,15 @@ public function constrain(Builder $query, Principal $p, string $capability, stri
+ 
+         $model = $query->getModel();
+         $table = $model->getTable();
++        // Resolve the real FROM/alias on the outer builder before entering the
++        // nested where() closure: Eloquent creates a fresh inner builder there,
++        // which would otherwise reset an aliased query to the model's table.
++        $employmentAlias = $this->employmentTableAlias($table, $query->getQuery()->from);
+ 
+-        return $query->where(function (Builder $outer) use ($grants, $p, $capability, $businessDate, $table): void {
++        return $query->where(function (Builder $outer) use ($grants, $p, $capability, $businessDate, $table, $employmentAlias): void {
+             foreach ($grants as $grant) {
+-                $outer->orWhere(function (Builder $inner) use ($grant, $p, $capability, $businessDate, $table): void {
+-                    $this->constrainForGrant($inner, $grant, $p, $capability, $businessDate, $table);
++                $outer->orWhere(function (Builder $inner) use ($grant, $p, $capability, $businessDate, $table, $employmentAlias): void {
++                    $this->constrainForGrant($inner, $grant, $p, $capability, $businessDate, $table, $employmentAlias);
+                 });
+             }
+         });
+@@ -542,6 +546,7 @@ private function constrainForGrant(
+         string $capability,
+         string $businessDate,
+         string $table,
++        ?string $employmentAlias = null,
+     ): void {
+         switch ($grant->anchorType) {
+             case Anchor::SELF:
+@@ -556,14 +561,14 @@ private function constrainForGrant(
+ 
+             case Anchor::ORG_UNIT:
+                 $unitIds = $grant->anchorId === null ? [] : [$grant->anchorId];
+-                $this->whereColumnIn($query, $this->orgColumn($query), $unitIds);
++                $this->constrainOrgUnits($query, $unitIds, $businessDate, $employmentAlias);
+                 break;
+ 
+             case Anchor::ORG_SUBTREE:
+                 $unitIds = $grant->anchorId === null
+                     ? []
+                     : $this->organization->descendantOrgUnitIds($grant->anchorId);
+-                $this->whereColumnIn($query, $this->orgColumn($query), $unitIds);
++                $this->constrainOrgUnits($query, $unitIds, $businessDate, $employmentAlias);
+                 break;
+ 
+             case Anchor::CASE:
+@@ -613,6 +618,73 @@ private function whereColumnIn(Builder $query, string $column, array $ids): void
+         $query->whereIn($column, $clean);
+     }
+ 
++    /**
++     * Apply an organization anchor to the constrained model.
++     *
++     * `employments` has no direct organization column: an employment's
++     * organization lives on its dated assignment rows owned by People.
++     * Emitting the generic `org_unit_id` predicate on that table produced an
++     * invalid SQL column for multi-role administrators whose OR group carried
++     * both a COMPANY and an ORG_UNIT/ORG_SUBTREE grant (BUG-0129). The
++     * employment path resolves ids through PersonEmploymentDirectory so IAM
++     * never reads People-owned tables directly. A derived table that already
++     * projects `org_unit_id` (for example the employee list query) keeps the
++     * direct-column path.
++     *
++     * @param  Builder<TModel>  $query
++     * @param  list<int|null>  $unitIds
++     *
++     * @template TModel of \Illuminate\Database\Eloquent\Model
++     */
++    private function constrainOrgUnits(Builder $query, array $unitIds, string $businessDate, ?string $employmentAlias = null): void
++    {
++        $clean = array_values(array_filter($unitIds, static fn (?int $id): bool => $id !== null && $id > 0));
++
++        if ($clean === []) {
++            $query->whereRaw('1 = 0');
++
++            return;
++        }
++
++        if ($employmentAlias !== null) {
++            // IAM must not read the People-owned assignments table directly.
++            // Resolve the employment ids through the Shared contract, which
++            // People implements with the same as-of assignment semantics.
++            $employmentIds = $this->people->employmentIdsForOrgUnits($clean, $businessDate);
++            $this->whereColumnIn($query, $employmentAlias.'.id', $employmentIds);
++
++            return;
++        }
++
++        $this->whereColumnIn($query, $this->orgColumn($query), $clean);
++    }
++
++    /**
++     * The employment-table alias when `employments` is queried directly, or
++     * null when the query is a derived table that already projects its own
++     * `org_unit_id` column (for example the employee list query). Supporting
++     * `employments as e` avoids silently falling back to a nonexistent
++     * `org_unit_id` column for aliased employment queries.
++     */
++    private function employmentTableAlias(string $modelTable, mixed $from): ?string
++    {
++        if ($modelTable !== 'employments' || ! is_string($from)) {
++            return null;
++        }
++
++        $trimmed = trim($from);
++
++        if ($trimmed === 'employments') {
++            return 'employments';
++        }
++
++        if (preg_match('/^`?employments`?\s+(?:as\s+)?`?([A-Za-z_][A-Za-z0-9_]*)`?$/i', $trimmed, $matches) === 1) {
++            return $matches[1];
++        }
++
++        return null;
++    }
++
+     /**
+      * @param  Builder<TModel>  $query
+      *
+diff --git a/backend/app/Modules/IAM/Authorization/EloquentPrincipalAuthorityReader.php b/backend/app/Modules/IAM/Authorization/EloquentPrincipalAuthorityReader.php
+index 571c3f2f..cae6380f 100644
+--- a/backend/app/Modules/IAM/Authorization/EloquentPrincipalAuthorityReader.php
++++ b/backend/app/Modules/IAM/Authorization/EloquentPrincipalAuthorityReader.php
+@@ -40,18 +40,42 @@ public function grants(Principal $principal, string $utcDate): array
+         );
+ 
+         $grants = [];
++        $concreteCapabilities = [];
+ 
+         foreach ($rows as $binding) {
+             if (CapabilityWildcard::is((string) $binding->capability_code)) {
+                 continue;
+             }
+ 
+-            $grants[(string) $binding->capability_code] = $this->row($binding);
++            // Preserve every concrete binding for the same capability. A
++            // caller may hold an HR_ADMIN COMPANY binding and an
++            // HR_SPECIALIST ORG_UNIT binding for the same capability; collapsing
++            // them into a capability-keyed map silently dropped the broader
++            // COMPANY scope and produced spurious 404s (BUG-0130).
++            $capability = (string) $binding->capability_code;
++            $row = $this->row($binding);
++            $fingerprint = $capability.'|'.$row['anchor_type'].'|'.($row['anchor_id'] ?? 'null').'|'.$row['field_profile'];
++
++            if (isset($concreteCapabilities[$fingerprint])) {
++                continue;
++            }
++
++            $concreteCapabilities[$fingerprint] = true;
++            $grants[] = $row;
+         }
+ 
+         if ($wildcard !== null) {
++            $covered = [];
++            foreach ($grants as $grant) {
++                $covered[(string) $grant['capability']] = true;
++            }
++
+             foreach ($this->catalog->all() as $definition) {
+-                $grants[$definition->code] ??= [
++                if (isset($covered[$definition->code])) {
++                    continue;
++                }
++
++                $grants[] = [
+                     'capability' => $definition->code,
+                     'anchor_type' => (string) $wildcard->anchor_type,
+                     'anchor_id' => $wildcard->anchor_id === null ? null : (int) $wildcard->anchor_id,
+@@ -62,7 +86,7 @@ public function grants(Principal $principal, string $utcDate): array
+ 
+         $assigned = $this->assignedCases->grants($principal->userId(), $principal->authVersion(), $utcDate);
+ 
+-        return [...array_values($grants), ...array_map(static fn (array $grant): array => [
++        return [...$grants, ...array_map(static fn (array $grant): array => [
+             'capability' => $grant['capability_code'],
+             'anchor_type' => $grant['anchor_type'],
+             'anchor_id' => $grant['anchor_id'],
+diff --git a/backend/app/Modules/IAM/Authorization/ObjectAllowedActionResolver.php b/backend/app/Modules/IAM/Authorization/ObjectAllowedActionResolver.php
+index 78c258e2..b05afeb6 100644
+--- a/backend/app/Modules/IAM/Authorization/ObjectAllowedActionResolver.php
++++ b/backend/app/Modules/IAM/Authorization/ObjectAllowedActionResolver.php
+@@ -31,7 +31,7 @@ final class ObjectAllowedActionResolver implements AllowedActionResolver
+         'payroll.run.detail.review' => ['CALCULATED'],
+         'payroll.run.detail.approve' => ['REVIEWED'],
+         'payroll.run.detail.publish' => ['APPROVED', 'PAID'],
+-        'payroll.run.detail.cancel' => ['DRAFT', 'INPUT_LOCKED', 'CALCULATED', 'REVIEWED'],
++        'payroll.run.detail.cancel' => ['DRAFT', 'INPUT_LOCKED', 'CALCULATED', 'CALCULATED_WITH_BLOCKERS', 'REVIEWED', 'APPROVED'],
+         'payroll.run.detail.reopen' => ['INPUT_LOCKED', 'CALCULATED', 'REVIEWED'],
+         'payroll.run.detail.correct' => ['PUBLISHED', 'PAID', 'CLOSED'],
+         'payroll.run.detail.mark-paid' => ['APPROVED', 'PUBLISHED'],
+diff --git a/backend/app/Modules/IAM/Console/Commands/SeedDemoCommand.php b/backend/app/Modules/IAM/Console/Commands/SeedDemoCommand.php
+index 8e81e81e..ef83b6f6 100644
+--- a/backend/app/Modules/IAM/Console/Commands/SeedDemoCommand.php
++++ b/backend/app/Modules/IAM/Console/Commands/SeedDemoCommand.php
+@@ -71,12 +71,18 @@ public function handle(PasswordHasher $passwords, Clock $clock): int
+         $payrollRunId = app(PayrollRunDirectory::class)->latestRunId();
+         $people = app(PeopleDirectory::class);
+         $employmentWriter = app(PeopleEmploymentWriter::class);
++        // Map demo logins to the synthetic DEMO-0001..DEMO-0006 people seeded
++        // by people:seed-demo. The previous E001..E005 mapping pointed demo
++        // accounts at the migrated 12-person dataset (including linking the
++        // PAYROLL_SPECIALIST account to a manager employment), which both
++        // made manager approvals ambiguous/unresolvable and crossed the two
++        // synthetic fixtures (BUG-0134).
+         $demoEmployments = [
+-            'demo.hr' => 'E003',
+-            'demo.manager' => 'E001',
+-            'demo.employee' => 'E002',
+-            'demo.payroll' => 'E004',
+-            'demo.admin' => 'E005',
++            'demo.manager' => 'DEMO-0001',
++            'demo.employee' => 'DEMO-0002',
++            'demo.payroll' => 'DEMO-0004',
++            'demo.hr' => 'DEMO-0005',
++            'demo.admin' => 'DEMO-0006',
+         ];
+ 
+         foreach ($users as [$username, $displayName, $privileged, $roles]) {
+diff --git a/backend/app/Modules/IAM/Http/Middleware/AuthenticateSession.php b/backend/app/Modules/IAM/Http/Middleware/AuthenticateSession.php
+index 291079f7..9f503443 100644
+--- a/backend/app/Modules/IAM/Http/Middleware/AuthenticateSession.php
++++ b/backend/app/Modules/IAM/Http/Middleware/AuthenticateSession.php
+@@ -9,6 +9,7 @@
+ use App\Modules\IAM\Auth\PrincipalResolver;
+ use App\Shared\ApiResponse;
+ use App\Shared\ErrorCode;
++use App\Shared\RequestContext;
+ use Closure;
+ use Illuminate\Http\Request;
+ use Symfony\Component\HttpFoundation\Response;
+@@ -33,6 +34,7 @@ public function handle(Request $request, Closure $next): Response
+             $this->context->set($principal);
+             $request->attributes->set('iam.principal', $principal);
+             app()->instance(\App\Shared\Auth\AuthenticatedPrincipal::class, $principal);
++            app(RequestContext::class)->setActor($principal->userId(), $principal->employmentId());
+ 
+             return $next($request);
+         }
+@@ -49,6 +51,7 @@ public function handle(Request $request, Closure $next): Response
+         }
+ 
+         $this->context->set($principal);
++        app(RequestContext::class)->setActor((int) $user->id, $principal->employmentId());
+         app()->instance(\App\Shared\Auth\AuthenticatedPrincipal::class, $principal);
+         $request->attributes->set('iam.user', $user);
+         $request->attributes->set('iam.principal', $principal);
+diff --git a/backend/app/Modules/People/Http/Controllers/ContractLifecycleController.php b/backend/app/Modules/People/Http/Controllers/ContractLifecycleController.php
+index 66217199..4557e6b4 100644
+--- a/backend/app/Modules/People/Http/Controllers/ContractLifecycleController.php
++++ b/backend/app/Modules/People/Http/Controllers/ContractLifecycleController.php
+@@ -99,7 +99,7 @@ public function exportContracts(Request $request): StreamedResponse
+             array_map(static fn (array $row): array => [
+                 $row['contract_no'] ?? '',
+                 $row['employee_no'] ?? '',
+-                $row['person_name'] ?? '',
++                $row['employee_name'] ?? $row['person_name'] ?? '',
+                 $row['contract_type'] ?? '',
+                 $row['status'] ?? '',
+                 $row['start_date'] ?? '',
+diff --git a/backend/app/Modules/People/Http/Controllers/EmploymentContractController.php b/backend/app/Modules/People/Http/Controllers/EmploymentContractController.php
+index c3532ced..201038ea 100644
+--- a/backend/app/Modules/People/Http/Controllers/EmploymentContractController.php
++++ b/backend/app/Modules/People/Http/Controllers/EmploymentContractController.php
+@@ -100,11 +100,18 @@ public function store(Request $request, int $employmentId): JsonResponse
+             // instead of rejecting the now-RENEWED source contract.
+             $this->assertRenewalTarget($employmentId, $data);
+ 
++            $projected = null;
++
++            // Projection runs inside the owning service's transaction (through
++            // its afterOpen hook). If field-policy projection fails, the
++            // contract row and creation version roll back together instead of
++            // returning an error after the row was already committed
++            // (BUG-0130).
+             $contract = $this->contracts->open(
+                 $employmentId,
+                 $data,
+                 $principal->userId(),
+-                function (array $contract) use ($employmentId, $data, $principal): void {
++                function (array $contract) use ($employmentId, $data, $principal, &$projected): void {
+                     $renewal = ($contract['previous_contract_id'] ?? null) !== null;
+ 
+                     $this->versions->append(
+@@ -131,14 +138,16 @@ function (array $contract) use ($employmentId, $data, $principal): void {
+                         ],
+                         actorUserId: $principal->userId(),
+                     );
++
++                    $stored = EmploymentContract::query()->whereKey((int) $contract['id'])->first();
++
++                    $projected = $stored instanceof EmploymentContract
++                        ? $this->fields->project($principal, $stored, $contract, $this->businessDates->today()->value())
++                        : $contract;
+                 },
+             );
+ 
+-            $stored = EmploymentContract::query()->whereKey((int) $contract['id'])->first();
+-
+-            return $stored instanceof EmploymentContract
+-                ? $this->fields->project($principal, $stored, $contract, $this->businessDates->today()->value())
+-                : $contract;
++            return $projected ?? $contract;
+         };
+ 
+         // Renewals are idempotent commands: with an Idempotency-Key the whole
+diff --git a/backend/app/Modules/People/Models/EmploymentArchivePeriod.php b/backend/app/Modules/People/Models/EmploymentArchivePeriod.php
+index 7cb271ff..483b9160 100644
+--- a/backend/app/Modules/People/Models/EmploymentArchivePeriod.php
++++ b/backend/app/Modules/People/Models/EmploymentArchivePeriod.php
+@@ -7,8 +7,11 @@
+ use Illuminate\Database\Eloquent\Model;
+ 
+ /**
+- * Append-only archived interval. `archived_to` is exclusive; NULL means the
+- * employment is still archived. Restoring closes the row and never deletes it.
++ * Archived interval history. `archived_to` is exclusive; NULL means the
++ * employment is still archived. Restoring closes the row and never deletes
++ * it. A same-day archive -> restore -> archive reopens that date's row rather
++ * than inserting a duplicate under the unique (employment_id, archived_from)
++ * key; every action remains recorded in the audit trail.
+  *
+  * @property int $id
+  * @property int $employment_id
+diff --git a/backend/app/Modules/People/Providers/PeopleServiceProvider.php b/backend/app/Modules/People/Providers/PeopleServiceProvider.php
+index 9cdcfa98..b5f69366 100644
+--- a/backend/app/Modules/People/Providers/PeopleServiceProvider.php
++++ b/backend/app/Modules/People/Providers/PeopleServiceProvider.php
+@@ -10,6 +10,7 @@
+ use App\Modules\People\Authorization\EloquentPersonEmploymentDirectory;
+ use App\Modules\People\Commands\PeopleAsOfCheckCommand;
+ use App\Modules\People\Commands\ResetArchivePeriodsCommand;
++use App\Modules\People\Commands\SeedDemoApproversCommand;
+ use App\Modules\People\Commands\SeedPeopleDemoCommand;
+ use App\Modules\People\Commands\SeedPeopleWorkflowTemplatesCommand;
+ use App\Modules\People\Contracts\AssignmentDirectory;
+@@ -115,6 +116,7 @@ public function boot(): void
+         if ($this->app->runningInConsole()) {
+             $this->commands([
+                 SeedPeopleDemoCommand::class,
++                SeedDemoApproversCommand::class,
+                 SeedPeopleWorkflowTemplatesCommand::class,
+                 PeopleAsOfCheckCommand::class,
+                 ResetArchivePeriodsCommand::class,
+diff --git a/backend/app/Modules/People/Services/EloquentEmploymentArchiveDirectory.php b/backend/app/Modules/People/Services/EloquentEmploymentArchiveDirectory.php
+index 67c35356..47ce49d4 100644
+--- a/backend/app/Modules/People/Services/EloquentEmploymentArchiveDirectory.php
++++ b/backend/app/Modules/People/Services/EloquentEmploymentArchiveDirectory.php
+@@ -25,6 +25,25 @@ public function open(int $employmentId, string $businessDate, int $actorUserId,
+             return;
+         }
+ 
++        $sameDay = EmploymentArchivePeriod::query()
++            ->where('employment_id', $employmentId)
++            ->where('archived_from', $businessDate)
++            ->lockForUpdate()
++            ->first();
++
++        if ($sameDay !== null) {
++            $sameDay->forceFill([
++                'archived_to' => null,
++                'restored_by' => null,
++                'restore_reason' => null,
++                'archived_by' => $actorUserId,
++                'archive_reason' => $reason,
++                'recorded_at' => $this->clock->now(),
++            ])->save();
++
++            return;
++        }
++
+         EmploymentArchivePeriod::query()->create([
+             'employment_id' => $employmentId,
+             'archived_from' => $businessDate,
+diff --git a/backend/app/Modules/Platform/Features/FeatureFlagService.php b/backend/app/Modules/Platform/Features/FeatureFlagService.php
+index 7892bb67..92b4e52e 100644
+--- a/backend/app/Modules/Platform/Features/FeatureFlagService.php
++++ b/backend/app/Modules/Platform/Features/FeatureFlagService.php
+@@ -4,7 +4,7 @@
+ 
+ namespace App\Modules\Platform\Features;
+ 
+-use App\Modules\Platform\Models\AuditEvent;
++use App\Modules\Platform\Services\AuditService;
+ use App\Shared\RequestContext;
+ use Carbon\CarbonImmutable;
+ use Illuminate\Support\Facades\DB;
+@@ -16,6 +16,8 @@
+  */
+ final class FeatureFlagService
+ {
++    public function __construct(private readonly AuditService $audit) {}
++
+     /** @var array<string, bool> */
+     public const DEFAULTS = [
+         'payroll_enabled' => false,
+@@ -66,32 +68,28 @@ public function set(string $flag, bool $enabled, ?int $actorUserId = null, strin
+         );
+ 
+         if ($before !== $enabled) {
+-            AuditEvent::query()->create([
+-                'actor_user_id' => $actorUserId,
+-                'actor_type' => $actorUserId === null ? 'SYSTEM' : 'USER',
+-                'action' => 'feature_flag.changed',
+-                'aggregate_type' => 'feature_flag',
+-                'aggregate_id' => $flag,
+-                'before_json' => ['enabled' => $before],
+-                'after_json' => ['enabled' => $enabled, 'reason' => $reason],
+-                'metadata_json' => ['request_id' => RequestContext::requestId()],
+-                'occurred_at' => $now,
+-            ]);
++            $this->audit->record(
++                actorUserId: $actorUserId,
++                action: 'feature_flag.changed',
++                aggregateType: 'feature_flag',
++                aggregateId: $flag,
++                before: ['enabled' => $before],
++                after: ['enabled' => $enabled, 'reason' => $reason],
++                metadata: ['request_id' => RequestContext::requestId()],
++            );
+         }
+     }
+ 
+     public function auditBlocked(string $flag, string $route): void
+     {
+-        AuditEvent::query()->create([
+-            'actor_user_id' => RequestContext::userId(),
+-            'actor_type' => RequestContext::userId() === null ? 'SYSTEM' : 'USER',
+-            'action' => 'feature_flag.blocked',
+-            'aggregate_type' => 'feature_flag',
+-            'aggregate_id' => $flag,
+-            'after_json' => ['enabled' => false, 'route' => $route],
+-            'metadata_json' => ['request_id' => RequestContext::requestId()],
+-            'occurred_at' => CarbonImmutable::now('UTC'),
+-        ]);
++        $this->audit->record(
++            actorUserId: RequestContext::userId(),
++            action: 'feature_flag.blocked',
++            aggregateType: 'feature_flag',
++            aggregateId: $flag,
++            after: ['enabled' => false, 'route' => $route],
++            metadata: ['request_id' => RequestContext::requestId()],
++        );
+     }
+ 
+     private function assertKnown(string $flag): void
+diff --git a/backend/app/Modules/Time/Http/Controllers/TravelController.php b/backend/app/Modules/Time/Http/Controllers/TravelController.php
+index c6bc7d75..dc446b86 100644
+--- a/backend/app/Modules/Time/Http/Controllers/TravelController.php
++++ b/backend/app/Modules/Time/Http/Controllers/TravelController.php
+@@ -43,12 +43,19 @@ public function index(Request $request): JsonResponse
+         $actor = $this->scope->actor($request);
+         $today = $this->scope->today()->value();
+         $requestedView = $request->query('view');
+-        $view = is_string($requestedView) && $requestedView !== '' ? $requestedView : 'my';
++        $requestedEmploymentId = $request->query('employment_id');
++        $hasEmploymentId = (is_string($requestedEmploymentId) || is_int($requestedEmploymentId))
++            && trim((string) $requestedEmploymentId) !== '';
++        $view = is_string($requestedView) && $requestedView !== ''
++            ? $requestedView
++            : ($actor->scope !== 'SELF' && $hasEmploymentId ? 'team' : 'my');
+ 
+         // V2.5 management views must not default to the caller's own
+         // employment. The query's explicit employment_id (validated below) is
+         // the subject; `my` is retained only for a SELF caller's historical
+-        // self read.
++        // self read. A management caller that supplies an explicit subject
++        // without a view reads through the team view so the subject is not
++        // intersected with a zero self employment id.
+         $employmentId = $view === 'my' && $actor->scope === 'SELF'
+             ? $this->selfEmploymentId($actor)
+             : 0;
+@@ -67,6 +74,18 @@ public function index(Request $request): JsonResponse
+             $data['view'] = $view;
+         }
+ 
++        // `view=my` is the SELF caller's own employment projection. It must
++        // never silently become an empty management read: reject it
++        // explicitly so a management caller selects a subject, team or
++        // my_approvals view instead (BUG-0141).
++        if ($actor->scope !== 'SELF' && is_string($requestedView) && $requestedView === 'my') {
++            throw new ValidationException(
++                ['view' => ['view=my is reserved for SELF callers.']],
++                'view=my is reserved for SELF callers.',
++                ['reason' => 'VIEW_NOT_ALLOWED'],
++            );
++        }
++
+         // Management views require an explicit subject or an explicit team /
+         // approval view. A missing subject must not become a company-wide
+         // read via the `my` query fallback.
+diff --git a/backend/app/Modules/Time/Providers/TimeServiceProvider.php b/backend/app/Modules/Time/Providers/TimeServiceProvider.php
+index fa8ab2ea..71d23b1f 100644
+--- a/backend/app/Modules/Time/Providers/TimeServiceProvider.php
++++ b/backend/app/Modules/Time/Providers/TimeServiceProvider.php
+@@ -9,6 +9,7 @@
+ use App\Modules\Time\Adapters\PeopleEmploymentDirectory;
+ use App\Modules\Time\Adapters\WorkflowCaseAdapter;
+ use App\Modules\Time\Console\SeedCalendarCommand;
++use App\Modules\Time\Console\SeedDemoLeaveAccountsCommand;
+ use App\Modules\Time\Console\SeedLeaveTypesCommand;
+ use App\Modules\Time\Contracts\AttendanceRecalculationDispatcher;
+ use App\Modules\Time\Contracts\AttendanceWorkspaceReader;
+@@ -108,6 +109,7 @@ public function boot(): void
+             $this->commands([
+                 SeedLeaveTypesCommand::class,
+                 SeedCalendarCommand::class,
++                SeedDemoLeaveAccountsCommand::class,
+             ]);
+         }
+ 
+diff --git a/backend/app/Modules/Time/Services/PayrollInputDirectoryService.php b/backend/app/Modules/Time/Services/PayrollInputDirectoryService.php
+index a37d3026..a5fc7b28 100644
+--- a/backend/app/Modules/Time/Services/PayrollInputDirectoryService.php
++++ b/backend/app/Modules/Time/Services/PayrollInputDirectoryService.php
+@@ -209,6 +209,17 @@ public function attendanceForPeriod(int $employmentId, string $period): ?Payroll
+             }
+ 
+             $projection = $caseId > 0 ? $projections->get($caseId) : null;
++
++            // Terminal/revoked leave is not payroll time evidence. Without
++            // this guard a revoked case with residual (un-reversed) CONSUME
++            // could still surface paid leave minutes in the live attendance
++            // evidence even though hasRecordedAttendance() treats it as no
++            // Time evidence (BUG-0136).
++            if ($projection !== null
++                && in_array(strtoupper((string) $projection->state), ['REJECTED', 'WITHDRAWN', 'RETURNED', 'CANCELLED', 'RELEASED', 'REVOKED'], true)) {
++                continue;
++            }
++
+             $policyId = $projection?->leave_policy_version_id;
+             $policy = $policyId !== null ? $policies->get((int) $policyId) : null;
+ 
+@@ -329,16 +340,97 @@ public function hasRecordedAttendance(int $employmentId, string $period): bool
+         $start = BusinessDate::from($period.'-01');
+         $end = BusinessDate::from(CarbonImmutable::parse($start->value(), 'UTC')->endOfMonth()->format('Y-m-d'));
+ 
+-        return AttendanceDay::query()
++        if (AttendanceDay::query()
+             ->where('employment_id', $employmentId)
+             ->where('business_date', '>=', $start->value())
+             ->where('business_date', '<=', $end->value())
+-            ->exists()
+-            || LeaveLedgerEntry::query()
+-                ->where('employment_id', $employmentId)
+-                ->where('account', 'CONSUME')
+-                ->where('effective_on', '>=', $start->value())
+-                ->where('effective_on', '<=', $end->value())
+-                ->exists();
++            ->exists()) {
++            return true;
++        }
++
++        // RELEASE closes the submit-time hold and is not payroll leave.
++        // CONSUME is negative and REVERSE is positive; only a group with a
++        // remaining negative net consumption is payroll time evidence.
++        $entries = LeaveLedgerEntry::query()
++            ->where('employment_id', $employmentId)
++            ->whereIn('account', ['CONSUME', 'REVERSE'])
++            ->where('effective_on', '>=', $start->value())
++            ->where('effective_on', '<=', $end->value())
++            ->get(['case_id', 'source_type', 'source_id', 'quantity_minutes']);
++
++        /** @var array<int, int> $netByCase */
++        $netByCase = [];
++        /** @var array<string, int> $netBySource */
++        $netBySource = [];
++
++        foreach ($entries as $entry) {
++            if ($entry->case_id !== null && (int) $entry->case_id > 0) {
++                $caseId = (int) $entry->case_id;
++                $netByCase[$caseId] = ($netByCase[$caseId] ?? 0) + (int) $entry->quantity_minutes;
++
++                continue;
++            }
++
++            $sourceKey = (string) $entry->source_type.':'.(string) $entry->source_id;
++            $netBySource[$sourceKey] = ($netBySource[$sourceKey] ?? 0) + (int) $entry->quantity_minutes;
++        }
++
++        // A revoked/terminal case is never payroll time evidence for any
++        // period: its REVERSE may be effective in a later month while its
++        // CONSUME remains in the queried period.
++        $excludedCaseIds = $netByCase === []
++            ? []
++            : LeaveRequestProjection::query()
++                ->whereIn('case_id', array_keys($netByCase))
++                ->whereIn('state', ['REJECTED', 'WITHDRAWN', 'RETURNED', 'CANCELLED', 'RELEASED', 'REVOKED'])
++                ->pluck('case_id')
++                ->map(static fn (mixed $id): int => (int) $id)
++                ->all();
++
++        foreach ($netByCase as $caseId => $net) {
++            if ($net < 0 && ! in_array($caseId, $excludedCaseIds, true)) {
++                return true;
++            }
++        }
++
++        foreach ($netBySource as $net) {
++            if ($net < 0) {
++                return true;
++            }
++        }
++
++        // A leave request that spans a month boundary posts its CONSUME on
++        // the request start date, which may sit in the previous month. When
++        // an active (non-terminal) projection overlaps this period and still
++        // has net consumption across its whole ledger chain, the period has
++        // payroll-relevant Time evidence. Fully reversed (net 0) and
++        // terminal/revoked cases are excluded by this same rule.
++        $overlappingCaseIds = LeaveRequestProjection::query()
++            ->where('employment_id', $employmentId)
++            ->where('from_date', '<=', $end->value())
++            ->where('to_date', '>=', $start->value())
++            ->whereNotIn('state', ['REJECTED', 'WITHDRAWN', 'RETURNED', 'CANCELLED', 'RELEASED', 'REVOKED'])
++            ->pluck('case_id')
++            ->map(static fn (mixed $id): int => (int) $id)
++            ->unique()
++            ->values()
++            ->all();
++
++        if ($overlappingCaseIds !== []) {
++            $nets = LeaveLedgerEntry::query()
++                ->whereIn('case_id', $overlappingCaseIds)
++                ->whereIn('account', ['CONSUME', 'REVERSE'])
++                ->selectRaw('case_id, SUM(quantity_minutes) AS net_minutes')
++                ->groupBy('case_id')
++                ->pluck('net_minutes', 'case_id');
++
++            foreach ($nets as $net) {
++                if ((int) $net < 0) {
++                    return true;
++                }
++            }
++        }
++
++        return false;
+     }
+ }
+diff --git a/backend/app/Modules/Time/Services/TimeFactVersionService.php b/backend/app/Modules/Time/Services/TimeFactVersionService.php
+index c1503ac5..aa16ab81 100644
+--- a/backend/app/Modules/Time/Services/TimeFactVersionService.php
++++ b/backend/app/Modules/Time/Services/TimeFactVersionService.php
+@@ -530,11 +530,11 @@ private function leaveFacts(string $month, string $start, string $end, array &$b
+             $state = strtoupper((string) $projection->state);
+             $caseId = (int) $projection->case_id;
+ 
+-            if (in_array($state, ['REJECTED', 'WITHDRAWN', 'RETURNED', 'CANCELLED', 'RELEASED'], true)) {
++            if (in_array($state, ['REJECTED', 'WITHDRAWN', 'RETURNED', 'CANCELLED', 'RELEASED', 'REVOKED'], true)) {
+                 continue;
+             }
+ 
+-            if (! in_array($state, ['APPROVED', 'CONSUMED', 'REVOKED'], true)) {
++            if (! in_array($state, ['APPROVED', 'CONSUMED'], true)) {
+                 $blockers[] = $this->blocker(
+                     'LEAVE_APPROVAL_UNRESOLVED',
+                     "员工 {$projection->employment_id} 的请假申请 {$caseId} 审批状态未闭环。",
+@@ -600,10 +600,6 @@ private function leaveFacts(string $month, string $start, string $end, array &$b
+             }
+ 
+             if (! $hasConsumption) {
+-                if ($state === 'REVOKED') {
+-                    continue;
+-                }
+-
+                 $blockers[] = $this->blocker(
+                     'LEAVE_LEDGER_NET_MISSING',
+                     "员工 {$projection->employment_id} 的已批准请假 {$caseId} 缺少有效消费流水。",
+@@ -676,7 +672,7 @@ private function leaveFacts(string $month, string $start, string $end, array &$b
+                     'source_type' => 'LEAVE_REQUEST',
+                     'source_id' => (string) $caseId,
+                     'source_revision' => 'POLICY-'.$policy->version.'|ENTRY-'.$this->maxLedgerEntryId($caseEntries),
+-                    'approval_status' => $state === 'REVOKED' ? 'REVOKED' : 'APPROVED',
++                    'approval_status' => 'APPROVED',
+                     'source_hash' => hash('sha256', implode('|', [
+                         'leave',
+                         (int) $projection->employment_id,
+@@ -1060,16 +1056,32 @@ private function assertEligibleFacts(
+             $evidenceEmploymentIds[(int) $schedule->employment_id] = true;
+         }
+ 
+-        $leaveEmploymentIds = LeaveRequestProjection::query()
++        $leaveProjections = LeaveRequestProjection::query()
+             ->where('from_date', '<=', $end)
+             ->where('to_date', '>=', $start)
+-            ->whereNotIn('state', ['REJECTED', 'WITHDRAWN', 'RETURNED', 'CANCELLED', 'RELEASED'])
+-            ->pluck('employment_id')
+-            ->map(static fn (mixed $id): int => (int) $id)
+-            ->all();
+-
+-        foreach ($leaveEmploymentIds as $employmentId) {
+-            $evidenceEmploymentIds[$employmentId] = true;
++            ->whereNotIn('state', ['REJECTED', 'WITHDRAWN', 'RETURNED', 'CANCELLED', 'RELEASED', 'REVOKED'])
++            ->get(['case_id', 'employment_id']);
++
++        if ($leaveProjections->isNotEmpty()) {
++            $leaveCaseIds = $leaveProjections->pluck('case_id')->map(static fn (mixed $id): int => (int) $id)->all();
++            $caseNet = LeaveLedgerEntry::query()
++                ->whereIn('case_id', $leaveCaseIds)
++                ->whereIn('account', ['CONSUME', 'REVERSE'])
++                ->selectRaw('case_id, SUM(quantity_minutes) AS net_minutes')
++                ->groupBy('case_id')
++                ->pluck('net_minutes', 'case_id');
++
++            // Only a non-terminal projection with remaining net consumption
++            // is eligible leave evidence. An approved request whose ledger was
++            // fully reversed (net 0) must not keep a month closable with zero
++            // leave rows, matching PayrollInputDirectoryService.
++            foreach ($leaveProjections as $projection) {
++                $caseId = (int) $projection->case_id;
++
++                if ((int) ($caseNet[$caseId] ?? 0) < 0) {
++                    $evidenceEmploymentIds[(int) $projection->employment_id] = true;
++                }
++            }
+         }
+ 
+         $overtimeEmploymentIds = OvertimeRequest::query()
+diff --git a/backend/app/Modules/Workflow/Domain/AssignedApprovalNode.php b/backend/app/Modules/Workflow/Domain/AssignedApprovalNode.php
+index 4ad8d365..e681b6de 100644
+--- a/backend/app/Modules/Workflow/Domain/AssignedApprovalNode.php
++++ b/backend/app/Modules/Workflow/Domain/AssignedApprovalNode.php
+@@ -23,6 +23,8 @@ public static function matches(mixed $templateCode, array $node): bool
+             'lifecycle.assignment_change',
+             'lifecycle.terms_change',
+             'lifecycle.offboard',
++            'lifecycle.contract_renew',
++            'lifecycle.rehire',
+         ], true)) {
+             return ($node['key'] ?? null) === 'hr_review'
+                 && ($node['type'] ?? null) === 'APPROVAL'
+diff --git a/backend/app/Shared/RequestId.php b/backend/app/Shared/RequestId.php
+index 8b8ed035..4644467a 100644
+--- a/backend/app/Shared/RequestId.php
++++ b/backend/app/Shared/RequestId.php
+@@ -33,6 +33,11 @@ public function handle(Request $request, Closure $next): Response
+ 
+         $request->attributes->set(self::ATTRIBUTE, $requestId);
+         $this->context->set($requestId);
++        // Each inbound HTTP request starts without an actor. Authentication
++        // middleware sets the verified actor; resetting here prevents an actor
++        // from a previous request or a long-lived container from leaking into
++        // anonymous/system audit rows on the next request.
++        $this->context->setActor(null, null);
+         Log::withContext(['request_id' => $requestId]);
+ 
+         $response = $next($request);
+diff --git a/backend/routes/api.php b/backend/routes/api.php
+index 8f3158d6..8af33bc3 100644
+--- a/backend/routes/api.php
++++ b/backend/routes/api.php
+@@ -1590,14 +1590,14 @@
+     // route is not widened: a management caller must hold payroll.payslip.read
+     // and be a recorded member of the run.
+     Route::get('/management/payslips', [PayrollPayslipController::class, 'management'])
+-        ->middleware('capability:payroll.payslip.read,PAYROLL_RUN,run_id')
++        ->middleware(['mfa.step-up', 'capability:payroll.payslip.read,PAYROLL_RUN,run_id'])
+         ->name('payroll.management.payslips.index');
+     Route::get('/management/payslips/export', [PayrollPayslipController::class, 'managementExport'])
+         ->middleware(['mfa.step-up', 'capability:payroll.export,PAYROLL_RUN,run_id'])
+         ->name('payroll.management.payslips.export');
+     Route::get('/management/payslips/{id}', [PayrollPayslipController::class, 'managementShow'])
+         ->whereNumber('id')
+-        ->middleware([ResolveManagementPayslipRun::class, 'capability:payroll.payslip.read,PAYROLL_RUN,resolved_payslip_run'])
++        ->middleware(['mfa.step-up', ResolveManagementPayslipRun::class, 'capability:payroll.payslip.read,PAYROLL_RUN,resolved_payslip_run'])
+         ->name('payroll.management.payslips.show');
+ 
+     Route::get('/statutory-parameters', [PayrollStatutoryParameterController::class, 'index'])
+diff --git a/backend/tests/Authorization/endpoint_matrix.php b/backend/tests/Authorization/endpoint_matrix.php
+index 32e1d5e3..2cd7097f 100644
+--- a/backend/tests/Authorization/endpoint_matrix.php
++++ b/backend/tests/Authorization/endpoint_matrix.php
+@@ -2215,13 +2215,13 @@
+         'capability' => 'payroll.payslip.read',
+         'anchor' => 'PAYROLL_RUN',
+         'risk' => 'high',
+-        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'missing_run_id', 'null_run_id', 'nonnumeric_run_id', 'field_or_export'],
++        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'missing_run_id', 'null_run_id', 'nonnumeric_run_id', 'field_or_export', 'mfa_required'],
+     ],
+     'GET /v1/payroll/management/payslips/{id}' => [
+         'capability' => 'payroll.payslip.read',
+         'anchor' => 'PAYROLL_RUN',
+         'risk' => 'high',
+-        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'wrong_run', 'nonmember', 'client_anchor_forgery', 'unknown_or_unpublished_404', 'field_or_export'],
++        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'wrong_run', 'nonmember', 'client_anchor_forgery', 'unknown_or_unpublished_404', 'field_or_export', 'mfa_required'],
+     ],
+     'GET /v1/payroll/management/payslips/export' => [
+         'capability' => 'payroll.export',
+diff --git a/backend/tests/Feature/Engagement/NoticePublicationSchedulerTest.php b/backend/tests/Feature/Engagement/NoticePublicationSchedulerTest.php
+index e990dfcc..3de2bee3 100644
+--- a/backend/tests/Feature/Engagement/NoticePublicationSchedulerTest.php
++++ b/backend/tests/Feature/Engagement/NoticePublicationSchedulerTest.php
+@@ -501,7 +501,7 @@ public function __construct(private readonly \Tests\Support\AllowAllAuthorizer $
+ 
+     /**
+      * @param  list<\App\Shared\Authorization\AnchorRef>  $anchors
+-     * @return list<array{binding_id: int, anchor_type: string, anchor_id: int|null, valid_to: string|null}>
++     * @return list<array{binding_id: int, capability: string, anchor_type: string, anchor_id: int|null, valid_to: string|null}>
+      */
+     public function captureNoticePublicationEvidence(Principal $principal, array $anchors, string $businessDate): array
+     {
+@@ -519,6 +519,7 @@ public function captureNoticePublicationEvidence(Principal $principal, array $an
+                 foreach ($validToValues as $valueIndex => $validTo) {
+                     $evidence[] = [
+                         'binding_id' => ($index * 100) + $valueIndex + 1,
++                        'capability' => 'engagement.notice.publish',
+                         'anchor_type' => $anchor->type->value,
+                         'anchor_id' => $anchor->id,
+                         'valid_to' => $validTo,
+@@ -531,7 +532,7 @@ public function captureNoticePublicationEvidence(Principal $principal, array $an
+     }
+ 
+     /**
+-     * @param  list<array{binding_id: int, anchor_type: string, anchor_id: int|null, valid_to: string|null}>  $evidence
++     * @param  list<array{binding_id: int, capability: string, anchor_type: string, anchor_id: int|null, valid_to: string|null}>  $evidence
+      * @param  list<\App\Shared\Authorization\AnchorRef>  $anchors
+      */
+     public function noticePublicationEvidenceIsCurrent(
+@@ -595,7 +596,7 @@ public function decide(
+         return ['case_id' => $caseId, 'case_status' => 'APPROVED', 'effect_status' => 'NONE'];
+     }
+ 
+-    public function find(int $caseId): ?array
++    public function find(int $caseId): array
+     {
+         return ['status' => $this->status, 'payload' => ['notice_id' => $this->noticeId]];
+     }
+diff --git a/backend/tests/Feature/IAM/SyncCapabilitiesPreservesCustomGrantsTest.php b/backend/tests/Feature/IAM/SyncCapabilitiesPreservesCustomGrantsTest.php
+index 74889f76..6cd2b044 100644
+--- a/backend/tests/Feature/IAM/SyncCapabilitiesPreservesCustomGrantsTest.php
++++ b/backend/tests/Feature/IAM/SyncCapabilitiesPreservesCustomGrantsTest.php
+@@ -87,7 +87,10 @@ public function test_deprecated_alias_publishes_the_catalog_without_overwriting_
+ 
+         $directoryCount = count($menuGroups);
+ 
+-        $this->assertSame(204, Capability::query()->count());
++        $this->assertSame(
++            count(app(\App\Modules\IAM\Authorization\CapabilityCatalog::class)->codes()),
++            Capability::query()->count(),
++        );
+         $this->assertSame(38, IamPage::query()->where('node_type', '!=', 'DIRECTORY')->count());
+         $this->assertSame($directoryCount, IamPage::query()->where('node_type', 'DIRECTORY')->count());
+         $resources = require base_path('app/Modules/IAM/Authorization/registeredResources.generated.php');
+diff --git a/backend/tests/Feature/IAM/V27CatalogSyncTest.php b/backend/tests/Feature/IAM/V27CatalogSyncTest.php
+index 710dfb94..03ea7689 100644
+--- a/backend/tests/Feature/IAM/V27CatalogSyncTest.php
++++ b/backend/tests/Feature/IAM/V27CatalogSyncTest.php
+@@ -428,7 +428,10 @@ public function test_first_publication_activates_the_complete_generated_baseline
+         ));
+         $menuGroups = $this->expectedMenuGroups($resources['pages']);
+ 
+-        $this->assertSame(204, Capability::query()->count());
++        $this->assertSame(
++            count(app(\App\Modules\IAM\Authorization\CapabilityCatalog::class)->codes()),
++            Capability::query()->count(),
++        );
+         $this->assertSame(count($resources['pages']), IamPage::query()->where('node_type', '!=', 'DIRECTORY')->count());
+         $this->assertSame(count($menuGroups), IamPage::query()->where('node_type', 'DIRECTORY')->count());
+         $this->assertSame($expectedActions, IamPageAction::query()->where('state', 'ACTIVE')->count());
+diff --git a/backend/tests/Feature/Install/InstallCommandTest.php b/backend/tests/Feature/Install/InstallCommandTest.php
+index d1ed01dc..0ac9b5af 100644
+--- a/backend/tests/Feature/Install/InstallCommandTest.php
++++ b/backend/tests/Feature/Install/InstallCommandTest.php
+@@ -19,6 +19,7 @@
+ use App\Modules\IAM\Models\User;
+ use App\Modules\Organization\Models\OrgUnit;
+ use App\Modules\Payroll\Models\PayrollRun;
++use App\Modules\Payroll\Models\StatutoryParameter;
+ use App\Modules\People\Models\Employment;
+ use App\Modules\Platform\Models\PlatformInstallationState;
+ use App\Modules\Time\Models\LeaveType;
+@@ -147,6 +148,33 @@ public function test_it_creates_the_reference_baseline_and_exactly_one_admin():
+         $this->assertSame(0, CaseModel::query()->count());
+     }
+ 
++    public function test_statutory_parameters_are_not_seeded_without_explicit_approver_and_year(): void
++    {
++        $without = $this->installOptions();
++        $this->artisan('hrms:install', $without)->assertExitCode(0);
++        $this->assertSame(
++            0,
++            StatutoryParameter::query()->where('version', 'DEMO-2026-V1')->where('is_demo', true)->count(),
++            'Production installs must not fabricate statutory parameters without explicit approval evidence.',
++        );
++    }
++
++    public function test_statutory_parameters_are_seeded_when_approver_and_year_are_supplied(): void
++    {
++        $with = $this->installOptions() + [
++            '--approved-by' => '1',
++            '--payroll-year' => '2026',
++        ];
++        $this->artisan('hrms:install', $with)->assertExitCode(0);
++
++        $params = StatutoryParameter::query()->where('version', 'DEMO-2026-V1')->where('is_demo', true)->get();
++        $this->assertCount(9, $params);
++        $this->assertGreaterThanOrEqual(1, $params->where('parameter_set', 'TAX')->count());
++        $this->assertGreaterThanOrEqual(1, $params->where('parameter_set', 'SOCIAL_INSURANCE')->count());
++        $this->assertGreaterThanOrEqual(1, $params->where('parameter_set', 'HOUSING_FUND')->count());
++        $this->assertSame(1, (int) $params->first()->approved_by);
++    }
++
+     public function test_it_is_idempotent(): void
+     {
+         $options = $this->installOptions();
+diff --git a/backend/tests/Feature/Organization/ClosureHistoryTest.php b/backend/tests/Feature/Organization/ClosureHistoryTest.php
+index 82f542de..c952d17f 100644
+--- a/backend/tests/Feature/Organization/ClosureHistoryTest.php
++++ b/backend/tests/Feature/Organization/ClosureHistoryTest.php
+@@ -55,10 +55,29 @@ public function test_a_second_move_cannot_predate_the_latest_closure_version():
+             'effective_from' => '2026-12-01',
+         ])->assertOk();
+ 
++        $beforeClosure = OrgUnitClosure::query()
++            ->where('descendant_id', $team->id)
++            ->orderBy('ancestor_id')
++            ->get()
++            ->map(static fn (OrgUnitClosure $row): array => $row->only(['ancestor_id', 'descendant_id', 'depth', 'valid_from', 'valid_to']))
++            ->all();
++
++        // A second move that predates the latest closure version is rejected
++        // as a stable closure conflict and must not mutate history.
+         $this->postJson("/v1/org-units/{$team->id}/move", [
+             'new_parent_id' => $c->id,
+             'effective_from' => '2026-11-01',
+-        ])->assertUnprocessable();
++        ])->assertConflict()
++            ->assertJsonPath('data.reason', 'ORG_CLOSURE_CONFLICT');
++
++        $afterClosure = OrgUnitClosure::query()
++            ->where('descendant_id', $team->id)
++            ->orderBy('ancestor_id')
++            ->get()
++            ->map(static fn (OrgUnitClosure $row): array => $row->only(['ancestor_id', 'descendant_id', 'depth', 'valid_from', 'valid_to']))
++            ->all();
++
++        $this->assertSame($beforeClosure, $afterClosure);
+     }
+ 
+     public function test_union_closures_are_derived_from_existing_ancestor_paths(): void
+diff --git a/backend/tests/Feature/Payroll/ManagementPayslipTest.php b/backend/tests/Feature/Payroll/ManagementPayslipTest.php
+index 33b61b43..32da3af0 100644
+--- a/backend/tests/Feature/Payroll/ManagementPayslipTest.php
++++ b/backend/tests/Feature/Payroll/ManagementPayslipTest.php
+@@ -40,6 +40,23 @@
+  */
+ final class ManagementPayslipTest extends PayrollTestCase
+ {
++    public function test_management_payslip_reads_require_mfa_step_up_when_enabled(): void
++    {
++        config()->set('iam.mfa.enabled', true);
++        $base = $this->seedPayrollBase();
++        $run = $this->publishedRun((int) $base['scheme']->id);
++        $payslip = Payslip::query()->where('run_id', $run->id)->firstOrFail();
++        $this->registerRunMembership($run, 20);
++        $this->actAs(20, mfa: false);
++
++        $this->getJson('/v1/payroll/management/payslips?run_id='.(int) $run->id)
++            ->assertForbidden()
++            ->assertJsonPath('data.reason', 'MFA_STEP_UP_REQUIRED');
++        $this->getJson('/v1/payroll/management/payslips/'.(int) $payslip->id)
++            ->assertForbidden()
++            ->assertJsonPath('data.reason', 'MFA_STEP_UP_REQUIRED');
++    }
++
+     public function test_run_member_lists_and_reads_published_payslips_with_p3_amounts(): void
+     {
+         $base = $this->seedPayrollBase();
+diff --git a/backend/tests/Feature/Payroll/PayrollSnapshotTest.php b/backend/tests/Feature/Payroll/PayrollSnapshotTest.php
+index 914694d2..8de34dfe 100644
+--- a/backend/tests/Feature/Payroll/PayrollSnapshotTest.php
++++ b/backend/tests/Feature/Payroll/PayrollSnapshotTest.php
+@@ -173,6 +173,82 @@ public function test_snapshot_uses_closed_time_fact_and_has_no_missing_fact_bloc
+         $this->assertSame(400, (int) $payload['attendance']['worked_minutes']);
+     }
+ 
++    public function test_revoked_leave_net_zero_does_not_raise_closed_time_fact_blocker(): void
++    {
++        $base = $this->seedPayrollBase(1_000_000);
++        $employmentId = (int) $base['employment_id'];
++
++        $leaveType = \App\Modules\Time\Models\LeaveType::query()->create([
++            'code' => 'ANNUAL',
++            'name' => 'Annual leave',
++            'is_statutory' => false,
++            'is_annual' => true,
++            'unit' => 'DAY',
++            'annual_entitlement_days' => '0.00',
++            'requires_attachment' => false,
++            'allow_negative' => false,
++            'expiry_rule_json' => null,
++            'legal_basis' => 'DEMO',
++            'version' => 1,
++        ]);
++
++        $caseId = 8101;
++        \App\Modules\Time\Models\LeaveRequestProjection::query()->create([
++            'employment_id' => $employmentId,
++            'actor_user_id' => 10,
++            'leave_type_id' => (int) $leaveType->id,
++            'case_id' => $caseId,
++            'from_date' => '2026-11-10',
++            'to_date' => '2026-11-10',
++            'minutes' => 480,
++            'state' => 'REVOKED',
++            'created_at' => $this->clock->now(),
++            'updated_at' => $this->clock->now(),
++        ]);
++        \App\Modules\Time\Models\LeaveLedgerEntry::query()->create([
++            'employment_id' => $employmentId,
++            'leave_type_id' => (int) $leaveType->id,
++            'account' => 'CONSUME',
++            'quantity_minutes' => -480,
++            'business_date' => '2026-11-10',
++            'effective_on' => '2026-11-10',
++            'source_type' => 'LEAVE_REQUEST',
++            'source_id' => (string) $caseId,
++            'case_id' => $caseId,
++            'reason' => 'Synthetic revoked leave consumption',
++            'entry_hash' => hash('sha256', 'snapshot-revoked-consume'),
++            'recorded_at' => $this->clock->now(),
++            'created_at' => $this->clock->now(),
++        ]);
++        \App\Modules\Time\Models\LeaveLedgerEntry::query()->create([
++            'employment_id' => $employmentId,
++            'leave_type_id' => (int) $leaveType->id,
++            'account' => 'REVERSE',
++            'quantity_minutes' => 480,
++            'business_date' => '2026-11-10',
++            'effective_on' => '2026-11-10',
++            'source_type' => 'LEAVE_REVOKE',
++            'source_id' => (string) $caseId,
++            'case_id' => $caseId,
++            'reason' => 'Synthetic revoked leave reversal',
++            'entry_hash' => hash('sha256', 'snapshot-revoked-reverse'),
++            'recorded_at' => $this->clock->now(),
++            'created_at' => $this->clock->now(),
++        ]);
++
++        $runs = app(PayrollRunService::class);
++        $run = $runs->createRun(10, ['scheme_id' => (int) $base['scheme']->id, 'period' => '2026-11']);
++        $run = $runs->lockInputs((int) $run->id, 10);
++        $payload = (array) PayrollInputSnapshot::query()->where('run_id', $run->id)->firstOrFail()->payload_json;
++
++        $blockerCodes = array_column((array) ($payload['blockers'] ?? []), 'code');
++        $this->assertNotContains('CLOSED_TIME_FACT_MISSING', $blockerCodes);
++
++        $result = app(CalculationService::class)->calculate($run, 10);
++        $this->assertSame(1, $result['calculated']);
++        $this->assertSame(PayrollRunStatus::CALCULATED, $run->refresh()->status);
++    }
++
+     public function test_benefit_and_performance_inputs_are_frozen_and_enter_calculation(): void
+     {
+         $base = $this->seedPayrollBase();
+diff --git a/backend/tests/Feature/People/EmployeeCrudTest.php b/backend/tests/Feature/People/EmployeeCrudTest.php
+index c3c719ed..28c66062 100644
+--- a/backend/tests/Feature/People/EmployeeCrudTest.php
++++ b/backend/tests/Feature/People/EmployeeCrudTest.php
+@@ -4,7 +4,9 @@
+ 
+ namespace Tests\Feature\People;
+ 
++use App\Modules\People\Contracts\EmploymentArchiveDirectory;
+ use App\Modules\People\Models\Employment;
++use App\Modules\People\Models\EmploymentArchivePeriod;
+ use Tests\Support\PeopleTestCase;
+ 
+ final class EmployeeCrudTest extends PeopleTestCase
+@@ -185,4 +187,66 @@ public function test_archive_intervals_preserve_history_across_archive_restore_a
+             'archived_to' => null,
+         ]);
+     }
++
++    public function test_same_day_archive_restore_archive_reopens_period_without_duplicate(): void
++    {
++        $scenario = $this->scenario();
++        $employment = $scenario->employment($scenario->person(), 'ARCH-SAME-DAY-001');
++        $scenario->assignment($employment, $scenario->orgUnit('ARCH-SAME-DAY'));
++
++        $this->deleteJson('/v1/employees/'.$employment->id, [
++            'reason' => 'Synthetic same-day first archive',
++        ])->assertOk();
++        $this->postJson('/v1/employees/'.$employment->id.'/restore')->assertOk();
++
++        $this->deleteJson('/v1/employees/'.$employment->id, [
++            'reason' => 'Synthetic same-day second archive',
++        ])->assertOk()->assertJsonPath('data.employment_id', (int) $employment->id)
++            ->assertJsonPath('data.archive_reason', 'Synthetic same-day second archive');
++
++        $periods = EmploymentArchivePeriod::query()
++            ->where('employment_id', (int) $employment->id)
++            ->where('archived_from', '2026-11-23')
++            ->get();
++
++        $this->assertCount(1, $periods);
++        $period = $periods->first();
++        $this->assertNotNull($period);
++        $this->assertNull($period->archived_to);
++        $this->assertSame(10, (int) $period->archived_by);
++        $this->assertSame('Synthetic same-day second archive', (string) $period->archive_reason);
++        $this->assertNull($period->restored_by);
++        $this->assertNull($period->restore_reason);
++        $this->assertDatabaseCount('employment_archive_periods', 1);
++        $this->assertTrue(
++            app(EmploymentArchiveDirectory::class)->isArchivedOn((int) $employment->id, '2026-11-23'),
++        );
++
++        // Restore on the next day and archive again: the same-day reopened row
++        // is closed at the new business date and a distinct later interval is
++        // appended, preserving both halves of the history.
++        $this->clock->set('2026-11-24T01:00:00Z');
++        $this->postJson('/v1/employees/'.$employment->id.'/restore')->assertOk();
++        $this->deleteJson('/v1/employees/'.$employment->id, [
++            'reason' => 'Synthetic next-day archive',
++        ])->assertOk();
++
++        $all = EmploymentArchivePeriod::query()
++            ->where('employment_id', (int) $employment->id)
++            ->orderBy('archived_from')
++            ->get();
++        $this->assertCount(2, $all);
++        $this->assertDatabaseHas('employment_archive_periods', [
++            'employment_id' => (int) $employment->id,
++            'archived_from' => '2026-11-23',
++            'archived_to' => '2026-11-24',
++        ]);
++        $this->assertDatabaseHas('employment_archive_periods', [
++            'employment_id' => (int) $employment->id,
++            'archived_from' => '2026-11-24',
++            'archived_to' => null,
++        ]);
++        $this->assertTrue(app(EmploymentArchiveDirectory::class)->isArchivedOn((int) $employment->id, '2026-11-23'));
++        $this->assertTrue(app(EmploymentArchiveDirectory::class)->isArchivedOn((int) $employment->id, '2026-11-24'));
++    }
+ }
+diff --git a/backend/tests/Feature/Time/TimeFactVersionTest.php b/backend/tests/Feature/Time/TimeFactVersionTest.php
+index 92178b50..340f35d3 100644
+--- a/backend/tests/Feature/Time/TimeFactVersionTest.php
++++ b/backend/tests/Feature/Time/TimeFactVersionTest.php
+@@ -906,6 +906,87 @@ public function test_a_completely_empty_month_blocks_close_with_no_eligible_fact
+         $this->assertNull(app(PayrollInputDirectory::class)->closedFactForPeriod(1, '2026-08'));
+     }
+ 
++    public function test_revoked_leave_is_not_counted_as_an_eligible_time_fact(): void
++    {
++        $this->calendar();
++        $this->actingAsCloser();
++        $type = $this->leaveType();
++        $this->leavePolicy((int) $type->id, [
++            'mode' => 'ANNUAL_FIXED',
++            'minutes_per_year' => 4800,
++            'payroll_treatment' => 'PAID',
++            'paid_ratio_scaled' => 1_000_000,
++        ]);
++        $projection = $this->approvedLeave($type->id, 480, '2026-11-17');
++        $projection->forceFill(['state' => 'REVOKED'])->save();
++        $this->leaveReversal($projection, 480, '2026-11-17');
++
++        $response = $this->closeMonth('2026-11', 'revoked-eligible-block')
++            ->assertStatus(409)
++            ->assertJsonPath('data.reason', 'TIME_FACT_PRECHECK_FAILED');
++
++        $this->assertContains(
++            'NO_ELIGIBLE_TIME_FACTS',
++            array_column((array) $response->json('data.blockers'), 'code'),
++        );
++        $this->assertDatabaseCount('time_payroll_fact_versions', 0);
++        $this->assertDatabaseCount('time_payroll_fact_rows', 0);
++    }
++
++    public function test_revoked_leave_does_not_emit_a_leave_fact_row_even_with_residual_net(): void
++    {
++        $this->calendar();
++        $this->actingAsCloser();
++        $type = $this->leaveType();
++        $this->leavePolicy((int) $type->id, [
++            'mode' => 'ANNUAL_FIXED',
++            'minutes_per_year' => 4800,
++            'payroll_treatment' => 'PAID',
++            'paid_ratio_scaled' => 1_000_000,
++        ]);
++        $this->attendance('2026-11-02', 480, 480, 'NORMAL');
++        $projection = $this->approvedLeave($type->id, 480, '2026-11-19');
++        $projection->forceFill(['state' => 'REVOKED'])->save();
++        $this->leaveReversal($projection, 240, '2026-11-19');
++
++        $closed = $this->closeMonth('2026-11', 'revoked-residual-row')->assertCreated();
++        $versionId = (int) $closed->json('data.fact_version_id');
++
++        $this->assertSame(1, TimePayrollFactRow::query()->where('fact_version_id', $versionId)->count());
++        $this->assertDatabaseMissing('time_payroll_fact_rows', [
++            'fact_version_id' => $versionId,
++            'source_type' => 'LEAVE_REQUEST',
++            'approval_status' => 'REVOKED',
++        ]);
++    }
++
++    public function test_approved_leave_with_fully_reversed_ledger_is_not_eligible_time_evidence(): void
++    {
++        $this->calendar();
++        $this->actingAsCloser();
++        $type = $this->leaveType();
++        $this->leavePolicy((int) $type->id, [
++            'mode' => 'ANNUAL_FIXED',
++            'minutes_per_year' => 4800,
++            'payroll_treatment' => 'PAID',
++            'paid_ratio_scaled' => 1_000_000,
++        ]);
++        $projection = $this->approvedLeave($type->id, 480, '2026-11-17');
++        // State remains APPROVED but the ledger nets to zero (fully reversed).
++        $this->leaveReversal($projection, 480, '2026-11-17');
++
++        $response = $this->closeMonth('2026-11', 'approved-net-zero-block')
++            ->assertStatus(409)
++            ->assertJsonPath('data.reason', 'TIME_FACT_PRECHECK_FAILED');
++
++        $this->assertContains(
++            'NO_ELIGIBLE_TIME_FACTS',
++            array_column((array) $response->json('data.blockers'), 'code'),
++        );
++        $this->assertDatabaseCount('time_payroll_fact_versions', 0);
++        $this->assertDatabaseCount('time_payroll_fact_rows', 0);
++    }
++
+     public function test_month_mutex_rolls_back_a_write_when_its_transaction_fails(): void
+     {
+         $this->calendar();
+diff --git a/backend/tests/Feature/Time/TravelRequestFilterTest.php b/backend/tests/Feature/Time/TravelRequestFilterTest.php
+index 2641a119..82595ce0 100644
+--- a/backend/tests/Feature/Time/TravelRequestFilterTest.php
++++ b/backend/tests/Feature/Time/TravelRequestFilterTest.php
+@@ -84,4 +84,129 @@ public function test_my_view_cannot_read_another_employee_rows_and_approval_view
+             ->assertJsonPath('data.total', 1)
+             ->assertJsonPath('data.items.0.employment_id', 2);
+     }
++
++    public function test_company_actor_with_explicit_employment_id_and_no_view_gets_the_subject_rows(): void
++    {
++        $this->people->add(TimeTestFixtures::employment(2));
++        $this->people->add(TimeTestFixtures::employment(3));
++        $tripId = (int) BusinessTripRecord::query()->create([
++            'employment_id' => 2,
++            'from_date' => '2026-12-01',
++            'to_date' => '2026-12-02',
++            'destination' => 'Synthetic Explicit Subject City',
++            'purpose' => 'Synthetic explicit subject trip.',
++            'status' => 'APPROVED',
++            'created_at' => $this->clock->now(),
++        ])->id;
++        BusinessTripRecord::query()->create([
++            'employment_id' => 3,
++            'from_date' => '2026-12-03',
++            'to_date' => '2026-12-04',
++            'destination' => 'Synthetic Other City',
++            'purpose' => 'Synthetic other employee trip.',
++            'status' => 'APPROVED',
++            'created_at' => $this->clock->now(),
++        ]);
++
++        $this->actAsHttp(TimeTestFixtures::actor(
++            employmentId: 1,
++            scope: 'COMPANY',
++            capabilities: ['time.travel.read'],
++        ));
++
++        // Omitted view with an explicit management subject defaults to the
++        // team view instead of intersecting with employment_id=0.
++        $this->getJson('/v1/travel/requests?employment_id=2')
++            ->assertOk()
++            ->assertJsonPath('data.total', 1)
++            ->assertJsonPath('data.items.0.travel_id', $tripId)
++            ->assertJsonPath('data.items.0.employment_id', 2)
++            ->assertJsonPath('data.drilldown.filters.view', 'team');
++
++        // Explicit team view with the same explicit subject keeps working.
++        $this->getJson('/v1/travel/requests?view=team&employment_id=2')
++            ->assertOk()
++            ->assertJsonPath('data.total', 1)
++            ->assertJsonPath('data.items.0.travel_id', $tripId);
++
++        // Empty view falls back to the same management default.
++        $this->getJson('/v1/travel/requests?view=&employment_id=2')
++            ->assertOk()
++            ->assertJsonPath('data.total', 1)
++            ->assertJsonPath('data.items.0.travel_id', $tripId);
++    }
++
++    public function test_management_actor_without_subject_or_team_view_still_requires_a_subject(): void
++    {
++        $this->people->add(TimeTestFixtures::employment(2));
++        BusinessTripRecord::query()->create([
++            'employment_id' => 2,
++            'from_date' => '2026-12-01',
++            'to_date' => '2026-12-02',
++            'destination' => 'Synthetic Subject Required City',
++            'purpose' => 'Synthetic subject required trip.',
++            'status' => 'APPROVED',
++            'created_at' => $this->clock->now(),
++        ]);
++
++        $this->actAsHttp(TimeTestFixtures::actor(
++            employmentId: 1,
++            scope: 'COMPANY',
++            capabilities: ['time.travel.read'],
++        ));
++
++        $this->getJson('/v1/travel/requests')
++            ->assertUnprocessable()
++            ->assertJsonPath('data.reason', 'SUBJECT_REQUIRED')
++            ->assertJsonStructure(['data' => ['fields' => ['employment_id']]]);
++
++        // view=my is SELF-only: a management actor explicitly requesting it
++        // is rejected rather than receiving a misleading empty company read.
++        $this->getJson('/v1/travel/requests?view=my&employment_id=2')
++            ->assertUnprocessable()
++            ->assertJsonPath('data.reason', 'VIEW_NOT_ALLOWED');
++    }
++
++    public function test_managed_actor_with_explicit_employment_id_and_no_view_stays_within_managed_scope(): void
++    {
++        $this->people->add(TimeTestFixtures::employment(2));
++        $this->people->add(TimeTestFixtures::employment(3));
++        $subordinateTripId = (int) BusinessTripRecord::query()->create([
++            'employment_id' => 2,
++            'from_date' => '2026-12-05',
++            'to_date' => '2026-12-06',
++            'destination' => 'Synthetic Subordinate City',
++            'purpose' => 'Synthetic subordinate trip.',
++            'status' => 'APPROVED',
++            'created_at' => $this->clock->now(),
++        ])->id;
++        BusinessTripRecord::query()->create([
++            'employment_id' => 3,
++            'from_date' => '2026-12-07',
++            'to_date' => '2026-12-08',
++            'destination' => 'Synthetic Non Subordinate City',
++            'purpose' => 'Synthetic non subordinate trip.',
++            'status' => 'APPROVED',
++            'created_at' => $this->clock->now(),
++        ]);
++
++        $this->actAsHttp(TimeTestFixtures::actor(
++            employmentId: 1,
++            scope: 'MANAGED',
++            capabilities: ['time.travel.read'],
++            managedEmploymentIds: [2],
++        ));
++
++        $this->getJson('/v1/travel/requests?employment_id=2')
++            ->assertOk()
++            ->assertJsonPath('data.total', 1)
++            ->assertJsonPath('data.items.0.travel_id', $subordinateTripId)
++            ->assertJsonPath('data.items.0.employment_id', 2)
++            ->assertJsonPath('data.drilldown.filters.view', 'team');
++
++        // The defaulted team view still intersects managedEmploymentIds and
++        // cannot widen to a non-subordinate employment.
++        $this->getJson('/v1/travel/requests?employment_id=3')
++            ->assertNotFound();
++    }
+ }
+diff --git a/backend/tests/Feature/Workflow/V27RoleAssigneeTest.php b/backend/tests/Feature/Workflow/V27RoleAssigneeTest.php
+index 0a809a09..245dbc10 100644
+--- a/backend/tests/Feature/Workflow/V27RoleAssigneeTest.php
++++ b/backend/tests/Feature/Workflow/V27RoleAssigneeTest.php
+@@ -5,6 +5,7 @@
+ namespace Tests\Feature\Workflow;
+ 
+ use App\Modules\IAM\Auth\CapabilityAuthorizer;
++use App\Modules\IAM\Authorization\AssignedCaseAuthority;
+ use App\Modules\IAM\Contracts\Principal;
+ use App\Modules\IAM\Http\Middleware\RequireCapability;
+ use App\Modules\IAM\Models\AuthorityBinding;
+@@ -261,18 +262,124 @@ public function test_assigned_lifecycle_templates_require_exact_hr_review_role_n
+             'assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_ADMIN'],
+         ];
+ 
+-        foreach (['lifecycle.assignment_change', 'lifecycle.terms_change', 'lifecycle.offboard'] as $templateCode) {
++        foreach ([
++            'lifecycle.assignment_change',
++            'lifecycle.terms_change',
++            'lifecycle.offboard',
++            'lifecycle.contract_renew',
++            'lifecycle.rehire',
++        ] as $templateCode) {
+             $this->assertTrue(AssignedApprovalNode::matches($templateCode, $validNode), $templateCode);
++            $this->assertFalse(AssignedApprovalNode::matches($templateCode, array_replace($validNode, ['key' => 'approval'])), $templateCode);
++            $this->assertFalse(AssignedApprovalNode::matches($templateCode, array_replace($validNode, ['type' => 'CC'])), $templateCode);
++            $this->assertFalse(AssignedApprovalNode::matches($templateCode, [
++                'key' => 'hr_review',
++                'type' => 'APPROVAL',
++                'assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_SPECIALIST'],
++            ]), $templateCode);
+         }
+ 
+-        $this->assertFalse(AssignedApprovalNode::matches('lifecycle.contract_renew', $validNode));
+-        $this->assertFalse(AssignedApprovalNode::matches('lifecycle.assignment_change', array_replace($validNode, ['key' => 'approval'])));
+-        $this->assertFalse(AssignedApprovalNode::matches('lifecycle.assignment_change', array_replace($validNode, ['type' => 'CC'])));
+-        $this->assertFalse(AssignedApprovalNode::matches('lifecycle.assignment_change', [
+-            'key' => 'hr_review',
+-            'type' => 'APPROVAL',
+-            'assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_SPECIALIST'],
+-        ]));
++        $this->assertFalse(AssignedApprovalNode::matches('lifecycle.transfer', $validNode));
++        $this->assertFalse(AssignedApprovalNode::matches('lifecycle.unknown', $validNode));
++    }
++
++    public function test_assigned_hr_admin_gains_case_authority_for_contract_renew_and_rehire_only(): void
++    {
++        $this->app->bind(CaseMembershipDirectory::class, EloquentCaseMembershipDirectory::class);
++        $this->app->bind(Authorizer::class, CapabilityAuthorizer::class);
++        $approver = User::factory()->create(['auth_version' => 3]);
++        $unassigned = User::factory()->create(['auth_version' => 3]);
++        $this->dynamicRole('HR_ADMIN');
++        $this->activeRole((int) $approver->id, 'HR_ADMIN', 3);
++        $authorizer = app(CapabilityAuthorizer::class);
++        $approverPrincipal = new TestPrincipal((int) $approver->id, authVersion: 3);
++        $unassignedPrincipal = new TestPrincipal((int) $unassigned->id, authVersion: 3);
++        $date = '2026-11-23';
++
++        foreach (['lifecycle.contract_renew', 'lifecycle.rehire'] as $templateCode) {
++            $case = $this->assignedRoleCase($templateCode, 'hr_review', 'HR_ADMIN', (int) $approver->id, $date);
++            $scope = new AnchorRef(AnchorType::CASE, (int) $case->id);
++
++            $rows = app(AssignedCaseAuthority::class)->grants((int) $approver->id, 3, $date);
++            $this->assertContains((int) $case->id, array_map('intval', array_column(
++                array_filter($rows, static fn (array $row): bool => $row['anchor_id'] !== null),
++                'anchor_id',
++            )), $templateCode);
++            $this->assertTrue($authorizer->allows($approverPrincipal, 'workflow.case.decide', $scope, $date), $templateCode);
++            $this->assertFalse($authorizer->allows($unassignedPrincipal, 'workflow.case.decide', $scope, $date), $templateCode);
++            $this->assertFalse($authorizer->allows($approverPrincipal, 'workflow.case.decide', new AnchorRef(AnchorType::CASE, (int) $case->id + 1), $date), $templateCode);
++        }
++
++        foreach ([
++            'wrong key' => ['approval', 'APPROVAL', 'HR_ADMIN'],
++            'wrong type' => ['hr_review', 'CC', 'HR_ADMIN'],
++            'wrong role' => ['hr_review', 'APPROVAL', 'HR_SPECIALIST'],
++        ] as $label => [$nodeKey, $nodeType, $roleCode]) {
++            $case = $this->assignedRoleCase('lifecycle.rehire', $nodeKey, $roleCode, (int) $approver->id, $date, $nodeType);
++            $this->assertFalse(
++                $authorizer->allows($approverPrincipal, 'workflow.case.decide', new AnchorRef(AnchorType::CASE, (int) $case->id), $date),
++                $label,
++            );
++        }
++
++        $unsupported = $this->assignedRoleCase('lifecycle.transfer', 'hr_review', 'HR_ADMIN', (int) $approver->id, $date);
++        $this->assertFalse(
++            $authorizer->allows($approverPrincipal, 'workflow.case.decide', new AnchorRef(AnchorType::CASE, (int) $unsupported->id), $date),
++        );
++    }
++
++    public function test_assigned_hr_admin_can_decide_contract_renew_and_rehire_over_http(): void
++    {
++        $this->app->bind(CaseMembershipDirectory::class, EloquentCaseMembershipDirectory::class);
++        $this->app->bind(Authorizer::class, CapabilityAuthorizer::class);
++        $this->app['router']->aliasMiddleware('capability', RequireCapability::class);
++        $approver = User::factory()->create(['auth_version' => 3]);
++        $unassigned = User::factory()->create(['auth_version' => 3]);
++        $requester = User::factory()->create(['auth_version' => 3]);
++        $this->dynamicRole('HR_ADMIN');
++        $this->activeRole((int) $approver->id, 'HR_ADMIN', 3);
++        $date = '2026-11-23';
++
++        foreach (['lifecycle.contract_renew', 'lifecycle.rehire'] as $templateCode) {
++            $case = $this->assignedRoleCase($templateCode, 'hr_review', 'HR_ADMIN', (int) $approver->id, $date, 'APPROVAL', (int) $requester->id);
++            $scope = new AnchorRef(AnchorType::CASE, (int) $case->id);
++
++            $this->actAsPrincipal((int) $unassigned->id, 3);
++            $this->assertFalse(app(Authorizer::class)->allows(
++                new TestPrincipal((int) $unassigned->id, authVersion: 3),
++                'workflow.case.decide',
++                $scope,
++                $date,
++            ));
++            $this->postJson("/v1/cases/{$case->id}/decisions", ['action' => 'APPROVE'], [
++                'Idempotency-Key' => 'unassigned-'.$templateCode,
++            ])->assertForbidden()->assertJsonPath('data.anchor_type', 'CASE');
++            $this->assertSame(0, \App\Modules\Workflow\Models\Decision::query()->where('case_id', (int) $case->id)->count());
++
++            $this->actAsPrincipal((int) $approver->id, 3);
++            $this->postJson("/v1/cases/{$case->id}/decisions", [
++                'action' => 'APPROVE',
++                'comment' => 'Synthetic HR approval.',
++            ], [
++                'Idempotency-Key' => 'assigned-'.$templateCode,
++            ])->assertOk()
++                ->assertJsonPath('data.case_id', (int) $case->id)
++                ->assertJsonPath('data.application_status', 'APPROVED');
++
++            $this->assertDatabaseHas('decisions', [
++                'case_id' => (int) $case->id,
++                'node_key' => 'hr_review',
++                'actor_user_id' => (int) $approver->id,
++                'action' => 'APPROVE',
++            ]);
++            $this->assertDatabaseHas('cases', ['id' => (int) $case->id, 'status' => 'APPROVED']);
++            $this->assertDatabaseHas('workflow_tasks', [
++                'case_id' => (int) $case->id,
++                'node_key' => 'hr_review',
++                'assignee_user_id' => (int) $approver->id,
++                'status' => 'APPROVED',
++            ]);
++        }
+     }
+ 
+     public function test_role_candidates_intersect_requested_role_and_exclude_disabled_fixed_candidates(): void
+@@ -355,6 +462,61 @@ private function roleNode(): array
+         ];
+     }
+ 
++    private function assignedRoleCase(
++        string $templateCode,
++        string $nodeKey,
++        string $roleCode,
++        int $approverUserId,
++        string $date,
++        string $nodeType = 'APPROVAL',
++        ?int $requesterUserId = null,
++    ): CaseModel {
++        $case = CaseModel::query()->create([
++            'case_no' => 'SYNTH-ASSIGNED-'.bin2hex(random_bytes(4)),
++            'type' => strtoupper(str_replace('.', '_', $templateCode)),
++            'subject_type' => 'person',
++            'subject_id' => 100,
++            'title' => 'Synthetic assigned lifecycle case',
++            'payload_json' => [],
++            'status' => 'SUBMITTED',
++            'requester_user_id' => $requesterUserId ?? 99999,
++            'template_version' => 1,
++            'template_snapshot_json' => [
++                'code' => $templateCode,
++                'nodes' => [[
++                    'key' => $nodeKey,
++                    'type' => $nodeType,
++                    'assignee_rule' => ['type' => 'ROLE', 'role_code' => $roleCode],
++                    'required_count' => 1,
++                ]],
++            ],
++            'business_date' => $date,
++        ]);
++        $case->instance()->create([
++            'current_node_key' => $nodeKey,
++            'status' => 'RUNNING',
++            'started_at' => $date.' 01:00:00',
++        ]);
++        $case->tasks()->create([
++            'node_key' => $nodeKey,
++            'assignee_user_id' => $approverUserId,
++            'status' => 'PENDING',
++            'created_at' => $date.' 01:00:00',
++        ]);
++
++        return $case;
++    }
++
++    private function actAsPrincipal(int $userId, int $authVersion): TestPrincipal
++    {
++        $principal = new TestPrincipal($userId, authVersion: $authVersion);
++        $this->app->instance(Principal::class, $principal);
++        $this->app->instance(\App\Shared\Auth\AuthenticatedPrincipal::class, $principal);
++        $this->app->make(\App\Modules\IAM\Auth\AuthenticationContext::class)->set($principal);
++
++        return $principal;
++    }
++
+     private function dynamicRole(string $roleCode): Role
+     {
+         $role = Role::query()->firstOrCreate(
+diff --git a/backend/tests/Integration/Payroll/TimeToPayrollIntegrationTest.php b/backend/tests/Integration/Payroll/TimeToPayrollIntegrationTest.php
+index 505c746b..e48218f6 100644
+--- a/backend/tests/Integration/Payroll/TimeToPayrollIntegrationTest.php
++++ b/backend/tests/Integration/Payroll/TimeToPayrollIntegrationTest.php
+@@ -9,6 +9,7 @@
+ use App\Modules\Time\Models\AttendanceDay;
+ use App\Modules\Time\Models\LeaveLedgerEntry;
+ use App\Modules\Time\Models\LeavePolicyVersion;
++use App\Modules\Time\Models\LeaveRequestProjection;
+ use App\Modules\Time\Models\LeaveType;
+ use App\Modules\Time\Services\PayrollInputDirectoryService;
+ use Tests\Support\PayrollTestCase;
+@@ -84,6 +85,299 @@ public function test_directory_reports_recorded_attendance_only_when_evidence_ex
+         $this->assertTrue($directory->hasRecordedAttendance((int) $base['employment_id'], '2026-05'));
+     }
+ 
++    public function test_directory_ignores_fully_reversed_revoked_leave_but_counts_active_consumption(): void
++    {
++        $base = $this->seedPayrollBase(1_000_000);
++        $employmentId = (int) $base['employment_id'];
++        $annual = $this->leaveType('ANNUAL', 'Annual leave');
++        $unpaid = $this->leaveType('UNPAID', 'Unpaid leave');
++        $this->policy($annual, 'PAID');
++        $this->policy($unpaid, 'UNPAID');
++        $directory = app(PayrollInputDirectoryService::class);
++
++        // A revoked leave has CONSUME -480 and REVERSE +480 in the period:
++        // net consumption is zero and must not count as payroll time evidence.
++        $revokedCaseId = 7001;
++        LeaveRequestProjection::query()->create([
++            'employment_id' => $employmentId,
++            'actor_user_id' => 10,
++            'leave_type_id' => (int) $annual->id,
++            'leave_policy_version_id' => (int) LeavePolicyVersion::query()
++                ->where('leave_type_id', $annual->id)->value('id'),
++            'case_id' => $revokedCaseId,
++            'from_date' => '2026-06-05',
++            'to_date' => '2026-06-05',
++            'minutes' => 480,
++            'state' => 'REVOKED',
++            'created_at' => $this->clock->now(),
++            'updated_at' => $this->clock->now(),
++        ]);
++        $this->leaveLedgerCaseEntry($employmentId, (int) $annual->id, 'CONSUME', -480, '2026-06-05', $revokedCaseId);
++        $this->leaveLedgerCaseEntry($employmentId, (int) $annual->id, 'REVERSE', 480, '2026-06-05', $revokedCaseId);
++
++        $this->assertFalse(
++            $directory->hasRecordedAttendance($employmentId, '2026-06'),
++            'A revoked leave whose ledger nets to zero is not payroll time evidence.',
++        );
++
++        // An active approved leave with net consumption still counts and
++        // still requires a closed fact.
++        $activeCaseId = 7002;
++        LeaveRequestProjection::query()->create([
++            'employment_id' => $employmentId,
++            'actor_user_id' => 10,
++            'leave_type_id' => (int) $unpaid->id,
++            'leave_policy_version_id' => (int) LeavePolicyVersion::query()
++                ->where('leave_type_id', $unpaid->id)->value('id'),
++            'case_id' => $activeCaseId,
++            'from_date' => '2026-07-06',
++            'to_date' => '2026-07-06',
++            'minutes' => 480,
++            'state' => 'APPROVED',
++            'created_at' => $this->clock->now(),
++            'updated_at' => $this->clock->now(),
++        ]);
++        $this->leaveLedgerCaseEntry($employmentId, (int) $unpaid->id, 'CONSUME', -480, '2026-07-06', $activeCaseId);
++
++        $this->assertTrue($directory->hasRecordedAttendance($employmentId, '2026-07'));
++    }
++
++    public function test_directory_treats_legacy_null_case_consume_as_evidence_unless_reversed(): void
++    {
++        $base = $this->seedPayrollBase(1_000_000);
++        $employmentId = (int) $base['employment_id'];
++        $unpaid = $this->leaveType('UNPAID', 'Unpaid leave');
++        $this->policy($unpaid, 'UNPAID');
++        $directory = app(PayrollInputDirectoryService::class);
++
++        // Legacy/manual entries have case_id = null. A lone CONSUME remains
++        // payroll evidence, matching existing integration fixtures.
++        $sourceId = 'LEGACY-'.bin2hex(random_bytes(4));
++        $this->leaveLedgerNullCaseEntry($employmentId, (int) $unpaid->id, 'CONSUME', -480, '2026-08-05', 'LEGACY', $sourceId);
++
++        $this->assertTrue($directory->hasRecordedAttendance($employmentId, '2026-08'));
++
++        // Reverse by source identity nets the legacy entry to zero.
++        LeaveLedgerEntry::query()->create([
++            'employment_id' => $employmentId,
++            'leave_type_id' => (int) $unpaid->id,
++            'account' => 'REVERSE',
++            'quantity_minutes' => 480,
++            'business_date' => '2026-08-05',
++            'effective_on' => '2026-08-05',
++            'source_type' => 'LEGACY',
++            'source_id' => $sourceId,
++            'case_id' => null,
++            'reason' => 'Synthetic legacy reversal',
++            'entry_hash' => hash('sha256', 'legacy-reverse|'.$sourceId),
++            'recorded_at' => $this->clock->now(),
++            'created_at' => $this->clock->now(),
++        ]);
++
++        $this->assertFalse($directory->hasRecordedAttendance($employmentId, '2026-08'));
++    }
++
++    public function test_directory_treats_revoked_leave_as_no_evidence_even_when_reversal_is_in_a_later_period(): void
++    {
++        $base = $this->seedPayrollBase(1_000_000);
++        $employmentId = (int) $base['employment_id'];
++        $annual = $this->leaveType('ANNUAL', 'Annual leave');
++        $unpaid = $this->leaveType('UNPAID', 'Unpaid leave');
++        $this->policy($annual, 'PAID');
++        $this->policy($unpaid, 'UNPAID');
++        $directory = app(PayrollInputDirectoryService::class);
++
++        // Original month carries only CONSUME; the REVERSE is effective in the
++        // next month. The case projection is REVOKED, so no period may treat
++        // this leave as payroll time evidence.
++        $revokedCaseId = 7101;
++        LeaveRequestProjection::query()->create([
++            'employment_id' => $employmentId,
++            'actor_user_id' => 10,
++            'leave_type_id' => (int) $annual->id,
++            'leave_policy_version_id' => (int) LeavePolicyVersion::query()
++                ->where('leave_type_id', $annual->id)->value('id'),
++            'case_id' => $revokedCaseId,
++            'from_date' => '2026-09-07',
++            'to_date' => '2026-09-07',
++            'minutes' => 480,
++            'state' => 'REVOKED',
++            'created_at' => $this->clock->now(),
++            'updated_at' => $this->clock->now(),
++        ]);
++        $this->leaveLedgerCaseEntry($employmentId, (int) $annual->id, 'CONSUME', -480, '2026-09-07', $revokedCaseId);
++        $this->leaveLedgerCaseEntry($employmentId, (int) $annual->id, 'REVERSE', 480, '2026-10-05', $revokedCaseId);
++
++        $this->assertFalse(
++            $directory->hasRecordedAttendance($employmentId, '2026-09'),
++            'The original month of a cross-month revoked leave must not count as payroll evidence.',
++        );
++        $this->assertFalse(
++            $directory->hasRecordedAttendance($employmentId, '2026-10'),
++            'The reversal month alone must not count as payroll evidence.',
++        );
++
++        // A still-approved leave with a later partial reversal keeps its
++        // remaining consumption as evidence in the original month.
++        $approvedCaseId = 7102;
++        LeaveRequestProjection::query()->create([
++            'employment_id' => $employmentId,
++            'actor_user_id' => 10,
++            'leave_type_id' => (int) $unpaid->id,
++            'leave_policy_version_id' => (int) LeavePolicyVersion::query()
++                ->where('leave_type_id', $unpaid->id)->value('id'),
++            'case_id' => $approvedCaseId,
++            'from_date' => '2026-11-02',
++            'to_date' => '2026-11-02',
++            'minutes' => 480,
++            'state' => 'APPROVED',
++            'created_at' => $this->clock->now(),
++            'updated_at' => $this->clock->now(),
++        ]);
++        $this->leaveLedgerCaseEntry($employmentId, (int) $unpaid->id, 'CONSUME', -480, '2026-11-02', $approvedCaseId);
++        $this->leaveLedgerCaseEntry($employmentId, (int) $unpaid->id, 'REVERSE', 240, '2026-12-02', $approvedCaseId);
++
++        $this->assertTrue($directory->hasRecordedAttendance($employmentId, '2026-11'));
++        $this->assertFalse($directory->hasRecordedAttendance($employmentId, '2026-12'));
++    }
++
++    public function test_directory_counts_an_approved_leave_spanning_a_month_boundary_in_both_months(): void
++    {
++        $base = $this->seedPayrollBase(1_000_000);
++        $employmentId = (int) $base['employment_id'];
++        $annual = $this->leaveType('ANNUAL', 'Annual leave');
++        $this->policy($annual, 'PAID');
++        $directory = app(PayrollInputDirectoryService::class);
++
++        // LeaveApprovalService posts the whole CONSUME on the request start
++        // date (the previous month), while the projection covers both months.
++        $caseId = 7201;
++        LeaveRequestProjection::query()->create([
++            'employment_id' => $employmentId,
++            'actor_user_id' => 10,
++            'leave_type_id' => (int) $annual->id,
++            'leave_policy_version_id' => (int) LeavePolicyVersion::query()
++                ->where('leave_type_id', $annual->id)->value('id'),
++            'case_id' => $caseId,
++            'from_date' => '2026-05-30',
++            'to_date' => '2026-06-02',
++            'minutes' => 960,
++            'state' => 'APPROVED',
++            'created_at' => $this->clock->now(),
++            'updated_at' => $this->clock->now(),
++        ]);
++        $this->leaveLedgerCaseEntry($employmentId, (int) $annual->id, 'CONSUME', -960, '2026-05-30', $caseId);
++
++        $this->assertTrue($directory->hasRecordedAttendance($employmentId, '2026-05'));
++        $this->assertTrue(
++            $directory->hasRecordedAttendance($employmentId, '2026-06'),
++            'An approved leave spanning the month boundary is Time evidence for the later month too.',
++        );
++    }
++
++    public function test_directory_does_not_count_an_approved_leave_whose_consumption_was_fully_reversed(): void
++    {
++        $base = $this->seedPayrollBase(1_000_000);
++        $employmentId = (int) $base['employment_id'];
++        $unpaid = $this->leaveType('UNPAID', 'Unpaid leave');
++        $this->policy($unpaid, 'UNPAID');
++        $directory = app(PayrollInputDirectoryService::class);
++
++        $caseId = 7202;
++        LeaveRequestProjection::query()->create([
++            'employment_id' => $employmentId,
++            'actor_user_id' => 10,
++            'leave_type_id' => (int) $unpaid->id,
++            'leave_policy_version_id' => (int) LeavePolicyVersion::query()
++                ->where('leave_type_id', $unpaid->id)->value('id'),
++            'case_id' => $caseId,
++            'from_date' => '2026-07-06',
++            'to_date' => '2026-07-06',
++            'minutes' => 480,
++            'state' => 'APPROVED',
++            'created_at' => $this->clock->now(),
++            'updated_at' => $this->clock->now(),
++        ]);
++        $this->leaveLedgerCaseEntry($employmentId, (int) $unpaid->id, 'CONSUME', -480, '2026-07-06', $caseId);
++        $this->leaveLedgerCaseEntry($employmentId, (int) $unpaid->id, 'REVERSE', 480, '2026-07-06', $caseId);
++
++        $this->assertFalse(
++            $directory->hasRecordedAttendance($employmentId, '2026-07'),
++            'An approved leave whose consumption nets to zero is not payroll time evidence.',
++        );
++    }
++
++    public function test_attendance_evidence_excludes_revoked_leave_with_residual_consumption(): void
++    {
++        $base = $this->seedPayrollBase(1_000_000);
++        $employmentId = (int) $base['employment_id'];
++        $unpaid = $this->leaveType('UNPAID', 'Unpaid leave');
++        $this->policy($unpaid, 'UNPAID');
++        $directory = app(PayrollInputDirectoryService::class);
++
++        $caseId = 7203;
++        LeaveRequestProjection::query()->create([
++            'employment_id' => $employmentId,
++            'actor_user_id' => 10,
++            'leave_type_id' => (int) $unpaid->id,
++            'leave_policy_version_id' => (int) LeavePolicyVersion::query()
++                ->where('leave_type_id', $unpaid->id)->value('id'),
++            'case_id' => $caseId,
++            'from_date' => '2026-08-06',
++            'to_date' => '2026-08-06',
++            'minutes' => 480,
++            'state' => 'REVOKED',
++            'created_at' => $this->clock->now(),
++            'updated_at' => $this->clock->now(),
++        ]);
++        $this->leaveLedgerCaseEntry($employmentId, (int) $unpaid->id, 'CONSUME', -480, '2026-08-06', $caseId);
++
++        $this->assertFalse($directory->hasRecordedAttendance($employmentId, '2026-08'));
++        $evidence = $directory->attendanceForPeriod($employmentId, '2026-08');
++        $this->assertNotNull($evidence);
++        $this->assertSame(0, $evidence->paidLeaveMinutes);
++        $this->assertSame(0, $evidence->unpaidLeaveMinutes);
++        $this->assertSame([], $evidence->leaveConsumption);
++    }
++
++    private function leaveLedgerCaseEntry(int $employmentId, int $leaveTypeId, string $account, int $minutes, string $effectiveOn, int $caseId): void
++    {
++        LeaveLedgerEntry::query()->create([
++            'employment_id' => $employmentId,
++            'leave_type_id' => $leaveTypeId,
++            'account' => $account,
++            'quantity_minutes' => $minutes,
++            'business_date' => $effectiveOn,
++            'effective_on' => $effectiveOn,
++            'source_type' => $account === 'CONSUME' ? 'LEAVE_REQUEST' : 'LEAVE_REVOKE',
++            'source_id' => (string) $caseId,
++            'case_id' => $caseId,
++            'reason' => 'Synthetic '.$account.' ledger entry',
++            'entry_hash' => hash('sha256', $account.'|'.$caseId.'|'.$minutes),
++            'recorded_at' => $this->clock->now(),
++            'created_at' => $this->clock->now(),
++        ]);
++    }
++
++    private function leaveLedgerNullCaseEntry(int $employmentId, int $leaveTypeId, string $account, int $minutes, string $effectiveOn, string $sourceType, string $sourceId): void
++    {
++        LeaveLedgerEntry::query()->create([
++            'employment_id' => $employmentId,
++            'leave_type_id' => $leaveTypeId,
++            'account' => $account,
++            'quantity_minutes' => $minutes,
++            'business_date' => $effectiveOn,
++            'effective_on' => $effectiveOn,
++            'source_type' => $sourceType,
++            'source_id' => $sourceId,
++            'case_id' => null,
++            'reason' => 'Synthetic legacy '.$account.' ledger entry',
++            'entry_hash' => hash('sha256', 'legacy|'.$sourceId.'|'.$account),
++            'recorded_at' => $this->clock->now(),
++            'created_at' => $this->clock->now(),
++        ]);
++    }
++
+     private function policy(LeaveType $type, string $treatment): LeavePolicyVersion
+     {
+         return LeavePolicyVersion::query()->create([
+diff --git a/backend/tests/Unit/Authorization/AllowedActionResolverTest.php b/backend/tests/Unit/Authorization/AllowedActionResolverTest.php
+index 850fbf2c..33be4dcd 100644
+--- a/backend/tests/Unit/Authorization/AllowedActionResolverTest.php
++++ b/backend/tests/Unit/Authorization/AllowedActionResolverTest.php
+@@ -7,6 +7,8 @@
+ use App\Modules\IAM\Authorization\ObjectAllowedActionResolver;
+ use App\Modules\IAM\Authorization\PageActionCatalog;
+ use App\Modules\Payroll\Domain\PayrollRunSodRules;
++use App\Modules\Payroll\Enums\PayrollRunStatus;
++use App\Modules\Payroll\Services\PayrollStateMachine;
+ use App\Modules\People\Contracts\PeopleDirectory;
+ use App\Shared\Authorization\AnchorRef;
+ use App\Shared\Authorization\AnchorType;
+@@ -113,6 +115,74 @@ public function test_payroll_sod_does_not_change_orthogonal_publication_payment_
+         }
+     }
+ 
++    public function test_calculated_with_blockers_projects_cancel_action(): void
++    {
++        $actions = $this->payrollActions($this->payrollState('CALCULATED_WITH_BLOCKERS'));
++
++        $this->assertContains('payroll.run.detail.cancel', $actions);
++    }
++
++    public function test_cancel_projection_matches_payroll_state_machine_for_every_status(): void
++    {
++        foreach (PayrollRunStatus::cases() as $status) {
++            $actions = $this->payrollActions($this->payrollState($status->value));
++            $stateMachineAllows = in_array(
++                PayrollRunStatus::CANCELLED,
++                PayrollStateMachine::TRANSITIONS[$status->value] ?? [],
++                true,
++            );
++
++            if ($status->isSealed()) {
++                $this->assertNotContains('payroll.run.detail.cancel', $actions, $status->value.' is sealed.');
++
++                continue;
++            }
++
++            if ($stateMachineAllows) {
++                $this->assertContains(
++                    'payroll.run.detail.cancel',
++                    $actions,
++                    $status->value.' may transition to CANCELLED but cancel was not projected.',
++                );
++
++                continue;
++            }
++
++            $this->assertNotContains(
++                'payroll.run.detail.cancel',
++                $actions,
++                $status->value.' cannot transition to CANCELLED but cancel was projected.',
++            );
++        }
++    }
++
++    public function test_cancel_projection_follows_the_explicit_expected_state_matrix(): void
++    {
++        $expected = [
++            'DRAFT' => true,
++            'INPUT_LOCKED' => true,
++            'CALCULATED' => true,
++            'CALCULATED_WITH_BLOCKERS' => true,
++            'REVIEWED' => true,
++            'APPROVED' => true,
++            'PUBLISHED' => false,
++            'PAID' => false,
++            'CLOSED' => false,
++            'CANCELLED' => false,
++        ];
++
++        foreach ($expected as $status => $shouldAllowCancel) {
++            $actions = $this->payrollActions($this->payrollState($status));
++            $message = $status.' cancel projection must be '.($shouldAllowCancel ? 'present' : 'absent');
++
++            if ($shouldAllowCancel) {
++                $this->assertContains('payroll.run.detail.cancel', $actions, $message);
++            } else {
++                $this->assertNotContains('payroll.run.detail.cancel', $actions, $message);
++            }
++        }
++    }
++
+     /** @return array<string, int|string|null> */
+     private function payrollState(string $status): array
+     {
+diff --git a/backend/tests/Unit/Workflow/AssignedApprovalNodeTest.php b/backend/tests/Unit/Workflow/AssignedApprovalNodeTest.php
+index b2098c4c..2eef70e1 100644
+--- a/backend/tests/Unit/Workflow/AssignedApprovalNodeTest.php
++++ b/backend/tests/Unit/Workflow/AssignedApprovalNodeTest.php
+@@ -4,6 +4,7 @@
+ 
+ namespace Tests\Unit\Workflow;
+ 
++use App\Modules\Lifecycle\Domain\CaseTemplateCatalog;
+ use App\Modules\Workflow\Domain\AssignedApprovalNode;
+ use PHPUnit\Framework\Attributes\DataProvider;
+ use PHPUnit\Framework\TestCase;
+@@ -31,7 +32,24 @@ public static function lifecycleApprovalNodes(): iterable
+ 
+         yield 'onboarding' => ['lifecycle.onboarding', $hrApproval, true];
+         yield 'probation confirmation' => ['lifecycle.probation_confirm', $hrApproval, true];
++        yield 'assignment change' => ['lifecycle.assignment_change', $hrApproval, true];
++        yield 'terms change' => ['lifecycle.terms_change', $hrApproval, true];
++        yield 'offboard' => ['lifecycle.offboard', $hrApproval, true];
++        yield 'contract renewal' => ['lifecycle.contract_renew', $hrApproval, true];
++        yield 'rehire' => ['lifecycle.rehire', $hrApproval, true];
+         yield 'unsupported template' => ['lifecycle.transfer', $hrApproval, false];
++        yield 'contract renewal wrong key' => ['lifecycle.contract_renew', array_replace($hrApproval, ['key' => 'approval']), false];
++        yield 'contract renewal wrong type' => ['lifecycle.contract_renew', array_replace($hrApproval, ['type' => 'CC']), false];
++        yield 'rehire wrong key' => ['lifecycle.rehire', array_replace($hrApproval, ['key' => 'approval']), false];
++        yield 'rehire wrong type' => ['lifecycle.rehire', array_replace($hrApproval, ['type' => 'CC']), false];
++        yield 'rehire wrong role' => ['lifecycle.rehire', array_replace($hrApproval, [
++            'assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_SPECIALIST'],
++        ]), false];
++        yield 'contract renewal manager rule' => ['lifecycle.contract_renew', [
++            'key' => 'hr_review',
++            'type' => 'APPROVAL',
++            'assignee_rule' => ['type' => 'MANAGER_OF_SUBJECT'],
++        ], false];
+         $managerApproval = ['key' => 'approval', 'type' => 'APPROVAL', 'assignee_rule' => ['type' => 'MANAGER_OF_SUBJECT']];
+         foreach (['leave.request', 'attendance.correction', 'travel.request', 'overtime.request', 'transfer.request', 'contract.renewal', 'onboarding.request', 'offboarding.request'] as $code) {
+             yield 'registered manager '.$code => [$code, $managerApproval, true];
+@@ -42,4 +60,29 @@ public static function lifecycleApprovalNodes(): iterable
+         yield 'wrong manager node' => ['leave.request', array_replace($managerApproval, ['key' => 'unregistered']), false];
+ 
+     }
++
++    public function test_real_seeded_lifecycle_template_definitions_match_the_assigned_approval_whitelist(): void
++    {
++        $catalog = new CaseTemplateCatalog;
++        $codes = [];
++
++        foreach ($catalog->all() as $template) {
++            $code = (string) $template['code'];
++            $codes[] = $code;
++            $nodes = (array) ($template['definition']['nodes'] ?? []);
++            $hrNodes = array_values(array_filter(
++                $nodes,
++                static fn (array $node): bool => ($node['key'] ?? null) === 'hr_review',
++            ));
++
++            $this->assertCount(1, $hrNodes, $code.' must define exactly one hr_review node.');
++            $this->assertTrue(
++                AssignedApprovalNode::matches($code, $hrNodes[0]),
++                $code.' seeded hr_review node must be eligible for assigned-case authority.',
++            );
++        }
++
++        $this->assertContains('lifecycle.contract_renew', $codes);
++        $this->assertContains('lifecycle.rehire', $codes);
++    }
+ }
+diff --git a/deploy/compose/.env.example b/deploy/compose/.env.example
+index cb7eca10..84b64b72 100644
+--- a/deploy/compose/.env.example
++++ b/deploy/compose/.env.example
+@@ -15,3 +15,12 @@ MINIO_ROOT_USER=factoryhr
+ MINIO_ROOT_PASSWORD=change-me
+ AWS_BUCKET=factoryhr-private
+ AWS_DEFAULT_REGION=us-east-1
++
++# Statutory payroll parameters (production reference baseline; optional).
++# Production installs never fabricate statutory values: leave these unset and
++# run `payroll:seed-parameters` explicitly after the legal schedule is approved,
++# or set BOTH values to seed a versioned parameter set during installation.
++# The local `docker_up.sh --demo` path defaults to APPROVED_BY=1 and
++# PAYROLL_YEAR=2026 (synthetic DEMO parameters only).
++APPROVED_BY=
++PAYROLL_YEAR=
+diff --git a/deploy/scripts/docker_up.sh b/deploy/scripts/docker_up.sh
+index 818f60aa..c98c3c54 100644
+--- a/deploy/scripts/docker_up.sh
++++ b/deploy/scripts/docker_up.sh
+@@ -222,6 +222,14 @@ compose_mutation_silently "migrations failed" run --rm --no-deps -T "${DATABASE_
+ 
+ if [[ "${DEMO}" -eq 1 ]]; then
+     log "installing the demo baseline plus the synthetic dataset"
++    # A demo deployment must be able to run the payroll lock/calculate loop
++    # immediately. DEMO statutory parameters are synthetic, explicitly marked
++    # is_demo=true, and never written by the production reference path unless
++    # the operator supplies APPROVED_BY and PAYROLL_YEAR (BUG-0138).
++    DEMO_PAYROLL_YEAR="${PAYROLL_YEAR:-2026}"
++    DEMO_APPROVED_BY="${APPROVED_BY:-1}"
++    [[ "${DEMO_PAYROLL_YEAR}" =~ ^[0-9]{4}$ ]] || die "PAYROLL_YEAR must be a four-digit year"
++    [[ "${DEMO_APPROVED_BY}" =~ ^[1-9][0-9]*$ ]] || die "APPROVED_BY must be a positive user id"
+     compose_mutation_silently "demo hrms:install failed" run --rm --no-deps -T "${DATABASE_ENV[@]}" -e "DEMO_SEED_PASSWORD=${DEMO_SEED_PASSWORD}" bootstrap \
+         php backend/artisan hrms:install \
+         --company-code=DEMO-CN \
+@@ -230,12 +238,19 @@ if [[ "${DEMO}" -eq 1 ]]; then
+         --admin-username=demo.admin --admin-email=demo.admin@example.test \
+         --admin-password="${DEMO_SEED_PASSWORD}" \
+         --annual-days=15.00 --legal-basis="Synthetic demo policy, not legal advice" \
+-        --enable=payroll,time,self_service
++        --enable=payroll,time,self_service \
++        --approved-by="${DEMO_APPROVED_BY}" \
++        --payroll-year="${DEMO_PAYROLL_YEAR}"
+     compose_mutation_silently "iam:seed-demo failed" run --rm --no-deps -T "${DATABASE_ENV[@]}" bootstrap php backend/artisan iam:seed-demo
+     compose_mutation_silently "people:seed-demo failed" run --rm --no-deps -T "${DATABASE_ENV[@]}" bootstrap php backend/artisan people:seed-demo
+     compose_mutation_silently "talent:seed-demo failed" run --rm --no-deps -T "${DATABASE_ENV[@]}" bootstrap php backend/artisan talent:seed-demo
++    compose_mutation_silently "time:seed-demo failed" run --rm --no-deps -T "${DATABASE_ENV[@]}" bootstrap php backend/artisan time:seed-demo
++    compose_mutation_silently "people:seed-demo-approvers failed" run --rm --no-deps -T "${DATABASE_ENV[@]}" bootstrap php backend/artisan people:seed-demo-approvers
+ else
+     log "installing the production reference baseline"
++    # Production statutory parameters are never fabricated by default. Supply
++    # both APPROVED_BY and PAYROLL_YEAR only after the legal/statutory schedule
++    # has been approved and seeded, or run payroll:seed-parameters explicitly.
+     compose_mutation_silently "hrms:install failed" run --rm --no-deps -T "${DATABASE_ENV[@]}" bootstrap php backend/artisan hrms:install \
+         --company-code="${COMPANY_CODE}" \
+         --company-name="${COMPANY_NAME}" \
+diff --git a/deploy/scripts/tests/docker_up_guard_test.sh b/deploy/scripts/tests/docker_up_guard_test.sh
+index 3303a791..87903c26 100644
+--- a/deploy/scripts/tests/docker_up_guard_test.sh
++++ b/deploy/scripts/tests/docker_up_guard_test.sh
+@@ -274,9 +274,17 @@ for mode in ordinary demo; do
+     order 'artisan hrms:install' 'php-app php-worker php-scheduler nginx'
+     absent 'DROP DATABASE'
+     if [[ "$mode" == demo ]]; then
++        contains 'artisan hrms:install'
++        contains '--approved-by=1'
++        contains '--payroll-year=2026'
+         for seed in iam people talent; do contains "artisan ${seed}:seed-demo"; order "artisan ${seed}:seed-demo" 'php-app php-worker'; done
++        contains 'artisan time:seed-demo'
++        contains 'artisan people:seed-demo-approvers'
++        order 'artisan talent:seed-demo' 'artisan time:seed-demo'
++        order 'artisan time:seed-demo' 'artisan people:seed-demo-approvers'
++        order 'artisan people:seed-demo-approvers' 'php-app php-worker'
+         contains '/v1/auth/login'
+-    else absent ':seed-demo'; absent '/v1/auth/login'; fi
++    else absent ':seed-demo'; absent '--approved-by='; absent '--payroll-year='; absent '/v1/auth/login'; fi
+     [[ -z "$(find "${TMP_DIR}/locks" -name '*.lockdir' -print)" ]] || fail_test 'successful invocation retained lock'
+ done
+ 
+diff --git a/docs/audit/2026-11-25-v11-legacy-routes.md b/docs/audit/2026-11-25-v11-legacy-routes.md
+index b4bb568e..dbb670d2 100644
+--- a/docs/audit/2026-11-25-v11-legacy-routes.md
++++ b/docs/audit/2026-11-25-v11-legacy-routes.md
+@@ -4,10 +4,10 @@
+ > **不是**手工清单。`kernel` 由“控制器是否引用 CommandRunner/ProjectionResponder”判定，
+ > 不依赖人工声明，因此新端点一旦使用内核就会自动升级。
+ 
+-- v1 操作总数：**447**
+-- 有能力的操作：**441**
++- v1 操作总数：**452**
++- 有能力的操作：**446**
+ - 公共白名单操作：**6**
+-- kernel 操作：**286**
++- kernel 操作：**291**
+ 
+ ## 1. 台账
+ 
+@@ -483,5 +483,8 @@
+ | 448 | `GET` | `/v1/engagement/notices/{notice}/revisions` | `engagement.notice.read` | `—` | kernel | — |
+ | 449 | `DELETE` | `/v1/engagement/notices/{notice}` | `engagement.notice.manage` | `COMPANY` | kernel | — |
+ | 450 | `POST` | `/v1/engagement/notices/{notice}/restore-trash` | `engagement.notice.manage` | `COMPANY` | kernel | — |
++| 455 | `POST` | `/v1/engagement/notices/{notice}/schedule` | `engagement.notice.publish` | `COMPANY` | kernel | — |
++| 456 | `POST` | `/v1/engagement/notices/{notice}/schedule/cancel` | `engagement.notice.publish` | `COMPANY` | kernel | — |
++| 457 | `GET` | `/v1/recruitment/candidates/{id}/applications` | `recruitment.candidate.read` | `—` | kernel | — |
+ | 453 | `GET` | `/v1/time/attendance/recalculations/{id}` | `time.attendance.manage` | `—` | kernel | — |
+ | 454 | `POST` | `/v1/time/attendance/recalculations/{id}/retry` | `time.attendance.manage` | `—` | kernel | — |
+diff --git a/docs/openapi/openapi.yaml b/docs/openapi/openapi.yaml
+index d5313601..2e300c36 100644
+--- a/docs/openapi/openapi.yaml
++++ b/docs/openapi/openapi.yaml
+@@ -28205,7 +28205,81 @@ paths:
+       operationId: listTravelRequests
+       tags:
+         - Time
+-      summary: List authorized travel requests for an explicit employee subject
++      summary: List authorized travel requests for an explicit employee subject or team view
++      description: |
++        Lists travel requests visible to the authenticated actor. `view=my` is
++        SELF-only (the caller's own employment); a non-SELF actor that
++        explicitly sends `view=my` is rejected with 422 `VIEW_NOT_ALLOWED`.
++        Management actors must supply an explicit `employment_id` subject or
++        select `view=team` or `view=my_approvals`; a management actor that
++        supplies an explicit `employment_id` without a `view` defaults to
++        `view=team`. A management request with neither an explicit subject nor
++        a team/approval view is rejected with 422 `SUBJECT_REQUIRED`. Management
++        reads remain bounded by the actor's employment scope and never widen
++        beyond managed employment.
++      parameters:
++        - name: view
++          in: query
++          description: >-
++            Projection view. `my` applies to SELF callers only. A non-SELF
++            caller with an explicit `employment_id` and no `view` defaults to
++            `team`; without a subject, `team` or `my_approvals` is required.
++            An explicit non-SELF `view=my` is rejected with 422
++            `VIEW_NOT_ALLOWED`.
++          required: false
++          schema:
++            type: string
++            enum: [my, my_approvals, team]
++          allowEmptyValue: true
++        - name: employment_id
++          in: query
++          description: Explicit employee subject. Management actors must supply this or a team/approval view.
++          required: false
++          schema:
++            type: integer
++            minimum: 1
++        - name: department_id
++          in: query
++          description: Restrict rows to employments in the organization unit on the query business date.
++          required: false
++          schema:
++            type: integer
++            minimum: 1
++        - name: status
++          in: query
++          required: false
++          schema:
++            type: string
++            enum: [DRAFT, PENDING_APPROVAL, APPROVED, REJECTED, CANCELLED, COMPLETED]
++        - name: from
++          in: query
++          description: Include requests whose `to_date` is on or after this date.
++          required: false
++          schema:
++            type: string
++            format: date
++        - name: to
++          in: query
++          description: Include requests whose `from_date` is on or before this date.
++          required: false
++          schema:
++            type: string
++            format: date
++        - name: page
++          in: query
++          required: false
++          schema:
++            type: integer
++            minimum: 1
++            default: 1
++        - name: page_size
++          in: query
++          required: false
++          schema:
++            type: integer
++            minimum: 1
++            maximum: 100
++            default: 20
+       responses:
+         "200":
+           description: Travel request rows
+@@ -28229,6 +28303,18 @@ paths:
+           $ref: "#/components/responses/Unauthenticated"
+         "403":
+           $ref: "#/components/responses/Forbidden"
++        "404":
++          $ref: "#/components/responses/NotFound"
++        "422":
++          description: >-
++            Validation failed, including `SUBJECT_REQUIRED` when a management
++            actor omits both an explicit `employment_id` subject and a
++            `team`/`my_approvals` view, or `VIEW_NOT_ALLOWED` when a non-SELF
++            actor explicitly requests `view=my`.
++          content:
++            application/json:
++              schema:
++                $ref: "#/components/schemas/ErrorEnvelope"
+         "500":
+           $ref: "#/components/responses/InternalError"
+       x-capability: time.travel.read
+diff --git a/frontend/src/generated/api.ts b/frontend/src/generated/api.ts
+index 894abd19..309966df 100644
+--- a/frontend/src/generated/api.ts
++++ b/frontend/src/generated/api.ts
+@@ -2247,6 +2247,40 @@ export interface paths {
+         patch?: never;
+         trace?: never;
+     };
++    "/v1/engagement/notices/{notice}/schedule": {
++        parameters: {
++            query?: never;
++            header?: never;
++            path?: never;
++            cookie?: never;
++        };
++        get?: never;
++        put?: never;
++        /** Schedule an approved notice for its explicit planned publication time */
++        post: operations["engagementNoticesSchedule"];
++        delete?: never;
++        options?: never;
++        head?: never;
++        patch?: never;
++        trace?: never;
++    };
++    "/v1/engagement/notices/{notice}/schedule/cancel": {
++        parameters: {
++            query?: never;
++            header?: never;
++            path?: never;
++            cookie?: never;
++        };
++        get?: never;
++        put?: never;
++        /** Cancel a scheduled notice publication intent */
++        post: operations["engagementNoticesScheduleCancel"];
++        delete?: never;
++        options?: never;
++        head?: never;
++        patch?: never;
++        trace?: never;
++    };
+     "/v1/engagement/notices/{notice}/reads": {
+         parameters: {
+             query?: never;
+@@ -6362,7 +6396,19 @@ export interface paths {
+             path?: never;
+             cookie?: never;
+         };
+-        /** List authorized travel requests for an explicit employee subject */
++        /**
++         * List authorized travel requests for an explicit employee subject or team view
++         * @description Lists travel requests visible to the authenticated actor. `view=my` is
++         *     SELF-only (the caller's own employment); a non-SELF actor that
++         *     explicitly sends `view=my` is rejected with 422 `VIEW_NOT_ALLOWED`.
++         *     Management actors must supply an explicit `employment_id` subject or
++         *     select `view=team` or `view=my_approvals`; a management actor that
++         *     supplies an explicit `employment_id` without a `view` defaults to
++         *     `view=team`. A management request with neither an explicit subject nor
++         *     a team/approval view is rejected with 422 `SUBJECT_REQUIRED`. Management
++         *     reads remain bounded by the actor's employment scope and never widen
++         *     beyond managed employment.
++         */
+         get: operations["listTravelRequests"];
+         put?: never;
+         /** Open a travel request for an explicit authorized employee; overlapping trips conflict */
+@@ -10375,6 +10421,22 @@ export interface components {
+         NoticeEnvelope: components["schemas"]["Envelope"] & {
+             data?: components["schemas"]["Notice"];
+         };
++        NoticePublicationIntentEnvelope: components["schemas"]["Envelope"] & {
++            data?: {
++                id: number;
++                notice_id: number;
++                revision_no: number;
++                /** @enum {string} */
++                status: "SCHEDULED" | "CANCELLED" | "RUNNING" | "FAILED" | "EXECUTED";
++                /** Format: date-time */
++                planned_publish_at?: string | null;
++                /** Format: date-time */
++                authorization_valid_until?: string | null;
++                cancellation_reason?: string | null;
++                /** Format: date-time */
++                cancelled_at?: string | null;
++            };
++        };
+         NoticeRevisionEnvelope: {
+             code: string;
+             message: string;
+@@ -16616,6 +16678,78 @@ export interface operations {
+             500: components["responses"]["InternalError"];
+         };
+     };
++    engagementNoticesSchedule: {
++        parameters: {
++            query?: never;
++            header: {
++                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
++                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
++                "X-CSRF-Token": components["parameters"]["CsrfToken"];
++            };
++            path: {
++                notice: number;
++            };
++            cookie?: never;
++        };
++        requestBody?: never;
++        responses: {
++            /** @description Notice publication scheduled */
++            201: {
++                headers: {
++                    [name: string]: unknown;
++                };
++                content: {
++                    "application/json": components["schemas"]["NoticePublicationIntentEnvelope"];
++                };
++            };
++            401: components["responses"]["Unauthenticated"];
++            403: components["responses"]["Forbidden"];
++            404: components["responses"]["NotFound"];
++            409: components["responses"]["Conflict"];
++            419: components["responses"]["CsrfFailed"];
++            422: components["responses"]["ValidationFailed"];
++            500: components["responses"]["InternalError"];
++        };
++    };
++    engagementNoticesScheduleCancel: {
++        parameters: {
++            query?: never;
++            header: {
++                /** @description Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409. */
++                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
++                "X-CSRF-Token": components["parameters"]["CsrfToken"];
++            };
++            path: {
++                notice: number;
++            };
++            cookie?: never;
++        };
++        requestBody: {
++            content: {
++                "application/json": {
++                    reason: string;
++                };
++            };
++        };
++        responses: {
++            /** @description Notice publication schedule cancelled */
++            200: {
++                headers: {
++                    [name: string]: unknown;
++                };
++                content: {
++                    "application/json": components["schemas"]["NoticePublicationIntentEnvelope"];
++                };
++            };
++            401: components["responses"]["Unauthenticated"];
++            403: components["responses"]["Forbidden"];
++            404: components["responses"]["NotFound"];
++            409: components["responses"]["Conflict"];
++            419: components["responses"]["CsrfFailed"];
++            422: components["responses"]["ValidationFailed"];
++            500: components["responses"]["InternalError"];
++        };
++    };
+     engagementNoticesReads: {
+         parameters: {
+             query?: {
+@@ -26057,7 +26191,21 @@ export interface operations {
+     };
+     listTravelRequests: {
+         parameters: {
+-            query?: never;
++            query?: {
++                /** @description Projection view. `my` applies to SELF callers only. A non-SELF caller with an explicit `employment_id` and no `view` defaults to `team`; without a subject, `team` or `my_approvals` is required. An explicit non-SELF `view=my` is rejected with 422 `VIEW_NOT_ALLOWED`. */
++                view?: "my" | "my_approvals" | "team";
++                /** @description Explicit employee subject. Management actors must supply this or a team/approval view. */
++                employment_id?: number;
++                /** @description Restrict rows to employments in the organization unit on the query business date. */
++                department_id?: number;
++                status?: "DRAFT" | "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "CANCELLED" | "COMPLETED";
++                /** @description Include requests whose `to_date` is on or after this date. */
++                from?: string;
++                /** @description Include requests whose `from_date` is on or before this date. */
++                to?: string;
++                page?: number;
++                page_size?: number;
++            };
+             header?: never;
+             path?: never;
+             cookie?: never;
+@@ -26079,6 +26227,16 @@ export interface operations {
+             };
+             401: components["responses"]["Unauthenticated"];
+             403: components["responses"]["Forbidden"];
++            404: components["responses"]["NotFound"];
++            /** @description Validation failed, including `SUBJECT_REQUIRED` when a management actor omits both an explicit `employment_id` subject and a `team`/`my_approvals` view, or `VIEW_NOT_ALLOWED` when a non-SELF actor explicitly requests `view=my`. */
++            422: {
++                headers: {
++                    [name: string]: unknown;
++                };
++                content: {
++                    "application/json": components["schemas"]["ErrorEnvelope"];
++                };
++            };
+             500: components["responses"]["InternalError"];
+         };
+     };
+diff --git a/frontend/src/modules/people/employees/pages/EmployeeDetailPage.vue b/frontend/src/modules/people/employees/pages/EmployeeDetailPage.vue
+index 2a8886cc..d69280e3 100644
+--- a/frontend/src/modules/people/employees/pages/EmployeeDetailPage.vue
++++ b/frontend/src/modules/people/employees/pages/EmployeeDetailPage.vue
+@@ -91,10 +91,24 @@ const activeTab = computed<EmployeeTabKey>(() => {
+   return normaliseQueryTab(route.query.tab)
+ })
+ 
+-const canEdit = computed(() => session.can('people.employee.manage'))
+-const canArchive = computed(() => session.can('people.employee.archive'))
+-const canRestore = computed(() => session.can('people.employee.restore'))
+-const movementKinds = computed(() => allowedMovementKinds(session.capabilities))
++// Write controls require both the backend capability and the matching UI
++// business permission (ADR-0047). The list page already intersects archive /
++// restore with uiCan; the detail page must not widen those controls to
++// read-only UI roles such as HR_ADMIN.
++const canEdit = computed(
++  () => session.can('people.employee.manage') && session.uiCan('people.employee.detail', 'update'),
++)
++const canArchive = computed(
++  () => session.can('people.employee.archive') && session.uiCan('people.employee', 'delete'),
++)
++const canRestore = computed(
++  () => session.can('people.employee.restore') && session.uiCan('people.employee', 'restore'),
++)
++const movementKinds = computed(() => (
++  session.uiCan('people.employee', 'update')
++    ? allowedMovementKinds(session.capabilities)
++    : []
++))
+ const movementOpen = ref(false)
+ const movementEmployees = ref<EmployeeOption[]>([])
+ const movementOrgUnits = ref<OrgUnitOption[]>([])
+diff --git a/frontend/tests/unit/EmployeeDetailPage.spec.ts b/frontend/tests/unit/EmployeeDetailPage.spec.ts
+index 5150b106..dd06976a 100644
+--- a/frontend/tests/unit/EmployeeDetailPage.spec.ts
++++ b/frontend/tests/unit/EmployeeDetailPage.spec.ts
+@@ -192,12 +192,16 @@ async function mountPage(
+     'people.employee.archive',
+     'people.employee.restore',
+   ],
++  uiPermissions: Array<{ permission_key: string; page_code: string; operations: string[] }> = [
++    { permission_key: 'people.employee.detail', page_code: 'employee-detail', operations: ['read', 'create', 'update', 'delete'] },
++    { permission_key: 'people.employee', page_code: 'hr-employees', operations: ['read', 'create', 'update', 'delete', 'restore'] },
++  ],
+ ): Promise<{ wrapper: VueWrapper; router: Router }> {
+   const pinia = createPinia()
+   setActivePinia(pinia)
+   const session = useSessionStore()
+   session.$patch({ status: 'authenticated', capabilities })
+-  session.uiBusinessPermissions = [{ permission_key: 'people.employee.detail', page_code: 'employee-detail', operations: ['read', 'create', 'update', 'delete'] }]
++  session.uiBusinessPermissions = uiPermissions
+ 
+   const router = createRouter({
+     history: createMemoryHistory(),
+@@ -362,6 +366,29 @@ describe('EmployeeDetailPage', () => {
+     expect(actionButton(wrapper, '恢复')).toBeUndefined()
+   })
+ 
++  it('intersects write capabilities with UI permissions (HR_ADMIN read-only detail)', async () => {
++    const { wrapper } = await mountPage(
++      '/hr/employees/1',
++      [
++        'people.employee.read',
++        'people.employee.manage',
++        'people.employee.archive',
++        'people.employee.restore',
++        'lifecycle.transfer.manage',
++        'lifecycle.probation.manage',
++      ],
++      [
++        { permission_key: 'people.employee', page_code: 'hr-employees', operations: ['read'] },
++        { permission_key: 'people.employee.detail', page_code: 'employee-detail', operations: ['read'] },
++      ],
++    )
++
++    expect(actionButton(wrapper, '编辑')).toBeUndefined()
++    expect(actionButton(wrapper, '归档')).toBeUndefined()
++    expect(actionButton(wrapper, '恢复')).toBeUndefined()
++    expect(wrapper.find('[data-testid="employee-move-open"]').exists()).toBe(false)
++  })
++
+   it('shows one movement entry only with at least one lifecycle capability', async () => {
+     const { wrapper } = await mountPage('/hr/employees/1', [
+       'people.employee.read',
+diff --git a/frontend/tests/unit/LeaveWorkspace.spec.ts b/frontend/tests/unit/LeaveWorkspace.spec.ts
+index 389a1bd5..af6b223d 100644
+--- a/frontend/tests/unit/LeaveWorkspace.spec.ts
++++ b/frontend/tests/unit/LeaveWorkspace.spec.ts
+@@ -722,7 +722,9 @@ describe('Leave panel applied subject isolation', () => {
+     const picker = wrapper.findComponent({ name: 'EmployeePicker' })
+     picker.vm.$emit('update:modelValue', 3)
+     await flushPromises()
+-    expect(resource.get).not.toHaveBeenCalled()
++    // Selecting a picker value may hydrate the selected employee row, but a
++    // standalone panel must not query balances until the explicit search.
++    expect(resource.get).not.toHaveBeenCalledWith('/v1/time/leave/balances', expect.anything())
+     await wrapper.get('[data-testid="leave-balance-subject-search"]').trigger('submit')
+     await flushPromises()
+     expect(resource.get).toHaveBeenCalledWith('/v1/time/leave/balances', { employment_id: 3 })
+diff --git a/frontend/tests/unit/employeeOnboardingManager.spec.ts b/frontend/tests/unit/employeeOnboardingManager.spec.ts
+index 3361f062..f954cc07 100644
+--- a/frontend/tests/unit/employeeOnboardingManager.spec.ts
++++ b/frontend/tests/unit/employeeOnboardingManager.spec.ts
+@@ -143,9 +143,12 @@ describe('EmployeeCreateDrawer onboarding manager', () => {
+     expect(resource.get).toHaveBeenLastCalledWith('/v1/employees', expect.objectContaining({ as_of: '2027-01-02' }))
+ 
+     await wrapper.get('[data-testid="employee-valid-from"]').setValue('2027-03-04')
+-    expect(resource.get).toHaveBeenCalledTimes(1)
++    await flushPromises()
++    // Changing the effective date rehydrates the already-selected manager for
++    // the new as_of; it must not reload the manager list until asked again.
++    expect(resource.get).toHaveBeenCalledWith('/v1/employees/77', { as_of: '2027-03-04' })
+     await selectManager(wrapper)
+-    expect(resource.get).toHaveBeenLastCalledWith('/v1/employees', expect.objectContaining({ as_of: '2027-03-04' }))
++    expect(resource.get).toHaveBeenCalledWith('/v1/employees', expect.objectContaining({ as_of: '2027-03-04' }))
+     await wrapper.get('[data-testid="employee-save"]').trigger('click')
+     await flushPromises()
+     expect(resource.post.mock.calls[0]?.[1].assignment).toEqual(expect.objectContaining({
+diff --git a/scripts/audit_action_manifest.mjs b/scripts/audit_action_manifest.mjs
+index b7c180bb..fec212ad 100644
+--- a/scripts/audit_action_manifest.mjs
++++ b/scripts/audit_action_manifest.mjs
+@@ -472,7 +472,7 @@ function main() {
+       actions: dispositions,
+       gaps: gapDocument,
+       resources,
+-      expectedCounts: { pageActions: 208, writeGaps: 49, capabilityGaps: 0 },
++      expectedCounts: { pageActions: 210, writeGaps: 49, capabilityGaps: 0 },
+    })
+     const validationErrors = [...resourceValidation.errors, ...dispositionValidation.errors]
+     if (validationErrors.length > 0) {
+@@ -548,7 +548,7 @@ function main() {
+     actions: generatedDispositions,
+     gaps: gapDocument,
+     resources: generatedResources,
+-    expectedCounts: { pageActions: 208, writeGaps: 49, capabilityGaps: 0 },
++    expectedCounts: { pageActions: 210, writeGaps: 49, capabilityGaps: 0 },
+  })
+   const diskErrors = [...diskResourceValidation.errors, ...diskDispositionValidation.errors]
+   if (diskErrors.length > 0) {

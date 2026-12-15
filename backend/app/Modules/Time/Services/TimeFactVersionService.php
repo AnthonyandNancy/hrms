@@ -530,11 +530,11 @@ final class TimeFactVersionService
             $state = strtoupper((string) $projection->state);
             $caseId = (int) $projection->case_id;
 
-            if (in_array($state, ['REJECTED', 'WITHDRAWN', 'RETURNED', 'CANCELLED', 'RELEASED'], true)) {
+            if (in_array($state, ['REJECTED', 'WITHDRAWN', 'RETURNED', 'CANCELLED', 'RELEASED', 'REVOKED'], true)) {
                 continue;
             }
 
-            if (! in_array($state, ['APPROVED', 'CONSUMED', 'REVOKED'], true)) {
+            if (! in_array($state, ['APPROVED', 'CONSUMED'], true)) {
                 $blockers[] = $this->blocker(
                     'LEAVE_APPROVAL_UNRESOLVED',
                     "员工 {$projection->employment_id} 的请假申请 {$caseId} 审批状态未闭环。",
@@ -600,10 +600,6 @@ final class TimeFactVersionService
             }
 
             if (! $hasConsumption) {
-                if ($state === 'REVOKED') {
-                    continue;
-                }
-
                 $blockers[] = $this->blocker(
                     'LEAVE_LEDGER_NET_MISSING',
                     "员工 {$projection->employment_id} 的已批准请假 {$caseId} 缺少有效消费流水。",
@@ -676,7 +672,7 @@ final class TimeFactVersionService
                     'source_type' => 'LEAVE_REQUEST',
                     'source_id' => (string) $caseId,
                     'source_revision' => 'POLICY-'.$policy->version.'|ENTRY-'.$this->maxLedgerEntryId($caseEntries),
-                    'approval_status' => $state === 'REVOKED' ? 'REVOKED' : 'APPROVED',
+                    'approval_status' => 'APPROVED',
                     'source_hash' => hash('sha256', implode('|', [
                         'leave',
                         (int) $projection->employment_id,
@@ -1060,16 +1056,32 @@ final class TimeFactVersionService
             $evidenceEmploymentIds[(int) $schedule->employment_id] = true;
         }
 
-        $leaveEmploymentIds = LeaveRequestProjection::query()
+        $leaveProjections = LeaveRequestProjection::query()
             ->where('from_date', '<=', $end)
             ->where('to_date', '>=', $start)
-            ->whereNotIn('state', ['REJECTED', 'WITHDRAWN', 'RETURNED', 'CANCELLED', 'RELEASED'])
-            ->pluck('employment_id')
-            ->map(static fn (mixed $id): int => (int) $id)
-            ->all();
+            ->whereNotIn('state', ['REJECTED', 'WITHDRAWN', 'RETURNED', 'CANCELLED', 'RELEASED', 'REVOKED'])
+            ->get(['case_id', 'employment_id']);
 
-        foreach ($leaveEmploymentIds as $employmentId) {
-            $evidenceEmploymentIds[$employmentId] = true;
+        if ($leaveProjections->isNotEmpty()) {
+            $leaveCaseIds = $leaveProjections->pluck('case_id')->map(static fn (mixed $id): int => (int) $id)->all();
+            $caseNet = LeaveLedgerEntry::query()
+                ->whereIn('case_id', $leaveCaseIds)
+                ->whereIn('account', ['CONSUME', 'REVERSE'])
+                ->selectRaw('case_id, SUM(quantity_minutes) AS net_minutes')
+                ->groupBy('case_id')
+                ->pluck('net_minutes', 'case_id');
+
+            // Only a non-terminal projection with remaining net consumption
+            // is eligible leave evidence. An approved request whose ledger was
+            // fully reversed (net 0) must not keep a month closable with zero
+            // leave rows, matching PayrollInputDirectoryService.
+            foreach ($leaveProjections as $projection) {
+                $caseId = (int) $projection->case_id;
+
+                if ((int) ($caseNet[$caseId] ?? 0) < 0) {
+                    $evidenceEmploymentIds[(int) $projection->employment_id] = true;
+                }
+            }
         }
 
         $overtimeEmploymentIds = OvertimeRequest::query()
