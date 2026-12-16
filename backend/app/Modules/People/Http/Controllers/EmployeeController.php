@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\People\Http\Controllers;
 
 use App\Modules\IAM\Contracts\Principal;
+use App\Modules\IAM\Contracts\PrincipalAuthorityReader;
 use App\Modules\Lifecycle\Contracts\OnboardingCaseCommand;
 use App\Modules\People\Contracts\OnboardingDraftStore;
 use App\Modules\People\Http\Requests\CreateEmployeeRequest;
@@ -35,6 +36,7 @@ final class EmployeeController
         private readonly CompanyBusinessDate $businessDates,
         private readonly AuditRecorder $audit,
         private readonly EmployeeFieldProjection $fieldProjection,
+        private readonly PrincipalAuthorityReader $authorityReader,
     ) {}
 
     public function index(Request $request, AsOfEmployeeQuery $query): JsonResponse
@@ -313,10 +315,19 @@ final class EmployeeController
 
     private function assertDirectoryRead(Principal $principal, string $businessDate): void
     {
-        if (! $this->authorizer->allows($principal, 'people.employee.read', AnchorRef::company(), $businessDate)
-            && ! $this->authorizer->allows($principal, 'people.employee.read', AnchorRef::managed(), $businessDate)) {
-            throw new AuthorizationException('Forbidden.');
+        if ($this->authorizer->allows($principal, 'people.employee.read', AnchorRef::company(), $businessDate)
+            || $this->authorizer->allows($principal, 'people.employee.read', AnchorRef::managed(), $businessDate)) {
+            return;
         }
+
+        foreach ($this->authorityReader->grants($principal, $businessDate) as $grant) {
+            if (($grant['capability'] ?? '') === 'people.employee.read'
+                && in_array(strtoupper((string) ($grant['anchor_type'] ?? '')), ['ORG_UNIT', 'ORG_SUBTREE'], true)) {
+                return;
+            }
+        }
+
+        throw new AuthorizationException('Forbidden.');
     }
 
     private function assertPermits(Principal $principal, string $capability, string $on): void

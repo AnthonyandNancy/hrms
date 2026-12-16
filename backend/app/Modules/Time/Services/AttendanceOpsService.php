@@ -394,12 +394,18 @@ final class AttendanceOpsService
      */
     private function applyScheduleScope(Builder $query, TimeActor $actor): void
     {
-        $scope = strtoupper($actor->scope);
+        $scope = $actor->scopeFor('time.shift.read');
 
-        if ($scope === 'SELF') {
-            $query->where('employment_id', $actor->employmentId ?? -1);
-        } elseif ($scope === 'MANAGED') {
-            $query->whereIn('employment_id', $actor->managedEmploymentIds === [] ? [-1] : $actor->managedEmploymentIds);
+        if ($scope === null) {
+            return;
         }
+
+        if ($scope === []) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
+        $query->whereIn('employment_id', $scope);
     }
 }

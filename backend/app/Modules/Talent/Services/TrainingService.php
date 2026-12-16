@@ -50,15 +50,21 @@ final class TrainingService
             $title = (string) $input['title'];
             $defaultCapacity = (int) ($input['default_capacity'] ?? 0);
 
-            $program = TrainingProgram::query()->firstOrCreate(
-                ['code' => $code],
-                [
-                    'title' => $title,
-                    'status' => 'ACTIVE',
-                    'default_capacity' => $defaultCapacity,
-                    'recorded_at' => $this->clock->now(),
-                ],
-            );
+            try {
+                $program = TrainingProgram::query()->firstOrCreate(
+                    ['code' => $code],
+                    [
+                        'title' => $title,
+                        'status' => 'ACTIVE',
+                        'default_capacity' => $defaultCapacity,
+                        'recorded_at' => $this->clock->now(),
+                    ],
+                );
+            } catch (UniqueConstraintViolationException) {
+                throw new ConflictException('A training program with this code already exists.', [
+                    'reason' => 'TRAINING_PROGRAM_DUPLICATE',
+                ]);
+            }
 
             if (! $program->wasRecentlyCreated) {
                 $sameContent = (string) $program->title === $title
@@ -670,11 +676,16 @@ final class TrainingService
     }
 
     /**
+     * @param  list<int>|null  $visibleEmploymentIds  null means the whole company
      * @return list<array<string, mixed>>
      */
-    public function report(?int $programId = null, ?int $employmentId = null): array
+    public function report(?int $programId = null, ?int $employmentId = null, ?array $visibleEmploymentIds = null): array
     {
         return TrainingEnrollment::query()
+            ->when($visibleEmploymentIds !== null, fn ($query) => $query->whereIn(
+                'employment_id',
+                $visibleEmploymentIds === [] ? [-1] : $visibleEmploymentIds,
+            ))
             ->when($employmentId !== null, fn ($query) => $query->where('employment_id', $employmentId))
             ->when($programId !== null, fn ($query) => $query->whereIn(
                 'session_id',

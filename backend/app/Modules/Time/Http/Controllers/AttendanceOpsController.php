@@ -172,6 +172,7 @@ final class AttendanceOpsController
             $actor,
             (int) $data['employment_id'],
             (string) $data['business_date'],
+            'time.shift.schedule.manage',
         );
 
         $payload = [
@@ -223,7 +224,7 @@ final class AttendanceOpsController
         $this->principals->resolve();
         $actor = $this->scope->actor($request);
 
-        if (! $this->scope->canReadCompanyScope($actor)) {
+        if (! $this->scope->canReadCompanyScope($actor, 'time.attendance.read')) {
             throw new NotFoundOrForbiddenException;
         }
 
@@ -265,7 +266,7 @@ final class AttendanceOpsController
         $this->principals->resolve();
         $actor = $this->scope->actor($request);
 
-        if (! $this->scope->canReadCompanyScope($actor)) {
+        if (! $this->scope->canReadCompanyScope($actor, 'time.attendance.device.read')) {
             throw new NotFoundOrForbiddenException;
         }
 

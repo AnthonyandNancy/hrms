@@ -248,6 +248,7 @@ final class RoleAdminService
                     ->where('role_code', (string) $role->code)
                     ->where('state', 'ACTIVE')
                     ->whereNull('revoked_at')
+                    ->whereHas('user', static fn ($query) => $query->whereColumn('users.auth_version', 'user_roles.auth_version'))
                     ->where(static fn ($query) => $query->whereNull('valid_to')->orWhere('valid_to', '>=', $nextDayStart))
                     ->orderBy('id')
                     ->lockForUpdate()
@@ -343,6 +344,7 @@ final class RoleAdminService
                 ->where('role_code', (string) $role->code)
                 ->where('state', 'ACTIVE')
                 ->whereNull('revoked_at')
+                ->whereHas('user', static fn ($query): mixed => $query->whereColumn('users.auth_version', 'user_roles.auth_version'))
                 ->where(static fn ($query): mixed => $query
                     ->whereNull('valid_to')
                     ->orWhere('valid_to', '>=', $nextDayStart))
@@ -405,6 +407,7 @@ final class RoleAdminService
             ->groupBy(static fn (RoleCapability $grant): string => (string) $grant->role_code);
         $assignmentsByRole = UserRole::query()
             ->whereIn('role_code', $codes)
+            ->whereHas('user', static fn ($query): mixed => $query->whereColumn('users.auth_version', 'user_roles.auth_version'))
             ->orderBy('id')
             ->get()
             ->groupBy(static fn (UserRole $assignment): string => (string) $assignment->role_code);
@@ -461,7 +464,11 @@ final class RoleAdminService
     ): array {
         $code = (string) $role->code;
         $row = $this->payload($role, $grants);
-        $assignments ??= UserRole::query()->where('role_code', $code)->orderBy('id')->get();
+        $assignments ??= UserRole::query()
+            ->where('role_code', $code)
+            ->whereHas('user', static fn ($query): mixed => $query->whereColumn('users.auth_version', 'user_roles.auth_version'))
+            ->orderBy('id')
+            ->get();
         $utcDate = $this->clock->now()->utc()->toDateString();
         $activeUserIds ??= $assignments->filter(static fn (UserRole $assignment): bool => (string) $assignment->state === 'ACTIVE'
             && $assignment->revoked_at === null
@@ -578,6 +585,7 @@ final class RoleAdminService
         $utcDate = $this->clock->now()->utc()->toDateString();
         $nextDayStart = BindingValidity::nextDayStart($utcDate);
         $query = UserRole::query()->where('role_code', $code)->where('state', 'ACTIVE')->whereNull('revoked_at')
+            ->whereHas('user', static fn ($query): mixed => $query->whereColumn('users.auth_version', 'user_roles.auth_version'))
             ->where('valid_from', '<', $nextDayStart)
             ->where(static fn ($q) => $q->whereNull('valid_to')->orWhere('valid_to', '>=', $nextDayStart));
         if ($lock) {

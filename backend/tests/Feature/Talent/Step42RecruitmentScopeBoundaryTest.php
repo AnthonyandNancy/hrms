@@ -111,15 +111,15 @@ final class Step42RecruitmentScopeBoundaryTest extends AuthorizationTestSupport
             'reason' => 'Synthetic Q10 scoped closure.',
         ], ['Idempotency-Key' => 'synthetic-q10-scoped-close']);
 
-        $httpAllowed = $scope === 'COMPANY';
+        $httpAllowed = $allowed;
         if ($httpAllowed) {
             $update->assertOk()->assertJsonPath('data.title', 'Synthetic Q10 scoped update');
             $move->assertOk()->assertJsonPath('data.org_unit_id', $targetOrgId);
             $close->assertOk()->assertJsonPath('data.status', 'CLOSED');
         } else {
-            $update->assertForbidden();
-            $move->assertForbidden();
-            $close->assertForbidden();
+            $update->assertNotFound();
+            $move->assertNotFound();
+            $close->assertNotFound();
         }
 
         $freshTarget = $targetRow->fresh();

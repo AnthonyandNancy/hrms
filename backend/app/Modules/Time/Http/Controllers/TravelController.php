@@ -6,10 +6,15 @@ namespace App\Modules\Time\Http\Controllers;
 
 use App\Modules\Time\Contracts\TimeActor;
 use App\Modules\Time\Http\TimeRequestScope;
+use App\Modules\Time\Models\BusinessTripRecord;
+use App\Modules\Time\Models\TravelRequestChange;
 use App\Modules\Time\Services\TravelService;
 use App\Shared\ApiResponse;
+use App\Shared\Authorization\AnchorRef;
 use App\Shared\Authorization\AnchorType;
+use App\Shared\Authorization\Authorizer;
 use App\Shared\Authorization\Contracts\PersonEmploymentDirectory;
+use App\Shared\Authorization\PrincipalResolver;
 use App\Shared\Commands\CommandDefinition;
 use App\Shared\Commands\CommandResult;
 use App\Shared\Commands\CommandRunner;
@@ -17,6 +22,8 @@ use App\Shared\Exceptions\NoActiveEmploymentException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Projections\ProjectionResponder;
+use App\Shared\Time\Clock;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -36,6 +43,9 @@ final class TravelController
         private readonly CommandRunner $commands,
         private readonly ProjectionResponder $projections,
         private readonly PersonEmploymentDirectory $people,
+        private readonly Authorizer $authorizer,
+        private readonly PrincipalResolver $principals,
+        private readonly Clock $clock,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -46,9 +56,12 @@ final class TravelController
         $requestedEmploymentId = $request->query('employment_id');
         $hasEmploymentId = (is_string($requestedEmploymentId) || is_int($requestedEmploymentId))
             && trim((string) $requestedEmploymentId) !== '';
+        $travelScope = $actor->scopeFor('time.travel.read');
+        $isSelf = $travelScope !== null && $actor->employmentId !== null
+            && $travelScope === [$actor->employmentId];
         $view = is_string($requestedView) && $requestedView !== ''
             ? $requestedView
-            : ($actor->scope !== 'SELF' && $hasEmploymentId ? 'team' : 'my');
+            : (! $isSelf && $hasEmploymentId ? 'team' : 'my');
 
         // V2.5 management views must not default to the caller's own
         // employment. The query's explicit employment_id (validated below) is
@@ -56,7 +69,7 @@ final class TravelController
         // self read. A management caller that supplies an explicit subject
         // without a view reads through the team view so the subject is not
         // intersected with a zero self employment id.
-        $employmentId = $view === 'my' && $actor->scope === 'SELF'
+        $employmentId = $view === 'my' && $isSelf
             ? $this->selfEmploymentId($actor)
             : 0;
         $data = $request->validate([
@@ -78,7 +91,7 @@ final class TravelController
         // never silently become an empty management read: reject it
         // explicitly so a management caller selects a subject, team or
         // my_approvals view instead (BUG-0141).
-        if ($actor->scope !== 'SELF' && is_string($requestedView) && $requestedView === 'my') {
+        if (! $isSelf && is_string($requestedView) && $requestedView === 'my') {
             throw new ValidationException(
                 ['view' => ['view=my is reserved for SELF callers.']],
                 'view=my is reserved for SELF callers.',
@@ -89,7 +102,7 @@ final class TravelController
         // Management views require an explicit subject or an explicit team /
         // approval view. A missing subject must not become a company-wide
         // read via the `my` query fallback.
-        if ($actor->scope !== 'SELF'
+        if (! $isSelf
             && ! isset($data['employment_id'])
             && ! in_array((string) ($data['view'] ?? ''), ['team', 'my_approvals'], true)) {
             throw new ValidationException(
@@ -99,11 +112,11 @@ final class TravelController
             );
         }
 
-        $employmentScope = $this->employmentScope($actor);
+        $employmentScope = $travelScope;
         $departmentEmploymentIds = null;
 
         if (isset($data['employment_id'])) {
-            $this->scope->employment($actor, (int) $data['employment_id'], $today);
+            $this->scope->employment($actor, (int) $data['employment_id'], $today, 'time.travel.read');
         }
 
         if (isset($data['department_id'])) {
@@ -149,7 +162,7 @@ final class TravelController
     public function show(Request $request, int $id): JsonResponse
     {
         $actor = $this->scope->actor($request);
-        $record = \App\Modules\Time\Models\BusinessTripRecord::query()->whereKey($id)->first();
+        $record = BusinessTripRecord::query()->whereKey($id)->first();
 
         if ($record === null) {
             throw new NotFoundOrForbiddenException;
@@ -159,6 +172,7 @@ final class TravelController
             $actor,
             (int) $record->employment_id,
             $record->from_date->format('Y-m-d'),
+            'time.travel.read',
         );
 
         return ApiResponse::ok($this->travel->requestDetail($record));
@@ -177,7 +191,7 @@ final class TravelController
 
         // Change derives its subject from the persisted trip, not a
         // client-supplied subject. The service performs the ownership check.
-        $record = \App\Modules\Time\Models\BusinessTripRecord::query()->whereKey($id)->first();
+        $record = BusinessTripRecord::query()->whereKey($id)->first();
 
         if ($record === null) {
             throw new NotFoundOrForbiddenException;
@@ -187,6 +201,7 @@ final class TravelController
             $actor,
             $record->from_date->format('Y-m-d'),
             (int) $record->employment_id,
+            'time.travel.request',
         );
         $employmentId = $employment->employmentId;
         $payload = [
@@ -241,6 +256,7 @@ final class TravelController
             $actor,
             (string) $data['from_date'],
             (int) $data['employment_id'],
+            'time.travel.request',
         )->employmentId;
         $fromDate = (string) $data['from_date'];
         $payload = [
@@ -287,7 +303,7 @@ final class TravelController
 
         // Cancellation derives the subject from the trip row; a client cannot
         // cancel another employee's trip by sending a different subject.
-        $record = \App\Modules\Time\Models\BusinessTripRecord::query()->whereKey($id)->first();
+        $record = BusinessTripRecord::query()->whereKey($id)->first();
 
         if ($record === null) {
             throw new NotFoundOrForbiddenException;
@@ -297,6 +313,7 @@ final class TravelController
             $actor,
             $record->from_date->format('Y-m-d'),
             (int) $record->employment_id,
+            'time.travel.request',
         )->employmentId;
         $payload = ['travel_id' => $id, 'reason' => (string) $data['reason']];
 
@@ -335,6 +352,43 @@ final class TravelController
             'comment' => ['sometimes', 'nullable', 'string', 'max:4000'],
         ]);
 
+        $trip = BusinessTripRecord::query()->whereKey($id)->first();
+        if ($trip === null) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        $approveScope = $actor->scopeFor('time.travel.approve');
+        $companyWide = $approveScope === null;
+
+        if (! $companyWide && ! in_array((int) $trip->employment_id, $approveScope, true)) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        $pendingChange = TravelRequestChange::query()
+            ->where('travel_id', $id)
+            ->where('status', TravelRequestChange::STATUS_PENDING)
+            ->first();
+        $decisionCaseIds = [];
+
+        if ((string) $trip->status === 'PENDING_APPROVAL' && $trip->case_id !== null) {
+            $decisionCaseIds[] = (int) $trip->case_id;
+        }
+
+        if ($pendingChange !== null
+            && $pendingChange->case_id !== null
+            && in_array((string) $trip->status, ['PENDING_APPROVAL', 'APPROVED'], true)) {
+            $decisionCaseIds[] = (int) $pendingChange->case_id;
+        }
+
+        $principal = $this->principals->resolve();
+        $today = $this->clock->now()->utc()->toDateString();
+
+        foreach (array_values(array_unique($decisionCaseIds)) as $caseId) {
+            if (! $this->authorizer->allows($principal, 'workflow.case.decide', AnchorRef::case($caseId), $today)) {
+                throw new AuthorizationException('Forbidden.');
+            }
+        }
+
         $payload = [
             'travel_id' => $id,
             'decision' => (string) $data['decision'],
@@ -345,21 +399,20 @@ final class TravelController
             new CommandDefinition(
                 name: 'time.travel.request.decide',
                 capability: 'time.travel.approve',
-                anchor: AnchorType::MANAGED,
+                anchor: AnchorType::SELF,
                 idempotent: true,
                 invariants: [],
                 effect: null,
                 auditAction: 'time.travel.decided',
             ),
             $payload,
-            function () use ($actor, $id, $payload): array {
-                $companyWide = $actor->scope === 'COMPANY';
+            function () use ($actor, $id, $payload, $approveScope, $companyWide): array {
                 $body = $this->travel->approve(
                     $id,
                     (string) $payload['decision'],
                     (string) $payload['comment'],
                     $actor->userId,
-                    $actor->managedEmploymentIds,
+                    $approveScope ?? [],
                     $companyWide,
                 );
 
@@ -388,19 +441,6 @@ final class TravelController
         }
 
         return $response;
-    }
-
-    /**
-     * @return list<int>|null null means the whole company
-     */
-    private function employmentScope(TimeActor $actor): ?array
-    {
-        return match ($actor->scope) {
-            'SELF' => $actor->employmentId !== null ? [$actor->employmentId] : [],
-            'MANAGED' => $actor->managedEmploymentIds,
-            'COMPANY', 'HR', 'ADMIN' => null,
-            default => [],
-        };
     }
 
     private function selfEmploymentId(TimeActor $actor): int

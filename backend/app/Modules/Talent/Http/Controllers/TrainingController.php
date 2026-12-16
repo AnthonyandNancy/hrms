@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Talent\Http\Controllers;
 
+use App\Modules\People\Contracts\EmploymentScopeDirectory;
 use App\Modules\Talent\Models\TrainingCourse;
 use App\Modules\Talent\Models\TrainingEnrollment;
 use App\Modules\Talent\Models\TrainingProgram;
@@ -17,6 +18,7 @@ use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\PrincipalResolver;
 use App\Shared\Commands\CommandDefinition;
 use App\Shared\Commands\CommandRunner;
+use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Projections\ProjectionResponder;
 use App\Shared\Projections\ProjectionResult;
 use App\Shared\Time\CompanyBusinessDate;
@@ -42,6 +44,7 @@ final class TrainingController
         private readonly TrainingExamService $exams,
         private readonly TrainingExamAttemptService $attempts,
         private readonly TrainingLifecycleService $lifecycle,
+        private readonly EmploymentScopeDirectory $employmentScope,
     ) {}
 
     public function plans(Request $request): JsonResponse
@@ -454,9 +457,11 @@ final class TrainingController
     public function feedback(Request $request): JsonResponse
     {
         $enrollmentId = $request->query('enrollment_id') !== null ? (int) $request->query('enrollment_id') : null;
+        $asOf = $this->asOf($request);
+        $visible = $this->visibleEmploymentScope('training.feedback.manage', $asOf);
 
         return $this->projections->ok(
-            $this->lifecycle->feedback($enrollmentId, $this->asOf($request)),
+            $this->lifecycle->feedback($enrollmentId, $asOf, $visible),
         );
     }
 
@@ -469,17 +474,21 @@ final class TrainingController
             'questionnaire' => ['nullable', 'array'],
         ]);
 
-        return $this->runCommand($request, 'talent.training.feedback.record', 'training.feedback.manage', $data, function (int $actorUserId) use ($data): array {
-            return ['status' => 201, 'body' => $this->lifecycle->createFeedback($actorUserId, $data)];
+        $visible = $this->visibleEmploymentScope('training.feedback.manage', $this->asOf($request));
+
+        return $this->runCommand($request, 'talent.training.feedback.record', 'training.feedback.manage', $data, function (int $actorUserId) use ($data, $visible): array {
+            return ['status' => 201, 'body' => $this->lifecycle->createFeedback($actorUserId, $data, $visible)];
         });
     }
 
     public function records(Request $request): JsonResponse
     {
         $employmentId = $request->query('employment_id') !== null ? (int) $request->query('employment_id') : null;
+        $asOf = $this->asOf($request);
+        $visible = $this->visibleEmploymentScope('training.record.read', $asOf);
 
         return $this->projections->ok(
-            $this->lifecycle->records($employmentId, $this->asOf($request)),
+            $this->lifecycle->records($employmentId, $asOf, $visible),
         );
     }
 
@@ -488,24 +497,29 @@ final class TrainingController
         $principal = $this->principals->resolve();
         $fields = $request->query('fields');
         $employmentId = $request->query('employment_id') !== null ? (int) $request->query('employment_id') : null;
+        $asOf = $this->asOf($request);
+        $visible = $this->visibleEmploymentScope('training.record.read', $asOf);
         $result = $this->lifecycle->exportRecords(
             $principal->userId(),
             $employmentId,
-            $this->asOf($request),
+            $asOf,
             is_array($fields) ? array_values(array_map('strval', $fields)) : [],
+            $visible,
         );
 
         return $this->projections->ok(
-            $this->projection($result['items'], $this->asOf($request), ['fields' => $result['fields']]),
+            $this->projection($result['items'], $asOf, ['fields' => $result['fields']]),
         );
     }
 
     public function reports(Request $request): JsonResponse
     {
         $planId = $request->query('plan_id') !== null ? (int) $request->query('plan_id') : null;
+        $asOf = $this->asOf($request);
+        $visible = $this->visibleEmploymentScope('training.report.read', $asOf);
 
         return $this->projections->ok(
-            $this->lifecycle->reports($planId, $this->asOf($request)),
+            $this->lifecycle->reports($planId, $asOf, $visible),
         );
     }
 
@@ -515,12 +529,21 @@ final class TrainingController
      */
     public function report(Request $request): JsonResponse
     {
+        $asOf = $this->asOf($request);
+        $visible = $this->visibleEmploymentScope('training.report.read', $asOf);
+        $employmentId = $request->query('employment_id') !== null ? (int) $request->query('employment_id') : null;
+
+        if ($visible !== null && $employmentId !== null && ! in_array($employmentId, $visible, true)) {
+            throw new NotFoundOrForbiddenException;
+        }
+
         $items = $this->training->report(
             $request->query('program_id') !== null ? (int) $request->query('program_id') : null,
-            $request->query('employment_id') !== null ? (int) $request->query('employment_id') : null,
+            $employmentId,
+            $visible,
         );
 
-        return $this->projections->ok($this->projection($items, $this->asOf($request)));
+        return $this->projections->ok($this->projection($items, $asOf));
     }
 
     /**
@@ -594,5 +617,20 @@ final class TrainingController
         return $this->businessDates->resolve(
             is_string($request->query('as_of')) ? $request->query('as_of') : null,
         )->value();
+    }
+
+    /**
+     * Resolve the authorized employment scope through the single Authorizer
+     * path. null means the whole company; [] denies every employment.
+     *
+     * @return list<int>|null
+     */
+    private function visibleEmploymentScope(string $capability, string $asOf): ?array
+    {
+        return $this->employmentScope->visibleEmploymentIds(
+            $this->principals->resolve(),
+            $capability,
+            $asOf,
+        );
     }
 }

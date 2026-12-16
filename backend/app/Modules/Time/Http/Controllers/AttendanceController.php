@@ -38,7 +38,7 @@ final class AttendanceController
         ]);
 
         $today = $this->scope->today()->value();
-        $this->scope->employment($actor, (int) $data['employment_id'], $today);
+        $this->scope->employment($actor, (int) $data['employment_id'], $today, 'time.punch.import');
 
         $records = $this->punches->import((int) $data['employment_id'], (array) $data['punches']);
         $created = count(array_filter($records, static fn ($record): bool => (bool) $record->wasRecentlyCreated));
@@ -66,6 +66,7 @@ final class AttendanceController
             $actor,
             $start->format('Y-m-d'),
             is_string($requestedEmploymentId) && $requestedEmploymentId !== '' ? (int) $requestedEmploymentId : null,
+            'time.attendance.read',
         );
         $timezone = $this->calendar->timezone()
             ?? (string) config('hrms.default_timezone', 'Asia/Shanghai');
@@ -144,7 +145,7 @@ final class AttendanceController
             throw new ValidationException(['to' => ['The end date must not precede the start date.']]);
         }
 
-        $this->scope->employment($actor, $employmentId, $from);
+        $this->scope->employment($actor, $employmentId, $from, 'time.attendance.read');
         $toExclusive = CarbonImmutable::parse($to, 'UTC')->addDay()->format('Y-m-d');
 
         $rows = AttendanceDay::query()
@@ -193,6 +194,7 @@ final class AttendanceController
             $actor,
             $businessDate,
             isset($data['employment_id']) ? (int) $data['employment_id'] : null,
+            'time.attendance.correct.request',
         );
         $employmentId = $employment->employmentId;
         $timezone = $this->calendar->timezone()

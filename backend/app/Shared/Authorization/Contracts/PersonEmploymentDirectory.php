@@ -36,4 +36,10 @@ interface PersonEmploymentDirectory
      * @return list<int>
      */
     public function employmentIdsForOrgUnits(array $orgUnitIds, string $businessDate): array;
+
+    /**
+     * Organization unit of the employment's current assignment on the
+     * business date, or null when no assignment is effective.
+     */
+    public function orgUnitIdForEmployment(int $employmentId, string $businessDate): ?int;
 }

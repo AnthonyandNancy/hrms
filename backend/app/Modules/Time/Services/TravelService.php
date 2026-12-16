@@ -249,7 +249,7 @@ final class TravelService
      * owners: Workflow locks the case/effect before its handler locks the trip,
      * proposal and periods. Future or external effects leave those facts pending.
      *
-     * @param  list<int>  $managedEmploymentIds
+     * @param  list<int>  $approvedEmploymentIds
      * @return array<string, mixed>
      */
     public function approve(
@@ -257,8 +257,8 @@ final class TravelService
         string $decision,
         string $comment,
         int $actorUserId,
-        array $managedEmploymentIds = [],
-        bool $legalEntityWide = false,
+        array $approvedEmploymentIds = [],
+        bool $companyWide = false,
     ): array {
         $action = strtoupper($decision);
 
@@ -266,7 +266,7 @@ final class TravelService
             throw new ValidationException(['decision' => ['The decision must be APPROVE or REJECT.']]);
         }
 
-        return DB::transaction(function () use ($travelId, $action, $comment, $managedEmploymentIds, $legalEntityWide): array {
+        return DB::transaction(function () use ($travelId, $action, $comment, $approvedEmploymentIds, $companyWide): array {
             $trip = BusinessTripRecord::query()
                 ->whereKey($travelId)
                 ->first();
@@ -284,7 +284,7 @@ final class TravelService
                 throw new NotFoundOrForbiddenException;
             }
 
-            if (! $legalEntityWide && ! in_array((int) $trip->employment_id, $managedEmploymentIds, true)) {
+            if (! $companyWide && ! in_array((int) $trip->employment_id, $approvedEmploymentIds, true)) {
                 throw new NotFoundOrForbiddenException;
             }
 

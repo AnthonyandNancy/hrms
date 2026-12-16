@@ -11,8 +11,10 @@ use App\Modules\Lifecycle\Domain\LifecycleMovementKind;
 use App\Modules\Lifecycle\Models\LifecycleIntent;
 use App\Modules\Lifecycle\Models\LifecycleTask;
 use App\Modules\People\Contracts\EmploymentLifecycleDirectory;
+use App\Modules\People\Contracts\EmploymentScopeDirectory;
 use App\Modules\People\Contracts\OnboardingDraftStore;
 use App\Modules\Workflow\Contracts\WorkflowCaseGateway;
+use App\Shared\Authorization\AnchorRef;
 use App\Shared\Authorization\Authorizer;
 use App\Shared\Authorization\ResourceRef;
 use App\Shared\Exceptions\NotFoundException;
@@ -35,6 +37,7 @@ final class LifecycleProjectionService
         private readonly EmploymentLifecycleDirectory $employments,
         private readonly LifecycleLedgerDirectory $directory,
         private readonly OnboardingDraftStore $onboardingDrafts,
+        private readonly EmploymentScopeDirectory $employmentScope,
         private readonly Authorizer $authorizer,
         private readonly CompanyBusinessDate $businessDates,
     ) {}
@@ -49,6 +52,8 @@ final class LifecycleProjectionService
         if ($intent === null) {
             throw NotFoundException::forResource();
         }
+
+        $this->assertIntentVisible($intent, $viewer);
 
         $case = $this->workflow->projection($caseId, $viewer);
         $summary = $this->workflow->caseFor($caseId);
@@ -225,8 +230,12 @@ final class LifecycleProjectionService
     /**
      * @return list<array<string, mixed>>
      */
-    public function checklistForEmployment(int $employmentId): array
+    public function checklistForEmployment(int $employmentId, ?Principal $viewer = null): array
     {
+        if ($viewer !== null) {
+            $this->assertEmploymentVisible($employmentId, $viewer);
+        }
+
         return LifecycleTask::query()
             ->where('employment_id', $employmentId)
             ->orderBy('id')
@@ -244,5 +253,57 @@ final class LifecycleProjectionService
                 'due_date' => $task->due_date,
                 'completed_at' => $task->completed_at?->toIso8601ZuluString(),
             ])->all();
+    }
+
+    private function assertIntentVisible(LifecycleIntent $intent, Principal $viewer): void
+    {
+        $asOf = $this->businessDates->today()->value();
+        $visibleEmploymentIds = $this->employmentScope->visibleEmploymentIds($viewer, 'lifecycle.case.read', $asOf);
+
+        if ($visibleEmploymentIds === null) {
+            return;
+        }
+
+        if ($visibleEmploymentIds === []) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        $employmentIds = array_values(array_filter([
+            $intent->employment_id !== null ? (int) $intent->employment_id : null,
+            $intent->result_employment_id !== null ? (int) $intent->result_employment_id : null,
+        ], static fn (?int $id): bool => $id !== null && $id > 0));
+
+        if ($employmentIds === []) {
+            $payload = (array) ($intent->intent_json ?? []);
+            $orgId = filter_var($payload['org_unit_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            $allowed = $orgId !== false && (
+                $this->authorizer->allows($viewer, 'lifecycle.case.read', AnchorRef::orgUnit($orgId), $asOf)
+                || $this->authorizer->allows($viewer, 'lifecycle.case.read', AnchorRef::orgSubtree($orgId), $asOf)
+            );
+
+            if (! $allowed) {
+                throw new NotFoundOrForbiddenException;
+            }
+
+            return;
+        }
+
+        if (array_intersect($employmentIds, $visibleEmploymentIds) === []) {
+            throw new NotFoundOrForbiddenException;
+        }
+    }
+
+    private function assertEmploymentVisible(int $employmentId, Principal $viewer): void
+    {
+        $asOf = $this->businessDates->today()->value();
+        $visibleEmploymentIds = $this->employmentScope->visibleEmploymentIds($viewer, 'lifecycle.case.read', $asOf);
+
+        if ($visibleEmploymentIds === null) {
+            return;
+        }
+
+        if ($visibleEmploymentIds === [] || ! in_array($employmentId, $visibleEmploymentIds, true)) {
+            throw new NotFoundOrForbiddenException;
+        }
     }
 }

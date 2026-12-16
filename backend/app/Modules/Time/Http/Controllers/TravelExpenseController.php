@@ -39,7 +39,7 @@ final class TravelExpenseController
         ]);
 
         return $this->projections->ok($this->travel->expenseProjection(
-            employmentIds: $this->employmentScope($actor),
+            employmentIds: $this->employmentScope($actor, 'time.travel.expense'),
             travelId: isset($data['travel_id']) ? (int) $data['travel_id'] : null,
             page: (int) ($data['page'] ?? 1),
             pageSize: (int) ($data['page_size'] ?? 20),
@@ -80,8 +80,8 @@ final class TravelExpenseController
                 $body = $this->travel->recordExpense(
                     $payload,
                     $actor->userId,
-                    $this->employmentScope($actor) ?? [],
-                    $actor->scope === 'COMPANY',
+                    $this->employmentScope($actor, 'time.travel.expense.manage') ?? [],
+                    $this->employmentScope($actor, 'time.travel.expense.manage') === null,
                 );
 
                 return [
@@ -108,14 +108,8 @@ final class TravelExpenseController
     /**
      * @return list<int>|null null is the whole company; [] denies access.
      */
-    private function employmentScope(\App\Modules\Time\Contracts\TimeActor $actor): ?array
+    private function employmentScope(\App\Modules\Time\Contracts\TimeActor $actor, string $capability): ?array
     {
-        return match ($actor->scope) {
-            'SELF' => $actor->employmentId !== null ? [$actor->employmentId] : [],
-            'MANAGED' => $actor->managedEmploymentIds,
-            // COMPANY is the whole company and needs no employment predicate.
-            'COMPANY' => null,
-            default => [],
-        };
+        return $actor->scopeFor($capability);
     }
 }

@@ -36,7 +36,7 @@ final class AttendanceRecordController
         $actor = $this->scope->actor($request);
         [$filters, $page, $pageSize] = $this->filters($request);
 
-        $result = $this->records->records($actor, $filters, $page, $pageSize);
+        $result = $this->records->records($actor, $filters, $page, $pageSize, 'time.attendance.read');
 
         return $this->projections->ok(new ProjectionResult(
             items: $result['items'],
@@ -61,7 +61,7 @@ final class AttendanceRecordController
         $actor = $this->scope->actor($request);
         [$filters, $page, $pageSize] = $this->filters($request);
 
-        $result = $this->records->punches($actor, $filters, $page, $pageSize);
+        $result = $this->records->punches($actor, $filters, $page, $pageSize, 'time.punch.read');
 
         return $this->projections->ok(new ProjectionResult(
             items: $result['items'],
@@ -82,7 +82,7 @@ final class AttendanceRecordController
         $actor = $this->scope->actor($request);
         [$filters] = $this->filters($request);
 
-        $rows = $this->records->exportRows($actor, $filters);
+        $rows = $this->records->exportRows($actor, $filters, 'time.attendance.export');
         $content = $this->csv($rows);
         $filename = 'attendance-'.$filters['from'].'-'.$filters['to'].'.csv';
 

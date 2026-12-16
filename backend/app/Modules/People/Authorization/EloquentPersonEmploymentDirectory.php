@@ -80,6 +80,18 @@ final class EloquentPersonEmploymentDirectory implements PersonEmploymentDirecto
             ->all();
     }
 
+    public function orgUnitIdForEmployment(int $employmentId, string $businessDate): ?int
+    {
+        $orgUnitId = Assignment::query()
+            ->where('employment_id', $employmentId)
+            ->tap(fn ($query) => AsOfQuery::whereValidOn($query, $businessDate))
+            ->orderByDesc('is_primary')
+            ->orderBy('id')
+            ->value('org_unit_id');
+
+        return $orgUnitId !== null ? (int) $orgUnitId : null;
+    }
+
     public function findEmployment(int $employmentId): ?EmploymentRef
     {
         $employment = Employment::query()

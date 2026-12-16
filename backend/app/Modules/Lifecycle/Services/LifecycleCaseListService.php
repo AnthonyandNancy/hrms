@@ -9,6 +9,7 @@ use App\Modules\Lifecycle\Domain\LifecycleEffectiveDate;
 use App\Modules\Lifecycle\Domain\LifecycleMovementKind;
 use App\Modules\Lifecycle\Models\LifecycleIntent;
 use App\Modules\People\Contracts\AssignmentDirectory;
+use App\Modules\People\Contracts\EmploymentScopeDirectory;
 use App\Modules\Workflow\Contracts\WorkflowCaseGateway;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Time\BusinessDate;
@@ -35,6 +36,7 @@ final class LifecycleCaseListService
         private readonly AssignmentDirectory $assignments,
         private readonly CompanyBusinessDate $businessDates,
         private readonly LifecycleProjectionService $projection,
+        private readonly EmploymentScopeDirectory $employmentScope,
     ) {}
 
     /**
@@ -51,6 +53,7 @@ final class LifecycleCaseListService
         $page = max(1, $page);
         $pageSize = min(100, max(1, $pageSize));
         $asOf = $this->asOf($asOf);
+        $visibleEmploymentIds = $this->visibleEmploymentIds($viewer, $asOf);
         $effectiveFrom = $this->optionalDate($filters['effective_from'] ?? null, 'effective_from');
         $effectiveTo = $this->optionalDate($filters['effective_to'] ?? null, 'effective_to');
 
@@ -103,7 +106,17 @@ final class LifecycleCaseListService
         }
 
         if ($secondmentOnly) {
-            return $this->secondmentPage($status, $employmentId, $q, $effectiveFrom, $effectiveTo, $page, $pageSize, $asOf);
+            return $this->secondmentPage(
+                $status,
+                $employmentId,
+                $q,
+                $effectiveFrom,
+                $effectiveTo,
+                $page,
+                $pageSize,
+                $asOf,
+                $visibleEmploymentIds,
+            );
         }
 
         // Workflow owns status. Resolve the matching case ids through the
@@ -114,14 +127,16 @@ final class LifecycleCaseListService
             return $this->emptyPage($page, $pageSize, $asOf);
         }
 
-        $matchingEmployments = $q !== null ? $this->matchingEmploymentIds($q, $asOf) : [];
+        $matchingEmployments = $q !== null
+            ? $this->matchingEmploymentIds($q, $asOf, $visibleEmploymentIds)
+            : [];
 
         // A single movement type is a pure SQL-paged intent query. The "all"
         // view merges two separately filtered server projections (Lifecycle
         // intents + People secondments), then sorts and slices once so the
         // returned total/page describe the complete unified set.
         if (! $includeSecondments) {
-            $query = $this->intentQuery($caseType, $employmentId, $effectiveFrom, $effectiveTo, $q, $matchingEmployments, $statusCaseIds);
+            $query = $this->intentQuery($caseType, $employmentId, $effectiveFrom, $effectiveTo, $q, $matchingEmployments, $statusCaseIds, $visibleEmploymentIds);
             $total = (int) (clone $query)->count();
             $intents = $query->forPage($page, $pageSize)->get();
             $rows = [];
@@ -149,10 +164,10 @@ final class LifecycleCaseListService
             ];
         }
 
-        $query = $this->intentQuery($caseType, $employmentId, $effectiveFrom, $effectiveTo, $q, $matchingEmployments, $statusCaseIds);
+        $query = $this->intentQuery($caseType, $employmentId, $effectiveFrom, $effectiveTo, $q, $matchingEmployments, $statusCaseIds, $visibleEmploymentIds);
         $offset = ($page - 1) * $pageSize;
         $intentTotal = (int) (clone $query)->count();
-        $secondments = $this->secondmentRows($status, $employmentId, $q, $effectiveFrom, $effectiveTo, $asOf);
+        $secondments = $this->secondmentRows($status, $employmentId, $q, $effectiveFrom, $effectiveTo, $asOf, $visibleEmploymentIds);
         $rows = [];
         $partial = false;
         $reasons = [];
@@ -214,6 +229,7 @@ final class LifecycleCaseListService
     /**
      * @param  list<int>  $matchingEmployments
      * @param  list<int>|null  $statusCaseIds
+     * @param  list<int>|null  $visibleEmploymentIds  null means the whole company
      * @return Builder<LifecycleIntent>
      */
     private function intentQuery(
@@ -224,9 +240,17 @@ final class LifecycleCaseListService
         ?string $q,
         array $matchingEmployments,
         ?array $statusCaseIds,
+        ?array $visibleEmploymentIds,
     ): Builder {
         return LifecycleIntent::query()
             ->whereIn('case_type', LifecycleMovementKind::LEDGER_CASE_TYPES)
+            ->when($visibleEmploymentIds !== null, function (Builder $builder) use ($visibleEmploymentIds): void {
+                $ids = $visibleEmploymentIds === [] ? [-1] : $visibleEmploymentIds;
+                $builder->where(function (Builder $inner) use ($ids): void {
+                    $inner->whereIn('employment_id', $ids)
+                        ->orWhereIn('result_employment_id', $ids);
+                });
+            })
             ->when($caseType !== null, fn (Builder $builder): Builder => $builder->where('case_type', $caseType))
             ->when($employmentId !== null, function (Builder $builder) use ($employmentId): void {
                 $builder->where(function (Builder $inner) use ($employmentId): void {
@@ -341,6 +365,7 @@ final class LifecycleCaseListService
     }
 
     /**
+     * @param  list<int>|null  $visibleEmploymentIds
      * @return array{items: list<array<string, mixed>>, page: int, page_size: int, total: int, partial: bool, partial_reason: string|null, as_of: string}
      */
     private function secondmentPage(
@@ -352,8 +377,9 @@ final class LifecycleCaseListService
         int $page,
         int $pageSize,
         string $asOf,
+        ?array $visibleEmploymentIds,
     ): array {
-        $rows = $this->secondmentRows($status, $employmentId, $q, $effectiveFrom, $effectiveTo, $asOf);
+        $rows = $this->secondmentRows($status, $employmentId, $q, $effectiveFrom, $effectiveTo, $asOf, $visibleEmploymentIds);
         usort($rows, $this->compareRows(...));
         $total = count($rows);
 
@@ -369,6 +395,7 @@ final class LifecycleCaseListService
     }
 
     /**
+     * @param  list<int>|null  $visibleEmploymentIds
      * @return list<array<string, mixed>>
      */
     private function secondmentRows(
@@ -378,10 +405,15 @@ final class LifecycleCaseListService
         ?string $effectiveFrom,
         ?string $effectiveTo,
         string $asOf,
+        ?array $visibleEmploymentIds,
     ): array {
         $rows = [];
 
         foreach ($this->assignments->secondments($employmentId) as $occupant) {
+            if ($visibleEmploymentIds !== null && ! in_array((int) $occupant->employmentId, $visibleEmploymentIds, true)) {
+                continue;
+            }
+
             $employee = $this->directory->employee($occupant->employmentId, $asOf);
             $date = $occupant->validFrom;
 
@@ -487,13 +519,17 @@ final class LifecycleCaseListService
     }
 
     /**
+     * @param  list<int>|null  $visibleEmploymentIds
      * @return list<int>
      */
-    private function matchingEmploymentIds(string $q, string $asOf): array
+    private function matchingEmploymentIds(string $q, string $asOf, ?array $visibleEmploymentIds = null): array
     {
         $candidateIds = LifecycleIntent::query()
             ->whereIn('case_type', LifecycleMovementKind::LEDGER_CASE_TYPES)
             ->whereNotNull('employment_id')
+            ->when($visibleEmploymentIds !== null, function (Builder $builder) use ($visibleEmploymentIds): void {
+                $builder->whereIn('employment_id', $visibleEmploymentIds === [] ? [-1] : $visibleEmploymentIds);
+            })
             ->orderByDesc('id')
             ->limit(500)
             ->pluck('employment_id')
@@ -513,6 +549,18 @@ final class LifecycleCaseListService
         }
 
         return $matches;
+    }
+
+    /**
+     * Resolve the employment scope for lifecycle reads. COMPANY keeps the whole
+     * ledger (including unlinked onboarding drafts); every other anchor is
+     * resolved through the single Authorizer path. An empty list denies all.
+     *
+     * @return list<int>|null
+     */
+    private function visibleEmploymentIds(Principal $viewer, string $asOf): ?array
+    {
+        return $this->employmentScope->visibleEmploymentIds($viewer, 'lifecycle.case.read', $asOf);
     }
 
     /**

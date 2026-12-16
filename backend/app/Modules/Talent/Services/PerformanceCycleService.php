@@ -13,11 +13,13 @@ use App\Modules\Talent\Models\PerformanceResultSnapshot;
 use App\Modules\Talent\Models\PerformanceReview;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundException;
+use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Projections\ProjectionResult;
 use App\Shared\Time\Clock;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -43,41 +45,53 @@ final class PerformanceCycleService
     public function createIndicator(int $actorUserId, array $input): array
     {
         return DB::transaction(function () use ($actorUserId, $input): array {
-            $existing = PerformanceIndicator::query()
-                ->where('code', (string) $input['code'])
-                ->first();
+            try {
+                $existing = PerformanceIndicator::query()
+                    ->where('code', (string) $input['code'])
+                    ->first();
 
-            if ($existing !== null) {
+                if ($existing !== null) {
+                    throw new ConflictException('An indicator with this code already exists.', [
+                        'reason' => 'PERFORMANCE_INDICATOR_DUPLICATE',
+                    ]);
+                }
+
+                $indicator = PerformanceIndicator::query()->create([
+                    'code' => (string) $input['code'],
+                    'name' => (string) $input['name'],
+                    'category' => $this->nullableString($input['category'] ?? null),
+                    'data_source' => $this->nullableString($input['data_source'] ?? null),
+                    'description' => $this->nullableString($input['description'] ?? null),
+                    'active' => (bool) ($input['active'] ?? true),
+                    'recorded_at' => $this->clock->now(),
+                ]);
+
+                $this->audit->record($actorUserId, 'talent.performance_indicator.created', 'performance_indicator', (int) $indicator->id, after: [
+                    'code' => (string) $indicator->code,
+                ]);
+
+                return $this->indicatorData($indicator);
+            } catch (UniqueConstraintViolationException) {
                 throw new ConflictException('An indicator with this code already exists.', [
                     'reason' => 'PERFORMANCE_INDICATOR_DUPLICATE',
                 ]);
             }
-
-            $indicator = PerformanceIndicator::query()->create([
-                'code' => (string) $input['code'],
-                'name' => (string) $input['name'],
-                'category' => $this->nullableString($input['category'] ?? null),
-                'data_source' => $this->nullableString($input['data_source'] ?? null),
-                'description' => $this->nullableString($input['description'] ?? null),
-                'active' => (bool) ($input['active'] ?? true),
-                'recorded_at' => $this->clock->now(),
-            ]);
-
-            $this->audit->record($actorUserId, 'talent.performance_indicator.created', 'performance_indicator', (int) $indicator->id, after: [
-                'code' => (string) $indicator->code,
-            ]);
-
-            return $this->indicatorData($indicator);
         });
     }
 
     /**
      * @param  array<string, mixed>  $input
+     * @param  list<int>|null  $visibleEmploymentIds  null means the whole company
      * @return array<string, mixed>
      */
-    public function createGoal(int $actorUserId, array $input): array
+    public function createGoal(int $actorUserId, array $input, ?array $visibleEmploymentIds = null): array
     {
-        return DB::transaction(function () use ($actorUserId, $input): array {
+        return DB::transaction(function () use ($actorUserId, $input, $visibleEmploymentIds): array {
+            if ($visibleEmploymentIds !== null
+                && ! in_array((int) $input['employment_id'], $visibleEmploymentIds, true)) {
+                throw new NotFoundOrForbiddenException;
+            }
+
             $cycle = $this->cycleOrFail((int) $input['cycle_id']);
             $cycle = PerformanceCycle::query()
                 ->whereKey((int) $cycle->id)
@@ -121,11 +135,17 @@ final class PerformanceCycleService
 
     /**
      * @param  array<string, mixed>  $input
+     * @param  list<int>|null  $visibleEmploymentIds  null means the whole company
      * @return array<string, mixed>
      */
-    public function createFeedback(int $actorUserId, array $input): array
+    public function createFeedback(int $actorUserId, array $input, ?array $visibleEmploymentIds = null): array
     {
-        return DB::transaction(function () use ($actorUserId, $input): array {
+        return DB::transaction(function () use ($actorUserId, $input, $visibleEmploymentIds): array {
+            if ($visibleEmploymentIds !== null
+                && ! in_array((int) $input['to_employment_id'], $visibleEmploymentIds, true)) {
+                throw new NotFoundOrForbiddenException;
+            }
+
             $cycle = $this->cycleOrFail((int) $input['cycle_id']);
             $cycle = PerformanceCycle::query()
                 ->whereKey((int) $cycle->id)
@@ -174,17 +194,23 @@ final class PerformanceCycleService
 
     /**
      * @param  array<string, mixed>  $input
+     * @param  list<int>|null  $visibleEmploymentIds  null means the whole company
      * @return array<string, mixed>
      */
-    public function calibrate(int $actorUserId, int $reviewId, array $input): array
+    public function calibrate(int $actorUserId, int $reviewId, array $input, ?array $visibleEmploymentIds = null): array
     {
-        return DB::transaction(function () use ($actorUserId, $reviewId, $input): array {
+        return DB::transaction(function () use ($actorUserId, $reviewId, $input, $visibleEmploymentIds): array {
             $review = PerformanceReview::query()
                 ->whereKey($reviewId)
                 ->first();
 
             if ($review === null) {
                 throw NotFoundException::forResource();
+            }
+
+            if ($visibleEmploymentIds !== null
+                && ! in_array((int) $review->employment_id, $visibleEmploymentIds, true)) {
+                throw new NotFoundOrForbiddenException;
             }
 
             // Lock order is cycle -> review: publish, submit, calibration and
@@ -402,9 +428,16 @@ final class PerformanceCycleService
         return $this->projection($items, $asOf);
     }
 
-    public function goals(string $asOf): ProjectionResult
+    /**
+     * @param  list<int>|null  $visibleEmploymentIds  null means the whole company
+     */
+    public function goals(string $asOf, ?array $visibleEmploymentIds = null): ProjectionResult
     {
         $items = PerformanceGoal::query()
+            ->when($visibleEmploymentIds !== null, fn ($query) => $query->whereIn(
+                'employment_id',
+                $visibleEmploymentIds === [] ? [-1] : $visibleEmploymentIds,
+            ))
             ->orderByDesc('id')
             ->get()
             ->map(fn (PerformanceGoal $goal): array => $this->goalData($goal))
@@ -414,9 +447,16 @@ final class PerformanceCycleService
         return $this->projection($items, $asOf);
     }
 
-    public function feedback(string $asOf): ProjectionResult
+    /**
+     * @param  list<int>|null  $visibleEmploymentIds  null means the whole company
+     */
+    public function feedback(string $asOf, ?array $visibleEmploymentIds = null): ProjectionResult
     {
         $items = PerformanceFeedback::query()
+            ->when($visibleEmploymentIds !== null, fn ($query) => $query->whereIn(
+                'to_employment_id',
+                $visibleEmploymentIds === [] ? [-1] : $visibleEmploymentIds,
+            ))
             ->orderByDesc('id')
             ->get()
             ->map(fn (PerformanceFeedback $feedback): array => $this->feedbackData($feedback))
@@ -426,9 +466,19 @@ final class PerformanceCycleService
         return $this->projection($items, $asOf);
     }
 
-    public function calibrations(string $asOf): ProjectionResult
+    /**
+     * @param  list<int>|null  $visibleEmploymentIds  null means the whole company
+     */
+    public function calibrations(string $asOf, ?array $visibleEmploymentIds = null): ProjectionResult
     {
         $items = PerformanceCalibration::query()
+            ->when($visibleEmploymentIds !== null, function ($query) use ($visibleEmploymentIds): void {
+                $reviewIds = PerformanceReview::query()
+                    ->whereIn('employment_id', $visibleEmploymentIds === [] ? [-1] : $visibleEmploymentIds)
+                    ->select('id');
+
+                $query->whereIn('review_id', $reviewIds);
+            })
             ->orderByDesc('id')
             ->get()
             ->map(fn (PerformanceCalibration $calibration): array => $this->calibrationData($calibration))
@@ -600,23 +650,42 @@ final class PerformanceCycleService
     /**
      * Report completion counts come only from the publication ledger. A draft
      * review can never inflate a published completion rate.
+     *
+     * @param  list<int>|null  $visibleEmploymentIds  null means the whole company
      */
-    public function reports(string $asOf): ProjectionResult
+    public function reports(string $asOf, ?array $visibleEmploymentIds = null): ProjectionResult
     {
+        if ($visibleEmploymentIds === []) {
+            return $this->projection([], $asOf);
+        }
+
+        $visibleFilter = $visibleEmploymentIds === null ? null : $visibleEmploymentIds;
+
         $items = PerformanceCycle::query()
             ->orderBy('id')
             ->get()
-            ->map(function (PerformanceCycle $cycle): array {
+            ->map(function (PerformanceCycle $cycle) use ($visibleFilter): ?array {
                 $reviews = PerformanceReview::query()
                     ->where('cycle_id', (int) $cycle->id)
+                    ->when($visibleFilter !== null, fn ($query) => $query->whereIn('employment_id', $visibleFilter))
                     ->get();
 
+                if ($visibleFilter !== null && $reviews->isEmpty()) {
+                    return null;
+                }
+
+                $reviewIds = $reviews->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all();
                 $publishedReviews = PerformanceResultSnapshot::query()
                     ->where('cycle_id', (int) $cycle->id)
+                    ->when($visibleFilter !== null, fn ($query) => $query->whereIn('employment_id', $visibleFilter))
                     ->count();
 
                 $calibrated = PerformanceCalibration::query()
                     ->where('cycle_id', (int) $cycle->id)
+                    ->when($visibleFilter !== null, fn ($query) => $query->whereIn(
+                        'review_id',
+                        $reviewIds === [] ? [-1] : $reviewIds,
+                    ))
                     ->distinct()
                     ->count('review_id');
 
@@ -644,6 +713,7 @@ final class PerformanceCycleService
                     'snapshot' => $publishedReviews > 0,
                 ];
             })
+            ->filter()
             ->values()
             ->all();
 

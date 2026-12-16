@@ -51,4 +51,9 @@ final class BenefitEnrollment extends Model
             'created_at' => 'immutable_datetime',
         ];
     }
+
+    public function authorizationEmploymentColumn(): string
+    {
+        return 'employment_id';
+    }
 }

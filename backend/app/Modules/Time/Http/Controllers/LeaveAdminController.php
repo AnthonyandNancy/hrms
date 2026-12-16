@@ -46,7 +46,7 @@ final class LeaveAdminController
             throw new NotFoundOrForbiddenException;
         }
 
-        $this->scope->employment($actor, $employmentId, $asOf);
+        $this->scope->employment($actor, $employmentId, $asOf, 'time.leave.admin');
 
         return ApiResponse::ok(array_map(
             fn (array $balance): array => [
@@ -90,7 +90,7 @@ final class LeaveAdminController
             throw new NotFoundOrForbiddenException;
         }
 
-        $this->scope->employment($actor, (int) $projection->employment_id, $projection->from_date->format('Y-m-d'));
+        $this->scope->employment($actor, (int) $projection->employment_id, $projection->from_date->format('Y-m-d'), 'time.leave.admin');
 
         $result = $this->commands->run(
             new CommandDefinition(

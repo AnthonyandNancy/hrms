@@ -127,6 +127,39 @@ final class MultiRoleContractAuthorityTest extends PeopleTestCase
         $this->assertStringContainsString('Synthetic Multi Role', $csv);
     }
 
+    public function test_org_unit_contract_export_uses_export_scope_without_requiring_read_capability(): void
+    {
+        $scenario = $this->scenario();
+        $inOrg = $scenario->orgUnit('EXPORT-SCOPE-IN');
+        $outOrg = $scenario->orgUnit('EXPORT-SCOPE-OUT');
+        $inEmployment = $scenario->employment($scenario->person(['legal_name' => 'Synthetic In Scope Export']), 'EXP-SCOPE-IN-1');
+        $outEmployment = $scenario->employment($scenario->person(['legal_name' => 'Synthetic Out Scope Export']), 'EXP-SCOPE-OUT-1');
+        $scenario->assignment($inEmployment, $inOrg);
+        $scenario->assignment($outEmployment, $outOrg);
+        $this->contractFor($inEmployment->id, 'EXP-IN-CONTRACT-1');
+        $this->contractFor($outEmployment->id, 'EXP-OUT-CONTRACT-1');
+
+        $this->useRealContractAuthorization($inOrg->id, ['people.contract.export']);
+
+        $response = $this->get('/v1/employments/contracts/export?as_of=2026-11-23')->assertOk();
+        $csv = $response->streamedContent();
+        $this->assertStringContainsString('EXP-IN-CONTRACT-1', $csv);
+        $this->assertStringNotContainsString('EXP-OUT-CONTRACT-1', $csv);
+    }
+
+    public function test_contract_export_route_requires_the_export_capability(): void
+    {
+        $scenario = $this->scenario();
+        $org = $scenario->orgUnit('EXPORT-READ-ONLY');
+        $employment = $scenario->employment($scenario->person(), 'EXP-READ-ONLY-1');
+        $scenario->assignment($employment, $org);
+        $this->contractFor($employment->id, 'EXP-READ-ONLY-CONTRACT');
+
+        $this->useRealContractAuthorization($org->id, ['people.contract.read']);
+
+        $this->get('/v1/employments/contracts/export?as_of=2026-11-23')->assertForbidden();
+    }
+
     public function test_failed_field_projection_after_contract_open_does_not_commit_a_contract_row(): void
     {
         [$user, $employment] = $this->scenarioWithAdminBindings();
@@ -164,6 +197,155 @@ final class MultiRoleContractAuthorityTest extends PeopleTestCase
         $this->assertSame(404, $response->status(), 'Projection failure must keep the existing 404 envelope.');
         $this->assertDatabaseMissing('employment_contracts', ['contract_no' => 'MCA-ROLLBACK-1']);
         $this->assertDatabaseMissing('employment_contract_versions', ['employment_id' => $employment->id]);
+    }
+
+    public function test_future_effective_termination_uses_the_operation_business_date_for_authority(): void
+    {
+        $scenario = $this->scenario();
+        $org = $scenario->orgUnit('FUTURE-ORG');
+        $employment = $scenario->employment($scenario->person(['legal_name' => 'Synthetic Future Term']), 'FUTURE-CON-1');
+        $scenario->assignment($employment, $org);
+        $contract = EmploymentContract::query()->create([
+            'employment_id' => (int) $employment->id,
+            'contract_no' => 'FUTURE-C-1',
+            'contract_type' => 'FIXED_TERM',
+            'start_date' => '2026-01-01',
+            'end_date' => '2027-12-31',
+            'status' => 'ACTIVE',
+            'version' => 1,
+            'recorded_at' => $this->clock->now(),
+            'source_type' => 'TEST',
+        ]);
+
+        $this->app->bind(PersonEmploymentDirectory::class, EloquentPersonEmploymentDirectory::class);
+        $this->app->bind(OrganizationScopeDirectory::class, EloquentOrganizationScopeDirectory::class);
+        $this->app->forgetInstance(Authorizer::class);
+        $this->app->forgetInstance(CapabilityAuthorizer::class);
+        $this->app['router']->aliasMiddleware('capability', \App\Modules\IAM\Http\Middleware\RequireCapability::class);
+
+        $user = User::factory()->create([
+            'auth_version' => 1,
+            'is_privileged' => false,
+            'mfa_enrolled_at' => $this->clock->now(),
+        ]);
+        foreach (['people.contract.read', 'people.contract.terminate'] as $capability) {
+            AuthorityBinding::factory()
+                ->forPrincipal((int) $user->id, 1)
+                ->anchor(AnchorType::COMPANY, null, FieldProfile::P2_SENSITIVE)
+                ->create([
+                    'capability_code' => $capability,
+                    'purpose_code' => 'TEST_FUTURE_WINDOW',
+                    'valid_from' => '2026-01-01 00:00:00',
+                    'valid_to' => '2027-01-15 00:00:00',
+                ]);
+        }
+
+        $principal = new TestPrincipal(userId: (int) $user->id, employmentId: 9999, authVersion: 1, mfa: true);
+        $this->app->instance(\App\Modules\IAM\Contracts\Principal::class, $principal);
+        $this->app->instance(\App\Shared\Auth\AuthenticatedPrincipal::class, $principal);
+        $this->app->make(\App\Modules\IAM\Auth\AuthenticationContext::class)->set($principal);
+
+        $this->postJson("/v1/employment-contracts/{$contract->id}/terminate", [
+            'effective_date' => '2027-06-30',
+            'reason' => 'Future effective termination within the authority window today.',
+        ], ['Idempotency-Key' => 'future-terminate-1'])
+            ->assertOk()
+            ->assertJsonPath('data.contract.status', 'TERMINATED')
+            ->assertJsonPath('data.contract.terminated_on', '2027-06-30');
+
+        $this->assertSame('TERMINATED', (string) $contract->refresh()->status);
+        $this->assertDatabaseHas('employment_contract_versions', [
+            'contract_id' => (int) $contract->id,
+            'change_type' => 'TERMINATION',
+            'effective_from' => '2027-06-30',
+        ]);
+    }
+
+    public function test_contract_mutation_projection_uses_today_not_the_future_business_effective_date(): void
+    {
+        $scenario = $this->scenario();
+        $org = $scenario->orgUnit('SPY-ORG');
+        $employment = $scenario->employment($scenario->person(['legal_name' => 'Synthetic Spy Term']), 'SPY-CON-1');
+        $scenario->assignment($employment, $org);
+        $contract = EmploymentContract::query()->create([
+            'employment_id' => (int) $employment->id,
+            'contract_no' => 'SPY-C-1',
+            'contract_type' => 'FIXED_TERM',
+            'start_date' => '2026-01-01',
+            'end_date' => '2027-12-31',
+            'status' => 'ACTIVE',
+            'version' => 1,
+            'recorded_at' => $this->clock->now(),
+            'source_type' => 'TEST',
+        ]);
+
+        $this->app->bind(PersonEmploymentDirectory::class, EloquentPersonEmploymentDirectory::class);
+        $this->app->bind(OrganizationScopeDirectory::class, EloquentOrganizationScopeDirectory::class);
+        $this->app->forgetInstance(Authorizer::class);
+        $this->app->forgetInstance(CapabilityAuthorizer::class);
+        $this->app['router']->aliasMiddleware('capability', \App\Modules\IAM\Http\Middleware\RequireCapability::class);
+
+        $user = User::factory()->create([
+            'auth_version' => 1,
+            'is_privileged' => false,
+            'mfa_enrolled_at' => $this->clock->now(),
+        ]);
+        AuthorityBinding::factory()
+            ->forPrincipal((int) $user->id, 1)
+            ->anchor(AnchorType::COMPANY, null, FieldProfile::P2_SENSITIVE)
+            ->create([
+                'capability_code' => 'people.contract.read',
+                'purpose_code' => 'TEST_SPY_WINDOW',
+                'valid_from' => '2026-01-01 00:00:00',
+                'valid_to' => '2027-01-15 00:00:00',
+            ]);
+        AuthorityBinding::factory()
+            ->forPrincipal((int) $user->id, 1)
+            ->anchor(AnchorType::COMPANY, null, FieldProfile::P2_SENSITIVE)
+            ->create([
+                'capability_code' => 'people.contract.terminate',
+                'purpose_code' => 'TEST_SPY_WINDOW',
+                'valid_from' => '2026-01-01 00:00:00',
+                'valid_to' => '2027-01-15 00:00:00',
+            ]);
+
+        $principal = new TestPrincipal(userId: (int) $user->id, employmentId: 9999, authVersion: 1, mfa: true);
+        $this->app->instance(\App\Modules\IAM\Contracts\Principal::class, $principal);
+        $this->app->instance(\App\Shared\Auth\AuthenticatedPrincipal::class, $principal);
+        $this->app->make(\App\Modules\IAM\Auth\AuthenticationContext::class)->set($principal);
+
+        $seenDates = [];
+        $this->app->instance(PrincipalAuthorityReader::class, new class($seenDates) implements PrincipalAuthorityReader
+        {
+            /** @param list<string> $seenDates */
+            public function __construct(private array &$seenDates) {}
+
+            /** @return list<string> */
+            public function seenDates(): array
+            {
+                return $this->seenDates;
+            }
+
+            public function grants(\App\Modules\IAM\Contracts\Principal $principal, string $businessDate): array
+            {
+                $this->seenDates[] = $businessDate;
+
+                return [[
+                    'capability' => 'people.contract.read',
+                    'anchor_type' => 'COMPANY',
+                    'anchor_id' => null,
+                    'field_profile' => FieldProfile::P2_SENSITIVE->value,
+                ]];
+            }
+        });
+
+        $this->postJson("/v1/employment-contracts/{$contract->id}/terminate", [
+            'effective_date' => '2027-06-30',
+            'reason' => 'Future effective termination must use today for field projection.',
+        ], ['Idempotency-Key' => 'spy-terminate-1'])->assertOk();
+
+        $this->assertContains('2026-11-23', $seenDates);
+        $this->assertNotContains('2027-06-30', $seenDates);
     }
 
     /**
@@ -218,5 +400,48 @@ final class MultiRoleContractAuthorityTest extends PeopleTestCase
                 'valid_from' => '2026-01-01 00:00:00',
                 'valid_to' => '2027-01-01 00:00:00',
             ]);
+    }
+
+    private function contractFor(int $employmentId, string $contractNo): EmploymentContract
+    {
+        return EmploymentContract::query()->create([
+            'employment_id' => $employmentId,
+            'contract_no' => $contractNo,
+            'contract_type' => 'FIXED_TERM',
+            'start_date' => '2026-01-01',
+            'end_date' => '2027-12-31',
+            'status' => 'ACTIVE',
+            'version' => 1,
+            'recorded_at' => $this->clock->now(),
+            'source_type' => 'TEST',
+        ]);
+    }
+
+    /**
+     * @param  list<string>  $capabilities
+     */
+    private function useRealContractAuthorization(int $orgUnitId, array $capabilities): void
+    {
+        $this->app->bind(PersonEmploymentDirectory::class, EloquentPersonEmploymentDirectory::class);
+        $this->app->bind(OrganizationScopeDirectory::class, EloquentOrganizationScopeDirectory::class);
+        $this->app->forgetInstance(Authorizer::class);
+        $this->app->forgetInstance(CapabilityAuthorizer::class);
+        $this->app['router']->aliasMiddleware('capability', \App\Modules\IAM\Http\Middleware\RequireCapability::class);
+        config(['iam.mfa.enabled' => false]);
+
+        $user = User::factory()->create([
+            'auth_version' => 1,
+            'is_privileged' => false,
+            'mfa_enrolled_at' => $this->clock->now(),
+        ]);
+        foreach ($capabilities as $capability) {
+            $this->bind($user, $capability, AnchorType::ORG_UNIT, $orgUnitId, FieldProfile::P2_SENSITIVE);
+        }
+
+        $principal = new TestPrincipal(userId: (int) $user->id, employmentId: 9999, authVersion: 1, mfa: true);
+        $this->app->instance(\App\Modules\IAM\Contracts\Principal::class, $principal);
+        $this->app->instance(\App\Shared\Auth\AuthenticatedPrincipal::class, $principal);
+        $this->app->make(\App\Modules\IAM\Auth\AuthenticationContext::class)->set($principal);
+        $this->app->instance(TestPrincipal::class, $principal);
     }
 }

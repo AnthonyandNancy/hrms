@@ -34,4 +34,9 @@ final class TrainingCheckin extends Model
             'recorded_at' => 'immutable_datetime',
         ];
     }
+
+    public function authorizationEmploymentColumn(): string
+    {
+        return 'employment_id';
+    }
 }

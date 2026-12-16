@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Talent\Services;
 
 use App\Modules\Talent\Models\PerformanceTemplate;
+use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -43,25 +45,31 @@ final class PerformanceTemplateService
         }
 
         return DB::transaction(function () use ($actorUserId, $input, $sections): array {
-            $version = ((int) PerformanceTemplate::query()
-                ->where('code', (string) $input['code'])
-                ->max('version')) + 1;
+            try {
+                $version = ((int) PerformanceTemplate::query()
+                    ->where('code', (string) $input['code'])
+                    ->max('version')) + 1;
 
-            /** @var PerformanceTemplate $template */
-            $template = PerformanceTemplate::query()->create([
-                'code' => (string) $input['code'],
-                'name' => (string) $input['name'],
-                'sections_json' => $sections,
-                'version' => max(1, $version),
-                'recorded_at' => $this->clock->now(),
-            ]);
+                /** @var PerformanceTemplate $template */
+                $template = PerformanceTemplate::query()->create([
+                    'code' => (string) $input['code'],
+                    'name' => (string) $input['name'],
+                    'sections_json' => $sections,
+                    'version' => max(1, $version),
+                    'recorded_at' => $this->clock->now(),
+                ]);
 
-            $this->audit->record($actorUserId, 'talent.performance_template.published', 'performance_template', (int) $template->id, after: [
-                'code' => (string) $template->code,
-                'version' => (int) $template->version,
-            ]);
+                $this->audit->record($actorUserId, 'talent.performance_template.published', 'performance_template', (int) $template->id, after: [
+                    'code' => (string) $template->code,
+                    'version' => (int) $template->version,
+                ]);
 
-            return $this->payload($template);
+                return $this->payload($template);
+            } catch (UniqueConstraintViolationException) {
+                throw new ConflictException('A concurrent performance template version was published first.', [
+                    'reason' => 'PERFORMANCE_TEMPLATE_VERSION_CONFLICT',
+                ]);
+            }
         });
     }
 

@@ -14,6 +14,7 @@ use App\Modules\Talent\Models\TrainingSession;
 use App\Shared\Authorization\Contracts\SensitiveAccessAuditor;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundException;
+use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Projections\ProjectionResult;
@@ -66,27 +67,31 @@ final class TrainingLifecycleService
     public function createPlan(int $actorUserId, array $input): array
     {
         return DB::transaction(function () use ($actorUserId, $input): array {
-            if (TrainingPlan::query()->where('code', (string) $input['code'])->exists()) {
+            try {
+                if (TrainingPlan::query()->where('code', (string) $input['code'])->exists()) {
+                    throw new ConflictException('A training plan with this code already exists.', ['reason' => 'TRAINING_PLAN_DUPLICATE']);
+                }
+
+                $plan = TrainingPlan::query()->create([
+                    'code' => (string) $input['code'],
+                    'title' => (string) $input['title'],
+                    'year' => (int) $input['year'],
+                    'budget_cents' => (int) ($input['budget_cents'] ?? 0),
+                    'currency' => (string) ($input['currency'] ?? 'CNY'),
+                    'status' => (string) ($input['status'] ?? 'ACTIVE'),
+                    'recorded_at' => $this->clock->now(),
+                ]);
+
+                $this->audit->record($actorUserId, 'talent.training_plan.created', 'training_plan', (int) $plan->id, after: [
+                    'code' => (string) $plan->code,
+                    'year' => (int) $plan->year,
+                    'budget_cents' => (int) $plan->budget_cents,
+                ]);
+
+                return $this->planData($plan);
+            } catch (UniqueConstraintViolationException) {
                 throw new ConflictException('A training plan with this code already exists.', ['reason' => 'TRAINING_PLAN_DUPLICATE']);
             }
-
-            $plan = TrainingPlan::query()->create([
-                'code' => (string) $input['code'],
-                'title' => (string) $input['title'],
-                'year' => (int) $input['year'],
-                'budget_cents' => (int) ($input['budget_cents'] ?? 0),
-                'currency' => (string) ($input['currency'] ?? 'CNY'),
-                'status' => (string) ($input['status'] ?? 'ACTIVE'),
-                'recorded_at' => $this->clock->now(),
-            ]);
-
-            $this->audit->record($actorUserId, 'talent.training_plan.created', 'training_plan', (int) $plan->id, after: [
-                'code' => (string) $plan->code,
-                'year' => (int) $plan->year,
-                'budget_cents' => (int) $plan->budget_cents,
-            ]);
-
-            return $this->planData($plan);
         });
     }
 
@@ -97,36 +102,40 @@ final class TrainingLifecycleService
     public function createCourse(int $actorUserId, array $input): array
     {
         return DB::transaction(function () use ($actorUserId, $input): array {
-            $planId = isset($input['plan_id']) ? (int) $input['plan_id'] : null;
+            try {
+                $planId = isset($input['plan_id']) ? (int) $input['plan_id'] : null;
 
-            if ($planId !== null && ! TrainingPlan::query()->whereKey($planId)->exists()) {
-                throw new ValidationException(['plan_id' => ['The training plan does not exist.']]);
-            }
+                if ($planId !== null && ! TrainingPlan::query()->whereKey($planId)->exists()) {
+                    throw new ValidationException(['plan_id' => ['The training plan does not exist.']]);
+                }
 
-            if (TrainingCourse::query()->where('code', (string) $input['code'])->exists()) {
+                if (TrainingCourse::query()->where('code', (string) $input['code'])->exists()) {
+                    throw new ConflictException('A training course with this code already exists.', ['reason' => 'TRAINING_COURSE_DUPLICATE']);
+                }
+
+                $course = TrainingCourse::query()->create([
+                    'plan_id' => $planId,
+                    'code' => (string) $input['code'],
+                    'title' => (string) $input['title'],
+                    'instructor' => $this->nullableString($input['instructor'] ?? null),
+                    'delivery_mode' => (string) ($input['delivery_mode'] ?? 'ONSITE'),
+                    'duration_minutes' => (int) ($input['duration_minutes'] ?? 0),
+                    'cost_cents' => (int) ($input['cost_cents'] ?? 0),
+                    'currency' => (string) ($input['currency'] ?? 'CNY'),
+                    'materials' => $this->nullableString($input['materials'] ?? null),
+                    'status' => (string) ($input['status'] ?? 'ACTIVE'),
+                    'recorded_at' => $this->clock->now(),
+                ]);
+
+                $this->audit->record($actorUserId, 'talent.training_course.created', 'training_course', (int) $course->id, after: [
+                    'code' => (string) $course->code,
+                    'plan_id' => $planId,
+                ]);
+
+                return $this->courseData($course);
+            } catch (UniqueConstraintViolationException) {
                 throw new ConflictException('A training course with this code already exists.', ['reason' => 'TRAINING_COURSE_DUPLICATE']);
             }
-
-            $course = TrainingCourse::query()->create([
-                'plan_id' => $planId,
-                'code' => (string) $input['code'],
-                'title' => (string) $input['title'],
-                'instructor' => $this->nullableString($input['instructor'] ?? null),
-                'delivery_mode' => (string) ($input['delivery_mode'] ?? 'ONSITE'),
-                'duration_minutes' => (int) ($input['duration_minutes'] ?? 0),
-                'cost_cents' => (int) ($input['cost_cents'] ?? 0),
-                'currency' => (string) ($input['currency'] ?? 'CNY'),
-                'materials' => $this->nullableString($input['materials'] ?? null),
-                'status' => (string) ($input['status'] ?? 'ACTIVE'),
-                'recorded_at' => $this->clock->now(),
-            ]);
-
-            $this->audit->record($actorUserId, 'talent.training_course.created', 'training_course', (int) $course->id, after: [
-                'code' => (string) $course->code,
-                'plan_id' => $planId,
-            ]);
-
-            return $this->courseData($course);
         });
     }
 
@@ -250,17 +259,23 @@ final class TrainingLifecycleService
 
     /**
      * @param  array<string, mixed>  $input
+     * @param  list<int>|null  $visibleEmploymentIds  null means the whole company
      * @return array<string, mixed>
      */
-    public function createFeedback(int $actorUserId, array $input): array
+    public function createFeedback(int $actorUserId, array $input, ?array $visibleEmploymentIds = null): array
     {
-        return DB::transaction(function () use ($actorUserId, $input): array {
+        return DB::transaction(function () use ($actorUserId, $input, $visibleEmploymentIds): array {
             $enrollment = TrainingEnrollment::query()
                 ->whereKey((int) $input['enrollment_id'])
                 ->first();
 
             if ($enrollment === null) {
                 throw new ValidationException(['enrollment_id' => ['The training enrollment does not exist.']]);
+            }
+
+            if ($visibleEmploymentIds !== null
+                && ! in_array((int) $enrollment->employment_id, $visibleEmploymentIds, true)) {
+                throw new NotFoundOrForbiddenException;
             }
 
             $feedback = TrainingFeedback::query()->create([
@@ -322,9 +337,24 @@ final class TrainingLifecycleService
         return $this->projection($items, $asOf);
     }
 
-    public function feedback(?int $enrollmentId, string $asOf): ProjectionResult
+    /**
+     * @param  list<int>|null  $visibleEmploymentIds  null means the whole company
+     */
+    public function feedback(?int $enrollmentId, string $asOf, ?array $visibleEmploymentIds = null): ProjectionResult
     {
+        if ($visibleEmploymentIds !== null && $enrollmentId !== null) {
+            $enrollment = TrainingEnrollment::query()->whereKey($enrollmentId)->first();
+
+            if ($enrollment !== null && ! in_array((int) $enrollment->employment_id, $visibleEmploymentIds, true)) {
+                throw new NotFoundOrForbiddenException;
+            }
+        }
+
         $items = TrainingFeedback::query()
+            ->when($visibleEmploymentIds !== null, fn ($query) => $query->whereIn(
+                'employment_id',
+                $visibleEmploymentIds === [] ? [-1] : $visibleEmploymentIds,
+            ))
             ->when($enrollmentId !== null, fn ($query) => $query->where('enrollment_id', $enrollmentId))
             ->orderByDesc('id')
             ->get()
@@ -340,9 +370,22 @@ final class TrainingLifecycleService
      * derived check-in time and latest exam version evidence. No certificate
      * value is fabricated when no certificate row exists.
      */
-    public function records(?int $employmentId, string $asOf): ProjectionResult
+    /**
+     * @param  list<int>|null  $visibleEmploymentIds  null means the whole company
+     */
+    public function records(?int $employmentId, string $asOf, ?array $visibleEmploymentIds = null): ProjectionResult
     {
+        if ($visibleEmploymentIds !== null
+            && $employmentId !== null
+            && ! in_array($employmentId, $visibleEmploymentIds, true)) {
+            throw new NotFoundOrForbiddenException;
+        }
+
         $items = TrainingEnrollment::query()
+            ->when($visibleEmploymentIds !== null, fn ($query) => $query->whereIn(
+                'employment_id',
+                $visibleEmploymentIds === [] ? [-1] : $visibleEmploymentIds,
+            ))
             ->when($employmentId !== null, fn ($query) => $query->where('employment_id', $employmentId))
             ->orderByDesc('id')
             ->get()
@@ -375,10 +418,16 @@ final class TrainingLifecycleService
 
     /**
      * @param  list<string>  $requestedFields
+     * @param  list<int>|null  $visibleEmploymentIds  null means the whole company
      * @return array{fields: list<string>, items: list<array<string, mixed>>}
      */
-    public function exportRecords(int $actorUserId, ?int $employmentId, string $asOf, array $requestedFields): array
-    {
+    public function exportRecords(
+        int $actorUserId,
+        ?int $employmentId,
+        string $asOf,
+        array $requestedFields,
+        ?array $visibleEmploymentIds = null,
+    ): array {
         $requestedFields = array_values(array_unique(array_map('strval', $requestedFields)));
 
         if ($requestedFields === []) {
@@ -391,7 +440,7 @@ final class TrainingLifecycleService
             }
         }
 
-        $records = $this->records($employmentId, $asOf)->items;
+        $records = $this->records($employmentId, $asOf, $visibleEmploymentIds)->items;
         $items = [];
 
         foreach ($records as $record) {
@@ -420,15 +469,22 @@ final class TrainingLifecycleService
      * Plan-level training report. Every figure is derived from live rows; a
      * plan with no data stays at zero rather than producing a forecast.
      */
-    public function reports(?int $planId, string $asOf): ProjectionResult
+    /**
+     * @param  list<int>|null  $visibleEmploymentIds  null means the whole company
+     */
+    public function reports(?int $planId, string $asOf, ?array $visibleEmploymentIds = null): ProjectionResult
     {
         $plans = TrainingPlan::query()
             ->when($planId !== null, fn ($query) => $query->whereKey($planId))
             ->orderBy('id')
             ->get();
 
-        $items = $plans->map(function (TrainingPlan $plan): array {
-            $courseIds = TrainingCourse::query()
+        $visibleFilter = $visibleEmploymentIds === null
+            ? null
+            : ($visibleEmploymentIds === [] ? [-1] : $visibleEmploymentIds);
+
+        $items = $plans->map(function (TrainingPlan $plan) use ($visibleFilter): ?array {
+            $planCourseIds = TrainingCourse::query()
                 ->where('plan_id', (int) $plan->id)
                 ->pluck('id')
                 ->map(static fn (mixed $id): int => (int) $id)
@@ -436,12 +492,12 @@ final class TrainingLifecycleService
 
             // A session may be linked to the plan directly or through one of
             // the plan's courses. Both belong to the same live report.
-            $sessionIds = TrainingSession::query()
-                ->where(function ($query) use ($plan, $courseIds): void {
+            $allSessionIds = TrainingSession::query()
+                ->where(function ($query) use ($plan, $planCourseIds): void {
                     $query->where('plan_id', (int) $plan->id);
 
-                    if ($courseIds !== []) {
-                        $query->orWhereIn('course_id', $courseIds);
+                    if ($planCourseIds !== []) {
+                        $query->orWhereIn('course_id', $planCourseIds);
                     }
                 })
                 ->pluck('id')
@@ -449,8 +505,36 @@ final class TrainingLifecycleService
                 ->all();
 
             $enrollments = TrainingEnrollment::query()
-                ->whereIn('session_id', $sessionIds === [] ? [-1] : $sessionIds)
+                ->whereIn('session_id', $allSessionIds === [] ? [-1] : $allSessionIds)
+                ->when($visibleFilter !== null, fn ($query) => $query->whereIn('employment_id', $visibleFilter))
                 ->get();
+
+            // A scoped viewer never sees a company plan with no visible
+            // subordinate enrolment; hiding it also avoids company-wide zeros.
+            if ($visibleFilter !== null && $enrollments->isEmpty()) {
+                return null;
+            }
+
+            if ($visibleFilter !== null) {
+                $sessionIds = $enrollments
+                    ->pluck('session_id')
+                    ->map(static fn (mixed $id): int => (int) $id)
+                    ->unique()
+                    ->values()
+                    ->all();
+                $sessionCourseIds = TrainingSession::query()
+                    ->whereIn('id', $sessionIds === [] ? [-1] : $sessionIds)
+                    ->whereNotNull('course_id')
+                    ->pluck('course_id')
+                    ->map(static fn (mixed $id): int => (int) $id)
+                    ->unique()
+                    ->values()
+                    ->all();
+                $courseIds = array_values(array_intersect($planCourseIds, $sessionCourseIds));
+            } else {
+                $sessionIds = $allSessionIds;
+                $courseIds = $planCourseIds;
+            }
 
             $enrollmentIds = $enrollments->map(static fn (TrainingEnrollment $enrollment): int => (int) $enrollment->id)->all();
             $completed = $enrollments->filter(static fn (TrainingEnrollment $enrollment): bool => (string) $enrollment->status === 'COMPLETED');
@@ -460,6 +544,7 @@ final class TrainingLifecycleService
             if ($sessionIds !== []) {
                 $checkins = TrainingCheckin::query()
                     ->whereIn('session_id', $sessionIds)
+                    ->when($visibleFilter !== null, fn ($query) => $query->whereIn('employment_id', $visibleFilter))
                     ->get();
 
                 foreach ($checkins as $checkin) {
@@ -505,7 +590,7 @@ final class TrainingLifecycleService
                 'feedback_count' => $feedback->count(),
                 'average_feedback_rating_bps' => $ratingBps,
             ];
-        })->values()->all();
+        })->filter()->values()->all();
 
         return $this->projection($items, $asOf);
     }

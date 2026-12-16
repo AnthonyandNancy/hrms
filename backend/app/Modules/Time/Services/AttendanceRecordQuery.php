@@ -56,9 +56,14 @@ final class AttendanceRecordQuery
      * @param  array{employment_id?: int|null, from: string, to: string}  $filters
      * @return array{items: list<array<string, mixed>>, total: int}
      */
-    public function records(TimeActor $actor, array $filters, int $page, int $pageSize): array
-    {
-        $query = $this->attendanceQuery($actor, $filters);
+    public function records(
+        TimeActor $actor,
+        array $filters,
+        int $page,
+        int $pageSize,
+        string $capability = 'time.attendance.read',
+    ): array {
+        $query = $this->attendanceQuery($actor, $filters, $capability);
         $total = (int) (clone $query)->count();
 
         /** @var list<AttendanceDay> $rows */
@@ -83,9 +88,9 @@ final class AttendanceRecordQuery
      * @param  array{employment_id?: int|null, from: string, to: string}  $filters
      * @return list<list<string>>
      */
-    public function exportRows(TimeActor $actor, array $filters): array
+    public function exportRows(TimeActor $actor, array $filters, string $capability = 'time.attendance.export'): array
     {
-        $query = $this->attendanceQuery($actor, $filters);
+        $query = $this->attendanceQuery($actor, $filters, $capability);
 
         /** @var list<AttendanceDay> $rows */
         $rows = $query
@@ -114,9 +119,14 @@ final class AttendanceRecordQuery
      * @param  array{employment_id?: int|null, from: string, to: string}  $filters
      * @return array{items: list<array<string, mixed>>, total: int}
      */
-    public function punches(TimeActor $actor, array $filters, int $page, int $pageSize): array
-    {
-        $query = $this->punchQuery($actor, $filters);
+    public function punches(
+        TimeActor $actor,
+        array $filters,
+        int $page,
+        int $pageSize,
+        string $capability = 'time.punch.read',
+    ): array {
+        $query = $this->punchQuery($actor, $filters, $capability);
         $total = (int) (clone $query)->count();
 
         /** @var list<PunchRecord> $rows */
@@ -149,15 +159,15 @@ final class AttendanceRecordQuery
      * @param  array{employment_id?: int|null, from: string, to: string}  $filters
      * @return Builder<AttendanceDay>
      */
-    private function attendanceQuery(TimeActor $actor, array $filters): Builder
+    private function attendanceQuery(TimeActor $actor, array $filters, string $capability): Builder
     {
         $query = AttendanceDay::query();
-        $this->applyEmploymentScope($query, $actor);
+        $this->applyEmploymentScope($query, $actor, $capability);
 
         $employmentId = $filters['employment_id'] ?? null;
 
         if ($employmentId !== null) {
-            $this->assertEmploymentInScope($actor, (int) $employmentId, (string) $filters['from']);
+            $this->assertEmploymentInScope($actor, (int) $employmentId, (string) $filters['from'], $capability);
             $query->where('employment_id', (int) $employmentId);
         }
 
@@ -171,15 +181,15 @@ final class AttendanceRecordQuery
      * @param  array{employment_id?: int|null, from: string, to: string}  $filters
      * @return Builder<PunchRecord>
      */
-    private function punchQuery(TimeActor $actor, array $filters): Builder
+    private function punchQuery(TimeActor $actor, array $filters, string $capability): Builder
     {
         $query = PunchRecord::query();
-        $this->applyEmploymentScope($query, $actor);
+        $this->applyEmploymentScope($query, $actor, $capability);
 
         $employmentId = $filters['employment_id'] ?? null;
 
         if ($employmentId !== null) {
-            $this->assertEmploymentInScope($actor, (int) $employmentId, (string) $filters['from']);
+            $this->assertEmploymentInScope($actor, (int) $employmentId, (string) $filters['from'], $capability);
             $query->where('employment_id', (int) $employmentId);
         }
 
@@ -203,27 +213,26 @@ final class AttendanceRecordQuery
      *
      * @param  Builder<TModel>  $query
      */
-    private function applyEmploymentScope(Builder $query, TimeActor $actor): void
+    private function applyEmploymentScope(Builder $query, TimeActor $actor, string $capability): void
     {
-        $scope = strtoupper($actor->scope);
+        $scope = $actor->scopeFor($capability);
 
-        if ($scope === 'SELF') {
-            $query->where('employment_id', $actor->employmentId ?? -1);
+        if ($scope === null) {
+            return;
+        }
+
+        if ($scope === []) {
+            $query->whereRaw('1 = 0');
 
             return;
         }
 
-        if ($scope === 'MANAGED') {
-            $query->whereIn(
-                'employment_id',
-                $actor->managedEmploymentIds === [] ? [-1] : $actor->managedEmploymentIds,
-            );
-        }
+        $query->whereIn('employment_id', $scope);
     }
 
-    private function assertEmploymentInScope(TimeActor $actor, int $employmentId, string $businessDate): void
+    private function assertEmploymentInScope(TimeActor $actor, int $employmentId, string $businessDate, string $capability): void
     {
-        if (! $actor->canReadEmployment($employmentId)) {
+        if (! $actor->canAccessEmployment($capability, $employmentId)) {
             throw new NotFoundOrForbiddenException;
         }
 

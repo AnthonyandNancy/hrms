@@ -88,4 +88,9 @@ final class EmployeeCompensation extends Model
             throw new \DomainException('Compensation versions are append-only.');
         });
     }
+
+    public function authorizationEmploymentColumn(): string
+    {
+        return 'employment_id';
+    }
 }

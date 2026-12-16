@@ -359,6 +359,33 @@ final class NoticePublicationSchedulerTest extends PeopleTestCase
         ])->assertForbidden();
     }
 
+    public function test_schedule_and_cancel_api_succeed_without_mfa_when_mfa_is_disabled(): void
+    {
+        config()->set('iam.mfa.enabled', false);
+        $fixture = $this->workforceFixture();
+        $mfaDisabled = new TestPrincipal(
+            $fixture['manager_id'],
+            $fixture['employment_a_id'],
+            mfa: false,
+            sessionId: 'test-session',
+        );
+        $this->app->instance(Principal::class, $mfaDisabled);
+        $this->app->make(\App\Modules\IAM\Auth\AuthenticationContext::class)->set($mfaDisabled);
+        $notice = $this->scheduledApprovedNotice($mfaDisabled, $fixture['manager_id']);
+
+        $this->postJson("/v1/engagement/notices/{$notice->id}/schedule", [], [
+            'Idempotency-Key' => 'notice-schedule-mfa-disabled',
+        ])->assertCreated()
+            ->assertJsonPath('data.status', NoticePublicationIntent::STATUS_SCHEDULED);
+
+        $this->postJson("/v1/engagement/notices/{$notice->id}/schedule/cancel", [
+            'reason' => 'MFA disabled cancellation.',
+        ], [
+            'Idempotency-Key' => 'notice-cancel-mfa-disabled',
+        ])->assertOk()
+            ->assertJsonPath('data.status', NoticePublicationIntent::STATUS_CANCELLED);
+    }
+
     public function test_schedule_api_requires_approval_and_cancel_api_records_reason(): void
     {
         $fixture = $this->workforceFixture();

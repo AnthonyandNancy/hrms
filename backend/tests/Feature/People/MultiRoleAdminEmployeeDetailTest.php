@@ -74,11 +74,15 @@ final class MultiRoleAdminEmployeeDetailTest extends PeopleTestCase
 
         $this->useRealAuthorization($mineOrg->id, COMPANY: false);
 
-        // Existing directory contract: only COMPANY or MANAGED may open the
-        // employee directory, while concrete sub-resources apply row scope and
-        // return 404 for an uncovered employee. Neither path leaks data.
-        $this->getJson("/v1/employees/{$inScope->id}?as_of=2026-11-23")->assertForbidden();
-        $this->getJson("/v1/employees/{$outScope->id}?as_of=2026-11-23")->assertForbidden();
+        // BUG-0157: an ORG_UNIT specialist opens the directory and employee
+        // detail within their authorized organization; out-of-scope rows stay
+        // hidden as 404 and never leak existence.
+        $list = $this->getJson('/v1/employees?as_of=2026-11-23')->assertOk();
+        $employmentIds = array_column($list->json('data.items'), 'employment_id');
+        $this->assertContains((int) $inScope->id, $employmentIds);
+        $this->assertNotContains((int) $outScope->id, $employmentIds);
+        $this->getJson("/v1/employees/{$inScope->id}?as_of=2026-11-23")->assertOk();
+        $this->getJson("/v1/employees/{$outScope->id}?as_of=2026-11-23")->assertNotFound();
 
         // The org-scoped assignment contract must positively resolve the
         // in-scope employment for timeline/profile sub-resources.

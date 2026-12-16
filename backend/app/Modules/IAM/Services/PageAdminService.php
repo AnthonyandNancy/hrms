@@ -1254,6 +1254,7 @@ final class PageAdminService
                 ->whereIn('role_code', $roleCodes)
                 ->where('state', 'ACTIVE')
                 ->whereNull('revoked_at')
+                ->whereHas('user', static fn ($query) => $query->whereColumn('users.auth_version', 'user_roles.auth_version'))
                 ->distinct()
                 ->orderBy('user_id')
                 ->pluck('user_id')

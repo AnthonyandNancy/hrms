@@ -59,7 +59,7 @@ final class ShiftAdminController
         // The catalogue read is capability-gated at the route, not by an
         // employment relationship: SELF actors may read shifts but never see
         // another employment's schedule through this listing.
-        if (! $this->scope->canReadCompanyScope($actor) && ! $actor->hasCapability('time.shift.read')) {
+        if (! $this->scope->canReadCompanyScope($actor, 'time.shift.read')) {
             throw new \App\Shared\Exceptions\NotFoundOrForbiddenException;
         }
 

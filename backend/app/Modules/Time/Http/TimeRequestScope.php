@@ -43,7 +43,7 @@ final class TimeRequestScope
         return $actor;
     }
 
-    public function employment(TimeActor $actor, int $employmentId, string $businessDate): EmploymentSnapshot
+    public function employment(TimeActor $actor, int $employmentId, string $businessDate, ?string $capability = null): EmploymentSnapshot
     {
         BusinessDate::parse($businessDate);
 
@@ -53,7 +53,11 @@ final class TimeRequestScope
 
         $snapshot = $this->employments->snapshot($employmentId, $businessDate);
 
-        if ($snapshot === null || ! $actor->canReadEmployment($employmentId)) {
+        $allowed = $capability !== null
+            ? $actor->canAccessEmployment($capability, $employmentId)
+            : $actor->canReadEmployment($employmentId);
+
+        if ($snapshot === null || ! $allowed) {
             throw new NotFoundOrForbiddenException;
         }
 
@@ -65,9 +69,9 @@ final class TimeRequestScope
      * management write. A terminated or suspended employment remains readable
      * for history, but cannot receive a new shift.
      */
-    public function activeEmployment(TimeActor $actor, int $employmentId, string $businessDate): EmploymentSnapshot
+    public function activeEmployment(TimeActor $actor, int $employmentId, string $businessDate, ?string $capability = null): EmploymentSnapshot
     {
-        $snapshot = $this->employment($actor, $employmentId, $businessDate);
+        $snapshot = $this->employment($actor, $employmentId, $businessDate, $capability);
 
         if ($snapshot->archived || ! in_array($snapshot->status, ['ACTIVE', 'PROBATION', 'LEAVE'], true)) {
             throw new ValidationException(
@@ -86,12 +90,16 @@ final class TimeRequestScope
      * requested id may fall back to the session employment. For management
      * actors the subject is never silently replaced by the actor's own row.
      */
-    public function subjectEmployment(TimeActor $actor, string $businessDate, ?int $requestedEmploymentId = null): EmploymentSnapshot
+    public function subjectEmployment(TimeActor $actor, string $businessDate, ?int $requestedEmploymentId = null, ?string $capability = null): EmploymentSnapshot
     {
         $employmentId = $requestedEmploymentId;
 
         if ($employmentId === null || $employmentId <= 0) {
-            if ($actor->scope !== 'SELF') {
+            if (! $this->isSelfScope($actor, $capability)) {
+                if ($capability !== null && $actor->isSelfOnly($capability)) {
+                    throw new NoActiveEmploymentException('SELF');
+                }
+
                 throw new ValidationException([
                     'employment_id' => ['An explicit employee subject is required for management operations.'],
                 ], 'An explicit employee subject is required for management operations.', [
@@ -106,7 +114,7 @@ final class TimeRequestScope
             throw new NoActiveEmploymentException('SELF');
         }
 
-        return $this->employment($actor, $employmentId, $businessDate);
+        return $this->employment($actor, $employmentId, $businessDate, $capability);
     }
 
     /**
@@ -130,16 +138,33 @@ final class TimeRequestScope
      * exactly one company now, so a COMPANY/HR/ADMIN actor is in scope and a
      * SELF/MANAGED actor is not.
      */
-    public function assertCompanyScope(TimeActor $actor): void
+    public function assertCompanyScope(TimeActor $actor, ?string $capability = null): void
     {
-        if (! in_array($actor->scope, ['COMPANY', 'HR', 'ADMIN'], true)) {
+        if (! $this->canReadCompanyScope($actor, $capability)) {
             throw new NotFoundOrForbiddenException;
         }
     }
 
-    public function canReadCompanyScope(TimeActor $actor): bool
+    public function canReadCompanyScope(TimeActor $actor, ?string $capability = null): bool
     {
+        if ($capability !== null) {
+            return $actor->canReadCompanyScope($capability);
+        }
+
         return in_array($actor->scope, ['COMPANY', 'HR', 'ADMIN'], true);
+    }
+
+    private function isSelfScope(TimeActor $actor, ?string $capability): bool
+    {
+        if ($capability === null) {
+            return $actor->scope === 'SELF';
+        }
+
+        $scope = $actor->scopeFor($capability);
+
+        return $scope !== null
+            && $actor->employmentId !== null
+            && $scope === [$actor->employmentId];
     }
 
     public function validateDate(?string $value, string $field, bool $required = true): string

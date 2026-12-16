@@ -56,4 +56,9 @@ final class Assignment extends Model
             'superseded_at' => 'immutable_datetime',
         ];
     }
+
+    public function authorizationOrgColumn(): string
+    {
+        return 'org_unit_id';
+    }
 }

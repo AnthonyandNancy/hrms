@@ -163,6 +163,7 @@ abstract class TimeTestCase extends TestCase
                 'time.travel.approve',
                 'time.travel.expense',
                 'time.travel.expense.manage',
+                'workflow.case.decide',
             ],
             managedEmploymentIds: [1],
         );

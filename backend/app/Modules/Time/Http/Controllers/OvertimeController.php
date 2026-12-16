@@ -54,6 +54,7 @@ final class OvertimeController
             $actor,
             $asOf,
             isset($data['employment_id']) ? (int) $data['employment_id'] : null,
+            'time.overtime.read',
         )->employmentId;
 
         $records = OvertimeRecord::query()
@@ -138,6 +139,7 @@ final class OvertimeController
             $actor,
             (int) $record->employment_id,
             $record->business_date->format('Y-m-d'),
+            'time.overtime.manage',
         );
 
         $data = $request->validate([

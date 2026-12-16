@@ -4,9 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Payroll\Services;
 
+use App\Modules\IAM\Contracts\Principal;
+use App\Modules\Payroll\Contracts\PayrollRunSodPolicy;
 use App\Modules\Payroll\Enums\PayrollRunStatus;
 use App\Modules\Payroll\Models\PayrollRun;
+use App\Shared\Authorization\AnchorRef;
+use App\Shared\Authorization\Authorizer;
+use App\Shared\Authorization\Contracts\AccessSubjectStateDirectory;
 use App\Shared\Exceptions\ConflictException;
+use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
@@ -24,6 +30,9 @@ final class ReopenService
         private readonly SnapshotService $snapshots,
         private readonly Clock $clock,
         private readonly AuditRecorder $audit,
+        private readonly Authorizer $authorizer,
+        private readonly AccessSubjectStateDirectory $subjects,
+        private readonly PayrollRunSodPolicy $sod,
     ) {}
 
     /**
@@ -58,6 +67,8 @@ final class ReopenService
                     'status' => $status->value,
                 ]);
             }
+
+            $this->assertApproversAuthorized($run, $approvers, $actorUserId);
 
             $previousHash = (string) $run->input_hash;
             $nextVersion = (int) $run->snapshot_version + 1;
@@ -114,5 +125,125 @@ final class ReopenService
 
             return $run->refresh();
         });
+    }
+
+    /**
+     * @param  list<int>  $approvers
+     */
+    private function assertApproversAuthorized(PayrollRun $run, array $approvers, int $actorUserId): void
+    {
+        $businessDate = $this->clock->now()->utc()->toDateString();
+        $runActors = [
+            'prepared_by' => $run->prepared_by !== null ? (int) $run->prepared_by : null,
+            'reviewed_by' => $run->reviewed_by !== null ? (int) $run->reviewed_by : null,
+            'approved_by' => $run->approved_by !== null ? (int) $run->approved_by : null,
+            'published_by' => $run->published_by !== null ? (int) $run->published_by : null,
+        ];
+
+        foreach ($approvers as $approverId) {
+            if (! $this->subjects->isEnabled($approverId)) {
+                throw new ValidationException(
+                    ['approver_user_ids' => ['Every reopen approver must be an enabled user.']],
+                    'The given data was invalid.',
+                    ['reason' => 'REOPEN_APPROVER_NOT_ACTIVE', 'approver_user_id' => $approverId],
+                );
+            }
+
+            $authVersion = $this->subjects->currentAuthVersion($approverId);
+
+            if ($authVersion <= 0) {
+                throw new ValidationException(
+                    ['approver_user_ids' => ['Every reopen approver must be an enabled user.']],
+                    'The given data was invalid.',
+                    ['reason' => 'REOPEN_APPROVER_NOT_ACTIVE', 'approver_user_id' => $approverId],
+                );
+            }
+
+            $principal = $this->principalForApprover($approverId, $authVersion);
+
+            try {
+                $allowed = $this->authorizer->allows(
+                    $principal,
+                    'payroll.run.approve',
+                    AnchorRef::company(),
+                    $businessDate,
+                ) || $this->authorizer->allows(
+                    $principal,
+                    'payroll.run.approve',
+                    AnchorRef::payrollRun((int) $run->id),
+                    $businessDate,
+                );
+            } catch (NotFoundOrForbiddenException) {
+                $allowed = false;
+            }
+
+            if (! $allowed) {
+                throw new ValidationException(
+                    ['approver_user_ids' => ['Every reopen approver must hold payroll.run.approve for this run or the company.']],
+                    'The given data was invalid.',
+                    ['reason' => 'REOPEN_APPROVER_NOT_AUTHORIZED', 'approver_user_id' => $approverId],
+                );
+            }
+
+            $conflicts = $this->sod->conflicts($approverId, $runActors);
+
+            if ($conflicts !== []) {
+                throw new ValidationException(
+                    ['approver_user_ids' => ['A reopen approver must be independent of the run actors.']],
+                    'The given data was invalid.',
+                    [
+                        'reason' => 'REOPEN_APPROVER_SOD_CONFLICT',
+                        'approver_user_id' => $approverId,
+                        'conflicts_with' => array_values(array_unique($conflicts)),
+                    ],
+                );
+            }
+        }
+    }
+
+    private function principalForApprover(int $userId, int $authVersion): Principal
+    {
+        return new class($userId, $authVersion) implements Principal
+        {
+            public function __construct(
+                private readonly int $userId,
+                private readonly int $authVersion,
+            ) {}
+
+            public function userId(): int
+            {
+                return $this->userId;
+            }
+
+            public function employmentId(): ?int
+            {
+                return null;
+            }
+
+            public function authVersion(): int
+            {
+                return $this->authVersion;
+            }
+
+            public function isPrivileged(): bool
+            {
+                return false;
+            }
+
+            public function hasMfa(): bool
+            {
+                return false;
+            }
+
+            public function sessionId(): ?string
+            {
+                return null;
+            }
+
+            public function breakGlassGrantId(): ?int
+            {
+                return null;
+            }
+        };
     }
 }

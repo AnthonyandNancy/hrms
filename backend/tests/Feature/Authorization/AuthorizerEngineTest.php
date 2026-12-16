@@ -144,6 +144,11 @@ class AuthorizerEngineTest extends AuthorizationTestSupport
         $model = new class extends \Illuminate\Database\Eloquent\Model
         {
             protected $table = 'scope_rows';
+
+            public function authorizationEmploymentColumn(): string
+            {
+                return 'employment_id';
+            }
         };
 
         $queryBuilder = $model->newQuery();

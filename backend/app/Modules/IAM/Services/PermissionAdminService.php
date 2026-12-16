@@ -572,6 +572,7 @@ final class PermissionAdminService
                     ->whereIn('role_code', $roleCodes)
                     ->where('state', 'ACTIVE')
                     ->whereNull('revoked_at')
+                    ->whereHas('user', static fn ($query) => $query->whereColumn('users.auth_version', 'user_roles.auth_version'))
                     ->whereHas('role', static fn ($query) => BindingValidity::whereRoleActiveOn(
                         $query->where('status', 'ACTIVE'),
                         $utcDate,
@@ -802,6 +803,7 @@ final class PermissionAdminService
                     ->whereIn('role_code', $allRoleCodes)
                     ->where('state', 'ACTIVE')
                     ->whereNull('revoked_at')
+                    ->whereHas('user', static fn ($query) => $query->whereColumn('users.auth_version', 'user_roles.auth_version'))
                     ->whereHas('role', static fn ($query) => BindingValidity::whereRoleActiveOn(
                         $query->where('status', 'ACTIVE'),
                         $utcDate,

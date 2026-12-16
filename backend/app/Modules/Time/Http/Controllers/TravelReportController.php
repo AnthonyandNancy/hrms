@@ -40,7 +40,7 @@ final class TravelReportController
         $employmentScope = $this->employmentScope($actor);
 
         if (isset($data['employment_id'])) {
-            $this->scope->employment($actor, (int) $data['employment_id'], $today);
+            $this->scope->employment($actor, (int) $data['employment_id'], $today, 'time.travel.read');
         }
 
         if (isset($data['department_id'])) {
@@ -77,11 +77,6 @@ final class TravelReportController
      */
     private function employmentScope(TimeActor $actor): ?array
     {
-        return match ($actor->scope) {
-            'SELF' => $actor->employmentId !== null ? [$actor->employmentId] : [],
-            'MANAGED' => $actor->managedEmploymentIds,
-            'COMPANY', 'HR', 'ADMIN' => null,
-            default => [],
-        };
+        return $actor->scopeFor('time.travel.read');
     }
 }

@@ -372,11 +372,12 @@ final class NoticePublicationScheduler
 
     private function sameHumanActor(Principal $authenticated, Principal $initiator): bool
     {
+        $mfaRequired = (bool) config('iam.mfa.enabled', false);
+
         return $authenticated->userId() === $initiator->userId()
             && $authenticated->authVersion() === $initiator->authVersion()
             && $authenticated->sessionId() !== null
             && $authenticated->sessionId() === $initiator->sessionId()
-            && $authenticated->hasMfa()
-            && $initiator->hasMfa();
+            && (! $mfaRequired || ($authenticated->hasMfa() && $initiator->hasMfa()));
     }
 }

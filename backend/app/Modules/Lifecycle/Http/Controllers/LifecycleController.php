@@ -238,7 +238,7 @@ final class LifecycleController
     {
         $principal = $this->principals->resolve();
         $today = $this->businessDates->today();
-        $this->assertAllows($principal, 'lifecycle.case.read', AnchorRef::company(), $today->value());
+        $this->assertPermits($principal, 'lifecycle.case.read', $today->value());
         $data = $request->validate([
             'case_type' => ['nullable', 'string', 'max:64'],
             'type' => ['nullable', 'string', 'max:64'],
@@ -275,7 +275,7 @@ final class LifecycleController
     {
         $principal = $this->principals->resolve();
         $today = $this->businessDates->today();
-        $this->assertAllows($principal, 'lifecycle.case.read', AnchorRef::company(), $today->value());
+        $this->assertPermits($principal, 'lifecycle.case.read', $today->value());
         $data = $this->projection->detail($caseId, $principal);
 
         return ApiResponse::ok($data);
@@ -285,8 +285,8 @@ final class LifecycleController
     {
         $principal = $this->principals->resolve();
         $today = $this->businessDates->today();
-        $this->assertAllows($principal, 'lifecycle.case.read', AnchorRef::company(), $today->value());
-        $items = $this->projection->checklistForEmployment($employmentId);
+        $this->assertPermits($principal, 'lifecycle.case.read', $today->value());
+        $items = $this->projection->checklistForEmployment($employmentId, $principal);
 
         return ApiResponse::ok(ApiResponse::list($items, 1, max(1, count($items)), count($items)));
     }
@@ -401,6 +401,13 @@ final class LifecycleController
     private function assertAllows(Principal $principal, string $capability, AnchorRef $anchor, string $on): void
     {
         if (! $this->authorizer->allows($principal, $capability, $anchor, $on)) {
+            throw new AuthorizationException('Forbidden.');
+        }
+    }
+
+    private function assertPermits(Principal $principal, string $capability, string $on): void
+    {
+        if (! $this->authorizer->permits($principal, $capability, $on)) {
             throw new AuthorizationException('Forbidden.');
         }
     }

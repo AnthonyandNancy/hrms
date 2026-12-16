@@ -3748,7 +3748,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Payroll endpoint /v1/payroll/runs/{id}/reopen */
+        /**
+         * Reopen a calculated payroll run after valid dual approval
+         * @description Reopens a calculated, reviewed or approved run so inputs can be recalculated. Both approver_user_ids must be distinct, enabled users (excluding the actor), must hold payroll.run.approve for COMPANY or for this PAYROLL_RUN (with run APPROVER membership), and must not conflict with the run's preparer, reviewer, approver or publisher under the payroll separation-of-duties policy. Validation failure writes nothing. Stable error reasons: REOPEN_APPROVER_NOT_ACTIVE, REOPEN_APPROVER_NOT_AUTHORIZED and REOPEN_APPROVER_SOD_CONFLICT map to 422; RUN_NOT_REOPENABLE and INPUT_HASH_UNCHANGED map to 409.
+         */
         post: operations["payrollv1_payroll_runs_id_reopen_post"];
         delete?: never;
         options?: never;
@@ -19494,15 +19497,26 @@ export interface operations {
     payrollv1_payroll_runs_id_reopen_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Required for this command. A missing or blank key is 422. For a completed command with a shared success status of 201, replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; operations whose declared shared success status is 202 (for example POST /v1/employees/onboard) replay with 202 and the same header; retired routes never replay. A different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
             path: {
                 id: number;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                    approver_user_ids: number[];
+                };
+            };
+        };
         responses: {
-            /** @description POST /v1/payroll/runs/{id}/reopen response */
+            /** @description Run reopened and moved back to INPUT_LOCKED */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -19511,7 +19525,6 @@ export interface operations {
                     "application/json": components["schemas"]["PayrollRunDetailEnvelope"];
                 };
             };
-            201: components["responses"]["Envelope"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

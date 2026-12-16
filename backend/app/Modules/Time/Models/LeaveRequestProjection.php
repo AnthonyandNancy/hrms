@@ -36,4 +36,9 @@ final class LeaveRequestProjection extends Model
             'minutes' => 'integer',
         ];
     }
+
+    public function authorizationOrgColumn(): string
+    {
+        return 'org_unit_id';
+    }
 }

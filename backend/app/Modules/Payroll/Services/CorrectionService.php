@@ -11,6 +11,7 @@ use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 final class CorrectionService
@@ -32,43 +33,99 @@ final class CorrectionService
             throw new ValidationException(['reason' => ['A correction reason of at least 10 characters is required.']]);
         }
 
-        return DB::transaction(function () use ($originalRunId, $actorUserId, $period, $reason): PayrollRun {
-            $original = PayrollRun::query()
-                ->whereKey($originalRunId)
-                ->lockForUpdate()
-                ->first();
+        try {
+            return DB::transaction(function () use ($originalRunId, $actorUserId, $period, $reason): PayrollRun {
+                $original = PayrollRun::query()
+                    ->whereKey($originalRunId)
+                    ->lockForUpdate()
+                    ->first();
 
-            if ($original === null) {
-                throw new \App\Shared\Exceptions\NotFoundOrForbiddenException;
-            }
+                if ($original === null) {
+                    throw new \App\Shared\Exceptions\NotFoundOrForbiddenException;
+                }
 
-            $status = $original->status instanceof PayrollRunStatus
-                ? $original->status
-                : PayrollRunStatus::from((string) $original->status);
+                $status = $original->status instanceof PayrollRunStatus
+                    ? $original->status
+                    : PayrollRunStatus::from((string) $original->status);
 
-            if (! in_array($status, [PayrollRunStatus::PUBLISHED, PayrollRunStatus::PAID, PayrollRunStatus::CLOSED], true)) {
-                throw new ConflictException('Corrections start from a published, paid or closed original run.', [
-                    'reason' => 'ORIGINAL_NOT_PUBLISHED',
-                    'status' => $status->value,
+                if (! in_array($status, [PayrollRunStatus::PUBLISHED, PayrollRunStatus::PAID, PayrollRunStatus::CLOSED], true)) {
+                    throw new ConflictException('Corrections start from a published, paid or closed original run.', [
+                        'reason' => 'ORIGINAL_NOT_PUBLISHED',
+                        'status' => $status->value,
+                    ]);
+                }
+
+                $correctionPeriod = $this->periodDetails($period);
+
+                $priorCorrections = PayrollRun::query()
+                    ->where('correction_of_run_id', $originalRunId)
+                    ->where('run_type', PayrollRunType::CORRECTION->value)
+                    ->where('correction_status', 'OPEN')
+                    ->whereIn('status', [
+                        PayrollRunStatus::PUBLISHED->value,
+                        PayrollRunStatus::PAID->value,
+                        PayrollRunStatus::CLOSED->value,
+                    ])
+                    ->orderBy('correction_sequence')
+                    ->orderBy('id')
+                    ->get();
+                $baseline = $priorCorrections->isEmpty() ? (int) $original->id : (int) $priorCorrections->last()->id;
+
+                $existing = PayrollRun::query()
+                    ->where('correction_of_run_id', $originalRunId)
+                    ->where('period', $period)
+                    ->where('run_type', PayrollRunType::CORRECTION->value)
+                    ->where('correction_status', 'OPEN')
+                    ->whereNotIn('status', [PayrollRunStatus::CANCELLED->value])
+                    ->first();
+
+                if ($existing !== null) {
+                    return $existing;
+                }
+
+                $run = PayrollRun::query()->create([
+                    'scheme_id' => $original->scheme_id,
+                    'period' => $period,
+                    'earning_period_start' => $original->earning_period_start,
+                    'earning_period_end' => $original->earning_period_end,
+                    'posting_period' => $correctionPeriod['posting'],
+                    'pay_date' => $correctionPeriod['pay_date'],
+                    'cutoff_at' => $this->clock->now(),
+                    'status' => PayrollRunStatus::DRAFT,
+                    'run_type' => PayrollRunType::CORRECTION,
+                    'correction_of_run_id' => $originalRunId,
+                    'correction_baseline_run_id' => (int) $baseline,
+                    'correction_sequence' => $priorCorrections->count() + 1,
+                    'correction_status' => 'OPEN',
+                    'prior_correction_ids_json' => $priorCorrections->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all(),
+                    'prepared_by' => $actorUserId,
+                    'rule_version' => $original->rule_version,
+                    'snapshot_version' => 1,
                 ]);
-            }
 
-            $correctionPeriod = $this->periodDetails($period);
+                $this->audit->record(
+                    actorUserId: $actorUserId,
+                    action: 'payroll.correction.created',
+                    aggregateType: 'payroll_run',
+                    aggregateId: (int) $run->id,
+                    after: [
+                        'correction_of_run_id' => $originalRunId,
+                        'correction_baseline_run_id' => (int) $baseline,
+                        'correction_sequence' => $priorCorrections->count() + 1,
+                        'correction_status' => 'OPEN',
+                        'prior_correction_ids' => $priorCorrections->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all(),
+                        'period' => $period,
+                        'reason' => $reason,
+                    ],
+                );
 
-            $priorCorrections = PayrollRun::query()
-                ->where('correction_of_run_id', $originalRunId)
-                ->where('run_type', PayrollRunType::CORRECTION->value)
-                ->where('correction_status', 'OPEN')
-                ->whereIn('status', [
-                    PayrollRunStatus::PUBLISHED->value,
-                    PayrollRunStatus::PAID->value,
-                    PayrollRunStatus::CLOSED->value,
-                ])
-                ->orderBy('correction_sequence')
-                ->orderBy('id')
-                ->get();
-            $baseline = $priorCorrections->isEmpty() ? (int) $original->id : (int) $priorCorrections->last()->id;
+                // The contract requires corrections to be references to original
+                // employment rows, not a fresh population. Build the same set.
+                $this->snapshots->lockForCorrection($run, $actorUserId);
 
+                return $run->refresh();
+            });
+        } catch (UniqueConstraintViolationException) {
             $existing = PayrollRun::query()
                 ->where('correction_of_run_id', $originalRunId)
                 ->where('period', $period)
@@ -77,52 +134,11 @@ final class CorrectionService
                 ->whereNotIn('status', [PayrollRunStatus::CANCELLED->value])
                 ->first();
 
-            if ($existing !== null) {
-                return $existing;
-            }
-
-            $run = PayrollRun::query()->create([
-                'scheme_id' => $original->scheme_id,
-                'period' => $period,
-                'earning_period_start' => $original->earning_period_start,
-                'earning_period_end' => $original->earning_period_end,
-                'posting_period' => $correctionPeriod['posting'],
-                'pay_date' => $correctionPeriod['pay_date'],
-                'cutoff_at' => $this->clock->now(),
-                'status' => PayrollRunStatus::DRAFT,
-                'run_type' => PayrollRunType::CORRECTION,
-                'correction_of_run_id' => $originalRunId,
-                'correction_baseline_run_id' => (int) $baseline,
-                'correction_sequence' => $priorCorrections->count() + 1,
-                'correction_status' => 'OPEN',
-                'prior_correction_ids_json' => $priorCorrections->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all(),
-                'prepared_by' => $actorUserId,
-                'rule_version' => $original->rule_version,
-                'snapshot_version' => 1,
+            throw new ConflictException('A correction run already exists for this period.', [
+                'reason' => 'PAYROLL_CORRECTION_ALREADY_EXISTS',
+                ...($existing !== null ? ['run_id' => (int) $existing->id] : []),
             ]);
-
-            $this->audit->record(
-                actorUserId: $actorUserId,
-                action: 'payroll.correction.created',
-                aggregateType: 'payroll_run',
-                aggregateId: (int) $run->id,
-                after: [
-                    'correction_of_run_id' => $originalRunId,
-                    'correction_baseline_run_id' => (int) $baseline,
-                    'correction_sequence' => $priorCorrections->count() + 1,
-                    'correction_status' => 'OPEN',
-                    'prior_correction_ids' => $priorCorrections->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all(),
-                    'period' => $period,
-                    'reason' => $reason,
-                ],
-            );
-
-            // The contract requires corrections to be references to original
-            // employment rows, not a fresh population. Build the same set.
-            $this->snapshots->lockForCorrection($run, $actorUserId);
-
-            return $run->refresh();
-        });
+        }
     }
 
     /**

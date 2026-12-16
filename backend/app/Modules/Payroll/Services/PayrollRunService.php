@@ -21,6 +21,7 @@ use App\Shared\Exceptions\ValidationException;
 use App\Shared\Money\Decimal;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -71,57 +72,64 @@ final class PayrollRunService
             throw new ValidationException(['run_type' => ['Correction runs must be created through the corrections endpoint.']]);
         }
 
-        $existing = PayrollRun::query()
-            ->where('period', $period)
-            ->where('run_type', $runType->value)
-            ->whereNotIn('status', [PayrollRunStatus::CANCELLED->value])
-            ->first();
+        try {
+            return DB::transaction(function () use ($actorUserId, $data, $scheme, $period, $start, $end, $payDate, $runType): PayrollRun {
+                $existing = PayrollRun::query()
+                    ->where('period', $period)
+                    ->where('run_type', $runType->value)
+                    ->whereNotIn('status', [PayrollRunStatus::CANCELLED->value])
+                    ->lockForUpdate()
+                    ->first();
 
-        if ($existing !== null) {
+                if ($existing !== null) {
+                    throw new ConflictException('A payroll run already exists for this period.', [
+                        'reason' => 'PAYROLL_RUN_ALREADY_EXISTS',
+                        'run_id' => (int) $existing->id,
+                    ]);
+                }
+
+                $run = PayrollRun::query()->create([
+                    'scheme_id' => $scheme->id,
+                    'period' => $period,
+                    'earning_period_start' => $start,
+                    'earning_period_end' => $end,
+                    'posting_period' => (string) ($data['posting_period'] ?? $period),
+                    'pay_date' => $payDate,
+                    'cutoff_at' => $this->clock->now(),
+                    'status' => PayrollRunStatus::DRAFT,
+                    'run_type' => $runType,
+                    'correction_of_run_id' => null,
+                    'prepared_by' => $actorUserId,
+                    'rule_version' => (string) ($data['rule_version'] ?? 'DEMO-V1'),
+                    'snapshot_version' => 1,
+                ]);
+
+                PayrollRunMember::query()->create([
+                    'run_id' => (int) $run->id,
+                    'user_id' => $actorUserId,
+                    'member_role' => PayrollRunMember::ROLE_PREPARER,
+                    'assigned_by' => $actorUserId,
+                    'reason' => 'Run creator',
+                    'valid_from' => $this->clock->now(),
+                    'created_at' => $this->clock->now(),
+                    'updated_at' => $this->clock->now(),
+                ]);
+
+                $this->audit->record(
+                    actorUserId: $actorUserId,
+                    action: 'payroll.run.created',
+                    aggregateType: 'payroll_run',
+                    aggregateId: (int) $run->id,
+                    after: ['status' => PayrollRunStatus::DRAFT->value, 'period' => $period],
+                );
+
+                return $run->refresh();
+            });
+        } catch (UniqueConstraintViolationException) {
             throw new ConflictException('A payroll run already exists for this period.', [
                 'reason' => 'PAYROLL_RUN_ALREADY_EXISTS',
-                'run_id' => (int) $existing->id,
             ]);
         }
-
-        return DB::transaction(function () use ($actorUserId, $data, $scheme, $period, $start, $end, $payDate, $runType): PayrollRun {
-            $run = PayrollRun::query()->create([
-                'scheme_id' => $scheme->id,
-                'period' => $period,
-                'earning_period_start' => $start,
-                'earning_period_end' => $end,
-                'posting_period' => (string) ($data['posting_period'] ?? $period),
-                'pay_date' => $payDate,
-                'cutoff_at' => $this->clock->now(),
-                'status' => PayrollRunStatus::DRAFT,
-                'run_type' => $runType,
-                'correction_of_run_id' => null,
-                'prepared_by' => $actorUserId,
-                'rule_version' => (string) ($data['rule_version'] ?? 'DEMO-V1'),
-                'snapshot_version' => 1,
-            ]);
-
-            PayrollRunMember::query()->create([
-                'run_id' => (int) $run->id,
-                'user_id' => $actorUserId,
-                'member_role' => PayrollRunMember::ROLE_PREPARER,
-                'assigned_by' => $actorUserId,
-                'reason' => 'Run creator',
-                'valid_from' => $this->clock->now(),
-                'created_at' => $this->clock->now(),
-                'updated_at' => $this->clock->now(),
-            ]);
-
-            $this->audit->record(
-                actorUserId: $actorUserId,
-                action: 'payroll.run.created',
-                aggregateType: 'payroll_run',
-                aggregateId: (int) $run->id,
-                after: ['status' => PayrollRunStatus::DRAFT->value, 'period' => $period],
-            );
-
-            return $run->refresh();
-        });
     }
 
     /**

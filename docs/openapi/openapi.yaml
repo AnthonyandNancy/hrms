@@ -19855,7 +19855,17 @@ paths:
   /v1/payroll/runs/{id}/reopen:
     post:
       operationId: payrollv1_payroll_runs_id_reopen_post
-      summary: Payroll endpoint /v1/payroll/runs/{id}/reopen
+      summary: Reopen a calculated payroll run after valid dual approval
+      description: >
+        Reopens a calculated, reviewed or approved run so inputs can be
+        recalculated. Both approver_user_ids must be distinct, enabled users
+        (excluding the actor), must hold payroll.run.approve for COMPANY or for
+        this PAYROLL_RUN (with run APPROVER membership), and must not conflict
+        with the run's preparer, reviewer, approver or publisher under the
+        payroll separation-of-duties policy. Validation failure writes nothing.
+        Stable error reasons: REOPEN_APPROVER_NOT_ACTIVE,
+        REOPEN_APPROVER_NOT_AUTHORIZED and REOPEN_APPROVER_SOD_CONFLICT map to
+        422; RUN_NOT_REOPENABLE and INPUT_HASH_UNCHANGED map to 409.
       tags:
         - Payroll
       parameters:
@@ -19865,9 +19875,35 @@ paths:
           schema:
             type: integer
             minimum: 1
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - reason
+                - approver_user_ids
+              properties:
+                reason:
+                  type: string
+                  minLength: 10
+                  maxLength: 1000
+                approver_user_ids:
+                  type: array
+                  minItems: 2
+                  items:
+                    type: integer
+                    minimum: 1
       responses:
-        "201":
-          $ref: "#/components/responses/Envelope"
+        "200":
+          description: Run reopened and moved back to INPUT_LOCKED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayrollRunDetailEnvelope"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -19881,12 +19917,6 @@ paths:
           $ref: "#/components/responses/ValidationFailed"
         "500":
           $ref: "#/components/responses/InternalError"
-        "200":
-          description: POST /v1/payroll/runs/{id}/reopen response
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PayrollRunDetailEnvelope"
       x-capability: payroll.run.reopen
       x-action-label: 重开工资批次
   /v1/payroll/runs/{id}/review:

@@ -382,7 +382,7 @@ Route::get('/employments/contracts', [ContractLifecycleController::class, 'contr
     ->name('employments.contracts.ledger');
 
 Route::get('/employments/contracts/export', [ContractLifecycleController::class, 'exportContracts'])
-    ->middleware(['auth.session', 'csrf.header', 'capability:people.contract.export,COMPANY'])
+    ->middleware(['auth.session', 'csrf.header', 'capability:people.contract.export'])
     ->name('employments.contracts.export');
 
 Route::prefix('employment-contracts/{id}')->middleware(['auth.session', 'csrf.header'])->group(function (): void {
@@ -882,7 +882,7 @@ Route::prefix('travel')->middleware(['auth.session', 'csrf.header'])->group(func
         ->name('time.travel.requests.cancel');
     Route::post('/requests/{id}/approve', [TravelController::class, 'approve'])
         ->whereNumber('id')
-        ->middleware(['mfa.enrolled', 'capability:time.travel.approve,MANAGED'])
+        ->middleware(['mfa.enrolled', 'capability:time.travel.approve'])
         ->name('time.travel.requests.approve');
     Route::post('/requests/{id}/change', [TravelController::class, 'change'])
         ->whereNumber('id')
@@ -1187,18 +1187,18 @@ Route::prefix('recruitment')->middleware(['auth.session', 'csrf.header'])->group
         ->middleware('capability:recruitment.requisition.read')
         ->name('recruitment.requisitions.index');
     Route::get('/requisitions/export', [RecruitmentController::class, 'exportRequisitions'])
-        ->middleware(['capability:recruitment.requisition.export,COMPANY', 'capability:recruitment.requisition.read'])
+        ->middleware(['capability:recruitment.requisition.export', 'capability:recruitment.requisition.read'])
         ->name('recruitment.requisitions.export');
     Route::post('/requisitions', [RecruitmentController::class, 'storeRequisition'])
-        ->middleware('capability:recruitment.requisition.manage,COMPANY')
+        ->middleware('capability:recruitment.requisition.manage')
         ->name('recruitment.requisitions.store');
     Route::patch('/requisitions/{id}', [RecruitmentController::class, 'updateRequisition'])
         ->whereNumber('id')
-        ->middleware(['csrf.header', 'capability:recruitment.requisition.manage,COMPANY'])
+        ->middleware(['csrf.header', 'capability:recruitment.requisition.manage'])
         ->name('recruitment.requisitions.update');
     Route::post('/requisitions/{id}/close', [RecruitmentController::class, 'closeRequisition'])
         ->whereNumber('id')
-        ->middleware(['csrf.header', 'capability:recruitment.requisition.manage,COMPANY'])
+        ->middleware(['csrf.header', 'capability:recruitment.requisition.manage'])
         ->name('recruitment.requisitions.close');
     Route::get('/candidates/{id}/applications', [RecruitmentController::class, 'applications'])
         ->whereNumber('id')
@@ -1403,16 +1403,16 @@ Route::prefix('training')->middleware(['auth.session', 'csrf.header'])->group(fu
         ->middleware('capability:training.exam.manage,COMPANY')
         ->name('training.exams.attempts.store');
     Route::get('/feedback', [TrainingController::class, 'feedback'])
-        ->middleware('capability:training.feedback.manage,COMPANY')
+        ->middleware('capability:training.feedback.manage')
         ->name('training.feedback.index');
     Route::post('/feedback', [TrainingController::class, 'storeFeedback'])
-        ->middleware('capability:training.feedback.manage,COMPANY')
+        ->middleware('capability:training.feedback.manage')
         ->name('training.feedback.store');
     Route::get('/records', [TrainingController::class, 'records'])
-        ->middleware('capability:training.record.read,COMPANY')
+        ->middleware('capability:training.record.read')
         ->name('training.records.index');
     Route::get('/records/export', [TrainingController::class, 'exportRecords'])
-        ->middleware('capability:training.record.read,COMPANY')
+        ->middleware('capability:training.record.read')
         ->name('training.records.export');
     Route::get('/reports', [TrainingController::class, 'reports'])
         ->middleware('capability:training.report.read')

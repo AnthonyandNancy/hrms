@@ -70,6 +70,7 @@ final class OvertimeRequestController
                 $actor,
                 $asOf,
                 isset($data['employment_id']) ? (int) $data['employment_id'] : null,
+                'time.overtime.read',
             )->employmentId;
             $employmentIds = null;
         }
@@ -123,6 +124,7 @@ final class OvertimeRequestController
             $actor,
             $businessDate,
             isset($data['employment_id']) ? (int) $data['employment_id'] : null,
+            'time.overtime.request',
         )->employmentId;
 
         $payload = [
@@ -244,6 +246,7 @@ final class OvertimeRequestController
             $actor,
             (int) $existing->employment_id,
             $existing->business_date->format('Y-m-d'),
+            'time.overtime.confirm',
         );
 
         $payload = [
@@ -299,6 +302,7 @@ final class OvertimeRequestController
             $actor,
             $asOf,
             isset($data['employment_id']) ? (int) $data['employment_id'] : null,
+            'time.timeoff.read',
         )->employmentId;
 
         $result = $this->requests->timeoffBalances($employmentId, $asOf);
@@ -363,30 +367,21 @@ final class OvertimeRequestController
      */
     private function teamScope(TimeActor $actor, array $data): array
     {
-        $scope = strtoupper($actor->scope);
+        $scope = $actor->scopeFor('time.overtime.read');
 
-        if ($scope === 'SELF') {
+        if ($scope === [] || $actor->isSelfOnly('time.overtime.read')) {
             throw new NotFoundOrForbiddenException;
         }
 
-        if ($scope === 'MANAGED') {
-            $ids = array_values(array_unique(array_map('intval', $actor->managedEmploymentIds)));
-            $employmentId = null;
+        $employmentId = isset($data['employment_id']) ? (int) $data['employment_id'] : null;
 
-            if (isset($data['employment_id'])) {
-                $requested = (int) $data['employment_id'];
-
-                if (! in_array($requested, $ids, true)) {
-                    throw new NotFoundOrForbiddenException;
-                }
-
-                $employmentId = $requested;
+        if ($scope !== null) {
+            if ($employmentId !== null && ! in_array($employmentId, $scope, true)) {
+                throw new NotFoundOrForbiddenException;
             }
 
-            return [$employmentId, $employmentId === null ? $ids : [$employmentId]];
+            return [$employmentId, $employmentId === null ? $scope : [$employmentId]];
         }
-
-        $employmentId = isset($data['employment_id']) ? (int) $data['employment_id'] : null;
 
         return [$employmentId, $employmentId === null ? null : [$employmentId]];
     }

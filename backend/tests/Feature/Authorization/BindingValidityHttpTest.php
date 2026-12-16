@@ -113,8 +113,17 @@ final class BindingValidityHttpTest extends AuthorizationTestSupport
      */
     public function test_derived_table_org_scope_predicate_is_qualified_with_its_alias(): void
     {
-        $inner = User::query()->select('users.*')->addSelect(['id as org_unit_id']);
-        $query = User::query()->fromSub($inner, 'users')->whereColumn('users.id', 'users.id');
+        $model = new class extends \Illuminate\Database\Eloquent\Model
+        {
+            protected $table = 'users';
+
+            public function authorizationOrgColumn(): string
+            {
+                return 'org_unit_id';
+            }
+        };
+        $inner = $model->newQuery()->select('users.*')->addSelect(['id as org_unit_id']);
+        $query = $model->newQuery()->fromSub($inner, 'users')->whereColumn('users.id', 'users.id');
 
         $orgColumn = new \ReflectionMethod(CapabilityAuthorizer::class, 'orgColumn');
         $orgColumn->setAccessible(true);

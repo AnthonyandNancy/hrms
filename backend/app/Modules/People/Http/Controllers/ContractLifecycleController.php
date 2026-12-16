@@ -46,6 +46,13 @@ final class ContractLifecycleController
     public function contracts(Request $request): JsonResponse
     {
         $principal = $this->principals->resolve();
+        $projection = $this->contractProjection($request, $principal, 'people.contract.read');
+
+        return $this->projections->ok($projection);
+    }
+
+    private function contractProjection(Request $request, Principal $principal, string $capability): \App\Shared\Projections\ProjectionResult
+    {
         $data = $request->validate([
             'as_of' => ['nullable', new BusinessDateRule],
             'status' => ['nullable', Rule::in(EmploymentContract::STATUSES)],
@@ -73,17 +80,17 @@ final class ContractLifecycleController
             ],
             (int) ($data['page'] ?? 1),
             (int) ($data['page_size'] ?? 20),
+            $capability,
         );
 
-        return $this->projections->ok($this->projectRows($result, $principal, $asOf->value()));
+        return $this->projectRows($result, $principal, $asOf->value(), $capability);
     }
 
     public function exportContracts(Request $request): StreamedResponse
     {
         $principal = $this->principals->resolve();
-        $response = $this->contracts($request);
-        $payload = $response->getData(true);
-        $items = is_array($payload['data']['items'] ?? null) ? $payload['data']['items'] : [];
+        $projection = $this->contractProjection($request, $principal, 'people.contract.export');
+        $items = $projection->items;
         $asOf = $this->businessDates->today()->value();
         $this->audit->record(
             actorUserId: $principal->userId(),
@@ -171,7 +178,7 @@ final class ContractLifecycleController
                 auditAction: 'people.contract.amended',
             ),
             ['contract_id' => $id, ...$data],
-            fn (): array => $this->projectMutation($this->contracts->amend($id, $data, $principal->userId()), $principal, (string) $data['effective_date']),
+            fn (): array => $this->projectMutation($this->contracts->amend($id, $data, $principal->userId()), $principal),
             201,
             'employment_contract',
             (string) $id,
@@ -201,7 +208,7 @@ final class ContractLifecycleController
                 auditAction: 'people.contract.terminated',
             ),
             ['contract_id' => $id, ...$data],
-            fn (): array => $this->projectMutation($this->contracts->terminate($id, $data, $principal->userId()), $principal, (string) $data['effective_date']),
+            fn (): array => $this->projectMutation($this->contracts->terminate($id, $data, $principal->userId()), $principal),
             200,
             'employment_contract',
             (string) $id,
@@ -233,7 +240,7 @@ final class ContractLifecycleController
                 auditAction: 'people.contract.activated',
             ),
             ['contract_id' => $id, ...$data],
-            fn (): array => $this->projectMutation($this->contracts->activate($id, $data, $principal->userId()), $principal, (string) $data['effective_from']),
+            fn (): array => $this->projectMutation($this->contracts->activate($id, $data, $principal->userId()), $principal),
             200,
             'employment_contract',
             (string) $id,
@@ -371,9 +378,12 @@ final class ContractLifecycleController
      * @param  array<string, mixed>  $result
      * @return array<string, mixed>
      */
-    private function projectMutation(array $result, Principal $principal, string $asOf): array
+    private function projectMutation(array $result, Principal $principal): array
     {
         $contract = EmploymentContract::query()->whereKey((int) ($result['contract']['id'] ?? 0))->first();
+        // Authorization and field visibility are evaluated on the operation
+        // business date; the contract's future effective date is domain data.
+        $asOf = $this->businessDates->today()->value();
 
         if ($contract instanceof EmploymentContract && isset($result['contract']) && is_array($result['contract'])) {
             $result['contract'] = $this->fields->project($principal, $contract, $result['contract'], $asOf);
@@ -414,13 +424,17 @@ final class ContractLifecycleController
         );
     }
 
-    private function projectRows(\App\Shared\Projections\ProjectionResult $result, Principal $principal, string $asOf): \App\Shared\Projections\ProjectionResult
-    {
-        $items = array_map(function (array $item) use ($principal, $asOf): array {
+    private function projectRows(
+        \App\Shared\Projections\ProjectionResult $result,
+        Principal $principal,
+        string $asOf,
+        string $capability = 'people.contract.read',
+    ): \App\Shared\Projections\ProjectionResult {
+        $items = array_map(function (array $item) use ($principal, $asOf, $capability): array {
             $contract = EmploymentContract::query()->whereKey((int) ($item['id'] ?? 0))->first();
 
             return $contract instanceof EmploymentContract
-                ? $this->fields->project($principal, $contract, $item, $asOf)
+                ? $this->fields->project($principal, $contract, $item, $asOf, $capability)
                 : $item;
         }, $result->items);
 

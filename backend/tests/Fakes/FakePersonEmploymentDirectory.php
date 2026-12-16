@@ -46,6 +46,11 @@ final class FakePersonEmploymentDirectory implements PersonEmploymentDirectory
         return array_values(array_unique($ids));
     }
 
+    public function orgUnitIdForEmployment(int $employmentId, string $businessDate): ?int
+    {
+        return $this->contexts[$employmentId]->orgUnitId ?? null;
+    }
+
     public function managerEmploymentIds(int $userId, string $businessDate): array
     {
         return $this->managedByUser[$userId] ?? [];

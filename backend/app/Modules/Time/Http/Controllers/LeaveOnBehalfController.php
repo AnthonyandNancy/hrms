@@ -46,7 +46,7 @@ final class LeaveOnBehalfController
         // employment explicitly. Approval is a separate capability and the
         // workflow anti-self-approval policy still applies, so allowing the
         // subject is not a self-approval shortcut.
-        $employment = $this->scope->activeEmployment($actor, $employmentId, (string) $data['startDate']);
+        $employment = $this->scope->activeEmployment($actor, $employmentId, (string) $data['startDate'], 'time.leave.request.on-behalf');
 
         $payload = [
             'employment_id' => $employment->employmentId,
@@ -115,7 +115,7 @@ final class LeaveOnBehalfController
         ]);
 
         $employmentId = (int) $data['employment_id'];
-        $this->scope->activeEmployment($actor, $employmentId, (string) $data['startDate']);
+        $this->scope->activeEmployment($actor, $employmentId, (string) $data['startDate'], 'time.leave.request.on-behalf');
         $preview = $this->requests->preview(
             employmentId: $employmentId,
             leaveTypeCode: (string) $data['leaveTypeCode'],

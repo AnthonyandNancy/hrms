@@ -220,7 +220,7 @@ final class CapabilityAuthorizer implements Authorizer
         // Resolve the real FROM/alias on the outer builder before entering the
         // nested where() closure: Eloquent creates a fresh inner builder there,
         // which would otherwise reset an aliased query to the model's table.
-        $employmentAlias = $this->employmentTableAlias($table, $query->getQuery()->from);
+        $employmentAlias = $this->employmentTableAlias($table, $query);
 
         return $query->where(function (Builder $outer) use ($grants, $p, $capability, $businessDate, $table, $employmentAlias): void {
             foreach ($grants as $grant) {
@@ -656,7 +656,26 @@ final class CapabilityAuthorizer implements Authorizer
             return;
         }
 
-        $this->whereColumnIn($query, $this->orgColumn($query), $clean);
+        $orgColumn = $this->orgColumn($query);
+
+        if ($orgColumn !== '') {
+            $this->whereColumnIn($query, $orgColumn, $clean);
+
+            return;
+        }
+
+        $employmentColumn = $this->explicitEmploymentColumn($query);
+
+        if ($employmentColumn !== null) {
+            $employmentIds = $this->people->employmentIdsForOrgUnits($clean, $businessDate);
+            $this->whereColumnIn($query, $employmentColumn, $employmentIds);
+
+            return;
+        }
+
+        // Unknown model/query shape: fail closed instead of guessing a
+        // nonexistent org_unit_id column.
+        $query->whereRaw('1 = 0');
     }
 
     /**
@@ -666,19 +685,36 @@ final class CapabilityAuthorizer implements Authorizer
      * `employments as e` avoids silently falling back to a nonexistent
      * `org_unit_id` column for aliased employment queries.
      */
-    private function employmentTableAlias(string $modelTable, mixed $from): ?string
+    /**
+     * @param  Builder<TModel>  $query
+     *
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     */
+    private function employmentTableAlias(string $modelTable, Builder $query): ?string
     {
-        if ($modelTable !== 'employments' || ! is_string($from)) {
+        if ($modelTable !== 'employments') {
             return null;
         }
 
-        $trimmed = trim($from);
+        $from = $query->getQuery()->from;
 
-        if ($trimmed === 'employments') {
-            return 'employments';
+        if (is_string($from)) {
+            $trimmed = trim($from);
+
+            if ($trimmed === 'employments') {
+                return 'employments';
+            }
+
+            if (preg_match('/^`?employments`?\s+(?:as\s+)?`?([A-Za-z_][A-Za-z0-9_]*)`?$/i', $trimmed, $matches) === 1) {
+                return $matches[1];
+            }
+
+            return null;
         }
 
-        if (preg_match('/^`?employments`?\s+(?:as\s+)?`?([A-Za-z_][A-Za-z0-9_]*)`?$/i', $trimmed, $matches) === 1) {
+        $sql = (string) ($from->getValue($query->getQuery()->getGrammar()) ?? '');
+
+        if (preg_match('/\bas\s+[`"]?([A-Za-z_][A-Za-z0-9_]*)[`"]?\s*$/i', $sql, $matches) === 1) {
             return $matches[1];
         }
 
@@ -701,7 +737,34 @@ final class CapabilityAuthorizer implements Authorizer
         $table = $model->getTable();
         $key = $model->getKeyName();
 
-        return $table === 'employments' ? $key : 'employment_id';
+        if ($table === 'employments') {
+            return $this->qualifyColumn($query, $key);
+        }
+
+        return $this->explicitEmploymentColumn($query) ?? '';
+    }
+
+    /**
+     * Explicit organization column declared by the owning model. Derived
+     * tables that project org_unit_id (for example the employee list query)
+     * must declare it; nothing is guessed from the table name.
+     */
+    /**
+     * @param  Builder<TModel>  $query
+     *
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     */
+    private function explicitOrgColumn(Builder $query): ?string
+    {
+        $model = $query->getModel();
+
+        if (method_exists($model, 'authorizationOrgColumn')) {
+            $column = $model->authorizationOrgColumn();
+
+            return is_string($column) && $column !== '' ? $this->qualifyColumn($query, $column) : null;
+        }
+
+        return null;
     }
 
     /**
@@ -711,20 +774,46 @@ final class CapabilityAuthorizer implements Authorizer
      */
     private function orgColumn(Builder $query): string
     {
-        $model = $query->getModel();
-        $column = method_exists($model, 'authorizationOrgColumn') ? $model->authorizationOrgColumn() : 'org_unit_id';
+        return $this->explicitOrgColumn($query) ?? '';
+    }
 
-        // Qualify with the query's real table/alias. A derived table (fromSub)
-        // exposes the column only through that alias, and MySQL cannot resolve
-        // an unqualified name against the outer query.
-        // A derived table stores its FROM clause as an expression such as
-        // `(select ...) as employments`; take the trailing alias from it.
+    /**
+     * Explicit employment column declared by the owning model. Used to derive
+     * ORG_UNIT/ORG_SUBTREE scope through PersonEmploymentDirectory for tables
+     * that do not carry org_unit_id.
+     */
+    /**
+     * @param  Builder<TModel>  $query
+     *
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     */
+    private function explicitEmploymentColumn(Builder $query): ?string
+    {
+        $model = $query->getModel();
+
+        if (method_exists($model, 'authorizationEmploymentColumn')) {
+            $column = $model->authorizationEmploymentColumn();
+
+            return is_string($column) && $column !== '' ? $this->qualifyColumn($query, $column) : null;
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  Builder<TModel>  $query
+     *
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     */
+    private function qualifyColumn(Builder $query, string $column): string
+    {
         $from = $query->getQuery()->from;
+
         if (is_string($from)) {
             $table = $from;
         } else {
             $sql = (string) ($from->getValue($query->getQuery()->getGrammar()) ?? '');
-            $table = preg_match('/as\s+`?([A-Za-z_][A-Za-z0-9_]*)`?\s*$/i', $sql, $m) === 1
+            $table = preg_match('/\bas\s+[`"]?([A-Za-z_][A-Za-z0-9_]*)[`"]?\s*$/i', $sql, $m) === 1
                 ? $m[1]
                 : $query->getModel()->getTable();
         }
@@ -807,10 +896,15 @@ final class CapabilityAuthorizer implements Authorizer
                     && $grant->anchorId === null,
                 Anchor::MANAGED => $row->employmentId !== null
                     && in_array($row->employmentId, $this->people->managerEmploymentIds($p->userId(), $businessDate), true),
-                Anchor::ORG_UNIT => $row->orgUnitId !== null && $row->orgUnitId === $grant->anchorId,
-                Anchor::ORG_SUBTREE => $row->orgUnitId !== null
+                Anchor::ORG_UNIT => $this->resourceOrgUnitId($row, $businessDate) !== null
+                    && $this->resourceOrgUnitId($row, $businessDate) === $grant->anchorId,
+                Anchor::ORG_SUBTREE => $this->resourceOrgUnitId($row, $businessDate) !== null
                     && $grant->anchorId !== null
-                    && in_array($row->orgUnitId, $this->organization->descendantOrgUnitIds($grant->anchorId), true),
+                    && in_array(
+                        $this->resourceOrgUnitId($row, $businessDate),
+                        $this->organization->descendantOrgUnitIds($grant->anchorId),
+                        true,
+                    ),
                 Anchor::CASE => $row->caseId !== null && $row->caseId === $grant->anchorId,
                 Anchor::PAYROLL_RUN => $row->payrollRunId !== null && $row->payrollRunId === $grant->anchorId,
                 Anchor::COMPANY => $grant->anchorId === null,
@@ -823,10 +917,15 @@ final class CapabilityAuthorizer implements Authorizer
                 && $grant->anchorId === null,
             Anchor::MANAGED => $row->employmentId !== null
                 && in_array($row->employmentId, $this->people->managerEmploymentIds($p->userId(), $businessDate), true),
-            Anchor::ORG_UNIT => $row->orgUnitId !== null && $row->orgUnitId === $grant->anchorId,
-            Anchor::ORG_SUBTREE => $row->orgUnitId !== null
+            Anchor::ORG_UNIT => $this->resourceOrgUnitId($row, $businessDate) !== null
+                && $this->resourceOrgUnitId($row, $businessDate) === $grant->anchorId,
+            Anchor::ORG_SUBTREE => $this->resourceOrgUnitId($row, $businessDate) !== null
                 && $grant->anchorId !== null
-                && in_array($row->orgUnitId, $this->organization->descendantOrgUnitIds($grant->anchorId), true),
+                && in_array(
+                    $this->resourceOrgUnitId($row, $businessDate),
+                    $this->organization->descendantOrgUnitIds($grant->anchorId),
+                    true,
+                ),
             Anchor::CASE => $row->caseId !== null
                 && $row->caseId === $grant->anchorId
                 && $this->cases->isMember($p->userId(), $row->caseId, $capability),
@@ -835,6 +934,19 @@ final class CapabilityAuthorizer implements Authorizer
                 && $this->payroll->isMember($p->userId(), $row->payrollRunId, $capability),
             Anchor::COMPANY => $grant->anchorId === null,
         };
+    }
+
+    private function resourceOrgUnitId(ResourceRef $row, string $businessDate): ?int
+    {
+        if ($row->orgUnitId !== null) {
+            return $row->orgUnitId;
+        }
+
+        if ($row->employmentId === null) {
+            return null;
+        }
+
+        return $this->people->orgUnitIdForEmployment($row->employmentId, $businessDate);
     }
 
     private function assertLiveSubject(Principal $p): void

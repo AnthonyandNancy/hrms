@@ -1191,6 +1191,72 @@ final class V27RoleAdminApiTest extends AuthorizationTestSupport
         $this->assertLessThanOrEqual(17, $queries, 'The role list must batch grants, memberships, pages and active members.');
     }
 
+    public function test_role_delete_ignores_historical_generation_active_rows(): void
+    {
+        [$actor, $headers] = $this->admin();
+        $role = $this->role('HISTORICAL_ONLY_ROLE', (int) $actor->id);
+        $member = User::factory()->create(['auth_version' => 2]);
+        UserRole::query()->create([
+            'user_id' => (int) $member->id,
+            'role_code' => (string) $role->code,
+            'auth_version' => 1,
+            'state' => 'ACTIVE',
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2027-01-01 00:00:00',
+            'granted_by' => (int) $actor->id,
+            'reason' => 'Historical generation fixture',
+            'row_version' => 1,
+            'created_at' => $this->clock->now(),
+        ]);
+
+        $this->deleteJson('/v1/roles/'.$role->code, [], $this->writeHeaders($headers, 'delete-historical-only'))
+            ->assertOk()
+            ->assertJsonPath('data.deleted', true);
+
+        $this->assertDatabaseMissing('roles', ['code' => (string) $role->code]);
+    }
+
+    public function test_role_list_and_disable_preview_ignore_historical_generation_rows(): void
+    {
+        [$actor, $headers] = $this->admin();
+        $role = $this->role('HISTORICAL_COUNT_ROLE', (int) $actor->id);
+        $historical = User::factory()->create(['auth_version' => 2]);
+        $current = User::factory()->create(['auth_version' => 1]);
+        UserRole::query()->create([
+            'user_id' => (int) $historical->id,
+            'role_code' => (string) $role->code,
+            'auth_version' => 1,
+            'state' => 'ACTIVE',
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2027-01-01 00:00:00',
+            'granted_by' => (int) $actor->id,
+            'reason' => 'Historical generation fixture',
+            'row_version' => 1,
+            'created_at' => $this->clock->now(),
+        ]);
+        UserRole::query()->create([
+            'user_id' => (int) $current->id,
+            'role_code' => (string) $role->code,
+            'auth_version' => 1,
+            'state' => 'ACTIVE',
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2027-01-01 00:00:00',
+            'granted_by' => (int) $actor->id,
+            'reason' => 'Current generation fixture',
+            'row_version' => 1,
+            'created_at' => $this->clock->now(),
+        ]);
+
+        $roles = collect((array) $this->getJson('/v1/roles', $headers)->assertOk()->json('data.roles'))->keyBy('code');
+        $this->assertSame(1, (int) $roles[$role->code]['member_count']);
+        $this->assertSame(1, (int) $roles[$role->code]['active_member_count']);
+
+        $this->getJson('/v1/roles/'.$role->code.'/disable-preview', $headers)
+            ->assertOk()
+            ->assertJsonPath('data.affected_user_count', 1)
+            ->assertJsonPath('data.affected_user_ids', [(int) $current->id]);
+    }
+
     /** @return array{0: User, 1: array<string, string>} */
     private function admin(): array
     {

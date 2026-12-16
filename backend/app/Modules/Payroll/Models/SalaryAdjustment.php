@@ -65,4 +65,9 @@ final class SalaryAdjustment extends Model
             throw new \DomainException('Salary adjustments are append-only.');
         });
     }
+
+    public function authorizationEmploymentColumn(): string
+    {
+        return 'employment_id';
+    }
 }

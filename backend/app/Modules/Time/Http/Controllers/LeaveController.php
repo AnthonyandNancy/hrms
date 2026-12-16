@@ -53,7 +53,7 @@ final class LeaveController
         if ($requested === null && $request->query('employment_id') !== null) {
             $requested = (int) $request->query('employment_id');
         }
-        $resolved = $this->scope->subjectEmployment($actor, $asOf, $requested)->employmentId;
+        $resolved = $this->scope->subjectEmployment($actor, $asOf, $requested, 'time.leave.read')->employmentId;
 
         $items = array_map(
             fn (array $balance): array => $this->balancePayload($balance),
@@ -70,7 +70,10 @@ final class LeaveController
         $scope = strtolower((string) $request->query('scope', 'self'));
 
         if ($scope === 'all') {
-            if ($actor->scope === 'SELF') {
+            $leaveReadScope = $actor->scopeFor('time.leave.read');
+
+            if ($actor->isSelfOnly('time.leave.read')
+                && ($leaveReadScope === null || $leaveReadScope === [] || $leaveReadScope === [$actor->employmentId])) {
                 throw new NotFoundOrForbiddenException;
             }
 
@@ -87,14 +90,13 @@ final class LeaveController
             $requestedEmployment = isset($data['employment_id']) ? (int) $data['employment_id']
                 : null;
 
-            if ($requestedEmployment !== null && ! $actor->canReadEmployment($requestedEmployment)) {
+            if ($requestedEmployment !== null && ! $actor->canAccessEmployment('time.leave.read', $requestedEmployment)) {
                 throw new NotFoundOrForbiddenException;
             }
 
-            $scopeEmploymentIds = match ($actor->scope) {
-                'MANAGED' => $actor->managedEmploymentIds,
-                default => [],
-            };
+            $scopeEmploymentIds = $leaveReadScope === null
+                ? []
+                : ($leaveReadScope === [] ? [-1] : $leaveReadScope);
             $result = $this->requests->scopedRequests(
                 scopeEmploymentIds: $scopeEmploymentIds,
                 filters: [
@@ -181,6 +183,7 @@ final class LeaveController
             $actor,
             (string) $data['startDate'],
             isset($data['employment_id']) ? (int) $data['employment_id'] : null,
+            'time.leave.read',
         )->employmentId;
         $preview = $this->requests->preview(
             employmentId: $employmentId,
@@ -229,6 +232,7 @@ final class LeaveController
             $actor,
             (string) $data['startDate'],
             isset($data['employment_id']) ? (int) $data['employment_id'] : null,
+            'time.leave.request',
         )->employmentId;
         $payload = [
             'employment_id' => $employmentId,
@@ -305,7 +309,7 @@ final class LeaveController
 
         // Self cancel never delegates to time.leave.admin. Management
         // revocation is a separate command/capability on its own route.
-        $this->scope->employment($actor, (int) $projection->employment_id, $projection->from_date->format('Y-m-d'));
+        $this->scope->employment($actor, (int) $projection->employment_id, $projection->from_date->format('Y-m-d'), 'time.leave.request.cancel');
 
         $payload = [
             'case_id' => $caseId,
@@ -362,7 +366,7 @@ final class LeaveController
         if ($requestedEmployment === null && $request->query('employment_id') !== null) {
             $requestedEmployment = (int) $request->query('employment_id');
         }
-        $resolved = $this->scope->subjectEmployment($actor, $asOf, $requestedEmployment)->employmentId;
+        $resolved = $this->scope->subjectEmployment($actor, $asOf, $requestedEmployment, 'time.leave.ledger.read')->employmentId;
 
         $typeId = $request->query('leave_type_id');
         $typeCode = $request->query('leave_type');
@@ -375,7 +379,7 @@ final class LeaveController
                 throw new NotFoundOrForbiddenException;
             }
 
-            $resolved = $this->scope->employment($actor, (int) $scopedEmploymentId, $asOf)->employmentId;
+            $resolved = $this->scope->employment($actor, (int) $scopedEmploymentId, $asOf, 'time.leave.ledger.read')->employmentId;
         }
 
         if ($typeId !== null && $typeId !== '') {

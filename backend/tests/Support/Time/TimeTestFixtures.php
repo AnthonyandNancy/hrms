@@ -35,6 +35,8 @@ final class TimeTestFixtures
     /**
      * @param  list<string>  $capabilities
      * @param  list<int>  $managedEmploymentIds
+     * @param  array<string, list<int>|null>  $capabilityScopes
+     * @param  array<string, list<string>>  $capabilityAnchors
      */
     public static function actor(
         int $userId = 10,
@@ -54,6 +56,8 @@ final class TimeTestFixtures
             'time.leave.ledger.read',
         ],
         array $managedEmploymentIds = [],
+        array $capabilityScopes = [],
+        array $capabilityAnchors = [],
     ): TimeActor {
         return new TimeActor(
             userId: $userId,
@@ -61,6 +65,8 @@ final class TimeTestFixtures
             scope: $scope,
             capabilities: $capabilities,
             managedEmploymentIds: $managedEmploymentIds,
+            capabilityScopes: $capabilityScopes,
+            capabilityAnchors: $capabilityAnchors,
         );
     }
 }

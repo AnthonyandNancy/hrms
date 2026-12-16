@@ -58,6 +58,7 @@ final class ContractLifecycleService
         array $filters,
         int $page,
         int $pageSize,
+        string $capability = 'people.contract.read',
     ): ProjectionResult {
         $status = $filters['status'] ?? null;
         $employmentId = $filters['employment_id'] ?? null;
@@ -107,7 +108,7 @@ final class ContractLifecycleService
         // employment-keyed shape first and fall back only when that shape is
         // invalid for the grant (e.g. an org predicate on a table without an
         // org column). No grant is ever widened to a feature-level allow.
-        $visibleEmploymentIds = $this->visibleEmploymentIds($principal, $authorizer, $asOf);
+        $visibleEmploymentIds = $this->visibleEmploymentIds($principal, $authorizer, $asOf, $capability);
 
         $query->whereIn('employment_id', $visibleEmploymentIds);
         $total = (int) (clone $query)->count();
@@ -142,13 +143,17 @@ final class ContractLifecycleService
     /**
      * @return list<int>
      */
-    private function visibleEmploymentIds(Principal $principal, Authorizer $authorizer, string $asOf): array
-    {
+    private function visibleEmploymentIds(
+        Principal $principal,
+        Authorizer $authorizer,
+        string $asOf,
+        string $capability = 'people.contract.read',
+    ): array {
         try {
             $ids = $authorizer->constrain(
                 Employment::query()->select('id'),
                 $principal,
-                'people.contract.read',
+                $capability,
                 $asOf,
             )->pluck('id');
         } catch (QueryException) {
@@ -158,7 +163,7 @@ final class ContractLifecycleService
                     ->where('valid_to', '>', $asOf)
                     ->select('employment_id'),
                 $principal,
-                'people.contract.read',
+                $capability,
                 $asOf,
             )->pluck('employment_id');
         }

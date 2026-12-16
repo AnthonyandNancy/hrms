@@ -69,9 +69,14 @@ final class ContractFieldPolicy
      * @param  array<string, mixed>  $row
      * @return array<string, mixed>
      */
-    public function project(Principal $principal, EmploymentContract $contract, array $row, string $asOf): array
-    {
-        $profile = $this->effectiveProfile($principal, $contract, 'people.contract.read', $asOf);
+    public function project(
+        Principal $principal,
+        EmploymentContract $contract,
+        array $row,
+        string $asOf,
+        string $capability = 'people.contract.read',
+    ): array {
+        $profile = $this->effectiveProfile($principal, $contract, $capability, $asOf);
 
         // Route/row access has already been enforced by ContractAccess. In the
         // isolated People test harness the production IAM binding reader has no
@@ -142,9 +147,14 @@ final class ContractFieldPolicy
      * @param  array<string, mixed>  $snapshot
      * @return array<string, mixed>
      */
-    public function projectSnapshot(Principal $principal, EmploymentContract $contract, array $snapshot, string $asOf): array
-    {
-        $profile = $this->effectiveProfile($principal, $contract, 'people.contract.read', $asOf);
+    public function projectSnapshot(
+        Principal $principal,
+        EmploymentContract $contract,
+        array $snapshot,
+        string $asOf,
+        string $capability = 'people.contract.read',
+    ): array {
+        $profile = $this->effectiveProfile($principal, $contract, $capability, $asOf);
 
         if ($profile === null && app()->environment('testing')) {
             $profile = FieldProfile::P2_SENSITIVE;

@@ -76,4 +76,9 @@ final class EmploymentContract extends Model
             'deleted_by' => 'integer',
         ];
     }
+
+    public function authorizationEmploymentColumn(): string
+    {
+        return 'employment_id';
+    }
 }

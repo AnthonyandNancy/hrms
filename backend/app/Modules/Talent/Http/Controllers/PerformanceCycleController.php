@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Talent\Http\Controllers;
 
+use App\Modules\People\Contracts\EmploymentScopeDirectory;
 use App\Modules\People\Contracts\PeopleDirectory;
 use App\Modules\Talent\Models\PerformanceReview;
 use App\Modules\Talent\Services\PerformanceCycleService;
@@ -37,6 +38,7 @@ final class PerformanceCycleController
         private readonly PrincipalResolver $principals,
         private readonly Authorizer $authorizer,
         private readonly PeopleDirectory $people,
+        private readonly EmploymentScopeDirectory $employmentScope,
     ) {}
 
     public function indicators(Request $request): JsonResponse
@@ -64,8 +66,11 @@ final class PerformanceCycleController
 
     public function goals(Request $request): JsonResponse
     {
+        $asOf = $this->asOf($request);
+        $visible = $this->visibleEmploymentScope('performance.goal.manage', $asOf);
+
         return $this->projections->ok(
-            $this->performance->goals($this->asOf($request)),
+            $this->performance->goals($asOf, $visible),
         );
     }
 
@@ -82,15 +87,20 @@ final class PerformanceCycleController
             'status' => ['nullable', 'string', 'in:DRAFT,CONFIRMED,IN_PROGRESS,COMPLETED'],
         ]);
 
-        return $this->runCommand($request, 'performance.goal', $data, function (int $actorUserId) use ($data): array {
-            return $this->performance->createGoal($actorUserId, $data);
+        $visible = $this->visibleEmploymentScope('performance.goal.manage', $this->asOf($request));
+
+        return $this->runCommand($request, 'performance.goal', $data, function (int $actorUserId) use ($data, $visible): array {
+            return $this->performance->createGoal($actorUserId, $data, $visible);
         }, 201, 'performance.goal.manage');
     }
 
     public function feedback(Request $request): JsonResponse
     {
+        $asOf = $this->asOf($request);
+        $visible = $this->visibleEmploymentScope('performance.feedback.manage', $asOf);
+
         return $this->projections->ok(
-            $this->performance->feedback($this->asOf($request)),
+            $this->performance->feedback($asOf, $visible),
         );
     }
 
@@ -107,15 +117,20 @@ final class PerformanceCycleController
             'anonymous' => ['nullable', 'boolean'],
         ]);
 
-        return $this->runCommand($request, 'performance.feedback', $data, function (int $actorUserId) use ($data): array {
-            return $this->performance->createFeedback($actorUserId, $data);
+        $visible = $this->visibleEmploymentScope('performance.feedback.manage', $this->asOf($request));
+
+        return $this->runCommand($request, 'performance.feedback', $data, function (int $actorUserId) use ($data, $visible): array {
+            return $this->performance->createFeedback($actorUserId, $data, $visible);
         }, 201, 'performance.feedback.manage');
     }
 
     public function calibrations(Request $request): JsonResponse
     {
+        $asOf = $this->asOf($request);
+        $visible = $this->visibleEmploymentScope('performance.calibration.manage', $asOf);
+
         return $this->projections->ok(
-            $this->performance->calibrations($this->asOf($request)),
+            $this->performance->calibrations($asOf, $visible),
         );
     }
 
@@ -126,8 +141,10 @@ final class PerformanceCycleController
             'reason' => ['required', 'string', 'min:3', 'max:4000'],
         ]);
 
-        return $this->runCommand($request, 'performance.calibration', $data, function (int $actorUserId) use ($reviewId, $data): array {
-            return $this->performance->calibrate($actorUserId, $reviewId, $data);
+        $visible = $this->visibleEmploymentScope('performance.calibration.manage', $this->asOf($request));
+
+        return $this->runCommand($request, 'performance.calibration', $data, function (int $actorUserId) use ($reviewId, $data, $visible): array {
+            return $this->performance->calibrate($actorUserId, $reviewId, $data, $visible);
         }, 200, 'performance.calibration.manage');
     }
 
@@ -174,8 +191,11 @@ final class PerformanceCycleController
 
     public function reports(Request $request): JsonResponse
     {
+        $asOf = $this->asOf($request);
+        $visible = $this->visibleEmploymentScope('performance.report.read', $asOf);
+
         return $this->projections->ok(
-            $this->performance->reports($this->asOf($request)),
+            $this->performance->reports($asOf, $visible),
         );
     }
 
@@ -239,5 +259,20 @@ final class PerformanceCycleController
         return $this->businessDates->resolve(
             is_string($request->query('as_of')) ? $request->query('as_of') : null,
         )->value();
+    }
+
+    /**
+     * Resolve the authorized employment scope through the single Authorizer
+     * path. null means the whole company; [] denies every employment.
+     *
+     * @return list<int>|null
+     */
+    private function visibleEmploymentScope(string $capability, string $asOf): ?array
+    {
+        return $this->employmentScope->visibleEmploymentIds(
+            $this->principals->resolve(),
+            $capability,
+            $asOf,
+        );
     }
 }

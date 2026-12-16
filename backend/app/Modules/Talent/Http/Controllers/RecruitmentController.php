@@ -100,7 +100,8 @@ final class RecruitmentController
     {
         $principal = $this->principals->resolve();
         $today = $this->businessDates->today()->value();
-        if (! $this->authorizer->permits($principal, 'recruitment.requisition.read', $today)) {
+        if (! $this->authorizer->permits($principal, 'recruitment.requisition.read', $today)
+            || ! $this->authorizer->permits($principal, 'recruitment.requisition.export', $today)) {
             throw new AuthorizationException('Forbidden.');
         }
         $data = $request->validate([
@@ -108,9 +109,14 @@ final class RecruitmentController
             'search' => ['nullable', 'string', 'max:160'],
         ]);
         $query = $this->authorizer->constrain(
-            Requisition::query(),
+            $this->authorizer->constrain(
+                Requisition::query(),
+                $principal,
+                'recruitment.requisition.read',
+                $today,
+            ),
             $principal,
-            'recruitment.requisition.read',
+            'recruitment.requisition.export',
             $today,
         )
             ->when(isset($data['status']) && $data['status'] !== '', fn ($builder) => $builder->where('status', (string) $data['status']))
@@ -162,7 +168,7 @@ final class RecruitmentController
             'target_start_date' => ['nullable', new BusinessDateRule],
             'owner_employment_id' => ['nullable', 'integer', 'min:1'],
         ]);
-        $this->allow($principal, 'recruitment.requisition.manage', AnchorRef::orgUnit((int) $data['org_unit_id']));
+        $this->allowRequisition($principal, AnchorRef::orgUnit((int) $data['org_unit_id']));
         $this->validateOwnerEmployment($principal, $data['owner_employment_id'] ?? null, $today->value());
 
         return $this->command($request, 'requisition', $data, function () use ($principal, $data, $today): array {
@@ -195,10 +201,10 @@ final class RecruitmentController
         if ($existing === null) {
             throw NotFoundException::forResource();
         }
-        $this->allow($principal, 'recruitment.requisition.manage', AnchorRef::orgUnit((int) $existing->org_unit_id));
+        $this->allowRequisition($principal, AnchorRef::orgUnit((int) $existing->org_unit_id));
         $targetOrgUnitId = isset($data['org_unit_id']) ? (int) $data['org_unit_id'] : (int) $existing->org_unit_id;
         if ($targetOrgUnitId !== (int) $existing->org_unit_id) {
-            $this->allow($principal, 'recruitment.requisition.manage', AnchorRef::orgUnit($targetOrgUnitId));
+            $this->allowRequisition($principal, AnchorRef::orgUnit($targetOrgUnitId));
         }
         if (array_key_exists('owner_employment_id', $data)) {
             $this->validateOwnerEmployment($principal, $data['owner_employment_id'], $this->businessDates->today()->value());
@@ -222,7 +228,7 @@ final class RecruitmentController
         if ($existing === null) {
             throw NotFoundException::forResource();
         }
-        $this->allow($principal, 'recruitment.requisition.manage', AnchorRef::orgUnit((int) $existing->org_unit_id));
+        $this->allowRequisition($principal, AnchorRef::orgUnit((int) $existing->org_unit_id));
 
         $data = $request->validate([
             'reason' => ['nullable', 'string', 'max:500'],
@@ -907,6 +913,28 @@ final class RecruitmentController
         }
 
         throw new AuthorizationException('Forbidden.');
+    }
+
+    private function allowRequisition(Principal $principal, AnchorRef $anchor): void
+    {
+        $today = $this->businessDates->today()->value();
+        $capability = 'recruitment.requisition.manage';
+
+        if (! $this->authorizer->permits($principal, $capability, $today)) {
+            throw new AuthorizationException('Forbidden.');
+        }
+
+        if ($this->authorizer->allows($principal, $capability, $anchor, $today)) {
+            return;
+        }
+
+        if ($anchor->type === AnchorType::ORG_UNIT && $anchor->id !== null
+            && ($this->authorizer->allows($principal, $capability, AnchorRef::company(), $today)
+                || $this->authorizer->allows($principal, $capability, AnchorRef::orgSubtree($anchor->id), $today))) {
+            return;
+        }
+
+        throw new NotFoundOrForbiddenException;
     }
 
     /**

@@ -38,20 +38,20 @@ final class LeaveReportService
             ->where('from_date', '<=', $to)
             ->where('to_date', '>=', $from);
 
-        if ($actor->scope === 'SELF') {
-            if ($actor->employmentId === null) {
-                throw new NotFoundOrForbiddenException;
-            }
+        $scope = $actor->scopeFor('time.leave.read');
 
-            $query->where('employment_id', $actor->employmentId);
-        } elseif ($actor->scope === 'MANAGED') {
-            $query->whereIn('employment_id', $actor->managedEmploymentIds === [] ? [-1] : $actor->managedEmploymentIds);
+        if ($scope !== null) {
+            if ($scope === []) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->whereIn('employment_id', $scope);
+            }
         }
 
         if (($filters['employment_id'] ?? null) !== null) {
             $employmentId = (int) $filters['employment_id'];
 
-            if (! $actor->canReadEmployment($employmentId)) {
+            if (! $actor->canAccessEmployment('time.leave.read', $employmentId)) {
                 throw new NotFoundOrForbiddenException;
             }
 
