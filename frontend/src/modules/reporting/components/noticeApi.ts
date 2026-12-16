@@ -140,6 +140,17 @@ export type NoticeTemplateInput = {
   variables: string[]
 }
 
+export type NoticePublicationIntent = {
+  id: number
+  noticeId: number
+  revisionNo: number
+  status: string
+  plannedPublishAt: string | null
+  authorizationValidUntil?: string | null
+  cancellationReason?: string | null
+  cancelledAt?: string | null
+}
+
 export type RoleOption = {
   code: string
   name: string
@@ -565,6 +576,44 @@ export async function publishApprovedNotice(id: number): Promise<Notice> {
   const notice = normaliseNotice(raw)
   if (notice === null) throw new TypeError('公告发布接口未返回有效记录。')
   return notice
+}
+
+function normaliseNoticePublicationIntent(raw: unknown): NoticePublicationIntent | null {
+  if (!isRecord(raw)) return null
+  const id = nullableInteger(raw.id)
+  if (id === null || id <= 0) return null
+  return {
+    id,
+    noticeId: integer(raw.notice_id ?? raw.noticeId),
+    revisionNo: integer(raw.revision_no ?? raw.revisionNo),
+    status: text(raw.status).toUpperCase(),
+    plannedPublishAt: nullableText(raw.planned_publish_at ?? raw.plannedPublishAt),
+    authorizationValidUntil: nullableText(raw.authorization_valid_until ?? raw.authorizationValidUntil),
+    cancellationReason: nullableText(raw.cancellation_reason ?? raw.cancellationReason),
+    cancelledAt: nullableText(raw.cancelled_at ?? raw.cancelledAt),
+  }
+}
+
+export async function scheduleNotice(id: number): Promise<NoticePublicationIntent> {
+  const raw = await resourcePost<unknown>(
+    `/v1/engagement/notices/${id}/schedule`,
+    {},
+    { idempotencyKey: idempotencyKey('notice-schedule') },
+  )
+  const intent = normaliseNoticePublicationIntent(raw)
+  if (intent === null) throw new TypeError('公告排期接口未返回有效记录。')
+  return intent
+}
+
+export async function cancelNoticeSchedule(id: number, reason: string): Promise<NoticePublicationIntent> {
+  const raw = await resourcePost<unknown>(
+    `/v1/engagement/notices/${id}/schedule/cancel`,
+    { reason },
+    { idempotencyKey: idempotencyKey('notice-schedule-cancel') },
+  )
+  const intent = normaliseNoticePublicationIntent(raw)
+  if (intent === null) throw new TypeError('公告取消排期接口未返回有效记录。')
+  return intent
 }
 
 function normaliseReadReceipt(raw: unknown): NoticeReadReceipt | null {

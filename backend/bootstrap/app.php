@@ -8,6 +8,7 @@ use App\Modules\IAM\Http\Middleware\RequireMfaEnrollment;
 use App\Modules\IAM\Http\Middleware\RequireMfaStepUp;
 use App\Modules\IAM\Http\Middleware\VerifyCsrfHeader;
 use App\Modules\Platform\Features\EnsureFeatureEnabled;
+use App\Modules\Platform\Http\Controllers\UpHealthController;
 use App\Modules\Platform\Logging\RequestLogMiddleware;
 use App\Shared\Exceptions\ExceptionRenderer;
 use App\Shared\RequestId;
@@ -15,6 +16,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withCommands([
@@ -32,6 +34,9 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         apiPrefix: 'v1',
+        then: function (): void {
+            Route::get('/up', UpHealthController::class);
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(RequestId::class);

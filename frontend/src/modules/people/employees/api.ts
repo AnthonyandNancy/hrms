@@ -28,6 +28,7 @@ export type EmployeeListQuery = {
   as_of: string
   org_unit_id?: number
   q?: string
+  status?: string
   page: number
   page_size: number
   include_archived: boolean
@@ -152,6 +153,7 @@ export async function listEmployees(query: EmployeeListQuery): Promise<EmployeeL
     as_of: query.as_of,
     org_unit_id: query.org_unit_id,
     q: query.q?.trim() === '' ? undefined : query.q?.trim(),
+    status: query.status === undefined || query.status === '' ? undefined : query.status,
     page: query.page,
     page_size: query.page_size,
     // Laravel's boolean rule accepts 1/0, not the string "false".
@@ -266,4 +268,3 @@ export async function onboardEmployee(
     replayed: raw.replayed === true,
   }
 }
-

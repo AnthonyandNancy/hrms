@@ -409,6 +409,30 @@ describe('contract workspace', () => {
     expect(await getContract(1, 31)).toHaveProperty('template_id', expectedId)
   })
 
+  it('uses the drilldown as_of query for the contract workspace ledger request', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/employments/contracts') return Promise.resolve(projectionEnvelope(CONTRACTS, { as_of: '2026-12-10' }))
+      if (path === '/v1/employees') return Promise.resolve(listEnvelope(EMPLOYEES))
+      return Promise.reject(new Error(`Unexpected GET ${path}`))
+    })
+    await mountPage(ContractWorkspacePage, '/hr/contracts?as_of=2026-12-10')
+    expect(resource.get).toHaveBeenCalledWith(
+      '/v1/employments/contracts',
+      expect.objectContaining({ as_of: '2026-12-10', page: 1, page_size: 20 }),
+    )
+  })
+
+  it('uses the drilldown as_of query for the contract detail request', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/employments/1/contracts/31') return Promise.resolve(CONTRACTS[0])
+      if (path === '/v1/employment-contracts/31/amendments') return Promise.resolve(projectionEnvelope(VERSIONS))
+      if (path === '/v1/employments/1/document-files') return Promise.resolve(projectionEnvelope(ATTACHMENTS))
+      return Promise.reject(new Error(`Unexpected GET ${path}`))
+    })
+    await mountPage(ContractDetailPage, '/hr/contracts/31?employment_id=1&as_of=2026-12-10')
+    expect(resource.get).toHaveBeenCalledWith('/v1/employments/1/contracts/31', { as_of: '2026-12-10' })
+  })
+
   it('renders the live ledger with Chinese types, statuses, dates, renewal count and a server-side expiry tab', async () => {
     resource.get.mockImplementation((path: string) => {
       if (path === '/v1/employments/contracts') return Promise.resolve(projectionEnvelope(CONTRACTS))

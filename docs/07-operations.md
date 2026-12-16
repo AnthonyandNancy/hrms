@@ -11,7 +11,7 @@ implemented on `main` and, equally important, what is not yet proven.
 | Migration framework | CSV importers, staging, two-phase validate/apply, idempotent upsert, reconciliation, rollback plan | Target tables exist on `main`; rehearsals still use an explicitly labelled SHADOW target until a real extract is supplied. |
 | Cutover/rollback/hypercare | Runbooks, drills | Staging/production rehearsal with real MySQL and real extracts is still required before a production claim. |
 | Deployment | Compose topology, Dockerfiles, env template, deploy/smoke scripts | `docker compose config` passes and the stack has been built and started on a real host; `smoke.sh` and `deploy_staging.sh` are configuration-reviewed but have not run against a real staging host. |
-| Health | `/v1/health` legacy, `/v1/health/live`, `/v1/health/ready` | Readiness checks DB, cache and storage. Liveness touches no dependency. |
+| Health | `/v1/health` legacy, `/v1/health/live`, `/v1/health/ready`; internal `/up` probe | Readiness checks DB, cache and storage. Liveness touches no dependency. `/up` is a minimal text/JSON orchestration probe with no external assets. |
 | Feature flags | Five server-enforced flags, audit trail, CLI, API | Defaults off. Route middleware returns stable 404 when disabled. |
 | Retention | Preview, dry-run purge, `--confirm`, legal holds, audit | Class definitions exist for payroll/contracts/accounting/audit/annual reports; unknown tables still make purge fail closed. |
 | Logging | Structured request line, redaction tap, tests | Redacts known keys plus ID/email/mobile patterns; review any new free-text field. |
@@ -106,9 +106,13 @@ the new stack and exits non-zero.
 | `/v1/health/live` | Container liveness | Always 200 unless the process itself is dead; never touches DB/cache/storage |
 | `/v1/health/ready` | Traffic readiness | 503 `SERVICE_UNAVAILABLE` when DB, cache or storage fails |
 | `/v1/health` | Legacy summary | 200 with `data.status=degraded` for non-fatal dependency trouble (compatibility) |
+| `/up` | Internal Compose/orchestrator probe (outside `/v1` and outside the public API contract) | 200 `OK` plain text or `{"status":"up"}` for JSON clients; 500 `DOWN` without diagnostic details if `DiagnosingHealth` fails; never serves HTML or external CDN assets |
 
 Use liveness for restart decisions and readiness for load-balancer membership.
 A failing readiness must drain traffic, not restart the container repeatedly.
+The internal `/up` probe is for container orchestration only (Compose nginx
+healthcheck); external traffic and API clients must use the versioned
+`/v1/health*` endpoints.
 
 ## 5. Feature flags
 

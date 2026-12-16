@@ -808,7 +808,7 @@ SERVICE_ACTION,createEmployeeEducation,createEmployeeEducation,POST /v1/employee
 SERVICE_ACTION,createEmployeeExperiences,createEmployeeExperiences,POST /v1/employees/{employmentId}/experiences,people.employee.manage,"ORG_UNIT,ORG_SUBTREE,COMPANY",P2_SENSITIVE,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
 SERVICE_ACTION,createMenuOverride,createMenuOverride,POST /v1/system/menus,iam.menu.manage,COMPANY,P1_INTERNAL,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
 SERVICE_ACTION,createNotificationTemplate,createNotificationTemplate,POST /v1/notification-templates,notification.template.manage,COMPANY,P1_INTERNAL,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
-SERVICE_ACTION,createOrgUnit,createOrgUnit,POST /v1/org-units,org.unit.manage,"ORG_UNIT,ORG_SUBTREE,COMPANY",P1_INTERNAL,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
+DEPRECATED,createOrgUnit,createOrgUnit,POST /v1/org-units,org.unit.manage,"ORG_UNIT,ORG_SUBTREE,COMPANY",P1_INTERNAL,,DEPRECATED_NO_WRITE,REVIEW_REQUIRED
 SERVICE_ACTION,createPerformanceFeedback,createPerformanceFeedback,POST /v1/performance/feedback,performance.feedback.manage,"MANAGED,ORG_UNIT,ORG_SUBTREE,COMPANY",P2_SENSITIVE,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
 SERVICE_ACTION,createPerformanceGoal,createPerformanceGoal,POST /v1/performance/goals,performance.goal.manage,"SELF,MANAGED,ORG_UNIT,ORG_SUBTREE,COMPANY",P2_SENSITIVE,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
 SERVICE_ACTION,createPerformanceIndicator,createPerformanceIndicator,POST /v1/performance/indicators,performance.indicator.manage,"ORG_UNIT,ORG_SUBTREE,COMPANY",P1_INTERNAL,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED

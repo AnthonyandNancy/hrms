@@ -1,0 +1,74 @@
+{
+  "generatedAt": "2026-12-16T01:20:37.984Z",
+  "base": "http://localhost:5180",
+  "total": 4,
+  "pass": 4,
+  "fail": 0,
+  "results": [
+    {
+      "id": "UI-ADMIN-LIST",
+      "name": "管理员员工列表可加载",
+      "status": "PASS",
+      "detail": {
+        "rows": 26,
+        "url": "http://localhost:5180/hr/employees/1",
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+        ],
+        "badResponses": []
+      }
+    },
+    {
+      "id": "UI-ADMIN-DETAIL",
+      "name": "管理员员工详情可打开并保留写入口",
+      "status": "PASS",
+      "detail": {
+        "url": "http://localhost:5180/hr/employees/1",
+        "buttons": [
+          "返回员工列表",
+          "编辑",
+          "发起异动",
+          "归档",
+          "基本信息",
+          "任职与异动",
+          "合同",
+          "证照与附件",
+          "教育经历",
+          "工作经历",
+          "联系方式",
+          "变更申请"
+        ],
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+        ]
+      }
+    },
+    {
+      "id": "UI-HR-LIST",
+      "name": "HR 员工列表可加载",
+      "status": "PASS",
+      "detail": {
+        "rows": 26,
+        "url": "http://localhost:5180/hr/employees/1",
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+        ],
+        "badResponses": []
+      }
+    },
+    {
+      "id": "UI-HR-DETAIL-READONLY",
+      "name": "HR 员工详情加载且不显示写操作按钮（BUG-0132 不回归）",
+      "status": "PASS",
+      "detail": {
+        "url": "http://localhost:5180/hr/employees/1",
+        "buttonCount": 9,
+        "writeButtons": [],
+        "textHead": "张伟 · DEMO-0001\n\n同一员工对象、同一任务范围的员工详情工作区；不混入薪资、考勤或绩效页签。\n\n返回员工列表\n\n员工档案 · 同一员工对象\n\n张伟\n\n本页所有页签都只属于这位员工，不混入薪资、考勤或绩效模块。\n\n姓名\n张伟\n员工编号\nDEMO-0001\n部门\n平台组\n岗位\n无权查看\n状态\n在职\n入职日期\n2",
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+        ]
+      }
+    }
+  ]
+}

@@ -225,6 +225,16 @@ beforeEach(() => {
   })
 
 describe('training nine-tab workspace', () => {
+  it('loads training plans once on normal entry to the default plans tab', async () => {
+    mockReads()
+    const wrapper = await mountAt('/training')
+    await flushPromises()
+
+    expect(resource.get.mock.calls.filter(([path]) => path === '/v1/training/plans')).toHaveLength(1)
+    expect(wrapper.find('[data-testid="training-plans-panel"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
   it('renders one workspace with every required training tab and the sessions query read', async () => {
     mockReads()
 

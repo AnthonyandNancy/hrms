@@ -1,0 +1,6 @@
+
+OpenApiSchemaContractTest: 0 success-schema violations across 452 operations
+
+OpenApiSchemaContractTest: 0 error-set violations across 452 operations
+
+OpenApiSchemaContractTest: 0 capability violations across 452 operations

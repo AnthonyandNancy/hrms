@@ -168,7 +168,7 @@ describe('M16 candidate detail eight tabs', () => {
     const wrapper = await mountDetail(ALL_CAPABILITIES, '/recruitment/candidates/21?tab=applications')
     await flushPromises()
 
-    expect(resource.get).toHaveBeenCalledWith('/v1/recruitment/candidates/21/applications')
+    expect(resource.get).toHaveBeenCalledWith('/v1/recruitment/candidates/21/applications', { page: 1, page_size: 100 })
     expect(wrapper.get('[data-testid="application-row-31"]').text()).toContain('合成岗位')
   })
 

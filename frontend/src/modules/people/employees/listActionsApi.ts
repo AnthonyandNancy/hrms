@@ -11,6 +11,7 @@ export type EmployeeExportFilter = {
   as_of: string
   org_unit_id?: number
   q?: string
+  status?: string
   include_archived: boolean
 }
 
@@ -28,6 +29,7 @@ export async function exportEmployees(filter: EmployeeExportFilter): Promise<Emp
   const params: Record<string, string | number> = { as_of: filter.as_of }
   if (filter.org_unit_id !== undefined) params.org_unit_id = filter.org_unit_id
   if (filter.q !== undefined && filter.q.trim() !== '') params.q = filter.q.trim()
+  if (filter.status !== undefined && filter.status !== '') params.status = filter.status
   if (filter.include_archived) params.include_archived = 1
 
   try {

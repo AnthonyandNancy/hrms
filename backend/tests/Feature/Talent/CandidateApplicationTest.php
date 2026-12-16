@@ -9,6 +9,7 @@ use App\Modules\Talent\Http\Controllers\RecruitmentFunnelController;
 use App\Modules\Talent\Models\Candidate;
 use App\Modules\Talent\Models\CandidateApplication;
 use App\Modules\Talent\Models\Requisition;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Tests\Support\TalentTestCase;
 
@@ -63,6 +64,49 @@ final class CandidateApplicationTest extends TalentTestCase
             ->assertJsonPath('data.items.0.requisition_no', (string) $requisition->requisition_no);
     }
 
+    public function test_application_list_respects_the_shared_page_size_cap_even_with_more_than_100_rows(): void
+    {
+        [$candidate, $firstRequisition] = $this->candidateAndApprovedRequisition('APP-CAP-0');
+        $org = $this->peopleScenario->orgUnit('APP-CAP-ORG');
+
+        DB::transaction(function () use ($candidate, $firstRequisition, $org): void {
+            CandidateApplication::query()->create([
+                'candidate_id' => (int) $candidate->id,
+                'requisition_id' => (int) $firstRequisition->id,
+                'stage' => 'NEW',
+                'status' => 'ACTIVE',
+                'recorded_at' => $this->clock->now(),
+            ]);
+
+            for ($i = 1; $i <= 100; $i++) {
+                $requisition = Requisition::query()->create([
+                    'org_unit_id' => (int) $org->id,
+                    'requisition_no' => 'REQ-APP-CAP-'.$i,
+                    'title' => '合成分页岗位 '.$i,
+                    'status' => 'APPROVED',
+                    'headcount' => 1,
+                    'recorded_at' => $this->clock->now(),
+                ]);
+
+                CandidateApplication::query()->create([
+                    'candidate_id' => (int) $candidate->id,
+                    'requisition_id' => (int) $requisition->id,
+                    'stage' => 'NEW',
+                    'status' => 'ACTIVE',
+                    'recorded_at' => $this->clock->now(),
+                ]);
+            }
+        });
+
+        $response = $this->getJson("/v1/recruitment/candidates/{$candidate->id}/applications")
+            ->assertOk()
+            ->assertJsonPath('data.page', 1)
+            ->assertJsonPath('data.page_size', 100)
+            ->assertJsonPath('data.total', 101);
+
+        $this->assertCount(100, $response->json('data.items'));
+    }
+
     public function test_empty_application_list_uses_the_paginated_envelope_shape(): void
     {
         [$candidate] = $this->candidateAndApprovedRequisition('APP-EMPTY');
@@ -72,7 +116,7 @@ final class CandidateApplicationTest extends TalentTestCase
             ->assertJsonPath('code', 'OK')
             ->assertJsonPath('data.items', [])
             ->assertJsonPath('data.page', 1)
-            ->assertJsonPath('data.page_size', 1)
+            ->assertJsonPath('data.page_size', 100)
             ->assertJsonPath('data.total', 0);
     }
 

@@ -27,11 +27,41 @@ export function auditUiBusinessPermissions({ catalog, consumers = new Map(), con
       }
       if (operation !== null && !knownPairs.has(key + '.' + operation)) errors.push('UNKNOWN_CONSUMER_OPERATION ' + key + '.' + operation + ' in ' + file)
       const row = rows.find((candidate) => candidate.permission_key === key)
-      const expectedPage = consumerPages.get(file)
+      const pageValue = consumerPages.get(file)
+      const expectedPage = pageValue instanceof Map ? pageValue.get(key) : pageValue
       if (row && expectedPage !== undefined && row.page_code !== expectedPage) errors.push('PAGE_OWNERSHIP_MISMATCH ' + key + ' consumer=' + file + ' page=' + expectedPage + ' catalog=' + row.page_code)
     }
   }
   for (const key of known) if (!consumed.has(key)) errors.push('UNCONSUMED_PERMISSION ' + key)
+  return { ok: errors.length === 0, errors }
+}
+
+/**
+ * The consumer declaration and the component scan are two views of the same
+ * truth: every real permission reference must be declared and every declared
+ * reference must still exist in source. Both directions are required so a
+ * forgotten multi-key consumer cannot hide behind a first-key-only check.
+ */
+export function auditUiBusinessConsumerDeclarations({ declared = {}, scanned = new Map() } = {}) {
+  const errors = []
+  const declaredFiles = new Set(Object.keys(declared))
+  for (const [file, entries] of scanned) {
+    const scannedKeys = new Set((entries ?? []).map((entry) => typeof entry === 'string' ? entry : entry.permissionKey))
+    if (!declaredFiles.has(file)) {
+      errors.push('UNDECLARED_CONSUMER_FILE ' + file)
+      continue
+    }
+    const declaredKeys = new Set(declared[file] ?? [])
+    for (const key of scannedKeys) {
+      if (!declaredKeys.has(key)) errors.push('UNDECLARED_CONSUMER_KEY ' + key + ' in ' + file)
+    }
+  }
+  for (const [file, keys] of Object.entries(declared)) {
+    const scannedKeys = new Set((scanned.get(file) ?? []).map((entry) => typeof entry === 'string' ? entry : entry.permissionKey))
+    for (const key of keys ?? []) {
+      if (!scannedKeys.has(key)) errors.push('DECLARED_CONSUMER_NOT_SCANNED ' + key + ' in ' + file)
+    }
+  }
   return { ok: errors.length === 0, errors }
 }
 
@@ -69,14 +99,17 @@ function main() {
   const sqlHash = existsSync(join(repoRoot, GENERATED_SQL)) ? createHash('sha256').update(readFileSync(join(repoRoot, GENERATED_SQL))).digest('hex') : ''
   const consumerMap = collectUiBusinessPermissionConsumers(repoRoot)
   const declaredConsumers = new Map(Object.entries(source.consumers ?? {}).map(([file, keys]) => [file, keys]))
-  const audit = auditUiBusinessPermissions({ catalog: compiled, consumers: consumerMap, consumerPages: new Map(Object.entries(source.consumers ?? {}).map(([file, keys]) => [file, compiled.rows.find((row) => row.permission_key === keys[0])?.page_code])) })
+  const audit = auditUiBusinessPermissions({
+    catalog: compiled,
+    consumers: consumerMap,
+    consumerPages: new Map(Object.entries(source.consumers ?? {}).map(([file, keys]) => [
+      file,
+      new Map(keys.map((key) => [key, compiled.rows.find((row) => row.permission_key === key)?.page_code])),
+    ])),
+  })
   errors.push(...audit.errors)
-  for (const [file, keys] of Object.entries(source.consumers ?? {})) {
-    const scanned = (consumerMap.get(file) ?? []).map((entry) => entry.permissionKey)
-    for (const key of keys) {
-      if (!scanned.includes(key)) errors.push('DECLARED_CONSUMER_NOT_SCANNED ' + key + ' in ' + file)
-    }
-  }
+  const declarationAudit = auditUiBusinessConsumerDeclarations({ declared: source.consumers ?? {}, scanned: consumerMap })
+  errors.push(...declarationAudit.errors)
   for (const [file, keys] of declaredConsumers) {
     if (!existsSync(join(repoRoot, file))) errors.push('MISSING_CONSUMER_FILE ' + file)
     for (const key of keys) if (!compiled.rows.some((row) => row.permission_key === key)) errors.push('DECLARED_CONSUMER_UNKNOWN_KEY ' + key)

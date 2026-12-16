@@ -1,0 +1,32 @@
+ui-permissions:check (BUG-0147 fix verification)
+run_at_utc=2026-12-16T01:23:08Z
+command=node scripts/audit_ui_business_permission_manifest.mjs
+---
+ui-permissions:check OK rows=124 source_hash=db247fbcff58f8a4313b4e1f6abf341cc2cf37e1c2075292731bc3cd93c05dab sql_hash=340868bf33322bacb1ae741c686c05465b5ff1b7b0572426216ddbd731b484bf
+exit=0
+
+script tests (default PHP binary path, no env override)
+command=node --test scripts/tests/audit_ui_business_permission_manifest.test.mjs scripts/tests/generate_ui_business_permission_manifest.test.mjs
+✔ rejects duplicate operation keys within a permission (0.1981ms)
+✔ rejects an unknown page (0.1615ms)
+✔ rejects an empty operation list (0.1587ms)
+✔ rejects a missing responsibility (0.1329ms)
+✔ rejects a permission without a consumer (0.1305ms)
+✔ rejects a consumer with an unknown key (0.12ms)
+✔ compiles stable sorted artifacts with one source hash (9.2594ms)
+✔ rejects unknown operation strings at generation time (0.6755ms)
+✔ rejects a stale generated file (4.0044ms)
+✔ rejects an altered SQL hash (0.2092ms)
+✔ rejects a directory entry template that violates ADR-0048 (0.1531ms)
+✔ renders a PHP artifact that parses (184.0297ms)
+✔ bounds catalog initializers before trailing exports and ignores bracket-like strings/comments (6.74ms)
+✔ generation is idempotent for the real catalog (18.3059ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 433.5012
+exit=0

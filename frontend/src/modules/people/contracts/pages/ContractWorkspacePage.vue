@@ -54,7 +54,12 @@ const canAmend = computed(() => session.can('people.contract.amend'))
 const canTerminate = computed(() => session.can('people.contract.terminate'))
 const canManageTemplates = computed(() => session.can('people.contract.template.manage'))
 
-const asOf = ref(todayBusinessDate())
+function routeAsOf(): string {
+  const raw = route.query.as_of
+  return typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : todayBusinessDate()
+}
+
+const asOf = ref(routeAsOf())
 const page = ref(1)
 const pageSize = ref(20)
 const state = ref<LoadState>('idle')
@@ -399,13 +404,16 @@ async function publishTemplate(template: ContractTemplate): Promise<void> {
 }
 
 function view(contract: Contract): void {
-  void router.push({ path: `/hr/contracts/${contract.id}`, query: { employment_id: String(contract.employment_id) } })
+  void router.push({
+    path: `/hr/contracts/${contract.id}`,
+    query: { employment_id: String(contract.employment_id), as_of: asOf.value },
+  })
 }
 
 watch(
-  () => route.query.tab,
+  () => [route.query.tab, route.query.as_of] as const,
   () => {
-    asOf.value = todayBusinessDate()
+    asOf.value = routeAsOf()
     if (activeTab.value === 'templates') {
       void loadTemplates()
     } else {

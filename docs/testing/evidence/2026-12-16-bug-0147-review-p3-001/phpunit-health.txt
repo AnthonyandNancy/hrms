@@ -1,0 +1,15 @@
+health probe tests (BUG-0147 / REVIEW-P3-001) - final
+run_at_utc=2026-12-16T01:33:16Z
+command=.tools/php/php.exe -d memory_limit=1G vendor/bin/phpunit tests/Feature/UpHealthProbeTest.php tests/Feature/HealthTest.php tests/Feature/HealthProbeTest.php
+---
+PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: D:\code\ai\factoryHR\backend\phpunit.xml
+
+...............                                                   15 / 15 (100%)
+
+Time: 00:01.041, Memory: 56.00 MB
+
+OK (15 tests, 131 assertions)
+exit=0

@@ -6,6 +6,7 @@ import { useRoute, useRouter } from 'vue-router'
 import {
   acknowledgeNotice,
   archiveNotice,
+  cancelNoticeSchedule,
   decideNotice,
   getNotice,
   listNotices,
@@ -17,6 +18,7 @@ import {
   restoreNotice,
   restoreTrashNotice,
   retractNotice,
+  scheduleNotice,
   submitNotice,
   trashNotice,
   type Notice,
@@ -84,6 +86,9 @@ const revisionsError = ref('')
 const trashReason = ref('')
 const trashDialogNotice = ref<Notice | null>(null)
 const archiveDialogNotice = ref<Notice | null>(null)
+const scheduleCancelNotice = ref<Notice | null>(null)
+const scheduleCancelReason = ref('')
+const scheduleCancelError = ref('')
 const dialogSaving = ref(false)
 let selectionGeneration = 0
 let detailTargetId: number | null = null
@@ -155,6 +160,16 @@ const trashDialogOpen = computed({
     if (!open) {
       trashDialogNotice.value = null
       trashReason.value = ''
+    }
+  },
+})
+const scheduleCancelDialogOpen = computed({
+  get: () => scheduleCancelNotice.value !== null,
+  set: (open: boolean) => {
+    if (!open) {
+      scheduleCancelNotice.value = null
+      scheduleCancelReason.value = ''
+      scheduleCancelError.value = ''
     }
   },
 })
@@ -519,6 +534,55 @@ async function retract(notice: Notice): Promise<void> {
     await load()
   } catch (reason) {
     actionError.value = actionCopy(reason, '公告撤回未完成')
+  } finally {
+    actionBusy.value = false
+  }
+}
+
+async function scheduleApproved(notice: Notice): Promise<void> {
+  if (actionBusy.value) return
+  actionBusy.value = true
+  actionError.value = ''
+  actionMessage.value = ''
+  try {
+    const intent = await scheduleNotice(notice.id)
+    actionMessage.value = `已安排定时发布：${formatDateTimeInTimezone(intent.plannedPublishAt)}。`
+    await load()
+  } catch (reason) {
+    actionError.value = actionCopy(reason, '公告排期未完成')
+  } finally {
+    actionBusy.value = false
+  }
+}
+
+function requestCancelSchedule(notice: Notice): void {
+  scheduleCancelNotice.value = notice
+  scheduleCancelReason.value = ''
+  scheduleCancelError.value = ''
+  actionError.value = ''
+  actionMessage.value = ''
+}
+
+async function confirmCancelSchedule(): Promise<void> {
+  const notice = scheduleCancelNotice.value
+  if (notice === null || actionBusy.value) return
+  const reason = scheduleCancelReason.value.trim()
+  if (reason === '') {
+    scheduleCancelError.value = '取消定时发布必须填写原因。'
+    return
+  }
+  actionBusy.value = true
+  scheduleCancelError.value = ''
+  actionError.value = ''
+  actionMessage.value = ''
+  try {
+    await cancelNoticeSchedule(notice.id, reason)
+    actionMessage.value = '已取消该版本的定时发布；公告保持已批准状态，该版本不可再次安排同一排期。'
+    scheduleCancelNotice.value = null
+    scheduleCancelReason.value = ''
+    await load()
+  } catch (failure) {
+    scheduleCancelError.value = actionCopy(failure, '取消定时发布未完成')
   } finally {
     actionBusy.value = false
   }
@@ -991,6 +1055,8 @@ watch(
           @edit="editNotice"
           @create-revision="openComposer"
           @retracted="retract"
+          @scheduled="scheduleApproved"
+          @schedule-cancelled="requestCancelSchedule"
           @acknowledged="replaceNotice"
           @closed="closeDetail"
         />
@@ -1087,6 +1153,28 @@ watch(
         <el-button :disabled="dialogSaving" @click="trashDialogNotice = null">取消</el-button>
         <el-button type="danger" :loading="dialogSaving" data-testid="notice-trash-confirm" @click="confirmTrash">
           移入回收站
+        </el-button>
+      </template>
+    </FormDialog>
+
+    <FormDialog
+      v-model="scheduleCancelDialogOpen"
+      title="取消定时发布"
+      size="sm"
+      :confirm-loading="actionBusy"
+      @confirm="confirmCancelSchedule"
+    >
+      <p>取消显式排期不会撤回公告；公告保持已批准状态，但该版本已取消的排期不会再次执行。</p>
+      <p class="notices-page__dialog-copy">{{ scheduleCancelNotice?.title }}</p>
+      <BusinessForm :model="{ reason: scheduleCancelReason }" :columns="1">
+        <BusinessField label="取消原因" prop="reason" required :error="scheduleCancelError">
+          <el-input v-model="scheduleCancelReason" type="textarea" :rows="3" maxlength="500" data-testid="notice-schedule-cancel-reason" />
+        </BusinessField>
+      </BusinessForm>
+      <template #footer>
+        <el-button :disabled="actionBusy" @click="scheduleCancelDialogOpen = false">返回</el-button>
+        <el-button type="primary" :loading="actionBusy" data-testid="notice-schedule-cancel-confirm" @click="confirmCancelSchedule">
+          确认取消排期
         </el-button>
       </template>
     </FormDialog>

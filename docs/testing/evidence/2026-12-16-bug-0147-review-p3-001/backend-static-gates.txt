@@ -1,0 +1,36 @@
+static gates - final
+run_at_utc=2026-12-16T01:33:19Z
+--- pint
+  ....................................................................................................................
+  ....................................................................................................................
+  ....................................................................................................................
+  ...................
+
+  ──────────────────────────────────────────────────────────────────────────────────────────────────────────── Laravel  
+    PASS   ................................................................................................ 1759 files  
+
+pint_exit=0
+--- phpstan
+Note: Using configuration file D:\code\ai\factoryHR\backend\phpstan.neon.
+
+ [OK] No errors                                                                                                        
+
+phpstan_exit=0
+--- capability:audit
+| POST v1/auth/mfa/step-up                                     | iam.session.manage                | GUARDED |
+GUARDED POST v1/auth/mfa/step-up iam.session.manage
+Public routes (explicit allowlist): 6
+Capability audit OK.
+capability_exit=0
+--- arch:test
+Scanned 938 module PHP files.
+WARN IAM/Services/V27IamMigrationPlanner.php:42 [IAM] Cannot resolve dynamic table name to an owning module; review manually.
+WARN IAM/Services/V27IamMigrationPlanner.php:52 [IAM] Cannot resolve dynamic table name to an owning module; review manually.
+WARN Lifecycle/Services/MigrationRoleReferenceReaderService.php:65 [Lifecycle] Cannot resolve dynamic table name to an owning module; review manually.
+WARN Platform/Migration/Adapters/DatabaseMigrationTarget.php:114 [Platform] Cannot resolve dynamic table name to an owning module; review manually.
+WARN Platform/Retention/RetentionService.php:65 [Platform] Cannot resolve dynamic table name to an owning module; review manually.
+WARN Platform/Retention/RetentionService.php:120 [Platform] Cannot resolve dynamic table name to an owning module; review manually.
+WARN Platform/Retention/RetentionService.php:134 [Platform] Cannot resolve dynamic table name to an owning module; review manually.
+Warnings (non-blocking): 7
+Module boundaries OK.
+arch_exit=0

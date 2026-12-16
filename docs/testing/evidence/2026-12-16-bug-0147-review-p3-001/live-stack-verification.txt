@@ -1,0 +1,41 @@
+live stack verification (BUG-0147 + REVIEW-P3-001)
+run_at_utc=2026-12-16T01:17:29Z
+BASE=http://localhost:5180
+--- GET /up headers+body
+HTTP/1.1 200 OK
+Server: nginx
+Content-Type: text/plain; charset=UTF-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Cache-Control: no-cache, private
+Date: Wed, 16 Dec 2026 01:17:29 GMT
+X-Request-Id: 01M9Y6T1DTA744MCNQ0252Y9HX
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+
+BODY_BYTES=3
+BODY_SHA256=a12b7cb43c9d9134b5bb1b35e9096b66775d9e92e7611d1cc92b02edd6782a87
+BODY_CONTENT=OK
+CDN_MATCHES=
+--- GET /up JSON
+{"status":"up"}
+HTTP=200
+--- GET /v1/meta
+{"code":"OK","message":"OK","data":{"version":"1.0.0","environment":"local","server_time":"2026-12-16T01:17:30Z","supported_timezones":["UTC","Asia\/Shanghai","Asia\/Singapore","Asia\/Hong_Kong","Asia\/Tokyo"],"api_version":"v1","commit":"911dfd7fd59fe1367af1f0fe239e5ec5b2802d23","build_time":"2026-12-16T01:13:34Z","spa_build_sha":"911dfd7fd59fe1367af1f0fe239e5ec5b2802d23"},"request_id":"01M9Y6T2TQHZ3H6JN7GP23ZES2"}
+HTTP=200
+--- GET /v1/health
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true},"time":"2026-12-16T01:17:31Z"},"request_id":"01M9Y6T3016QJEAC51N78AM4BX"}
+HTTP=200
+--- GET /v1/health/live
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","time":"2026-12-16T01:17:31Z"},"request_id":"01M9Y6T3AJ6Y4WXJ6PG91VTHDW"}
+HTTP=200
+--- GET /v1/health/ready
+{"code":"OK","message":"OK","data":{"status":"ready","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true,"migrations":true,"installation":true,"administrator":true},"workflow_assignees":"configured","time":"2026-12-16T01:17:31Z"},"request_id":"01M9Y6T3EM73C21YDX56QRV27M"}
+HTTP=200
+--- anonymous /v1/employees
+HTTP=401
+{"code":"UNAUTHENTICATED","message":"Authentication is required or the session is no longer valid.","data":{"reason":"UNAUTHENTICATED"},"request_id":"01M9Y6T3PEH2P8C4D7RS93NHAT"}
+--- parity check
+OK    php-app, php-worker and php-scheduler run identical application code
+parity_exit=0

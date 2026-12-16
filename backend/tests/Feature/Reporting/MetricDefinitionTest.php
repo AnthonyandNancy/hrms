@@ -52,6 +52,13 @@ final class MetricDefinitionTest extends ReportingTestCase
             'query' => ['as_of' => '2026-11-23'],
         ], MetricDefinition::drilldown('headcount', '2026-11-23'));
 
+        // BUG-0025: the probation KPI must carry its employee-status predicate;
+        // a bare date opens the unfiltered roster and misstates the metric.
+        $this->assertSame([
+            'route' => '/hr/employees',
+            'query' => ['as_of' => '2026-11-23', 'status' => 'PROBATION'],
+        ], MetricDefinition::drilldown('probation', '2026-11-23'));
+
         foreach (MetricDefinition::codes() as $code) {
             $drilldown = MetricDefinition::drilldown($code, '2026-11-23');
             $this->assertArrayHasKey('route', $drilldown);

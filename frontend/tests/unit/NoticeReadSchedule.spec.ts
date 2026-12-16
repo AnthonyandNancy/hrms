@@ -57,12 +57,12 @@ function notice(overrides: Partial<ProjectedNotice> = {}): ProjectedNotice {
   }
 }
 
-function sessionWith(operations = ['read'], capabilities = ['engagement.notice.read']) {
+function sessionWith(operations = ['read'], capabilities = ['engagement.notice.read'], pageActions: string[] = ['engagementNoticesAcknowledge', 'engagement.notices.create', 'engagement.notices.update', 'engagement.notices.submit', 'engagement.notices.schedule', 'engagement.notices.schedule.cancel']) {
   const pinia = createPinia()
   setActivePinia(pinia)
   useSessionStore().$patch({
     status: 'authenticated', capabilities,
-    pageActions: { notices: ['engagementNoticesAcknowledge', 'engagement.notices.create', 'engagement.notices.update', 'engagement.notices.submit'] },
+    pageActions: { notices: pageActions },
     uiBusinessPermissions: [{ permission_key: 'platform.notice', page_code: 'notices', operations }],
   })
   return pinia
@@ -78,10 +78,10 @@ function mockNoticeReads(value: ProjectedNotice, history: () => Promise<unknown>
   })
 }
 
-async function mountPage(value: ProjectedNotice, options: { history?: () => Promise<unknown>; capabilities?: string[]; path?: string; operations?: string[]; get?: (path: string) => Promise<unknown> } = {}) {
+async function mountPage(value: ProjectedNotice, options: { history?: () => Promise<unknown>; capabilities?: string[]; path?: string; operations?: string[]; pageActions?: string[]; get?: (path: string) => Promise<unknown> } = {}) {
   mockNoticeReads(value, options.history)
   if (options.get !== undefined) resource.get.mockImplementation(options.get)
-  const pinia = sessionWith(options.operations ?? ['read'], options.capabilities)
+  const pinia = sessionWith(options.operations ?? ['read'], options.capabilities, options.pageActions)
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/notices', name: 'notices', component: NoticesPage }] })
   await router.push(options.path ?? '/notices?notice=7&tab=content')
   await router.isReady()
@@ -407,5 +407,65 @@ describe('explicit planned time remains separate from actual publication', () =>
     await flushPromises()
     expect(wrapper.getComponent(NoticeComposer).props('notice')?.scheduledAt).toBe(publishAt)
     expect((wrapper.get('[data-testid="notice-publish-at"]').element as HTMLInputElement).value).toBe(publishAt ?? '')
+  })
+})
+
+
+describe('explicit notice scheduling UI', () => {
+  it('schedules an approved notice with a planned time and cancels only after a reason is supplied', async () => {
+    const approved = notice({
+      status: 'APPROVED',
+      storedStatus: 'APPROVED',
+      publishedAt: null,
+      scheduledAt: plannedAt,
+      allowed: { acknowledge: false, history: false },
+    })
+    const wrapper = await mountPage(approved, {
+      path: '/notices?notice=7&tab=approval',
+      capabilities: ['engagement.notice.read', 'engagement.notice.publish'],
+      operations: ['read', 'publish'],
+      pageActions: ['engagement.notices.publish-approved', 'engagement.notices.schedule', 'engagement.notices.schedule.cancel'],
+      get: (path) => {
+        if (path === '/v1/engagement/notices') return Promise.resolve({ items: [approved], total: 1, page: 1, page_size: 20 })
+        if (path === '/v1/engagement/notices/7') return Promise.resolve(approved)
+        if (path === '/v1/org-units/tree') return Promise.resolve({ items: [] })
+        return Promise.reject(new Error(`Unexpected transport path ${path}`))
+      },
+    })
+
+    expect(wrapper.find('[data-testid="notice-schedule"]').exists()).toBe(true)
+    resource.post.mockResolvedValue({
+      id: 3, notice_id: 7, revision_no: 1, status: 'SCHEDULED',
+      planned_publish_at: plannedAt, authorization_valid_until: '2027-01-01T00:00:00Z',
+    })
+    await wrapper.get('[data-testid="notice-schedule"]').trigger('click')
+    await flushPromises()
+    expect(resource.post).toHaveBeenCalledWith(
+      '/v1/engagement/notices/7/schedule',
+      {},
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    )
+
+    resource.post.mockReset()
+    await wrapper.get('[data-testid="notice-schedule-cancel"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="notice-schedule-cancel-confirm"]').exists()).toBe(true)
+
+    await wrapper.get('[data-testid="notice-schedule-cancel-confirm"]').trigger('click')
+    await flushPromises()
+    expect(resource.post).not.toHaveBeenCalled()
+
+    resource.post.mockResolvedValue({
+      id: 3, notice_id: 7, revision_no: 1, status: 'CANCELLED',
+      planned_publish_at: plannedAt, cancellation_reason: '计划调整', cancelled_at: '2026-12-16T02:00:00Z',
+    })
+    await wrapper.get('[data-testid="notice-schedule-cancel-reason"]').setValue('计划调整')
+    await wrapper.get('[data-testid="notice-schedule-cancel-confirm"]').trigger('click')
+    await flushPromises()
+    expect(resource.post).toHaveBeenCalledWith(
+      '/v1/engagement/notices/7/schedule/cancel',
+      { reason: '计划调整' },
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    )
   })
 })

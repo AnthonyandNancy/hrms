@@ -8,6 +8,7 @@ export type EmployeeFilterValue = {
   as_of: string
   q: string
   org_unit_id?: number
+  status?: string
   include_archived: boolean
 }
 
@@ -16,11 +17,12 @@ const props = withDefaults(
     asOf: string
     q: string
     orgUnitId?: number
+    status?: string
     includeArchived: boolean
     orgUnits?: OrgUnitOption[]
     disabled?: boolean
   }>(),
-  { orgUnitId: undefined, orgUnits: () => [], disabled: false },
+  { orgUnitId: undefined, status: '', orgUnits: () => [], disabled: false },
 )
 
 const emit = defineEmits<{ change: [value: EmployeeFilterValue] }>()
@@ -29,6 +31,7 @@ const local = reactive({
   asOf: props.asOf,
   q: props.q,
   orgUnitId: props.orgUnitId === undefined ? '' : String(props.orgUnitId),
+  status: props.status ?? '',
   includeArchived: props.includeArchived,
 })
 
@@ -36,12 +39,14 @@ const defaults = reactive({
   asOf: props.asOf,
   q: '',
   orgUnitId: '',
+  status: '',
   includeArchived: false,
 })
 
 watch(() => props.asOf, (value) => { local.asOf = value; defaults.asOf = value })
 watch(() => props.q, (value) => { local.q = value })
 watch(() => props.orgUnitId, (value) => { local.orgUnitId = value === undefined ? '' : String(value) })
+watch(() => props.status, (value) => { local.status = value ?? '' })
 watch(() => props.includeArchived, (value) => { local.includeArchived = value })
 
 function payload(): EmployeeFilterValue {
@@ -49,6 +54,7 @@ function payload(): EmployeeFilterValue {
     as_of: local.asOf,
     q: local.q.trim(),
     org_unit_id: local.orgUnitId === '' ? undefined : Number(local.orgUnitId),
+    status: local.status.trim() === '' ? undefined : local.status.trim(),
     include_archived: local.includeArchived,
   }
 }
@@ -61,6 +67,7 @@ function query(): void {
 function reset(): void {
   local.q = defaults.q
   local.orgUnitId = defaults.orgUnitId
+  local.status = defaults.status
   local.includeArchived = defaults.includeArchived
   query()
 }
@@ -70,7 +77,7 @@ function reset(): void {
   <SearchPanel
     :model-value="local"
     :defaults="defaults"
-    :whitelist="['asOf', 'q', 'orgUnitId', 'includeArchived']"
+    :whitelist="['asOf', 'q', 'orgUnitId', 'status', 'includeArchived']"
     :loading="props.disabled"
     aria-label="员工筛选"
     data-testid="employee-filter"
@@ -112,6 +119,16 @@ function reset(): void {
       <el-checkbox v-model="local.includeArchived" aria-label="包含已归档" :disabled="disabled">
         包含已归档
       </el-checkbox>
+    </SearchField>
+    <SearchField label="状态" prop="status">
+      <el-select v-model="local.status" aria-label="按员工状态筛选" :disabled="disabled" clearable>
+        <el-option label="全部状态" value="" />
+        <el-option label="在职" value="ACTIVE" />
+        <el-option label="试用期" value="PROBATION" />
+        <el-option label="休假中" value="LEAVE" />
+        <el-option label="停职" value="SUSPENDED" />
+        <el-option label="已离职" value="TERMINATED" />
+      </el-select>
     </SearchField>
   </SearchPanel>
 </template>

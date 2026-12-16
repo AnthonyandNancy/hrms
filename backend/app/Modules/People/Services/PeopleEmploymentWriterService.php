@@ -384,6 +384,7 @@ final class PeopleEmploymentWriterService implements PeopleEmploymentWriter
                 'user_id' => $userId,
                 'employment_id' => $employmentId,
                 'valid_from' => $validFrom,
+                'link_purpose' => EmploymentUserLink::PURPOSE_IDENTITY,
             ],
             [
                 'valid_to' => $validTo ?? BusinessDate::OPEN_END,

@@ -91,6 +91,16 @@ final class OpenApiSchemaContractTest extends TestCase
         'POST /v1/leave/requests/{caseId}/cancel' => '#/components/schemas/IamLegacyWriteRetiredEnvelope',
     ];
 
+    /**
+     * Retired compatibility writers that return a standard not-found envelope
+     * instead of a 410 body, and therefore must not advertise any 2xx success.
+     *
+     * @var array<string, string>
+     */
+    private const RETIRED_NOT_FOUND_OPERATIONS = [
+        'POST /v1/org-units' => '#/components/responses/NotFound',
+    ];
+
     private const CONFLICT_OPERATIONS = [
         'POST /v1/auth/break-glass',
         'POST /v1/recruitment/candidates/{id}/interviews',
@@ -452,6 +462,129 @@ final class OpenApiSchemaContractTest extends TestCase
         $this->assertSame(['type' => ['string', 'null']], $version['properties']['reason']);
     }
 
+    public function test_notice_audience_contract_matches_both_endpoint_implementations(): void
+    {
+        $schema = $this->spec['components']['schemas']['NoticeAudiencePreview'];
+        foreach (['notice_id', 'audienceType', 'audienceLabel', 'orgUnitIds', 'roleCodes', 'recipientUserIds', 'recipientCount', 'resolvedOn'] as $field) {
+            $this->assertContains($field, $schema['required'], 'Existing notice audience required field missing: '.$field);
+            $this->assertArrayHasKey($field, $schema['properties'], 'Existing notice audience property missing: '.$field);
+        }
+        foreach (['employmentCount', 'linkedEmployeeCount', 'hasAccountLinkedEmployees'] as $field) {
+            $this->assertArrayNotHasKey($field, $schema['required']);
+        }
+
+        $preview = $this->spec['paths']['/v1/engagement/notices/audience-preview']['post'];
+        $this->assertArrayHasKey('200', $preview['responses']);
+        $this->assertArrayNotHasKey('201', $preview['responses']);
+        $data = $this->resolve($preview['responses']['200']['content']['application/json']['schema']['allOf'][1]['properties']['data']);
+        foreach (['audienceType', 'audienceLabel', 'orgUnitIds', 'roleCodes', 'recipientCount', 'employmentCount', 'linkedEmployeeCount', 'hasAccountLinkedEmployees', 'resolvedOn'] as $field) {
+            $this->assertContains($field, $data['required']);
+        }
+        $this->assertSame('boolean', $data['properties']['hasAccountLinkedEmployees']['type']);
+        $previewSchema = $this->spec['components']['schemas']['NoticeAudiencePreviewDraft'];
+        foreach (['employmentCount', 'linkedEmployeeCount', 'hasAccountLinkedEmployees'] as $field) {
+            $this->assertContains($field, $previewSchema['required']);
+            $this->assertArrayHasKey($field, $previewSchema['properties']);
+        }
+    }
+
+    public function test_retired_org_unit_create_documents_404_and_never_201(): void
+    {
+        $operation = $this->spec['paths']['/v1/org-units']['post'];
+        $this->assertArrayNotHasKey('201', $operation['responses']);
+        $this->assertArrayHasKey('404', $operation['responses']);
+        $this->assertStringContainsString('retired', strtolower((string) $operation['description']));
+        $this->assertSame([], array_values(array_filter(
+            array_keys($operation['responses']),
+            static fn (string $status): bool => preg_match('/^2\d\d$/', $status) === 1,
+        )));
+        $this->assertSame('#/components/responses/NotFound', $operation['responses']['404']['$ref'] ?? null);
+    }
+
+    public function test_idempotent_command_replays_document_a_structured_200_with_the_same_body(): void
+    {
+        $operation = $this->spec['paths']['/v1/departments']['post'];
+        $responses = $operation['responses'];
+        $this->assertArrayHasKey('201', $responses);
+        $this->assertArrayHasKey('200', $responses);
+        $this->assertSame($responses['201']['content'], $responses['200']['content']);
+        $this->assertSame(['type' => 'string', 'const' => 'true'], $responses['200']['headers']['Idempotency-Replayed']['schema']);
+
+        $requirements = $this->spec['paths']['/v1/positions/{id}/requirements']['post']['responses'];
+        $this->assertArrayHasKey('200', $requirements);
+        $this->assertSame($requirements['201']['content'], $requirements['200']['content']);
+        $this->assertSame(['type' => 'string', 'const' => 'true'], $requirements['200']['headers']['Idempotency-Replayed']['schema']);
+    }
+
+    public function test_all_confirmed_idempotent_command_replays_document_structured_200_headers(): void
+    {
+        $replayOperations = [
+            'POST /v1/auth/break-glass',
+            'POST /v1/contract-templates',
+            'POST /v1/delegations',
+            'POST /v1/departments',
+            'POST /v1/employment-contracts/{id}/amendments',
+            'POST /v1/employments',
+            'POST /v1/engagement/notice-templates',
+            'POST /v1/engagement/notices/{notice}/revisions',
+            'POST /v1/engagement/notices/{notice}/submit',
+            'POST /v1/lifecycle/onboarding',
+            'POST /v1/lifecycle/secondments',
+            'POST /v1/notification-templates',
+            'POST /v1/persons',
+            'POST /v1/positions',
+            'POST /v1/positions/{id}/requirements',
+            'POST /v1/recruitment/candidates/{id}/interviews',
+            'POST /v1/reporting/definitions',
+            'POST /v1/reporting/subscriptions',
+            'POST /v1/roles',
+            'POST /v1/roles/{id}/copy',
+            'POST /v1/system/dictionaries',
+            'POST /v1/system/pages',
+            'POST /v1/system/permissions',
+            'POST /v1/time/attendance/closings',
+            'POST /v1/time/attendance/recalculate',
+            'POST /v1/time/attendance/recalculations/{id}/retry',
+            'POST /v1/time/attendance/rules',
+            'POST /v1/time/leave/policies',
+            'POST /v1/time/leave/types',
+            'POST /v1/time/overtime/policies',
+            'POST /v1/time/shift-schedules',
+            'POST /v1/time/shifts',
+            'POST /v1/training/courses',
+            'POST /v1/training/exams',
+            'POST /v1/training/feedback',
+            'POST /v1/training/plans',
+            'POST /v1/training/programs',
+            'POST /v1/training/sessions',
+        ];
+
+        foreach ($replayOperations as $label) {
+            [$method, $path] = explode(' ', $label, 2);
+            $responses = $this->spec['paths'][$path][strtolower($method)]['responses'] ?? [];
+            $this->assertArrayHasKey('200', $responses, $label.' must document the completed replay response.');
+
+            $successStatus = null;
+            foreach (array_keys($responses) as $status) {
+                if (in_array((string) $status, ['201', '202'], true)) {
+                    $successStatus = (string) $status;
+                    break;
+                }
+            }
+            $this->assertNotNull($successStatus, $label.' must retain its first-write success status.');
+            $this->assertSame(
+                $responses[$successStatus]['content'] ?? null,
+                $responses['200']['content'] ?? null,
+                $label.' replay body must match the first-write body schema.',
+            );
+            $this->assertSame(
+                ['type' => 'string', 'const' => 'true'],
+                $responses['200']['headers']['Idempotency-Replayed']['schema'] ?? null,
+                $label.' replay must document the Idempotency-Replayed header.',
+            );
+        }
+    }
+
     public function test_aligned_requisition_creation_retains_canonical_required_keys_and_201_shape(): void
     {
         $operation = $this->spec['paths']['/v1/recruitment/requisitions']['post'];
@@ -686,7 +819,8 @@ final class OpenApiSchemaContractTest extends TestCase
         $violations = [];
 
         foreach ($this->operations() as $operation) {
-            if (array_key_exists($operation['label'], self::RETIRED_OPERATIONS)) {
+            if (array_key_exists($operation['label'], self::RETIRED_OPERATIONS)
+                || array_key_exists($operation['label'], self::RETIRED_NOT_FOUND_OPERATIONS)) {
                 continue;
             }
 
@@ -724,7 +858,8 @@ final class OpenApiSchemaContractTest extends TestCase
         $violations = [];
 
         foreach ($this->operations() as $operation) {
-            $retired = array_key_exists($operation['label'], self::RETIRED_OPERATIONS);
+            $retired = array_key_exists($operation['label'], self::RETIRED_OPERATIONS)
+                || array_key_exists($operation['label'], self::RETIRED_NOT_FOUND_OPERATIONS);
             $hasFiveHundred = $operation['operation']['responses']['500'] ?? null;
             $hasDefault = $operation['operation']['responses']['default'] ?? null;
 

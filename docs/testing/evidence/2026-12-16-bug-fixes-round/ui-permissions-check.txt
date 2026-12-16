@@ -1,0 +1,5 @@
+
+> factoryhr@1.0.0 ui-permissions:check D:\code\ai\factoryHR
+> node scripts/audit_ui_business_permission_manifest.mjs
+
+ui-permissions:check OK rows=124 source_hash=db247fbcff58f8a4313b4e1f6abf341cc2cf37e1c2075292731bc3cd93c05dab sql_hash=340868bf33322bacb1ae741c686c05465b5ff1b7b0572426216ddbd731b484bf

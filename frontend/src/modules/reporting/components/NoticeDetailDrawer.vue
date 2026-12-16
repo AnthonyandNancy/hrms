@@ -68,6 +68,8 @@ const emit = defineEmits<{
   edit: [notice: Notice]
   createRevision: [notice: Notice]
   retracted: [notice: Notice]
+  scheduled: [notice: Notice]
+  scheduleCancelled: [notice: Notice]
   closed: []
 }>()
 
@@ -365,6 +367,14 @@ function actionRetract(notice: Notice): void {
   emit('retracted', notice)
 }
 
+function actionSchedule(notice: Notice): void {
+  emit('scheduled', notice)
+}
+
+function actionCancelSchedule(notice: Notice): void {
+  emit('scheduleCancelled', notice)
+}
+
 watch(
   () => props.standaloneTemplates,
   (standalone) => {
@@ -615,6 +625,37 @@ watch(
               @click="actionRetract(notice)"
             >
               撤回公告
+            </el-button>
+          </ActionGate>
+          <ActionGate
+            v-if="!notice.trashed && notice.status === 'APPROVED' && notice.scheduledAt !== null"
+            page-code="notices"
+            action-key="engagement.notices.schedule"
+            ui-operation="publish"
+          >
+            <el-button
+              type="primary"
+              :loading="busy"
+              data-testid="notice-schedule"
+              @click="actionSchedule(notice)"
+            >
+              安排定时发布
+            </el-button>
+          </ActionGate>
+          <ActionGate
+            v-if="!notice.trashed && notice.status === 'APPROVED' && notice.scheduledAt !== null"
+            page-code="notices"
+            action-key="engagement.notices.schedule.cancel"
+            ui-operation="publish"
+          >
+            <el-button
+              type="warning"
+              plain
+              :loading="busy"
+              data-testid="notice-schedule-cancel"
+              @click="actionCancelSchedule(notice)"
+            >
+              取消定时发布
             </el-button>
           </ActionGate>
           <ActionGate

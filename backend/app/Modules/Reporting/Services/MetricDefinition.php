@@ -161,13 +161,22 @@ final class MetricDefinition
     }
 
     /**
-     * @return array{route: string, query: array{as_of: string}}
+     * @return array{route: string, query: array{as_of: string, status?: string}}
      */
     public static function drilldown(string $code, string $asOf): array
     {
+        $query = ['as_of' => $asOf];
+
+        // A metric drill-down must carry the predicate it measured. The
+        // probation KPI is the employee roster filtered by the same
+        // PROBATION employment status used by the projection.
+        if ($code === 'probation') {
+            $query['status'] = 'PROBATION';
+        }
+
         return [
             'route' => self::definition($code)['drilldown'],
-            'query' => ['as_of' => $asOf],
+            'query' => $query,
         ];
     }
 

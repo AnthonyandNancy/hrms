@@ -22,6 +22,12 @@ Establish the following Platform baseline:
 5. **Contract and gates** — OpenAPI 3.1 at `docs/openapi/openapi.yaml`; OpenAPI lint, Laravel contract tests, `capability:audit` and `arch:test` run in CI.
 6. **Deployment skeleton** — Compose stack with Nginx, PHP-FPM app/worker/scheduler, MySQL 8.4, Redis 7 and MinIO; healthchecks and no real secrets. This is a development/reference skeleton, not proof of a production HA deployment.
 7. **Local defaults** — SQLite for development and tests, UTC process timezone, MySQL/Redis/S3 settings in `.env.example` for parity.
+8. **Internal `/up` probe** — Laravel's framework health path remains available as an
+   orchestration probe outside `/v1`, but it is served by
+   `App\Modules\Platform\Http\Controllers\UpHealthController`: plain `OK`/`DOWN`
+   text (or `{"status":"up"|"down"}` for JSON clients), never HTML and never
+   external CDN/font assets. It preserves the `DiagnosingHealth` event and must
+   not leak exception details. It does not add to the public `/v1` allowlist.
 
 ## Alternatives considered
 
@@ -46,6 +52,8 @@ Negative / costs:
 
 - the envelope and exception mapping are now a compatibility surface;
 - Platform service contracts must be versioned carefully as modules arrive;
+- `/up` is an internal probe, not a public application page: clients and monitors
+  must use `/v1/health/live` or `/v1/health/ready` for versioned API health;
 - the log-based outbox dispatcher is not a production broker; a real adapter and retry/dead-letter runbook remain future work;
 - SQLite and MySQL differences must be tested as models grow.
 

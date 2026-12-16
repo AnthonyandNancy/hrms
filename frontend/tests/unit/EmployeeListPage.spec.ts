@@ -106,7 +106,7 @@ function useCapabilities(capabilities: string[], uiOperations?: string[]): void 
   ]
 }
 
-async function mountPage(capabilities = ['people.employee.read'], uiOperations: string[] = ['read']) {
+async function mountPage(capabilities = ['people.employee.read'], uiOperations: string[] = ['read'], path = '/hr/employees') {
   useCapabilities(capabilities, uiOperations)
   const routes: RouteRecordRaw[] = [
     { path: '/hr/employees', name: 'hr-employees', component: { template: '<div />' } },
@@ -115,7 +115,7 @@ async function mountPage(capabilities = ['people.employee.read'], uiOperations: 
     { path: '/forbidden', name: 'forbidden', component: { template: '<div />' } },
   ]
   const router = createRouter({ history: createMemoryHistory(), routes })
-  await router.push('/hr/employees')
+  await router.push(path)
   await router.isReady()
   const wrapper = mount(EmployeeListPage, {
     global: {
@@ -343,6 +343,39 @@ describe('EmployeeListPage', () => {
     expect(banner.text()).toContain('部分数据')
     expect(banner.text()).toContain('部分组织不在可见范围内')
     expect(wrapper.text()).toContain('E1007')
+  })
+
+  it('initializes as_of from the drilldown route query so history is not replaced by today', async () => {
+    const { wrapper } = await mountPage(
+      ['people.employee.read'],
+      ['read'],
+      '/hr/employees?as_of=2026-12-10',
+    )
+    await flushPromises()
+
+    expect(api.listEmployees).toHaveBeenCalledWith(
+      expect.objectContaining({ as_of: '2026-12-10', page: 1 }),
+    )
+    expect((wrapper.get('input[aria-label="业务日期"]').element as HTMLInputElement).value).toBe('2026-12-10')
+  })
+
+  it('carries the probation drilldown status through list and export queries', async () => {
+    const { wrapper } = await mountPage(
+      ['people.employee.read', 'people.employee.export'],
+      ['read', 'export'],
+      '/hr/employees?as_of=2026-12-10&status=PROBATION',
+    )
+    await flushPromises()
+
+    expect(api.listEmployees).toHaveBeenCalledWith(
+      expect.objectContaining({ as_of: '2026-12-10', status: 'PROBATION', page: 1 }),
+    )
+    listActions.exportEmployees.mockResolvedValue({ filename: 'employees-2026-12-10.csv', content: 'x' })
+    await wrapper.get('[data-testid="employee-export"]').trigger('click')
+    await flushPromises()
+    expect(listActions.exportEmployees).toHaveBeenCalledWith(
+      expect.objectContaining({ as_of: '2026-12-10', status: 'PROBATION' }),
+    )
   })
 
   it('does not request department or position lookups without their capabilities', async () => {

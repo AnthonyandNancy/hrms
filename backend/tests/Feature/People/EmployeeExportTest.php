@@ -56,6 +56,28 @@ final class EmployeeExportTest extends PeopleTestCase
         $this->assertStringNotContainsString('EXP-OUT-1', $content);
     }
 
+    public function test_export_applies_the_same_status_filter_as_the_employee_list(): void
+    {
+        $scenario = $this->scenario();
+        $unit = $scenario->orgUnit('EXPORT-STATUS-ORG');
+        $active = $scenario->employment($scenario->person(['legal_name' => '合成在职']), 'EXP-STATUS-ACTIVE');
+        $scenario->assignment($active, $unit);
+        $probation = $scenario->employment($scenario->person(['legal_name' => '合成试用']), 'EXP-STATUS-PROBATION');
+        $probation->forceFill(['status' => 'PROBATION'])->save();
+        $scenario->assignment($probation, $unit);
+
+        $list = $this->getJson('/v1/employees?as_of=2026-11-23&status=PROBATION')->assertOk();
+        $this->assertSame(1, $list->json('data.total'));
+        $this->assertSame((int) $probation->id, $list->json('data.items.0.employment_id'));
+
+        $content = (string) $this->get('/v1/employees/export?as_of=2026-11-23&status=PROBATION')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('EXP-STATUS-PROBATION', $content);
+        $this->assertStringNotContainsString('EXP-STATUS-ACTIVE', $content);
+    }
+
     public function test_export_rejects_client_controlled_fields(): void
     {
         $this->get('/v1/employees/export?as_of=2026-11-23&fields=national_id')

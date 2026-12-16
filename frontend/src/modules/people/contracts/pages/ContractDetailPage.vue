@@ -62,7 +62,12 @@ const attachmentsLoading = ref(false)
 const attachmentsError = ref('')
 const attachmentsPartial = ref('')
 const pageError = ref<unknown>(null)
-const asOf = ref(todayBusinessDate())
+function routeAsOf(): string {
+  const raw = route.query.as_of
+  return typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : todayBusinessDate()
+}
+
+const asOf = ref(routeAsOf())
 
 const editOpen = ref(false)
 const saving = ref(false)
@@ -322,8 +327,9 @@ function formatBytes(value: number | null): string {
 }
 
 watch(
-  () => route.params.id,
+  () => [route.params.id, route.query.as_of] as const,
   () => {
+    asOf.value = routeAsOf()
     void load()
   },
 )

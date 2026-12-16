@@ -325,12 +325,21 @@ final class RecruitmentController
         $today = $this->businessDates->today()->value();
         $this->assertCandidateVisible($principal, $candidateId, 'recruitment.candidate.read', $today);
         $visibleRequisitionIds = $this->visibleRequisitionIds($principal, 'recruitment.candidate.read', $today);
+        $data = $request->validate([
+            'page' => ['nullable', 'integer', 'min:1'],
+            'page_size' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+        $page = (int) ($data['page'] ?? 1);
+        $pageSize = (int) ($data['page_size'] ?? 100);
+
         $items = array_values(array_filter(
             $this->applications->listForCandidate($candidateId),
             static fn (array $item): bool => in_array((int) ($item['requisition_id'] ?? 0), $visibleRequisitionIds, true),
         ));
+        $total = count($items);
+        $paged = array_slice($items, ($page - 1) * $pageSize, $pageSize);
 
-        return ApiResponse::ok(ApiResponse::list($items, 1, max(1, count($items)), count($items)));
+        return ApiResponse::ok(ApiResponse::list(array_values($paged), $page, $pageSize, $total));
     }
 
     public function storeApplication(Request $request, int $candidateId): JsonResponse

@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import BusinessField from '@/shared/ui/BusinessField.vue'
 import ActionGate from '@/components/ActionGate.vue'
-import { computed, onMounted, ref } from 'vue'
-import { ApiError, errorCode, errorCopy } from '@/api/errors'
+import { computed, ref } from 'vue'
 import { useSessionStore } from '@/stores/session'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
@@ -11,9 +10,7 @@ import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
 import {
-  businessDate,
   createPlan,
-  listPlans,
   planStatusLabel,
   trainingActionErrorCopy,
   type PlanDraft,
@@ -22,15 +19,27 @@ import {
 
 defineOptions({ name: 'TrainingPlansPanel' })
 
+const props = withDefaults(defineProps<{
+  plans?: TrainingPlan[]
+  loading?: boolean
+  loaded?: boolean
+  errorMessage?: string
+  errorCode?: string
+  errorRequestId?: string | null
+}>(), {
+  plans: () => [],
+  loading: false,
+  loaded: true,
+  errorMessage: '',
+  errorCode: '',
+  errorRequestId: null,
+})
+
+const emit = defineEmits<{ refresh: [] }>()
+
 const session = useSessionStore()
 const canManage = computed(() => session.can('training.plan.manage'))
-
-const loading = ref(false)
-const loaded = ref(false)
-const errorMessage = ref('')
-const errorCodeValue = ref('')
-const errorRequestId = ref<string | null>(null)
-const plans = ref<TrainingPlan[]>([])
+const plans = computed<TrainingPlan[]>(() => props.plans)
 
 const columns: DataTableColumn[] = [
   { key: 'code', label: '计划编码', minWidth: '140px' },
@@ -51,34 +60,7 @@ const draft = ref<PlanDraft>({
   currency: 'CNY',
 })
 
-const isEmpty = computed(() => loaded.value && !loading.value && errorMessage.value === '' && plans.value.length === 0)
-
-function captureError(reason: unknown): void {
-  errorCodeValue.value = errorCode(reason)
-  errorRequestId.value = reason instanceof ApiError ? reason.requestId : null
-  errorMessage.value =
-    reason instanceof ApiError && reason.code === 'FORBIDDEN'
-      ? '无权读取培训计划。请确认已获得 training.plan.manage 能力。'
-      : trainingActionErrorCopy(reason) || errorCopy(reason)
-}
-
-async function load(): Promise<void> {
-  loading.value = true
-  loaded.value = false
-  errorMessage.value = ''
-  errorCodeValue.value = ''
-  errorRequestId.value = null
-
-  try {
-    plans.value = await listPlans(businessDate())
-  } catch (reason) {
-    plans.value = []
-    captureError(reason)
-  } finally {
-    loading.value = false
-    loaded.value = true
-  }
-}
+const isEmpty = computed(() => props.loaded && !props.loading && props.errorMessage === '' && plans.value.length === 0)
 
 function openCreate(): void {
   if (!canManage.value) return
@@ -113,9 +95,9 @@ async function submit(): Promise<void> {
 
   submitting.value = true
   try {
-    const created = await createPlan({ ...draft.value, code, title })
-    plans.value = [created, ...plans.value.filter((row) => row.id !== created.id)]
+    await createPlan({ ...draft.value, code, title })
     formOpen.value = false
+    emit('refresh')
   } catch (reason) {
     formError.value = trainingActionErrorCopy(reason)
   } finally {
@@ -123,7 +105,6 @@ async function submit(): Promise<void> {
   }
 }
 
-onMounted(load)
 </script>
 
 <template>
@@ -140,14 +121,14 @@ onMounted(load)
       </ActionGate>
     </header>
 
-    <LoadingState v-if="loading" :rows="5" label="正在加载培训计划" />
+    <LoadingState v-if="props.loading" :rows="5" label="正在加载培训计划" />
     <ErrorState
-      v-else-if="errorMessage !== ''"
+      v-else-if="props.errorMessage !== ''"
       title="培训计划暂时无法加载"
-      :description="errorMessage"
-      :code="errorCodeValue"
-      :request-id="errorRequestId"
-      @retry="load"
+      :description="props.errorMessage"
+      :code="props.errorCode"
+      :request-id="props.errorRequestId"
+      @retry="emit('refresh')"
     />
     <EmptyState
       v-else-if="isEmpty"

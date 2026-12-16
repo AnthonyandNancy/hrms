@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import PageShell from '@/shared/ui/PageShell.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -34,11 +34,25 @@ const ImportWizard = defineAsyncComponent(() => import('@/shared/ui/ImportWizard
 type LoadState = 'idle' | 'loading' | 'ready' | 'error' | 'forbidden'
 
 const router = useRouter()
+const route = useRoute()
 const session = useSessionStore()
 
-const asOf = ref(todayBusinessDate())
+const EMPLOYEE_STATUSES = ['PROBATION', 'ACTIVE', 'LEAVE', 'SUSPENDED', 'TERMINATED'] as const
+
+function routeAsOf(): string {
+  const raw = route.query.as_of
+  return typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : todayBusinessDate()
+}
+
+function routeStatus(): string {
+  const raw = route.query.status
+  return typeof raw === 'string' && (EMPLOYEE_STATUSES as readonly string[]).includes(raw) ? raw : ''
+}
+
+const asOf = ref(routeAsOf())
 const q = ref('')
 const orgUnitId = ref<number | undefined>(undefined)
+const status = ref(routeStatus())
 const includeArchived = ref(false)
 const page = ref(1)
 const pageSize = ref(20)
@@ -113,6 +127,7 @@ async function load(): Promise<void> {
       as_of: asOf.value,
       org_unit_id: orgUnitId.value,
       q: q.value,
+      status: status.value === '' ? undefined : status.value,
       page: page.value,
       page_size: pageSize.value,
       include_archived: includeArchived.value,
@@ -151,6 +166,7 @@ function onFilterChange(value: EmployeeFilterValue): void {
   asOf.value = value.as_of
   q.value = value.q
   orgUnitId.value = value.org_unit_id
+  status.value = value.status ?? ''
   includeArchived.value = value.include_archived
   page.value = 1
   void load()
@@ -243,6 +259,7 @@ async function onRestore(row: EmployeeRow): Promise<void> {
 function resetFilters(): void {
   q.value = ''
   orgUnitId.value = undefined
+  status.value = ''
   includeArchived.value = false
   page.value = 1
   void load()
@@ -278,6 +295,7 @@ async function onExport(): Promise<void> {
       as_of: asOf.value,
       org_unit_id: orgUnitId.value,
       q: q.value,
+      status: status.value === '' ? undefined : status.value,
       include_archived: includeArchived.value,
     })
     saveEmployeeExport(file)
@@ -293,6 +311,25 @@ async function onExport(): Promise<void> {
 watch(
   () => asOf.value,
   () => {
+    void loadLookups()
+  },
+)
+
+watch(
+  () => [route.query.as_of, route.query.status] as const,
+  ([nextAsOf, nextStatus]) => {
+    const resolvedAsOf = typeof nextAsOf === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(nextAsOf)
+      ? nextAsOf
+      : todayBusinessDate()
+    const resolvedStatus = typeof nextStatus === 'string'
+      && (EMPLOYEE_STATUSES as readonly string[]).includes(nextStatus)
+      ? nextStatus
+      : ''
+    if (resolvedAsOf === asOf.value && resolvedStatus === status.value) return
+    asOf.value = resolvedAsOf
+    status.value = resolvedStatus
+    page.value = 1
+    void load()
     void loadLookups()
   },
 )
@@ -339,6 +376,7 @@ onBeforeUnmount(() => {
         :as-of="asOf"
         :q="q"
         :org-unit-id="orgUnitId"
+        :status="status"
         :include-archived="includeArchived"
         :org-units="orgUnits"
         :disabled="loading"

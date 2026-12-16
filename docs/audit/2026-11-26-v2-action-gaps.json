@@ -206,9 +206,9 @@
     },
     {
       "api": "POST /v1/org-units",
-      "reason": "POST /v1/org-units has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 5.",
-      "owner": "Volume 3 Task 5",
-      "disposition": "SERVICE_ACTION"
+      "reason": "POST /v1/org-units is retired and always returns 404 without writing; use POST /v1/departments, the single active organization-unit writer.",
+      "owner": "Volume 2 Task 8",
+      "disposition": "DEPRECATED"
     },
     {
       "api": "POST /v1/org-units/{id}/move",

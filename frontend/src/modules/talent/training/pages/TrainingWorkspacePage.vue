@@ -413,7 +413,7 @@ onMounted(async () => {
             title="还没有培训项目"
             description="课程和场次需要先有培训项目；具备 training.program.manage 的账号可以在右上角新建第一个项目。"
           />
-          <TrainingPlansPanel v-if="activeTab === 'plans'" />
+          <TrainingPlansPanel v-if="activeTab === 'plans'" :plans="plans" @refresh="load" />
           <TrainingCoursesPanel v-else-if="activeTab === 'courses'" :plans="plans" />
           <TrainingSessionsPanel
             v-else-if="activeTab === 'sessions'"

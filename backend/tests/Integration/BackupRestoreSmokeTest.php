@@ -64,7 +64,8 @@ class BackupRestoreSmokeTest extends TestCase
         $this->assertFileExists($script);
 
         $command = sprintf(
-            'bash %s %s',
+            '%s %s %s',
+            escapeshellarg($this->bashExecutable()),
             escapeshellarg($script),
             escapeshellarg($databasePath),
         );
@@ -74,5 +75,27 @@ class BackupRestoreSmokeTest extends TestCase
         exec($command.' 2>&1', $output, $exitCode);
 
         return [$exitCode, implode("\n", $output)];
+    }
+
+    private function bashExecutable(): string
+    {
+        if (PHP_OS_FAMILY !== 'Windows') {
+            return 'bash';
+        }
+
+        $candidates = [
+            getenv('GIT_BASH') ?: null,
+            'C:\\Program Files\\Git\\bin\\bash.exe',
+            'C:\\Program Files\\Git\\usr\\bin\\bash.exe',
+            'C:\\Program Files (x86)\\Git\\bin\\bash.exe',
+        ];
+
+        foreach ($candidates as $candidate) {
+            if (is_string($candidate) && is_file($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return 'bash';
     }
 }

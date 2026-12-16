@@ -146,7 +146,7 @@ test('renders a PHP artifact that parses', () => {
   try {
     const phpFile = join(fixture, 'generated.php')
     writeFileSync(phpFile, artifacts[GENERATED_PHP])
-    const php = process.env.PHP_BINARY ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../../../.tools/php/php.exe')
+    const php = process.env.PHP_BINARY ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../.tools/php/php.exe')
     assert.equal(existsSync(php), true, 'repository PHP binary is required')
     const lint = spawnSync(php, ['-l', phpFile], { encoding: 'utf8' })
     assert.equal(lint.status, 0, lint.stdout + lint.stderr)

@@ -212,7 +212,10 @@ describe('contract ledger filtering and workspace tabs', () => {
     await link[0]!.trigger('click')
     await flushPromises()
 
-    expect(router.currentRoute.value.fullPath).toBe('/hr/contracts/41?employment_id=7')
+    const fullPath = router.currentRoute.value.fullPath
+    expect(fullPath).toMatch(/^\/hr\/contracts\/41\?employment_id=7&as_of=\d{4}-\d{2}-\d{2}$/)
+    expect(router.currentRoute.value.query.employment_id).toBe('7')
+    expect(router.currentRoute.value.query.as_of).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   })
 
   it('does not render a standalone business-date hint in any contract search tab', async () => {

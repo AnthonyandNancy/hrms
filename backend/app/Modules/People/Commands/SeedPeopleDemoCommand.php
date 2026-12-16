@@ -104,11 +104,17 @@ final class SeedPeopleDemoCommand extends Command
             ->update(['valid_to' => '2026-01-02', 'updated_at' => $clock->now()]);
 
         EmploymentUserLink::query()->updateOrCreate(
-            ['user_id' => $userId, 'employment_id' => (int) $employment->id, 'valid_from' => '2026-01-01'],
+            [
+                'user_id' => $userId,
+                'employment_id' => (int) $employment->id,
+                'valid_from' => '2026-01-01',
+                'link_purpose' => EmploymentUserLink::PURPOSE_IDENTITY,
+            ],
             [
                 'valid_to' => '9999-12-31',
                 'recorded_at' => $clock->now(),
                 'source_type' => 'DEMO_SEED',
+                'link_purpose' => EmploymentUserLink::PURPOSE_IDENTITY,
             ],
         );
     }

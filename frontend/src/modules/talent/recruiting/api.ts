@@ -746,9 +746,35 @@ export function normaliseCandidateApplication(raw: unknown): CandidateApplicatio
   }
 }
 
+const CANDIDATE_APPLICATIONS_PAGE_SIZE = 100
+const CANDIDATE_APPLICATIONS_MAX_PAGES = 1000
+
 export async function listApplications(candidateId: number): Promise<CandidateApplication[]> {
-  const raw = await resourceGet<unknown>(`/v1/recruitment/candidates/${candidateId}/applications`)
-  return rowsOf(raw).map(normaliseCandidateApplication)
+  const collected: CandidateApplication[] = []
+  const seen = new Set<number>()
+  let page = 1
+
+  while (page <= CANDIDATE_APPLICATIONS_MAX_PAGES) {
+    const raw = await resourceGet<unknown>(
+      `/v1/recruitment/candidates/${candidateId}/applications`,
+      { page, page_size: CANDIDATE_APPLICATIONS_PAGE_SIZE },
+    )
+    const rows = rowsOf(raw).map(normaliseCandidateApplication)
+
+    for (const row of rows) {
+      if (seen.has(row.id)) continue
+      seen.add(row.id)
+      collected.push(row)
+    }
+
+    if (rows.length === 0) break
+    const meta = listMeta(raw, rows.length)
+    const lastPage = Math.max(1, Math.ceil(meta.total / CANDIDATE_APPLICATIONS_PAGE_SIZE))
+    if (page >= lastPage) break
+    page += 1
+  }
+
+  return collected
 }
 
 export async function createApplication(

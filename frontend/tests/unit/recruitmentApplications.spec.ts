@@ -108,12 +108,50 @@ describe('M16 candidate application contract', () => {
         status: 'ACTIVE',
       }],
       page: 1,
-      page_size: 1,
+      page_size: 100,
       total: 1,
     })
 
     await expect(listApplications(41)).resolves.toEqual([expect.objectContaining({ id: 9 })])
-    expect(resourceGet).toHaveBeenCalledWith('/v1/recruitment/candidates/41/applications')
+    expect(resourceGet).toHaveBeenCalledWith('/v1/recruitment/candidates/41/applications', {
+      page: 1,
+      page_size: 100,
+    })
+  })
+
+  it('collects every server page when a candidate has more than 100 applications', async () => {
+    const pageOne = Array.from({ length: 100 }, (_, index) => ({
+      application_id: index + 1,
+      candidate_id: 41,
+      requisition_id: index + 1,
+      opening_id: null,
+      stage: 'NEW',
+      status: 'ACTIVE',
+    }))
+    const pageTwo = [{
+      application_id: 101,
+      candidate_id: 41,
+      requisition_id: 101,
+      opening_id: null,
+      stage: 'NEW',
+      status: 'ACTIVE',
+    }]
+    vi.mocked(resourceGet)
+      .mockResolvedValueOnce({ items: pageOne, page: 1, page_size: 100, total: 101 })
+      .mockResolvedValueOnce({ items: pageTwo, page: 2, page_size: 100, total: 101 })
+
+    const rows = await listApplications(41)
+
+    expect(rows).toHaveLength(101)
+    expect(rows.at(-1)?.id).toBe(101)
+    expect(resourceGet).toHaveBeenNthCalledWith(1, '/v1/recruitment/candidates/41/applications', {
+      page: 1,
+      page_size: 100,
+    })
+    expect(resourceGet).toHaveBeenNthCalledWith(2, '/v1/recruitment/candidates/41/applications', {
+      page: 2,
+      page_size: 100,
+    })
   })
 
   it('keeps the candidate mapping type explicit for the eight-tab detail view', () => {

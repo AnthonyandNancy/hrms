@@ -134,9 +134,14 @@ final class BenefitService
      * @param  array{employment_id?: int|null, plan_id?: int|null, payroll_run_id?: int|null}  $filters
      * @return array{rows: Collection<int, BenefitEnrollment>, total: int}
      */
-    public function listEnrollments(array $filters, int $page, int $pageSize): array
+    public function listEnrollments(Principal $principal, array $filters, int $page, int $pageSize): array
     {
-        $query = BenefitEnrollment::query();
+        $query = $this->authorizer->constrain(
+            BenefitEnrollment::query(),
+            $principal,
+            'benefit.read',
+            $this->businessDates->today()->value(),
+        );
 
         if (($filters['employment_id'] ?? null) !== null) {
             $query->where('employment_id', (int) $filters['employment_id']);
@@ -540,9 +545,14 @@ final class BenefitService
      * @param  array{employment_id?: int|null, period?: string|null, enrollment_id?: int|null, payroll_run_id?: int|null}  $filters
      * @return array{rows: Collection<int, BenefitTransaction>, total: int}
      */
-    public function listTransactions(array $filters, int $page, int $pageSize): array
+    public function listTransactions(Principal $principal, array $filters, int $page, int $pageSize): array
     {
-        $query = BenefitTransaction::query();
+        $query = $this->authorizer->constrain(
+            BenefitTransaction::query(),
+            $principal,
+            'benefit.read',
+            $this->businessDates->today()->value(),
+        );
 
         foreach (['employment_id', 'enrollment_id', 'payroll_run_id'] as $field) {
             if (($filters[$field] ?? null) !== null) {

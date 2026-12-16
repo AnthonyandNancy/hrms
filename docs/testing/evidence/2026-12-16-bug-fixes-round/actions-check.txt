@@ -1,0 +1,8 @@
+
+> factoryhr@1.0.0 actions:check D:\code\ai\factoryHR
+> node scripts/audit_action_manifest.mjs
+
+workbench skip system-menus (Volume 2 Task 8): page is not yet present in PAGE_REGISTRY; the owning task has not landed it
+workbench skip system-data-scopes (Volume 2 Task 8): page is not yet present in PAGE_REGISTRY; the owning task has not landed it
+workbench skip system-field-policies (Volume 2 Task 8): page is not yet present in PAGE_REGISTRY; the owning task has not landed it
+actions:check OK (38 registered pages, 210 page actions, 49 service actions, 49 explicit write gaps, 0 owned capability gaps, 1 public write exceptions)

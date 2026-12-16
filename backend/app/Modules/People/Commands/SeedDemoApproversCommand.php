@@ -99,7 +99,12 @@ final class SeedDemoApproversCommand extends Command
                 ->get();
 
             if ($activeLinks->count() > 0) {
-                if ($activeLinks->count() === 1 && (int) $activeLinks->first()->user_id === $userId) {
+                $activeUserIds = $activeLinks->pluck('user_id')
+                    ->map(static fn (mixed $id): int => (int) $id)
+                    ->unique()
+                    ->values();
+
+                if ($activeUserIds->count() === 1 && (int) $activeUserIds->first() === $userId) {
                     $already++;
                 } else {
                     // Never add a second account to a manager employment:
@@ -108,7 +113,7 @@ final class SeedDemoApproversCommand extends Command
                     $this->warn(sprintf(
                         'Skipped manager employment %d: already linked to user(s) %s.',
                         $employmentId,
-                        $activeLinks->pluck('user_id')->implode(','),
+                        $activeUserIds->implode(','),
                     ));
                 }
 
@@ -120,6 +125,7 @@ final class SeedDemoApproversCommand extends Command
                     'user_id' => $userId,
                     'employment_id' => $employmentId,
                     'valid_from' => '2026-01-01',
+                    'link_purpose' => EmploymentUserLink::PURPOSE_WORKFLOW_APPROVER,
                 ],
                 [
                     'valid_to' => '9999-12-31',

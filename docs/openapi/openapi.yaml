@@ -77,7 +77,7 @@ components:
       name: Idempotency-Key
       in: header
       required: true
-      description: Required for this command. A missing or blank key is 422. Replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; a different payload is 409.
+      description: Required for this command. A missing or blank key is 422. For a completed command with a shared success status of 201, replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; operations whose declared shared success status is 202 (for example POST /v1/employees/onboard) replay with 202 and the same header; retired routes never replay. A different payload is 409.
       schema:
         type: string
         minLength: 1
@@ -9199,9 +9199,6 @@ components:
         - roleCodes
         - recipientUserIds
         - recipientCount
-        - employmentCount
-        - linkedEmployeeCount
-        - hasAccountLinkedEmployees
         - resolvedOn
       properties:
         notice_id:
@@ -9229,6 +9226,60 @@ components:
         recipientCount:
           type: integer
           minimum: 0
+        employmentCount:
+          type: integer
+          minimum: 0
+          description: Optional for an existing notice; present when the endpoint resolves employment counts.
+        linkedEmployeeCount:
+          type: integer
+          minimum: 0
+          description: Optional for an existing notice; present when the endpoint resolves linked employee counts.
+        hasAccountLinkedEmployees:
+          type: boolean
+          description: Optional for an existing notice; present when the endpoint resolves linked employee counts.
+        resolvedOn:
+          type: string
+          format: date
+    NoticeAudiencePreviewDraft:
+      type: object
+      required:
+        - audienceType
+        - audienceLabel
+        - orgUnitIds
+        - roleCodes
+        - recipientCount
+        - employmentCount
+        - linkedEmployeeCount
+        - hasAccountLinkedEmployees
+        - resolvedOn
+      properties:
+        audienceType:
+          type: string
+          enum:
+            - ALL
+            - ORG
+            - ROLE
+        audienceLabel:
+          type: string
+        orgUnitIds:
+          type: array
+          items:
+            type: integer
+        roleCodes:
+          type: array
+          items:
+            type: string
+        recipientCount:
+          type: integer
+          minimum: 0
+        employmentCount:
+          type: integer
+          minimum: 0
+        linkedEmployeeCount:
+          type: integer
+          minimum: 0
+        hasAccountLinkedEmployees:
+          type: boolean
         resolvedOn:
           type: string
           format: date
@@ -9512,6 +9563,13 @@ paths:
                     type: string
       responses:
         "201":
+          $ref: "#/components/responses/Envelope"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
           $ref: "#/components/responses/Envelope"
         "401":
           $ref: "#/components/responses/Unauthenticated"
@@ -10305,6 +10363,19 @@ paths:
       summary: 查询候选人应聘申请
       parameters:
         - $ref: "#/components/parameters/RecruitmentCandidateId"
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 100
       responses:
         "200":
           description: 候选人应聘申请分页列表
@@ -10659,9 +10730,11 @@ paths:
       tags:
         - Platform Governance
       summary: 预览公告受众
+      description: >
+        Read-only audience calculation for a draft notice. Returns HTTP 200
+        with computed counts and creates no notice, snapshot or recipient rows.
       parameters:
         - $ref: "#/components/parameters/CsrfToken"
-        - $ref: "#/components/parameters/IdempotencyKeyRequired"
       requestBody:
         required: true
         content:
@@ -10670,8 +10743,8 @@ paths:
               type: object
               additionalProperties: true
       responses:
-        "201":
-          description: 预览公告受众
+        "200":
+          description: 预览公告受众；只读计算，不创建公告、受众快照或接收人记录。
           content:
             application/json:
               schema:
@@ -10680,14 +10753,11 @@ paths:
                   - type: object
                     properties:
                       data:
-                        type: object
-                        additionalProperties: true
+                        $ref: "#/components/schemas/NoticeAudiencePreviewDraft"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
         '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
@@ -12442,6 +12512,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ContractTemplateEnvelope"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractTemplateEnvelope"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -12537,6 +12617,21 @@ paths:
                     properties:
                       data:
                         $ref: "#/components/schemas/DelegationCreated"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/DelegationCreated"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -12603,6 +12698,25 @@ paths:
       responses:
         "201":
           description: Department created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          id: { type: integer }
+                          code: { type: string }
+                          name: { type: string }
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
           content:
             application/json:
               schema:
@@ -13276,6 +13390,11 @@ paths:
           schema:
             type: string
             maxLength: 120
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [PROBATION, ACTIVE, LEAVE, SUSPENDED, TERMINATED]
         - name: include_archived
           in: query
           schema:
@@ -13310,7 +13429,10 @@ paths:
         Employment, Assignment or Terms rows. Those writes remain exclusive to
         the approved Onboarding Effect at POST /v1/lifecycle/onboarding. A replay
         with the same Idempotency-Key returns the same Case with
-        `data.replayed = true`. Requires capability `people.employee.manage` and
+        `data.replayed = true` and the `Idempotency-Replayed: true` header, also
+        with HTTP 202; this accepted-command operation is an explicit exception
+        to the shared required-idempotency parameter's generic 200 prose.
+        Requires capability `people.employee.manage` and
         `lifecycle.onboarding.manage` at COMPANY.
       parameters:
         - $ref: "#/components/parameters/CsrfToken"
@@ -14886,6 +15008,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ContractAmendmentEnvelope"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractAmendmentEnvelope"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -15062,6 +15194,16 @@ paths:
       responses:
         "201":
           description: Employment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Envelope"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
           content:
             application/json:
               schema:
@@ -15798,6 +15940,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/NoticeTemplateEnvelope"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoticeTemplateEnvelope"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -16182,6 +16334,16 @@ paths:
       responses:
         "201":
           description: Next draft revision created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoticeEnvelope"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
           content:
             application/json:
               schema:
@@ -16702,6 +16864,16 @@ paths:
       responses:
         "201":
           description: Notice submitted for approval
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoticeEnvelope"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
           content:
             application/json:
               schema:
@@ -17690,6 +17862,13 @@ paths:
       responses:
         "201":
           $ref: "#/components/responses/Envelope"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
+          $ref: "#/components/responses/Envelope"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -17869,6 +18048,21 @@ paths:
       responses:
         "201":
           description: Secondment assignment created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/SecondmentAssignment"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
           content:
             application/json:
               schema:
@@ -18097,6 +18291,21 @@ paths:
                     properties:
                       data:
                         $ref: "#/components/schemas/NotificationTemplate"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/NotificationTemplate"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -18273,8 +18482,11 @@ paths:
       tags:
         - Organization
       operationId: createOrgUnit
-      summary: Create an organization unit and its closure paths
-      description: Requires capability `org.unit.manage`.
+      summary: Retired organization-unit creation route (always 404)
+      description: >
+        Retired in M05: this compatibility route never creates an organization
+        unit or closure path and always returns 404 without writing. Use
+        POST /v1/departments, the single active organization-unit writer.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKeyRequired"
         - $ref: "#/components/parameters/IfMatchOptional"
@@ -18285,30 +18497,20 @@ paths:
             schema:
               $ref: "#/components/schemas/OrgUnitCreate"
       responses:
-        "201":
-          description: Organization unit created
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: "#/components/schemas/Envelope"
-                  - type: object
-                    properties:
-                      data:
-                        $ref: "#/components/schemas/OrgUnit"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
         '419': { $ref: '#/components/responses/CsrfFailed' }
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
           $ref: "#/components/responses/InternalError"
+      deprecated: true
       x-capability: org.unit.manage
-      x-action-label: 新增部门
+      x-action-label: 新增部门（已退役）
   /v1/org-units/export:
     get:
       operationId: exportOrgUnits
@@ -20645,6 +20847,21 @@ paths:
                     properties:
                       data:
                         $ref: "#/components/schemas/Person"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/Person"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -20807,6 +21024,21 @@ paths:
       responses:
         "201":
           description: Position created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/Position"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
           content:
             application/json:
               schema:
@@ -21194,6 +21426,21 @@ paths:
       responses:
         "201":
           description: Qualification version appended
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/PositionQualification"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
           content:
             application/json:
               schema:
@@ -21907,6 +22154,13 @@ paths:
       responses:
         "201":
           $ref: "#/components/responses/Envelope"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
+          $ref: "#/components/responses/Envelope"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -22433,6 +22687,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ReportDefinitionEnvelope"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportDefinitionEnvelope"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -22639,6 +22903,16 @@ paths:
       responses:
         "201":
           description: Subscription stored after live recipient authorization
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportSubscriptionEnvelope"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
           content:
             application/json:
               schema:
@@ -22864,6 +23138,21 @@ paths:
       responses:
         "201":
           description: Role created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/RoleDefinition"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
           content:
             application/json:
               schema:
@@ -23336,6 +23625,21 @@ paths:
                     properties:
                       data:
                         $ref: "#/components/schemas/RoleDefinition"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/RoleDefinition"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -23530,6 +23834,21 @@ paths:
       responses:
         "201":
           description: Entry created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/DictionaryEntry"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
           content:
             application/json:
               schema:
@@ -23779,6 +24098,16 @@ paths:
       responses:
         "201":
           description: Draft capability metadata created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PermissionAdminEnvelope"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
           content:
             application/json:
               schema:
@@ -24323,6 +24652,16 @@ paths:
       responses:
         "201":
           description: Draft page or directory created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageAdminEnvelope"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
           content:
             application/json:
               schema:
@@ -25084,6 +25423,21 @@ paths:
                     properties:
                       data:
                         $ref: "#/components/schemas/AttendanceClosure"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/AttendanceClosure"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -25348,6 +25702,21 @@ paths:
                     properties:
                       data:
                         $ref: "#/components/schemas/AttendanceRecalculationJob"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/AttendanceRecalculationJob"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -25403,6 +25772,21 @@ paths:
       responses:
         "202":
           description: Retry accepted
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/AttendanceRecalculationJob"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
           content:
             application/json:
               schema:
@@ -25517,6 +25901,28 @@ paths:
       responses:
         "201":
           description: Rule version published or replayed
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        allOf:
+                          - $ref: "#/components/schemas/AttendanceRuleVersion"
+                          - type: object
+                            required:
+                              - replayed
+                            properties:
+                              replayed:
+                                type: boolean
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
           content:
             application/json:
               schema:
@@ -25974,6 +26380,22 @@ paths:
                       data:
                         type: object
                         additionalProperties: true
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        additionalProperties: true
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -26367,6 +26789,22 @@ paths:
                       data:
                         type: object
                         additionalProperties: true
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        additionalProperties: true
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -26430,6 +26868,22 @@ paths:
       responses:
         "201":
           description: 发布加班政策版本
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        additionalProperties: true
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
           content:
             application/json:
               schema:
@@ -27015,6 +27469,21 @@ paths:
                     properties:
                       data:
                         $ref: "#/components/schemas/ShiftScheduleWrite"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/ShiftScheduleWrite"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -27049,6 +27518,22 @@ paths:
       responses:
         "201":
           description: 创建班次
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        additionalProperties: true
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
           content:
             application/json:
               schema:
@@ -27213,6 +27698,16 @@ paths:
       responses:
         "201":
           description: Training course created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrainingCourseEnvelope"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
           content:
             application/json:
               schema:
@@ -27396,6 +27891,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TrainingExamEnvelope"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrainingExamEnvelope"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -27534,6 +28039,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TrainingFeedbackEnvelope"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrainingFeedbackEnvelope"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -27596,6 +28111,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TrainingPlanEnvelope"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrainingPlanEnvelope"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -27650,6 +28175,16 @@ paths:
       responses:
         "201":
           description: Training program created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrainingProgramEnvelope"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
           content:
             application/json:
               schema:
@@ -27848,6 +28383,16 @@ paths:
       responses:
         "201":
           description: Session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrainingSessionEnvelope"
+        "200":
+          description: Same command key and payload replay the stored response body with Idempotency-Replayed true.
+          headers:
+            Idempotency-Replayed:
+              description: Always true on a completed command replay.
+              schema: { type: string, const: "true" }
           content:
             application/json:
               schema:

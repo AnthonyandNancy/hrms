@@ -116,6 +116,7 @@ final class BenefitController
         $page = (int) ($data['page'] ?? 1);
         $pageSize = (int) ($data['page_size'] ?? 20);
         $result = $this->benefits->listEnrollments(
+            $principal,
             [
                 'employment_id' => isset($data['employment_id']) ? (int) $data['employment_id'] : null,
                 'plan_id' => isset($data['plan_id']) ? (int) $data['plan_id'] : null,
@@ -194,6 +195,7 @@ final class BenefitController
         $page = (int) ($data['page'] ?? 1);
         $pageSize = (int) ($data['page_size'] ?? 20);
         $result = $this->benefits->listTransactions(
+            $principal,
             [
                 'employment_id' => isset($data['employment_id']) ? (int) $data['employment_id'] : null,
                 'enrollment_id' => isset($data['enrollment_id']) ? (int) $data['enrollment_id'] : null,

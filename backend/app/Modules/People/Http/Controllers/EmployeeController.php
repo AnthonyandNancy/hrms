@@ -82,6 +82,7 @@ final class EmployeeController
             'as_of' => ['nullable', new BusinessDateRule],
             'org_unit_id' => ['nullable', 'integer', 'min:1'],
             'q' => ['nullable', 'string', 'max:120'],
+            'status' => ['nullable', 'string', 'in:'.implode(',', Employment::STATUSES)],
             'include_archived' => ['nullable', 'boolean'],
             'fields' => ['prohibited'],
         ]);
@@ -89,6 +90,7 @@ final class EmployeeController
         $filters = [
             'org_unit_id' => $data['org_unit_id'] ?? null,
             'q' => $data['q'] ?? null,
+            'status' => $data['status'] ?? null,
             'include_archived' => (bool) ($data['include_archived'] ?? false),
         ];
 
@@ -125,6 +127,7 @@ final class EmployeeController
                 'as_of' => $asOf->value(),
                 'org_unit_id' => $filters['org_unit_id'],
                 'q' => $filters['q'],
+                'status' => $filters['status'],
                 'include_archived' => $filters['include_archived'],
                 'row_count' => count($rows),
                 'format' => 'CSV',

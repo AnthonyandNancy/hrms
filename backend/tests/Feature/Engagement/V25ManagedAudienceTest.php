@@ -80,6 +80,20 @@ final class V25ManagedAudienceTest extends PeopleTestCase
         ])->assertOk()
             ->assertJsonPath('data.recipientCount', 0)
             ->assertJsonPath('data.employmentCount', 1)
-            ->assertJsonPath('data.hasAccountLinkedEmployees', false);
+            ->assertJsonPath('data.linkedEmployeeCount', 0)
+            ->assertJsonPath('data.hasAccountLinkedEmployees', false)
+            ->assertJsonStructure([
+                'data' => [
+                    'audienceType',
+                    'audienceLabel',
+                    'orgUnitIds',
+                    'roleCodes',
+                    'recipientCount',
+                    'employmentCount',
+                    'linkedEmployeeCount',
+                    'hasAccountLinkedEmployees',
+                    'resolvedOn',
+                ],
+            ]);
     }
 }
