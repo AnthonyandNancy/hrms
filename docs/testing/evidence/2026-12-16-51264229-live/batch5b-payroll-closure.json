@@ -1,0 +1,51 @@
+{
+  "generatedAt": "2026-12-15T23:45:34.520Z",
+  "stamp": "A5B_1215234532",
+  "runId": 1,
+  "total": 4,
+  "pass": 2,
+  "fail": 2,
+  "results": [
+    {
+      "id": "PAY-REVUSER-C",
+      "name": "创建独立薪资复核账号 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 11,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "PAY-REVUSER-B",
+      "name": "绑定 PAYROLL_APPROVER 角色 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "PRIVILEGE_ESCALATION_FORBIDDEN"
+      }
+    },
+    {
+      "id": "PAY-REV-MEMBER",
+      "name": "指派 REVIEWER 成员 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"run_id\":1,\"user_id\":11,\"member_role\":\"REVIEWER\",\"assigned_by\":1,\"reason\":\"AI全量测试指派独立复核人\",\"valid_from\":\"2026-12-15T23:45:34Z\"}",
+        "reason": "AI全量测试指派独立复核人"
+      }
+    },
+    {
+      "id": "PAY-REVIEW-OK",
+      "name": "独立复核人复核批次 200 -> REVIEWED",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+### Result
+{
+  "url": "http://localhost:5180/dashboard",
+  "title": "首页看板 · HRMS",
+  "dashboard": true,
+  "company": true,
+  "sha": true,
+  "metrics": [
+    "7",
+    "7"
+  ]
+}
+### Ran Playwright code
+```js
+await page.evaluate('() => ({url: location.href, title: document.title, dashboard: document.body.innerText.includes(\'员工构成\'), company: document.body.innerText.includes(\'锦禾人事管理系统\'), sha: document.body.innerText.includes(\'51264229744daeefdfc5e649ee6d408efdc8a797\'), metrics: (document.body.innerText.match(/可用指标\\s*(\\d+)\\s*\\/\\s*(\\d+)/) || []).slice(1,3)})');
+```

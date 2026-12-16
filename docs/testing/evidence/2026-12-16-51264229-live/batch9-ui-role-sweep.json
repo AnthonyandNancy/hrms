@@ -1,0 +1,85 @@
+{
+  "generatedAt": "2026-12-15T23:55:45.502Z",
+  "stamp": "A9_1215235532",
+  "total": 8,
+  "pass": 7,
+  "fail": 1,
+  "results": [
+    {
+      "id": "UI-HR-LOGIN",
+      "name": "HR 账号浏览器登录成功",
+      "status": "PASS",
+      "detail": {
+        "url": "http://localhost:5180/dashboard",
+        "console": []
+      }
+    },
+    {
+      "id": "UI-HR-MENU",
+      "name": "HR 菜单含员工/合同/考勤/假勤/公告，不含用户/角色/审计管理",
+      "status": "FAIL",
+      "detail": {
+        "menu": [
+          "/dashboard"
+        ]
+      }
+    },
+    {
+      "id": "UI-HR-DENY-USERS",
+      "name": "HR 直接访问 /system/users 被重定向 /forbidden",
+      "status": "PASS",
+      "detail": {
+        "url": "http://localhost:5180/forbidden?from=/system/users&reason=PAGE_NOT_GRANTED"
+      }
+    },
+    {
+      "id": "UI-HR-EMPLOYEES",
+      "name": "HR 员工列表页可加载并显示员工数据",
+      "status": "PASS",
+      "detail": {
+        "url": "http://localhost:5180/hr/employees",
+        "len": 1181,
+        "head": "员工列表\n\n按业务日期、部门与关键词查询员工主数据；归档记录可显式纳入。\n\n刷新\n搜索\n业务日期\n部门\n请选择\n归档\n包含已归档\n查询\n重置\n\n员工列表，共 19 条，第 1 页，共 1 页\n\n员工编号\n\t\n姓名\n\t\n部门\n\t\n岗位\n\t\n状态\n\t\n入职日期\n\t\n操作\nDEMO-0001\n\t\n张伟\n\t\n平台组\n\t\n—\n\t"
+      }
+    },
+    {
+      "id": "UI-EMP-LOGIN",
+      "name": "无角色员工账号可登录（仅账号安全页）",
+      "status": "PASS",
+      "detail": {
+        "url": "http://localhost:5180/forbidden",
+        "console": []
+      }
+    },
+    {
+      "id": "UI-EMP-BUSINESS-DENY",
+      "name": "无角色员工访问 /hr/employees 被重定向 /forbidden",
+      "status": "PASS",
+      "detail": {
+        "url": "http://localhost:5180/forbidden?from=/hr/employees&reason=PAGE_NOT_GRANTED",
+        "menuLinks": 0
+      }
+    },
+    {
+      "id": "UI-PAYROLL-LOGIN",
+      "name": "薪资专员浏览器登录成功",
+      "status": "PASS",
+      "detail": {
+        "url": "http://localhost:5180/dashboard",
+        "menu": [
+          "/dashboard"
+        ]
+      }
+    },
+    {
+      "id": "UI-PAYROLL-PAGE",
+      "name": "薪资专员可打开薪资管理页",
+      "status": "PASS",
+      "detail": {
+        "url": "http://localhost:5180/payroll",
+        "len": 201,
+        "head": "薪资工作台\n\n在一个工作台完成薪资配置、批次核算、工资条与汇总报表。金额由服务端以整数分返回， 费率保持十进制字符串；准备、复核、批准与发布各自独立授权。\n\n批次\n配置\n工资条\n工资批次\n\n期间、状态与金额均来自真实批次；金额只按整数分传输，准备/复核/批准/发布分别授权。\n\n刷新\n期间\n状态\n请选择\n查询\n重置\n—\n"
+      }
+    }
+  ]
+}

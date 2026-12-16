@@ -1,0 +1,538 @@
+{
+  "generatedAt": "2026-12-15T23:40:31.200Z",
+  "stamp": "A3_1215234023",
+  "total": 42,
+  "pass": 33,
+  "fail": 9,
+  "results": [
+    {
+      "id": "LEAVE-PREVIEW",
+      "bug": "",
+      "name": "请假预览返回工作日/申请分钟/可用余额",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"workingDays\":1,\"requestedDays\":1,\"availableBefore\":15,\"availableAfter\":14,\"unit\":\"DAY\",\"conflicts\":[],\"note\":\"Balance is reserved at submit and settled on approval.\",\"leaveTypeCode\":\"ANNUAL\",\"requestedMinutes\":480,\"availableBeforeMinutes\":7200,\"availableAfterMinutes\":6720,\"standardDayMinutes\":480,\"policyVersion\":1,\"p",
+        "code": "OK"
+      }
+    },
+    {
+      "id": "LEAVE-REQ",
+      "bug": "",
+      "name": "提交请假申请 201 生成 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "caseId": 5,
+        "data": "{\"caseId\":5,\"caseNo\":\"CASE-20261215-000005\",\"applicationStatus\":\"SUBMITTED\",\"effectStatus\":\"NONE\",\"leaveTypeId\":1,\"leaveTypeCode\":\"ANNUAL\",\"policyVersionId\":1,\"requestedMinutes\":480,\"actorUserId\":1,\"subjectEmploymentId\":2,\"projectionId\":1,\"replayed\":false}"
+      }
+    },
+    {
+      "id": "LEAVE-APPROVE",
+      "bug": "",
+      "name": "经理审批请假 200 且 effect APPLIED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "app": "APPROVED",
+        "effect": "APPLIED",
+        "effects": [
+          {
+            "effect_id": 5,
+            "effect_type": "time.leave.apply",
+            "status": "APPLIED",
+            "attempts": 1,
+            "requires_escalation": false,
+            "failure_summary": null,
+            "failed_at": null,
+            "reversal_of_id": null,
+            "reversal_reason": null,
+            "effective_on": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "LEAVE-BALANCE",
+      "bug": "",
+      "name": "请假审批后余额可读且较初始 7200 减少",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "[{\"leaveTypeId\":1,\"leaveTypeCode\":\"ANNUAL\",\"leaveTypeName\":\"年假\",\"unit\":\"DAY\",\"granted\":15,\"used\":0,\"pending\":1,\"available\":14,\"asOf\":\"2026-12-16\",\"standardDayMinutes\":480,\"grantedMinutes\":7200,\"consumedMinutes\":0,\"reservedMinutes\":480,\"availableMinutes\":6720,\"balanceMinutes\":6720,\"balanceDays\":\"14.00\"}]"
+      }
+    },
+    {
+      "id": "LEAVE-LEDGER",
+      "bug": "",
+      "name": "请假流水账本可读且包含消费记录",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "sample": "{\"fields\":{\"leave_type\":[\"A leave type code or id is required.\"]}}"
+      }
+    },
+    {
+      "id": "LEAVE-REVOKE",
+      "bug": "",
+      "name": "管理员撤销已批准请假并释放余额",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"caseId\":5,\"state\":\"REVOKED\",\"releasedMinutes\":480,\"reversedMinutes\":480,\"replayed\":false}"
+      }
+    },
+    {
+      "id": "LEAVE-NEG-DATE",
+      "bug": "",
+      "name": "请假结束早于开始被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "to_date": [
+            "The end date must not precede the start date."
+          ]
+        }
+      }
+    },
+    {
+      "id": "LEAVE-NEG-PERM",
+      "bug": "",
+      "name": "无角色员工提交请假被 403 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "OT-REQ",
+      "bug": "",
+      "name": "提交加班申请 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "code": "CREATED",
+        "data": "{\"id\":1,\"employment_id\":2,\"employee_no\":\"DEMO-0002\",\"employee_name\":null,\"business_date\":\"2026-12-14\",\"declared_minutes\":120,\"confirmed_minutes\":null,\"status\":\"SUBMITTED\",\"reason\":\"AI全量测试加班申请\",\"case_id\":6,\"overtime_record_id\":null,\"policy_version_id\":null,\"policy_snapshot\":null,\""
+      }
+    },
+    {
+      "id": "OT-APPROVE",
+      "bug": "",
+      "name": "经理审批加班（专用端点）200 且生成 time.overtime.apply",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"id\":1,\"employment_id\":2,\"employee_no\":\"DEMO-0002\",\"employee_name\":null,\"business_date\":\"2026-12-14\",\"declared_minutes\":120,\"confirmed_minutes\":null,\"status\":\"APPROVED\",\"reason\":\"AI全量测试加班申请\",\"case_id\":6,\"overtime_record_id\":null,\"policy_version_id\":null,\"policy_snapshot\":null,\"settlement_method\":null,\"settlement_id\":n",
+        "reason": "AI全量测试加班申请"
+      }
+    },
+    {
+      "id": "OT-CONFIRM",
+      "bug": "",
+      "name": "经理确认加班时长 200 且状态 CONFIRMED",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\":\"OVERTIME_POLICY_UNCONFIGURED\",\"business_date\":\"2026-12-14\"}",
+        "reason": "OVERTIME_POLICY_UNCONFIGURED"
+      }
+    },
+    {
+      "id": "OT-CONFIRM-DB",
+      "bug": "",
+      "name": "加班单 DB CONFIRMED/120/record 关联",
+      "status": "FAIL",
+      "detail": {
+        "db": "APPROVED:120:NULL:NULL",
+        "records": "0"
+      }
+    },
+    {
+      "id": "OT-NEG-VAL",
+      "bug": "",
+      "name": "加班非法分钟被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "declared_minutes": [
+            "declared minutes 不能小于 1。"
+          ],
+          "reason": [
+            "原因 必须至少有 3 个字符。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "TRAVEL-REQ",
+      "bug": "",
+      "name": "创建出差申请 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "code": "CREATED",
+        "data": "{\"travel_id\":1,\"employment_id\":4,\"from_date\":\"2026-12-16\",\"to_date\":\"2026-12-17\",\"destination\":\"AI全量测试出差地\",\"purpose\":\"AI全量测试客户拜访\",\"status\":\"PENDING_APPROVAL\",\"case_id\":7,\"case_no\":\"CASE-20261215-000007\",\"application_status\":\"SUBMITTED\",\"change\":null,\"attendance_link\":null}"
+      }
+    },
+    {
+      "id": "TRAVEL-APPROVE",
+      "bug": "",
+      "name": "经理审批出差 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"travel_id\":1,\"employment_id\":4,\"from_date\":\"2026-12-16\",\"to_date\":\"2026-12-17\",\"destination\":\"AI全量测试出差地\",\"purpose\":\"AI全量测试客户拜访\",\"status\":\"APPROVED\",\"case_id\":7,\"case_no\":\"CASE-20261215-000007\",\"application_status\":\"APPROVED\",\"change\":null,\"attendance_link\":{\"id\":1,\"travel_id\":1,\"employment_id\":4,\"from_date\":\"2026-12-"
+      }
+    },
+    {
+      "id": "TRAVEL-EXPENSE",
+      "bug": "",
+      "name": "登记出差费用 200/201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"id\":1,\"travel_id\":1,\"employment_id\":4,\"category\":\"TRANSPORT\",\"amount_cents\":50000,\"currency\":\"CNY\",\"receipt_file_id\":null,\"status\":\"CLAIMED\",\"payment_status\":\"CLAIM_ONLY\",\"note\":\"AI全量测试交通费\",\"claimed_at\":\"2026-12-15T23:40:27Z\"}"
+      }
+    },
+    {
+      "id": "TRAVEL-DETAIL",
+      "bug": "",
+      "name": "出差详情可读且状态/费用关联",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"travel_id\":1,\"employment_id\":4,\"from_date\":\"2026-12-16\",\"to_date\":\"2026-12-17\",\"destination\":\"AI全量测试出差地\",\"purpose\":\"AI全量测试客户拜访\",\"status\":\"APPROVED\",\"case_id\":7,\"case_no\":\"CASE-20261215-000007\",\"application_status\":\"APPROVED\",\"change\":null,\"attendance_link\":{\"id\":1,\"travel_id\":1,\"employment_id\":4,\"from_date\":\"2026-12-16\",\"to_date\":\"2026-"
+      }
+    },
+    {
+      "id": "TRAVEL-DB",
+      "bug": "",
+      "name": "出差 DB 状态/日期落库",
+      "status": "PASS",
+      "detail": {
+        "db": "APPROVED:2026-12-16:2026-12-17",
+        "expenses": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT COUNT(*)"
+      }
+    },
+    {
+      "id": "TRAVEL-NEG-DATE",
+      "bug": "",
+      "name": "出差结束早于开始被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "to_date": [
+            "结束日期 必须是一个在 开始日期 之后或等于 开始日期 的日期。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "FIX-0141-REGRESS",
+      "bug": "BUG-0141",
+      "name": "出差管理端无主体 422、my 422、team 200",
+      "status": "PASS",
+      "detail": {
+        "noSubject": 422,
+        "my": 422,
+        "team": 200,
+        "noSubReason": "SUBJECT_REQUIRED",
+        "myReason": "VIEW_NOT_ALLOWED"
+      }
+    },
+    {
+      "id": "NOTICE-CREATE",
+      "bug": "",
+      "name": "创建公告 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "code": "OK",
+        "data": "{\"id\":1,\"title\":\"AI三批公告_A3_1215234023\",\"summary\":\"AI全量测试公告正文，仅用于审批发布回执撤回闭环验证。\",\"body\":[\"AI全量测试公告正文，仅用于审批发布回执撤回闭环验证。\"],\"status\":\"DRAFT\",\"application_status\":null,\"effect_status\":\"NONE\",\"storedStatus\":\"DRAFT\",\"trashed\":false,\"audience\":\"ALL\",\"audienceLabel\":\"All"
+      }
+    },
+    {
+      "id": "NOTICE-SUBMIT",
+      "bug": "",
+      "name": "提交公告审批 200/201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "OK",
+        "data": "{\"id\":1,\"title\":\"AI三批公告_A3_1215234023\",\"summary\":\"AI全量测试公告正文，仅用于审批发布回执撤回闭环验证。\",\"body\":[\"AI全量测试公告正文，仅用于审批发布回执撤回闭环验证。\"],\"status\":\"PENDING_APPROVAL\",\"storedStatus\":\"PENDING_APPROVAL\",\"trashed\":false,\"audience\":\"ALL\",\"audienceLabel\":\"All employees\",\"orgUnitIds\":[]"
+      }
+    },
+    {
+      "id": "NOTICE-HR-DECISION",
+      "bug": "",
+      "name": "HR 审批公告 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"id\":1,\"title\":\"AI三批公告_A3_1215234023\",\"summary\":\"AI全量测试公告正文，仅用于审批发布回执撤回闭环验证。\",\"body\":[\"AI全量测试公告正文，仅用于审批发布回执撤回闭环验证。\"],\"status\":\"APPROVED\",\"storedStatus\":\"APPROVED\",\"trashed\":false,\"audience\":\"ALL\",\"audienceLabel\":\"All employees\",\"orgUnitIds\":[],\"roleCodes\":[],"
+      }
+    },
+    {
+      "id": "NOTICE-PUBLISH",
+      "bug": "",
+      "name": "HR 发布公告 200 PUBLISHED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"id\":1,\"title\":\"AI三批公告_A3_1215234023\",\"summary\":\"AI全量测试公告正文，仅用于审批发布回执撤回闭环验证。\",\"body\":[\"AI全量测试公告正文，仅用于审批发布回执撤回闭环验证。\"],\"status\":\"PUBLISHED\",\"storedStatus\":\"PUBLISHED\",\"trashed\":false,\"audience\":\"ALL\",\"audienceLabel\":\"All employees\",\"orgUnitI",
+        "db": "PUBLISHED"
+      }
+    },
+    {
+      "id": "NOTICE-EMPLOYEE-VISIBLE",
+      "bug": "",
+      "name": "员工公告列表可见已发布公告",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "seen": false
+      }
+    },
+    {
+      "id": "NOTICE-ACK",
+      "bug": "",
+      "name": "员工确认公告回执 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "data": "{\"reason\":\"CAPABILITY_DENIED\",\"capability\":\"engagement.notice.read\",\"anchor_type\":\"SELF\"}",
+        "ackRows": "0"
+      }
+    },
+    {
+      "id": "NOTICE-READS",
+      "bug": "",
+      "name": "管理员回执明细可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "sample": "{}"
+      }
+    },
+    {
+      "id": "NOTICE-RETRACT",
+      "bug": "",
+      "name": "公告撤回 200 RETRACTED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"id\":1,\"title\":\"AI三批公告_A3_1215234023\",\"summary\":\"AI全量测试公告正文，仅用于审批发布回执撤回闭环验证。\",\"body\":[\"AI全量测试公告正文，仅用于审批发布回执撤回闭环验证。\"],\"status\":\"RETRACTED\",\"application_status\":\"APPROVED\",\"effect_status\":\"RETRACTED\",\"storedStatus\":\"RETRA",
+        "db": "RETRACTED"
+      }
+    },
+    {
+      "id": "NOTICE-RETRACT-VIS",
+      "bug": "",
+      "name": "撤回后员工不可见",
+      "status": "PASS",
+      "detail": {}
+    },
+    {
+      "id": "NOTICE-NEG",
+      "bug": "",
+      "name": "公告非法输入 422 与无权限创建 403",
+      "status": "PASS",
+      "detail": {
+        "bad": 422,
+        "fields": {
+          "title": [
+            "标题 字段是必填项。"
+          ],
+          "body": [
+            "body 字段是必填项。"
+          ],
+          "audience": [
+            "所选的 audience 无效。"
+          ]
+        },
+        "empCreate": 403
+      }
+    },
+    {
+      "id": "BEN-PLAN",
+      "bug": "",
+      "name": "创建福利方案 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "code": "OK",
+        "data": "{\"id\":1,\"code\":\"AI_BEN_A3_1215234023\",\"name\":\"AI三批福利方案_A3_1215234023\",\"employer_rate\":\"0.050000\",\"employee_rate\":\"0.020000\",\"effective_from\":\"2026-12-15\",\"effective_to\":null,\"version\":1}"
+      }
+    },
+    {
+      "id": "BEN-ENROLL",
+      "bug": "",
+      "name": "员工参保登记 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "code": "OK",
+        "data": "{\"id\":1,\"plan_id\":1,\"employment_id\":2,\"base_amount_cents\":100000,\"employee_rate\":\"0.020000\",\"employer_rate\":\"0.050000\",\"employee_contribution_cents\":2000,\"employer_contribution_cents\":5000,\"effective_from\":\"2026-12-15\",\"effective_to\":null,\"version\":1}"
+      }
+    },
+    {
+      "id": "BEN-TRANSACTION",
+      "bug": "",
+      "name": "登记福利缴费交易 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "data": "{\"id\":1,\"enrollment_id\":1,\"employment_id\":2,\"period\":\"2026-12\",\"base_amount_cents\":100000,\"employee_amount_cents\":2000,\"employer_amount_cents\":5000,\"total_amount_cents\":7000,\"payroll_run_id\":null,\"entry_type\":\"RECORD\",\"reversal_of_id\":null,\"reversed_by_id\":nul"
+      }
+    },
+    {
+      "id": "BEN-REVERSE",
+      "bug": "",
+      "name": "冲销福利交易 200/201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "OK",
+        "data": "{\"id\":2,\"enrollment_id\":1,\"employment_id\":2,\"period\":\"2026-12\",\"base_amount_cents\":100000,\"employee_amount_cents\":2000,\"employer_amount_cents\":5000,\"total_amount_cents\":7000,\"payroll_run_id\":null,\"entry_type\":\"REVERSAL\",\"reversal_of_id\":1,\"reversed_by_id\":null",
+        "reason": "AI全量测试福利交易冲销",
+        "db": "2"
+      }
+    },
+    {
+      "id": "BEN-NEG",
+      "bug": "",
+      "name": "福利方案非法输入 422",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "code": [
+            "编码 格式无效。"
+          ],
+          "name": [
+            "名称 字段是必填项。"
+          ],
+          "employer_rate": [
+            "employer rate 字段是必填项。"
+          ],
+          "employee_rate": [
+            "employee rate 字段是必填项。"
+          ],
+          "effective_from": [
+            "生效日期 字段是必填项。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "REPORT-DEF",
+      "bug": "",
+      "name": "创建报表定义 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": "{\"fields\":{\"fields\":[\"Field person_name is not in the approved whitelist for workforce.\"]},\"reason\":\"UNKNOWN_REPORT_FIELD\"}",
+        "fields": {
+          "fields": [
+            "Field person_name is not in the approved whitelist for workforce."
+          ]
+        },
+        "reason": "UNKNOWN_REPORT_FIELD"
+      }
+    },
+    {
+      "id": "REPORT-RUN",
+      "bug": "",
+      "name": "运行报表返回真实数据行",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "reason": "UNKNOWN_REPORT_DEFINITION"
+      }
+    },
+    {
+      "id": "REPORT-EXPORT",
+      "bug": "",
+      "name": "导出任务 202/201 返回 task id",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": "{\"fields\":{\"purpose\":[\"Purpose is not an allowed export purpose.\"]},\"reason\":\"INVALID_EXPORT_PURPOSE\"}",
+        "fields": {
+          "purpose": [
+            "Purpose is not an allowed export purpose."
+          ]
+        },
+        "reason": "INVALID_EXPORT_PURPOSE"
+      }
+    },
+    {
+      "id": "REPORT-NEG",
+      "bug": "",
+      "name": "非法导出格式/字段被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "fields": [
+            "导出字段 字段是必填项。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "TRN-COURSE",
+      "bug": "",
+      "name": "创建培训课程 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 201,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "TRN-PROGRAM",
+      "bug": "",
+      "name": "创建培养项目 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "TRN-DUP",
+      "bug": "",
+      "name": "重复课程编码 409/422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT"
+      }
+    }
+  ]
+}

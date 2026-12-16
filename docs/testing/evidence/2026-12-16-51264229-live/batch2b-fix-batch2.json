@@ -1,0 +1,179 @@
+{
+  "generatedAt": "2026-12-15T23:38:05.444Z",
+  "stamp": "AI_2B_215233802",
+  "results": [
+    {
+      "id": "ORG-DEPT-C",
+      "name": "创建部门 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 109
+      }
+    },
+    {
+      "id": "ORG-DEPT-U",
+      "name": "部门编辑带幂等键成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"moved\":false,\"old_org_unit_id\":null,\"org_unit\":{\"id\":109,\"parent_id\":1,\"code\":\"AI_2B_D_AI_2B_215233802\",\"name\":\"AI二批部门_已编辑_AI_2B_215233802\",\"type\":\"DEPARTMENT\",\"status\":\"ACTIVE\",\"manager_employment_id\":null,\"headcount_limit\":null,\"headcou"
+      }
+    },
+    {
+      "id": "ORG-DEPT-EMPTY",
+      "name": "部门空 PATCH 422",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "code": [
+            "At least one department field is required."
+          ]
+        }
+      }
+    },
+    {
+      "id": "ORG-POS-C",
+      "name": "创建岗位 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2
+      }
+    },
+    {
+      "id": "ORG-POS-U",
+      "name": "岗位编辑/停用成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"id\":2,\"org_unit_id\":109,\"code\":\"AI_2B_P_AI_2B_215233802\",\"title\":\"AI二批岗位_已编辑_AI_2B_215233802\",\"grade\":null,\"headcount_limit\":3,\"occupancy\":0,\"vacancies\":3,\"status\":\"DISABLED\",\"valid_from\":\"2026-12-15\",\"valid_to\":\"9999-12-31\"}"
+      }
+    },
+    {
+      "id": "ORG-POS-Q-DIS",
+      "name": "岗位 DISABLED 筛选命中",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "ids": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "ORG-POS-RE",
+      "name": "岗位重新启用 ACTIVE",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"id\":2,\"org_unit_id\":109,\"code\":\"AI_2B_P_AI_2B_215233802\",\"title\":\"AI二批岗位_已编辑_AI_2B_215233802\",\"grade\":null,\"headcount_limit\":3,\"occupancy\":0,\"vacancies\":3,\"status\":\"ACTIVE\",\"valid_from\":\"2026-12-15\",\"valid_to\":\"9999-12"
+      }
+    },
+    {
+      "id": "ORG-POS-IMM",
+      "name": "岗位编码不可修改 422",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "code": [
+            "Position code cannot be changed."
+          ]
+        }
+      }
+    },
+    {
+      "id": "EMP-1013-DETAIL",
+      "name": "员工 1013 详情可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "employee_no": "AI_LIVE_EMP_20261215233621",
+        "dbg": "OK"
+      }
+    },
+    {
+      "id": "EMP-EDU-LIST",
+      "name": "教育经历列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 1
+      }
+    },
+    {
+      "id": "EMP-EDU-C",
+      "name": "新增教育经历",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 3
+      }
+    },
+    {
+      "id": "EMP-EDU-DEL",
+      "name": "删除教育经历",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED"
+      }
+    },
+    {
+      "id": "CON-LIST-1013",
+      "name": "员工 1013 合同列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 2,
+        "row": "{\"id\":2,\"employment_id\":1013,\"employee_no\":\"AI_LIVE_EMP_20261215233621\",\"employee_name\":\"AI测试员工_20261215233621\",\"contract_no\":\"AI_LIVE_CON_20261215233621\",\"contract_type\":\"FIXED_TERM\",\"start_date\":\"2026-12-15\",\"end_date\":\"2027-01-02\",\"signe"
+      }
+    },
+    {
+      "id": "LC-REHIRE-VISIBLE",
+      "name": "再入职生成员工 1014 在 2027-03-01 可查",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "items": []
+      }
+    },
+    {
+      "id": "PERM-HR-TEMPLATE",
+      "name": "HR 创建用户 201 符合模板授予 iam.user.create；创建角色 403",
+      "status": "PASS",
+      "detail": {
+        "user": 201,
+        "role": 403,
+        "userId": 10,
+        "roleCode": "FORBIDDEN"
+      }
+    },
+    {
+      "id": "PERM-MGR-SCOPE2",
+      "name": "经理可读下属员工 4，不可读非下属 1013",
+      "status": "PASS",
+      "detail": {
+        "emp4": 200,
+        "emp1013": 404
+      }
+    },
+    {
+      "id": "PERM-EMP-MATRIX",
+      "name": "无角色员工：业务接口 403，自身会话接口 200",
+      "status": "PASS",
+      "detail": {
+        "employees": 403,
+        "users": 403,
+        "roles": 403,
+        "contracts": 403,
+        "audit": 403,
+        "me": 200,
+        "workspace": 200
+      }
+    }
+  ]
+}

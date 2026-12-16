@@ -1,0 +1,524 @@
+{
+  "generatedAt": "2026-12-15T23:54:16.384Z",
+  "stamp": "A8_1215235303",
+  "total": 44,
+  "pass": 42,
+  "fail": 2,
+  "results": [
+    {
+      "id": "NOTICE-CREATE",
+      "name": "创建公告 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "NOTICE-LIFECYCLE",
+      "name": "公告提交/HR审批/发布全链 200",
+      "status": "PASS",
+      "detail": {
+        "submit": 201,
+        "decision": 200,
+        "publish": 200,
+        "db": "PUBLISHED"
+      }
+    },
+    {
+      "id": "NOTICE-MGR-VISIBLE",
+      "name": "经理公告列表可见已发布公告",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "seen": true
+      }
+    },
+    {
+      "id": "NOTICE-MGR-ACK",
+      "name": "经理确认公告回执 200 且 DB 写入 ack",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"id\":2,\"title\":\"AI八批公告_A8_1215235303\",\"summary\":\"AI全量测试公告正文，用于发布可见回执撤回验证。\",\"body\":[\"AI全量测试公告正文，用于发布可见回执撤回验证。\"],\"status\":\"PUBLISHED\",\"application_status\":\"APPROVED\",\"effect_status\":\"PUBLISHED\",\"storedStatus\":\"PUBLISHED\",",
+        "db": "1"
+      }
+    },
+    {
+      "id": "NOTICE-RETRACT",
+      "name": "公告撤回 200 且经理不再可见",
+      "status": "PASS",
+      "detail": {
+        "retract": 200,
+        "db": "RETRACTED",
+        "afterTotal": 0
+      }
+    },
+    {
+      "id": "REPORT-DEF",
+      "name": "创建报表定义 201（workforce 白名单字段）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"id\":8,\"code\":\"AI_A8RPT_A8_1215235303\",\"name\":\"AI八批报表_A8_1215235303\",\"domain\":\"PEOPLE\",\"description\":\"AI全量测试合法报表定义\",\"sourceProjection\":\"workforce\",\"isSystem\":false,\"asOfSupported\":true,\"drilldownRoute\":null,\"fields\":[{\"key\":\"employee\",\"label\":\"员工\",\"profile\":\"P1_INTERNAL\",\"export",
+        "fields": [
+          {
+            "key": "employee",
+            "label": "员工",
+            "profile": "P1_INTERNAL",
+            "exportable": true
+          },
+          {
+            "key": "employee_no",
+            "label": "工号",
+            "profile": "P0_PUBLIC",
+            "exportable": true
+          },
+          {
+            "key": "org_path",
+            "label": "组织",
+            "profile": "P0_PUBLIC",
+            "exportable": true
+          },
+          {
+            "key": "status",
+            "label": "合同状态",
+            "profile": "P0_PUBLIC",
+            "exportable": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "REPORT-DEF-NEG-FIELD",
+      "name": "白名单外字段被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "reason": "UNKNOWN_REPORT_FIELD",
+        "fields": {
+          "fields": [
+            "Field person_name is not in the approved whitelist for workforce."
+          ]
+        }
+      }
+    },
+    {
+      "id": "REPORT-DEF-NEG-SQL",
+      "name": "SQL 注入样式定义被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "reason": "REPORT_SQL_NOT_ALLOWED",
+        "fields": {
+          "fields": [
+            "Custom report definitions may only reference approved whitelist fields; SQL and free-form predicates are not allowed."
+          ]
+        }
+      }
+    },
+    {
+      "id": "REPORT-RUN",
+      "name": "运行报表返回真实数据行",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "total": 19,
+        "rows": 19,
+        "columns": [
+          {
+            "key": "employee",
+            "label": "员工",
+            "profile": "P1_INTERNAL"
+          },
+          {
+            "key": "employee_no",
+            "label": "工号",
+            "profile": "P0_PUBLIC"
+          },
+          {
+            "key": "org_path",
+            "label": "组织",
+            "profile": "P0_PUBLIC"
+          },
+          {
+            "key": "status",
+            "label": "合同状态",
+            "profile": "P0_PUBLIC"
+          }
+        ]
+      }
+    },
+    {
+      "id": "REPORT-EXPORT",
+      "name": "创建导出任务 202/201 返回 id",
+      "status": "PASS",
+      "detail": {
+        "status": 202,
+        "id": "1",
+        "data": "{\"id\":\"1\",\"reportCode\":\"AI_A8RPT_A8_1215235303\",\"reportName\":\"AI八批报表_A8_1215235303\",\"status\":\"QUEUED\",\"purpose\":\"AUDIT\",\"fields\":[\"employee\",\"employee_no\",\"org_path\",\"status\"],\"fieldWhitelist\":[\"employee\",\"employee_no\",\"org_path\",\"status\"],\"rowCount\":0,\"source_hash\":\"aac76f3517e123ae849791cd146a2ece"
+      }
+    },
+    {
+      "id": "REPORT-DOWNLOAD",
+      "name": "导出文件下载 200 CSV 非空",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "contentType": "application/json",
+        "len": 122,
+        "preview": "{\"code\":\"NOT_FOUND\",\"message\":\"The requested resource was not found.\",\"data\":[],\"request_id\":\"01M9Y1ZMY37NAVVWEKYDWDQB7W\"}"
+      }
+    },
+    {
+      "id": "REPORT-EXPORT-NEG",
+      "name": "非法格式/用途被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "fields": [
+            "导出字段 字段是必填项。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "REPORT-SUBSCRIPTION",
+      "name": "创建报表订阅（201 或契约 422）",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": "{\"fields\":{\"recipient_user_id\":[\"recipient user id 字段是必填项。\"],\"frequency\":[\"frequency 字段是必填项。\"]}}",
+        "fields": {
+          "recipient_user_id": [
+            "recipient user id 字段是必填项。"
+          ],
+          "frequency": [
+            "frequency 字段是必填项。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "REPORT-SUB-LIST",
+      "name": "报表订阅列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "TRN-PLAN",
+      "name": "创建培训计划 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "TRN-PROGRAM",
+      "name": "创建培养项目 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 3,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "TRN-COURSE",
+      "name": "创建培训课程 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "TRN-SESSION",
+      "name": "创建培训场次 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "TRN-ENROLL",
+      "name": "培训报名 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "TRN-COMPLETE",
+      "name": "培训完成登记 200 且 DB COMPLETED/PASS",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"enrollment_id\":1,\"session_id\":1,\"employment_id\":2,\"status\":\"COMPLETED\",\"attended\":true,\"completion_result\":\"PASS\",\"score\":95,\"completed_at\":\"2026-12-18T00:00:00Z\",\"latest_exam_attempt_id\":null,\"latest_exam_attempt_score\":null}",
+        "db": "COMPLETED:PASS:95"
+      }
+    },
+    {
+      "id": "TRN-CHECKIN",
+      "name": "培训签到/签退 200/201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"checkin_id\":1,\"session_id\":1,\"employment_id\":2,\"checked_in_at\":\"2026-12-18T01:55:00Z\",\"checked_out_at\":\"2026-12-18T03:35:00Z\",\"study_minutes\":100,\"recorded_at\":\"2026-12-15T23:53:11Z\"}"
+      }
+    },
+    {
+      "id": "TRN-EXAM",
+      "name": "创建考试 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "TRN-FEEDBACK",
+      "name": "提交培训反馈（201 或明确契约）",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": "{\"fields\":{\"enrollment_id\":[\"enrollment id 字段是必填项。\"],\"comments\":[\"comments 字段是必填项。\"]}}",
+        "fields": {
+          "enrollment_id": [
+            "enrollment id 字段是必填项。"
+          ],
+          "comments": [
+            "comments 字段是必填项。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "TRN-RECORDS",
+      "name": "培训记录列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "TRN-REPORTS",
+      "name": "培训报表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"items\":[{\"plan_id\":1,\"code\":\"AI_A8PLAN_A8_1215235303\",\"title\":\"AI八批培训计划_A8_1215235303\",\"year\":2026,\"budget_cents\":500000,\"training_cost_cents\":0,\"currency\":\"CNY\",\"course_count\":1,\"session_count\":1,\""
+      }
+    },
+    {
+      "id": "TRN-PERM-DENY",
+      "name": "无角色员工访问培训计划接口按权限拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "PERF-INDICATOR",
+      "name": "创建绩效指标 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "PERF-TEMPLATE",
+      "name": "创建绩效模板 201（权重和 100）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "PERF-CYCLE",
+      "name": "创建绩效周期 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2,
+        "code": "CREATED",
+        "data": "{\"cycle_id\":2,\"name\":\"AI八批周期_A8_1215235303\",\"period_from\":\"2026-01-01\",\"period_to\":\"2026-12-31\",\"status\":\"ACTIVE\"}"
+      }
+    },
+    {
+      "id": "PERF-REVIEW",
+      "name": "创建绩效评价 201（权重 60+40）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "code": "CREATED",
+        "data": "{\"review_id\":1,\"cycle_id\":2,\"employment_id\":2,\"manager_employment_id\":1,\"goals_text\":null,\"goals\":[{\"goal_id\":1,\"title\":\"AI八批目标一\",\"target_value\":\"100%\",\"weight\":60,\"self_score\":null,\"manager_score\":null,\"status\":\"DRAFT\"},{\"goal_id\":2,\"title\":\"AI八批目标二\",\"target_value\":\"95%\",\"weight"
+      }
+    },
+    {
+      "id": "PERF-SUBMIT",
+      "name": "提交绩效评价 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"review_id\":1,\"cycle_id\":2,\"employment_id\":2,\"goals_text\":\"[{\\\"title\\\":\\\"AI\\\\u516b\\\\u6279\\\\u76ee\\\\u6807\\\\u4e00\\\",\\\"target_value\\\":\\\"100%\\\",\\\"weight\\\":60,\\\"self_score\\\":null,\\\"manager_score\\\":null,\\\"status\\\":\\\"DRAFT\\\"},{\\\"title\\\":\\\"AI\\\\u516b\\\\u6279\\\\u76ee\\\\u68"
+      }
+    },
+    {
+      "id": "PERF-APPEAL",
+      "name": "绩效申诉提交（200/201/409 明确状态）",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\":\"APPEAL_REQUIRES_PUBLISHED_RESULT\",\"cycle_status\":\"ACTIVE\"}",
+        "reason": "APPEAL_REQUIRES_PUBLISHED_RESULT"
+      }
+    },
+    {
+      "id": "PERF-REVIEWS-LIST",
+      "name": "绩效评价列表含新评价",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "PERF-CYCLE-PUBLISH",
+      "name": "发布绩效周期（200 或 409 明确状态）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"cycle_id\":2,\"name\":\"AI八批周期_A8_1215235303\",\"period_from\":\"2026-01-01\",\"period_to\":\"2026-12-31\",\"status\":\"PUBLISHED\",\"review_count\":1,\"published_at\":\"2026-12-15T23:54:14Z\",\"published_by\":1,\"results\":[{\"review_id\":1,\"cycle_id\":2,\"employment_id\":2,\"self_rating\":"
+      }
+    },
+    {
+      "id": "SYS-PAGES",
+      "name": "系统页面目录可读并含注册页面",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 55
+      }
+    },
+    {
+      "id": "SYS-REGISTERED",
+      "name": "注册资源目录可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "registry_digest",
+          "catalog_version",
+          "items",
+          "service_actions",
+          "publishable_page_codes",
+          "total"
+        ]
+      }
+    },
+    {
+      "id": "IAM-ROLES",
+      "name": "角色列表返回 14 个内置角色",
+      "status": "FAIL",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "IAM-ROLE-PAGES",
+      "name": "角色页面授权可读（HR_ADMIN 30 页）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "role_code",
+          "version",
+          "pages",
+          "page_codes",
+          "capabilities"
+        ]
+      }
+    },
+    {
+      "id": "IAM-ROLE-AUTH",
+      "name": "角色授权详情可读（能力/锚点/字段）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "sample": "{\"role_code\":\"HR_ADMIN\",\"version\":1,\"catalog_version\":1,\"pages\":[{\"id\":21,\"page_code\":\"dashboard\",\"node_type\":\"workspace\",\"parent_id\":1,\"parent_code\":\"menu-group-0853bf3c01440ea8\",\"route_key\":\"dashboard\",\"path\":\"/dashboard\",\"component_key\":"
+      }
+    },
+    {
+      "id": "IAM-USER-PREVIEW",
+      "name": "用户权限预览可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "sample": "{\"user\":{\"id\":2,\"username\":\"demo.hr\"},\"catalog_version\":1,\"auth_version\":1,\"roles\":[{\"code\":\"HR_ADMIN\",\"name\":\"人力资源管理员\",\"valid_from\":\"2026-12-15\",\"valid_to\":\"2027-12-15\"}],\"accessible_pages\":[{\"id\":21,\"page_code\":\"dashboard\",\"node_type\":\"workspace\",\"parent_id\""
+      }
+    },
+    {
+      "id": "SYS-DICTS",
+      "name": "字典列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 2
+      }
+    },
+    {
+      "id": "AUDIT-EVENTS",
+      "name": "审计事件列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 78
+      }
+    },
+    {
+      "id": "IAM-ACCESS-REVIEW",
+      "name": "访问复核端点可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "ME-WORKSPACE",
+      "name": "HR 账号工作台接口可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    }
+  ]
+}

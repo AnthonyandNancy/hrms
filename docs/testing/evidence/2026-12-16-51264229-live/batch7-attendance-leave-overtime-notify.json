@@ -1,0 +1,274 @@
+{
+  "generatedAt": "2026-12-15T23:49:48.030Z",
+  "stamp": "A7_1215234942",
+  "total": 25,
+  "pass": 21,
+  "fail": 4,
+  "results": [
+    {
+      "id": "ATT-RULE",
+      "name": "发布考勤规则版本 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1
+      }
+    },
+    {
+      "id": "ATT-SHIFT",
+      "name": "创建班次 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "ATT-SCHEDULE",
+      "name": "排班 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"schedule_id\":1,\"employment_id\":2,\"business_date\":\"2026-12-16\",\"shift_template_id\":2,\"replayed\":false}"
+      }
+    },
+    {
+      "id": "ATT-SCHEDULE-REPLAY",
+      "name": "同模板重复排班幂等或冲突（非 500）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "replayed": true
+      }
+    },
+    {
+      "id": "ATT-SCHEDULE-LIST",
+      "name": "排班列表命中新排班",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "sample": "{\"items\":[{\"id\":1,\"employment_id\":2,\"business_date\":\"2026-12-16\",\"shift_template_id\":2,\"shift_code\":\"AI_SHIFT_A7_1215234942\",\"shift_name\":\"AI七批班次_A7_1215234942\",\"start_local_time\":\"09:00:00\",\"end_local_time\":\"18:00:00\",\"crosses_midnight\":false,\"created_by\":1,\""
+      }
+    },
+    {
+      "id": "ATT-PUNCH-IMPORT",
+      "name": "导入打卡记录 200/201 且 DB 写入",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": "{\"fields\":{\"employment_id\":[\"员工 字段是必填项。\"],\"punches.0.punched_at_utc\":[\"punches.0.punched_at_utc 字段是必填项。\"],\"punches.1.punched_at_utc\":[\"punches.1.punched_at_utc 字段是必填项。\"]}}",
+        "fields": {
+          "employment_id": [
+            "员工 字段是必填项。"
+          ],
+          "punches.0.punched_at_utc": [
+            "punches.0.punched_at_utc 字段是必填项。"
+          ],
+          "punches.1.punched_at_utc": [
+            "punches.1.punched_at_utc 字段是必填项。"
+          ]
+        },
+        "db": "0"
+      }
+    },
+    {
+      "id": "ATT-RECALC",
+      "name": "创建考勤重算任务 202",
+      "status": "PASS",
+      "detail": {
+        "status": 202,
+        "id": 1,
+        "code": "OK",
+        "data": "{\"id\":1,\"month\":\"2026-12\",\"status\":\"BLOCKED\",\"requestedFrom\":\"2026-12-01\",\"requestedTo\":\"2026-12-31\",\"processableFrom\":null,\"processableTo\":null,\"employmentId\":2,\"processedUnits\":0,\"failedUnits\":0,\"totalUnits\":0,\"failureReason\":\"CURRENT_DAY_BOUNDARY_REQUIRED\","
+      }
+    },
+    {
+      "id": "ATT-RECALC-STATUS",
+      "name": "重算任务状态可查",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"id\":1,\"month\":\"2026-12\",\"status\":\"BLOCKED\",\"requestedFrom\":\"2026-12-01\",\"requestedTo\":\"2026-12-31\",\"processableFrom\":null,\"processableTo\":null,\"employmentId\":2,\"processedUnits\":0,\"failedUnits\":0,\"totalUnits\":0,\"failureReason\":\"CURRENT_DAY_BOUNDARY_REQUIRED\",\"notProcessed\":[\"2026-12-01~2026-12-31\"]"
+      }
+    },
+    {
+      "id": "ATT-RECORDS",
+      "name": "考勤记录查询可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "sample": "{}"
+      }
+    },
+    {
+      "id": "ATT-EXPORT",
+      "name": "考勤记录导出 CSV",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "contentType": "text/csv; charset=UTF-8",
+        "len": 115
+      }
+    },
+    {
+      "id": "ATT-CLOSE",
+      "name": "关账 2026-11 考勤期间（201 或明确冲突）",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "data": "{\"reason\":\"TIME_FACT_PRECHECK_FAILED\",\"period\":\"2026-11\",\"exception_count\":18,\"blockers\":[{\"code\":\"NO_ELIGIBLE_TIME_FACTS\",\"message\":\"员工 1 在 2026-11 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。\",\"employment_id\":1,\"business_date\":\"2026-11-01\",\"source_i",
+        "reason": "TIME_FACT_PRECHECK_FAILED"
+      }
+    },
+    {
+      "id": "ATT-PERM-DENY",
+      "name": "无角色员工关账考勤被 403 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "LEAVE-TYPE",
+      "name": "创建请假类型 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 4,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "LEAVE-POLICY",
+      "name": "创建请假政策版本 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 4
+      }
+    },
+    {
+      "id": "LEAVE-POLICY-OVERLAP",
+      "name": "重叠有效期政策被 409/422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "LEAVE_POLICY_RANGE_OVERLAP"
+      }
+    },
+    {
+      "id": "LEAVE-POLICY-LIST",
+      "name": "请假政策列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 4
+      }
+    },
+    {
+      "id": "LEAVE-LEDGER",
+      "name": "请假账本带 leave_type 可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"leave_type_id\":1,\"leave_type_code\":\"ANNUAL\",\"leave_type_name\":\"年假\",\"unit\":\"DAY\",\"as_of\":\"2026-12-16\",\"opening_minutes\":0,\"closing_minutes\":7200,\"closing\":\"15.00\",\"standard_day_minutes\":480,\"balance_after\":[7200,6720,7200],\"entries\":[{\"id\":\"2\",\"occurredAt\":\"2026-12-15 23:07:37\",\"businessDate\":\"2026"
+      }
+    },
+    {
+      "id": "LEAVE-LEDGER-VALID",
+      "name": "账本缺 leave_type 返回 422",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "leave_type": [
+            "A leave type code or id is required."
+          ]
+        }
+      }
+    },
+    {
+      "id": "LEAVE-BAL-ADMIN",
+      "name": "管理员未指定 employment 时余额接口 404/422 而非越权",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "reason": "SUBJECT_REQUIRED"
+      }
+    },
+    {
+      "id": "OT-POLICY",
+      "name": "创建加班政策版本 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1
+      }
+    },
+    {
+      "id": "OT-CONFIRM",
+      "name": "存在待审加班单供确认",
+      "status": "FAIL",
+      "detail": {
+        "note": "no submitted overtime request found"
+      }
+    },
+    {
+      "id": "NTF-IDEMPOTENT",
+      "name": "相同 event_key 重复派发只产生 1 条投递",
+      "status": "FAIL",
+      "detail": {
+        "d1": 201,
+        "d2": 200,
+        "dbCount": null,
+        "dbCols": ""
+      }
+    },
+    {
+      "id": "PARAM-BAD-OBJECT",
+      "name": "PARAM-BAD-OBJECT 被 422 拒绝",
+      "status": "FAIL",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "PARAM-BAD-SCOPE",
+      "name": "PARAM-BAD-SCOPE 被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "scope": [
+            "Parameter scope must be COMPANY."
+          ]
+        },
+        "reason": "INVALID_PARAMETER_SCOPE"
+      }
+    },
+    {
+      "id": "PARAM-BAD-KEY",
+      "name": "PARAM-BAD-KEY 被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "key": [
+            "key 字段是必填项。"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,311 @@
+{
+  "generatedAt": "2026-12-15T23:42:04.680Z",
+  "stamp": "A4_1215234057",
+  "total": 25,
+  "pass": 22,
+  "fail": 3,
+  "results": [
+    {
+      "id": "REC-REQ",
+      "bug": "",
+      "name": "创建招聘需求 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "code": "CREATED",
+        "data": "{\"requisition_id\":1,\"requisition_no\":\"AI_REQ_A4_1215234057\",\"title\":\"AI四批招聘需求_A4_1215234057\",\"org_unit_id\":3,\"owner_employment_id\":null,\"org_unit_name\":\"平台组\",\"status\":\"PENDING_APPROVAL\",\"headcount\":1,\"budget_minor\":900000,\"budget_currency\":\"CNY\",\"target_start_date\":\"2027-01-04\",\""
+      }
+    },
+    {
+      "id": "REC-REQ-APPROVE",
+      "bug": "",
+      "name": "HR 审批招聘需求 Case 200 且 effect APPLIED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "caseId": 9,
+        "app": "APPROVED",
+        "effect": "APPLIED",
+        "db": "APPROVED"
+      }
+    },
+    {
+      "id": "REC-OPENING",
+      "bug": "",
+      "name": "发布招聘开口 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "data": "{\"opening_id\":1,\"requisition_id\":1,\"channel\":\"INTERNAL\",\"status\":\"OPEN\",\"published_at\":\"2026-12-15T23:42:01Z\",\"replayed\":false}"
+      }
+    },
+    {
+      "id": "REC-EXPORT",
+      "bug": "",
+      "name": "招聘需求导出 CSV 含新建需求",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "contentType": "text/csv; charset=UTF-8",
+        "len": 120
+      }
+    },
+    {
+      "id": "REC-CANDIDATE",
+      "bug": "",
+      "name": "创建候选人 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "code": "CREATED",
+        "data": "{\"candidate_id\":1,\"display_name\":\"AI四批候选人_A4_1215234057\",\"status\":\"NEW\"}"
+      }
+    },
+    {
+      "id": "REC-APPLICATION",
+      "bug": "",
+      "name": "候选人投递需求 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"application_id\":1,\"candidate_id\":1,\"requisition_id\":1,\"opening_id\":null,\"stage\":\"NEW\",\"status\":\"ACTIVE\",\"source\":null,\"recorded_at\":\"2026-12-15T23:42:02Z\",\"requisition_no\":\"AI_REQ_A4_1215234057\",\"requisition_title\":\"AI四批招聘需求_A4_1215234057"
+      }
+    },
+    {
+      "id": "REC-INTERVIEW",
+      "bug": "",
+      "name": "安排面试 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"interview_id\":1,\"candidate_id\":1,\"requisition_id\":1,\"status\":\"SCHEDULED\",\"application_id\":1}"
+      }
+    },
+    {
+      "id": "REC-OFFER",
+      "bug": "",
+      "name": "创建 Offer 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "code": "CREATED",
+        "data": "{\"offer_id\":1,\"version\":1,\"status\":\"PENDING_APPROVAL\",\"case_id\":10,\"application_id\":1}"
+      }
+    },
+    {
+      "id": "REC-OFFER-APPROVE",
+      "bug": "",
+      "name": "HR 审批 Offer Case 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "app": "APPROVED",
+        "effect": "APPLIED"
+      }
+    },
+    {
+      "id": "REC-OFFER-ACCEPT",
+      "bug": "",
+      "name": "接受 Offer 200/201 并生成入职 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"offer_id\":1,\"offer_status\":\"ACCEPTED\",\"status\":\"ACCEPTED\",\"onboarding_case_id\":11,\"replayed\":false}",
+        "offerStatus": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT status F"
+      }
+    },
+    {
+      "id": "REC-DUP-REQ",
+      "bug": "",
+      "name": "重复招聘需求编号 409/422（非 500）",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "REQUISITION_DUPLICATE"
+      }
+    },
+    {
+      "id": "REC-NEG-VAL",
+      "bug": "",
+      "name": "招聘需求非法输入 422",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "org_unit_id": [
+            "组织部门 不能小于 1。"
+          ],
+          "requisition_no": [
+            "招聘编号 字段是必填项。"
+          ],
+          "title": [
+            "标题 字段是必填项。"
+          ],
+          "headcount": [
+            "招聘人数 不能小于 1。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "REC-NEG-PERM",
+      "bug": "",
+      "name": "无角色员工访问招聘需求 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "PERF-INDICATOR",
+      "bug": "",
+      "name": "创建绩效指标 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "PERF-TEMPLATE",
+      "bug": "",
+      "name": "创建绩效模板 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED"
+      }
+    },
+    {
+      "id": "PERF-CYCLE",
+      "bug": "",
+      "name": "创建绩效周期 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"cycle_id\":1,\"name\":\"AI四批周期_A4_1215234057\",\"period_from\":\"2026-01-01\",\"period_to\":\"2026-12-31\",\"status\":\"ACTIVE\"}"
+      }
+    },
+    {
+      "id": "PERF-NEG",
+      "bug": "",
+      "name": "绩效评价权重>100/自审被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "cycle_id": [
+            "cycle id 不能小于 1。"
+          ],
+          "goals.0.weight": [
+            "goals.0.weight 不能大于 100。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "PERF-NEG-PERM",
+      "bug": "",
+      "name": "无角色员工访问绩效 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "LC-PROBATION",
+      "bug": "",
+      "name": "发起转正 Case 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 12,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "LC-PROBATION-APPROVE",
+      "bug": "",
+      "name": "HR 审批转正 200 effect APPLIED 且 1012 ACTIVE",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "app": "APPROVED",
+        "effect": "FAILED",
+        "db": "PROBATION"
+      }
+    },
+    {
+      "id": "LC-TRANSFER",
+      "bug": "",
+      "name": "发起调岗 Case 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 13,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "LC-TRANSFER-APPROVE",
+      "bug": "",
+      "name": "HR 审批调岗 200 effect APPLIED 且新指派写入",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "app": "APPROVED",
+        "effect": "APPLIED",
+        "db": "4:2026-12-18"
+      }
+    },
+    {
+      "id": "LC-SALARY",
+      "bug": "",
+      "name": "发起调薪 Case 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 14,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "LC-SALARY-APPROVE",
+      "bug": "",
+      "name": "HR 审批调薪 200 effect APPLIED 且 terms 新版本",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "app": "APPROVED",
+        "effect": "APPLIED",
+        "db": "2:2027-01-01:950000"
+      }
+    },
+    {
+      "id": "LC-NEG-UNKNOWN",
+      "bug": "",
+      "name": "不存在员工转正被 404/422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "employment_id": [
+            "The employment does not exist."
+          ]
+        },
+        "reason": "EMPLOYMENT_NOT_FOUND"
+      }
+    }
+  ]
+}

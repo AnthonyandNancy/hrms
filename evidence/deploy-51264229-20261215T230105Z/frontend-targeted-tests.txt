@@ -1,0 +1,13 @@
+
+ RUN  v3.2.7 D:/code/ai/factoryHR/frontend
+
+ ✓ tests/unit/NoticeOverrideApi.spec.ts (2 tests) 4ms
+ ✓ tests/unit/OvertimeTravelWorkspace.spec.ts (10 tests) 458ms
+ ✓ tests/unit/NoticeDetailTabs.spec.ts (3 tests) 722ms
+   ✓ notice detail five tabs > requires a separate reason for a server-authorized administrator override and submits it  482ms
+
+ Test Files  3 passed (3)
+      Tests  15 passed (15)
+   Start at  07:09:03
+   Duration  10.04s (transform 1.26s, setup 0ms, collect 11.50s, tests 1.18s, environment 7.82s, prepare 849ms)
+

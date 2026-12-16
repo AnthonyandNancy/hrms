@@ -1,0 +1,758 @@
+
+# access-review/ (1)
+GET /v1/access-review
+
+# audit/events (2)
+GET /v1/audit/events
+POST /v1/audit/events/export
+
+# auth/break-glass (2)
+POST /v1/auth/break-glass
+POST /v1/auth/break-glass/{id}/revoke
+
+# auth/csrf (1)
+GET /v1/auth/csrf
+
+# auth/events (1)
+GET /v1/auth/events
+
+# auth/login (1)
+POST /v1/auth/login
+
+# auth/logout (1)
+POST /v1/auth/logout
+
+# auth/logout-all (1)
+POST /v1/auth/logout-all
+
+# auth/mfa (6)
+POST /v1/auth/mfa/challenge
+GET /v1/auth/mfa/status
+POST /v1/auth/mfa/step-up
+POST /v1/auth/mfa/totp/confirm
+POST /v1/auth/mfa/totp/disable
+POST /v1/auth/mfa/totp/enroll
+
+# auth/password (1)
+POST /v1/auth/password
+
+# auth/sessions (2)
+GET /v1/auth/sessions
+DELETE /v1/auth/sessions/{id}
+
+# auth/webauthn (2)
+POST /v1/auth/webauthn/assert/options
+POST /v1/auth/webauthn/register/options
+
+# benefits/enrollments (2)
+GET /v1/benefits/enrollments
+POST /v1/benefits/enrollments
+
+# benefits/plans (2)
+GET /v1/benefits/plans
+POST /v1/benefits/plans
+
+# benefits/references (2)
+GET /v1/benefits/references/enrollments/{id}
+GET /v1/benefits/references/plans
+
+# benefits/transactions (3)
+GET /v1/benefits/transactions
+POST /v1/benefits/transactions
+POST /v1/benefits/transactions/{id}/reverse
+
+# bindings/{id} (1)
+DELETE /v1/bindings/{id}
+
+# capabilities/ (1)
+GET /v1/capabilities
+
+# cases/ (2)
+GET /v1/cases
+POST /v1/cases
+
+# cases/{caseId} (1)
+POST /v1/cases/{caseId}/decisions
+
+# cases/{id} (4)
+GET /v1/cases/{id}
+POST /v1/cases/{id}/submit
+GET /v1/cases/{id}/timeline
+POST /v1/cases/{id}/withdraw
+
+# contract-templates/ (2)
+GET /v1/contract-templates
+POST /v1/contract-templates
+
+# contract-templates/{id} (1)
+POST /v1/contract-templates/{id}/publish
+
+# delegations/ (1)
+POST /v1/delegations
+
+# delegations/{id} (1)
+DELETE /v1/delegations/{id}
+
+# departments/ (2)
+POST /v1/departments
+GET /v1/departments
+
+# departments/staffing (1)
+GET /v1/departments/staffing
+
+# departments/{id} (4)
+PATCH /v1/departments/{id}
+GET /v1/departments/{id}/members
+POST /v1/departments/{id}/members
+DELETE /v1/departments/{id}/members/{employmentId}
+
+# documents/{document_id} (4)
+DELETE /v1/documents/{document_id}
+GET /v1/documents/{document_id}/content
+GET /v1/documents/{document_id}/download
+GET /v1/documents/{document_id}/signed-download
+
+# effects/{id} (1)
+POST /v1/effects/{id}/retry
+
+# employee-imports/ (1)
+GET /v1/employee-imports
+
+# employees/ (1)
+GET /v1/employees
+
+# employees/export (1)
+GET /v1/employees/export
+
+# employees/onboard (1)
+POST /v1/employees/onboard
+
+# employees/{employmentId} (20)
+GET /v1/employees/{employmentId}/certificates
+POST /v1/employees/{employmentId}/certificates
+PATCH /v1/employees/{employmentId}/certificates/{id}
+DELETE /v1/employees/{employmentId}/certificates/{id}
+GET /v1/employees/{employmentId}/change_requests
+POST /v1/employees/{employmentId}/change_requests
+PATCH /v1/employees/{employmentId}/change_requests/{id}
+POST /v1/employees/{employmentId}/change_requests/{id}/submit
+GET /v1/employees/{employmentId}/contacts
+POST /v1/employees/{employmentId}/contacts
+PATCH /v1/employees/{employmentId}/contacts/{id}
+DELETE /v1/employees/{employmentId}/contacts/{id}
+GET /v1/employees/{employmentId}/education
+POST /v1/employees/{employmentId}/education
+PATCH /v1/employees/{employmentId}/education/{id}
+DELETE /v1/employees/{employmentId}/education/{id}
+GET /v1/employees/{employmentId}/experiences
+POST /v1/employees/{employmentId}/experiences
+PATCH /v1/employees/{employmentId}/experiences/{id}
+DELETE /v1/employees/{employmentId}/experiences/{id}
+
+# employees/{employment_id} (4)
+GET /v1/employees/{employment_id}
+DELETE /v1/employees/{employment_id}
+GET /v1/employees/{employment_id}/onboarding-checklist
+POST /v1/employees/{employment_id}/restore
+
+# employment-contracts/{id} (6)
+DELETE /v1/employment-contracts/{id}
+POST /v1/employment-contracts/{id}/activate
+GET /v1/employment-contracts/{id}/amendments
+POST /v1/employment-contracts/{id}/amendments
+POST /v1/employment-contracts/{id}/restore
+POST /v1/employment-contracts/{id}/terminate
+
+# employments/ (1)
+POST /v1/employments
+
+# employments/contracts (3)
+GET /v1/employments/contracts
+GET /v1/employments/contracts/expiring
+GET /v1/employments/contracts/export
+
+# employments/{employmentId} (4)
+GET /v1/employments/{employmentId}/contract-versions
+GET /v1/employments/{employmentId}/contracts
+POST /v1/employments/{employmentId}/contracts
+GET /v1/employments/{employmentId}/contracts/{id}
+
+# employments/{employment_id} (7)
+POST /v1/employments/{employment_id}/assignments
+GET /v1/employments/{employment_id}/document-files
+POST /v1/employments/{employment_id}/document-files
+POST /v1/employments/{employment_id}/documents
+POST /v1/employments/{employment_id}/terms
+GET /v1/employments/{employment_id}/timeline
+POST /v1/employments/{employment_id}/transfer
+
+# engagement/notice-templates (2)
+GET /v1/engagement/notice-templates
+POST /v1/engagement/notice-templates
+
+# engagement/notices (23)
+GET /v1/engagement/notices
+POST /v1/engagement/notices
+GET /v1/engagement/notices/archive
+POST /v1/engagement/notices/audience-preview
+GET /v1/engagement/notices/{notice}
+PATCH /v1/engagement/notices/{notice}
+DELETE /v1/engagement/notices/{notice}
+POST /v1/engagement/notices/{notice}/acknowledge
+POST /v1/engagement/notices/{notice}/archive
+GET /v1/engagement/notices/{notice}/audience
+POST /v1/engagement/notices/{notice}/decision
+POST /v1/engagement/notices/{notice}/publish
+GET /v1/engagement/notices/{notice}/reads
+GET /v1/engagement/notices/{notice}/reads/export
+POST /v1/engagement/notices/{notice}/remind
+POST /v1/engagement/notices/{notice}/restore
+POST /v1/engagement/notices/{notice}/restore-trash
+POST /v1/engagement/notices/{notice}/retract
+POST /v1/engagement/notices/{notice}/revisions
+GET /v1/engagement/notices/{notice}/revisions
+POST /v1/engagement/notices/{notice}/schedule
+POST /v1/engagement/notices/{notice}/schedule/cancel
+POST /v1/engagement/notices/{notice}/submit
+
+# engagement/notifications (2)
+GET /v1/engagement/notifications
+POST /v1/engagement/notifications/{notification}/read
+
+# health/ (1)
+GET /v1/health
+
+# health/live (1)
+GET /v1/health/live
+
+# health/ready (1)
+GET /v1/health/ready
+
+# imports/jobs (8)
+GET /v1/imports/jobs
+POST /v1/imports/jobs
+GET /v1/imports/jobs/{id}
+POST /v1/imports/jobs/{id}/commit
+GET /v1/imports/jobs/{id}/errors
+GET /v1/imports/jobs/{id}/errors.csv
+POST /v1/imports/jobs/{id}/retry-failed
+POST /v1/imports/jobs/{id}/validate
+
+# imports/types (2)
+GET /v1/imports/types
+GET /v1/imports/types/{type}/template
+
+# leave/balances (1)
+GET /v1/leave/balances/{employment_id}
+
+# leave/ledger (1)
+GET /v1/leave/ledger/{employment_id}
+
+# leave/requests (2)
+POST /v1/leave/requests
+POST /v1/leave/requests/{caseId}/cancel
+
+# lifecycle/cases (2)
+GET /v1/lifecycle/cases
+GET /v1/lifecycle/cases/{caseId}
+
+# lifecycle/contract-renewals (1)
+POST /v1/lifecycle/contract-renewals
+
+# lifecycle/offboardings (1)
+POST /v1/lifecycle/offboardings
+
+# lifecycle/onboarding (1)
+POST /v1/lifecycle/onboarding
+
+# lifecycle/probation-confirmations (1)
+POST /v1/lifecycle/probation-confirmations
+
+# lifecycle/rehires (1)
+POST /v1/lifecycle/rehires
+
+# lifecycle/salary-changes (1)
+POST /v1/lifecycle/salary-changes
+
+# lifecycle/secondments (2)
+GET /v1/lifecycle/secondments
+POST /v1/lifecycle/secondments
+
+# lifecycle/transfers (1)
+POST /v1/lifecycle/transfers
+
+# me/ (1)
+GET /v1/me
+
+# me/capabilities (1)
+GET /v1/me/capabilities
+
+# me/permissions (1)
+GET /v1/me/permissions
+
+# me/workspace (1)
+GET /v1/me/workspace
+
+# meta/ (1)
+GET /v1/meta
+
+# notification-templates/ (2)
+GET /v1/notification-templates
+POST /v1/notification-templates
+
+# notifications/deliveries (2)
+GET /v1/notifications/deliveries
+POST /v1/notifications/deliveries/{id}/retry
+
+# notifications/dispatch (1)
+POST /v1/notifications/dispatch
+
+# onboarding-tasks/{id} (1)
+PATCH /v1/onboarding-tasks/{id}
+
+# org-units/ (1)
+POST /v1/org-units
+
+# org-units/export (1)
+GET /v1/org-units/export
+
+# org-units/tree (1)
+GET /v1/org-units/tree
+
+# org-units/{id} (2)
+GET /v1/org-units/{id}/impact
+POST /v1/org-units/{id}/move
+
+# overtime/records (1)
+POST /v1/overtime/records/{recordId}/settlements
+
+# pages/catalog (1)
+GET /v1/pages/catalog
+
+# payroll/adjustments (2)
+GET /v1/payroll/adjustments
+POST /v1/payroll/adjustments
+
+# payroll/employee-plans (2)
+GET /v1/payroll/employee-plans
+POST /v1/payroll/employee-plans
+
+# payroll/items (4)
+GET /v1/payroll/items
+POST /v1/payroll/items
+POST /v1/payroll/items/{id}/retire
+POST /v1/payroll/items/{id}/versions
+
+# payroll/management (3)
+GET /v1/payroll/management/payslips
+GET /v1/payroll/management/payslips/export
+GET /v1/payroll/management/payslips/{id}
+
+# payroll/payslips (2)
+GET /v1/payroll/payslips
+GET /v1/payroll/payslips/{id}
+
+# payroll/reports (1)
+GET /v1/payroll/reports/summary
+
+# payroll/rules (3)
+GET /v1/payroll/rules
+POST /v1/payroll/rules/{id}/publish
+POST /v1/payroll/rules/{id}/retire
+
+# payroll/runs (20)
+GET /v1/payroll/runs
+POST /v1/payroll/runs
+GET /v1/payroll/runs/{id}
+POST /v1/payroll/runs/{id}/approve
+POST /v1/payroll/runs/{id}/calculate
+POST /v1/payroll/runs/{id}/cancel
+POST /v1/payroll/runs/{id}/close
+POST /v1/payroll/runs/{id}/corrections
+POST /v1/payroll/runs/{id}/corrections/void
+GET /v1/payroll/runs/{id}/employees
+GET /v1/payroll/runs/{id}/exports/bank
+GET /v1/payroll/runs/{id}/exports/tax
+GET /v1/payroll/runs/{id}/inputs
+POST /v1/payroll/runs/{id}/lock-inputs
+POST /v1/payroll/runs/{id}/mark-paid
+POST /v1/payroll/runs/{id}/members
+POST /v1/payroll/runs/{id}/publish
+GET /v1/payroll/runs/{id}/reconciliation
+POST /v1/payroll/runs/{id}/reopen
+POST /v1/payroll/runs/{id}/review
+
+# payroll/scheme-items (1)
+POST /v1/payroll/scheme-items/{id}/rules
+
+# payroll/schemes (2)
+GET /v1/payroll/schemes
+POST /v1/payroll/schemes
+
+# payroll/statutory-parameters (2)
+GET /v1/payroll/statutory-parameters
+POST /v1/payroll/statutory-parameters
+
+# performance/bonus-mappings (3)
+GET /v1/performance/bonus-mappings
+POST /v1/performance/bonus-mappings
+POST /v1/performance/bonus-mappings/{id}/approve
+
+# performance/calibration (1)
+GET /v1/performance/calibration
+
+# performance/cycles (3)
+GET /v1/performance/cycles
+POST /v1/performance/cycles
+POST /v1/performance/cycles/{id}/publish
+
+# performance/feedback (2)
+GET /v1/performance/feedback
+POST /v1/performance/feedback
+
+# performance/goals (2)
+GET /v1/performance/goals
+POST /v1/performance/goals
+
+# performance/indicators (2)
+GET /v1/performance/indicators
+POST /v1/performance/indicators
+
+# performance/reports (1)
+GET /v1/performance/reports
+
+# performance/results (1)
+GET /v1/performance/results
+
+# performance/reviews (5)
+GET /v1/performance/reviews
+POST /v1/performance/reviews
+POST /v1/performance/reviews/{id}/appeals
+POST /v1/performance/reviews/{id}/calibration
+POST /v1/performance/reviews/{id}/submit
+
+# performance/templates (2)
+GET /v1/performance/templates
+POST /v1/performance/templates
+
+# persons/ (1)
+POST /v1/persons
+
+# platform/features (2)
+GET /v1/platform/features
+PUT /v1/platform/features/{flag}
+
+# positions/ (2)
+GET /v1/positions
+POST /v1/positions
+
+# positions/export (1)
+GET /v1/positions/export
+
+# positions/grades (2)
+GET /v1/positions/grades
+POST /v1/positions/grades
+
+# positions/{id} (5)
+GET /v1/positions/{id}
+PATCH /v1/positions/{id}
+GET /v1/positions/{id}/requirements
+POST /v1/positions/{id}/requirements
+GET /v1/positions/{id}/staff
+
+# recruitment/board (1)
+GET /v1/recruitment/board
+
+# recruitment/budget (1)
+GET /v1/recruitment/budget
+
+# recruitment/candidates (15)
+GET /v1/recruitment/candidates
+POST /v1/recruitment/candidates
+POST /v1/recruitment/candidates/imports
+GET /v1/recruitment/candidates/{id}/applications
+POST /v1/recruitment/candidates/{id}/applications
+GET /v1/recruitment/candidates/{id}/communications
+POST /v1/recruitment/candidates/{id}/communications
+POST /v1/recruitment/candidates/{id}/convert
+GET /v1/recruitment/candidates/{id}/evaluations
+POST /v1/recruitment/candidates/{id}/evaluations
+GET /v1/recruitment/candidates/{id}/interviews
+POST /v1/recruitment/candidates/{id}/interviews
+PATCH /v1/recruitment/candidates/{id}/stage
+GET /v1/recruitment/candidates/{id}/talent-pool
+POST /v1/recruitment/candidates/{id}/talent-pool
+
+# recruitment/offers (3)
+GET /v1/recruitment/offers
+POST /v1/recruitment/offers
+POST /v1/recruitment/offers/{id}/accept
+
+# recruitment/reports (1)
+GET /v1/recruitment/reports
+
+# recruitment/requisitions (7)
+GET /v1/recruitment/requisitions
+POST /v1/recruitment/requisitions
+GET /v1/recruitment/requisitions/export
+PATCH /v1/recruitment/requisitions/{id}
+POST /v1/recruitment/requisitions/{id}/close
+GET /v1/recruitment/requisitions/{id}/openings
+POST /v1/recruitment/requisitions/{id}/openings
+
+# reporting/dashboard (2)
+GET /v1/reporting/dashboard
+GET /v1/reporting/dashboard/metrics/{metric}
+
+# reporting/definitions (2)
+GET /v1/reporting/definitions
+POST /v1/reporting/definitions
+
+# reporting/exports (3)
+GET /v1/reporting/exports
+POST /v1/reporting/exports
+GET /v1/reporting/exports/{jobId}/download
+
+# reporting/run (1)
+POST /v1/reporting/run
+
+# reporting/subscriptions (4)
+GET /v1/reporting/subscriptions
+POST /v1/reporting/subscriptions
+PATCH /v1/reporting/subscriptions/{subscriptionId}
+DELETE /v1/reporting/subscriptions/{subscriptionId}
+
+# roles/ (2)
+GET /v1/roles
+POST /v1/roles
+
+# roles/{id} (14)
+GET /v1/roles/{id}
+PATCH /v1/roles/{id}
+DELETE /v1/roles/{id}
+POST /v1/roles/{id}/activate
+GET /v1/roles/{id}/authorization
+PUT /v1/roles/{id}/authorization
+PUT /v1/roles/{id}/capabilities
+POST /v1/roles/{id}/copy
+POST /v1/roles/{id}/disable
+GET /v1/roles/{id}/disable-preview
+POST /v1/roles/{id}/member-changes
+GET /v1/roles/{id}/members
+GET /v1/roles/{id}/pages
+PUT /v1/roles/{id}/pages
+
+# system/authorization (1)
+POST /v1/system/authorization/preview-change
+
+# system/calendars (1)
+POST /v1/system/calendars/publish
+
+# system/company-profile (2)
+GET /v1/system/company-profile
+PATCH /v1/system/company-profile
+
+# system/data-scopes (2)
+GET /v1/system/data-scopes
+PUT /v1/system/data-scopes/{id}
+
+# system/dictionaries (3)
+GET /v1/system/dictionaries
+POST /v1/system/dictionaries
+PATCH /v1/system/dictionaries/{id}
+
+# system/field-policies (2)
+GET /v1/system/field-policies
+PUT /v1/system/field-policies/{field_key}
+
+# system/menus (4)
+GET /v1/system/menus
+POST /v1/system/menus
+PATCH /v1/system/menus/{page_code}
+DELETE /v1/system/menus/{page_code}
+
+# system/pages (12)
+GET /v1/system/pages
+POST /v1/system/pages
+POST /v1/system/pages/sync
+GET /v1/system/pages/{pageCode}
+PATCH /v1/system/pages/{pageCode}
+DELETE /v1/system/pages/{pageCode}
+POST /v1/system/pages/{pageCode}/disable
+GET /v1/system/pages/{pageCode}/permissions
+PUT /v1/system/pages/{pageCode}/permissions
+POST /v1/system/pages/{pageCode}/publish
+GET /v1/system/pages/{pageCode}/ui-permissions
+PUT /v1/system/pages/{pageCode}/ui-permissions
+
+# system/parameters (2)
+GET /v1/system/parameters
+PUT /v1/system/parameters
+
+# system/permissions (7)
+GET /v1/system/permissions
+POST /v1/system/permissions
+GET /v1/system/permissions/{code}
+PATCH /v1/system/permissions/{code}
+DELETE /v1/system/permissions/{code}
+POST /v1/system/permissions/{code}/activate
+POST /v1/system/permissions/{code}/retire
+
+# system/registered-resources (1)
+GET /v1/system/registered-resources
+
+# tasks/my (1)
+GET /v1/tasks/my
+
+# time/attendance (14)
+GET /v1/time/attendance
+POST /v1/time/attendance/closings
+GET /v1/time/attendance/closings
+POST /v1/time/attendance/closings/{id}/reopen
+POST /v1/time/attendance/corrections
+GET /v1/time/attendance/devices
+POST /v1/time/attendance/recalculate
+GET /v1/time/attendance/recalculations/{id}
+POST /v1/time/attendance/recalculations/{id}/retry
+GET /v1/time/attendance/records
+GET /v1/time/attendance/records/export
+GET /v1/time/attendance/rules
+POST /v1/time/attendance/rules
+GET /v1/time/attendance/{employment_id}
+
+# time/calendars (1)
+GET /v1/time/calendars
+
+# time/leave (15)
+GET /v1/time/leave/balances
+GET /v1/time/leave/ledger
+POST /v1/time/leave/policies
+GET /v1/time/leave/policies
+POST /v1/time/leave/policies/{id}/retire
+POST /v1/time/leave/preview
+GET /v1/time/leave/reports/summary
+GET /v1/time/leave/requests
+POST /v1/time/leave/requests
+POST /v1/time/leave/requests/on-behalf
+POST /v1/time/leave/requests/{caseId}/cancel
+POST /v1/time/leave/requests/{caseId}/revoke
+GET /v1/time/leave/types
+POST /v1/time/leave/types
+PATCH /v1/time/leave/types/{id}
+
+# time/overtime (10)
+GET /v1/time/overtime/policies
+POST /v1/time/overtime/policies
+POST /v1/time/overtime/policies/{id}/retire
+GET /v1/time/overtime/records
+GET /v1/time/overtime/requests
+POST /v1/time/overtime/requests
+POST /v1/time/overtime/requests/{id}/approve
+POST /v1/time/overtime/requests/{id}/confirm
+GET /v1/time/overtime/settlements
+GET /v1/time/overtime/timeoff-balances
+
+# time/punches (2)
+GET /v1/time/punches
+POST /v1/time/punches/import
+
+# time/shift-schedules (2)
+GET /v1/time/shift-schedules
+POST /v1/time/shift-schedules
+
+# time/shifts (4)
+POST /v1/time/shifts
+GET /v1/time/shifts
+PATCH /v1/time/shifts/{id}
+POST /v1/time/shifts/{id}/disable
+
+# training/checkins (1)
+GET /v1/training/checkins
+
+# training/courses (3)
+GET /v1/training/courses
+POST /v1/training/courses
+PATCH /v1/training/courses/{id}
+
+# training/enrollments (4)
+GET /v1/training/enrollments
+POST /v1/training/enrollments
+POST /v1/training/enrollments/{id}/cancel
+POST /v1/training/enrollments/{id}/complete
+
+# training/exams (4)
+GET /v1/training/exams
+POST /v1/training/exams
+POST /v1/training/exams/{id}/attempts
+POST /v1/training/exams/{id}/publish
+
+# training/feedback (2)
+GET /v1/training/feedback
+POST /v1/training/feedback
+
+# training/plans (2)
+GET /v1/training/plans
+POST /v1/training/plans
+
+# training/programs (3)
+GET /v1/training/programs
+POST /v1/training/programs
+PATCH /v1/training/programs/{id}
+
+# training/records (2)
+GET /v1/training/records
+GET /v1/training/records/export
+
+# training/report (1)
+GET /v1/training/report
+
+# training/reports (1)
+GET /v1/training/reports
+
+# training/sessions (5)
+GET /v1/training/sessions
+POST /v1/training/sessions
+PATCH /v1/training/sessions/{id}
+GET /v1/training/sessions/{id}/checkins
+POST /v1/training/sessions/{id}/checkins
+
+# travel/expenses (2)
+GET /v1/travel/expenses
+POST /v1/travel/expenses
+
+# travel/policies (2)
+GET /v1/travel/policies
+POST /v1/travel/policies
+
+# travel/reports (1)
+GET /v1/travel/reports/summary
+
+# travel/requests (6)
+GET /v1/travel/requests
+POST /v1/travel/requests
+GET /v1/travel/requests/{id}
+POST /v1/travel/requests/{id}/approve
+POST /v1/travel/requests/{id}/cancel
+POST /v1/travel/requests/{id}/change
+
+# users/ (2)
+GET /v1/users
+POST /v1/users
+
+# users/{id} (12)
+PATCH /v1/users/{id}
+GET /v1/users/{id}/bindings
+POST /v1/users/{id}/bindings
+POST /v1/users/{id}/disable
+POST /v1/users/{id}/enable
+GET /v1/users/{id}/permissions-preview
+POST /v1/users/{id}/reset-password
+POST /v1/users/{id}/revoke-sessions
+GET /v1/users/{id}/role-bindings
+PUT /v1/users/{id}/role-bindings
+POST /v1/users/{id}/roles
+DELETE /v1/users/{id}/roles/{roleCode}
+
+# workflow/templates (2)
+GET /v1/workflow/templates
+POST /v1/workflow/templates

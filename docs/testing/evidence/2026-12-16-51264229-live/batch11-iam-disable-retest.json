@@ -1,0 +1,16 @@
+{
+  "stamp": "A11_1216000442",
+  "created": 201,
+  "uid": 14,
+  "disable": 200,
+  "loginAfterDisable": 401,
+  "loginBody": {
+    "code": "UNAUTHENTICATED",
+    "message": "Authentication failed.",
+    "data": {
+      "reason": "BAD_CREDENTIALS"
+    },
+    "request_id": "01M9Y2MT77GR6CB8JAWC09YVMM"
+  },
+  "dbStatus": "DISABLED"
+}

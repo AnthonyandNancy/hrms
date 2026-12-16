@@ -1,0 +1,17 @@
+Deployment preflight
+Started: 2026-12-15T23:01:06Z
+Git branch: main
+Git HEAD: 51264229744daeefdfc5e649ee6d408efdc8a797
+Git subject: fix: 关闭 §27 BUG-0142 至 BUG-0146 审计缺陷并补齐测试证据
+Working tree clean: false
+Release tag: main-51264229-20261215T230105Z-cn-deploy
+Host URL: http://localhost:5180
+Docker version 29.9.2, build a82e528
+Existing factoryhr services:
+minio|Up 11 hours (healthy)|minio/minio:latest
+mysql|Up 11 hours (healthy)|mysql:8.4
+nginx|Up 4 hours (healthy)|factoryhr/frontend:local-20261216-bugs-0142-0146
+php-app|Up 4 hours (healthy)|factoryhr/php-app:local-20261216-bugs-0142-0146
+php-scheduler|Up 4 hours (healthy)|factoryhr/php-app:local-20261216-bugs-0142-0146
+php-worker|Up 4 hours (healthy)|factoryhr/php-app:local-20261216-bugs-0142-0146
+redis|Up 11 hours (healthy)|redis:7-alpine

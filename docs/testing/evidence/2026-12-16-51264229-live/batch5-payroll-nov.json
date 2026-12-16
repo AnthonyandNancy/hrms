@@ -1,0 +1,271 @@
+{
+  "generatedAt": "2026-12-15T23:44:06.030Z",
+  "stamp": "A5_1215234259",
+  "runId": 1,
+  "schemeId": 1,
+  "total": 23,
+  "pass": 22,
+  "fail": 1,
+  "results": [
+    {
+      "id": "PAY-ITEM-EARNING",
+      "name": "创建薪资项目 AI_BASIC_A5_1215234259",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "PAY-ITEM-DEDUCTION",
+      "name": "创建薪资项目 AI_SI_EMP_A5_1215234259",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "PAY-ITEM-EMPLOYER_COST",
+      "name": "创建薪资项目 AI_SI_ER_A5_1215234259",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 3,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "PAY-ITEM-DEDUCTION",
+      "name": "创建薪资项目 AI_HF_EMP_A5_1215234259",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 4,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "PAY-ITEM-EMPLOYER_COST",
+      "name": "创建薪资项目 AI_HF_ER_A5_1215234259",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 5,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "PAY-SCHEME-C",
+      "name": "创建薪资方案（含 5 个薪资项）201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "code": "CREATED",
+        "data": "{\"id\":1,\"code\":\"AI_SCH_A5_1215234259\",\"name\":\"AI薪资方案_A5_1215234259\",\"currency\":\"CNY\",\"version\":1,\"base_salary_cents\":0}"
+      }
+    },
+    {
+      "id": "PAY-PLAN-C",
+      "name": "为员工 2 创建薪酬方案绑定 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 3,
+        "code": "CREATED",
+        "data": "{\"id\":3,\"employment_id\":2,\"contract_version_id\":null,\"effective_from\":\"2026-01-01\",\"effective_to\":null,\"status\":\"ACTIVE\",\"currency\":\"CNY\",\"salary_scheme_code\":\"AI_SCH_A5_1215234259\",\"payroll_scheme_id\":1,\"payroll_scheme_version\":1,\"content_hash\":\"8638de4c4a017954d3f4e5305aee282b767f49a73a90418bfb1cb"
+      }
+    },
+    {
+      "id": "PAY-RUN-C",
+      "name": "创建 2026-11 薪资批次 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "code": "CREATED",
+        "data": "{\"id\":1,\"period\":\"2026-11\",\"run_type\":\"REGULAR\",\"status\":\"DRAFT\",\"correction_of_run_id\":null,\"correction_baseline_run_id\":null,\"correction_sequence\":1,\"correction_status\":\"OPEN\",\"correction_voided_at\":null,\"correction_void_reason\":null,\"prior_correction_ids\":[],\"correction_target_net_cents\":null,\"co"
+      }
+    },
+    {
+      "id": "PAY-LOCK",
+      "name": "锁定薪资输入 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "runStatus": "INPUT_LOCKED",
+        "data": "{\"id\":1,\"period\":\"2026-11\",\"run_type\":\"REGULAR\",\"status\":\"INPUT_LOCKED\",\"correction_of_run_id\":null,\"correction_baseline_run_id\":null,\"correction_sequence\":1,\"correction_status\":\"OPEN\",\"correction_voided_at\":null,\"correction_void_reason\":null,\"prior_correction"
+      }
+    },
+    {
+      "id": "PAY-CALC",
+      "name": "计算薪资批次",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"calculated\":18,\"failed\":0,\"blocked\":0,\"gross_cents\":20220000,\"deductions_cents\":6506880,\"net_cents\":13713120,\"employer_cost_cents\":29521200,\"run\":{\"id\":1,\"period\":\"2026-11\",\"run_type\":\"REGULAR\",\"status\":\"CALCULATED\",\"correction_of_run_id\":null,\"correction_baseline_run_id\":null,\"correction_sequence\":1,\"correction_stat"
+      }
+    },
+    {
+      "id": "PAY-MEMBERS",
+      "name": "分配审批人/发布人成员",
+      "status": "PASS",
+      "detail": {
+        "members": [
+          {
+            "uid": 6,
+            "role": "APPROVER",
+            "status": 201,
+            "code": "CREATED",
+            "reason": "AI全量测试指派APPROVER"
+          },
+          {
+            "uid": 7,
+            "role": "PUBLISHER",
+            "status": 201,
+            "code": "CREATED",
+            "reason": "AI全量测试指派PUBLISHER"
+          }
+        ]
+      }
+    },
+    {
+      "id": "PAY-SOD-SELF",
+      "name": "制表人自复核被 409 SOD_CONFLICT 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "SOD_CONFLICT",
+        "data": {
+          "reason": "SOD_CONFLICT",
+          "step": "review",
+          "conflicts_with": [
+            "preparer"
+          ]
+        }
+      }
+    },
+    {
+      "id": "PAY-REVIEW",
+      "name": "独立薪资专员复核批次",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "data": "{\"reason\":\"CAPABILITY_DENIED\",\"capability\":\"payroll.run.review\",\"anchor_type\":\"PAYROLL_RUN\"}",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "PAY-APPROVE",
+      "name": "独立审批人审批批次",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "runStatus": "CALCULATED",
+        "reason": "RUN_NOT_APPROVABLE"
+      }
+    },
+    {
+      "id": "PAY-PUBLISH",
+      "name": "发布工资批次/工资条",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "PAY-PAYSLIPS",
+      "name": "管理端工资条列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "count": 0,
+        "sample": "{}"
+      }
+    },
+    {
+      "id": "PAY-RECON",
+      "name": "薪资对账接口可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"run_id\":1,\"period\":\"2026-11\",\"status\":\"CALCULATED\",\"employee_count\":18,\"payslip_count\":18,\"gross_cents\":20220000,\"deductions_cents\":6506880,\"net_cents\":13713120,\"employer_cost_cents\":29521200,\"differences\":[],\"chain\":{\"original_run_id\":null,\"correction_run_i"
+      }
+    },
+    {
+      "id": "PAY-EXPORTS",
+      "name": "银行/税务导出返回内容",
+      "status": "FAIL",
+      "detail": {
+        "bank": 409,
+        "tax": 409,
+        "bankLen": 177,
+        "taxLen": 177
+      }
+    },
+    {
+      "id": "PAY-MARK-PAID",
+      "name": "登记支付回执",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "runStatus": "CALCULATED",
+        "reason": "RUN_NOT_PAYABLE"
+      }
+    },
+    {
+      "id": "PAY-CLOSE",
+      "name": "关账工资批次",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "runStatus": "CALCULATED",
+        "reason": "RUN_CLOSE_PREREQUISITES_MISSING"
+      }
+    },
+    {
+      "id": "PAY-RUN-DB",
+      "name": "薪资批次 DB 状态与人数",
+      "status": "PASS",
+      "detail": {
+        "db": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT CONCAT(s",
+        "payslips": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT COUNT(*)",
+        "lines": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT COUNT(*)"
+      }
+    },
+    {
+      "id": "PAY-NEG-PERM",
+      "name": "无角色员工访问薪资批次 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "PAY-NEG-VALID",
+      "name": "非法薪资期间 422",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "period": [
+            "期间 格式无效。"
+          ]
+        }
+      }
+    }
+  ]
+}

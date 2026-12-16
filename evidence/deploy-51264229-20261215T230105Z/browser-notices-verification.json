@@ -1,0 +1,15 @@
+### Result
+{
+  "url": "http://localhost:5180/notices",
+  "title": "公告列表 · HRMS",
+  "company": true,
+  "sha": true,
+  "has_notice": true
+}
+### Ran Playwright code
+```js
+await page.evaluate('() => ({url: location.href, title: document.title, company: document.body.innerText.includes(\'锦禾人事管理系统\'), sha: document.body.innerText.includes(\'51264229744daeefdfc5e649ee6d408efdc8a797\'), has_notice: document.body.innerText.includes(\'公告\')})');
+```
+### Page
+- Page URL: http://localhost:5180/notices
+- Page Title: 公告列表 · HRMS

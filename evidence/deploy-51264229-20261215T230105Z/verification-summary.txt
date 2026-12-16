@@ -1,0 +1,57 @@
+Deployment: factoryhr
+Verified: 2026-12-15T23:14:48Z
+URL: http://localhost:5180
+
+Code
+- Branch: main
+- Git HEAD: 51264229744daeefdfc5e649ee6d408efdc8a797
+- Git subject: fix: 关闭 §27 BUG-0142 至 BUG-0146 审计缺陷并补齐测试证据
+- Release tag: main-51264229-20261215T230105Z-cn-deploy
+- Working tree clean at build time; only untracked evidence directory added after.
+- Commits since previous deployment 13b11149:
+  - 51264229 fix: 关闭 §27 BUG-0142 至 BUG-0146 审计缺陷并补齐测试证据
+  - b5a1e73d docs(testing): 新增 13b11149 基线全量测试与缺陷审计报告
+  - ab66767b fix: 关闭 §27 BUG-0129 至 BUG-0141 审计缺陷
+- New migration: 2026_12_15_000100_add_link_purpose_to_employment_user_links (forward-only).
+
+Database reset
+- All factoryhr containers, network and project volumes removed.
+- Fresh database gate: FRESH_EMPTY.
+- 131 migrations, all batch 1; 189 tables.
+- Company: 锦禾人事管理系统 | CN | Asia/Shanghai | CNY.
+- Root org: FACTORYHR-HQ | 锦禾人事管理系统总部 | INSTALL.
+
+Seed data
+- iam:seed-demo, people:seed-demo, talent:seed-demo, time:seed-demo succeeded.
+- people:seed-demo-approvers: initial already=1; post-import linked=3 already=1 skipped=0.
+- demo:seed --live: 6 domains APPLIED, deferred=[].
+- payroll:seed-parameters --year=2026 --approved-by=1: seeded 9 DEMO-2026-V1 rows (is_demo=1).
+- users=7 persons=18 employments=18 org_units=8 assignments=20
+- employment_terms=18 leave_accounts=18 leave_ledger_entries=18
+- stg_leave_openings=12 payroll_ytd=12 employment_user_links=7 (all active)
+- iam_ui_permissions=141 payroll_runs=0 cases=0 archive_periods=0
+- 6 DEMO employees each have 7200-minute opening annual leave grants.
+- link_purpose populated: 4 IDENTITY (DEMO_SEED) + 3 WORKFLOW_APPROVER (DEMO_APPROVER_SEED).
+- multi_link_employments=0, no ambiguous manager approval line.
+
+Verification
+- 7/7 Compose services healthy.
+- /v1/health: db/cache/storage true.
+- /v1/meta commit and spa_build_sha: 51264229744daeefdfc5e649ee6d408efdc8a797.
+- smoke.sh: 7/7 PASS.
+- demo.admin login 200, /v1/me 200, /v1/system/pages 200.
+- Backend changed suites: 88 tests / 791 assertions PASS.
+- Frontend changed suites: 3 files / 15 tests PASS.
+- Frontend typecheck: PASS.
+- capability:audit: OK; arch:test: Module boundaries OK (7 non-blocking warnings).
+- deploy guard script: PASS.
+- Browser: dashboard 7/7 metrics, notices page and employee list loaded, company and build SHA correct.
+
+Artifacts
+- DB backup (pre-reset): backups/deploy/factoryhr-pre-51264229-20261215T230105Z.sql.gz
+- DB backup SHA-256: fdcff3665b84edac0096cf01ed77b0e3d6cc36df23f2f29a3d6ce9701db78ac2
+- Env backup: backups/deploy/compose.env.pre-51264229-20261215T230105Z.bak
+- Evidence: evidence/deploy-51264229-20261215T230105Z/
+
+Known issues
+- demo:verify: 15 PASS / 1 FAIL (organizations reconciles count -1). All 8 org units exist; installer root is reused while reconciliation counts only MIGRATION-source rows.

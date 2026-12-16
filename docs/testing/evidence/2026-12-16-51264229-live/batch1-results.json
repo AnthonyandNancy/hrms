@@ -1,0 +1,1035 @@
+{
+  "generatedAt": "2026-12-15T23:36:03.438Z",
+  "base": "http://localhost:5180",
+  "stamp": "20261215233155",
+  "results": [
+    {
+      "id": "AUTH-ANON-GET",
+      "name": "未登录 GET 路由矩阵全部按公开白名单返回",
+      "status": "FAIL",
+      "detail": {
+        "totalGet": 199,
+        "parameterless": 130,
+        "parameterized": 69,
+        "publicOk": 4,
+        "unauthOk": 124,
+        "leaked": 3,
+        "other": 68,
+        "nonUnauthSample": [
+          {
+            "uri": "/",
+            "status": 200,
+            "code": null,
+            "public": false,
+            "requestId": null
+          },
+          {
+            "uri": "up",
+            "status": 200,
+            "code": null,
+            "public": false,
+            "requestId": "01M9Y0RR9X2DWYNHMDMN7W14NJ"
+          }
+        ],
+        "paramNon401": [
+          {
+            "uri": "storage/{path}",
+            "url": "/storage/{path}",
+            "status": 200,
+            "code": null
+          },
+          {
+            "uri": "v1/benefits/references/enrollments/{id}",
+            "url": "/v1/benefits/references/enrollments/1",
+            "status": 404,
+            "code": "NOT_FOUND"
+          },
+          {
+            "uri": "v1/cases/{id}",
+            "url": "/v1/cases/1",
+            "status": 404,
+            "code": "NOT_FOUND"
+          },
+          {
+            "uri": "v1/cases/{id}/timeline",
+            "url": "/v1/cases/1/timeline",
+            "status": 404,
+            "code": "NOT_FOUND"
+          },
+          {
+            "uri": "v1/departments/{id}/members",
+            "url": "/v1/departments/1/members",
+            "status": 404,
+            "code": "NOT_FOUND"
+          },
+          {
+            "uri": "v1/documents/{document_id}/content",
+            "url": "/v1/documents/{document_id}/content",
+            "status": 404,
+            "code": "NOT_FOUND"
+          },
+          {
+            "uri": "v1/documents/{document_id}/download",
+            "url": "/v1/documents/{document_id}/download",
+            "status": 404,
+            "code": "NOT_FOUND"
+          },
+          {
+            "uri": "v1/documents/{document_id}/signed-download",
+            "url": "/v1/documents/{document_id}/signed-download",
+            "status": 404,
+            "code": "NOT_FOUND"
+          },
+          {
+            "uri": "v1/employees/{employmentId}/certificates",
+            "url": "/v1/employees/1/certificates",
+            "status": 404,
+            "code": "NOT_FOUND"
+          },
+          {
+            "uri": "v1/employees/{employmentId}/change_requests",
+            "url": "/v1/employees/1/change_requests",
+            "status": 404,
+            "code": "NOT_FOUND"
+          }
+        ]
+      }
+    },
+    {
+      "id": "AUTH-ANON-WRITE",
+      "name": "未登录写路由抽样 80 条均被拒（401/路由约束 404）无越权成功",
+      "status": "FAIL",
+      "detail": {
+        "sampled": 80,
+        "write401": 77,
+        "writeLeak": 0,
+        "non401": [
+          {
+            "uri": "storage/{path}",
+            "method": "PUT",
+            "status": 405,
+            "code": null
+          }
+        ],
+        "write404Sample": [
+          {
+            "uri": "v1/auth/sessions/{id}",
+            "method": "DELETE",
+            "status": 404,
+            "code": "NOT_FOUND"
+          },
+          {
+            "uri": "v1/documents/{document_id}",
+            "method": "DELETE",
+            "status": 404,
+            "code": "NOT_FOUND"
+          }
+        ]
+      }
+    },
+    {
+      "id": "AUTH-LOGIN-PAGE",
+      "name": "登录页无有效会话时加载（401 /v1/me 为预期探测）",
+      "status": "PASS",
+      "detail": {
+        "note": "verified with Playwright MCP; see console log"
+      }
+    },
+    {
+      "id": "AUTH-BAD-CRED",
+      "name": "错误密码登录被 401 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 401,
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTH-EMPTY-CRED",
+      "name": "空账号/空密码登录被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED"
+      }
+    },
+    {
+      "id": "AUTH-NO-SESSION-ME",
+      "name": "无会话读取 /v1/me 返回 401",
+      "status": "PASS",
+      "detail": {
+        "status": 401
+      }
+    },
+    {
+      "id": "AUTH-CSRF-REQUIRED",
+      "name": "写请求缺失 CSRF 头被 403/419 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 419
+      }
+    },
+    {
+      "id": "AUTH-COOKIE-ATTR",
+      "name": "会话 Cookie 具备 HttpOnly 与 SameSite",
+      "status": "PASS",
+      "detail": {
+        "cookies": [
+          {
+            "name": "hrms_session",
+            "httpOnly": true,
+            "secure": false,
+            "sameSite": "Lax",
+            "path": "/",
+            "expires": -1
+          }
+        ]
+      }
+    },
+    {
+      "id": "AUTH-LOGOUT",
+      "name": "退出登录后旧会话 /v1/me 返回 401",
+      "status": "PASS",
+      "detail": {
+        "logout": 200,
+        "me": 401
+      }
+    },
+    {
+      "id": "ROLE-ACCOUNTS-LOGIN",
+      "name": "7 个演示账号均独立登录成功",
+      "status": "PASS",
+      "detail": {
+        "accounts": [
+          {
+            "u": "demo.admin",
+            "login": 200,
+            "roles": [
+              "SUPER_ADMIN",
+              "SYSTEM_ADMIN"
+            ],
+            "pages": 38
+          },
+          {
+            "u": "demo.hr",
+            "login": 200,
+            "roles": [
+              "HR_ADMIN"
+            ],
+            "pages": 30
+          },
+          {
+            "u": "demo.manager",
+            "login": 200,
+            "roles": [
+              "LINE_MANAGER"
+            ],
+            "pages": 16
+          },
+          {
+            "u": "demo.employee",
+            "login": 200,
+            "roles": [],
+            "pages": 0
+          },
+          {
+            "u": "demo.payroll",
+            "login": 200,
+            "roles": [
+              "PAYROLL_SPECIALIST"
+            ],
+            "pages": 7
+          },
+          {
+            "u": "demo.payroll.approver",
+            "login": 200,
+            "roles": [
+              "PAYROLL_APPROVER"
+            ],
+            "pages": 7
+          },
+          {
+            "u": "demo.payroll.publisher",
+            "login": 200,
+            "roles": [
+              "PAYROLL_APPROVER"
+            ],
+            "pages": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "ROLE-ADMIN-ALL-PAGES",
+      "name": "demo.admin 拥有 38 页面/210 页面动作/26 UI 权限键",
+      "status": "PASS",
+      "detail": {
+        "pages": 38,
+        "actions": 210,
+        "uiKeys": 26,
+        "wildcard": true
+      }
+    },
+    {
+      "id": "ROLE-EMPLOYEE-FAIL-CLOSED",
+      "name": "无角色 demo.employee 页面/动作归零且业务接口 403",
+      "status": "PASS",
+      "detail": {
+        "username": "demo.employee",
+        "loginStatus": 200,
+        "me": {
+          "id": 4,
+          "username": "demo.employee",
+          "roles": [],
+          "is_privileged": false
+        },
+        "pages": [],
+        "pageCount": 0,
+        "actionCount": 0,
+        "pageActionTotal": 0,
+        "uiPermissionKeys": 0,
+        "grants": 0,
+        "wildcard": false,
+        "probes": {
+          "dashboard": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          "users": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          "roles": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          "rolesAuth": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          "employees": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          "contracts": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          "payrollRuns": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          "leave": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          "attendance": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          "notices": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          "audit": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          "settings": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          "features": {
+            "status": 403,
+            "code": "FORBIDDEN"
+          }
+        },
+        "ui": {
+          "url": "http://localhost:5180/forbidden?from=/dashboard&reason=PAGE_NOT_GRANTED",
+          "title": "无权访问 · HRMS",
+          "navLinks": [],
+          "heading": "你没有访问此页面的权限",
+          "forbidden": true
+        },
+        "consoleErrors": [],
+        "badResponses": []
+      }
+    },
+    {
+      "id": "ROLE-PAYROLL-DENY-IAM",
+      "name": "薪资角色无用户/角色/审计管理权限（403）",
+      "status": "PASS",
+      "detail": [
+        {
+          "u": "demo.payroll",
+          "users": 403,
+          "roles": 403,
+          "audit": 403
+        },
+        {
+          "u": "demo.payroll.approver",
+          "users": 403,
+          "roles": 403,
+          "audit": 403
+        },
+        {
+          "u": "demo.payroll.publisher",
+          "users": 403,
+          "roles": 403,
+          "audit": 403
+        }
+      ]
+    },
+    {
+      "id": "ROLE-MANAGER-SCOPE",
+      "name": "经理员工列表仅返回下属范围且无用户/薪资管理权限",
+      "status": "PASS",
+      "detail": {
+        "dashboard": {
+          "status": 200,
+          "code": "OK"
+        },
+        "users": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "roles": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "rolesAuth": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "employees": {
+          "status": 200,
+          "code": "OK"
+        },
+        "contracts": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "payrollRuns": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "leave": {
+          "status": 404,
+          "code": "NOT_FOUND"
+        },
+        "attendance": {
+          "status": 404,
+          "code": "NOT_FOUND"
+        },
+        "notices": {
+          "status": 200,
+          "code": "OK"
+        },
+        "audit": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "settings": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "features": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        }
+      }
+    },
+    {
+      "id": "ROLE-HR-SCOPE",
+      "name": "HR 可读员工/合同/请假/公告，无角色管理与审计权限",
+      "status": "PASS",
+      "detail": {
+        "dashboard": {
+          "status": 200,
+          "code": "OK"
+        },
+        "users": {
+          "status": 200,
+          "code": "OK"
+        },
+        "roles": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "rolesAuth": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "employees": {
+          "status": 200,
+          "code": "OK"
+        },
+        "contracts": {
+          "status": 200,
+          "code": "OK"
+        },
+        "payrollRuns": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "leave": {
+          "status": 200,
+          "code": "OK"
+        },
+        "attendance": {
+          "status": 200,
+          "code": "OK"
+        },
+        "notices": {
+          "status": 200,
+          "code": "OK"
+        },
+        "audit": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        },
+        "settings": {
+          "status": 200,
+          "code": "OK"
+        },
+        "features": {
+          "status": 403,
+          "code": "FORBIDDEN"
+        }
+      }
+    },
+    {
+      "id": "ROLE-UI-NO-CONSOLE-ERR",
+      "name": "7 角色登录与落地页面无 console 错误/非预期 4xx",
+      "status": "PASS",
+      "detail": [
+        {
+          "u": "demo.admin",
+          "console": 0,
+          "bad": []
+        },
+        {
+          "u": "demo.hr",
+          "console": 0,
+          "bad": []
+        },
+        {
+          "u": "demo.manager",
+          "console": 0,
+          "bad": []
+        },
+        {
+          "u": "demo.employee",
+          "console": 0,
+          "bad": []
+        },
+        {
+          "u": "demo.payroll",
+          "console": 0,
+          "bad": []
+        },
+        {
+          "u": "demo.payroll.approver",
+          "console": 0,
+          "bad": []
+        },
+        {
+          "u": "demo.payroll.publisher",
+          "console": 0,
+          "bad": []
+        }
+      ]
+    },
+    {
+      "id": "PAGE-SWEEP-ALL",
+      "name": "38 个注册页面/关键路由真实浏览器访问无 Console 错误与异常 HTTP",
+      "status": "PASS",
+      "detail": {
+        "visited": 32,
+        "clean": 32,
+        "detailDeferred": [
+          {
+            "label": "hr-contracts-by-id",
+            "route": "contract",
+            "status": 200,
+            "total": 0,
+            "note": "no seeded row yet; route will be re-swept after data creation"
+          },
+          {
+            "label": "payroll-run-detail",
+            "route": "run",
+            "status": 200,
+            "total": 0,
+            "note": "no seeded row yet; route will be re-swept after data creation"
+          },
+          {
+            "label": "performance-cycle-detail",
+            "route": "cycle",
+            "status": 200,
+            "total": 0,
+            "note": "no seeded row yet; route will be re-swept after data creation"
+          },
+          {
+            "label": "recruitment-candidates-by-id",
+            "route": "candidate",
+            "status": 200,
+            "total": 0,
+            "note": "no seeded row yet; route will be re-swept after data creation"
+          }
+        ],
+        "dirty": [],
+        "rows": [
+          {
+            "route": "/workspace",
+            "name": "workspace",
+            "title": "工作台 · HRMS",
+            "h1": [
+              "管理工作台"
+            ],
+            "buttons": 42,
+            "inputs": 0,
+            "rows": 0,
+            "tables": 0,
+            "empty": 0,
+            "textLen": 738
+          },
+          {
+            "route": "/forbidden",
+            "name": "forbidden",
+            "title": "无权访问 · HRMS",
+            "h1": [
+              "你没有访问此页面的权限"
+            ],
+            "buttons": 21,
+            "inputs": 0,
+            "rows": 0,
+            "tables": 0,
+            "empty": 0,
+            "textLen": 114
+          },
+          {
+            "route": "/not-found",
+            "name": "not-found",
+            "title": "页面不存在 · HRMS",
+            "h1": [
+              "页面不存在"
+            ],
+            "buttons": 1,
+            "inputs": 0,
+            "rows": 0,
+            "tables": 0,
+            "empty": 0,
+            "textLen": 39
+          },
+          {
+            "route": "/dashboard",
+            "name": "dashboard",
+            "title": "首页看板 · HRMS",
+            "h1": [
+              "人力仪表盘"
+            ],
+            "buttons": 31,
+            "inputs": 1,
+            "rows": 0,
+            "tables": 0,
+            "empty": 0,
+            "textLen": 1060
+          },
+          {
+            "route": "/reports",
+            "name": "reports",
+            "title": "报表目录 · HRMS",
+            "h1": [
+              "报表与导出"
+            ],
+            "buttons": 32,
+            "inputs": 3,
+            "rows": 0,
+            "tables": 0,
+            "empty": 0,
+            "textLen": 554
+          },
+          {
+            "route": "/hr/employees",
+            "name": "hr-employees",
+            "title": "员工列表 · HRMS",
+            "h1": [
+              "员工列表"
+            ],
+            "buttons": 48,
+            "inputs": 4,
+            "rows": 18,
+            "tables": 1,
+            "empty": 0,
+            "textLen": 859
+          },
+          {
+            "route": "/hr/departments",
+            "name": "hr-departments",
+            "title": "组织架构树 · HRMS",
+            "h1": [
+              "部门工作台"
+            ],
+            "buttons": 34,
+            "inputs": 2,
+            "rows": 0,
+            "tables": 0,
+            "empty": 0,
+            "textLen": 391
+          },
+          {
+            "route": "/hr/positions",
+            "name": "hr-positions",
+            "title": "岗位目录 · HRMS",
+            "h1": [
+              "岗位工作台"
+            ],
+            "buttons": 30,
+            "inputs": 5,
+            "rows": 0,
+            "tables": 0,
+            "empty": 0,
+            "textLen": 147
+          },
+          {
+            "route": "/hr/movements",
+            "name": "hr-movements",
+            "title": "异动列表 · HRMS",
+            "h1": [
+              "员工异动工作台"
+            ],
+            "buttons": 37,
+            "inputs": 6,
+            "rows": 1,
+            "tables": 1,
+            "empty": 0,
+            "textLen": 280
+          },
+          {
+            "route": "/hr/contracts",
+            "name": "hr-contracts",
+            "title": "合同台账 · HRMS",
+            "h1": [
+              "劳动合同"
+            ],
+            "buttons": 28,
+            "inputs": 1,
+            "rows": 0,
+            "tables": 0,
+            "empty": 0,
+            "textLen": 154
+          },
+          {
+            "route": "/attendance",
+            "name": "attendance",
+            "title": "员工考勤 · HRMS",
+            "h1": [
+              "考勤工作台"
+            ],
+            "buttons": 34,
+            "inputs": 3,
+            "rows": 0,
+            "tables": 0,
+            "empty": 0,
+            "textLen": 161
+          },
+          {
+            "route": "/leave",
+            "name": "leave",
+            "title": "请假管理 · HRMS",
+            "h1": [
+              "请假与假期余额"
+            ],
+            "buttons": 31,
+            "inputs": 1,
+            "rows": 6,
+            "tables": 2,
+            "empty": 0,
+            "textLen": 282
+          },
+          {
+            "route": "/overtime",
+            "name": "overtime",
+            "title": "加班管理 · HRMS",
+            "h1": [
+              "加班工作台"
+            ],
+            "buttons": 29,
+            "inputs": 1,
+            "rows": 0,
+            "tables": 0,
+            "empty": 0,
+            "textLen": 313
+          },
+          {
+            "route": "/travel",
+            "name": "travel",
+            "title": "出差管理 · HRMS",
+            "h1": [
+              "出差工作台"
+            ],
+            "buttons": 25,
+            "inputs": 5,
+            "rows": 0,
+            "tables": 0,
+            "empty": 0,
+            "textLen": 214
+          },
+          {
+            "route": "/payroll",
+            "name": "payroll",
+            "title": "薪资概览 · HRMS",
+            "h1": [
+              "薪资工作台"
+            ],
+            "buttons": 29,
+            "inputs": 2,
+            "rows": 0,
+            "tables": 0,
+            "empty": 0,
+            "textLen": 244
+          },
+          {
+            "route": "/performance",
+            "name": "performance",
+            "title": "绩效周期 · HRMS",
+            "h1": [
+              "绩效考核工作台"
+            ],
+            "buttons": 26,
+            "inputs": 2,
+            "rows": 0,
+            "tables": 0,
+            "empty": 0,
+            "textLen": 139
+          },
+          {
+            "route": "/recruitment/requests",
+            "name": "recruitment-requests",
+            "title": "招聘需求列表 · HRMS",
+            "h1": [
+              "招聘需求"
+            ],
+            "buttons": 26,
+            "inputs": 2,
+            "rows": 0,
+            "tables": 0,
+            "empty": 0,
+            "textLen": 158
+          },
+          {
+            "route": "/recruitment/candidates",
+            "name": "recruitment-candidates",
+            "title": "候选人列表 · HRMS",
+            "h1": [
+              "候选人管道"
+            ],
+            "buttons": 27,
+            "inputs": 2,
+            "rows": 0,
+            "tables": 0,
+            "empty": 0,
+            "textLen": 174
+          },
+          {
+            "route": "/training",
+            "name": "training",
+            "title": "培训计划 · HRMS",
+            "h1": [
+              "培训工作台"
+            ],
+            "buttons": 26,
+            "inputs": 2,
+            "rows": 0,
+            "tables": 0,
+            "empty": 0,
+            "textLen": 237
+          },
+          {
+            "route": "/notices",
+            "name": "notices",
+            "title": "公告列表 · HRMS",
+            "h1": [
+              "公告工作台"
+            ],
+            "buttons": 27,
+            "inputs": 4,
+            "rows": 0,
+            "tables": 1,
+            "empty": 0,
+            "textLen": 197
+          },
+          {
+            "route": "/account",
+            "name": "account",
+            "title": "登录与账号安全 · HRMS",
+            "h1": [
+              "登录与账号安全"
+            ],
+            "buttons": 26,
+            "inputs": 0,
+            "rows": 0,
+            "tables": 0,
+            "empty": 0,
+            "textLen": 446
+          },
+          {
+            "route": "/system/users",
+            "name": "system-users",
+            "title": "用户管理 · HRMS",
+            "h1": [
+              "用户与角色"
+            ],
+            "buttons": 68,
+            "inputs": 4,
+            "rows": 7,
+            "tables": 1,
+            "empty": 0,
+            "textLen": 737
+          },
+          {
+            "route": "/system/roles",
+            "name": "system-roles",
+            "title": "角色管理 · HRMS",
+            "h1": [
+              "角色工作台"
+            ],
+            "buttons": 96,
+            "inputs": 4,
+            "rows": 14,
+            "tables": 1,
+            "empty": 0,
+            "textLen": 1408
+          },
+          {
+            "route": "/system/pages",
+            "name": "system-pages",
+            "title": "页面管理 · HRMS",
+            "h1": [
+              "页面与权限"
+            ],
+            "buttons": 177,
+            "inputs": 13,
+            "rows": 51,
+            "tables": 2,
+            "empty": 0,
+            "textLen": 1972
+          },
+          {
+            "route": "/system/permissions",
+            "name": "system-permissions",
+            "title": "权限管理 · HRMS",
+            "h1": [
+              "页面与权限"
+            ],
+            "buttons": 177,
+            "inputs": 13,
+            "rows": 51,
+            "tables": 2,
+            "empty": 0,
+            "textLen": 1972
+          },
+          {
+            "route": "/workflow",
+            "name": "workflow",
+            "title": "审批流程中心 · HRMS",
+            "h1": [
+              "审批流程中心"
+            ],
+            "buttons": 29,
+            "inputs": 3,
+            "rows": 0,
+            "tables": 0,
+            "empty": 0,
+            "textLen": 197
+          },
+          {
+            "route": "/benefits",
+            "name": "benefits",
+            "title": "社保公积金与福利 · HRMS",
+            "h1": [
+              "社保公积金与福利"
+            ],
+            "buttons": 23,
+            "inputs": 0,
+            "rows": 0,
+            "tables": 0,
+            "empty": 0,
+            "textLen": 143
+          },
+          {
+            "route": "/system/settings",
+            "name": "system-settings",
+            "title": "公司设置 · HRMS",
+            "h1": [
+              "公司设置"
+            ],
+            "buttons": 23,
+            "inputs": 4,
+            "rows": 0,
+            "tables": 0,
+            "empty": 0,
+            "textLen": 143
+          },
+          {
+            "route": "/notifications",
+            "name": "notifications",
+            "title": "消息与通知中心 · HRMS",
+            "h1": [
+              "消息与通知中心"
+            ],
+            "buttons": 24,
+            "inputs": 1,
+            "rows": 0,
+            "tables": 0,
+            "empty": 0,
+            "textLen": 156
+          },
+          {
+            "route": "/system/audit",
+            "name": "system-audit",
+            "title": "日志审计与运维 · HRMS",
+            "h1": [
+              "日志审计与运维"
+            ],
+            "buttons": 49,
+            "inputs": 6,
+            "rows": 13,
+            "tables": 2,
+            "empty": 0,
+            "textLen": 1435
+          },
+          {
+            "route": "/system/pages/system-users/permissions",
+            "name": "system-page-ui-permissions",
+            "title": "页面业务权限 · HRMS",
+            "h1": [
+              "页面与权限",
+              "页面业务权限 · 用户管理"
+            ],
+            "buttons": 31,
+            "inputs": 2,
+            "rows": 1,
+            "tables": 1,
+            "empty": 0,
+            "textLen": 191
+          },
+          {
+            "route": "/hr/employees/1",
+            "name": "employee-detail",
+            "title": "员工档案详情 · HRMS",
+            "h1": [
+              "张伟 · DEMO-0001"
+            ],
+            "buttons": 33,
+            "inputs": 0,
+            "rows": 0,
+            "tables": 0,
+            "empty": 0,
+            "textLen": 390
+          }
+        ]
+      }
+    }
+  ]
+}

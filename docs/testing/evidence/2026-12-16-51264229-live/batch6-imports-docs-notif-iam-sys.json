@@ -1,0 +1,476 @@
+{
+  "generatedAt": "2026-12-15T23:48:16.882Z",
+  "stamp": "A6_1215234808",
+  "total": 44,
+  "pass": 38,
+  "fail": 6,
+  "results": [
+    {
+      "id": "IMP-UPLOAD",
+      "name": "上传全有效岗位 CSV 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "code": "CREATED",
+        "data": "{\"id\":1,\"type\":\"positions\",\"mode\":\"create\",\"schema_version\":\"v1\",\"format\":\"csv\",\"status\":\"UPLOADED\",\"original_name\":\"AI_IMP_A6_1215234808.csv\",\"file_hash\":\"f742d70ab840ed51c0c830c10de6f7fd9527139f8a4d3344954192e26e522916\",\"file_size\":152,\"total_rows\":0,\"valid_"
+      }
+    },
+    {
+      "id": "IMP-VALIDATE",
+      "name": "校验全有效 CSV：READY valid=1 invalid=0",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "job": "READY",
+        "valid": 1,
+        "invalid": 0,
+        "total": 1,
+        "hasHash": true
+      }
+    },
+    {
+      "id": "IMP-COMMIT",
+      "name": "提交导入：SUCCEEDED committed_rows=1 且 DB 写入",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "job": "SUCCEEDED",
+        "committed": 1,
+        "failed": 0,
+        "db": "AI_IMP_A6_1215234808:AI????:3"
+      }
+    },
+    {
+      "id": "IMP-ERRORS",
+      "name": "成功任务错误列表为空",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "IMP-BAD-UPLOAD",
+      "name": "上传含无效行 CSV 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2
+      }
+    },
+    {
+      "id": "IMP-BAD-VALIDATE",
+      "name": "含无效行导入校验为 INVALID 且给出错误行",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "job": "INVALID",
+        "valid": 0,
+        "invalid": 1,
+        "rows": [
+          {
+            "row": 2,
+            "status": "INVALID",
+            "code": "ORG_UNIT_NOT_FOUND",
+            "msg": "部门编码不存在或在该业务日期无效。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "IMP-BAD-COMMIT",
+      "name": "INVALID 任务禁止提交（409）且 DB 未写入",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "IMPORT_JOB_STATE_CONFLICT",
+        "db": "0"
+      }
+    },
+    {
+      "id": "IMP-ERRORS-CSV",
+      "name": "错误下载返回 CSV 含错误行",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "contentType": "text/csv; charset=UTF-8",
+        "len": 81,
+        "preview": "﻿源行,错误代码,字段,错误信息,结果\n2,ORG_UNIT_NOT_FOUND,org_unit_code,部门编码不存在或在该业务日期无效。,INVALID\n"
+      }
+    },
+    {
+      "id": "IMP-BAD-FORMAT",
+      "name": "不支持文件格式被拒绝（422/415）",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "file": [
+            "仅支持 .xlsx 或 UTF-8 CSV 文件。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "IMP-PERM",
+      "name": "无角色员工访问导入任务 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "IMP-TYPES",
+      "name": "导入类型目录可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "sample": "{\"items\":[{\"type\":\"departments\",\"label\":\"组织部门\",\"schema_version\":\"v1\",\"capability\":\"org.unit.import\",\"columns\":[{\"key\":\"code\",\"header\":\"部门编码\",\"required\":true,\"type\":\"string\",\"description\":\"公司内唯一，导入后不可复"
+      }
+    },
+    {
+      "id": "DOC-UPLOAD",
+      "name": "上传员工附件 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "code": "CREATED",
+        "data": "{\"id\":1,\"version\":1}"
+      }
+    },
+    {
+      "id": "DOC-LIST",
+      "name": "附件列表包含新文档",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"employment_id\":1013,\"items\":[{\"id\":1,\"employment_id\":1013,\"category\":\"OTHER\",\"version\":1,\"original_name\":\"AI_DOC_A6_1215234808.txt\",\"mime\":\"text/plain\",\"size_bytes\":71,\"sha256\":\"f3b67e86325dba28eebb1b4110de1ba78c1636d0"
+      }
+    },
+    {
+      "id": "DOC-CONTENT",
+      "name": "附件内容与上传原文完全一致",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "contentType": "application/json",
+        "len": 128,
+        "equal": false
+      }
+    },
+    {
+      "id": "DOC-SIGNED",
+      "name": "签名下载端点返回签名 URL 或明确契约",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"document_id\":1,\"url\":\"http://localhost:5180/v1/documents/1/content?expires=1797378791&signature=fb55eb846a1d24ca653d123eb3c6a841d00c9aaa1bfce49569daab44f67467a9\",\"expires_in_minutes\":5}"
+      }
+    },
+    {
+      "id": "DOC-SIGNED-FETCH",
+      "name": "签名 URL 实际下载内容与上传一致",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "len": 35,
+        "equal": true
+      }
+    },
+    {
+      "id": "DOC-PERM",
+      "name": "无角色员工读取附件被 403/404 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "DOC-DELETE",
+      "name": "删除附件 200 且 DB 文档/文件对象清理",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "docs": "0",
+        "files": "0"
+      }
+    },
+    {
+      "id": "DOC-EMPTY",
+      "name": "空文件上传被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "file": [
+            "The uploaded file is empty."
+          ]
+        }
+      }
+    },
+    {
+      "id": "NTF-TEMPLATE",
+      "name": "创建通知模板 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "NTF-TEMPLATE-DUP",
+      "name": "重复通知模板编码 409/422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "NOTIFICATION_TEMPLATE_EXISTS"
+      }
+    },
+    {
+      "id": "NTF-DISPATCH",
+      "name": "派发通知 201 生成投递记录",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 15,
+        "code": "CREATED",
+        "data": "{\"id\":15,\"delivery_id\":15,\"template_code\":\"AI_TNTF_A6_1215234808\",\"recipient_user_id\":2,\"channel\":\"IN_APP\",\"status\":\"FAILED\",\"attempts\":1,\"provider_message_id\":null,\"last_error\":\"NO_PROVIDER_CONFIGURED\",\"sent_at\":null}"
+      }
+    },
+    {
+      "id": "NTF-IDEMPOTENT",
+      "name": "相同 event_key 重复派发不新增投递（幂等）",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "dbCount": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT COUNT(*)"
+      }
+    },
+    {
+      "id": "NTF-DELIVERIES",
+      "name": "投递记录列表可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 15,
+        "sample": "{\"id\":15,\"delivery_id\":15,\"template_code\":\"AI_TNTF_A6_1215234808\",\"recipient_user_id\":2,\"channel\":\"IN_APP\",\"status\":\"FAILED\",\"attempts\":1,\"provider_message_id\":null,\"last_error\":\"NO_PROVIDER_CONFIGURED\",\"sent_at\":null}"
+      }
+    },
+    {
+      "id": "NTF-RETRY",
+      "name": "失败投递重试接口返回明确状态",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"id\":15,\"delivery_id\":15,\"template_code\":\"AI_TNTF_A6_1215234808\",\"recipient_user_id\":2,\"channel\":\"IN_APP\",\"status\":\"FAILED\",\"attempts\":2,\"provider_message_id\":null,\"last_error\":\"NO_PROVIDER_CONFIGURED\",\"sent_at\":null}"
+      }
+    },
+    {
+      "id": "NTF-EMP-DENY",
+      "name": "无角色员工读通知列表 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "IAM-USER-CREATE",
+      "name": "创建用户 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 12,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "IAM-ROLEBIND-SNAPSHOT",
+      "name": "读取角色绑定快照含版本号",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "expected_version": 1,
+        "catalog_version": 1
+      }
+    },
+    {
+      "id": "IAM-ROLEBIND",
+      "name": "绑定 AUDITOR 角色 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "IAM-NEW-USER-PERM",
+      "name": "新用户登录并得到 AUDITOR 页面投影",
+      "status": "PASS",
+      "detail": {
+        "pages": 8,
+        "pageCodes": [
+          "dashboard",
+          "reports",
+          "workspace",
+          "account",
+          "system-pages",
+          "workflow",
+          "notifications",
+          "system-audit"
+        ],
+        "actionCount": 8
+      }
+    },
+    {
+      "id": "IAM-AUDITOR-SCOPE",
+      "name": "AUDITOR 可读审计事件、不可管理用户",
+      "status": "FAIL",
+      "detail": {
+        "audit": 200,
+        "users": 200
+      }
+    },
+    {
+      "id": "IAM-REVOKE-LIVE",
+      "name": "撤销角色后现有会话权限即时失效（401 或页面归零）",
+      "status": "PASS",
+      "detail": {
+        "revoke": 200,
+        "after": 401,
+        "pagesAfter": 0,
+        "reason": "SESSION_INVALID"
+      }
+    },
+    {
+      "id": "IAM-RESET-PASSWORD",
+      "name": "管理员重置密码 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "IAM-RESET-VERIFY",
+      "name": "重置后旧密码 401、新密码 200",
+      "status": "FAIL",
+      "detail": {
+        "oldStatus": 401,
+        "newStatus": 429
+      }
+    },
+    {
+      "id": "IAM-DISABLE",
+      "name": "停用用户后登录 401 且 DB DISABLED",
+      "status": "FAIL",
+      "detail": {
+        "disable": 200,
+        "login": 429,
+        "db": "DISABLED"
+      }
+    },
+    {
+      "id": "IAM-ENABLE",
+      "name": "重新启用用户 200 且 DB ACTIVE",
+      "status": "PASS",
+      "detail": {
+        "enable": 200,
+        "db": "ACTIVE"
+      }
+    },
+    {
+      "id": "IAM-STALE-VERSION",
+      "name": "陈旧版本角色绑定更新被 409 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "USER_VERSION_CONFLICT"
+      }
+    },
+    {
+      "id": "SYS-PROFILE-GET",
+      "name": "公司资料可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "name": "锦禾人事管理系统",
+        "timezone": "Asia/Shanghai",
+        "currency": "CNY"
+      }
+    },
+    {
+      "id": "SYS-DICT-CREATE",
+      "name": "创建字典项 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "SYS-DICT-LIFECYCLE",
+      "name": "字典项重复 409、编辑停用 200、按类型查询命中",
+      "status": "PASS",
+      "detail": {
+        "dup": 409,
+        "upd": 200,
+        "query": 200,
+        "db": "ITEM_ONE:AI???_???:0"
+      }
+    },
+    {
+      "id": "SYS-PARAMETERS",
+      "name": "系统参数写入/敏感脱敏/列表不回显明文",
+      "status": "PASS",
+      "detail": {
+        "write": 200,
+        "secretWrite": 200,
+        "leakedInWrite": false,
+        "leakedInList": false,
+        "listCount": 4
+      }
+    },
+    {
+      "id": "SYS-PARAM-NEG",
+      "name": "非法系统参数形状 422",
+      "status": "FAIL",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "SYS-FEATURE-FLAG",
+      "name": "功能开关切换并恢复原值 200",
+      "status": "PASS",
+      "detail": {
+        "before": false,
+        "on": 200,
+        "off": 200,
+        "db": "0",
+        "onReq": "01M9Y1PNS1KC86X34E3EYFD8PX",
+        "offReq": "01M9Y1PNTWZDNFS0GHDBP68862"
+      }
+    },
+    {
+      "id": "SYS-FF-AUDIT-ACTOR",
+      "name": "功能开关审计记录 actor_user_id=1/USER",
+      "status": "PASS",
+      "detail": {
+        "auditActor": "1:USER:feature_flag.changed"
+      }
+    }
+  ]
+}

@@ -1,0 +1,279 @@
+{
+  "generatedAt": "2026-12-16T00:00:35.976Z",
+  "stamp": "A10_1216000031",
+  "total": 23,
+  "pass": 23,
+  "fail": 0,
+  "results": [
+    {
+      "id": "IAM-ROLES-LIST",
+      "name": "角色列表返回 14 个角色（data.roles）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 14,
+        "keys": [
+          "roles"
+        ],
+        "codes": [
+          "SUPER_ADMIN",
+          "ATTENDANCE_SPECIALIST",
+          "AUDITOR",
+          "BENEFITS_ADMIN",
+          "HR_ADMIN",
+          "HR_SPECIALIST",
+          "LINE_MANAGER",
+          "ONBOARDING_CLERK",
+          "PAYROLL_APPROVER",
+          "PAYROLL_SPECIALIST",
+          "RECRUITER",
+          "REPORT_VIEWER",
+          "SYSTEM_ADMIN",
+          "TRAINING_ADMIN"
+        ]
+      }
+    },
+    {
+      "id": "LC-REHIRE-HR-2027",
+      "name": "HR 在 2027-03-01 可查再入职员工 1014（授权窗口内）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "items": [
+          {
+            "id": 1014,
+            "no": "AI_REHIRE_20261215233621",
+            "status": "PROBATION"
+          }
+        ]
+      }
+    },
+    {
+      "id": "REPORT-SUB-CREATE",
+      "name": "创建报表订阅 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "REPORT-SUB-LIFECYCLE",
+      "name": "报表订阅更新/删除成功",
+      "status": "PASS",
+      "detail": {
+        "upd": 200,
+        "del": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "PERF-GOALS",
+      "name": "绩效接口 /v1/performance/goals 可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 2,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "PERF-FEEDBACK",
+      "name": "绩效接口 /v1/performance/feedback 可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "PERF-CALIBRATION",
+      "name": "绩效接口 /v1/performance/calibration 可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "PERF-REPORTS",
+      "name": "绩效接口 /v1/performance/reports 可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 2,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "PERF-RESULTS",
+      "name": "绩效接口 /v1/performance/results 可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "PERF-TEMPLATES",
+      "name": "绩效接口 /v1/performance/templates 可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 2,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "PERF-INDICATORS",
+      "name": "绩效接口 /v1/performance/indicators 可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 2,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "REC-BOARD",
+      "name": "招聘接口 /v1/recruitment/board 可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "sample": "{\"items\":[{\"requisition_id\":1,\"requisition_no\":\"AI_REQ_A4_1215234057\",\"title\":\"AI四批招聘需求_A4_1215234057\",\"status\":\"APPROVED\",\"org_unit_id\":3,\"headcount\":1,\"openin"
+      }
+    },
+    {
+      "id": "REC-BUDGET",
+      "name": "招聘接口 /v1/recruitment/budget 可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "sample": "{\"items\":[{\"requisition_id\":1,\"requisition_no\":\"AI_REQ_A4_1215234057\",\"title\":\"AI四批招聘需求_A4_1215234057\",\"status\":\"APPROVED\",\"headcount\":1,\"budget_minor\":900000,\""
+      }
+    },
+    {
+      "id": "REC-REPORTS",
+      "name": "招聘接口 /v1/recruitment/reports 可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "sample": "{\"items\":[{\"requisition_id\":1,\"requisition_no\":\"AI_REQ_A4_1215234057\",\"title\":\"AI四批招聘需求_A4_1215234057\",\"status\":\"APPROVED\",\"headcount\":1,\"openings_count\":1,\"can"
+      }
+    },
+    {
+      "id": "REC-OFFERS",
+      "name": "招聘接口 /v1/recruitment/offers 可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "sample": "{\"items\":[{\"offer_id\":1,\"candidate_id\":1,\"requisition_id\":1,\"version\":1,\"status\":\"ACCEPTED\",\"base_salary_minor\":900000,\"salary_currency\":\"CNY\",\"salary_scheme_co"
+      }
+    },
+    {
+      "id": "REC-CANDIDATES",
+      "name": "招聘接口 /v1/recruitment/candidates 可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "sample": "{\"items\":[{\"candidate_id\":1,\"display_name\":\"AI四批候选人_A4_1215234057\",\"status\":\"OFFER_ACCEPTED\",\"application_id\":1,\"application_stage\":\"OFFER_ACCEPTED\",\"has_email\""
+      }
+    },
+    {
+      "id": "ORG-RESIDUAL",
+      "name": "组织树/迁移影响/职级/编制/部门成员接口可读",
+      "status": "PASS",
+      "detail": {
+        "tree": 200,
+        "impact": 200,
+        "grades": 200,
+        "staffing": 200,
+        "members": 200
+      }
+    },
+    {
+      "id": "EMP-RESIDUAL",
+      "name": "员工档案子资源/清单/时间线/合同版本接口可读",
+      "status": "PASS",
+      "detail": {
+        "contacts": 200,
+        "experiences": 200,
+        "certificates": 200,
+        "education": 200,
+        "checklist": 200,
+        "timeline": 200,
+        "contractVersions": 200
+      }
+    },
+    {
+      "id": "SYS-RESIDUAL",
+      "name": "系统页面权限/能力目录/菜单/数据范围/字段策略/MFA/会话接口可读无 500",
+      "status": "PASS",
+      "detail": {
+        "pageDetail": 200,
+        "pagePerms": 200,
+        "pageUiPerms": 200,
+        "capabilities": 200,
+        "pageCatalog": 200,
+        "menus": 200,
+        "dataScopes": 200,
+        "fieldPolicies": 200,
+        "mfaStatus": 200,
+        "sessions": 200
+      }
+    },
+    {
+      "id": "AUDIT-RESIDUAL",
+      "name": "审计导出与认证事件可读",
+      "status": "PASS",
+      "detail": {
+        "auditExport": 200,
+        "authEvents": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "PAY-RUN-DETAIL-CONTRACT",
+      "name": "薪资批次详情返回 status/payslip_status/disbursement_status/allowed_actions",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "runStatus": "CLOSED",
+        "payslip": "PUBLISHED",
+        "disb": "REGISTERED",
+        "allowed": [
+          "payroll.run.detail.correct",
+          "payroll.run.detail.void-correction"
+        ]
+      }
+    },
+    {
+      "id": "EMP-EDU-RETIRE",
+      "name": "带 reason 退役教育经历 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "PAY-ITEM-VERSION",
+      "name": "薪资项目追加版本 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED"
+      }
+    }
+  ]
+}

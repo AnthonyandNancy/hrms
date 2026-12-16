@@ -1,0 +1,152 @@
+{
+  "generatedAt": "2026-12-15T23:47:06.864Z",
+  "stamp": "A5C_1215234702",
+  "runId": 1,
+  "total": 12,
+  "pass": 8,
+  "fail": 4,
+  "results": [
+    {
+      "id": "PAY-REVIEW",
+      "name": "独立复核人复核 200 REVIEWED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "runStatus": "REVIEWED",
+        "reportedBy": 11
+      }
+    },
+    {
+      "id": "PAY-APPROVE",
+      "name": "独立审批人审批 200 APPROVED 且 effect APPLIED",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "runStatus": "APPROVED"
+      }
+    },
+    {
+      "id": "PAY-SOD-PUBLISH",
+      "name": "审批人自行发布被 SoD 409 拒绝",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "data": {
+          "reason": "CAPABILITY_DENIED",
+          "capability": "payroll.run.publish",
+          "anchor_type": "PAYROLL_RUN"
+        }
+      }
+    },
+    {
+      "id": "PAY-PUBLISH",
+      "name": "独立发布人发布 200 PUBLISHED/工资条 PUBLISHED",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "runStatus": "PUBLISHED"
+      }
+    },
+    {
+      "id": "PAY-PAYSLIPS",
+      "name": "发布后管理端工资条列表 18 条",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 18,
+        "sample": "{\"id\":18,\"run_id\":1,\"employment_id\":1012,\"version\":1,\"period\":\"2026-11\",\"pay_date\":\"2026-12-15\",\"published_at\":\"2026-12-15T23:47:04Z\",\"gross_cents\":760000,\"deductions_cents\":235380,\"net_cents\":524620}"
+      }
+    },
+    {
+      "id": "PAY-PAYSLIP-DETAIL",
+      "name": "工资条详情含明细行",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "lines": 10,
+        "keys": [
+          "id",
+          "run_id",
+          "employment_id",
+          "version",
+          "period",
+          "pay_date",
+          "published_at",
+          "gross_cents",
+          "deductions_cents",
+          "net_cents",
+          "lines"
+        ],
+        "sample": "{\"id\":18,\"run_id\":1,\"employment_id\":1012,\"version\":1,\"period\":\"2026-11\",\"pay_date\":\"2026-12-15\",\"published_at\":\"2026-12-15T23:47:04Z\",\"gross_cents\":760000,\"deductions_cents\":235380,\"net_cents\":524620,\"lines\":[{\"item_code\":\"BASE_SALARY\",\"category\":\"EARNING\",\"quantity_scaled\":0,\"unit\":\"MINUTE\",\"rate_scaled\":0,\"amount_cen"
+      }
+    },
+    {
+      "id": "PAY-RECON",
+      "name": "发布后对账通过（18 张工资条，差异 0）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "passed": true,
+        "payslipCount": 18,
+        "differences": [],
+        "gross": 20220000,
+        "net": 13713120
+      }
+    },
+    {
+      "id": "PAY-EXPORTS",
+      "name": "发布后银行/税务导出 200 CSV",
+      "status": "PASS",
+      "detail": {
+        "bank": 200,
+        "tax": 200,
+        "bankLen": 1248,
+        "taxLen": 1340,
+        "bankPreview": "{\"code\":\"OK\",\"message\":\"OK\",\"data\":{\"filename\":\"payroll-bank-2026-11-run-1.csv\",\"content\":\"\\ufeff# BANK PAYMENT INSTRUCT",
+        "taxPreview": "{\"code\":\"OK\",\"message\":\"OK\",\"data\":{\"filename\":\"payroll-tax-2026-11-run-1.csv\",\"content\":\"\\ufeff# TAX RETURN PREPARATION"
+      }
+    },
+    {
+      "id": "PAY-MARK-PAID",
+      "name": "登记支付回执 200 REGISTERED",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "runStatus": "PAID"
+      }
+    },
+    {
+      "id": "PAY-CLOSE",
+      "name": "关账 200 CLOSED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "runStatus": "CLOSED"
+      }
+    },
+    {
+      "id": "PAY-IMMUTABLE",
+      "name": "已关账批次重新计算被 409 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "RUN_NOT_CALCULABLE"
+      }
+    },
+    {
+      "id": "PAY-FINAL-DB",
+      "name": "最终 DB CLOSED/PUBLISHED/REGISTERED 金额一致",
+      "status": "PASS",
+      "detail": {
+        "db": "CLOSED:PUBLISHED:REGISTERED:20220000:13713120",
+        "payslips": "18",
+        "lines": "180"
+      }
+    }
+  ]
+}

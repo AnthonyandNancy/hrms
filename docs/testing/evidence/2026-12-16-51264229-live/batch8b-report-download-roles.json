@@ -1,0 +1,81 @@
+{
+  "generatedAt": "2026-12-15T23:54:47.932Z",
+  "stamp": "A8B_1215235444",
+  "total": 6,
+  "pass": 5,
+  "fail": 1,
+  "results": [
+    {
+      "id": "REPORT-EXPORT",
+      "name": "合法导出任务 202 返回 id/downloadToken/downloadUrl",
+      "status": "PASS",
+      "detail": {
+        "status": 202,
+        "id": "2",
+        "hasToken": true,
+        "hasUrl": true,
+        "urlScheme": "http://localhost:5180/v1/reporting/exports/2/download?expires=1797465285&signatu"
+      }
+    },
+    {
+      "id": "REPORT-DOWNLOAD-SIGNED",
+      "name": "签名 URL 下载 CSV 200 且非空",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "contentType": "text/csv; charset=UTF-8",
+        "len": 1595,
+        "preview": "﻿员工,工号,组织,状态,watermark\n张伟,DEMO-0001,平台组,ACTIVE,\"1 · 2026-12-15T23:54:45Z · AUDIT · 2026-12-15T23:54:45Z\"\n李娜,DEMO-0002,平台组,ACTIVE,\"1 · 2026-1"
+      }
+    },
+    {
+      "id": "REPORT-DOWNLOAD-TOKEN",
+      "name": "downloadToken 下载 CSV 200 且非空",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "contentType": "text/csv; charset=UTF-8",
+        "len": 1595,
+        "preview": "﻿员工,工号,组织,状态,watermark\n张伟,DEMO-0001,平台组,ACTIVE,\"1 · 2026-12-15T23:54:45Z · AUDIT · 2026-12-15T23:54:45Z\"\n李娜,DEMO-0002,平台组,ACTIVE,\"1 · 2026-1"
+      }
+    },
+    {
+      "id": "REPORT-DOWNLOAD-NO-TOKEN",
+      "name": "无 token 下载被 404/403 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "IAM-ROLES",
+      "name": "角色列表返回内置角色（响应形状兼容）",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "roles"
+        ],
+        "count": 0
+      }
+    },
+    {
+      "id": "IAM-PREVIEW",
+      "name": "用户权限预览可读且含有效页面",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "pages": 30,
+        "roles": [
+          {
+            "code": "HR_ADMIN",
+            "name": "人力资源管理员",
+            "valid_from": "2026-12-15",
+            "valid_to": "2027-12-15"
+          }
+        ]
+      }
+    }
+  ]
+}

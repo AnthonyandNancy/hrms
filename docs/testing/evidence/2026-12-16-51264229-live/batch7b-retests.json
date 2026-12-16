@@ -1,0 +1,125 @@
+{
+  "generatedAt": "2026-12-15T23:51:37.233Z",
+  "stamp": "A7B_1215235129",
+  "total": 11,
+  "pass": 11,
+  "fail": 0,
+  "results": [
+    {
+      "id": "ATT-PUNCH-IMPORT",
+      "name": "正确契约导入打卡 200 且写库 2 条",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"employment_id\":2,\"total\":2,\"created\":2,\"replayed\":0,\"items\":[{\"id\":1,\"punched_at_utc\":\"2026-12-16T01:00:00Z\",\"device_id\":\"AI_DEV_7B\",\"source\":\"IMPORT\"},{\"id\":2,\"punched_at_utc\":\"2026-12-16T10:00:00Z\",\"device_id\":\"AI_DEV_7B\",\"source\":\"IMPORT\"}]}",
+        "db": "2"
+      }
+    },
+    {
+      "id": "ATT-PUNCH-LIST",
+      "name": "打卡列表查询可读",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 2,
+        "sample": "{\"id\":2,\"employment_id\":2,\"punched_at_utc\":\"2026-12-16T10:00:00Z\",\"source\":\"IMPORT\",\"device_id\":\"AI_DEV_7B\"}"
+      }
+    },
+    {
+      "id": "OT-CREATE",
+      "name": "新建加班申请 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2,
+        "code": "CREATED",
+        "data": "{\"id\":2,\"employment_id\":2,\"employee_no\":\"DEMO-0002\",\"employee_name\":null,\"business_date\":\"2026-12-15\",\"declared_minutes\":90,\"confirmed_minutes\":null,\"status\":\"SUBMITTED\",\"reason\":\"AI七批加班申请\",\"case_id\":16,\"overtime_record_id\":null,\"policy_version_id\":null,\"polic"
+      }
+    },
+    {
+      "id": "OT-APPROVE",
+      "name": "经理专用审批端点 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "statusField": "APPROVED",
+        "reason": "AI七批加班申请"
+      }
+    },
+    {
+      "id": "OT-CONFIRM",
+      "name": "经理确认 200 CONFIRMED（政策覆盖 2026-12-15）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"id\":2,\"employment_id\":2,\"employee_no\":\"DEMO-0002\",\"employee_name\":null,\"business_date\":\"2026-12-15\",\"declared_minutes\":90,\"confirmed_minutes\":90,\"status\":\"CONFIRMED\",\"reason\":\"AI七批加班申请\",\"case_id\":16,\"overtime_record_id\":1,\"policy_version_id\":1,\"policy_snapshot\":{\"version\":1,\"ro",
+        "reason": "AI七批加班申请"
+      }
+    },
+    {
+      "id": "OT-RECORD-DB",
+      "name": "overtime_record 已生成且 DB 状态正确",
+      "status": "PASS",
+      "detail": {
+        "rid": 1,
+        "row": "1:2:90:APPROVED",
+        "req": "CONFIRMED:90:1"
+      }
+    },
+    {
+      "id": "OT-SETTLE",
+      "name": "调休结算 200/201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"settlement_id\":1,\"overtime_record_id\":1,\"employment_id\":2,\"method\":\"TIMEOFF\",\"minutes\":90,\"timeoff_ledger_entry_id\":1,\"replayed\":false}"
+      }
+    },
+    {
+      "id": "OT-SETTLE-GUARD",
+      "name": "重复结算被 409 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "ALREADY_SETTLED"
+      }
+    },
+    {
+      "id": "NTF-IDEMPOTENT",
+      "name": "同 event_key 两次派发仅 1 条 outbox/1 条 delivery",
+      "status": "PASS",
+      "detail": {
+        "d1": 201,
+        "d2": 200,
+        "outbox": 1,
+        "deliveries": 1,
+        "d1Data": "{\"id\":17,\"delivery_id\":17,\"template_code\":\"AI_A7BNTF_A7B_1215235129\",\"recipient_user_id\":2,\"channel\":\"IN_APP\",\"status\":\"FAILED\",\"attempts\":1,\"provider_message_id\":null,\"last_error\"",
+        "d2Data": "{\"id\":17,\"delivery_id\":17,\"template_code\":\"AI_A7BNTF_A7B_1215235129\",\"recipient_user_id\":2,\"channel\":\"IN_APP\",\"status\":\"FAILED\",\"attempts\":1,\"provider_message_id\":null,\"last_error\""
+      }
+    },
+    {
+      "id": "SYS-PARAM-OBJECT",
+      "name": "系统参数 value 允许 JSON 对象（与源码一致）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"id\":7,\"key\":\"ai.a7b.a7b_1215235129.obj\",\"scope\":\"COMPANY\",\"value\":{\"nested\":1},\"sensitive\":false,\"masked\":false}"
+      }
+    },
+    {
+      "id": "IAM-RESET-VERIFY-RETRY",
+      "name": "重置后旧密码登录 401、新密码登录 200/429（限流可解释）",
+      "status": "PASS",
+      "detail": {
+        "old": 401,
+        "new": 200
+      }
+    }
+  ]
+}

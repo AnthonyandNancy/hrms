@@ -1,0 +1,9 @@
+Restore verification: 2026-12-15T23:01:52Z
+Backup: backups/deploy/factoryhr-pre-51264229-20261215T230105Z.sql.gz
+tables=189
+migrations=131
+users=9
+persons=19
+leave_accounts=18
+employment_user_links=8
+company=锦禾人事管理系统

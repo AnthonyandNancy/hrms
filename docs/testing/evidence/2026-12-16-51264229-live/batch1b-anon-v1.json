@@ -1,0 +1,107 @@
+{
+  "generatedAt": "2026-12-15T23:36:21.052Z",
+  "checks": [
+    {
+      "id": "ANON-V1-GET",
+      "ok": true,
+      "total": 196,
+      "publicAllow": [
+        "v1/health",
+        "v1/health/live",
+        "v1/health/ready",
+        "v1/meta"
+      ],
+      "leaks": 0,
+      "non401NonPublic": [],
+      "byStatus": [
+        [
+          "200",
+          4
+        ],
+        [
+          "401",
+          192
+        ]
+      ],
+      "sample": [
+        {
+          "uri": "v1/access-review",
+          "param": false,
+          "status": 401,
+          "code": "UNAUTHENTICATED"
+        },
+        {
+          "uri": "v1/audit/events",
+          "param": false,
+          "status": 401,
+          "code": "UNAUTHENTICATED"
+        },
+        {
+          "uri": "v1/auth/csrf",
+          "param": false,
+          "status": 401,
+          "code": "UNAUTHENTICATED"
+        },
+        {
+          "uri": "v1/auth/events",
+          "param": false,
+          "status": 401,
+          "code": "UNAUTHENTICATED"
+        },
+        {
+          "uri": "v1/auth/mfa/status",
+          "param": false,
+          "status": 401,
+          "code": "UNAUTHENTICATED"
+        },
+        {
+          "uri": "v1/auth/sessions",
+          "param": false,
+          "status": 401,
+          "code": "UNAUTHENTICATED"
+        },
+        {
+          "uri": "v1/benefits/enrollments",
+          "param": false,
+          "status": 401,
+          "code": "UNAUTHENTICATED"
+        },
+        {
+          "uri": "v1/benefits/plans",
+          "param": false,
+          "status": 401,
+          "code": "UNAUTHENTICATED"
+        },
+        {
+          "uri": "v1/benefits/references/enrollments/{id}",
+          "param": true,
+          "status": 401,
+          "code": "UNAUTHENTICATED"
+        },
+        {
+          "uri": "v1/benefits/references/plans",
+          "param": false,
+          "status": 401,
+          "code": "UNAUTHENTICATED"
+        }
+      ]
+    },
+    {
+      "id": "ANON-V1-WRITE",
+      "ok": true,
+      "total": 254,
+      "leaks": 0,
+      "byStatus": [
+        [
+          "401",
+          253
+        ],
+        [
+          "404",
+          1
+        ]
+      ],
+      "weird": []
+    }
+  ]
+}
