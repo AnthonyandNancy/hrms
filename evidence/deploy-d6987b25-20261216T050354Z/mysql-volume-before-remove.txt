@@ -1,0 +1,26 @@
+=== volumes before remove ===
+factoryhr_app-storage
+factoryhr_minio-data
+factoryhr_mysql-data
+factoryhr_redis-data
+factoryhr_v25_clean_app-storage
+factoryhr_v25_clean_minio-data
+factoryhr_v25_clean_mysql-data
+factoryhr_v25_clean_redis-data
+factoryhr_v25_upgrade_app-storage
+factoryhr_v25_upgrade_minio-data
+factoryhr_v25_upgrade_mysql-data
+factoryhr_v25_upgrade_redis-data
+=== containers before remove ===
+factoryhr-minio-1|Up 6 hours (healthy)|minio/minio:latest
+factoryhr-mysql-1|Up 6 hours (healthy)|mysql:8.4
+factoryhr-nginx-1|Up 4 hours (healthy)|factoryhr/frontend:local-911dfd7f-bug-0147
+factoryhr-php-app-1|Up 4 hours (healthy)|factoryhr/php-app:local-911dfd7f-bug-0147
+factoryhr-php-scheduler-1|Up 4 hours (healthy)|factoryhr/php-app:local-911dfd7f-bug-0147
+factoryhr-php-worker-1|Up 4 hours (healthy)|factoryhr/php-app:local-911dfd7f-bug-0147
+factoryhr-redis-1|Up 6 hours (healthy)|redis:7-alpine
+factoryhr-v27accept-api|Exited (255) 9 days ago|factoryhr/php-app:v27-main-ee5924b0-20261204100721
+factoryhr-v27accept-baseline-suite-api|Exited (255) 9 days ago|factoryhr/php-app:v27-main-ee5924b0-20261204100721
+factoryhr-v27accept-empty-api|Exited (255) 9 days ago|factoryhr/php-app:v27-main-ee5924b0-20261204100721
+factoryhr-v27accept-seeded-api|Exited (1) 11 days ago|factoryhr/php-app:v27-main-ee5924b0-20261204100721
+factoryhr-v27accept-seeded-suite-api|Exited (255) 9 days ago|factoryhr/php-app:v27-main-ee5924b0-20261204100721

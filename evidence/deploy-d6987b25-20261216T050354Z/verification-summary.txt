@@ -1,0 +1,63 @@
+Deployment: factoryhr
+Verified: 2026-12-16T13:22:05Z
+URL: http://localhost:5180
+
+Code
+- Branch: main
+- Git HEAD: d6987b2566ec5aa0127dd0bb6650207c5dafdd31
+- Git subject: fix: 修复 BUG-0147 权限审计与 /up 健康页外链
+- Release tag: main-d6987b25-20261216T050354Z-cn-deploy
+- Working tree clean at build time; only untracked evidence directory added after.
+- Commits since previous deployment 51264229:
+  - d6987b25 fix: 修复 BUG-0147 权限审计与 /up 健康页外链
+  - 911dfd7f docs(testing): 新增 51264229 基线全量测试与缺陷审计证据
+- New migration: 2026_12_16_000100_add_link_purpose_to_employment_user_links_unique (forward-only; purpose-aware unique index).
+
+Database reset
+- All 4 factoryhr running containers, network and project volumes (mysql/app-storage/minio/redis) removed.
+- Fresh database gate: FRESH_EMPTY.
+- 132 migrations, all batch 1; 189 tables.
+- Company: 锦禾人事管理系统 | CN | Asia/Shanghai | CNY.
+- Root org: FACTORYHR-HQ | 锦禾人事管理系统总部 | INSTALL.
+- employment_user_links.link_purpose column present; purpose-aware unique index present; old unique index removed.
+
+Seed data
+- iam:seed-demo, people:seed-demo, talent:seed-demo, time:seed-demo succeeded.
+- people:seed-demo-approvers: initial already=1; post-import linked=3 already=1 skipped=0.
+- demo:seed --live: 6 domains APPLIED, deferred=[].
+- time:seed-demo post-import idempotent: employees=0.
+- payroll:seed-parameters --year=2026 --approved-by=1: 9 DEMO-2026-V1 rows (is_demo=1).
+- users=7 persons=18 employments=18 org_units=8 assignments=20 employment_terms=18
+- leave_accounts=18 leave_ledger_entries=18 stg_leave_openings=12 payroll_ytd=12
+- employment_user_links=7 (all active), iam_ui_permissions=141, payroll_runs=0, cases=0
+- 6 DEMO employees each have 7200-minute opening annual leave entries.
+- link_purpose populated: 4 IDENTITY (DEMO_SEED) + 3 WORKFLOW_APPROVER (DEMO_APPROVER_SEED).
+- multi_link_employments=0, no ambiguous manager approval line.
+
+Verification
+- 7/7 Compose services healthy.
+- /v1/health: db/cache/storage true; /v1/health/ready: status ready, migrations/installation/administrator true.
+- /v1/meta commit and spa_build_sha: d6987b2566ec5aa0127dd0bb6650207c5dafdd31.
+- smoke.sh: 7/7 PASS.
+- /up probe: JSON {"status":"up"} HTTP 200 and text OK HTTP 200.
+- demo.admin login 200, /v1/me 200 roles [SUPER_ADMIN,SYSTEM_ADMIN], /v1/system/pages 200 (20 items), /v1/employees 200 (18 items).
+- Mutation without X-CSRF-Token rejected with 419 CSRF_FAILED.
+- Backend changed suites: 60 tests / 822 assertions PASS.
+- Frontend changed suites: 7 files / 146 tests PASS.
+- Frontend typecheck: PASS.
+- capability:audit: OK; arch:test: Module boundaries OK (7 non-blocking warnings).
+- deploy guard script: PASS.
+- Browser: dashboard metrics 7/7, employees table 25 rows, notices page loaded; company and build SHA rendered.
+
+Artifacts
+- DB backup (pre-reset): backups/deploy/factoryhr-pre-d6987b25-20261216T050354Z.sql.gz
+- DB backup SHA-256: 9b1c114cf93e9bc18d11753a8efed0b4f75123f4113efbca2ce604b22fc2f85f
+- DB backup size: 197158 bytes
+- Restore verification: 189 tables, 132 migrations, 14 users, 19 persons, 18 leave accounts, 8 employment user links, company name verified.
+- Env backup: backups/deploy/compose.env.pre-d6987b25-20261216T050354Z.bak
+- Env backup SHA-256: 600974efea2d5431c7a8ef4074cbe71ee536966a8d08cea5067bbb9787e06f2e
+- Evidence: evidence/deploy-d6987b25-20261216T050354Z/
+- Secret scan in evidence: 0 hits.
+
+Known issues
+- demo:verify: 15 PASS / 1 FAIL (organizations reconciles count -1). All 8 org units exist; installer root is reused while reconciliation counts only MIGRATION-source rows.

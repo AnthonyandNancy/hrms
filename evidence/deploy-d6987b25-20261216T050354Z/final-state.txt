@@ -1,0 +1,14 @@
+=== health ===
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true},"time":"2026-12-16T05:21:38Z"},"request_id":"01M9YMS37PGYS2JWTDTHEQMQXC"}
+=== ps ===
+minio|Up 12 minutes (healthy)|minio/minio:latest
+mysql|Up 12 minutes (healthy)|mysql:8.4
+nginx|Up 9 minutes (healthy)|factoryhr/frontend:main-d6987b25-20261216T050354Z-cn-deploy
+php-app|Up 10 minutes (healthy)|factoryhr/php-app:main-d6987b25-20261216T050354Z-cn-deploy
+php-scheduler|Up 9 minutes (healthy)|factoryhr/php-app:main-d6987b25-20261216T050354Z-cn-deploy
+php-worker|Up 9 minutes (healthy)|factoryhr/php-app:main-d6987b25-20261216T050354Z-cn-deploy
+redis|Up 12 minutes (healthy)|redis:7-alpine
+=== image digests (docker image inspect) ===
+factoryhr/php-app:main-d6987b25-20261216T050354Z-cn-deploy sha256:f8092dafc461e0eedc7a91a2cacdc0bd6140b672788964e45d471b41e7ce08e7
+factoryhr/frontend:main-d6987b25-20261216T050354Z-cn-deploy sha256:5981481190632587192af52dffdd8bdc0d14dcf43caeb54a186a7a409beef505
+=== recent PHP errors ===

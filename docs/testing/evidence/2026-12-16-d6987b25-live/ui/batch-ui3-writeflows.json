@@ -1,0 +1,134 @@
+{
+  "generatedAt": "2026-12-16T07:00:52.497Z",
+  "stamp": "20261216070030",
+  "total": 11,
+  "pass": 8,
+  "fail": 3,
+  "results": [
+    {
+      "id": "UI3-ATT-CORRECTION-CREATE",
+      "bug": null,
+      "name": "考勤更正申请按日期/时间字段提交 201 生成 Case",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "reason": "WORKFLOW_ASSIGNEE_UNRESOLVED",
+        "body": "{\"reason\":\"WORKFLOW_ASSIGNEE_UNRESOLVED\"}"
+      }
+    },
+    {
+      "id": "UI3-ROLE-PAGES-LEGACY-410",
+      "bug": null,
+      "name": "旧角色页面拆分写入端点返回 410 LEGACY_WRITE_RETIRED",
+      "status": "PASS",
+      "detail": {
+        "status": 410,
+        "code": "LEGACY_WRITE_RETIRED",
+        "reason": "LEGACY_WRITE_RETIRED"
+      }
+    },
+    {
+      "id": "UI3-ROLE-DIALOG-FILL",
+      "bug": null,
+      "name": "角色新增对话框可填写编号/名称/用途",
+      "status": "PASS",
+      "detail": {
+        "dialogInputs": 3
+      }
+    },
+    {
+      "id": "UI3-ROLE-UI-CREATE-SUBMIT",
+      "bug": null,
+      "name": "通过角色管理界面提交创建角色并落库",
+      "status": "PASS",
+      "detail": {
+        "createStatus": 201,
+        "code": "AI_UI_ROLE_20261216070030",
+        "dbCount": "1",
+        "dialogStillOpen": 0
+      }
+    },
+    {
+      "id": "UI3-USERS-QUERY",
+      "bug": null,
+      "name": "用户管理输入 demo.hr 点击查询后请求携带 q 参数且列表仅命中 hr",
+      "status": "PASS",
+      "detail": {
+        "requestUrl": "/v1/users?page=1&page_size=20&q=demo.hr",
+        "rowsAfter": 1,
+        "hasHr": true
+      }
+    },
+    {
+      "id": "UI3-USERS-RESET",
+      "bug": "BUG-0030",
+      "name": "用户管理点击重置后清空输入并重新请求无 q 参数",
+      "status": "PASS",
+      "detail": {
+        "inputVal": "",
+        "resetUrl": "/v1/users?page=1&page_size=20",
+        "rows": 20
+      }
+    },
+    {
+      "id": "UI3-NOTICE-CREATE-OPEN",
+      "bug": null,
+      "name": "公告页点击新建公告打开表单对话框/抽屉",
+      "status": "PASS",
+      "detail": {
+        "dialogVisible": true
+      }
+    },
+    {
+      "id": "UI3-LEAVE-BUTTON-DISABLED-UNTIL-SUBJECT",
+      "bug": null,
+      "name": "请假页未选择申请员工时登记按钮禁用（符合主体必选约束）",
+      "status": "PASS",
+      "detail": {
+        "disabled": true
+      }
+    },
+    {
+      "id": "UI3-LEAVE-DIALOG-OPEN",
+      "bug": null,
+      "name": "请假页点击登记请假打开表单",
+      "status": "FAIL",
+      "detail": {
+        "dialogVisible": false
+      }
+    },
+    {
+      "id": "UI3-CONSOLE-CLEAN",
+      "bug": null,
+      "name": "交互期间无未解释 Console Error / 5xx",
+      "status": "FAIL",
+      "detail": {
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 409 (Conflict)",
+          "Failed to load resource: the server responded with a status of 410 (Gone)"
+        ],
+        "badResp": [
+          {
+            "s": 409,
+            "m": "POST",
+            "u": "/v1/time/attendance/corrections",
+            "req": "{\"date\":\"2026-10-05\",\"correctionType\":\"WRONG_TIME\",\"firstIn\":\"08:55\",\"lastOut\":\"18:05\",\"reason\":\"AI测试考勤时间更正申请\",\"employment_id\":1}"
+          },
+          {
+            "s": 410,
+            "m": "PUT",
+            "u": "/v1/roles/AUDITOR/pages",
+            "req": "{\"pages\":[\"dashboard\"]}"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI3-FLOW-COMPLETE",
+      "bug": null,
+      "name": "UI 写流程批次执行完成",
+      "status": "PASS",
+      "detail": {}
+    }
+  ]
+}

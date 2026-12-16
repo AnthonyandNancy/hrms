@@ -1,0 +1,267 @@
+{
+  "generatedAt": "2026-12-16T06:46:35.857Z",
+  "commit": "d6987b25",
+  "stamp": "20261216064632",
+  "total": 20,
+  "pass": 16,
+  "fail": 4,
+  "results": [
+    {
+      "id": "ENG2-NOTICE-PLANNED-CREATE",
+      "bug": null,
+      "name": "创建带 publish_at 的公告草稿 201 且 planned_publish_at 保留",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 6,
+        "planned": "2026-12-20T01:00:00Z",
+        "body": "{\"id\":6,\"title\":\"AI定时公告2_20261216064632\",\"summary\":\"AI定时公告正文2 20261216064632\",\"body\":[\"AI定时公告正文2 20261216064632\"],\"status\":\"DRAFT\",\"application_status\":null,\"effect_status\":\"NONE\",\"storedStatus\":\"DRAFT\",\"trashed\":false,\"audience\":\"ALL\",\"audienceLabel\":\"All employees\",\"orgUnitIds\":[],\"roleCodes\":[],\"publishedAt\":null,\"s"
+      }
+    },
+    {
+      "id": "ENG2-NOTICE-SUBMIT",
+      "bug": null,
+      "name": "提交审批 201 生成 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 20
+      }
+    },
+    {
+      "id": "ENG2-NOTICE-APPROVE",
+      "bug": null,
+      "name": "HR 审批公告 200 且状态 APPROVED（等待定时）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "noticeStatus": "APPROVED"
+      }
+    },
+    {
+      "id": "ENG2-NOTICE-SCHEDULE",
+      "bug": "BUG-0124",
+      "name": "审批后安排定时发布 201 返回 intent 与 planned_publish_at",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "body": "[]"
+      }
+    },
+    {
+      "id": "ENG2-NOTICE-INTENT-DB",
+      "bug": null,
+      "name": "notice_publication_intents 表存在 SCHEDULED 意图",
+      "status": "FAIL",
+      "detail": {
+        "row": null
+      }
+    },
+    {
+      "id": "NOTIF2-DISPATCH",
+      "bug": null,
+      "name": "通知派发 201 或 200 幂等返回",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "body": "{\"id\":33,\"delivery_id\":33,\"template_code\":\"AI_NT_20261216064546\",\"recipient_user_id\":2,\"channel\":\"IN_APP\",\"status\":\"FAILED\",\"attempts\":1,\"provider_message_id\":null,\"last_error\":\"NO_PROVIDER_CONFIGURED\",\"sent_at\":null}"
+      }
+    },
+    {
+      "id": "NOTIF2-DISPATCH-IDEMPOTENT",
+      "bug": null,
+      "name": "同 event_key 重复派发返回 200 同一投递",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"id\":33,\"delivery_id\":33,\"template_code\":\"AI_NT_20261216064546\",\"recipient_user_id\":2,\"channel\":\"IN_APP\",\"status\":\"FAILED\",\"attempts\":1,\"provider_message_id\":null,\"last_error\":\"NO_PROVIDER_CONFIGURED"
+      }
+    },
+    {
+      "id": "NOTIF2-DELIVERIES",
+      "bug": null,
+      "name": "投递记录列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 33
+      }
+    },
+    {
+      "id": "RPT2-RUN-HEADCOUNT",
+      "bug": null,
+      "name": "运行 WORKFORCE_HEADCOUNT 报表 200 返回行数据",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "runId",
+          "definitionCode",
+          "title",
+          "subtitle",
+          "columns",
+          "chart",
+          "rows",
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "as_of"
+        ],
+        "body": "{\"runId\":1,\"definitionCode\":\"WORKFORCE_HEADCOUNT\",\"title\":\"人力资源报表\",\"subtitle\":\"按统计日与组织范围统计在职员工及其组织、状态分布。\",\"columns\":[{\"key\":\"employee\",\"label\":\"员工\",\"profile\":\"P1_INTERNAL\"},{\"key\":\"employee_no\",\"label\":\"工号\",\"profile\":\"P0_PUBLIC\"},{\"key\":\"org_path\",\"label\":\"组织\",\"profile\":\"P0_PUBLIC\"},{\"key\":\"status\",\"label\":\"状态\",\"profil"
+      }
+    },
+    {
+      "id": "RPT2-RUN-LEAVE-LIABILITY",
+      "bug": null,
+      "name": "运行 LEAVE_LIABILITY 报表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "runId",
+          "definitionCode",
+          "title",
+          "subtitle",
+          "columns",
+          "chart",
+          "rows",
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "as_of"
+        ]
+      }
+    },
+    {
+      "id": "RPT2-DEFINITION-VALID-OR-422",
+      "bug": null,
+      "name": "创建自定义报表定义（合法投影/字段或 422 拒绝）",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "reason": "UNKNOWN_REPORT_SOURCE",
+        "fields": {
+          "source_projection": [
+            "Unknown report source projection."
+          ]
+        },
+        "body": "{\"fields\":{\"source_projection\":[\"Unknown report source projection.\"]},\"reason\":\"UNKNOWN_REPORT_SOURCE\"}"
+      }
+    },
+    {
+      "id": "RPT2-EXPORT-CREATE",
+      "bug": null,
+      "name": "创建报表导出任务 202 返回 jobId",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "purpose": [
+            "Purpose is not an allowed export purpose."
+          ]
+        },
+        "reason": "INVALID_EXPORT_PURPOSE",
+        "body": "{\"fields\":{\"purpose\":[\"Purpose is not an allowed export purpose.\"]},\"reason\":\"INVALID_EXPORT_PURPOSE\"}"
+      }
+    },
+    {
+      "id": "RPT2-SUBSCRIPTION-CREATE",
+      "bug": null,
+      "name": "创建报表订阅 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "body": "{\"id\":1,\"definitionCode\":\"WORKFORCE_HEADCOUNT\",\"recipientUserId\":2,\"frequency\":\"MONTHLY\",\"filters\":[],\"active\":true,\"lastRunAt\":null,\"nextRunAt\":\"2027-01-16T06:46:35Z\",\"createdAt\":\"2026-12-16T06:46:35Z\"}"
+      }
+    },
+    {
+      "id": "RPT2-SUBSCRIPTION-UPDATE",
+      "bug": null,
+      "name": "更新报表订阅频率 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "RPT2-SUBSCRIPTION-DELETE",
+      "bug": null,
+      "name": "删除报表订阅 200/204",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "AUD2-EXPORT",
+      "bug": null,
+      "name": "审计事件导出 POST 200 返回 CSV 或文件引用",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "keys": [
+          "fields",
+          "requested",
+          "reason"
+        ],
+        "fields": {
+          "fields": [
+            "Only the documented audit export fields may be exported."
+          ]
+        },
+        "reason": "EXPORT_FIELD_NOT_ALLOWED",
+        "body": "{\"fields\":{\"fields\":[\"Only the documented audit export fields may be exported.\"]},\"requested\":[\"id\",\"action\"],\"reason\":\"EXPORT_FIELD_NOT_ALLOWED\"}"
+      }
+    },
+    {
+      "id": "IMP2-EMPLOYEE-TEMPLATE",
+      "bug": null,
+      "name": "员工导入模板下载 200 CSV",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "ct": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "len": 5818,
+        "head": "PK\u0003\u0004\u0014\u0000\u0002\u0000\b\u0000�5�]eX\u001c�?\u0001\u0000\u00009\u0005\u0000\u0000\u0013\u0000\u0000\u0000[Content_Types].xml͔�j\u00021\u0010�_%�V6Q[J)�^��\u0015j\u001f Mf�`6\t����7��\u001fJ�\bB�\n�s��\u000eawF�u��\n\u0012��K>\u0010}���`����e�P\\s���Q.x(�\u0006�Oƣ�&"
+      }
+    },
+    {
+      "id": "IMP2-POSITIONS-TEMPLATE",
+      "bug": null,
+      "name": "岗位导入模板下载 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "ct": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "len": 5012
+      }
+    },
+    {
+      "id": "IMP2-JOB-VALIDATION",
+      "bug": null,
+      "name": "导入任务缺文件/类型错误被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "file": [
+            "file 字段是必填项。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "SYS2-CALENDAR-PUBLISH",
+      "bug": null,
+      "name": "发布工作日历 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "body": "{\"version\":2,\"timezone\":\"Asia/Shanghai\",\"workweek\":[1,2,3,4,5],\"standard_day_minutes\":480,\"holidays\":[]}"
+      }
+    }
+  ]
+}

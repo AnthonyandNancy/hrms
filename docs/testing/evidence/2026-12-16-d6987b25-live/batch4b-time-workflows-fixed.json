@@ -1,0 +1,283 @@
+{
+  "generatedAt": "2026-12-16T06:37:19.130Z",
+  "commit": "d6987b25",
+  "stamp": "AI_TIME2_20261216063550",
+  "total": 26,
+  "pass": 18,
+  "fail": 8,
+  "results": [
+    {
+      "id": "TIME2-LEAVE-POLICY-PAID_RATIO-BOUNDARY",
+      "bug": null,
+      "name": "paid_ratio_scaled=1000000 被 422 拒绝（schema max 999999）",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "paid_ratio_scaled": [
+            "paid ratio scaled 不能大于 999999。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "TIME2-LEAVE-POLICY-CREATE-VALID",
+      "bug": null,
+      "name": "paid_ratio_scaled=999999 创建请假政策 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "reason": "LEAVE_POLICY_RANGE_OVERLAP"
+      }
+    },
+    {
+      "id": "TIME2-EMP2-BALANCE",
+      "bug": null,
+      "name": "员工2年假余额 200 且含余额数值",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 1,
+        "first": "{\"leaveTypeId\":1,\"leaveTypeCode\":\"ANNUAL\",\"leaveTypeName\":\"年假\",\"unit\":\"DAY\",\"granted\":15,\"used\":0,\"pending\":0,\"available\":15,\"asOf\":\"2026-12-16\",\"standardDayMinutes\":480,\"grantedMinutes\":7200,\"consumedMinutes\":0,\"reservedMinutes\":0,\"availab"
+      }
+    },
+    {
+      "id": "TIME2-LEAVE-REQUEST",
+      "bug": null,
+      "name": "为员工2创建请假申请 201 生成 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 13,
+        "body": "{\"caseId\":13,\"caseNo\":\"CASE-20261216-000010\",\"applicationStatus\":\"SUBMITTED\",\"effectStatus\":\"NONE\",\"leaveTypeId\":1,\"leaveTypeCode\":\"ANNUAL\",\"policyVersionId\":1,\"requestedMinutes\":960,\"actorUserId\":1,\"subjectEmploymentId\":2,\"projectionId\":1,\"replayed\":false}"
+      }
+    },
+    {
+      "id": "TIME2-LEAVE-PROJECTION",
+      "bug": null,
+      "name": "请假投影为 SUBMITTED 且 requested_minutes=960",
+      "status": "FAIL",
+      "detail": {
+        "row": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT CONCAT(state,'|',requested_minutes) FROM leave_request_projections WHERE case_id=13;\nERR"
+      }
+    },
+    {
+      "id": "TIME2-LEAVE-RESERVE-LEDGER",
+      "bug": null,
+      "name": "提交后账本产生 RESERVE -960 流水",
+      "status": "FAIL",
+      "detail": {
+        "ledger": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT GROUP_CONCAT(CONCAT(entry_type,':',quantity_minutes)) FROM leave_ledger_entries WHERE em"
+      }
+    },
+    {
+      "id": "TIME2-LEAVE-OVERLAP-409",
+      "bug": null,
+      "name": "重叠日期请假被 409/422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "reason": "LEAVE_REQUEST_OVERLAP"
+      }
+    },
+    {
+      "id": "TIME2-LEAVE-ASSIGNEE-MGR",
+      "bug": null,
+      "name": "请假 Case 指派给经理 user 3",
+      "status": "PASS",
+      "detail": {
+        "assignee": "3"
+      }
+    },
+    {
+      "id": "TIME2-LEAVE-MGR-APPROVE",
+      "bug": null,
+      "name": "经理审批请假 200 且 effect APPLIED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "effectStatus": "APPLIED"
+      }
+    },
+    {
+      "id": "TIME2-LEAVE-CONSUME-LEDGER",
+      "bug": null,
+      "name": "审批通过后账本新增 CONSUME -960 且净占用 960",
+      "status": "FAIL",
+      "detail": {
+        "ledger": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT GROUP_CONCAT(CONCAT(entry_type,':',quantity_minutes)) FROM leave_ledger_entries WHERE em"
+      }
+    },
+    {
+      "id": "TIME2-LEAVE-REVOKE",
+      "bug": null,
+      "name": "管理员撤销已批准请假 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"caseId\":13,\"state\":\"REVOKED\",\"releasedMinutes\":960,\"reversedMinutes\":960,\"replayed\":false}"
+      }
+    },
+    {
+      "id": "TIME2-LEAVE-REVOKE-NET-ZERO",
+      "bug": null,
+      "name": "撤销后产生 REVERSE 流水且净额归零",
+      "status": "FAIL",
+      "detail": {
+        "ledger": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT GROUP_CONCAT(CONCAT(entry_type,':',quantity_minutes)) FROM leave_ledger_entries WHERE em",
+        "net": "0"
+      }
+    },
+    {
+      "id": "TIME2-OT-REQUEST",
+      "bug": null,
+      "name": "为员工2创建加班申请 201 并生成 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "caseId": 14,
+        "reason": "AI测试加班申请员工2",
+        "body": "{\"id\":1,\"employment_id\":2,\"employee_no\":\"DEMO-0002\",\"employee_name\":null,\"business_date\":\"2026-12-21\",\"declared_minutes\":90,\"confirmed_minutes\":null,\"status\":\"SUBMITTED\",\"reason\":\"AI测试加班申请员工2\",\"case_id\":14,\"overtime_record_id\":null,\"policy_version_id\":null,\"policy_snapshot\":null,\"settlement_method\":"
+      }
+    },
+    {
+      "id": "TIME2-OT-ASSIGNEE-MGR",
+      "bug": null,
+      "name": "加班 Case 指派给经理 user 3",
+      "status": "PASS",
+      "detail": {
+        "assignee": "3"
+      }
+    },
+    {
+      "id": "TIME2-OT-DEDICATED-APPROVE",
+      "bug": "BUG-0145",
+      "name": "经理调用加班专用 /approve 200 并推进状态",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "reason": "AI测试加班申请员工2",
+        "data": "{\"id\":1,\"employment_id\":2,\"employee_no\":\"DEMO-0002\",\"employee_name\":null,\"business_date\":\"2026-12-21\",\"declared_minutes\":90,\"confirmed_minutes\":null,\"status\":\"APPROVED\",\"reason\":\"AI测试加班申请员工2\",\"case_id\":14,\"overtime_record_id\":null,\"policy_version_id\":null,\"policy_snapshot\":null,\""
+      }
+    },
+    {
+      "id": "TIME2-OT-CONFIRM",
+      "bug": null,
+      "name": "HR 确认加班 90 分钟 200 并生成加班记录",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "recordId": 1,
+        "reason": "AI测试加班申请员工2",
+        "body": "{\"id\":1,\"employment_id\":2,\"employee_no\":\"DEMO-0002\",\"employee_name\":null,\"business_date\":\"2026-12-21\",\"declared_minutes\":90,\"confirmed_minutes\":90,\"status\":\"CONFIRMED\",\"reason\":\"AI测试加班申请员工2\",\"case_id\":14,\"overtime_record_id\":1,\"policy_version_id\":1,\"policy_sna"
+      }
+    },
+    {
+      "id": "TIME2-OT-SETTLE",
+      "bug": null,
+      "name": "加班调休结算 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "body": "{\"settlement_id\":1,\"overtime_record_id\":1,\"employment_id\":2,\"method\":\"TIMEOFF\",\"minutes\":90,\"timeoff_ledger_entry_id\":1,\"replayed\":false}"
+      }
+    },
+    {
+      "id": "TIME2-OT-DUP-SETTLE-409",
+      "bug": null,
+      "name": "重复结算同一加班记录被 409 拒绝",
+      "status": "FAIL",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "TIME2-OT-TIMEOFF-BALANCE",
+      "bug": null,
+      "name": "员工2调休余额接口 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"employment_id\":2,\"available_minutes\":0,\"settlement_count\":0,\"items\":[],\"page\":1,\"page_size\":100,\"total\":0,\"as_of\":\"2026-12-16\",\"freshness\":\"LIVE\",\"source_hash\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"partial\":f"
+      }
+    },
+    {
+      "id": "TIME2-OT-SETTLEMENTS-LIST",
+      "bug": null,
+      "name": "加班结算列表 200 含结算记录",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "TIME2-TRAVEL-REQUEST",
+      "bug": null,
+      "name": "为员工2创建出差申请 201 生成 Case",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "reason": "TRAVEL_TIME_CONFLICT",
+        "body": "{\"reason\":\"TRAVEL_TIME_CONFLICT\",\"conflict_type\":\"OVERTIME\"}"
+      }
+    },
+    {
+      "id": "TIME2-ATTENDANCE-RECALC",
+      "bug": "BUG-0010",
+      "name": "提交 2026-10 考勤重算 202 并返回任务 ID",
+      "status": "PASS",
+      "detail": {
+        "status": 202,
+        "jobId": 1,
+        "body": "{\"id\":1,\"month\":\"2026-10\",\"status\":\"QUEUED\",\"requestedFrom\":\"2026-10-01\",\"requestedTo\":\"2026-10-31\",\"processableFrom\":\"2026-10-01\",\"processableTo\":\"2026-10-31\",\"employmentId\":1,\"processedUnits\":0,\"failedUnits\":0,\"totalUnits\":31,\"failureReason\":null,\"notProcess"
+      }
+    },
+    {
+      "id": "TIME2-ATTENDANCE-RECALC-COMPLETED",
+      "bug": "BUG-0010",
+      "name": "重算任务在 18 秒内 COMPLETED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "jobStatus": "COMPLETED",
+        "data": "{\"id\":1,\"month\":\"2026-10\",\"status\":\"COMPLETED\",\"requestedFrom\":\"2026-10-01\",\"requestedTo\":\"2026-10-31\",\"processableFrom\":\"2026-10-01\",\"processableTo\":\"2026-10-31\",\"employmentId\":1,\"processedUnits\":31,\"failedUnits\":0,\"totalUnits\":31,\"failureReason\":null,\"notProcessed\":[]}"
+      }
+    },
+    {
+      "id": "TIME2-ATTENDANCE-DAY-WRITTEN",
+      "bug": null,
+      "name": "attendance_days 2026-10-05 已写入且 worked_minutes=480",
+      "status": "PASS",
+      "detail": {
+        "row": "2026-10-05|NORMAL|480"
+      }
+    },
+    {
+      "id": "TIME2-SCHEDULE-IDEMPOTENT",
+      "bug": null,
+      "name": "同日期重复排班不产生重复行（幂等或 409）",
+      "status": "PASS",
+      "detail": {
+        "sched1Status": 201,
+        "sched2Status": 201,
+        "dbRows": "1",
+        "replayHeader": null
+      }
+    },
+    {
+      "id": "TIME2-ATTENDANCE-CLOSE-OCT",
+      "bug": null,
+      "name": "2026-10 考勤关账 201 或业务前置合理拦截",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "TIME_FACT_PRECHECK_FAILED"
+      }
+    }
+  ]
+}

@@ -1,0 +1,247 @@
+{
+  "generatedAt": "2026-12-16T07:11:13.259Z",
+  "commit": "d6987b25",
+  "stamp": "20261216071110",
+  "total": 19,
+  "pass": 13,
+  "fail": 6,
+  "results": [
+    {
+      "id": "AUD-RECRUITER-ENABLE-LOGIN",
+      "bug": null,
+      "name": "启用并登录 RECRUITER 合成账号",
+      "status": "PASS",
+      "detail": {
+        "enable": 200,
+        "login": 200
+      }
+    },
+    {
+      "id": "AUD-RECRUITER-REQ-LIST",
+      "bug": null,
+      "name": "RECRUITER 可读招聘需求列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "AUD-RECRUITER-REQ-EXPORT",
+      "bug": "BUG-0151?",
+      "name": "RECRUITER（role template 授予 ORG_UNIT export）导出招聘需求应 200 CSV，实际路由硬编码 COMPANY",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED",
+        "capability": "recruitment.requisition.export",
+        "anchor": "COMPANY"
+      }
+    },
+    {
+      "id": "AUD-RECRUITER-REQ-CREATE",
+      "bug": null,
+      "name": "RECRUITER 创建招聘需求请求结果（验证 ORG_UNIT 路由能力）",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "AUD-MGR-PERF-GOALS",
+      "bug": "BUG-0152?",
+      "name": "LINE_MANAGER 读取绩效目标列表（检查是否仅下属）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "itemsCount": 0,
+        "first": "{}"
+      }
+    },
+    {
+      "id": "AUD-MGR-PERF-FEEDBACK",
+      "bug": null,
+      "name": "LINE_MANAGER 读取绩效反馈列表",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "items": 0
+      }
+    },
+    {
+      "id": "AUD-MGR-PERF-CALIBRATION",
+      "bug": null,
+      "name": "LINE_MANAGER 读取绩效校准列表",
+      "status": "FAIL",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "AUD-MGR-PERF-REPORTS",
+      "bug": null,
+      "name": "LINE_MANAGER 读取绩效报表（是否全公司聚合）",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "dataKeys": [
+          "reason",
+          "capability",
+          "anchor_type"
+        ],
+        "sample": "{\"reason\":\"CAPABILITY_DENIED\",\"capability\":\"performance.report.read\",\"anchor_type\":\"SELF\"}"
+      }
+    },
+    {
+      "id": "AUD-MGR-TRAIN-REPORTS",
+      "bug": "BUG-0152?",
+      "name": "LINE_MANAGER（仅 MANAGED 培训报表能力）读取培训报表是否被 403 或泄露全公司",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "total": 2,
+        "keys": [
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "as_of",
+          "freshness",
+          "source_hash",
+          "partial",
+          "partial_reason",
+          "drilldown"
+        ],
+        "sample": "{\"items\":[{\"plan_id\":1,\"code\":\"AI_TRAIN_PLAN_20261216063818\",\"title\":\"AI测试培训计划_20261216063818\",\"year\":2026,\"budget_cents\":100000,\"training_cost_cents\":0,\"currency\":\"CNY\",\"course_count\":0,\"session_count\":0,\"enrolled_count\":0,\"completed_count"
+      }
+    },
+    {
+      "id": "AUD-MGR-TRAIN-FEEDBACK-LIST",
+      "bug": "BUG-0153?",
+      "name": "LINE_MANAGER（MANAGED training.feedback.manage）读取培训反馈应可用，路由硬编码 COMPANY 导致 403",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "training.feedback.manage",
+        "anchor": "COMPANY"
+      }
+    },
+    {
+      "id": "AUD-MGR-TRAIN-RECORDS",
+      "bug": null,
+      "name": "LINE_MANAGER 读取培训记录",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "AUD-CLOSING-INVALID-2026-13",
+      "bug": "BUG-0154?",
+      "name": "考勤关账非法月份 2026-13 应 422 且不写库",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "date": [
+            "Dates must use a real YYYY-MM-DD calendar date."
+          ]
+        },
+        "code": "VALIDATION_FAILED"
+      }
+    },
+    {
+      "id": "AUD-RECALC-INVALID-2026-13",
+      "bug": null,
+      "name": "考勤重算非法月份 2026-13 应 422",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "month": [
+            "The month must be a real calendar month in YYYY-MM format."
+          ]
+        }
+      }
+    },
+    {
+      "id": "AUD-CLOSING-INVALID-2026-00",
+      "bug": "BUG-0154?",
+      "name": "考勤关账非法月份 2026-00 应 422 且不写库",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "date": [
+            "Dates must use a real YYYY-MM-DD calendar date."
+          ]
+        },
+        "code": "VALIDATION_FAILED"
+      }
+    },
+    {
+      "id": "AUD-RECALC-INVALID-2026-00",
+      "bug": null,
+      "name": "考勤重算非法月份 2026-00 应 422",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "month": [
+            "The month must be a real calendar month in YYYY-MM format."
+          ]
+        }
+      }
+    },
+    {
+      "id": "AUD-INVALID-MONTH-DB",
+      "bug": null,
+      "name": "非法月份未落入 attendance_period_closures",
+      "status": "PASS",
+      "detail": {
+        "dbCount": "0",
+        "closures": ""
+      }
+    },
+    {
+      "id": "AUD-TRAVEL-CREATE",
+      "bug": null,
+      "name": "管理员创建差旅申请 201（用于审批锚点验证）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "tripId": 1
+      }
+    },
+    {
+      "id": "AUD-TRAVEL-HR-APPROVE",
+      "bug": "BUG-0155?",
+      "name": "HR_ADMIN（COMPANY time.travel.approve）调用专用差旅审批端点是否 200 或被 MANAGED 锚点 403",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED",
+        "capability": "time.travel.approve",
+        "anchor": "MANAGED"
+      }
+    },
+    {
+      "id": "AUD-BUG0097-FEATURE-FLAGS",
+      "bug": "BUG-0097",
+      "name": "功能开关 payroll_enabled=false 时 /v1/payroll/runs 仍可读（历史缺陷残留）",
+      "status": "PASS",
+      "detail": {
+        "features": "{\"items\":[{\"flag\":\"payroll_enabled\",\"enabled\":false,\"risky\":true},{\"flag\":\"time_enabled\",\"enabled\":false,\"risky\":true},{\"flag\":\"self_service_enabled\",\"enabled\":false,\"risky\":false},{\"flag\":\"recruitment_enabled\",\"enabled\":false,\"risky\":false",
+        "payRunsStatus": 200,
+        "total": 3
+      }
+    }
+  ]
+}

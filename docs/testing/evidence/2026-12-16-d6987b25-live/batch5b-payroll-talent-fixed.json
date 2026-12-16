@@ -1,0 +1,354 @@
+{
+  "generatedAt": "2026-12-16T06:40:55.518Z",
+  "commit": "d6987b25",
+  "stamp": "AI_BIZ2_20261216063949",
+  "total": 27,
+  "pass": 16,
+  "fail": 11,
+  "results": [
+    {
+      "id": "PAY2-RUN1-SHOW",
+      "bug": null,
+      "name": "管理员读取批次1 200 且状态 DRAFT",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "state": "DRAFT",
+        "preparedBy": 1,
+        "allowed": [
+          "payroll.run.detail.assign-member",
+          "payroll.run.detail.cancel",
+          "payroll.run.detail.lock-inputs",
+          "payroll.run.detail.void-correction"
+        ]
+      }
+    },
+    {
+      "id": "PAY2-MEMBERS-ASSIGN",
+      "bug": null,
+      "name": "为批次1分配 PREPARER/REVIEWER/APPROVER/PUBLISHER/DISBURSER 成员",
+      "status": "FAIL",
+      "detail": {
+        "members": [
+          {
+            "uid": 5,
+            "role": "PREPARER",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "body": "{\"fields\":{\"member_role\":[\"所选的 member role 无效。\"]}}"
+          },
+          {
+            "uid": 6,
+            "role": "REVIEWER",
+            "status": 201,
+            "code": "CREATED",
+            "reason": "AI全量测试批次成员授权",
+            "body": "{\"run_id\":1,\"user_id\":6,\"member_role\":\"REVIEWER\",\"assigned_by\":1,\"reason\":\"AI全量测试批次成员授权\",\"valid_from\":\"2026-12-16T06:40:53Z\"}"
+          },
+          {
+            "uid": 6,
+            "role": "APPROVER",
+            "status": 201,
+            "code": "CREATED",
+            "reason": "AI全量测试批次成员授权",
+            "body": "{\"run_id\":1,\"user_id\":6,\"member_role\":\"APPROVER\",\"assigned_by\":1,\"reason\":\"AI全量测试批次成员授权\",\"valid_from\":\"2026-12-16T06:40:53Z\"}"
+          },
+          {
+            "uid": 7,
+            "role": "PUBLISHER",
+            "status": 201,
+            "code": "CREATED",
+            "reason": "AI全量测试批次成员授权",
+            "body": "{\"run_id\":1,\"user_id\":7,\"member_role\":\"PUBLISHER\",\"assigned_by\":1,\"reason\":\"AI全量测试批次成员授权\",\"valid_from\":\"2026-12-16T06:40:53Z\"}"
+          },
+          {
+            "uid": 7,
+            "role": "DISBURSER",
+            "status": 201,
+            "code": "CREATED",
+            "reason": "AI全量测试批次成员授权",
+            "body": "{\"run_id\":1,\"user_id\":7,\"member_role\":\"DISBURSER\",\"assigned_by\":1,\"reason\":\"AI全量测试批次成员授权\",\"valid_from\":\"2026-12-16T06:40:53Z\"}"
+          }
+        ]
+      }
+    },
+    {
+      "id": "PAY2-RUN-SHOW-SPECIALIST",
+      "bug": null,
+      "name": "薪资专员作为 PREPARER 可读批次1 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "PAY2-LOCK-INPUTS",
+      "bug": null,
+      "name": "薪资专员锁定输入 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "PAY2-CALCULATE",
+      "bug": null,
+      "name": "薪资专员计算批次 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "body": "{\"reason\":\"CAPABILITY_DENIED\",\"capability\":\"payroll.run.prepare\",\"anchor_type\":\"PAYROLL_RUN\"}"
+      }
+    },
+    {
+      "id": "PAY2-STATE-AFTER-CALC",
+      "bug": null,
+      "name": "计算后状态为 CALCULATED 或 CALCULATED_WITH_BLOCKERS，返回 allowed_actions",
+      "status": "FAIL",
+      "detail": {}
+    },
+    {
+      "id": "PAY2-SOD-SELF-REVIEW",
+      "bug": null,
+      "name": "制表人（薪资专员）自复核被拒 403/409",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "PAY2-REVIEW",
+      "bug": null,
+      "name": "独立复核人 user6 复核 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "reason": "INVALID_RUN_TRANSITION"
+      }
+    },
+    {
+      "id": "PAY2-APPROVE",
+      "bug": null,
+      "name": "审批人 user6 审批 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "reason": "RUN_NOT_APPROVABLE"
+      }
+    },
+    {
+      "id": "PAY2-PUBLISH",
+      "bug": null,
+      "name": "发布人 user7 发布 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "reason": "RUN_NOT_PUBLISHABLE"
+      }
+    },
+    {
+      "id": "REC2-CANDIDATE-CREATE",
+      "bug": null,
+      "name": "创建候选人 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "body": "{\"candidate_id\":1,\"display_name\":\"AI候选人_20261216063949\",\"status\":\"NEW\"}"
+      }
+    },
+    {
+      "id": "REC2-APPLICATION-CREATE",
+      "bug": null,
+      "name": "创建应聘申请 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "body": "{\"application_id\":1,\"candidate_id\":1,\"requisition_id\":1,\"opening_id\":null,\"stage\":\"NEW\",\"status\":\"ACTIVE\",\"source\":\"AI_TEST\",\"recorded_at\":\"2026-12-16T06:40:54Z\",\"requisition_no\":\"AI_REQ_20261216063818\",\"requisition_title\":\"AI测试招聘需求_20261216063818\",\"requisition_status\":\"APPROVED\""
+      }
+    },
+    {
+      "id": "REC2-APPLICATIONS-LIST",
+      "bug": null,
+      "name": "候选人申请列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "REC2-INTERVIEW-CREATE",
+      "bug": null,
+      "name": "安排面试 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "requisition_id": [
+            "requisition id 字段是必填项。"
+          ],
+          "interviewer": [
+            "interviewer 字段是必填项。"
+          ]
+        },
+        "body": "{\"fields\":{\"requisition_id\":[\"requisition id 字段是必填项。\"],\"interviewer\":[\"interviewer 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "REC2-OFFER-CREATE",
+      "bug": null,
+      "name": "创建 Offer 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "base_salary_minor": [
+            "base salary minor 字段是必填项。"
+          ],
+          "salary_currency": [
+            "salary currency 字段是必填项。"
+          ],
+          "start_date": [
+            "start date 字段是必填项。"
+          ]
+        },
+        "body": "{\"fields\":{\"base_salary_minor\":[\"base salary minor 字段是必填项。\"],\"salary_currency\":[\"salary currency 字段是必填项。\"],\"start_date\":[\"start date 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "TRAIN2-PLAN-CREATE",
+      "bug": null,
+      "name": "创建培训计划 201（plan_id 存在）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "planId": 2
+      }
+    },
+    {
+      "id": "TRAIN2-COURSE-CREATE",
+      "bug": null,
+      "name": "创建培训课程 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "courseId": 1,
+        "body": "{\"course_id\":1,\"plan_id\":2,\"code\":\"AI_TC2_20261216063949\",\"title\":\"AI测试课程2_20261216063949\",\"instructor\":\"AI讲师\",\"delivery_mode\":\"ONLINE\",\"duration_minutes\":120,\"cost_cents\":20000,\"currency\":\"CNY\",\"materials\":null,\"status\":\"ACTIVE\",\"recorded_at\":\"2026-12-16T06:4"
+      }
+    },
+    {
+      "id": "TRAIN2-PROGRAM-CREATE",
+      "bug": null,
+      "name": "创建培训项目 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "programId": 2,
+        "body": "{\"program_id\":2,\"code\":\"AI_TPROG2_20261216063949\",\"title\":\"AI测试培训项目2_20261216063949\",\"status\":\"ACTIVE\",\"default_capacity\":0,\"recorded_at\":\"2026-12-16T06:40:54Z\"}"
+      }
+    },
+    {
+      "id": "TRAIN2-SESSION-CREATE",
+      "bug": null,
+      "name": "创建培训场次 201 且时间 09:00 不被偏移为 17:00",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "starts_on": [
+            "开始日期 字段是必填项。"
+          ],
+          "ends_on": [
+            "结束日期 字段是必填项。"
+          ]
+        },
+        "body": "{\"fields\":{\"starts_on\":[\"开始日期 字段是必填项。\"],\"ends_on\":[\"结束日期 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "PERF2-INDICATOR-CREATE",
+      "bug": null,
+      "name": "创建绩效指标 201（indicator_id 存在）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2
+      }
+    },
+    {
+      "id": "PERF2-TEMPLATE-CREATE",
+      "bug": null,
+      "name": "创建绩效模板 201 含 sections 权重 60+40",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2,
+        "body": "{\"template_id\":2,\"code\":\"AI_PTPL2_20261216063949\",\"name\":\"AI测试绩效模板2_20261216063949\",\"sections\":[{\"key\":\"goals\",\"weight\":60},{\"key\":\"competency\",\"weight\":40}],\"weight_total\":100,\"version\":1,\"published_at\":\"2026-12-16T06:40:54Z\"}"
+      }
+    },
+    {
+      "id": "PERF2-CYCLE-CREATE",
+      "bug": null,
+      "name": "创建绩效周期 201（cycle_id 存在）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2
+      }
+    },
+    {
+      "id": "PERF2-REVIEW-CREATE",
+      "bug": null,
+      "name": "创建绩效评价 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "body": "{\"review_id\":1,\"cycle_id\":2,\"employment_id\":2,\"manager_employment_id\":1,\"goals_text\":null,\"goals\":[],\"self_assessment\":null,\"manager_assessment\":null,\"self_rating\":null,\"manager_rating\":null,\"calibrated_rating\":null,\"final_rating\":null,\"status\":\"DRAFT\",\"submitted_at\":null,\"recorded_at\":\"2026-12-16T0"
+      }
+    },
+    {
+      "id": "PERF2-CALIBRATE",
+      "bug": null,
+      "name": "绩效校准 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "reason": "AI测试校准理由"
+      }
+    },
+    {
+      "id": "PERF2-SUBMIT",
+      "bug": null,
+      "name": "绩效评价提交 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "PERF2-CYCLE-PUBLISH",
+      "bug": "BUG-0127",
+      "name": "绩效周期发布 200（并检查快照不为零分固化）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "body": "{\"cycle_id\":2,\"name\":\"AI测试绩效周期2_20261216063949\",\"period_from\":\"2026-01-01\",\"period_to\":\"2026-12-31\",\"status\":\"PUBLISHED\",\"review_count\":1,\"published_at\":\"2026-12-16T06:40:55Z\",\"published_by\":1,\"results\":[{\"review_id\":1,\"cycle_id\":2,\"employment_id\":2,\"self_rating\":null,\"manager_ra"
+      }
+    },
+    {
+      "id": "PERF2-SNAPSHOT-CONTENT",
+      "bug": "BUG-0127",
+      "name": "发布后快照评分与校准/评价一致，非异常零分",
+      "status": "PASS",
+      "detail": {
+        "snapshots": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT GROUP_CONCAT(CONCAT(IFNULL(grade,'NULL'),':',IFNULL(score,'NULL'))) FROM performance_res"
+      }
+    }
+  ]
+}

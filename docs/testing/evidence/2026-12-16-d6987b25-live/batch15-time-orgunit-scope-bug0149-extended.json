@@ -1,0 +1,132 @@
+{
+  "generatedAt": "2026-12-16T07:15:43.983Z",
+  "commit": "d6987b25",
+  "stamp": "20261216071541",
+  "total": 11,
+  "pass": 6,
+  "fail": 5,
+  "results": [
+    {
+      "id": "TIME2-ROLE-AUTH-ORG3",
+      "bug": null,
+      "name": "创建 ORG_UNIT(3) 时间只读角色并授权（含 owning page）200",
+      "status": "FAIL",
+      "detail": {
+        "role": 201,
+        "auth": 422,
+        "fields": {
+          "capabilities": [
+            "Action grant has no active page or registered service owner."
+          ]
+        },
+        "reason": "ACTION_OWNER_UNKNOWN"
+      }
+    },
+    {
+      "id": "TIME2-USER-BIND-ORG3",
+      "bug": null,
+      "name": "合成用户绑定 ORG_UNIT(3) 角色 200",
+      "status": "PASS",
+      "detail": {
+        "uid": 26,
+        "bind": 200
+      }
+    },
+    {
+      "id": "TIME2-AUTHORITY-BINDINGS",
+      "bug": null,
+      "name": "授权物化后 authority_bindings 确含 ORG_UNIT(3) 时间能力",
+      "status": "FAIL",
+      "detail": {
+        "authBindings": "NULL"
+      }
+    },
+    {
+      "id": "TIME2-ORG3-ATT-ALL",
+      "bug": "BUG-0156?",
+      "name": "ORG_UNIT(3) 用户读取考勤记录全量（组织3为平台组，正常应仅见下属组织 3/107 的员工；若含其他组织如 1 或 1008(SALES) 则被放大）",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "employmentIds": [],
+        "hasOutOfOrgEmp": false,
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "TIME2-ORG3-ATT-1008",
+      "bug": "BUG-0156?",
+      "name": "ORG_UNIT(3) 用户读取 SALES(4) 员工 1008 考勤记录（预期 404 拒绝；若 200 则越权）",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "items": 0,
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "TIME2-ORG3-LEAVE-ALL",
+      "bug": "BUG-0156?",
+      "name": "ORG_UNIT(3) 用户读请假台账 scope=all（若 200 返回其他组织则越权）",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "employeeIds": [],
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "TIME2-ORG3-ONBEHALF-1008",
+      "bug": "BUG-0156?",
+      "name": "ORG_UNIT(3) 用户为 SALES 员工 1008 代登记请假（预期 403/404 拒绝）",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "TIME2-CLEANUP",
+      "bug": null,
+      "name": "停用合成用户",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "BUG0149B-CONTRACT-DRAFT",
+      "bug": null,
+      "name": "创建未来起日 DRAFT 合同 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "conId": 6,
+        "db": "DRAFT|2027-06-30"
+      }
+    },
+    {
+      "id": "BUG0149B-ACTIVATE-FUTURE-ADMIN",
+      "bug": "BUG-0149",
+      "name": "管理员对未来起日(2027-06-30) DRAFT 合同激活：合同查询/字段策略 asOf=effective_from 超出管理员绑定窗口，预期 200 但观察是否 404",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND",
+        "db": "DRAFT|2027-06-30"
+      }
+    },
+    {
+      "id": "BUG0149B-ACTIVATE-FUTURE-HR-CONTROL",
+      "bug": null,
+      "name": "HR（绑定至2027-12-16）以同一 2027-06-30 激活 200（对照）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "db": "PENDING_EFFECTIVE|2027-06-30"
+      }
+    }
+  ]
+}

@@ -1,0 +1,600 @@
+{
+  "generatedAt": "2026-12-16T06:29:33.889Z",
+  "commit": "d6987b25",
+  "stamp": "AI_ORG_20261216062929",
+  "total": 58,
+  "pass": 48,
+  "fail": 10,
+  "results": [
+    {
+      "id": "ORG-DEPT-CREATE",
+      "bug": null,
+      "name": "创建合成部门 201 且 DB 落库",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 108,
+        "data": "{\"id\":108,\"parent_id\":1,\"code\":\"AI_DEPT_20261216062929\",\"name\":\"AI测试部门_20261216062929\",\"type\":\"DEPARTMENT\",\"status\":\"ACTIVE\",\"manager_employment_id\":null,\"headcount_limit\":null,\"headcount\":null,\"direct_headcount\":null,\"valid_from\":\"2026-12-16\",\"valid_to\":\"9999-12-31\"}"
+      }
+    },
+    {
+      "id": "ORG-DEPT-DUP",
+      "bug": null,
+      "name": "重复部门编码被拒（409/422）",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT"
+      }
+    },
+    {
+      "id": "ORG-DEPT-INVALID",
+      "bug": null,
+      "name": "部门非法输入被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "ORG-DEPT-SEARCH-HIT",
+      "bug": null,
+      "name": "按名称关键词搜索命中新部门且排除其他",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "ORG-DEPT-SEARCH-EMPTY",
+      "bug": null,
+      "name": "无匹配部门关键词返回 total=0",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "ORG-DEPT-UPDATE",
+      "bug": null,
+      "name": "部门改名 200 且回显新名称",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "ORG-DEPT-IMPACT",
+      "bug": null,
+      "name": "组织迁移影响预览接口 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "ORG-DEPT-CYCLE-GUARD",
+      "bug": null,
+      "name": "将父组织移动到子组织下（循环）被 422/409 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED"
+      }
+    },
+    {
+      "id": "ORG-DEPT-MEMBERS-EMPTY",
+      "bug": null,
+      "name": "新部门成员查询 200 空列表",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "ORG-DEPT-STAFFING",
+      "bug": null,
+      "name": "部门编制查询 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "ORG-DEPT-MGR-DENY",
+      "bug": null,
+      "name": "经理创建部门被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "ORG-POS-CREATE",
+      "bug": null,
+      "name": "创建合成岗位 201 且回显 status",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "data": "{\"id\":1,\"org_unit_id\":108,\"code\":\"AI_POS_20261216062929\",\"title\":\"AI测试岗位_20261216062929\",\"grade\":null,\"headcount_limit\":null,\"occupancy\":0,\"vacancies\":null,\"status\":\"ACTIVE\",\"valid_from\":\"2026-12-16\",\"valid_to\":\"9999-12-31\"}"
+      }
+    },
+    {
+      "id": "ORG-POS-DUP",
+      "bug": null,
+      "name": "重复岗位编码被拒 409/422",
+      "status": "PASS",
+      "detail": {
+        "status": 409
+      }
+    },
+    {
+      "id": "ORG-POS-INVALID",
+      "bug": null,
+      "name": "岗位非法输入被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "ORG-POS-DETAIL",
+      "bug": null,
+      "name": "岗位详情 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "AI_POS_20261216062929"
+      }
+    },
+    {
+      "id": "ORG-POS-UPDATE",
+      "bug": null,
+      "name": "岗位编辑标题并禁用 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"id\":1,\"org_unit_id\":108,\"code\":\"AI_POS_20261216062929\",\"title\":\"AI测试岗位_改名_20261216062929\",\"grade\":null,\"headcount_limit\":null,\"occupancy\":0,\"vacancies\":null,\"status\":\"DISABLED\",\"valid_from\":\"2026-12-16\",\"valid_to\":\"999"
+      }
+    },
+    {
+      "id": "ORG-POS-STAFF",
+      "bug": null,
+      "name": "岗位在岗人员查询 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "ORG-POS-SEARCH",
+      "bug": null,
+      "name": "岗位关键词查询 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "ORG-POS-EXPORT-HR",
+      "bug": null,
+      "name": "HR 导出岗位（200 且内容类型为 CSV/Excel）",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "ORG-UNITS-EXPORT-HR",
+      "bug": null,
+      "name": "HR 导出组织架构 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "EMP-LIST-PAGE1",
+      "bug": null,
+      "name": "员工列表分页 page=1,size=10 返回 10 条 total=18",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 10,
+        "total": 18
+      }
+    },
+    {
+      "id": "EMP-LIST-PAGE2-NO-OVERLAP",
+      "bug": null,
+      "name": "第二页 8 条且与第一页无重叠",
+      "status": "PASS",
+      "detail": {
+        "page2Count": 8,
+        "overlap": []
+      }
+    },
+    {
+      "id": "EMP-SEARCH-EMPNO",
+      "bug": null,
+      "name": "按工号搜索 DEMO-0001 精确命中 1 条",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "EMP-SEARCH-NONE",
+      "bug": null,
+      "name": "无匹配关键词返回 total=0",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "EMP-FILTER-STATUS-PROBATION",
+      "bug": "BUG-0025",
+      "name": "员工状态筛选 status=PROBATION 准确返回试用期员工",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "ids": [
+          1012
+        ]
+      }
+    },
+    {
+      "id": "EMP-EXPORT-HR",
+      "bug": null,
+      "name": "HR 员工导出 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "EMP-DETAIL-ADMIN",
+      "bug": "BUG-0129",
+      "name": "管理员读取员工详情 200（多角色叠加无 SQL 错误）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "employment_id",
+          "person_id",
+          "person_name",
+          "employee_no",
+          "status",
+          "employment_type",
+          "hire_date",
+          "valid_from",
+          "valid_to",
+          "archived_at"
+        ]
+      }
+    },
+    {
+      "id": "EMP-TIMELINE-ADMIN",
+      "bug": "BUG-0129",
+      "name": "管理员读取员工任职时间线 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 404
+      }
+    },
+    {
+      "id": "EMP-DETAIL-HR",
+      "bug": null,
+      "name": "HR 读取员工详情 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "EMP-DETAIL-MGR-SUB",
+      "bug": null,
+      "name": "经理读取下属员工详情 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "EMP-DETAIL-MGR-NONSUB",
+      "bug": "BUG-0143",
+      "name": "经理读取非下属员工 1001 返回 404/403",
+      "status": "PASS",
+      "detail": {
+        "status": 404
+      }
+    },
+    {
+      "id": "EMP-EDU-CREATE",
+      "bug": null,
+      "name": "员工教育经历创建 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "EMP-EDU-LIST",
+      "bug": null,
+      "name": "教育经历列表包含新建记录",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "EMP-EDU-UPDATE",
+      "bug": null,
+      "name": "教育经历编辑 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "EMP-EDU-RETIRE",
+      "bug": null,
+      "name": "教育经历退役 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "EMP-CONTACT-CREATE",
+      "bug": null,
+      "name": "员工紧急联系人创建 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1
+      }
+    },
+    {
+      "id": "EMP-CONTACT-RETIRE",
+      "bug": null,
+      "name": "紧急联系人退役 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "EMP-EXP-CREATE",
+      "bug": null,
+      "name": "工作经历创建 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1
+      }
+    },
+    {
+      "id": "EMP-EXP-RETIRE",
+      "bug": null,
+      "name": "工作经历退役 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "EMP-CERT-CREATE",
+      "bug": null,
+      "name": "员工证照创建 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "certificate_type": [
+            "certificate type 字段是必填项。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "CON-TEMPLATE-CREATE",
+      "bug": null,
+      "name": "合同模板创建 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1
+      }
+    },
+    {
+      "id": "CON-TEMPLATE-PUBLISH",
+      "bug": null,
+      "name": "合同模板发布 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "CON-CREATE",
+      "bug": "BUG-0130",
+      "name": "管理员为员工2创建合同 201（多角色叠加不 404）",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "contract_type": [
+            "所选的 contract type 无效。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "CON-DUP-NO",
+      "bug": null,
+      "name": "重复合同号被 409/422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED"
+      }
+    },
+    {
+      "id": "CON-DATE-INVERTED",
+      "bug": null,
+      "name": "合同结束早于开始被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "CON-LEDGER-ADMIN",
+      "bug": "BUG-0130",
+      "name": "管理员合同台账 200（多角色叠加不 404）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "CON-EXPORT-HR",
+      "bug": null,
+      "name": "HR 合同导出 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "CON-HR-CREATE",
+      "bug": null,
+      "name": "HR 创建合同 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "contract_type": [
+            "所选的 contract type 无效。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "CON-MGR-LEDGER-DENY",
+      "bug": null,
+      "name": "经理读取合同台账被拒 403/404",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "EMP-ARCHIVE",
+      "bug": null,
+      "name": "管理员归档员工 6 成功 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "EMP-ARCHIVE-HIDDEN",
+      "bug": null,
+      "name": "归档后默认列表不含员工 6",
+      "status": "PASS",
+      "detail": {
+        "total": 17
+      }
+    },
+    {
+      "id": "EMP-ARCHIVE-INCLUDE",
+      "bug": null,
+      "name": "include_archived=1 可查到员工 6",
+      "status": "PASS",
+      "detail": {
+        "found": true
+      }
+    },
+    {
+      "id": "EMP-RESTORE",
+      "bug": null,
+      "name": "管理员恢复归档员工 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "EMP-REARCHIVE-SAME-DAY",
+      "bug": "BUG-0131",
+      "name": "恢复后同日再次归档成功不 500",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "EMP-RESTORE-FINAL",
+      "bug": null,
+      "name": "再次恢复正常 200 恢复原状",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "LC-ONBOARD-CREATE",
+      "bug": null,
+      "name": "入职申请创建 201 且生成 Case",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": "{\"fields\":{\"terms\":[\"terms 字段是必填项。\"],\"terms.work_location\":[\"terms.work location 字段是必填项。\"],\"terms.work_schedule\":[\"terms.work schedule 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "LC-ONBOARD-CASE",
+      "bug": null,
+      "name": "入职申请未生成 caseId，后续跳过",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "body": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"The given data was invalid.\",\"data\":{\"fields\":{\"terms\":[\"terms 字段是必填项。\"],\"terms.work_location\":[\"terms.work location 字段是必填项。\"],\"terms.work_schedule\":[\"terms.work schedule 字段是必填项。\"]}},\"request_id\":\"01M9YRNEZ5JNJKS5J5ZMMAPGMN\"}"
+      }
+    },
+    {
+      "id": "WF-NOTICE-CREATE",
+      "bug": null,
+      "name": "管理员创建公告草稿 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "body": [
+            "body 必须是字符串。"
+          ]
+        }
+      }
+    }
+  ]
+}

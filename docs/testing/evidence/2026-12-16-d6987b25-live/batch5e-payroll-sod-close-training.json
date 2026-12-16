@@ -1,0 +1,171 @@
+{
+  "generatedAt": "2026-12-16T06:45:06.370Z",
+  "commit": "d6987b25",
+  "stamp": "20261216064400",
+  "total": 17,
+  "pass": 17,
+  "fail": 0,
+  "results": [
+    {
+      "id": "PAYSOD-CREATE-PUBLISHER-USER",
+      "bug": null,
+      "name": "创建独立合成发布人账号 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 13
+      }
+    },
+    {
+      "id": "PAYSOD-BIND-PUBLISHER-ROLE",
+      "bug": null,
+      "name": "为独立发布人绑定 PAYROLL_APPROVER 角色（窗口内）200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "PAYSOD-PUBLISHER-LOGIN",
+      "bug": null,
+      "name": "独立发布人登录成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "PAYSOD-ASSIGN-RUN-MEMBER",
+      "bug": null,
+      "name": "为独立发布人分配批次1 PUBLISHER + DISBURSER 成员 201",
+      "status": "PASS",
+      "detail": {
+        "pubStatus": 201,
+        "disStatus": 201,
+        "reason": "AI全量测试独立发布成员授权"
+      }
+    },
+    {
+      "id": "PAYSOD-PUBLISH",
+      "bug": null,
+      "name": "独立发布人发布批次1 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "PAYSOD-MARK-PAID",
+      "bug": null,
+      "name": "标记发放 PAID 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "PAYSOD-CLOSE",
+      "bug": null,
+      "name": "关账 CLOSED 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "PAYSOD-RECON",
+      "bug": null,
+      "name": "对账接口 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"run_id\":1,\"period\":\"2026-12\",\"status\":\"CLOSED\",\"employee_count\":18,\"payslip_count\":18,\"gross_cents\":20220000,\"deductions_cents\":3473880,\"net_cents\":16746120,\"employer_cost_cents\":24870600,\"differenc"
+      }
+    },
+    {
+      "id": "PAYSOD-BANK-EXPORT",
+      "bug": "BUG-0022",
+      "name": "已关闭批次 BANK 导出 200 不 500",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "PAYSOD-TAX-EXPORT",
+      "bug": "BUG-0022",
+      "name": "已关闭批次 TAX 导出 200 不 500",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "PAYSOD-PAYSLIPS",
+      "bug": null,
+      "name": "工资条管理列表 200 含 18 条",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 18
+      }
+    },
+    {
+      "id": "PAYSOD-DB-CLOSED",
+      "bug": null,
+      "name": "DB 状态 CLOSED/PUBLISHED/REGISTERED 且 gross=20220000 net=16746120",
+      "status": "PASS",
+      "detail": {
+        "row": "CLOSED|PUBLISHED|REGISTERED|20220000|16746120"
+      }
+    },
+    {
+      "id": "PAYSOD-CLOSED-IMMUTABLE",
+      "bug": null,
+      "name": "已关闭批次重新计算被 409 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "reason": "RUN_NOT_CALCULABLE"
+      }
+    },
+    {
+      "id": "TRAIN3-CHECKIN-IN",
+      "bug": null,
+      "name": "通过 /training/sessions/1/checkins 签到 200/201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "body": "{\"checkin_id\":1,\"session_id\":1,\"employment_id\":2,\"checked_in_at\":\"2026-12-16T06:45:06Z\",\"checked_out_at\":null,\"study_minutes\":0,\"recorded_at\":\"2026-12-16T06:45:06Z\"}"
+      }
+    },
+    {
+      "id": "TRAIN3-CHECKOUT",
+      "bug": null,
+      "name": "通过 /training/sessions/1/checkins 签退 200/201",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "TRAIN3-COMPLETE",
+      "bug": null,
+      "name": "培训完成 200/201（completion_result=PASS）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "body": "{\"enrollment_id\":1,\"session_id\":1,\"employment_id\":2,\"status\":\"COMPLETED\",\"attended\":true,\"completion_result\":\"PASS\",\"score\":null,\"completed_at\":\"2026-12-16T06:45:06Z\",\"latest_exam_attempt_id\":null,\"latest_exam_attempt_score\":null}"
+      }
+    },
+    {
+      "id": "TRAIN3-REPORT",
+      "bug": null,
+      "name": "培训报表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    }
+  ]
+}

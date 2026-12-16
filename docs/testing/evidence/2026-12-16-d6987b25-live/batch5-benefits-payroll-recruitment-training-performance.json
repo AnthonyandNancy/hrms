@@ -1,0 +1,387 @@
+{
+  "generatedAt": "2026-12-16T06:39:24.238Z",
+  "commit": "d6987b25",
+  "stamp": "AI_BIZ_20261216063818",
+  "total": 35,
+  "pass": 21,
+  "fail": 14,
+  "results": [
+    {
+      "id": "BEN-PLAN-CREATE",
+      "bug": null,
+      "name": "创建福利计划 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "body": "{\"id\":1,\"code\":\"AI_BP_20261216063818\",\"name\":\"AI测试福利计划_20261216063818\",\"employer_rate\":\"0.050000\",\"employee_rate\":\"0.020000\",\"effective_from\":\"2026-01-01\",\"effective_to\":\"2027-12-31\",\"version\":1}"
+      }
+    },
+    {
+      "id": "BEN-PLAN-LIST",
+      "bug": null,
+      "name": "福利计划列表 200 含新计划",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "BEN-ENROLLMENT-CREATE",
+      "bug": null,
+      "name": "员工2参保福利 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "body": "{\"id\":1,\"plan_id\":1,\"employment_id\":2,\"base_amount_cents\":800000,\"employee_rate\":\"0.020000\",\"employer_rate\":\"0.050000\",\"employee_contribution_cents\":16000,\"employer_contribution_cents\":40000,\"effective_from\":\"2026-12-01\",\"effective_to\":null,\"version\":1}"
+      }
+    },
+    {
+      "id": "BEN-TRANSACTION-CREATE",
+      "bug": null,
+      "name": "福利缴费交易 201 且金额计算正确（员工2%=16000，雇主5%=40000）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "reason": null,
+        "data": "{\"id\":1,\"enrollment_id\":1,\"employment_id\":2,\"period\":\"2026-12\",\"base_amount_cents\":800000,\"employee_amount_cents\":16000,\"employer_amount_cents\":40000,\"total_amount_cents\":56000,\"payroll_run_id\":null,\"entry_type\":\"RECORD\",\"reversal_of_id\":null,\"reversed_by_id\":null,\"reason\":null,\"source_hash\":\"9edeca"
+      }
+    },
+    {
+      "id": "BEN-TRANSACTION-REVERSE",
+      "bug": null,
+      "name": "福利交易冲销 200/201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "reason": "AI测试冲销福利交易",
+        "body": "{\"id\":2,\"enrollment_id\":1,\"employment_id\":2,\"period\":\"2026-12\",\"base_amount_cents\":800000,\"employee_amount_cents\":16000,\"employer_amount_cents\":40000,\"total_amount_cents\":56000,\"payroll_run_id\":null,\"entry_type\":\"REVERSAL\",\"reversal_of_id\":"
+      }
+    },
+    {
+      "id": "BEN-TRANSACTION-LIST",
+      "bug": null,
+      "name": "福利交易列表 200 含原交易与冲销",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 2,
+        "items": [
+          {
+            "id": 2,
+            "entry_type": "REVERSAL",
+            "reversal_of_id": 1
+          },
+          {
+            "id": 1,
+            "entry_type": "RECORD"
+          }
+        ]
+      }
+    },
+    {
+      "id": "BEN-MGR-DENY",
+      "bug": null,
+      "name": "经理创建福利计划被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "BEN-EMPLOYEE-DENY",
+      "bug": null,
+      "name": "无业务角色员工读福利列表 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "PAY-ITEM-CREATE",
+      "bug": null,
+      "name": "创建薪资项目 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "body": "{\"id\":1,\"item_version_id\":1,\"code\":\"AI_BASE_20261216063818\",\"version\":1,\"status\":\"ACTIVE\",\"version_status\":\"ACTIVE\",\"name\":\"AI测试基本工资项\",\"type\":\"EARNING\",\"taxable\":true,\"insurable\":true,\"calculation\":\"FIXED\",\"formula_json\":null,\"sort_order\":10,\"effective_from\":\"2026-01-01\",\"effecti"
+      }
+    },
+    {
+      "id": "PAY-ITEM-DUP",
+      "bug": null,
+      "name": "重复薪资项目编码被拒 409/422",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "reason": "PAYROLL_ITEM_CODE_EXISTS"
+      }
+    },
+    {
+      "id": "PAY-SCHEME-CREATE",
+      "bug": null,
+      "name": "创建薪资方案 201 含薪资项",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "body": "{\"id\":1,\"code\":\"AI_SCHEME_20261216063818\",\"name\":\"AI测试薪资方案_20261216063818\",\"currency\":\"CNY\",\"version\":1,\"base_salary_cents\":800000}"
+      }
+    },
+    {
+      "id": "PAY-EMPLOYEE-PLAN",
+      "bug": null,
+      "name": "为员工2设置薪资方案/薪酬档案 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "reason": "COMPENSATION_SCHEME_NOT_EFFECTIVE",
+        "body": "{\"reason\":\"COMPENSATION_SCHEME_NOT_EFFECTIVE\"}"
+      }
+    },
+    {
+      "id": "PAY-STATUTORY-LIST",
+      "bug": null,
+      "name": "法定参数列表 200 且含 9 条 DEMO-2026-V1",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 9
+      }
+    },
+    {
+      "id": "PAY-RUN-CREATE",
+      "bug": null,
+      "name": "创建 2026-12 薪资批次 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "body": "{\"id\":1,\"period\":\"2026-12\",\"run_type\":\"REGULAR\",\"status\":\"DRAFT\",\"correction_of_run_id\":null,\"correction_baseline_run_id\":null,\"correction_sequence\":1,\"correction_status\":\"OPEN\",\"correction_voided_at\":null,\"correction_void_reason\":null,\"prior_correction_ids\":[],\"correction_target_net_cents\":null,\"co"
+      }
+    },
+    {
+      "id": "PAY-RUN-SHOW-PAYROLL",
+      "bug": null,
+      "name": "薪资专员读取批次详情 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "PAY-RUN-LOCK-INPUTS",
+      "bug": null,
+      "name": "薪资专员锁定输入 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "PAY-RUN-CALCULATE",
+      "bug": null,
+      "name": "薪资专员计算批次 200 并返回结果",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "body": "{\"reason\":\"CAPABILITY_DENIED\",\"capability\":\"payroll.run.prepare\",\"anchor_type\":\"PAYROLL_RUN\"}"
+      }
+    },
+    {
+      "id": "PAY-RUN-STATE-AFTER-CALC",
+      "bug": null,
+      "name": "计算后批次状态为 CALCULATED 或 CALCULATED_WITH_BLOCKERS",
+      "status": "FAIL",
+      "detail": {}
+    },
+    {
+      "id": "PAY-RUN-SOD-SELF-REVIEW",
+      "bug": null,
+      "name": "制表人自复核被 SoD 409/403 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "PAY-RUN-REVIEW",
+      "bug": null,
+      "name": "独立复核人复核批次 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "PAY-RUN-APPROVE",
+      "bug": null,
+      "name": "审批人审批批次 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "PAY-RUN-PUBLISH",
+      "bug": null,
+      "name": "发布人发布批次 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "PAY-SPEC-NO-APPROVE",
+      "bug": null,
+      "name": "薪资专员调用 approve 被拒 403/409",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "id": "PAY-APPR-NO-PREPARE",
+      "bug": null,
+      "name": "薪资审批人创建批次被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "REC-REQ-CREATE",
+      "bug": null,
+      "name": "创建招聘需求 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 201,
+        "body": "{\"requisition_id\":1,\"requisition_no\":\"AI_REQ_20261216063818\",\"title\":\"AI测试招聘需求_20261216063818\",\"org_unit_id\":3,\"owner_employment_id\":null,\"org_unit_name\":\"平台组\",\"status\":\"PENDING_APPROVAL\",\"headcount\":1,\"budget_minor\":500000,\"budget_currency\":\"CNY\",\"target_start_date\":\"2027-02-01\""
+      }
+    },
+    {
+      "id": "REC-REQ-DUP-409",
+      "bug": "BUG-0144",
+      "name": "重复招聘需求编号返回 409 而非 500",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "REQUISITION_DUPLICATE"
+      }
+    },
+    {
+      "id": "REC-REQ-APPROVE",
+      "bug": null,
+      "name": "HR 审批招聘需求 200 且 effect APPLIED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "effectStatus": "APPLIED"
+      }
+    },
+    {
+      "id": "REC-CANDIDATE-CREATE",
+      "bug": null,
+      "name": "创建候选人 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "display_name": [
+            "display name 字段是必填项。"
+          ]
+        },
+        "body": "{\"fields\":{\"display_name\":[\"display name 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "REC-BOARD",
+      "bug": null,
+      "name": "招聘看板 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "REC-REPORTS",
+      "bug": null,
+      "name": "招聘报表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "TRAIN-PLAN-CREATE",
+      "bug": null,
+      "name": "创建培训计划 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 201,
+        "body": "{\"plan_id\":1,\"code\":\"AI_TRAIN_PLAN_20261216063818\",\"title\":\"AI测试培训计划_20261216063818\",\"year\":2026,\"budget_cents\":100000,\"currency\":\"CNY\",\"status\":\"ACTIVE\",\"recorded_at\":\"2026-12-16T06:39:24Z\"}"
+      }
+    },
+    {
+      "id": "PERF-INDICATOR-CREATE",
+      "bug": null,
+      "name": "创建绩效指标 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 201,
+        "body": "{\"indicator_id\":1,\"code\":\"AI_KPI_20261216063818\",\"name\":\"AI测试指标_20261216063818\",\"category\":\"DELIVERY\",\"data_source\":\"MANUAL\",\"description\":\"AI测试绩效指标\",\"active\":true,\"recorded_at\":\"2026-12-16T06:39:24Z\"}"
+      }
+    },
+    {
+      "id": "PERF-TEMPLATE-CREATE",
+      "bug": null,
+      "name": "创建绩效模板 201 含 sections 权重 60+40",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "sections.0.key": [
+            "sections.0.key 字段是必填项。"
+          ],
+          "sections.1.key": [
+            "sections.1.key 字段是必填项。"
+          ]
+        },
+        "body": "{\"fields\":{\"sections.0.key\":[\"sections.0.key 字段是必填项。\"],\"sections.1.key\":[\"sections.1.key 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "PERF-CYCLE-CREATE",
+      "bug": null,
+      "name": "创建绩效周期 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 201,
+        "body": "{\"cycle_id\":1,\"name\":\"AI测试绩效周期_20261216063818\",\"period_from\":\"2026-01-01\",\"period_to\":\"2026-12-31\",\"status\":\"ACTIVE\"}"
+      }
+    },
+    {
+      "id": "PERF-REPORTS",
+      "bug": null,
+      "name": "绩效报表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    }
+  ]
+}

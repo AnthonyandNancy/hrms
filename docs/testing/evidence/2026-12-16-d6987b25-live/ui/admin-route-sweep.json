@@ -1,0 +1,312 @@
+[
+  {
+    "route": "/dashboard",
+    "label": "首页看板",
+    "url": "/dashboard",
+    "textLen": 1103,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "首页看板 · HRMS"
+  },
+  {
+    "route": "/reports",
+    "label": "报表",
+    "url": "/reports?report=CONTRACT_EXPIRY",
+    "textLen": 564,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "报表目录 · HRMS"
+  },
+  {
+    "route": "/hr/employees",
+    "label": "员工列表",
+    "url": "/hr/employees",
+    "textLen": 1132,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "员工列表 · HRMS"
+  },
+  {
+    "route": "/hr/employees/2",
+    "label": "员工详情",
+    "url": "/hr/employees/2",
+    "textLen": 398,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "员工档案详情 · HRMS"
+  },
+  {
+    "route": "/hr/departments",
+    "label": "部门",
+    "url": "/hr/departments?tab=overview&dept=108",
+    "textLen": 424,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "组织架构树 · HRMS"
+  },
+  {
+    "route": "/hr/positions",
+    "label": "岗位",
+    "url": "/hr/positions",
+    "textLen": 308,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "岗位目录 · HRMS"
+  },
+  {
+    "route": "/hr/movements",
+    "label": "异动",
+    "url": "/hr/movements",
+    "textLen": 1146,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "异动列表 · HRMS"
+  },
+  {
+    "route": "/hr/contracts",
+    "label": "合同台账",
+    "url": "/hr/contracts",
+    "textLen": 422,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "合同台账 · HRMS"
+  },
+  {
+    "route": "/hr/contracts/1",
+    "label": "合同详情",
+    "url": "/hr/contracts/1",
+    "textLen": 77,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "合同台账详情 · HRMS"
+  },
+  {
+    "route": "/attendance",
+    "label": "考勤",
+    "url": "/attendance",
+    "textLen": 164,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "员工考勤 · HRMS"
+  },
+  {
+    "route": "/leave",
+    "label": "请假",
+    "url": "/leave",
+    "textLen": 442,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "请假管理 · HRMS"
+  },
+  {
+    "route": "/overtime",
+    "label": "加班",
+    "url": "/overtime?tab=requests",
+    "textLen": 281,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "加班管理 · HRMS"
+  },
+  {
+    "route": "/travel",
+    "label": "出差",
+    "url": "/travel",
+    "textLen": 219,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "出差管理 · HRMS"
+  },
+  {
+    "route": "/payroll",
+    "label": "薪资",
+    "url": "/payroll",
+    "textLen": 652,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "薪资概览 · HRMS"
+  },
+  {
+    "route": "/payroll/runs/1",
+    "label": "薪资批次",
+    "url": "/payroll/runs/1",
+    "textLen": 1711,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "薪资批次详情 · HRMS"
+  },
+  {
+    "route": "/performance",
+    "label": "绩效",
+    "url": "/performance",
+    "textLen": 410,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "绩效周期 · HRMS"
+  },
+  {
+    "route": "/performance/cycles/2",
+    "label": "绩效周期",
+    "url": "/performance/cycles/2",
+    "textLen": 292,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "绩效周期详情 · HRMS"
+  },
+  {
+    "route": "/recruitment/requests",
+    "label": "招聘需求",
+    "url": "/recruitment/requests",
+    "textLen": 312,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "招聘需求列表 · HRMS"
+  },
+  {
+    "route": "/recruitment/candidates",
+    "label": "候选人",
+    "url": "/recruitment/candidates",
+    "textLen": 300,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "候选人列表 · HRMS"
+  },
+  {
+    "route": "/training",
+    "label": "培训",
+    "url": "/training",
+    "textLen": 403,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "培训计划 · HRMS"
+  },
+  {
+    "route": "/notices",
+    "label": "公告",
+    "url": "/notices",
+    "textLen": 221,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "公告列表 · HRMS"
+  },
+  {
+    "route": "/system/users",
+    "label": "用户管理",
+    "url": "/system/users",
+    "textLen": 1481,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "用户管理 · HRMS"
+  },
+  {
+    "route": "/system/roles",
+    "label": "角色管理",
+    "url": "/system/roles",
+    "textLen": 0,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "角色管理 · HRMS"
+  },
+  {
+    "route": "/system/pages",
+    "label": "页面管理",
+    "url": "/system/pages",
+    "textLen": 2556,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "页面管理 · HRMS"
+  },
+  {
+    "route": "/system/permissions",
+    "label": "权限管理",
+    "url": "/system/permissions",
+    "textLen": 2556,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "权限管理 · HRMS"
+  },
+  {
+    "route": "/workflow",
+    "label": "流程中心",
+    "url": "/workflow",
+    "textLen": 202,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "审批流程中心 · HRMS"
+  },
+  {
+    "route": "/benefits",
+    "label": "福利",
+    "url": "/benefits",
+    "textLen": 344,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "社保公积金与福利 · HRMS"
+  },
+  {
+    "route": "/system/settings",
+    "label": "系统设置",
+    "url": "/system/settings",
+    "textLen": 147,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "公司设置 · HRMS"
+  },
+  {
+    "route": "/notifications",
+    "label": "通知",
+    "url": "/notifications",
+    "textLen": 403,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "消息与通知中心 · HRMS"
+  },
+  {
+    "route": "/system/audit",
+    "label": "审计",
+    "url": "/system/audit",
+    "textLen": 2402,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "日志审计与运维 · HRMS"
+  },
+  {
+    "route": "/account",
+    "label": "账户安全",
+    "url": "/account",
+    "textLen": 456,
+    "forbidden": false,
+    "consoleErrors": [],
+    "badResponses": [],
+    "title": "登录与账号安全 · HRMS"
+  }
+]

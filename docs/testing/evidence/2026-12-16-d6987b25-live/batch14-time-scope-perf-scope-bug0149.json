@@ -1,0 +1,192 @@
+{
+  "generatedAt": "2026-12-16T07:13:55.973Z",
+  "commit": "d6987b25",
+  "stamp": "20261216071351",
+  "total": 16,
+  "pass": 7,
+  "fail": 9,
+  "results": [
+    {
+      "id": "TIME-ROLE-CREATE-ORG3",
+      "bug": null,
+      "name": "创建仅 ORG_UNIT(3) 的时间只读自定义角色并授权 200",
+      "status": "FAIL",
+      "detail": {
+        "roleCreate": 201,
+        "auth": 422,
+        "fields": {
+          "capabilities": [
+            "Action grant has no active page or registered service owner."
+          ]
+        },
+        "reason": "ACTION_OWNER_UNKNOWN"
+      }
+    },
+    {
+      "id": "TIME-USER-BIND-ORG3",
+      "bug": null,
+      "name": "绑定 ORG_UNIT(3) 角色到合成用户 200",
+      "status": "PASS",
+      "detail": {
+        "uid": 25,
+        "bind": 200
+      }
+    },
+    {
+      "id": "TIME-USER-LOGIN-ORG3",
+      "bug": null,
+      "name": "ORG_UNIT(3) 合成用户登录成功 200",
+      "status": "PASS",
+      "detail": {
+        "login": 200
+      }
+    },
+    {
+      "id": "TIME-ORG3-ATT-RECORDS-ALL",
+      "bug": "BUG-0156?",
+      "name": "ORG_UNIT(3) 用户读取考勤记录全量（应仅组织3及其子组织，若含 1008/组织4 则放大为 COMPANY）",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "employmentIds": [],
+        "sample": "{}"
+      }
+    },
+    {
+      "id": "TIME-ORG3-ATT-RECORDS-1008",
+      "bug": "BUG-0156?",
+      "name": "ORG_UNIT(3) 用户读取组织4员工1008考勤记录是否 200（越权）",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "items": 0,
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "TIME-ORG3-ATT-EXPORT-1008",
+      "bug": "BUG-0156?",
+      "name": "ORG_UNIT(3) 用户导出组织4员工1008考勤 CSV 是否 200（越权导出）",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "TIME-ORG3-LEAVE-ALL",
+      "bug": "BUG-0156?",
+      "name": "ORG_UNIT(3) 用户以 scope=all 读取请假台账是否 200（全公司）",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "items": 0,
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "TIME-ORG3-CLEANUP",
+      "bug": null,
+      "name": "停用 ORG_UNIT(3) 合成用户",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "PERF-GOALS-CREATE",
+      "bug": null,
+      "name": "管理员为范围内员工2与范围外员工8创建绩效目标 201",
+      "status": "PASS",
+      "detail": {
+        "inStatus": 201,
+        "outStatus": 201
+      }
+    },
+    {
+      "id": "PERF-MGR-GOALS-LEAK",
+      "bug": "BUG-0157?",
+      "name": "LINE_MANAGER 读取 /v1/performance/goals 仅应见下属(2,3,4,5)，若返回员工8目标则数据越权",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "total": 2,
+        "employmentIds": [
+          8,
+          2
+        ],
+        "containsOutOfScope8": true
+      }
+    },
+    {
+      "id": "BUG0149-CONTRACT-CREATE",
+      "bug": null,
+      "name": "创建 BUG-0149 验证合同 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "conId": 4
+      }
+    },
+    {
+      "id": "BUG0149-ACTIVATE-TODAY",
+      "bug": null,
+      "name": "管理员当日激活合同 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "reason": "CONTRACT_NOT_ACTIVATABLE"
+      }
+    },
+    {
+      "id": "BUG0149-AMEND-FUTURE-404",
+      "bug": "BUG-0149",
+      "name": "管理员以 2027-06-30（晚于绑定有效至 2027-01-15）变更 ACTIVE 合同返回 404 且不写库",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "before": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT CONCAT(status,'|',IFNULL(termination_date,''),'|',IFNULL(DATE(valid_",
+        "after": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT CONCAT(status,'|',IFNULL(termination_date,''),'|',IFNULL(DATE(valid_"
+      }
+    },
+    {
+      "id": "BUG0149-TERMINATE-FUTURE-404",
+      "bug": "BUG-0149",
+      "name": "管理员以 2027-06-30 终止 ACTIVE 合同返回 404 且状态保持 ACTIVE",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND",
+        "dbStatus": "ACTIVE"
+      }
+    },
+    {
+      "id": "BUG0149-TERMINATE-FUTURE-HR-CONTROL",
+      "bug": null,
+      "name": "同请求改用 HR（绑定有效至 2027-12-16）终止 200（对照组，证明根因是管理员绑定窗口）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "dbStatus": "TERMINATED",
+        "validTo": "2027-12-16 00:00:00",
+        "adminValidTo": "2027-01-15 00:00:00"
+      }
+    },
+    {
+      "id": "BUG0149-ACTIVATE-FUTURE-404",
+      "bug": "BUG-0149",
+      "name": "管理员以 2027-06-30 激活 DRAFT 合同返回 404 且状态保持 DRAFT",
+      "status": "FAIL",
+      "detail": {
+        "con2Id": 5,
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "CONTRACT_NOT_ACTIVATABLE",
+        "dbStatus": "ACTIVE"
+      }
+    }
+  ]
+}

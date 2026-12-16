@@ -1,0 +1,370 @@
+{
+  "generatedAt": "2026-12-16T06:35:25.948Z",
+  "commit": "d6987b25",
+  "stamp": "AI_TIME_20261216063522",
+  "total": 35,
+  "pass": 26,
+  "fail": 9,
+  "results": [
+    {
+      "id": "TIME-LEAVE-TYPES",
+      "bug": null,
+      "name": "请假类型列表 200 且含 ANNUAL/SICK/PERSONAL",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 3,
+        "codes": [
+          "ANNUAL",
+          "PERSONAL",
+          "SICK"
+        ]
+      }
+    },
+    {
+      "id": "TIME-LEAVE-TYPE-CREATE",
+      "bug": null,
+      "name": "创建合成请假类型 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 4,
+        "body": "{\"id\":4,\"code\":\"AI_LT_20261216063522\",\"name\":\"AI测试假种_20261216063522\",\"unit\":\"DAY\",\"is_statutory\":false,\"is_annual\":false,\"requires_attachment\":false,\"allow_negative\":false,\"status\":\"ACTIVE\",\"version\":1}"
+      }
+    },
+    {
+      "id": "TIME-LEAVE-TYPE-DUP",
+      "bug": null,
+      "name": "重复请假类型编码被拒 409/422",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT"
+      }
+    },
+    {
+      "id": "TIME-LEAVE-TYPE-INVALID",
+      "bug": null,
+      "name": "非法请假类型字段被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "TIME-LEAVE-TYPE-UPDATE",
+      "bug": null,
+      "name": "请假类型更新 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "TIME-LEAVE-TYPE-IMMUTABLE",
+      "bug": null,
+      "name": "尝试修改不可变 code/unit 被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "TIME-LEAVE-POLICY-CREATE",
+      "bug": null,
+      "name": "创建请假政策版本 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "paid_ratio_scaled": [
+            "paid ratio scaled 不能大于 999999。"
+          ]
+        },
+        "body": "{\"fields\":{\"paid_ratio_scaled\":[\"paid ratio scaled 不能大于 999999。\"]}}"
+      }
+    },
+    {
+      "id": "TIME-LEAVE-POLICY-OVERLAP",
+      "bug": null,
+      "name": "重叠生效区间政策被 409/422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED"
+      }
+    },
+    {
+      "id": "TIME-LEAVE-POLICY-LIST",
+      "bug": null,
+      "name": "HR 可读请假政策列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 3
+      }
+    },
+    {
+      "id": "TIME-LEAVE-BALANCE",
+      "bug": null,
+      "name": "管理员查询员工1年假余额 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 1,
+        "balance": "{\"leaveTypeId\":1,\"leaveTypeCode\":\"ANNUAL\",\"leaveTypeName\":\"年假\",\"unit\":\"DAY\",\"granted\":15,\"used\":0,\"pending\":0,\"available\":15,\"asOf\":\"2026-12-16\",\"standardDayMinutes\":480,\"grantedMinutes\":7200,\"consumedMinutes\":0,\"reservedMinutes\":0,\"availab"
+      }
+    },
+    {
+      "id": "TIME-LEAVE-BALANCE-COVERAGE",
+      "bug": "BUG-0135",
+      "name": "管理查询迁移员工1001余额（验证种子缺口是否仍存在）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 1
+      }
+    },
+    {
+      "id": "TIME-LEAVE-PREVIEW",
+      "bug": null,
+      "name": "请假预览返回工作日与余额 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"workingDays\":2,\"requestedDays\":2,\"availableBefore\":15,\"availableAfter\":13,\"unit\":\"DAY\",\"conflicts\":[],\"note\":\"Balance is reserved at submit and settled on approval.\",\"leaveTypeCode\":\"ANNUAL\",\"requestedMinutes\":960,\"availableBeforeMinutes\":7200,\"availableAfterMinutes\":6240,\"stan"
+      }
+    },
+    {
+      "id": "TIME-LEAVE-REQUEST",
+      "bug": null,
+      "name": "创建请假申请 201 生成 Case 并返回申请时长",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "data": "{\"reason\":\"WORKFLOW_ASSIGNEE_UNRESOLVED\"}",
+        "reason": "WORKFLOW_ASSIGNEE_UNRESOLVED"
+      }
+    },
+    {
+      "id": "TIME-LEAVE-REQUEST-DB",
+      "bug": null,
+      "name": "leave_ledger 存在 RESERVE 负流水且投影为 SUBMITTED",
+      "status": "FAIL",
+      "detail": {
+        "row": null
+      }
+    },
+    {
+      "id": "TIME-LEAVE-REPORT",
+      "bug": null,
+      "name": "HR 请假汇总报表 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "TIME-LEAVE-MGR-SCOPE",
+      "bug": "BUG-0143",
+      "name": "经理为非下属员工1002申请请假被拒 403/404",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "TIME-OT-POLICY-LIST",
+      "bug": null,
+      "name": "加班政策列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "body": "{\"items\":[],\"total\":0,\"as_of\":\"2026-12-16\",\"source\":\"COMPANY_VERSION\",\"current\":null}"
+      }
+    },
+    {
+      "id": "TIME-OT-POLICY-CREATE",
+      "bug": null,
+      "name": "发布加班政策版本 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "body": "{\"id\":1,\"version\":1,\"status\":\"PUBLISHED\",\"effective_from\":\"2026-01-01\",\"effective_to\":\"2027-12-31\",\"time_unit_minutes\":30,\"multiplier\":\"1.500000\",\"statutory_holiday_multiplier\":\"3.000000\",\"allow_pay\":true,\"allow_timeoff\":true,\"allocation\":\"EMPLOYEE_CHOICE\",\"rounding\":\"HALF_UP\",\"l"
+      }
+    },
+    {
+      "id": "TIME-OT-REQUEST",
+      "bug": null,
+      "name": "创建加班申请 201 并生成审批 Case",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "reason": "WORKFLOW_ASSIGNEE_UNRESOLVED",
+        "body": "{\"reason\":\"WORKFLOW_ASSIGNEE_UNRESOLVED\"}"
+      }
+    },
+    {
+      "id": "TIME-TRAVEL-POLICY-CREATE",
+      "bug": null,
+      "name": "发布差旅政策 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1
+      }
+    },
+    {
+      "id": "TIME-TRAVEL-REQUEST",
+      "bug": null,
+      "name": "创建出差申请 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "reason": "WORKFLOW_ASSIGNEE_UNRESOLVED",
+        "body": "{\"reason\":\"WORKFLOW_ASSIGNEE_UNRESOLVED\"}"
+      }
+    },
+    {
+      "id": "TIME-TRAVEL-SUBJECT-REQUIRED",
+      "bug": "BUG-0141",
+      "name": "管理员无 employment_id/view 查询差旅返回 422 SUBJECT_REQUIRED",
+      "status": "PASS",
+      "detail": {
+        "detail": "SUBJECT_REQUIRED"
+      }
+    },
+    {
+      "id": "TIME-TRAVEL-VIEW-MY-422",
+      "bug": "BUG-0141",
+      "name": "管理员显式 view=my 返回 422 VIEW_NOT_ALLOWED",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "reason": "VIEW_NOT_ALLOWED"
+      }
+    },
+    {
+      "id": "TIME-TRAVEL-TEAM-LIST",
+      "bug": "BUG-0141",
+      "name": "管理员 view=team&employment_id=1 查询 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "TIME-TRAVEL-REPORT",
+      "bug": null,
+      "name": "差旅汇总报表 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "TIME-SHIFT-CREATE",
+      "bug": null,
+      "name": "创建班次模板 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2,
+        "body": "{\"id\":2,\"code\":\"AI_SHIFT_20261216063522\",\"name\":\"AI测试班次_20261216063522\",\"start_local_time\":\"09:00\",\"end_local_time\":\"18:00\",\"crosses_midnight\":false,\"break_minutes\":60,\"late_grace_minutes\":5,\"early_grace_minutes\":0,\"standard_hours_decimal\":\"8.000000\",\"version\":1,\"valid_from\":\"202"
+      }
+    },
+    {
+      "id": "TIME-SHIFT-SCHEDULE",
+      "bug": null,
+      "name": "为员工1排班 2026-10-05 201/200",
+      "status": "PASS",
+      "detail": {
+        "status": 201
+      }
+    },
+    {
+      "id": "TIME-SHIFT-SCHEDULE-DUP",
+      "bug": null,
+      "name": "重复排班被拒 409/422",
+      "status": "FAIL",
+      "detail": {
+        "status": 201
+      }
+    },
+    {
+      "id": "TIME-PUNCH-IMPORT",
+      "bug": null,
+      "name": "导入打卡 2 条成功 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"employment_id\":1,\"total\":2,\"created\":2,\"replayed\":0,\"items\":[{\"id\":1,\"punched_at_utc\":\"2026-10-05T01:00:00Z\",\"device_id\":\"AI-DEV-1\",\"source\":\"IMPORT\"},{\"id\":2,\"punched_at_utc\":\"2026-10-05T10:00:00Z\",\"device_id\":\"AI-DEV-1\",\"source\":\"IMPORT\"}]}"
+      }
+    },
+    {
+      "id": "TIME-ATTENDANCE-RECALC",
+      "bug": "BUG-0010",
+      "name": "提交考勤重算 202/200 并返回任务 ID",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "month": [
+            "month 字段是必填项。"
+          ]
+        },
+        "body": "{\"fields\":{\"month\":[\"month 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "TIME-ATTENDANCE-MONTH",
+      "bug": null,
+      "name": "月度考勤接口 200 返回 days/summary",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "sum": "{\"expectedDays\":22,\"presentDays\":0,\"lateCount\":0,\"absentCount\":22,\"leaveDays\":0,\"remoteDays\":0}"
+      }
+    },
+    {
+      "id": "TIME-ATTENDANCE-EXPORT",
+      "bug": null,
+      "name": "考勤记录导出 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "TIME-ATTENDANCE-CLOSE-BOUNDARY",
+      "bug": null,
+      "name": "关账当前月边界返回 409/422（业务前置）",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED"
+      }
+    },
+    {
+      "id": "TIME-MGR-ATTENDANCE-SCOPE",
+      "bug": "BUG-0143",
+      "name": "经理读非下属1002考勤被拒 403/404",
+      "status": "PASS",
+      "detail": {
+        "status": 404
+      }
+    },
+    {
+      "id": "TIME-PAYROLL-NO-ATTENDANCE",
+      "bug": null,
+      "name": "薪资专员无考勤读取权限 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    }
+  ]
+}

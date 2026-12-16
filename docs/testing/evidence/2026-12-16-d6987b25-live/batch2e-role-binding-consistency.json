@@ -1,0 +1,272 @@
+{
+  "generatedAt": "2026-12-16T06:28:47.510Z",
+  "commit": "d6987b25",
+  "stamp": "AI_ROLEBUG_20261216062841",
+  "uid": 12,
+  "roleCode": "AI_RB_ROLE_20261216062841",
+  "total": 10,
+  "pass": 6,
+  "fail": 4,
+  "results": [
+    {
+      "id": "ROLEBUG-STEP1-INITIAL-BIND",
+      "bug": null,
+      "name": "初次绑定 AUDITOR 成功 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "currentAfter": 1,
+        "dbActiveRows": "2"
+      }
+    },
+    {
+      "id": "ROLEBUG-READ-CURRENT-BINDING",
+      "bug": null,
+      "name": "角色绑定列表返回当前绑定及其 binding_id",
+      "status": "PASS",
+      "detail": {
+        "current": [
+          {
+            "binding_id": "01M9YRKWQX7F10MV2WAZBHHYJ0",
+            "auth_version": 2,
+            "role_code": "AUDITOR",
+            "role_name": "审计员",
+            "state": "ACTIVE",
+            "scope": {
+              "mode": "FIXED",
+              "anchors": [
+                {
+                  "anchor_type": "COMPANY",
+                  "anchor_id": null,
+                  "label": "COMPANY"
+                },
+                {
+                  "anchor_type": "COMPANY",
+                  "anchor_id": null,
+                  "label": "COMPANY"
+                },
+                {
+                  "anchor_type": "SELF",
+                  "anchor_id": null,
+                  "label": "SELF"
+                },
+                {
+                  "anchor_type": "COMPANY",
+                  "anchor_id": null,
+                  "label": "COMPANY"
+                },
+                {
+                  "anchor_type": "COMPANY",
+                  "anchor_id": null,
+                  "label": "COMPANY"
+                },
+                {
+                  "anchor_type": "COMPANY",
+                  "anchor_id": null,
+                  "label": "COMPANY"
+                },
+                {
+                  "anchor_type": "COMPANY",
+                  "anchor_id": null,
+                  "label": "COMPANY"
+                },
+                {
+                  "anchor_type": "COMPANY",
+                  "anchor_id": null,
+                  "label": "COMPANY"
+                }
+              ]
+            },
+            "valid_from": "2026-12-16",
+            "valid_to": "2027-01-14",
+            "granted_by": 1,
+            "reason": "AI复现：初次绑定",
+            "source": "USER_ROLE",
+            "row_version": 1
+          }
+        ],
+        "keys": [
+          "user",
+          "expected_version",
+          "catalog_version",
+          "current",
+          "history",
+          "validity_limits"
+        ]
+      }
+    },
+    {
+      "id": "ROLEBUG-STEP2-RESEND-SAME-BINDING",
+      "bug": null,
+      "name": "使用已有 binding_id 原样再次保存当前绑定成功 200，且 ACTIVE 行数保持 1",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "dbActiveRows": "3",
+        "dbAll": "NULL\nNULL\nNULL"
+      }
+    },
+    {
+      "id": "ROLEBUG-CURRENT-LIST-CONSISTENCY",
+      "bug": null,
+      "name": "角色绑定列表当前项与实际有效绑定一致（无重复）",
+      "status": "PASS",
+      "detail": {
+        "currentCount": 1,
+        "current": [
+          {
+            "binding_id": "01M9YRKWQX7F10MV2WAZBHHYJ0",
+            "auth_version": 3,
+            "role_code": "AUDITOR",
+            "role_name": "审计员",
+            "state": "ACTIVE",
+            "scope": {
+              "mode": "FIXED",
+              "anchors": [
+                {
+                  "anchor_type": "COMPANY",
+                  "anchor_id": null,
+                  "label": "COMPANY"
+                },
+                {
+                  "anchor_type": "COMPANY",
+                  "anchor_id": null,
+                  "label": "COMPANY"
+                },
+                {
+                  "anchor_type": "SELF",
+                  "anchor_id": null,
+                  "label": "SELF"
+                },
+                {
+                  "anchor_type": "COMPANY",
+                  "anchor_id": null,
+                  "label": "COMPANY"
+                },
+                {
+                  "anchor_type": "COMPANY",
+                  "anchor_id": null,
+                  "label": "COMPANY"
+                },
+                {
+                  "anchor_type": "COMPANY",
+                  "anchor_id": null,
+                  "label": "COMPANY"
+                },
+                {
+                  "anchor_type": "COMPANY",
+                  "anchor_id": null,
+                  "label": "COMPANY"
+                },
+                {
+                  "anchor_type": "COMPANY",
+                  "anchor_id": null,
+                  "label": "COMPANY"
+                }
+              ]
+            },
+            "valid_from": "2026-12-16",
+            "valid_to": "2027-01-14",
+            "granted_by": 1,
+            "reason": "AI复现：同一 binding_id 再次保存",
+            "source": "USER_ROLE",
+            "row_version": 2
+          }
+        ],
+        "dbActiveRows": "3"
+      }
+    },
+    {
+      "id": "ROLEBUG-STEP4-REVOKE-ALL",
+      "bug": null,
+      "name": "发送空 bindings 清空全部当前角色成功 200，数据库与 API 均无 ACTIVE",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "currentAfter": 0,
+        "dbActive": "2",
+        "dbStates": "35:ACTIVE:NULL,36:ACTIVE:NULL,37:REVOKED:2026-12-16 06:28:44"
+      }
+    },
+    {
+      "id": "ROLEBUG-STEP4-SESSION-REVOKED",
+      "bug": null,
+      "name": "解绑后旧/重新登录均无角色权限",
+      "status": "PASS",
+      "detail": {
+        "roles": [],
+        "pages": 0
+      }
+    },
+    {
+      "id": "ROLEBUG-STEP5-BIND-CUSTOM",
+      "bug": null,
+      "name": "绑定自建角色成功 200，API 显示 1 条当前绑定",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "current": [
+          {
+            "binding_id": "01M9YRKZZDFGXRXT865BJ4N0BK",
+            "auth_version": 5,
+            "role_code": "AI_RB_ROLE_20261216062841",
+            "role_name": "AI清理测试角色",
+            "state": "ACTIVE",
+            "scope": {
+              "mode": "FIXED",
+              "anchors": [
+                {
+                  "anchor_type": "COMPANY",
+                  "anchor_id": null,
+                  "label": "COMPANY"
+                }
+              ]
+            },
+            "valid_from": "2026-12-16",
+            "valid_to": "2027-01-14",
+            "granted_by": 1,
+            "reason": "AI复现绑定自建角色",
+            "source": "USER_ROLE",
+            "row_version": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "ROLEBUG-STEP5-UNBIND-CUSTOM",
+      "bug": null,
+      "name": "空 bindings 解绑自建角色成功 200，user_roles 无 ACTIVE 行",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "dbActive": "1",
+        "currentApi": []
+      }
+    },
+    {
+      "id": "ROLEBUG-STEP5-DELETE-ROLE",
+      "bug": null,
+      "name": "无当前 ACTIVE 绑定后删除自建角色成功（200/204）",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "ROLE_IN_USE",
+        "holders": 1,
+        "activeRows": "1",
+        "allRows": "12:ACTIVE:2026-12-16:2027-01-14:NULL,12:REVOKED:2026-12-16:2027-01-14:2026-12-16 06:28:46"
+      }
+    },
+    {
+      "id": "ROLEBUG-FINAL-DB-STATE",
+      "bug": null,
+      "name": "记录测试用户全部角色绑定最终状态",
+      "status": "PASS",
+      "detail": {
+        "finalStates": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT GROUP_CONCAT(CONCAT(r.role_code,':',ur.state,':',IFNULL(ur.revoked_at,'NULL')) SEPARATOR",
+        "expectedVersion": 6
+      }
+    }
+  ]
+}

@@ -1,0 +1,753 @@
+{
+  "generatedAt": "2026-12-16T06:55:01.940Z",
+  "commit": "d6987b25",
+  "total": 48,
+  "pass": 44,
+  "fail": 4,
+  "results": [
+    {
+      "id": "UI-demo.admin-LOGIN",
+      "bug": null,
+      "name": "demo.admin 浏览器登录成功（SUPER_ADMIN）",
+      "status": "PASS",
+      "detail": {
+        "loginUrl": "http://localhost:5180/dashboard",
+        "menuCount": 1,
+        "consoleErrors": 1
+      }
+    },
+    {
+      "id": "UI-demo.admin-MENU",
+      "bug": null,
+      "name": "demo.admin 菜单数量与角色匹配且无未授权系统菜单",
+      "status": "FAIL",
+      "detail": {
+        "menu": [
+          "/dashboard"
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.admin-PAGE-_dashboard",
+      "bug": null,
+      "name": "demo.admin 打开 /dashboard 页面正常渲染非空白/非禁用",
+      "status": "PASS",
+      "detail": {
+        "url": "/dashboard",
+        "title": "首页看板 · HRMS",
+        "textLen": 1103,
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.admin-PAGE-_hr_employees",
+      "bug": null,
+      "name": "demo.admin 打开 /hr/employees 页面正常渲染非空白/非禁用",
+      "status": "PASS",
+      "detail": {
+        "url": "/hr/employees",
+        "title": "员工列表 · HRMS",
+        "textLen": 1132,
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.admin-PAGE-_system_users",
+      "bug": null,
+      "name": "demo.admin 打开 /system/users 页面正常渲染非空白/非禁用",
+      "status": "PASS",
+      "detail": {
+        "url": "/system/users",
+        "title": "用户管理 · HRMS",
+        "textLen": 1481,
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.admin-PAGE-_system_roles",
+      "bug": null,
+      "name": "demo.admin 打开 /system/roles 页面正常渲染非空白/非禁用",
+      "status": "FAIL",
+      "detail": {
+        "url": "/system/roles",
+        "title": "角色管理 · HRMS",
+        "textLen": 0,
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.admin-PAGE-_payroll",
+      "bug": null,
+      "name": "demo.admin 打开 /payroll 页面正常渲染非空白/非禁用",
+      "status": "PASS",
+      "detail": {
+        "url": "/payroll",
+        "title": "薪资概览 · HRMS",
+        "textLen": 652,
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.admin-PAGE-_system_audit",
+      "bug": null,
+      "name": "demo.admin 打开 /system/audit 页面正常渲染非空白/非禁用",
+      "status": "PASS",
+      "detail": {
+        "url": "/system/audit",
+        "title": "日志审计与运维 · HRMS",
+        "textLen": 2406,
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.admin-CONSOLE",
+      "bug": null,
+      "name": "demo.admin 巡检期间无未解释 Console Error / 5xx",
+      "status": "PASS",
+      "detail": {
+        "consoleErrors": [
+          {
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://localhost:5180/login"
+          }
+        ],
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.hr-LOGIN",
+      "bug": null,
+      "name": "demo.hr 浏览器登录成功（HR_ADMIN）",
+      "status": "PASS",
+      "detail": {
+        "loginUrl": "http://localhost:5180/dashboard",
+        "menuCount": 1,
+        "consoleErrors": 1
+      }
+    },
+    {
+      "id": "UI-demo.hr-MENU",
+      "bug": null,
+      "name": "demo.hr 菜单数量与角色匹配且无未授权系统菜单",
+      "status": "PASS",
+      "detail": {
+        "menu": [
+          "/dashboard"
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.hr-PAGE-_dashboard",
+      "bug": null,
+      "name": "demo.hr 打开 /dashboard 页面正常渲染非空白/非禁用",
+      "status": "PASS",
+      "detail": {
+        "url": "/dashboard",
+        "title": "首页看板 · HRMS",
+        "textLen": 1174,
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.hr-PAGE-_hr_employees",
+      "bug": null,
+      "name": "demo.hr 打开 /hr/employees 页面正常渲染非空白/非禁用",
+      "status": "PASS",
+      "detail": {
+        "url": "/hr/employees",
+        "title": "员工列表 · HRMS",
+        "textLen": 1060,
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.hr-PAGE-_hr_contracts",
+      "bug": null,
+      "name": "demo.hr 打开 /hr/contracts 页面正常渲染非空白/非禁用",
+      "status": "PASS",
+      "detail": {
+        "url": "/hr/contracts",
+        "title": "合同台账 · HRMS",
+        "textLen": 411,
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.hr-PAGE-_leave",
+      "bug": null,
+      "name": "demo.hr 打开 /leave 页面正常渲染非空白/非禁用",
+      "status": "PASS",
+      "detail": {
+        "url": "/leave",
+        "title": "请假管理 · HRMS",
+        "textLen": 416,
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.hr-PAGE-_notices",
+      "bug": null,
+      "name": "demo.hr 打开 /notices 页面正常渲染非空白/非禁用",
+      "status": "PASS",
+      "detail": {
+        "url": "/notices",
+        "title": "公告列表 · HRMS",
+        "textLen": 214,
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.hr-PAGE-_training",
+      "bug": null,
+      "name": "demo.hr 打开 /training 页面正常渲染非空白/非禁用",
+      "status": "PASS",
+      "detail": {
+        "url": "/training",
+        "title": "培训计划 · HRMS",
+        "textLen": 378,
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.hr-DENY-USERS",
+      "bug": null,
+      "name": "demo.hr 直接访问 /system/users 被拒绝（/forbidden 或无权限）",
+      "status": "PASS",
+      "detail": {
+        "url": "/forbidden?from=/system/users&reason=PAGE_NOT_GRANTED",
+        "text": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n待我处理 2\n招聘需求\n候选人\n培训管理\n公告通知\n无权访问\nDE\ndemo.hr\n\n访问受限\n\n你"
+      }
+    },
+    {
+      "id": "UI-demo.hr-CONSOLE",
+      "bug": null,
+      "name": "demo.hr 巡检期间无未解释 Console Error / 5xx",
+      "status": "PASS",
+      "detail": {
+        "consoleErrors": [
+          {
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://localhost:5180/login"
+          }
+        ],
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.manager-LOGIN",
+      "bug": null,
+      "name": "demo.manager 浏览器登录成功（LINE_MANAGER）",
+      "status": "PASS",
+      "detail": {
+        "loginUrl": "http://localhost:5180/dashboard",
+        "menuCount": 1,
+        "consoleErrors": 1
+      }
+    },
+    {
+      "id": "UI-demo.manager-MENU",
+      "bug": null,
+      "name": "demo.manager 菜单数量与角色匹配且无未授权系统菜单",
+      "status": "PASS",
+      "detail": {
+        "menu": [
+          "/dashboard"
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.manager-PAGE-_dashboard",
+      "bug": null,
+      "name": "demo.manager 打开 /dashboard 页面正常渲染非空白/非禁用",
+      "status": "PASS",
+      "detail": {
+        "url": "/dashboard",
+        "title": "首页看板 · HRMS",
+        "textLen": 1097,
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.manager-PAGE-_hr_employees",
+      "bug": null,
+      "name": "demo.manager 打开 /hr/employees 页面正常渲染非空白/非禁用",
+      "status": "PASS",
+      "detail": {
+        "url": "/hr/employees",
+        "title": "员工列表 · HRMS",
+        "textLen": 391,
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.manager-PAGE-_leave",
+      "bug": null,
+      "name": "demo.manager 打开 /leave 页面正常渲染非空白/非禁用",
+      "status": "PASS",
+      "detail": {
+        "url": "/leave",
+        "title": "请假管理 · HRMS",
+        "textLen": 416,
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.manager-PAGE-_overtime",
+      "bug": null,
+      "name": "demo.manager 打开 /overtime 页面正常渲染非空白/非禁用",
+      "status": "PASS",
+      "detail": {
+        "url": "/overtime?tab=requests",
+        "title": "加班管理 · HRMS",
+        "textLen": 258,
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.manager-PAGE-_attendance",
+      "bug": null,
+      "name": "demo.manager 打开 /attendance 页面正常渲染非空白/非禁用",
+      "status": "PASS",
+      "detail": {
+        "url": "/attendance",
+        "title": "员工考勤 · HRMS",
+        "textLen": 165,
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.manager-PAGE-_workflow",
+      "bug": null,
+      "name": "demo.manager 打开 /workflow 页面正常渲染非空白/非禁用",
+      "status": "PASS",
+      "detail": {
+        "url": "/workflow",
+        "title": "审批流程中心 · HRMS",
+        "textLen": 202,
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.manager-DENY-USERS",
+      "bug": null,
+      "name": "demo.manager 直接访问 /system/users 被拒绝（/forbidden 或无权限）",
+      "status": "PASS",
+      "detail": {
+        "url": "/forbidden?from=/system/users&reason=PAGE_NOT_GRANTED",
+        "text": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n考勤打卡\n请假管理\n加班管理\n出差管理\n绩效考核\n系统管理\n公告通知\n无权访问\nDE\ndemo.manager\n\n访问受限\n\n你没有访问此页面的权限\n\n前端隐藏入口只是减少误操作；真正的权限由后端按能"
+      }
+    },
+    {
+      "id": "UI-demo.manager-CONSOLE",
+      "bug": null,
+      "name": "demo.manager 巡检期间无未解释 Console Error / 5xx",
+      "status": "PASS",
+      "detail": {
+        "consoleErrors": [
+          {
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://localhost:5180/login"
+          }
+        ],
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.employee-LOGIN",
+      "bug": null,
+      "name": "demo.employee 浏览器登录成功（EMPLOYEE(none)）",
+      "status": "PASS",
+      "detail": {
+        "loginUrl": "http://localhost:5180/forbidden",
+        "menuCount": 0,
+        "consoleErrors": 1
+      }
+    },
+    {
+      "id": "UI-demo.employee-MENU",
+      "bug": null,
+      "name": "demo.employee 菜单数量与角色匹配且无未授权系统菜单",
+      "status": "PASS",
+      "detail": {
+        "menu": []
+      }
+    },
+    {
+      "id": "UI-demo.employee-DENY-USERS",
+      "bug": null,
+      "name": "demo.employee 直接访问 /system/users 被拒绝（/forbidden 或无权限）",
+      "status": "PASS",
+      "detail": {
+        "url": "/forbidden?from=/system/users&reason=PAGE_NOT_GRANTED",
+        "text": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n无权访问\nDE\ndemo.employee\n\n访问受限\n\n你没有访问此页面的权限\n\n前端隐藏入口只是减少误操作；真正的权限由后端按能力、锚点、字段与业务日期独立校验。 如果你需要访问，请向你的经理或权限管理员提交带业务目的和到期"
+      }
+    },
+    {
+      "id": "UI-demo.employee-CONSOLE",
+      "bug": null,
+      "name": "demo.employee 巡检期间无未解释 Console Error / 5xx",
+      "status": "PASS",
+      "detail": {
+        "consoleErrors": [
+          {
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://localhost:5180/login"
+          }
+        ],
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.payroll-LOGIN",
+      "bug": null,
+      "name": "demo.payroll 浏览器登录成功（PAYROLL_SPECIALIST）",
+      "status": "PASS",
+      "detail": {
+        "loginUrl": "http://localhost:5180/dashboard",
+        "menuCount": 1,
+        "consoleErrors": 1
+      }
+    },
+    {
+      "id": "UI-demo.payroll-MENU",
+      "bug": null,
+      "name": "demo.payroll 菜单数量与角色匹配且无未授权系统菜单",
+      "status": "PASS",
+      "detail": {
+        "menu": [
+          "/dashboard"
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.payroll-PAGE-_dashboard",
+      "bug": null,
+      "name": "demo.payroll 打开 /dashboard 页面正常渲染非空白/非禁用",
+      "status": "PASS",
+      "detail": {
+        "url": "/dashboard",
+        "title": "首页看板 · HRMS",
+        "textLen": 1174,
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.payroll-PAGE-_payroll",
+      "bug": null,
+      "name": "demo.payroll 打开 /payroll 页面正常渲染非空白/非禁用",
+      "status": "PASS",
+      "detail": {
+        "url": "/payroll",
+        "title": "薪资概览 · HRMS",
+        "textLen": 201,
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.payroll-PAGE-_benefits",
+      "bug": null,
+      "name": "demo.payroll 打开 /benefits 页面正常渲染非空白/非禁用",
+      "status": "FAIL",
+      "detail": {
+        "url": "/forbidden?from=/benefits&reason=PAGE_NOT_GRANTED",
+        "title": "无权访问 · HRMS",
+        "textLen": 126,
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.payroll-DENY-USERS",
+      "bug": null,
+      "name": "demo.payroll 直接访问 /system/users 被拒绝（/forbidden 或无权限）",
+      "status": "PASS",
+      "detail": {
+        "url": "/forbidden?from=/system/users&reason=PAGE_NOT_GRANTED",
+        "text": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n薪资管理\n系统管理\n无权访问\nDE\ndemo.payroll\n\n访问受限\n\n你没有访问此页面的权限\n\n前端隐藏入口只是减少误操作；真正的权限由后端按能力、锚点、字段与业务日期独立校验。 如果你需要访问，请向你的"
+      }
+    },
+    {
+      "id": "UI-demo.payroll-CONSOLE",
+      "bug": null,
+      "name": "demo.payroll 巡检期间无未解释 Console Error / 5xx",
+      "status": "PASS",
+      "detail": {
+        "consoleErrors": [
+          {
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://localhost:5180/login"
+          }
+        ],
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.payroll.approver-LOGIN",
+      "bug": null,
+      "name": "demo.payroll.approver 浏览器登录成功（PAYROLL_APPROVER）",
+      "status": "PASS",
+      "detail": {
+        "loginUrl": "http://localhost:5180/dashboard",
+        "menuCount": 1,
+        "consoleErrors": 1
+      }
+    },
+    {
+      "id": "UI-demo.payroll.approver-MENU",
+      "bug": null,
+      "name": "demo.payroll.approver 菜单数量与角色匹配且无未授权系统菜单",
+      "status": "PASS",
+      "detail": {
+        "menu": [
+          "/dashboard"
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.payroll.approver-PAGE-_dashboard",
+      "bug": null,
+      "name": "demo.payroll.approver 打开 /dashboard 页面正常渲染非空白/非禁用",
+      "status": "PASS",
+      "detail": {
+        "url": "/dashboard",
+        "title": "首页看板 · HRMS",
+        "textLen": 1174,
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.payroll.approver-PAGE-_payroll",
+      "bug": null,
+      "name": "demo.payroll.approver 打开 /payroll 页面正常渲染非空白/非禁用",
+      "status": "PASS",
+      "detail": {
+        "url": "/payroll",
+        "title": "薪资概览 · HRMS",
+        "textLen": 413,
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-demo.payroll.approver-DENY-USERS",
+      "bug": null,
+      "name": "demo.payroll.approver 直接访问 /system/users 被拒绝（/forbidden 或无权限）",
+      "status": "PASS",
+      "detail": {
+        "url": "/forbidden?from=/system/users&reason=PAGE_NOT_GRANTED",
+        "text": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n薪资管理\n系统管理\n无权访问\nDE\ndemo.payroll.approver\n\n访问受限\n\n你没有访问此页面的权限\n\n前端隐藏入口只是减少误操作；真正的权限由后端按能力、锚点、字段与业务日期独立校验。 如果你"
+      }
+    },
+    {
+      "id": "UI-demo.payroll.approver-CONSOLE",
+      "bug": null,
+      "name": "demo.payroll.approver 巡检期间无未解释 Console Error / 5xx",
+      "status": "PASS",
+      "detail": {
+        "consoleErrors": [
+          {
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://localhost:5180/login"
+          }
+        ],
+        "badResponses": [
+          {
+            "status": 401,
+            "method": "GET",
+            "url": "/v1/me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-ADMIN-SWEEP-ROUTES",
+      "bug": null,
+      "name": "管理员逐页巡检 31 条路由，无白屏/无 5xx",
+      "status": "FAIL",
+      "detail": {
+        "total": 31,
+        "blank": [
+          "/system/roles"
+        ],
+        "forbidden": [],
+        "with500": [],
+        "withConsoleErr": []
+      }
+    },
+    {
+      "id": "UI-ADMIN-SWEEP-CONSOLE",
+      "bug": null,
+      "name": "管理员逐页巡检无 Console Error（401 登录页除外）",
+      "status": "PASS",
+      "detail": {
+        "withConsoleErr": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "generatedAt": "2026-12-16T07:29:27.471Z",
+  "commit": "d6987b25",
+  "stamp": "20261216072924",
+  "total": 13,
+  "pass": 6,
+  "fail": 7,
+  "results": [
+    {
+      "id": "PEOPLE2-HRSPEC-ENABLE-LOGIN",
+      "bug": null,
+      "name": "启用并登录 HR_SPECIALIST（ORG_UNIT(1)）",
+      "status": "PASS",
+      "detail": {
+        "enable": 200,
+        "login": 200
+      }
+    },
+    {
+      "id": "PEOPLE2-HRSPEC-EMPLOYEES",
+      "bug": "BUG-0158?",
+      "name": "HR_SPECIALIST 持 people.employee.read ORG_UNIT(1)，读员工目录应 200（实际强制 COMPANY 则 403）",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "id": "PEOPLE2-HRSPEC-EMP-DETAIL",
+      "bug": null,
+      "name": "HR_SPECIALIST 读员工详情 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "id": "PEOPLE2-HRSPEC-DEPTS-SCOPE",
+      "bug": "BUG-0159?",
+      "name": "HR_SPECIALIST ORG_UNIT(1) 读取部门列表：若返回全公司部门（含非授权范围）则无行级范围，仅 ORG_UNIT(1) 恰好是根组织需注明",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 11,
+        "sample": "[{\"id\":108,\"parent_id\":1,\"code\":\"AI_DEPT_20261216062929\",\"name\":\"AI测试部门_改名_20261216062929\",\"type\":\"DEPARTMENT\",\"status\":\"ACTIVE\",\"manager_employment_id\":null,\"headcount_limit\":null,\"headcount\":0,\"direct_headcount\":0,\"valid_from\":\"2026-12-16"
+      }
+    },
+    {
+      "id": "PEOPLE2-HRSPEC-TREE",
+      "bug": "BUG-0159?",
+      "name": "HR_SPECIALIST 读组织树：整树返回是否符合 ORG_UNIT(1) 根范围（若含全部公司则需评估；后续用非根组织角色验证）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "len": 978,
+        "sample": "{\"items\":[{\"id\":1,\"parent_id\":null,\"code\":\"FACTORYHR-HQ\",\"name\":\"锦禾人事管理系统总部\",\"type\":\"COMPANY\"},{\"id\":2,\"parent_id\":1,\"code\":\"ORG-ENG\",\"name\":\"研发部\",\"type\":\"DEPARTMENT\"},{\"id\":3,\"parent_id\":2,\"code\":\"OR"
+      }
+    },
+    {
+      "id": "PEOPLE2-HRSPEC-LIFECYCLE",
+      "bug": "BUG-0160?",
+      "name": "HR_SPECIALIST 持 lifecycle.case.read ORG_UNIT，读 lifecycle/cases 应 200（控制器强制 COMPANY 则 403）",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "id": "PEOPLE2-CONTRACT-EXPORT-TRUNCATION",
+      "bug": "BUG-0161?",
+      "name": "合同导出导出全量而非当前页（默认最多20行）；实际 CSV 数据行数 <=20 且少于 DB 合同数则截断",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "csvDataRows": 6,
+        "dbContracts": "6",
+        "ct": "text/csv; charset=UTF-8"
+      }
+    },
+    {
+      "id": "PEOPLE2-CONTRACT-EXPORT-HRSPEC-403",
+      "bug": null,
+      "name": "HR_SPECIALIST（ORG_UNIT people.contract.export）合同导出被 COMPANY 路由 403",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "ct": "application/json",
+        "preview": "{\"code\":\"FORBIDDEN\",\"message\":\"You are not allowed to perform this action.\",\"data\":{\"reason\":\"CAPABILITY_DENIED\",\"capability\":\"people.contract.export\",\"anchor_type\":\"COMPANY\"},\"request_id\":\"01M9YW32X1"
+      }
+    },
+    {
+      "id": "PEOPLE2-EDU-CREATE",
+      "bug": null,
+      "name": "为员工2创建教育经历 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "school": [
+            "school 字段是必填项。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "PEOPLE2-BEN-ORG-ROLE-AUTH",
+      "bug": null,
+      "name": "创建 ORG_UNIT benefit.read 角色并授权结果",
+      "status": "PASS",
+      "detail": {
+        "role": 201,
+        "auth": 200
+      }
+    },
+    {
+      "id": "PEOPLE2-BEN-ORG-ENROLLMENTS",
+      "bug": "BUG-0163?",
+      "name": "ORG_UNIT benefit.read 用户读参保列表：应 200 范围受限；若 500 则 SQL 列不存在",
+      "status": "FAIL",
+      "detail": {
+        "bind": 200,
+        "login": 200,
+        "status": 500,
+        "code": "INTERNAL",
+        "body": "{\"code\":\"INTERNAL\",\"message\":\"An unexpected error occurred.\",\"data\":[],\"request_id\":\"01M9YW33VZQ5PXBD1XV3SDAF6Q\"}"
+      }
+    },
+    {
+      "id": "PEOPLE2-BEN-ORG-TRANSACTIONS",
+      "bug": "BUG-0163?",
+      "name": "ORG_UNIT benefit.read 用户读福利交易：应 200 范围受限；若 500 则 SQL 列不存在",
+      "status": "FAIL",
+      "detail": {
+        "status": 500,
+        "code": "INTERNAL",
+        "body": "{\"code\":\"INTERNAL\",\"message\":\"An unexpected error occurred.\",\"data\":[],\"request_id\":\"01M9YW33XKNRBYN48HVG7Y1JB0\"}"
+      }
+    },
+    {
+      "id": "PEOPLE2-PAYROLL-REOPEN-FAKE-APPROVERS",
+      "bug": "BUG-0164?",
+      "name": "薪资重开传入不存在的 approver_user_ids=[99999,88888]：必须 422/404，若通过校验进入业务状态则缺身份校验",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "reason": "INPUT_HASH_UNCHANGED",
+        "code": "CONFLICT"
+      }
+    }
+  ]
+}

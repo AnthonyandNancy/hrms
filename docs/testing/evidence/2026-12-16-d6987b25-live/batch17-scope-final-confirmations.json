@@ -1,0 +1,85 @@
+{
+  "generatedAt": "2026-12-16T07:18:02.592Z",
+  "commit": "d6987b25",
+  "stamp": "20261216071800",
+  "total": 6,
+  "pass": 3,
+  "fail": 3,
+  "results": [
+    {
+      "id": "TIME4-ORG3-LEAVE-BAL-1008",
+      "bug": "BUG-0156",
+      "name": "ORG_UNIT(3) 用户查 SALES 员工1008 假期余额 ?employment_id=1008：应为 404，若 200 则说明 scope 被放大为 COMPANY 越权",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "items": 1
+      }
+    },
+    {
+      "id": "TIME4-ORG3-OT-1008",
+      "bug": "BUG-0156",
+      "name": "ORG_UNIT(3) 用户读 1008 加班请求 view=team：应为 404，若 200/空列表则须结合 scope 判断",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "PERF2-GOAL-1002-CREATE",
+      "bug": null,
+      "name": "管理员为真实范围外员工1002创建绩效目标 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201
+      }
+    },
+    {
+      "id": "PERF2-MGR-SEES-1002",
+      "bug": "BUG-0157",
+      "name": "LINE_MANAGER 读 /v1/performance/goals 看到非下属真实员工 1002 的目标（数据越权）",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "total": 3,
+        "employmentIds": [
+          1002,
+          8,
+          2
+        ],
+        "sees1002": true
+      }
+    },
+    {
+      "id": "PERF2-MGR-TRAIN-REPORT",
+      "bug": "BUG-0152",
+      "name": "LINE_MANAGER 读 /v1/training/reports 返回全公司培训计划聚合（仅 MANAGED 能力却被放行/或应受限）",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "total": 2,
+        "items": [
+          {
+            "code": "AI_TRAIN_PLAN_20261216063818",
+            "title": "AI测试培训计划_20261216063818"
+          },
+          {
+            "code": "AI_TP2_20261216063949",
+            "title": "AI测试培训计划2_20261216063949"
+          }
+        ]
+      }
+    },
+    {
+      "id": "PERF2-MGR-TRAIN-REPORT-DETAIL",
+      "bug": "BUG-0152",
+      "name": "LINE_MANAGER 读 /v1/training/report?employment_id=1002（非下属）：若 200 返回数据则越权",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "items": 0
+      }
+    }
+  ]
+}

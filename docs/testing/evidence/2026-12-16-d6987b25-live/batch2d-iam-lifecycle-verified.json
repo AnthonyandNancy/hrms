@@ -1,0 +1,324 @@
+{
+  "generatedAt": "2026-12-16T06:28:26.031Z",
+  "commit": "d6987b25",
+  "stamp": "AI_IAM4_20261216062613",
+  "uid": 11,
+  "roleCode": "AI_ROLE4_20261216062613",
+  "total": 27,
+  "pass": 22,
+  "fail": 5,
+  "results": [
+    {
+      "id": "IAM3-USER-CREATE",
+      "bug": null,
+      "name": "创建合成用户 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 11
+      }
+    },
+    {
+      "id": "IAM3-BIND-AUDITOR",
+      "bug": null,
+      "name": "绑定 AUDITOR 返回 200 且 auth_version 递增",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "authVersion": 2,
+        "bindings": [
+          "AUDITOR"
+        ]
+      }
+    },
+    {
+      "id": "IAM3-BIND-DB",
+      "bug": null,
+      "name": "数据库 user_roles 存在 ACTIVE AUDITOR 且日期闭区正确",
+      "status": "FAIL",
+      "detail": {
+        "row": "ACTIVE|AUDITOR|2026-12-16 00:00:00|2027-01-14 00:00:00|2"
+      }
+    },
+    {
+      "id": "IAM3-AUDITOR-EFFECTIVE",
+      "bug": null,
+      "name": "AUDITOR 生效：/me 角色=AUDITOR，页面含 system-audit/dashboard/reports，可读审计",
+      "status": "PASS",
+      "detail": {
+        "loginStatus": 200,
+        "meRoles": [
+          "AUDITOR"
+        ],
+        "roleCodes": [
+          "AUDITOR"
+        ],
+        "pageCount": 8,
+        "pages": [
+          "dashboard",
+          "reports",
+          "workspace",
+          "account",
+          "system-pages",
+          "workflow",
+          "notifications",
+          "system-audit"
+        ],
+        "auditStatus": 200
+      }
+    },
+    {
+      "id": "IAM3-AUDITOR-DENY-WRITES",
+      "bug": null,
+      "name": "AUDITOR 写操作与角色管理均被拒 403",
+      "status": "PASS",
+      "detail": {}
+    },
+    {
+      "id": "IAM3-MULTI-BIND",
+      "bug": null,
+      "name": "同时绑定 AUDITOR + REPORT_VIEWER 成功 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "authVersion": 3
+      }
+    },
+    {
+      "id": "IAM3-MULTI-EFFECTIVE",
+      "bug": null,
+      "name": "多角色用户 /me 同时具备 AUDITOR 与 REPORT_VIEWER，页面为并集",
+      "status": "PASS",
+      "detail": {
+        "meRoles": [
+          "AUDITOR",
+          "REPORT_VIEWER"
+        ],
+        "roleCodes": [
+          "AUDITOR",
+          "REPORT_VIEWER"
+        ],
+        "pages": [
+          "dashboard",
+          "reports",
+          "workspace",
+          "account",
+          "system-pages",
+          "workflow",
+          "notifications",
+          "system-audit"
+        ]
+      }
+    },
+    {
+      "id": "IAM3-FUTURE-BIND-SAVE",
+      "bug": null,
+      "name": "保存未来生效绑定成功 200（无当前重叠）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "authVersion": 4
+      }
+    },
+    {
+      "id": "IAM3-FUTURE-BIND-INACTIVE",
+      "bug": null,
+      "name": "未来生效绑定当前不授予角色/页面/接口权限",
+      "status": "PASS",
+      "detail": {
+        "roles": [],
+        "pageCount": 0,
+        "auditStatus": 403
+      }
+    },
+    {
+      "id": "IAM3-EXPIRED-BIND-REJECTED",
+      "bug": null,
+      "name": "已过期角色绑定被 422 拒绝（不写无效授权）",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "PRIVILEGE_ESCALATION_FORBIDDEN"
+      }
+    },
+    {
+      "id": "IAM3-OVERLAP-BIND-REJECTED",
+      "bug": null,
+      "name": "同角色有效期重叠绑定被 422 BINDING_OVERLAP 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "reason": "BINDING_OVERLAP",
+        "fields": {
+          "bindings": [
+            "Two bindings for the same role and validity window overlap."
+          ]
+        }
+      }
+    },
+    {
+      "id": "IAM3-BAD-RANGE-REJECTED",
+      "bug": null,
+      "name": "valid_to 不晚于 valid_from 被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "IAM3-ESCALATION-403",
+      "bug": null,
+      "name": "超过操作者授权上限的绑定被 403 PRIVILEGE_ESCALATION_FORBIDDEN 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "reason": "PRIVILEGE_ESCALATION_FORBIDDEN"
+      }
+    },
+    {
+      "id": "IAM3-RESTORE-BIND",
+      "bug": null,
+      "name": "恢复当前有效绑定成功 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "IAM3-RESTORE-EFFECTIVE",
+      "bug": null,
+      "name": "恢复后重新登录角色为 AUDITOR",
+      "status": "FAIL",
+      "detail": {
+        "roles": []
+      }
+    },
+    {
+      "id": "IAM3-REVOKE-BIND",
+      "bug": null,
+      "name": "清空绑定成功 200，历史 binding 保留在 user_roles 中",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "dbRows": "9",
+        "state": "ACTIVE,REVOKED"
+      }
+    },
+    {
+      "id": "IAM3-REVOKE-OLD-SESS-401",
+      "bug": null,
+      "name": "撤销角色后旧会话立即 401",
+      "status": "PASS",
+      "detail": {
+        "status": 401
+      }
+    },
+    {
+      "id": "IAM3-REVOKE-NEW-SESS-0",
+      "bug": null,
+      "name": "撤销后重新登录角色/页面为 0 且业务接口 403",
+      "status": "PASS",
+      "detail": {
+        "roles": [],
+        "pageCount": 0
+      }
+    },
+    {
+      "id": "IAM3-BIND-STALE-409",
+      "bug": null,
+      "name": "陈旧 expected_version 返回 409 USER_VERSION_CONFLICT",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "reason": "USER_VERSION_CONFLICT",
+        "currentExpected": 5
+      }
+    },
+    {
+      "id": "IAM3-ROLE-CREATE",
+      "bug": null,
+      "name": "创建临时角色 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201
+      }
+    },
+    {
+      "id": "IAM3-ROLE-AUTH-SAVE",
+      "bug": null,
+      "name": "角色授权原子保存 200（version 1→2）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "version": 2
+      }
+    },
+    {
+      "id": "IAM3-ROLE-AUTH-STALE-409",
+      "bug": null,
+      "name": "角色授权陈旧版本返回 409 ROLE_AUTHORIZATION_VERSION_CONFLICT",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "reason": "ROLE_AUTHORIZATION_VERSION_CONFLICT"
+      }
+    },
+    {
+      "id": "IAM3-CUSTOM-BIND",
+      "bug": null,
+      "name": "绑定自定义角色成功 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "IAM3-CUSTOM-EFFECTIVE",
+      "bug": null,
+      "name": "自定义角色生效：页面 dashboard/system-audit 且审计可读",
+      "status": "PASS",
+      "detail": {
+        "pages": [
+          "dashboard",
+          "system-audit"
+        ],
+        "auditStatus": 200
+      }
+    },
+    {
+      "id": "IAM3-ROLE-DELETE-AFTER-REVOKE",
+      "bug": null,
+      "name": "解绑后删除临时角色成功（先确认是否允许含历史引用删除）",
+      "status": "FAIL",
+      "detail": {
+        "unbindStatus": 200,
+        "deleteStatus": 409,
+        "code": "CONFLICT",
+        "reason": "ROLE_IN_USE",
+        "holders": 1,
+        "dbRoleExists": "1"
+      }
+    },
+    {
+      "id": "IAM3-DISABLED-LOGIN-401",
+      "bug": null,
+      "name": "停用用户登录被拒 401（非429）",
+      "status": "PASS",
+      "detail": {
+        "disableStatus": 200,
+        "loginStatus": 401
+      }
+    },
+    {
+      "id": "IAM3-AUDIT-ACTOR-REQUEST",
+      "bug": "BUG-0137",
+      "name": "IAM 写操作审计 actor_user_id=1 且 request_id 非空",
+      "status": "PASS",
+      "detail": {
+        "total_admin1_actor_request": "17\t17\t17\t17"
+      }
+    }
+  ]
+}

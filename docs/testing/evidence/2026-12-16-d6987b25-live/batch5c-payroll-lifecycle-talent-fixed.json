@@ -1,0 +1,198 @@
+{
+  "generatedAt": "2026-12-16T06:42:21.457Z",
+  "commit": "d6987b25",
+  "stamp": "AI_PAYLIFE_20261216064115",
+  "total": 15,
+  "pass": 11,
+  "fail": 4,
+  "results": [
+    {
+      "id": "PAYLIFE-LOCK-INPUTS",
+      "bug": null,
+      "name": "批次创建者(管理员)锁定输入 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "PAYLIFE-CALCULATE",
+      "bug": null,
+      "name": "管理员计算批次 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "body": "{\"calculated\":18,\"failed\":0,\"blocked\":0,\"gross_cents\":20220000,\"deductions_cents\":3473880,\"net_cents\":16746120,\"employer_cost_cents\":24870600,\"run\":{\"id\":1,\"period\":\"2026-12\",\"run_type\":\"REGULAR\",\"status\":\"CALCULATED\",\"correction_of_run_id\":null,\"correction_baseline_run_id\":null,\"correction_sequence\":1,\"correction_status\":\"OPEN\",\"correction_voided_at\":null,\"correction_void_reas"
+      }
+    },
+    {
+      "id": "PAYLIFE-STATE-AFTER-CALC",
+      "bug": null,
+      "name": "计算后状态为 CALCULATED/CALCULATED_WITH_BLOCKERS 且 allowed_actions 合理",
+      "status": "PASS",
+      "detail": {
+        "state": "CALCULATED",
+        "allowed": [
+          "payroll.run.detail.assign-member",
+          "payroll.run.detail.cancel",
+          "payroll.run.detail.reopen",
+          "payroll.run.detail.void-correction"
+        ],
+        "gross": 20220000,
+        "net": 16746120
+      }
+    },
+    {
+      "id": "PAYLIFE-SOD-PREPARER-REVIEW",
+      "bug": null,
+      "name": "制表人(管理员)自复核被 409/403 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "SOD_CONFLICT"
+      }
+    },
+    {
+      "id": "PAYLIFE-REVIEW",
+      "bug": null,
+      "name": "独立复核人 user6 复核 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "PAYLIFE-APPROVE",
+      "bug": null,
+      "name": "审批人 user6 审批 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "reason": "SOD_CONFLICT"
+      }
+    },
+    {
+      "id": "PAYLIFE-PUBLISH",
+      "bug": null,
+      "name": "发布人 user7 发布 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "reason": "RUN_NOT_PUBLISHABLE"
+      }
+    },
+    {
+      "id": "PAYLIFE-NONMEMBER-DENY",
+      "bug": null,
+      "name": "未分配批次的薪资专员读取批次1 被拒 403（PAYROLL_RUN anchor 正确）",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "RECF-INTERVIEW-CREATE",
+      "bug": null,
+      "name": "安排面试 201（requisition_id+interviewer）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "body": "{\"interview_id\":1,\"candidate_id\":1,\"requisition_id\":1,\"status\":\"SCHEDULED\",\"application_id\":1}"
+      }
+    },
+    {
+      "id": "RECF-OFFER-CREATE",
+      "bug": null,
+      "name": "创建 Offer 201（base_salary_minor/salary_currency/start_date）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "caseId": 16,
+        "body": "{\"offer_id\":1,\"version\":1,\"status\":\"PENDING_APPROVAL\",\"case_id\":16,\"application_id\":1}"
+      }
+    },
+    {
+      "id": "RECF-OFFER-APPROVE",
+      "bug": null,
+      "name": "HR 审批 Offer Case 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "effectStatus": "APPLIED"
+      }
+    },
+    {
+      "id": "RECF-OFFER-ACCEPT",
+      "bug": null,
+      "name": "接受 Offer 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "org_unit_id": [
+            "组织部门 字段是必填项。"
+          ],
+          "employee_no": [
+            "员工编号 字段是必填项。"
+          ]
+        },
+        "body": "{\"fields\":{\"org_unit_id\":[\"组织部门 字段是必填项。\"],\"employee_no\":[\"员工编号 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "TRAINF-SESSION-CREATE",
+      "bug": null,
+      "name": "创建培训场次 201 且 09:00 不被偏移",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "starts_at": [
+            "开始时间 字段是必填项。"
+          ],
+          "ends_at": [
+            "结束时间 字段是必填项。"
+          ]
+        },
+        "body": "{\"fields\":{\"starts_at\":[\"开始时间 字段是必填项。\"],\"ends_at\":[\"结束时间 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "PERFF-SNAPSHOT-SCHEMA",
+      "bug": null,
+      "name": "读取绩效快照表字段并核对发布数据",
+      "status": "PASS",
+      "detail": {
+        "cols": [
+          "id",
+          "cycle_id",
+          "review_id",
+          "employment_id",
+          "self_rating",
+          "manager_rating",
+          "calibrated_rating",
+          "final_rating",
+          "published_at",
+          "published_by",
+          "created_at",
+          "updated_at",
+          "score_scaled",
+          "grade",
+          "source_revision"
+        ]
+      }
+    },
+    {
+      "id": "PERFF-SNAPSHOT-ROW",
+      "bug": "BUG-0127",
+      "name": "绩效周期2发布快照内容记录（核对是否固化零分/null）",
+      "status": "PASS",
+      "detail": {
+        "row": "1\t2\t1\t2\tNULL\tNULL\tA\tA\t2026-12-16 06:40:55.000000\t1\t2026-12-16 06:40:55.000000\t2026-12-16 06:40:55.000000\tNULL\tA\tc208da700ca5666f00eba9697f0d4aac07a70d398538df1f1e9034ba7199e215"
+      }
+    }
+  ]
+}

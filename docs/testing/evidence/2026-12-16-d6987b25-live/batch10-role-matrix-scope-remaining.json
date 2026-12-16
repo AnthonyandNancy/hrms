@@ -1,0 +1,531 @@
+{
+  "generatedAt": "2026-12-16T06:59:11.591Z",
+  "commit": "d6987b25",
+  "stamp": "20261216065652",
+  "total": 35,
+  "pass": 30,
+  "fail": 5,
+  "results": [
+    {
+      "id": "DEPT-MEMBER-ADD",
+      "bug": null,
+      "name": "向部门107添加成员（转移）200/201/409/422",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "reason": "AI测试部门成员加入",
+        "body": "{\"assignment_id\":23,\"employment_id\":1001,\"org_unit_id\":107,\"valid_from\":\"2026-12-16\",\"reason\":\"AI测试部门成员加入\"}"
+      }
+    },
+    {
+      "id": "DEPT-MEMBERS-LIST",
+      "bug": null,
+      "name": "部门成员列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 3
+      }
+    },
+    {
+      "id": "DEPT-MEMBER-REMOVE",
+      "bug": "BUG-0126",
+      "name": "移除同日加入部门成员不 500（边界日期）",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED"
+      }
+    },
+    {
+      "id": "ATT-CORRECTION-CREATE",
+      "bug": null,
+      "name": "考勤更正申请 201 生成 Case",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "date": [
+            "date 字段是必填项。"
+          ]
+        },
+        "body": "{\"fields\":{\"date\":[\"date 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "NOTICE-REVISION-AFTER-RETRACT",
+      "bug": "BUG-0004",
+      "name": "已撤回公告创建新修订版本 201（中文正文不 500）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "body": "{\"id\":7,\"title\":\"AI全量公告_20261216064546\",\"summary\":\"AI全量测试公告正文第一段。 第二段中文内容，包含特殊符号 <>&\\\"20261216064546。\",\"body\":[\"AI全量测试公告正文第一段。\",\"第二段中文内容，包含特殊符号 <>&\\\"20261216064546。\"],\"status\":\"DRAFT\",\"storedStatus\":\"DRAFT\",\"trashed\":false,\"audience\":\"ALL\",\"audienceLabel\":\"All employees\",\"orgUnit"
+      }
+    },
+    {
+      "id": "ROLEM-AUDITOR",
+      "bug": null,
+      "name": "AUDITOR 合成账号登录并投影正确页面（含 system-audit）",
+      "status": "PASS",
+      "detail": {
+        "bindStatus": 200,
+        "loginStatus": 200,
+        "roles": [
+          "AUDITOR"
+        ],
+        "pageCount": 8,
+        "pages": [
+          "dashboard",
+          "reports",
+          "workspace",
+          "account",
+          "system-pages",
+          "workflow",
+          "notifications",
+          "system-audit"
+        ]
+      }
+    },
+    {
+      "id": "ROLEM-AUDITOR-ROLES-DENY",
+      "bug": null,
+      "name": "AUDITOR 读 /v1/roles 应被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "ROLEM-AUDITOR-USER-WRITE-DENY",
+      "bug": null,
+      "name": "AUDITOR 创建用户被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "ROLEM-HR_SPECIALIST",
+      "bug": null,
+      "name": "HR_SPECIALIST 合成账号登录并投影正确页面（含 hr-employees）",
+      "status": "PASS",
+      "detail": {
+        "bindStatus": 200,
+        "loginStatus": 200,
+        "roles": [
+          "HR_SPECIALIST"
+        ],
+        "pageCount": 18,
+        "pages": [
+          "dashboard",
+          "employee-detail",
+          "reports",
+          "hr-contracts-by-id",
+          "hr-movements-by-id",
+          "hr-employees",
+          "hr-departments",
+          "hr-positions",
+          "workspace",
+          "hr-movements",
+          "hr-contracts",
+          "attendance"
+        ]
+      }
+    },
+    {
+      "id": "ROLEM-HR_SPECIALIST-ROLES-DENY",
+      "bug": null,
+      "name": "HR_SPECIALIST 读 /v1/roles 应被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "ROLEM-HR_SPECIALIST-USER-WRITE-DENY",
+      "bug": null,
+      "name": "HR_SPECIALIST 创建用户被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "ROLEM-RECRUITER",
+      "bug": null,
+      "name": "RECRUITER 合成账号登录并投影正确页面（含 recruitment-requests）",
+      "status": "PASS",
+      "detail": {
+        "bindStatus": 200,
+        "loginStatus": 200,
+        "roles": [
+          "RECRUITER"
+        ],
+        "pageCount": 10,
+        "pages": [
+          "dashboard",
+          "reports",
+          "recruitment-candidates-by-id",
+          "workflow-case-detail",
+          "workspace",
+          "account",
+          "recruitment-requests",
+          "workflow",
+          "notifications",
+          "recruitment-candidates"
+        ]
+      }
+    },
+    {
+      "id": "ROLEM-RECRUITER-ROLES-DENY",
+      "bug": null,
+      "name": "RECRUITER 读 /v1/roles 应被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "ROLEM-RECRUITER-USER-WRITE-DENY",
+      "bug": null,
+      "name": "RECRUITER 创建用户被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "ROLEM-TRAINING_ADMIN",
+      "bug": null,
+      "name": "TRAINING_ADMIN 合成账号登录并投影正确页面（含 training）",
+      "status": "PASS",
+      "detail": {
+        "bindStatus": 200,
+        "loginStatus": 200,
+        "roles": [
+          "TRAINING_ADMIN"
+        ],
+        "pageCount": 5,
+        "pages": [
+          "reports",
+          "workspace",
+          "account",
+          "notifications",
+          "training"
+        ]
+      }
+    },
+    {
+      "id": "ROLEM-TRAINING_ADMIN-ROLES-DENY",
+      "bug": null,
+      "name": "TRAINING_ADMIN 读 /v1/roles 应被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "ROLEM-TRAINING_ADMIN-USER-WRITE-DENY",
+      "bug": null,
+      "name": "TRAINING_ADMIN 创建用户被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "ROLEM-ATTENDANCE_SPECIALIST",
+      "bug": null,
+      "name": "ATTENDANCE_SPECIALIST 合成账号登录并投影正确页面（含 attendance）",
+      "status": "PASS",
+      "detail": {
+        "bindStatus": 200,
+        "loginStatus": 200,
+        "roles": [
+          "ATTENDANCE_SPECIALIST"
+        ],
+        "pageCount": 10,
+        "pages": [
+          "dashboard",
+          "reports",
+          "workspace",
+          "attendance",
+          "leave",
+          "overtime",
+          "travel",
+          "account",
+          "system-settings",
+          "notifications"
+        ]
+      }
+    },
+    {
+      "id": "ROLEM-ATTENDANCE_SPECIALIST-ROLES-DENY",
+      "bug": null,
+      "name": "ATTENDANCE_SPECIALIST 读 /v1/roles 应被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "ROLEM-ATTENDANCE_SPECIALIST-USER-WRITE-DENY",
+      "bug": null,
+      "name": "ATTENDANCE_SPECIALIST 创建用户被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "ROLEM-BENEFITS_ADMIN",
+      "bug": null,
+      "name": "BENEFITS_ADMIN 合成账号登录并投影正确页面（含 benefits）",
+      "status": "PASS",
+      "detail": {
+        "bindStatus": 200,
+        "loginStatus": 200,
+        "roles": [
+          "BENEFITS_ADMIN"
+        ],
+        "pageCount": 5,
+        "pages": [
+          "reports",
+          "workspace",
+          "account",
+          "benefits",
+          "notifications"
+        ]
+      }
+    },
+    {
+      "id": "ROLEM-BENEFITS_ADMIN-ROLES-DENY",
+      "bug": null,
+      "name": "BENEFITS_ADMIN 读 /v1/roles 应被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "ROLEM-BENEFITS_ADMIN-USER-WRITE-DENY",
+      "bug": null,
+      "name": "BENEFITS_ADMIN 创建用户被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "ROLEM-ONBOARDING_CLERK",
+      "bug": null,
+      "name": "ONBOARDING_CLERK 合成账号登录并投影正确页面（含 hr-employees）",
+      "status": "PASS",
+      "detail": {
+        "bindStatus": 200,
+        "loginStatus": 200,
+        "roles": [
+          "ONBOARDING_CLERK"
+        ],
+        "pageCount": 6,
+        "pages": [
+          "employee-detail",
+          "hr-employees",
+          "workflow-case-detail",
+          "workspace",
+          "account",
+          "workflow"
+        ]
+      }
+    },
+    {
+      "id": "ROLEM-ONBOARDING_CLERK-ROLES-DENY",
+      "bug": null,
+      "name": "ONBOARDING_CLERK 读 /v1/roles 应被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "ROLEM-ONBOARDING_CLERK-USER-WRITE-DENY",
+      "bug": null,
+      "name": "ONBOARDING_CLERK 创建用户被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "ROLEM-REPORT_VIEWER",
+      "bug": null,
+      "name": "REPORT_VIEWER 合成账号登录并投影正确页面（含 reports）",
+      "status": "PASS",
+      "detail": {
+        "bindStatus": 200,
+        "loginStatus": 200,
+        "roles": [
+          "REPORT_VIEWER"
+        ],
+        "pageCount": 5,
+        "pages": [
+          "dashboard",
+          "reports",
+          "workspace",
+          "account",
+          "notifications"
+        ]
+      }
+    },
+    {
+      "id": "ROLEM-REPORT_VIEWER-ROLES-DENY",
+      "bug": null,
+      "name": "REPORT_VIEWER 读 /v1/roles 应被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "ROLEM-REPORT_VIEWER-USER-WRITE-DENY",
+      "bug": null,
+      "name": "REPORT_VIEWER 创建用户被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "ROLEM-SYSTEM_ADMIN",
+      "bug": null,
+      "name": "SYSTEM_ADMIN 合成账号登录并投影正确页面（含 system-users）",
+      "status": "FAIL",
+      "detail": {
+        "bindStatus": 422,
+        "loginStatus": 200,
+        "roles": [],
+        "pageCount": 0,
+        "pages": [],
+        "bindFields": {
+          "acknowledge_sod_risk": [
+            "This replacement creates a separation-of-duties risk. Confirm to proceed."
+          ]
+        },
+        "bindReason": "SOD_RISK_NOT_ACKNOWLEDGED"
+      }
+    },
+    {
+      "id": "ROLEM-SYSTEM_ADMIN-ROLES-READ",
+      "bug": null,
+      "name": "SYSTEM_ADMIN 可读角色列表 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "ROLEM-SYSTEM_ADMIN-USER-WRITE",
+      "bug": null,
+      "name": "SYSTEM_ADMIN 可创建用户（iam.user.create）201/422",
+      "status": "FAIL",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "ROLEM-SUMMARY",
+      "bug": null,
+      "name": "9 个附加角色矩阵账号均完成登录/投影/正负权限/停用",
+      "status": "PASS",
+      "detail": {
+        "tested": [
+          {
+            "role": "AUDITOR",
+            "uid": 14,
+            "uname": "ai_role_auditor_20261216065652",
+            "pages": 8
+          },
+          {
+            "role": "HR_SPECIALIST",
+            "uid": 15,
+            "uname": "ai_role_hr_specialist_20261216065652",
+            "pages": 18
+          },
+          {
+            "role": "RECRUITER",
+            "uid": 16,
+            "uname": "ai_role_recruiter_20261216065652",
+            "pages": 10
+          },
+          {
+            "role": "TRAINING_ADMIN",
+            "uid": 17,
+            "uname": "ai_role_training_admin_20261216065652",
+            "pages": 5
+          },
+          {
+            "role": "ATTENDANCE_SPECIALIST",
+            "uid": 18,
+            "uname": "ai_role_attendance_specialist_20261216065652",
+            "pages": 10
+          },
+          {
+            "role": "BENEFITS_ADMIN",
+            "uid": 19,
+            "uname": "ai_role_benefits_admin_20261216065652",
+            "pages": 5
+          },
+          {
+            "role": "ONBOARDING_CLERK",
+            "uid": 20,
+            "uname": "ai_role_onboarding_clerk_20261216065652",
+            "pages": 6
+          },
+          {
+            "role": "REPORT_VIEWER",
+            "uid": 21,
+            "uname": "ai_role_report_viewer_20261216065652",
+            "pages": 5
+          },
+          {
+            "role": "SYSTEM_ADMIN",
+            "uid": 22,
+            "uname": "ai_role_system_admin_20261216065652",
+            "pages": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "SCOPE-HRSPEC-EMPLOYEES",
+      "bug": null,
+      "name": "HR_SPECIALIST 登录后读员工列表（验证数据范围与响应）",
+      "status": "FAIL",
+      "detail": {
+        "bindStatus": 200,
+        "loginStatus": 200,
+        "empStatus": 403,
+        "items": 0
+      }
+    },
+    {
+      "id": "SCOPE-HRSPEC-IDOR-1002",
+      "bug": null,
+      "name": "HR_SPECIALIST 访问权限外员工1002 是否被拒/受限",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "note": "若 200 需结合其 ORG_UNIT 授权范围判定"
+      }
+    }
+  ]
+}

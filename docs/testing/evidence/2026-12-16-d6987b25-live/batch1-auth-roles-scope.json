@@ -1,0 +1,754 @@
+{
+  "generatedAt": "2026-12-16T06:18:26.507Z",
+  "commit": "d6987b25",
+  "stamp": "AI_LIVE_20261216061717",
+  "businessDate": "2026-12-16",
+  "total": 51,
+  "pass": 51,
+  "fail": 0,
+  "results": [
+    {
+      "id": "AUTH-ANON-PUBLIC-_v1_health",
+      "bug": null,
+      "name": "公开接口 /v1/health 返回 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "AUTH-ANON-PUBLIC-_v1_meta",
+      "bug": null,
+      "name": "公开接口 /v1/meta 返回 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "AUTH-ANON-ME-401",
+      "bug": null,
+      "name": "未登录访问 /v1/me 返回 401",
+      "status": "PASS",
+      "detail": {
+        "status": 401
+      }
+    },
+    {
+      "id": "AUTH-ANON-EMP-401",
+      "bug": null,
+      "name": "未登录访问 /v1/employees 返回 401",
+      "status": "PASS",
+      "detail": {
+        "status": 401
+      }
+    },
+    {
+      "id": "AUTH-LOGIN-BAD-CRED",
+      "bug": null,
+      "name": "错误密码登录返回 401 而非 200/500",
+      "status": "PASS",
+      "detail": {
+        "status": 401,
+        "code": "UNAUTHENTICATED",
+        "message": "Authentication failed."
+      }
+    },
+    {
+      "id": "AUTH-LOGIN-EMPTY-422",
+      "bug": null,
+      "name": "空账号密码登录返回 422",
+      "status": "PASS",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "ROLE-demo.admin-LOGIN",
+      "bug": null,
+      "name": "demo.admin (SUPER_ADMIN) 登录成功且 /v1/me 200",
+      "status": "PASS",
+      "detail": {
+        "loginStatus": 200,
+        "meStatus": 200,
+        "roles": [
+          "SUPER_ADMIN",
+          "SYSTEM_ADMIN"
+        ],
+        "pageCount": 38,
+        "capCount": 0,
+        "keys": [
+          "catalog_version",
+          "menus",
+          "accessible_pages",
+          "ui_business_permissions",
+          "page_actions",
+          "grants",
+          "actions",
+          "action_codes",
+          "action_definitions",
+          "field_capabilities"
+        ]
+      }
+    },
+    {
+      "id": "ROLE-demo.admin-PAGES",
+      "bug": null,
+      "name": "demo.admin 的页面投影数量与角色匹配",
+      "status": "PASS",
+      "detail": {
+        "pageCount": 38,
+        "sample": [
+          "dashboard",
+          "employee-detail",
+          "forbidden",
+          "reports",
+          "hr-contracts-by-id",
+          "hr-movements-by-id",
+          "login",
+          "hr-employees",
+          "not-found",
+          "payroll-run-detail",
+          "performance-cycle-detail",
+          "recruitment-candidates-by-id"
+        ]
+      }
+    },
+    {
+      "id": "ROLE-demo.hr-LOGIN",
+      "bug": null,
+      "name": "demo.hr (HR_ADMIN) 登录成功且 /v1/me 200",
+      "status": "PASS",
+      "detail": {
+        "loginStatus": 200,
+        "meStatus": 200,
+        "roles": [
+          "HR_ADMIN"
+        ],
+        "pageCount": 30,
+        "capCount": 0,
+        "keys": [
+          "catalog_version",
+          "menus",
+          "accessible_pages",
+          "ui_business_permissions",
+          "page_actions",
+          "grants",
+          "actions",
+          "action_codes",
+          "action_definitions",
+          "field_capabilities"
+        ]
+      }
+    },
+    {
+      "id": "ROLE-demo.hr-PAGES",
+      "bug": null,
+      "name": "demo.hr 的页面投影数量与角色匹配",
+      "status": "PASS",
+      "detail": {
+        "pageCount": 30,
+        "sample": [
+          "dashboard",
+          "employee-detail",
+          "reports",
+          "hr-contracts-by-id",
+          "hr-movements-by-id",
+          "hr-employees",
+          "payroll-run-detail",
+          "performance-cycle-detail",
+          "recruitment-candidates-by-id",
+          "hr-departments",
+          "hr-positions",
+          "workflow-case-detail"
+        ]
+      }
+    },
+    {
+      "id": "ROLE-demo.manager-LOGIN",
+      "bug": null,
+      "name": "demo.manager (LINE_MANAGER) 登录成功且 /v1/me 200",
+      "status": "PASS",
+      "detail": {
+        "loginStatus": 200,
+        "meStatus": 200,
+        "roles": [
+          "LINE_MANAGER"
+        ],
+        "pageCount": 16,
+        "capCount": 0,
+        "keys": [
+          "catalog_version",
+          "menus",
+          "accessible_pages",
+          "ui_business_permissions",
+          "page_actions",
+          "grants",
+          "actions",
+          "action_codes",
+          "action_definitions",
+          "field_capabilities"
+        ]
+      }
+    },
+    {
+      "id": "ROLE-demo.manager-PAGES",
+      "bug": null,
+      "name": "demo.manager 的页面投影数量与角色匹配",
+      "status": "PASS",
+      "detail": {
+        "pageCount": 16,
+        "sample": [
+          "dashboard",
+          "employee-detail",
+          "reports",
+          "hr-employees",
+          "performance-cycle-detail",
+          "workflow-case-detail",
+          "workspace",
+          "attendance",
+          "leave",
+          "overtime",
+          "travel",
+          "performance"
+        ]
+      }
+    },
+    {
+      "id": "ROLE-demo.employee-LOGIN",
+      "bug": null,
+      "name": "demo.employee (EMPLOYEE(none)) 登录成功且 /v1/me 200",
+      "status": "PASS",
+      "detail": {
+        "loginStatus": 200,
+        "meStatus": 200,
+        "roles": [],
+        "pageCount": 0,
+        "capCount": 0,
+        "keys": [
+          "catalog_version",
+          "menus",
+          "accessible_pages",
+          "ui_business_permissions",
+          "page_actions",
+          "grants",
+          "actions",
+          "action_codes",
+          "action_definitions",
+          "field_capabilities"
+        ]
+      }
+    },
+    {
+      "id": "ROLE-demo.employee-PAGES",
+      "bug": null,
+      "name": "demo.employee 的页面投影数量与角色匹配",
+      "status": "PASS",
+      "detail": {
+        "pageCount": 0,
+        "sample": []
+      }
+    },
+    {
+      "id": "ROLE-demo.payroll-LOGIN",
+      "bug": null,
+      "name": "demo.payroll (PAYROLL_SPECIALIST) 登录成功且 /v1/me 200",
+      "status": "PASS",
+      "detail": {
+        "loginStatus": 200,
+        "meStatus": 200,
+        "roles": [
+          "PAYROLL_SPECIALIST"
+        ],
+        "pageCount": 7,
+        "capCount": 0,
+        "keys": [
+          "catalog_version",
+          "menus",
+          "accessible_pages",
+          "ui_business_permissions",
+          "page_actions",
+          "grants",
+          "actions",
+          "action_codes",
+          "action_definitions",
+          "field_capabilities"
+        ]
+      }
+    },
+    {
+      "id": "ROLE-demo.payroll-PAGES",
+      "bug": null,
+      "name": "demo.payroll 的页面投影数量与角色匹配",
+      "status": "PASS",
+      "detail": {
+        "pageCount": 7,
+        "sample": [
+          "dashboard",
+          "reports",
+          "payroll-run-detail",
+          "workspace",
+          "payroll",
+          "account",
+          "notifications"
+        ]
+      }
+    },
+    {
+      "id": "ROLE-demo.payroll.approver-LOGIN",
+      "bug": null,
+      "name": "demo.payroll.approver (PAYROLL_APPROVER) 登录成功且 /v1/me 200",
+      "status": "PASS",
+      "detail": {
+        "loginStatus": 200,
+        "meStatus": 200,
+        "roles": [
+          "PAYROLL_APPROVER"
+        ],
+        "pageCount": 7,
+        "capCount": 0,
+        "keys": [
+          "catalog_version",
+          "menus",
+          "accessible_pages",
+          "ui_business_permissions",
+          "page_actions",
+          "grants",
+          "actions",
+          "action_codes",
+          "action_definitions",
+          "field_capabilities"
+        ]
+      }
+    },
+    {
+      "id": "ROLE-demo.payroll.approver-PAGES",
+      "bug": null,
+      "name": "demo.payroll.approver 的页面投影数量与角色匹配",
+      "status": "PASS",
+      "detail": {
+        "pageCount": 7,
+        "sample": [
+          "dashboard",
+          "reports",
+          "payroll-run-detail",
+          "workspace",
+          "payroll",
+          "account",
+          "notifications"
+        ]
+      }
+    },
+    {
+      "id": "ROLE-demo.payroll.publisher-LOGIN",
+      "bug": null,
+      "name": "demo.payroll.publisher (PAYROLL_APPROVER) 登录成功且 /v1/me 200",
+      "status": "PASS",
+      "detail": {
+        "loginStatus": 200,
+        "meStatus": 200,
+        "roles": [
+          "PAYROLL_APPROVER"
+        ],
+        "pageCount": 7,
+        "capCount": 0,
+        "keys": [
+          "catalog_version",
+          "menus",
+          "accessible_pages",
+          "ui_business_permissions",
+          "page_actions",
+          "grants",
+          "actions",
+          "action_codes",
+          "action_definitions",
+          "field_capabilities"
+        ]
+      }
+    },
+    {
+      "id": "ROLE-demo.payroll.publisher-PAGES",
+      "bug": null,
+      "name": "demo.payroll.publisher 的页面投影数量与角色匹配",
+      "status": "PASS",
+      "detail": {
+        "pageCount": 7,
+        "sample": [
+          "dashboard",
+          "reports",
+          "payroll-run-detail",
+          "workspace",
+          "payroll",
+          "account",
+          "notifications"
+        ]
+      }
+    },
+    {
+      "id": "AUTH-CSRF-419",
+      "bug": null,
+      "name": "缺少 X-CSRF-Token 的写请求返回 419（CSRF_FAILED）",
+      "status": "PASS",
+      "detail": {
+        "status": 419
+      }
+    },
+    {
+      "id": "AUTH-COOKIE-HTTPSECURE-HTTPONLY",
+      "bug": null,
+      "name": "会话 Cookie 具备 HttpOnly 且 SameSite=Lax",
+      "status": "PASS",
+      "detail": {
+        "found": true,
+        "httpOnly": true,
+        "sameSite": "Lax",
+        "secure": false
+      }
+    },
+    {
+      "id": "AUTH-CSRF-WRONG-419",
+      "bug": null,
+      "name": "错误 CSRF token 写请求被拒（419/403）",
+      "status": "PASS",
+      "detail": {
+        "status": 419
+      }
+    },
+    {
+      "id": "RBAC-demo.hr-GET-_v1_users",
+      "bug": null,
+      "name": "HR 可读用户列表(已授权 iam.user.read)",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "expect": 200,
+        "code": "OK",
+        "message": "OK"
+      }
+    },
+    {
+      "id": "RBAC-demo.hr-GET-_v1_roles",
+      "bug": null,
+      "name": "HR 无角色管理权限返回 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "expect": 403,
+        "code": "FORBIDDEN",
+        "message": "You are not allowed to perform this action."
+      }
+    },
+    {
+      "id": "RBAC-demo.hr-POST-_v1_roles",
+      "bug": null,
+      "name": "HR 创建角色被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "expect": 403,
+        "code": "FORBIDDEN",
+        "message": "You are not allowed to perform this action."
+      }
+    },
+    {
+      "id": "RBAC-demo.hr-GET-_v1_audit_events",
+      "bug": null,
+      "name": "HR 无审计读取权限返回 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "expect": 403,
+        "code": "FORBIDDEN",
+        "message": "You are not allowed to perform this action."
+      }
+    },
+    {
+      "id": "RBAC-demo.manager-GET-_v1_users",
+      "bug": null,
+      "name": "经理读用户列表被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "expect": 403,
+        "code": "FORBIDDEN",
+        "message": "You are not allowed to perform this action."
+      }
+    },
+    {
+      "id": "RBAC-demo.manager-POST-_v1_users",
+      "bug": null,
+      "name": "经理创建用户被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "expect": 403,
+        "code": "FORBIDDEN",
+        "message": "You are not allowed to perform this action."
+      }
+    },
+    {
+      "id": "RBAC-demo.manager-GET-_v1_payroll_runs",
+      "bug": null,
+      "name": "经理读薪资批次被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "expect": 403,
+        "code": "FORBIDDEN",
+        "message": "You are not allowed to perform this action."
+      }
+    },
+    {
+      "id": "RBAC-demo.employee-GET-_v1_employees",
+      "bug": null,
+      "name": "无业务角色员工读员工列表被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "expect": 403,
+        "code": "FORBIDDEN",
+        "message": "You are not allowed to perform this action."
+      }
+    },
+    {
+      "id": "RBAC-demo.employee-GET-_v1_users",
+      "bug": null,
+      "name": "无业务角色员工读用户列表被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "expect": 403,
+        "code": "FORBIDDEN",
+        "message": "You are not allowed to perform this action."
+      }
+    },
+    {
+      "id": "RBAC-demo.employee-GET-_v1_payroll_runs",
+      "bug": null,
+      "name": "无业务角色员工读薪资被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "expect": 403,
+        "code": "FORBIDDEN",
+        "message": "You are not allowed to perform this action."
+      }
+    },
+    {
+      "id": "RBAC-demo.payroll-GET-_v1_users",
+      "bug": null,
+      "name": "薪资专员读用户列表被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "expect": 403,
+        "code": "FORBIDDEN",
+        "message": "You are not allowed to perform this action."
+      }
+    },
+    {
+      "id": "RBAC-demo.payroll-GET-_v1_roles",
+      "bug": null,
+      "name": "薪资专员读角色被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "expect": 403,
+        "code": "FORBIDDEN",
+        "message": "You are not allowed to perform this action."
+      }
+    },
+    {
+      "id": "RBAC-demo.payroll.approver-POST-_v1_payroll_runs",
+      "bug": null,
+      "name": "薪资审批人创建批次被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "expect": 403,
+        "code": "FORBIDDEN",
+        "message": "You are not allowed to perform this action."
+      }
+    },
+    {
+      "id": "RBAC-demo.payroll.publisher-POST-_v1_payroll_runs",
+      "bug": null,
+      "name": "薪资发布人创建批次被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "expect": 403,
+        "code": "FORBIDDEN",
+        "message": "You are not allowed to perform this action."
+      }
+    },
+    {
+      "id": "RBAC-demo.hr-GET-_v1_employees",
+      "bug": null,
+      "name": "HR 可读员工列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "expect": 200,
+        "code": "OK",
+        "message": "OK"
+      }
+    },
+    {
+      "id": "RBAC-demo.hr-GET-_v1_org_units_tree",
+      "bug": null,
+      "name": "HR 可读组织树 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "expect": 200,
+        "code": "OK",
+        "message": "OK"
+      }
+    },
+    {
+      "id": "RBAC-demo.hr-GET-_v1_departments",
+      "bug": null,
+      "name": "HR 可读部门列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "expect": 200,
+        "code": "OK",
+        "message": "OK"
+      }
+    },
+    {
+      "id": "RBAC-demo.manager-GET-_v1_employees",
+      "bug": null,
+      "name": "经理可读 managed 员工列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "expect": 200,
+        "code": "OK",
+        "message": "OK"
+      }
+    },
+    {
+      "id": "RBAC-demo.payroll-GET-_v1_payroll_runs",
+      "bug": null,
+      "name": "薪资专员可读薪资批次列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "expect": 200,
+        "code": "OK",
+        "message": "OK"
+      }
+    },
+    {
+      "id": "RBAC-demo.payroll.approver-GET-_v1_payroll_runs",
+      "bug": null,
+      "name": "薪资审批人可读薪资批次列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "expect": 200,
+        "code": "OK",
+        "message": "OK"
+      }
+    },
+    {
+      "id": "SCOPE-MGR-EMPLOYEE-LIST",
+      "bug": "BUG-0143",
+      "name": "经理员工列表仅含管理范围内员工 [2,3,4,5]",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 4,
+        "ids": [
+          2,
+          3,
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "SCOPE-MGR-NONSUB-404",
+      "bug": "BUG-0143",
+      "name": "经理直接访问非下属员工 1002 返回 403/404 不泄露",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "SCOPE-MGR-SUB-200",
+      "bug": null,
+      "name": "经理访问下属员工 2 返回 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "name": "李娜"
+      }
+    },
+    {
+      "id": "SYS-FLAGS-READ",
+      "bug": null,
+      "name": "管理员读取功能开关列表成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 5
+      }
+    },
+    {
+      "id": "ORG-TREE-READ",
+      "bug": null,
+      "name": "管理员读取组织树成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "nodeCount": 8
+      }
+    },
+    {
+      "id": "ADMIN-EMP-LIST-18",
+      "bug": null,
+      "name": "管理员读取员工列表返回 18 条种子员工",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 18,
+        "itemCount": 18
+      }
+    },
+    {
+      "id": "REPORT-DASHBOARD",
+      "bug": null,
+      "name": "管理员看板接口返回 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "asOf",
+          "freshness",
+          "freshnessState",
+          "metrics",
+          "sections",
+          "pendingApprovals",
+          "recentNotices",
+          "contractAlerts"
+        ]
+      }
+    },
+    {
+      "id": "AUDIT-READ-ADMIN",
+      "bug": null,
+      "name": "管理员可读审计事件列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 10
+      }
+    }
+  ]
+}

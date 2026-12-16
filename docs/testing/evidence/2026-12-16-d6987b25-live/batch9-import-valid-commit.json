@@ -1,0 +1,63 @@
+{
+  "generatedAt": "2026-12-16T06:51:53.742Z",
+  "stamp": "20261216065152",
+  "total": 5,
+  "pass": 5,
+  "fail": 0,
+  "results": [
+    {
+      "id": "IMP5-UPLOAD-VALID",
+      "bug": null,
+      "name": "上传全有效部门 CSV 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2
+      }
+    },
+    {
+      "id": "IMP5-VALIDATE-READY",
+      "bug": null,
+      "name": "校验全有效返回 valid=2 invalid=0 及 preview_hash",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "valid": 2,
+        "invalid": 0,
+        "previewHash": "5bcaf1a617bba9df9dd3177f003c49ee5f5e019c10d1486432fc19037727c1af"
+      }
+    },
+    {
+      "id": "IMP5-COMMIT-SUCCESS",
+      "bug": null,
+      "name": "正确 preview_hash 提交导入 200 且 committed_rows=2",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "committed": 2,
+        "failed": 0,
+        "body": "{\"id\":2,\"type\":\"departments\",\"mode\":\"create\",\"schema_version\":\"v1\",\"format\":\"csv\",\"status\":\"SUCCEEDED\",\"original_name\":\"valid-20261216065152.csv\",\"file_hash\":\"97a162410dc3b19936a926a2f9339267b9550589cbd27779e799ba9b16865767\",\"file_size\":302,\"total_rows\":2,\"valid_rows\":2,\"invalid_rows\":0,\"committed_r"
+      }
+    },
+    {
+      "id": "IMP5-COMMIT-REPLAY",
+      "bug": null,
+      "name": "同幂等键重放提交返回 200 且不重复写",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "replayed": "true"
+      }
+    },
+    {
+      "id": "IMP5-JOB-SHOW",
+      "bug": null,
+      "name": "导入任务详情 200 状态 SUCCEEDED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "jobStatus": "SUCCEEDED"
+      }
+    }
+  ]
+}

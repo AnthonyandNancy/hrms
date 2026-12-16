@@ -1,0 +1,131 @@
+{
+  "generatedAt": "2026-12-16T06:43:43.321Z",
+  "commit": "d6987b25",
+  "stamp": "20261216064239",
+  "total": 11,
+  "pass": 7,
+  "fail": 4,
+  "results": [
+    {
+      "id": "PAYLIFE2-ASSIGN-APPROVER",
+      "bug": null,
+      "name": "将 user7 分配为批次1 APPROVER 201（与复核人 user6/制表人 admin 互斥）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "data": {
+          "run_id": 1,
+          "user_id": 7,
+          "member_role": "APPROVER",
+          "assigned_by": 1,
+          "reason": "AI全量测试独立审批人授权",
+          "valid_from": "2026-12-16T06:43:42Z"
+        }
+      }
+    },
+    {
+      "id": "PAYLIFE2-SOD-REVIEWER-CANNOT-APPROVE",
+      "bug": null,
+      "name": "复核人 user6 同时审批被 SoD 409 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "reason": "SOD_CONFLICT"
+      }
+    },
+    {
+      "id": "PAYLIFE2-APPROVE",
+      "bug": null,
+      "name": "独立审批人 user7 审批 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "PAYLIFE2-PUBLISH",
+      "bug": null,
+      "name": "发布人 user7 发布 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "reason": "SOD_CONFLICT"
+      }
+    },
+    {
+      "id": "RECF2-OFFER-ACCEPT",
+      "bug": null,
+      "name": "接受 Offer 并提供 org_unit_id/employee_no 200/201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "body": "{\"offer_id\":1,\"offer_status\":\"ACCEPTED\",\"status\":\"ACCEPTED\",\"onboarding_case_id\":18,\"replayed\":false}"
+      }
+    },
+    {
+      "id": "RECF2-OFFER-ACCEPT-DB",
+      "bug": null,
+      "name": "接受 Offer 后生成入职草稿/员工记录（非自动建账号）",
+      "status": "PASS",
+      "detail": {
+        "row": "",
+        "usersWithName": "0"
+      }
+    },
+    {
+      "id": "TRAINF2-SESSION-CREATE",
+      "bug": null,
+      "name": "创建培训场次 201（ISO starts_at/ends_at）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "body": "{\"session_id\":1,\"program_id\":2,\"plan_id\":2,\"course_id\":1,\"starts_on\":\"2026-12-23\",\"ends_on\":\"2026-12-23\",\"starts_at\":\"2026-12-23T01:00:00Z\",\"ends_at\":\"2026-12-23T03:00:00Z\",\"capacity\":20,\"location\":\"上海培训室\",\"status\":\"SCHEDULED\",\"recorded_at\":\"2026-12-16T06:43:43Z\"}"
+      }
+    },
+    {
+      "id": "TRAINF2-ENROLLMENT-CREATE",
+      "bug": null,
+      "name": "培训报名 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "body": "{\"enrollment_id\":1,\"session_id\":1,\"employment_id\":2,\"status\":\"ENROLLED\",\"attended\":false,\"completion_result\":null,\"score\":null,\"completed_at\":null,\"latest_exam_attempt_id\":null,\"latest_exam_attempt_score\":null}"
+      }
+    },
+    {
+      "id": "TRAINF2-CHECKIN-IN",
+      "bug": null,
+      "name": "培训签到 200/201",
+      "status": "FAIL",
+      "detail": {
+        "status": 405
+      }
+    },
+    {
+      "id": "TRAINF2-CHECKOUT",
+      "bug": null,
+      "name": "培训签退 200/201",
+      "status": "FAIL",
+      "detail": {
+        "status": 405
+      }
+    },
+    {
+      "id": "TRAINF2-COMPLETE",
+      "bug": null,
+      "name": "培训完成 200/201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "completion_result": [
+            "completion result 字段是必填项。"
+          ]
+        },
+        "body": "{\"fields\":{\"completion_result\":[\"completion result 字段是必填项。\"]}}"
+      }
+    }
+  ]
+}

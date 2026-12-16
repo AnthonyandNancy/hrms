@@ -1,0 +1,110 @@
+{
+  "generatedAt": "2026-12-16T07:21:22.136Z",
+  "commit": "d6987b25",
+  "stamp": "20261216072120",
+  "total": 7,
+  "pass": 4,
+  "fail": 3,
+  "results": [
+    {
+      "id": "CONC-INDICATOR-DUP",
+      "bug": "BUG-0156?",
+      "name": "并发创建同 code 绩效指标：期望 201+409，若出现 500 则为未捕获唯一冲突",
+      "status": "FAIL",
+      "detail": {
+        "statuses": [
+          201,
+          500
+        ],
+        "bodies": [
+          "INTERNAL",
+          "CREATED"
+        ],
+        "values": [
+          500,
+          201
+        ]
+      }
+    },
+    {
+      "id": "CONC-TRAINING-PLAN",
+      "bug": null,
+      "name": "并发创建同 code 培训计划：期望一成一 409/422，不出现 500",
+      "status": "FAIL",
+      "detail": {
+        "statuses": [
+          201,
+          500
+        ],
+        "reasons": [
+          "CREATED",
+          "INTERNAL"
+        ]
+      }
+    },
+    {
+      "id": "CONC-PERF-TEMPLATE",
+      "bug": null,
+      "name": "并发创建同 code 绩效模板：不出现 500（期望 201+409/422）",
+      "status": "FAIL",
+      "detail": {
+        "statuses": [
+          201,
+          500
+        ],
+        "reasons": [
+          "CREATED",
+          "INTERNAL"
+        ],
+        "bodies": [
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "id": "FLAG-0097-TIME",
+      "bug": "BUG-0097",
+      "name": "time_enabled=false 时 /v1/time/attendance/records 仍 200（历史缺陷残留）",
+      "status": "PASS",
+      "detail": {
+        "enabled": false,
+        "status": 200,
+        "total": 31
+      }
+    },
+    {
+      "id": "FLAG-0097-RECRUITMENT",
+      "bug": "BUG-0097",
+      "name": "recruitment_enabled=false 时 /v1/recruitment/requisitions 仍 200（历史缺陷残留）",
+      "status": "PASS",
+      "detail": {
+        "enabled": false,
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "FLAG-0097-PAYROLL",
+      "bug": "BUG-0097",
+      "name": "payroll_enabled=false 时 /v1/payroll/runs 仍 200（历史缺陷残留）",
+      "status": "PASS",
+      "detail": {
+        "enabled": false,
+        "status": 200,
+        "total": 3
+      }
+    },
+    {
+      "id": "FLAG-0097-EXPORT",
+      "bug": "BUG-0097",
+      "name": "export_enabled=false 时 /v1/reporting/exports 仍 200（历史缺陷残留）",
+      "status": "PASS",
+      "detail": {
+        "enabled": false,
+        "status": 200,
+        "total": 2
+      }
+    }
+  ]
+}

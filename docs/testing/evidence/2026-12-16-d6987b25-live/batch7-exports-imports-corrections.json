@@ -1,0 +1,157 @@
+{
+  "generatedAt": "2026-12-16T06:47:49.532Z",
+  "commit": "d6987b25",
+  "stamp": "20261216064744",
+  "total": 12,
+  "pass": 8,
+  "fail": 4,
+  "results": [
+    {
+      "id": "RPT3-EXPORT-CREATE",
+      "bug": null,
+      "name": "按合法 purpose BUSINESS_OPERATION 创建导出 202 返回 jobId",
+      "status": "PASS",
+      "detail": {
+        "status": 202,
+        "jobId": "1",
+        "fields": [
+          "employee_no",
+          "employee",
+          "org_path",
+          "status"
+        ],
+        "body": "{\"id\":\"1\",\"reportCode\":\"WORKFORCE_HEADCOUNT\",\"reportName\":\"人力资源报表\",\"status\":\"QUEUED\",\"purpose\":\"BUSINESS_OPERATION\",\"fields\":[\"employee_no\",\"employee\",\"org_path\",\"status\"],\"fieldWhitelist\":[\"employee_no\",\"employee\",\"org_path\",\"status\"],\"rowCount\":0,\"source_hash\":\"0ba2d589a2117d4445f199abb785c849faf9"
+      }
+    },
+    {
+      "id": "RPT3-EXPORT-HISTORY",
+      "bug": null,
+      "name": "导出历史可读 200 含新任务",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "RPT3-EXPORT-DOWNLOAD",
+      "bug": null,
+      "name": "导出任务完成后可下载 200 CSV",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "text": "{\"code\":\"NOT_FOUND\",\"message\":\"The requested resource was not found.\",\"data\":[],\"request_id\":\"01M9YSPTTGENA2K211V8X0Q02J\"}"
+      }
+    },
+    {
+      "id": "RPT3-EXPORT-DB",
+      "bug": null,
+      "name": "导出任务 DB 状态与行数一致（非 FAILED）",
+      "status": "FAIL",
+      "detail": {
+        "row": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT CONCAT(status,'|',IFNULL(row_count,0),'|',purpose) FROM report_export_jobs WHERE id=1;\nE",
+        "jobs": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT CONCAT(id,':',status,':',IFNULL(failure_reason,'')) FROM report_export_jobs ORDER BY id "
+      }
+    },
+    {
+      "id": "AUD3-EXPORT",
+      "bug": null,
+      "name": "按白名单字段导出审计事件 200 且返回 rows/source_hash",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "fields",
+          "rows"
+        ],
+        "fields": [
+          "event_type",
+          "result",
+          "user_id",
+          "request_id",
+          "occurred_at"
+        ],
+        "body": "{\"fields\":[\"event_type\",\"result\",\"user_id\",\"request_id\",\"occurred_at\"],\"rows\":[{\"user_id\":2,\"event_type\":\"login.succeeded\",\"result\":\"SUCCESS\",\"request_id\":\"01M9YSPRVFHECXR54JTV3TZEYY\",\"occurred_at\":\"2026-12-16T06:47:45Z\"},{\"user_id\":1,\"event_type\":\"login.succeeded\",\"result\":\"SUCCESS\",\"request_id\":\"01M9YSPRMT3T8DNYC7M15"
+      }
+    },
+    {
+      "id": "AUD3-EXPORT-BAD-FIELD-422",
+      "bug": null,
+      "name": "非白名单审计导出字段被 422 EXPORT_FIELD_NOT_ALLOWED 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "reason": "EXPORT_FIELD_NOT_ALLOWED"
+      }
+    },
+    {
+      "id": "PAY3-CORRECTION-CREATE",
+      "bug": null,
+      "name": "对已关账批次1创建更正批次 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2,
+        "body": "{\"id\":2,\"period\":\"2027-01\",\"run_type\":\"CORRECTION\",\"status\":\"DRAFT\",\"correction_of_run_id\":1,\"correction_baseline_run_id\":1,\"correction_sequence\":1,\"correction_status\":\"OPEN\",\"correction_voided_at\":null,\"correction_void_reason\":null,\"prior_correction_ids\":[],\"correction_target_net_cents\":null,\"corre"
+      }
+    },
+    {
+      "id": "PAY3-CORRECTION-DB",
+      "bug": null,
+      "name": "DB 存在 CORRECTION 批次关联原批次1 且 OPEN",
+      "status": "PASS",
+      "detail": {
+        "row": "2|CORRECTION|1|DRAFT|OPEN"
+      }
+    },
+    {
+      "id": "PAY3-CORRECTION-SHOW",
+      "bug": null,
+      "name": "更正批次详情可读 200 且标记 correction_of=1",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"id\":2,\"period\":\"2027-01\",\"run_type\":\"CORRECTION\",\"status\":\"DRAFT\",\"correction_of_run_id\":1,\"correction_baseline_run_id\":1,\"correction_sequence\":1,\"correction_status\":\"OPEN\",\"correction_voided_at\":null,\"correction_void_reason\":null,\"prior_correction_ids\":[],\"correction_target_net_cents\":null,\"correction_baseline_net_c"
+      }
+    },
+    {
+      "id": "IMP3-UPLOAD",
+      "bug": null,
+      "name": "上传部门导入 CSV 201 返回 jobId 与 total_rows=3",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "file": [
+            "导入文件包含未知表头：code、name、parent_code、type、valid_from、valid_to、manager_employee_no。"
+          ]
+        },
+        "body": "{\"fields\":{\"file\":[\"导入文件包含未知表头：code、name、parent_code、type、valid_from、valid_to、manager_employee_no。\"]}}"
+      }
+    },
+    {
+      "id": "PAY3-REOPEN-VALIDATION",
+      "bug": null,
+      "name": "重开批次少于两个审批人被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "approver_user_ids": [
+            "approver user ids 必须至少有 2 项。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "PAY3-REOPEN",
+      "bug": null,
+      "name": "双审批人重开计算批次 200 并回到 INPUT_LOCKED",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "reason": "INPUT_HASH_UNCHANGED"
+      }
+    }
+  ]
+}

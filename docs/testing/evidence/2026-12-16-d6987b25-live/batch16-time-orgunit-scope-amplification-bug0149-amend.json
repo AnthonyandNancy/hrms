@@ -1,0 +1,123 @@
+{
+  "generatedAt": "2026-12-16T07:16:47.936Z",
+  "commit": "d6987b25",
+  "stamp": "20261216071644",
+  "total": 10,
+  "pass": 8,
+  "fail": 2,
+  "results": [
+    {
+      "id": "TIME3-ROLE-AUTH-ORG3",
+      "bug": null,
+      "name": "仅含页面归属能力的 ORG_UNIT(3) 时间只读角色授权 200",
+      "status": "PASS",
+      "detail": {
+        "role": 201,
+        "auth": 200
+      }
+    },
+    {
+      "id": "TIME3-AUTHORITY-MATERIALIZED",
+      "bug": null,
+      "name": "绑定后 authority_bindings 物化 ORG_UNIT(3) 时间能力",
+      "status": "PASS",
+      "detail": {
+        "uid": 27,
+        "bind": 200,
+        "authBindings": "time.attendance.read:ORG_UNIT:3 | time.leave.read:ORG_UNIT:3"
+      }
+    },
+    {
+      "id": "TIME3-ORG3-ATTALL",
+      "bug": "BUG-0156",
+      "name": "ORG_UNIT(3) 用户读取考勤记录：返回全公司记录（应仅组织3/107）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 31,
+        "employmentIds": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "TIME3-ORG3-ATT1008-OUTSIDE",
+      "bug": "BUG-0156",
+      "name": "ORG_UNIT(3) 用户按 employment_id=1008（SALES组织4）读取考勤：放大为 COMPANY 后应 200（越权），预期 404",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "items": 0
+      }
+    },
+    {
+      "id": "TIME3-ORG3-LEAVE1008-OUTSIDE",
+      "bug": "BUG-0156",
+      "name": "ORG_UNIT(3) 用户读 SALES 员工 1008 假期余额：预期 404，若 200 越权",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "body": "[]"
+      }
+    },
+    {
+      "id": "TIME3-ORG3-LEAVE-ALL",
+      "bug": "BUG-0156",
+      "name": "ORG_UNIT(3) 用户读 scope=all 请假台账：应仅本范围，若返回全公司则越权",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "employeeIds": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "TIME3-ORG3-ONBEHALF-1008",
+      "bug": "BUG-0156",
+      "name": "ORG_UNIT(3) 用户为 SALES 员工 1008 代登记请假：预期 403/422/404，若 201/409 说明 scope 已放大",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "BUG0149C-CONTRACT-CREATE-ACTIVE",
+      "bug": null,
+      "name": "为在职员工1创建 ACTIVE 合同 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "conId": 7,
+        "db": "ACTIVE|2026-12-16|2027-12-15"
+      }
+    },
+    {
+      "id": "BUG0149C-AMEND-FUTURE-ADMIN-404",
+      "bug": "BUG-0149",
+      "name": "管理员以 2027-06-30（晚于绑定至 2027-01-15）变更 ACTIVE 合同：预期 201，实际 404 且数据回滚",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND",
+        "before": "ACTIVE|??|2027-12-15",
+        "after": "ACTIVE|??|2027-12-15"
+      }
+    },
+    {
+      "id": "BUG0149C-AMEND-FUTURE-HR-CONTROL",
+      "bug": null,
+      "name": "HR 同一 2027-06-30 变更请求 201（对照，证明绑定窗口根因）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "db": "ACTIVE|??|2027-12-15"
+      }
+    }
+  ]
+}

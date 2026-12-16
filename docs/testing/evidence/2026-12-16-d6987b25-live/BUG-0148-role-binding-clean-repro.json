@@ -1,0 +1,119 @@
+{
+  "generatedAt": "2026-12-16T07:07:32.331Z",
+  "stamp": "20261216070726",
+  "uid": 24,
+  "roleCode": "AI_BUG0148_ROLE_20261216070726",
+  "total": 8,
+  "pass": 5,
+  "fail": 3,
+  "results": [
+    {
+      "id": "BUG0148-USER-CREATE",
+      "bug": null,
+      "name": "创建全新合成用户 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "uid": 24,
+        "rowsAfterCreate": "0"
+      }
+    },
+    {
+      "id": "BUG0148-PRE-STATE",
+      "bug": null,
+      "name": "新用户 role-bindings 首读 expected_version/catalog_version 正常",
+      "status": "PASS",
+      "detail": {
+        "expected": 1,
+        "catalog": 1,
+        "current": 0
+      }
+    },
+    {
+      "id": "BUG0148-FIRST-BIND-ROWS",
+      "bug": "BUG-0148",
+      "name": "第一次绑定 AUDITOR 后检查 user_roles 实际行数（应 1 行 ACTIVE）",
+      "status": "FAIL",
+      "detail": {
+        "bindStatus": 200,
+        "authVersion": 2,
+        "userAuthVersionRowVersion": "2|2",
+        "rows": "60:AUDITOR:ACTIVE:v1:01M9YTTVKN824D0D5DCT4K4PSY || 61:AUDITOR:ACTIVE:v2:01M9YTTVKN824D0D5DCT4K4PSY",
+        "rowCount": "2"
+      }
+    },
+    {
+      "id": "BUG0148-LIST-AFTER-BIND",
+      "bug": null,
+      "name": "绑定后角色列表 current 返回 1 条且含 binding_id",
+      "status": "PASS",
+      "detail": {
+        "currentCount": 1,
+        "bindingId": "01M9YTTVKN824D0D5DCT4K4PSY",
+        "allDbRows": "2"
+      }
+    },
+    {
+      "id": "BUG0148-REPEAT-BIND-ACCUMULATES",
+      "bug": "BUG-0148",
+      "name": "重复保存相同角色绑定后 user_roles 应仅 1 条 ACTIVE，实际行数检查",
+      "status": "FAIL",
+      "detail": {
+        "bindStatus": 200,
+        "authVersionAfter": 3,
+        "activeRows": "3",
+        "allRows": "60:AUDITOR:ACTIVE:v1:01M9YTTVKN824D0D5DCT4K4PSY || 61:AUDITOR:REVOKED:v2:01M9YTTVKN824D0D5DCT4K4PSY || 62:AUDITOR:ACTIVE:v2:01M9YTTWV3QMPF5Q8P2RPRDSVR || 63:AUDITOR:ACTIVE:v3:01M9YTTWV3QMPF5Q8P2RPRDSVR",
+        "currentApi": [
+          {
+            "binding_id": "01M9YTTWV3QMPF5Q8P2RPRDSVR",
+            "auth_version": 3,
+            "state": "ACTIVE"
+          }
+        ]
+      }
+    },
+    {
+      "id": "BUG0148-REVOKE-LEAVES-ACTIVE",
+      "bug": "BUG-0148",
+      "name": "清空全部角色绑定后 user_roles 无 ACTIVE 行（revoked_at 非空/state REVOKED）",
+      "status": "FAIL",
+      "detail": {
+        "bindStatus": 200,
+        "activeRows": "2",
+        "allRows": "60:AUDITOR:ACTIVE:v1:NULL || 61:AUDITOR:REVOKED:v2:2026-12-16 07:07:28 || 62:AUDITOR:ACTIVE:v2:NULL || 63:AUDITOR:REVOKED:v3:2026-12-16 07:07:29",
+        "currentApi": 0,
+        "historyApi": 4,
+        "userAuthVersionState": "4|ACTIVE"
+      }
+    },
+    {
+      "id": "BUG0148-ROLE-IN-USE-FALSE-HOLDER",
+      "bug": "BUG-0148",
+      "name": "解绑后 API current=0，但自定义角色删除仍 409 ROLE_IN_USE（holders>0）",
+      "status": "PASS",
+      "detail": {
+        "roleCreate": 201,
+        "authSave": 200,
+        "bind": 200,
+        "unbind": 200,
+        "currentApiAfterUnbind": 0,
+        "activeDbRowsForCustomRole": "1",
+        "deleteStatus": 409,
+        "deleteReason": "ROLE_IN_USE",
+        "holders": 1,
+        "dbRows": "64:ACTIVE:v4:NULL || 65:REVOKED:v5:2026-12-16 07:07:31"
+      }
+    },
+    {
+      "id": "BUG0148-CLEANUP",
+      "bug": null,
+      "name": "停用合成用户",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "uid": 24,
+        "roleCode": "AI_BUG0148_ROLE_20261216070726"
+      }
+    }
+  ]
+}

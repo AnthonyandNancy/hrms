@@ -1,0 +1,527 @@
+{
+  "generatedAt": "2026-12-16T06:45:54.449Z",
+  "commit": "d6987b25",
+  "stamp": "20261216064546",
+  "total": 48,
+  "pass": 36,
+  "fail": 12,
+  "results": [
+    {
+      "id": "ENG-NOTICE-CREATE",
+      "bug": null,
+      "name": "创建公告草稿 201（中文多行正文）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 4,
+        "body": "{\"id\":4,\"title\":\"AI全量公告_20261216064546\",\"summary\":\"AI全量测试公告正文第一段。 第二段中文内容，包含特殊符号 <>&\\\"20261216064546。\",\"body\":[\"AI全量测试公告正文第一段。\",\"第二段中文内容，包含特殊符号 <>&\\\"20261216064546。\"],\"status\":\"DRAFT\",\"application_status\":null,\"effect_status\":\"NONE\",\"storedStatus\":\"DRAFT\",\"tra"
+      }
+    },
+    {
+      "id": "ENG-AUDIENCE-PREVIEW",
+      "bug": "BUG-0033",
+      "name": "受众预览 200 且含 recipientCount/employmentCount 结构化字段",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"audienceType\":\"ALL\",\"audienceLabel\":\"All employees\",\"orgUnitIds\":[],\"roleCodes\":[],\"recipientCount\":10,\"employmentCount\":10,\"linkedEmployeeCount\":10,\"hasAccountLinkedEmployees\":true,\"resolvedOn\":\"2026-12-16\"}"
+      }
+    },
+    {
+      "id": "ENG-NOTICE-REVISION",
+      "bug": "BUG-0004",
+      "name": "公告修订版本创建 200/201（中文不 500）",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "reason": "NOTICE_NOT_RETRACTED_CURRENT"
+      }
+    },
+    {
+      "id": "ENG-REVISION-LIST",
+      "bug": null,
+      "name": "版本历史可读 200 且含至少 2 个版本",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "count": 1
+      }
+    },
+    {
+      "id": "ENG-NOTICE-SUBMIT",
+      "bug": null,
+      "name": "提交公告审批 201 生成 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 19,
+        "body": "{\"id\":4,\"title\":\"AI全量公告_20261216064546\",\"summary\":\"AI全量测试公告正文第一段。 第二段中文内容，包含特殊符号 <>&\\\"20261216064546。\",\"body\":[\"AI全量测试公告正文第一段。\",\"第二段中文内容，包含特殊符号 <>&\\\"20261216064546。\"],\"status\":\"PENDING_APPROVAL\",\"storedStatus\":\"PENDING_APPROVAL\",\"trashed\":f"
+      }
+    },
+    {
+      "id": "ENG-NOTICE-HR-APPROVE",
+      "bug": null,
+      "name": "HR 审批公告 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "ENG-NOTICE-PUBLISH",
+      "bug": null,
+      "name": "HR 发布公告 200 且状态 PUBLISHED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "statusValue": "PUBLISHED"
+      }
+    },
+    {
+      "id": "ENG-MANAGER-READ",
+      "bug": null,
+      "name": "经理可读已发布公告 200 且 authorName 非空",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "authorName": "demo.admin",
+        "publishedAt": "2026-12-16T06:45:49Z"
+      }
+    },
+    {
+      "id": "ENG-MANAGER-ACK",
+      "bug": null,
+      "name": "经理确认已读 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "ENG-EMPLOYEE-NOTICE-403",
+      "bug": null,
+      "name": "无业务角色账号读公告被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "ENG-READS",
+      "bug": null,
+      "name": "公告阅读记录 200 含 1 条经理回执",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "ENG-REMIND",
+      "bug": null,
+      "name": "公告催办 200/201",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "body": "{\"reminded_count\":9,\"notification_ids\":[24,25,26,27,28,29,30,31,32]}"
+      }
+    },
+    {
+      "id": "ENG-SCHEDULE",
+      "bug": "BUG-0124",
+      "name": "安排定时发布 200/201",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "body": "[]"
+      }
+    },
+    {
+      "id": "ENG-SCHEDULE-CANCEL",
+      "bug": "BUG-0124",
+      "name": "取消定时发布 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 404
+      }
+    },
+    {
+      "id": "ENG-RETRACT",
+      "bug": null,
+      "name": "HR 撤回已发布公告 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "statusValue": "RETRACTED"
+      }
+    },
+    {
+      "id": "ENG-TRASH",
+      "bug": null,
+      "name": "公告移入回收站 200/204",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "ENG-RESTORE-TRASH",
+      "bug": null,
+      "name": "从回收站恢复公告 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "NOTIF-TEMPLATE-CREATE",
+      "bug": null,
+      "name": "创建通知模板 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "body": "{\"id\":1,\"code\":\"AI_NT_20261216064546\",\"channel\":\"IN_APP\",\"subject\":\"AI测试通知主题\",\"body\":\"AI测试通知内容 {{name}}\",\"version\":1,\"active\":true}"
+      }
+    },
+    {
+      "id": "NOTIF-TEMPLATE-LIST",
+      "bug": null,
+      "name": "通知模板列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "NOTIF-DELIVERIES-LIST",
+      "bug": null,
+      "name": "通知投递记录列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 32
+      }
+    },
+    {
+      "id": "NOTIF-DISPATCH",
+      "bug": null,
+      "name": "通知派发 200/201/202（无外部 provider 时合理结果）",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "event_key": [
+            "event key 字段是必填项。"
+          ],
+          "recipient_user_id": [
+            "recipient user id 字段是必填项。"
+          ]
+        },
+        "body": "{\"fields\":{\"event_key\":[\"event key 字段是必填项。\"],\"recipient_user_id\":[\"recipient user id 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "NOTIF-INBOX",
+      "bug": null,
+      "name": "HR 站内通知列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "SYS-COMPANY-PROFILE",
+      "bug": null,
+      "name": "读取公司档案 200 且含公司名/时区/币种",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"name\":\"锦禾人事管理系统\",\"country_code\":\"CN\",\"timezone\":\"Asia/Shanghai\",\"currency_code\":\"CNY\",\"calendar_policy\":null}"
+      }
+    },
+    {
+      "id": "SYS-DICTIONARY-CREATE",
+      "bug": null,
+      "name": "创建系统字典项 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "body": "{\"id\":1,\"type\":\"AI_DICT_20261216064546\",\"code\":\"ITEM_A\",\"label\":\"AI字典项A\",\"sort_order\":1,\"active\":true}"
+      }
+    },
+    {
+      "id": "SYS-DICTIONARY-DUP",
+      "bug": null,
+      "name": "重复字典项编码被 409 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "reason": "DICTIONARY_ENTRY_EXISTS"
+      }
+    },
+    {
+      "id": "SYS-DICTIONARY-LIST",
+      "bug": null,
+      "name": "按类型查询字典项 200 命中 1 条",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "SYS-FEATURE-FLAG-TOGGLE",
+      "bug": null,
+      "name": "功能开关 export_enabled true 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "before": false,
+        "after": true
+      }
+    },
+    {
+      "id": "SYS-FEATURE-FLAG-RESTORE",
+      "bug": null,
+      "name": "功能开关恢复 false 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "SYS-FEATURE-AUDIT-ACTOR",
+      "bug": "BUG-0137",
+      "name": "功能开关变更审计 actor_user_id/request_id 非空",
+      "status": "PASS",
+      "detail": {
+        "counts_total_actor_request": "2\t2\t2",
+        "actions": "feature_flag.changed\t2"
+      }
+    },
+    {
+      "id": "SYS-CALENDAR-READ",
+      "bug": null,
+      "name": "读取 2026 公司日历 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 404
+      }
+    },
+    {
+      "id": "SYS-PAGES-READ",
+      "bug": null,
+      "name": "系统页面列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 55
+      }
+    },
+    {
+      "id": "SYS-PARAMS-READ",
+      "bug": null,
+      "name": "系统参数列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "SYS-AUDIT-LIST",
+      "bug": null,
+      "name": "审计事件列表 200 且含本轮操作",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 142
+      }
+    },
+    {
+      "id": "SYS-AUDIT-EXPORT",
+      "bug": null,
+      "name": "审计事件导出 200 CSV",
+      "status": "FAIL",
+      "detail": {
+        "status": 405,
+        "ct": "application/json",
+        "len": 145
+      }
+    },
+    {
+      "id": "RPT-DEFINITIONS",
+      "bug": null,
+      "name": "报表定义列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 7
+      }
+    },
+    {
+      "id": "RPT-RUN",
+      "bug": null,
+      "name": "运行内置报表 200 返回行数据",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "definition_code": [
+            "definition code 字段是必填项。"
+          ]
+        },
+        "keys": [
+          "fields"
+        ],
+        "body": "{\"fields\":{\"definition_code\":[\"definition code 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "RPT-DEFINITION-CREATE",
+      "bug": null,
+      "name": "创建自定义报表定义 201 或合理校验",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "source_projection": [
+            "source projection 字段是必填项。"
+          ]
+        },
+        "body": "{\"fields\":{\"source_projection\":[\"source projection 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "RPT-EXPORT-CREATE",
+      "bug": null,
+      "name": "创建报表导出任务 202/201 返回 jobId",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "purpose": [
+            "事由 字段是必填项。"
+          ]
+        },
+        "body": "{\"fields\":{\"purpose\":[\"事由 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "RPT-SUBSCRIPTIONS-LIST",
+      "bug": null,
+      "name": "报表订阅列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "RPT-SUBSCRIPTION-CREATE",
+      "bug": null,
+      "name": "创建报表订阅 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "definition_code": [
+            "definition code 字段是必填项。"
+          ],
+          "recipient_user_id": [
+            "recipient user id 字段是必填项。"
+          ],
+          "frequency": [
+            "frequency 字段是必填项。"
+          ]
+        },
+        "body": "{\"fields\":{\"definition_code\":[\"definition code 字段是必填项。\"],\"recipient_user_id\":[\"recipient user id 字段是必填项。\"],\"frequency\":[\"frequency 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "IMP-TYPES-LIST",
+      "bug": null,
+      "name": "导入类型列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 9
+      }
+    },
+    {
+      "id": "IMP-TEMPLATE",
+      "bug": null,
+      "name": "导入模板下载 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "ct": "application/json",
+        "len": 122,
+        "preview": "{\"code\":\"NOT_FOUND\",\"message\":\"The requested resource was not found.\",\"data\":[],\"request_id\":\"01M9YSKC49WWF28NZ6CSGE9SPK\"}"
+      }
+    },
+    {
+      "id": "IMP-JOBS-LIST",
+      "bug": null,
+      "name": "导入任务列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "ENG-MGR-CREATE-NOTICE-DENY",
+      "bug": null,
+      "name": "demo.manager POST /v1/engagement/notices 期望 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "ENG-EMP-NOTICE-DENY",
+      "bug": null,
+      "name": "demo.employee POST /v1/engagement/notices 期望 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "SYS-HR-USERS-WRITE-DENY",
+      "bug": null,
+      "name": "demo.hr POST /v1/users 期望 403",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED"
+      }
+    },
+    {
+      "id": "RPT-EMP-RUN-DENY",
+      "bug": null,
+      "name": "demo.employee POST /v1/reporting/run 期望 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "IMP-MGR-JOBS-DENY",
+      "bug": null,
+      "name": "demo.manager GET /v1/imports/jobs 期望 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    }
+  ]
+}

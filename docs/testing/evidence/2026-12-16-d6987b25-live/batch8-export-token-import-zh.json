@@ -1,0 +1,149 @@
+{
+  "generatedAt": "2026-12-16T06:51:41.966Z",
+  "stamp": "20261216065138",
+  "total": 10,
+  "pass": 8,
+  "fail": 2,
+  "results": [
+    {
+      "id": "RPT4-EXPORT-TOKEN-RETURNED",
+      "bug": null,
+      "name": "创建导出 202 返回 downloadToken（字符串长度 64）",
+      "status": "PASS",
+      "detail": {
+        "status": 202,
+        "jobId": "2",
+        "tokenLen": 64,
+        "keys": [
+          "id",
+          "reportCode",
+          "reportName",
+          "status",
+          "purpose",
+          "fields",
+          "fieldWhitelist",
+          "rowCount",
+          "source_hash",
+          "auditTrail",
+          "createdAt",
+          "expiresAt",
+          "downloadCount",
+          "maxDownloads",
+          "watermark",
+          "fileName",
+          "downloadUrl",
+          "downloadToken"
+        ]
+      }
+    },
+    {
+      "id": "RPT4-EXPORT-DOWNLOAD-TOKEN",
+      "bug": null,
+      "name": "带 downloadToken 下载导出 CSV 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "ct": "text/csv; charset=UTF-8",
+        "len": 1689,
+        "preview": "﻿工号,员工,组织,状态,watermark\nDEMO-0001,张伟,平台组,ACTIVE,\"1 · 2026-12-16T06:51:39Z · BUSINESS_OPERATION · 2026-12-16T06:51:40Z\"\nDEMO-0002,李娜,平台组,ACTIVE,\"1 · 2026-12-16T06:51:39Z · BUSINESS_O"
+      }
+    },
+    {
+      "id": "RPT4-EXPORT-DOWNLOAD-NO-TOKEN",
+      "bug": null,
+      "name": "无 token 下载导出被拒 404",
+      "status": "PASS",
+      "detail": {
+        "status": 404
+      }
+    },
+    {
+      "id": "IMP4-UPLOAD-ZH-CSV",
+      "bug": null,
+      "name": "中文表头 CSV 上传 201 返回 jobId",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1
+      }
+    },
+    {
+      "id": "IMP4-VALIDATE",
+      "bug": null,
+      "name": "校验返回 valid=2 invalid=1 及 preview_hash",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "valid": 2,
+        "invalid": 1,
+        "previewHash": "3a79cc4a2a5103b18f2b9016ef6ff8ee4fc5ba4058e7e724d51dd44f520198a6"
+      }
+    },
+    {
+      "id": "IMP4-ERRORS",
+      "bug": null,
+      "name": "错误行接口返回无效行明细",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "first": {
+          "source_row": 4,
+          "external_key": "AI_ZH_BAD_20261216065138",
+          "validation_status": "INVALID",
+          "action": null,
+          "error_code": "REQUIRED_FIELD",
+          "error_field": "name",
+          "error_message": "部门名称为必填项。",
+          "entity_type": null,
+          "entity_id": null,
+          "result_status": null,
+          "retryable": true,
+          "preview": null
+        }
+      }
+    },
+    {
+      "id": "IMP4-ERRORS-CSV",
+      "bug": null,
+      "name": "错误行 CSV 下载 200 且包含错误行",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "ct": "text/csv; charset=UTF-8",
+        "len": 60,
+        "preview": "﻿源行,错误代码,字段,错误信息,结果\n4,REQUIRED_FIELD,name,部门名称为必填项。,INVALID\n"
+      }
+    },
+    {
+      "id": "IMP4-COMMIT-BAD-HASH",
+      "bug": null,
+      "name": "错误 preview_hash 提交被 409/422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "reason": "IMPORT_JOB_STATE_CONFLICT"
+      }
+    },
+    {
+      "id": "IMP4-COMMIT",
+      "bug": null,
+      "name": "正确 preview_hash 提交 200 且 committed_rows=2",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "reason": "IMPORT_JOB_STATE_CONFLICT"
+      }
+    },
+    {
+      "id": "IMP4-COMMIT-REPLAY",
+      "bug": null,
+      "name": "相同幂等键重放提交 200 不重复写",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "replayed": null
+      }
+    }
+  ]
+}

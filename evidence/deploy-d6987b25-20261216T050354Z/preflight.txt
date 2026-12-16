@@ -1,0 +1,17 @@
+Deployment preflight
+Started: 2026-12-16T13:04:04Z
+Git branch: main
+Git HEAD: d6987b2566ec5aa0127dd0bb6650207c5dafdd31
+Git subject: fix: 修复 BUG-0147 权限审计与 /up 健康页外链
+Working tree clean: False
+Release tag: main-d6987b25-20261216T050354Z-cn-deploy
+Host URL: http://localhost:5180
+Docker version Docker version 29.9.2, build a82e528
+Existing factoryhr services:
+minio|Up 6 hours (healthy)|minio/minio:latest
+mysql|Up 6 hours (healthy)|mysql:8.4
+nginx|Up 4 hours (healthy)|factoryhr/frontend:local-911dfd7f-bug-0147
+php-app|Up 4 hours (healthy)|factoryhr/php-app:local-911dfd7f-bug-0147
+php-scheduler|Up 4 hours (healthy)|factoryhr/php-app:local-911dfd7f-bug-0147
+php-worker|Up 4 hours (healthy)|factoryhr/php-app:local-911dfd7f-bug-0147
+redis|Up 6 hours (healthy)|redis:7-alpine

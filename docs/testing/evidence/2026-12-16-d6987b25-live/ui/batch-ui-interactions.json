@@ -1,0 +1,196 @@
+{
+  "generatedAt": "2026-12-16T06:56:02.718Z",
+  "commit": "d6987b25",
+  "total": 13,
+  "pass": 10,
+  "fail": 3,
+  "results": [
+    {
+      "id": "UI2-ADMIN-NAV-LINKS",
+      "bug": null,
+      "name": "管理员侧边栏菜单入口数量充足且包含关键页面",
+      "status": "FAIL",
+      "detail": {
+        "count": 6,
+        "links": [
+          {
+            "text": "首页看板",
+            "href": "/dashboard"
+          },
+          {
+            "text": "部门人数",
+            "href": "#dashboard-departments"
+          },
+          {
+            "text": "员工构成",
+            "href": "#dashboard-workforce"
+          },
+          {
+            "text": "近期动态",
+            "href": "#dashboard-changes"
+          },
+          {
+            "text": "工作提醒",
+            "href": "#dashboard-tasks"
+          },
+          {
+            "text": "招聘进展",
+            "href": "#dashboard-recruitment"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI2-ROLES-PAGE",
+      "bug": null,
+      "name": "角色管理页面可加载并渲染角色数据（非白屏）",
+      "status": "FAIL",
+      "detail": {
+        "url": "/system/roles",
+        "title": "角色管理 · HRMS",
+        "textLen": 0,
+        "rows": 17,
+        "head": ""
+      }
+    },
+    {
+      "id": "UI2-ROLES-CREATE-DIALOG",
+      "bug": null,
+      "name": "点击新增角色打开对话框并渲染表单字段",
+      "status": "PASS",
+      "detail": {
+        "dlgLen": 63,
+        "head": "新增角色\n\n空角色创建后，再通过授权与成员维护完成闭环。\n\n稳定编号\n角色名称\n用途说明\n是否临时\n状态\n启用\n取消\n创建角色"
+      }
+    },
+    {
+      "id": "UI2-USERS-PAGE",
+      "bug": null,
+      "name": "用户管理列表渲染多行用户",
+      "status": "PASS",
+      "detail": {
+        "rows": 13
+      }
+    },
+    {
+      "id": "UI2-ADMIN-EMP-DETAIL-BUTTONS",
+      "bug": null,
+      "name": "管理员员工详情显示编辑/异动/归档类操作",
+      "status": "PASS",
+      "detail": {
+        "buttons": [
+          "返回员工列表",
+          "编辑",
+          "发起异动",
+          "归档",
+          "基本信息",
+          "任职与异动",
+          "合同",
+          "证照与附件",
+          "教育经历",
+          "工作经历",
+          "联系方式",
+          "变更申请"
+        ]
+      }
+    },
+    {
+      "id": "UI2-HR-EMP-DETAIL-WRITE-HIDDEN",
+      "bug": "BUG-0132",
+      "name": "HR 员工详情不显示编辑/异动/归档写按钮",
+      "status": "PASS",
+      "detail": {
+        "buttons": [
+          "返回员工列表",
+          "基本信息",
+          "任职与异动",
+          "合同",
+          "证照与附件",
+          "教育经历",
+          "工作经历",
+          "联系方式",
+          "变更申请"
+        ]
+      }
+    },
+    {
+      "id": "UI2-HR-EMPLOYEE-LIST",
+      "bug": null,
+      "name": "HR 员工列表显示数据且不渲染禁用写按钮",
+      "status": "PASS",
+      "detail": {
+        "textLen": 1060,
+        "rows": 25
+      }
+    },
+    {
+      "id": "UI2-NOTICES-PAGE",
+      "bug": null,
+      "name": "公告页面渲染列表和筛选",
+      "status": "PASS",
+      "detail": {
+        "len": 221,
+        "head": "公告工作台\n\n公告草稿、审批、发布、受众快照、阅读回执与可恢复回收站统一在此工作台完成。发布是独立动作，保存草稿不会通知任何人。\n\n新建公告草稿\n模板设置\n公告筛选\n全部公告\n生命周期状态\n全部状态\n关键词\n查询\n重置\n\n共 0 条记录，第 1 页，共 1 页\n\n申请状态\n\t\n生效状态\n\t\n标题\n\t\n逻辑公告 / 版本\n\t\n受众\n\t\n作者\n\t\n计划发布时间\n\t\n实际发布时间\n\t\n确认进度\n\t\n操作\n\n暂无公告\n\n共 0 条\n20条/页\n"
+      }
+    },
+    {
+      "id": "UI2-LEAVE-PAGE-ADMIN",
+      "bug": null,
+      "name": "管理员请假页加载数据与员工主体选择器",
+      "status": "PASS",
+      "detail": {
+        "len": 442,
+        "head": "请假与假期余额\n\n配置假期类型与规则、提交或代员工登记申请、核对授权范围台账、余额流水和假期日历；所有写操作由服务端进行权限、规则、冲突与工资冻结校验。\n\n为员工登记请假\n刷新\n请假台账\n假期类型\n假期规则\n假期余额\n假期日历\n申请员工\n搜索并选择员工\n为员工登记请假\n查询\n重置\n\n台账按服务端授权范围读取；选择员工可进一步缩小范围。操作者与申请员工分别记录，审批仍由独立工作流完成。\n\n余额截至：服务端未返回截至日期\n业务日期由服务端公"
+      }
+    },
+    {
+      "id": "UI2-PAYROLL-RUN-DETAIL",
+      "bug": null,
+      "name": "管理员薪资批次1详情页正常渲染已关账状态",
+      "status": "PASS",
+      "detail": {
+        "len": 1711,
+        "head": "← 返回薪资工作台\n2026 年 12 月 工资批次\n\n常规批次 · 批次 #1 · 发放日 2027年1月10日\n\n已发布\n已关闭\n\n该批次已发布，为只读状态：财务数据与计薪输入为只读；服务器授权的关闭或发放登记仍可执行，导出仍可用，如需修正请新建更正批次。\n\n期间\n2026-12（2026 年 12 月）\n发放日\n2027年1月10日\n人数\n18 人\n应发合计\n¥202,200.00\n扣款合计\n¥34,738.80\n实发合计\n¥167,461.20\n输入锁定时间\n2026-12-16 14:39\n快照版本\nv1\n批次操作\n\n每个动作独立授权；按钮禁用时会说明原因，服务端仍会再次校验状态与职",
+        "buttons": [
+          "← 返回薪资工作台",
+          "创建更正",
+          "计薪输入",
+          "复核",
+          "发放登记",
+          "工资条",
+          "导出",
+          "取消",
+          "保存"
+        ]
+      }
+    },
+    {
+      "id": "UI2-MGR-EMPLOYEES-SCOPE",
+      "bug": "BUG-0143",
+      "name": "经理员工列表只显示 4 名下属，无越权员工",
+      "status": "FAIL",
+      "detail": {
+        "rows": 11,
+        "head": "员工列表\n\n按业务日期、部门与关键词查询员工主数据；归档记录可显式纳入。\n\n刷新\n搜索\n业务日期\n部门\n请选择\n归档\n包含已归档\n状态\n请选择\n查询\n重置\n\n员工列表，共 4 条，第 1 页，共 1 页\n\n员工编号\n\t\n姓名\n\t\n部门\n\t\n岗位\n\t\n状态\n\t\n入职日期\n\t\n操作\nDEMO-0002\n\t\n李娜\n\t\n平台组\n\t\n—\n\t\n在职全职\n\t\n2026年1月1日\n\t\n查看\n\n\nDEMO-0003\n\t\n王强\n\t\n平台组\n\t\n—\n\t\n在职全职\n\t\n2026年1月1日\n\t\n查看\n\n\nDEMO-0005\n\t\n陈静\n\t\n平"
+      }
+    },
+    {
+      "id": "UI2-EMP-PAYROLL-DENY",
+      "bug": null,
+      "name": "无角色员工直接访问 /payroll 被重定向拒绝",
+      "status": "PASS",
+      "detail": {
+        "url": "/forbidden?from=/payroll&reason=PAGE_NOT_GRANTED"
+      }
+    },
+    {
+      "id": "UI2-CONSOLE-CLEAN",
+      "bug": null,
+      "name": "浏览器交互期间无未解释 Console Error",
+      "status": "PASS",
+      "detail": {
+        "errors": []
+      }
+    }
+  ]
+}

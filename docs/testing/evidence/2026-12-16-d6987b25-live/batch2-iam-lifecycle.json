@@ -1,0 +1,605 @@
+{
+  "generatedAt": "2026-12-16T06:22:03.676Z",
+  "commit": "d6987b25",
+  "stamp": "AI_IAM_20261216061850",
+  "createdAtUserId": 8,
+  "createdRole": "AI_ROLE_20261216061850",
+  "total": 49,
+  "pass": 33,
+  "fail": 16,
+  "results": [
+    {
+      "id": "IAM-USER-PW-MIN12",
+      "bug": null,
+      "name": "用户创建密码少于12位被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "password": [
+            "密码 必须至少有 12 个字符。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "IAM-USER-NAME-REGEX",
+      "bug": null,
+      "name": "非法用户名（含空格）被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED"
+      }
+    },
+    {
+      "id": "IAM-USER-EMAIL-422",
+      "bug": null,
+      "name": "非法邮箱被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "IAM-USER-CREATE-201",
+      "bug": null,
+      "name": "创建合成测试用户 201 并回显字段",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 8,
+        "data": {
+          "id": 8,
+          "username": "ai_iam_20261216061850",
+          "display_name": "AI测试用户",
+          "status": "ACTIVE",
+          "employment_id": null
+        }
+      }
+    },
+    {
+      "id": "IAM-USER-DUP-422",
+      "bug": null,
+      "name": "重复用户名创建被 422/409 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "username": [
+            "The username has already been taken."
+          ]
+        }
+      }
+    },
+    {
+      "id": "IAM-USER-DB-CREATED",
+      "bug": null,
+      "name": "数据库中用户记录存在且状态 ACTIVE",
+      "status": "PASS",
+      "detail": {
+        "row": "ai_iam_20261216061850|ACTIVE|1"
+      }
+    },
+    {
+      "id": "IAM-NO-ROLE-PAGES-0",
+      "bug": null,
+      "name": "新用户未分配角色时页面投影为 0（仅 SELF）",
+      "status": "PASS",
+      "detail": {
+        "loginStatus": 200,
+        "pageCount": 0,
+        "roles": []
+      }
+    },
+    {
+      "id": "IAM-NO-ROLE-BIZ-403",
+      "bug": null,
+      "name": "新用户未分配角色访问业务接口 /v1/employees 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "IAM-NO-ROLE-ME-200",
+      "bug": null,
+      "name": "新用户 /v1/me 200 可读自身账户",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "username": "ai_iam_20261216061850"
+      }
+    },
+    {
+      "id": "IAM-USER-ROLEBIND-LIST",
+      "bug": null,
+      "name": "读取新用户角色绑定列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"user\":{\"id\":8,\"username\":\"ai_iam_20261216061850\",\"display_name\":\"AI测试用户\"},\"expected_version\":1,\"catalog_version\":1,\"current\":[],\"history\":[],\"validity_limits\":[{\"role_code\":\"ATTENDANCE_SPECIALIST\",\"valid_from\":\"2026-12-16\",\"max_valid_to\":\"2027-01-15\",\"unboun"
+      }
+    },
+    {
+      "id": "IAM-USER-BIND-AUDITOR",
+      "bug": null,
+      "name": "为用户绑定 AUDITOR 角色成功（200）",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": "{\"fields\":{\"expected_version\":[\"expected version 字段是必填项。\"],\"catalog_version\":[\"catalog version 字段是必填项。\"],\"bindings.0.valid_from\":[\"bindings.0.valid_from 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "IAM-USER-BIND-DB",
+      "bug": null,
+      "name": "user_roles 表存在 AUDITOR ACTIVE 记录",
+      "status": "FAIL",
+      "detail": {
+        "count": "0"
+      }
+    },
+    {
+      "id": "IAM-AUDITOR-PAGES-PROJECTED",
+      "bug": null,
+      "name": "绑定 AUDITOR 后重新登录获得审计员页面投影",
+      "status": "FAIL",
+      "detail": {
+        "loginStatus": 200,
+        "pageCount": 0,
+        "pages": []
+      }
+    },
+    {
+      "id": "IAM-AUDITOR-AUDIT-200",
+      "bug": null,
+      "name": "AUDITOR 可读取 /v1/audit/events 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "IAM-AUDITOR-USERS-200",
+      "bug": null,
+      "name": "AUDITOR 可读取 /v1/users 200（只读能力）",
+      "status": "FAIL",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "IAM-AUDITOR-NO-WRITE",
+      "bug": null,
+      "name": "AUDITOR 创建用户被拒 403",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "IAM-OLD-SESS-AFTER-BIND",
+      "bug": null,
+      "name": "角色绑定后旧会话被吊销（401）或投影刷新",
+      "status": "PASS",
+      "detail": {
+        "oldSessionStatus": 200,
+        "note": "安全设计：auth_version+1 使旧会话失效；200 时需校验页面投影"
+      }
+    },
+    {
+      "id": "IAM-USER-UPDATE",
+      "bug": null,
+      "name": "更新用户显示名与邮箱成功 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": {
+          "id": 8,
+          "username": "ai_iam_20261216061850",
+          "display_name": "AI测试用户-更新",
+          "email": "updated.ai_iam_20261216061850@example.test",
+          "auth_version": 1,
+          "row_version": 1
+        }
+      }
+    },
+    {
+      "id": "IAM-USER-UPDATE-REASON-422",
+      "bug": null,
+      "name": "更新用户缺少 reason 被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "IAM-USER-RESET-PW",
+      "bug": null,
+      "name": "管理员重置用户密码成功 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": {
+          "id": 8,
+          "status": "ACTIVE",
+          "auth_version": 2,
+          "sessions_revoked": 2
+        }
+      }
+    },
+    {
+      "id": "IAM-USER-OLD-PW-401",
+      "bug": null,
+      "name": "重置后旧密码登录失败 401",
+      "status": "PASS",
+      "detail": {
+        "oldPwLoginStatus": 401
+      }
+    },
+    {
+      "id": "IAM-USER-NEW-PW-200",
+      "bug": null,
+      "name": "重置后新密码登录成功 200",
+      "status": "PASS",
+      "detail": {
+        "newPwLoginStatus": 200
+      }
+    },
+    {
+      "id": "IAM-USER-DISABLE",
+      "bug": null,
+      "name": "管理员停用用户成功 200，状态 DISABLED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": {
+          "id": 8,
+          "status": "DISABLED",
+          "auth_version": 2,
+          "sessions_revoked": 1
+        }
+      }
+    },
+    {
+      "id": "IAM-DISABLED-SESSION-401",
+      "bug": null,
+      "name": "停用后已有会话立即失效 401",
+      "status": "PASS",
+      "detail": {
+        "status": 401
+      }
+    },
+    {
+      "id": "IAM-DISABLED-LOGIN-401",
+      "bug": null,
+      "name": "停用后重新登录被拒 401",
+      "status": "FAIL",
+      "detail": {
+        "status": 429
+      }
+    },
+    {
+      "id": "IAM-USER-ENABLE",
+      "bug": null,
+      "name": "管理员重新启用用户成功 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": {
+          "id": 8,
+          "status": "ACTIVE",
+          "auth_version": 3,
+          "sessions_revoked": 0
+        }
+      }
+    },
+    {
+      "id": "IAM-REENABLED-LOGIN-200",
+      "bug": null,
+      "name": "重新启用后可正常登录 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "IAM-REVOKE-SESSIONS-401",
+      "bug": null,
+      "name": "撤销会话接口 200 且目标旧会话立即 401",
+      "status": "PASS",
+      "detail": {
+        "revokeStatus": 200,
+        "oldSessionAfterRevoke": 401
+      }
+    },
+    {
+      "id": "IAM-USER-UNBIND",
+      "bug": null,
+      "name": "撤销用户全部角色绑定成功 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED"
+      }
+    },
+    {
+      "id": "IAM-UNBIND-PAGES-0",
+      "bug": null,
+      "name": "撤销角色后重新登录页面投影为 0",
+      "status": "PASS",
+      "detail": {
+        "pageCount": 0,
+        "roles": []
+      }
+    },
+    {
+      "id": "IAM-MULTI-ROLE-BIND",
+      "bug": null,
+      "name": "为用户同时绑定 AUDITOR + REPORT_VIEWER 成功",
+      "status": "FAIL",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "IAM-MULTI-ROLE-PROJECTION",
+      "bug": null,
+      "name": "多角色用户 /me 返回双角色且页面为并集",
+      "status": "FAIL",
+      "detail": {
+        "roles": [],
+        "pages": 0
+      }
+    },
+    {
+      "id": "IAM-FUTURE-BIND-NOT-ACTIVE",
+      "bug": null,
+      "name": "尚未生效的角色绑定不产生当前页面/角色权限",
+      "status": "FAIL",
+      "detail": {
+        "bindStatus": 422,
+        "roles": [],
+        "pages": 0,
+        "note": "若返回角色则说明有效期过滤存在漏洞"
+      }
+    },
+    {
+      "id": "IAM-RESTORE-BIND",
+      "bug": null,
+      "name": "恢复有效角色绑定后重新登录获得 AUDITOR 页面",
+      "status": "FAIL",
+      "detail": {
+        "roles": []
+      }
+    },
+    {
+      "id": "IAM-ROLE-CREATE-201",
+      "bug": null,
+      "name": "创建临时自定义角色 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"updated_at\":\"2026-12-16T06:20:59Z\",\"code\":\"AI_ROLE_20261216061850\",\"name\":\"AI合成测试角色\",\"kind\":\"TEMPORARY\",\"status\":\"ACTIVE\",\"protected\":false,\"version\":1,\"purpose\":\"用于全量测试角色授权与权限生命周期验证\",\"expires_at\":\"2027-12-16\",\"scope\":{\"mode\":\"FIXED\",\"anchors\":[]},\"capabilities\":[]}"
+      }
+    },
+    {
+      "id": "IAM-ROLE-DUP-409",
+      "bug": null,
+      "name": "重复角色编码被 409/422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT"
+      }
+    },
+    {
+      "id": "IAM-ROLE-DETAIL-200",
+      "bug": null,
+      "name": "读取新建角色详情 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "updated_at",
+          "code",
+          "name",
+          "kind",
+          "status",
+          "protected",
+          "version",
+          "purpose",
+          "expires_at",
+          "scope",
+          "capabilities",
+          "is_template",
+          "capability_count",
+          "page_count",
+          "member_count",
+          "active_member_count",
+          "counts",
+          "last_superadmin_safe",
+          "actions",
+          "blockers"
+        ]
+      }
+    },
+    {
+      "id": "IAM-ROLE-AUTH-SHOW",
+      "bug": null,
+      "name": "读取新角色授权快照 200（含版本）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "expectedVersion": 1,
+        "catalogVersion": 1,
+        "keys": [
+          "role_code",
+          "version",
+          "catalog_version",
+          "pages",
+          "page_codes",
+          "grants",
+          "ui_permissions"
+        ]
+      }
+    },
+    {
+      "id": "IAM-ROLE-AUTH-SAVE",
+      "bug": null,
+      "name": "原子保存角色授权（页面+能力）成功 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "data": "{\"fields\":{\"capabilities\":[\"Every selected page requires its read capability: reporting.dashboard.read\"]},\"missing_reads\":[\"reporting.dashboard.read\"],\"pages\":{\"reporting.dashboard.read\":[\"dashboard\"]},\"reason\":\"PAGE_READ_REQUIRED\"}",
+        "fields": {
+          "capabilities": [
+            "Every selected page requires its read capability: reporting.dashboard.read"
+          ]
+        },
+        "reason": "PAGE_READ_REQUIRED"
+      }
+    },
+    {
+      "id": "IAM-ROLE-AUTH-STALE-409",
+      "bug": null,
+      "name": "使用陈旧版本保存授权返回 409 冲突",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "reason": "PAGE_READ_REQUIRED"
+      }
+    },
+    {
+      "id": "IAM-CUSTOM-ROLE-EFFECTIVE",
+      "bug": null,
+      "name": "分配自定义角色后用户页面投影为 dashboard/system-audit",
+      "status": "FAIL",
+      "detail": {
+        "assignStatus": 422,
+        "roles": [],
+        "pages": []
+      }
+    },
+    {
+      "id": "IAM-CUSTOM-ROLE-AUDIT-200",
+      "bug": null,
+      "name": "自定义角色授予 iam.audit.read 后可读审计 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "IAM-AUDIT-ACTOR-REQUESTID",
+      "bug": "BUG-0137",
+      "name": "本轮 IAM 操作审计记录 actor_user_id 与 request_id 非空",
+      "status": "FAIL",
+      "detail": {
+        "counts": "SQL_ERROR: Command failed: docker exec factoryhr-mysql-1 sh -c MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" mysql -uroot factoryhr -N -B -e \"$1\" -- SELECT COUNT(*), SUM(actor_user_id IS NOT NULL), SUM(request_id IS NOT NULL) FROM audit_events WHERE action IN ('user.created','user.di"
+      }
+    },
+    {
+      "id": "IAM-SYS-PAGES",
+      "bug": null,
+      "name": "读取 /v1/system/pages 返回 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "tree",
+          "catalog_version",
+          "sort",
+          "direction",
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ]
+      }
+    },
+    {
+      "id": "IAM-PAGES-CATALOG",
+      "bug": null,
+      "name": "读取 /v1/pages/catalog 返回 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "pages",
+          "action_definitions",
+          "read_only",
+          "catalog_version",
+          "directories",
+          "ui_nodes",
+          "assignable_page_codes"
+        ]
+      }
+    },
+    {
+      "id": "IAM-CAPABILITIES",
+      "bug": null,
+      "name": "读取 /v1/capabilities 返回 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "capabilities",
+          "read_only",
+          "catalog_version"
+        ]
+      }
+    },
+    {
+      "id": "IAM-ACCESS-REVIEW",
+      "bug": null,
+      "name": "读取 /v1/access-review 返回 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "generated_at",
+          "unused_high_risk_bindings",
+          "sod_risks"
+        ]
+      }
+    },
+    {
+      "id": "IAM-PERM-PREVIEW",
+      "bug": null,
+      "name": "读取 /v1/users/8/permissions-preview 返回 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "user",
+          "catalog_version",
+          "auth_version",
+          "roles",
+          "accessible_pages",
+          "ui_business_permissions",
+          "menus",
+          "page_actions"
+        ]
+      }
+    },
+    {
+      "id": "IAM-ROLE-DELETE-CLEANUP",
+      "bug": null,
+      "name": "解绑成员后删除临时角色（200/204）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "cleanupUnbindStatus": 422
+      }
+    }
+  ]
+}

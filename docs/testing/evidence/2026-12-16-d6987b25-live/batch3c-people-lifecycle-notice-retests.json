@@ -1,0 +1,242 @@
+{
+  "generatedAt": "2026-12-16T06:31:57.651Z",
+  "commit": "d6987b25",
+  "stamp": "AI_FIX_20261216063154",
+  "total": 22,
+  "pass": 17,
+  "fail": 5,
+  "results": [
+    {
+      "id": "OFFBOARD-PRE-STATE",
+      "bug": null,
+      "name": "前置：员工 1013 仍为试用期/在职（上一轮 effect FAILED 未改状态）",
+      "status": "PASS",
+      "detail": {
+        "empSt": "1013|PROBATION"
+      }
+    },
+    {
+      "id": "OFFBOARD-RETRY-FAILED-EFFECT",
+      "bug": "BUG-0116",
+      "name": "重试失败 effect：仍为泛化 failure_reason 不可诊断（对比业务应提示 waiver reason）",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "body": "{\"fields\":{\"reason\":[\"原因 字段是必填项。\"]}}",
+        "effectRow": "FAILED|1|Effect execution failed."
+      }
+    },
+    {
+      "id": "OFFBOARD-NEW-CASE",
+      "bug": null,
+      "name": "带 final_payroll_waiver_reason 重新创建离职 Case 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 7
+      }
+    },
+    {
+      "id": "OFFBOARD-APPROVE-APPLIED",
+      "bug": null,
+      "name": "HR 审批离职 200 且 effect APPLIED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "effectStatus": "APPLIED",
+        "applicationStatus": "APPROVED"
+      }
+    },
+    {
+      "id": "OFFBOARD-DB-TERMINATED",
+      "bug": null,
+      "name": "离职生效后 DB 状态 TERMINATED、终止日 2027-03-01",
+      "status": "PASS",
+      "detail": {
+        "row": "TERMINATED|2027-03-01|2027-03-02"
+      }
+    },
+    {
+      "id": "OFFBOARD-DB-ASSIGNMENT-ENDED",
+      "bug": null,
+      "name": "离职后任职记录 valid_to 变为 2027-03-02",
+      "status": "PASS",
+      "detail": {
+        "row": "22|2027-03-02"
+      }
+    },
+    {
+      "id": "CONTRACT-PRE-LEDGER",
+      "bug": null,
+      "name": "员工 2 合同台账可读并定位合同 ID",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "contractId": 1,
+        "total": 1
+      }
+    },
+    {
+      "id": "CONTRACT-AMEND-VALID",
+      "bug": null,
+      "name": "按契约提交合同变更（effective_date+changes）201/200",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "data": "{\"contract\":{\"id\":1,\"employment_id\":2,\"employee_no\":null,\"employee_name\":null,\"contract_no\":\"AI-CT-20261216063016\",\"contract_type\":\"FIXED_TERM\",\"start_date\":\"2026-12-16\",\"end_date\":\"2028-12-15\",\"signed_on\":null,\"terminated_on\":null,\"status\":\"ACTIVE\",\"display_s"
+      }
+    },
+    {
+      "id": "CONTRACT-AMEND-HISTORY",
+      "bug": null,
+      "name": "合同变更历史可读且包含新变更",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 2
+      }
+    },
+    {
+      "id": "CONTRACT-TERMINATE-VALID",
+      "bug": null,
+      "name": "合同终止（effective_date+reason）200",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "CONTRACT-TERMINATE-DB",
+      "bug": null,
+      "name": "合同 DB 状态/终止日与操作一致",
+      "status": "FAIL",
+      "detail": {
+        "row": "ACTIVE|NULL"
+      }
+    },
+    {
+      "id": "CONTRACT-SOFTDELETE-RESTORE",
+      "bug": null,
+      "name": "合同软删除 200 后可恢复 200",
+      "status": "PASS",
+      "detail": {
+        "delStatus": 200,
+        "restoreStatus": 200,
+        "delCode": "OK",
+        "restoreCode": "OK"
+      }
+    },
+    {
+      "id": "NOTICE-HR-CREATE",
+      "bug": null,
+      "name": "HR 创建公告草稿 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 3
+      }
+    },
+    {
+      "id": "NOTICE-HR-SUBMIT-SELF",
+      "bug": null,
+      "name": "HR 提交自己创建的公告（单 HR 场景）201 或 409 指派失败",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "NOTICE-ADMIN-OVERRIDE-SHORT-422",
+      "bug": "BUG-0146",
+      "name": "管理员（非请求人）覆核短 reason 被 422 拒绝",
+      "status": "FAIL",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "NOTICE-ADMIN-OVERRIDE-LONG-200",
+      "bug": "BUG-0146",
+      "name": "管理员（非请求人）覆核带合法 reason 成功 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "NOTICE_NOT_PENDING_APPROVAL",
+        "data": "{\"reason\":\"NOTICE_NOT_PENDING_APPROVAL\",\"status\":\"APPROVED\"}"
+      }
+    },
+    {
+      "id": "SOD-ONBOARD-CREATE",
+      "bug": null,
+      "name": "管理员提交入职 Case 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 9
+      }
+    },
+    {
+      "id": "SOD-ADMIN-SELF-APPROVAL-409",
+      "bug": null,
+      "name": "管理员审批本人提交 Case 被 409 SELF_APPROVAL_FORBIDDEN 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "SELF_APPROVAL_FORBIDDEN"
+      }
+    },
+    {
+      "id": "EMP-COMBINED-QUERY",
+      "bug": null,
+      "name": "员工组合查询 q=DEMO-000 status=ACTIVE 仅返回在职种子员工",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 6,
+        "ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      }
+    },
+    {
+      "id": "EMP-SPECIAL-QUERY-SAFE",
+      "bug": null,
+      "name": "员工搜索含特殊字符 %/_ 不含 SQL 错误或 500",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "EMP-SPACE-QUERY",
+      "bug": null,
+      "name": "员工搜索纯空格按未筛选处理返回 18 条",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 18
+      }
+    },
+    {
+      "id": "EMP-PAGINATION-INVALID",
+      "bug": null,
+      "name": "员工分页越界参数被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "pageSizeBad": 422,
+        "pageBad": 422
+      }
+    }
+  ]
+}

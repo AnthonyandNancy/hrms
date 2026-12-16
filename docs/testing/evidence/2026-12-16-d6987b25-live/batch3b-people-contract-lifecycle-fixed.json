@@ -1,0 +1,536 @@
+{
+  "generatedAt": "2026-12-16T06:31:25.193Z",
+  "commit": "d6987b25",
+  "stamp": "AI_PPL_20261216063016",
+  "total": 51,
+  "pass": 41,
+  "fail": 10,
+  "results": [
+    {
+      "id": "EMP-TIMELINE-ADMIN",
+      "bug": "BUG-0129",
+      "name": "ADMIN 读取员工任职时间线 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "items": 3
+      }
+    },
+    {
+      "id": "EMP-TIMELINE-HR",
+      "bug": "BUG-0129",
+      "name": "HR 读取员工任职时间线 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "items": 3
+      }
+    },
+    {
+      "id": "EMP-TIMELINE-DEFAULT-DATE",
+      "bug": null,
+      "name": "时间线不带 as_of 使用业务日返回 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "EMP2-EDU-CREATE",
+      "bug": null,
+      "name": "教育经历创建 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 3
+      }
+    },
+    {
+      "id": "EMP2-EDU-UPDATE",
+      "bug": null,
+      "name": "教育经历编辑 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "EMP2-EDU-RETIRE",
+      "bug": null,
+      "name": "教育经历带 reason/effective_from 退役 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT"
+      }
+    },
+    {
+      "id": "EMP2-EDU-RETIRED-HIDDEN",
+      "bug": null,
+      "name": "退役后教育经历不再作为当前有效记录展示",
+      "status": "PASS",
+      "detail": {
+        "items": 2
+      }
+    },
+    {
+      "id": "EMP2-CONTACT-CREATE",
+      "bug": null,
+      "name": "紧急联系人创建 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2
+      }
+    },
+    {
+      "id": "EMP2-CONTACT-RETIRE",
+      "bug": null,
+      "name": "紧急联系人带 reason 退役 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "EMP2-EXP-CREATE",
+      "bug": null,
+      "name": "工作经历创建 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2
+      }
+    },
+    {
+      "id": "EMP2-EXP-RETIRE",
+      "bug": null,
+      "name": "工作经历带 reason 退役 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "EMP2-CERT-CREATE",
+      "bug": null,
+      "name": "员工证照创建 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1
+      }
+    },
+    {
+      "id": "EMP2-CERT-RETIRE",
+      "bug": null,
+      "name": "证照带 reason 退役 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "EMP2-CHANGE-REQUEST-CREATE",
+      "bug": null,
+      "name": "员工档案变更申请创建 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1
+      }
+    },
+    {
+      "id": "EMP2-CHANGE-REQUEST-SUBMIT",
+      "bug": null,
+      "name": "员工档案变更申请提交 200/201 并生成 Case",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "data": "{\"fields\":{\"diff\":[\"A resource, positive record_id and at least one field change are required.\"]},\"reason\":\"CHANGE_TARGET_REQUIRED\"}",
+        "fields": {
+          "diff": [
+            "A resource, positive record_id and at least one field change are required."
+          ]
+        }
+      }
+    },
+    {
+      "id": "CON2-CREATE",
+      "bug": "BUG-0130",
+      "name": "管理员创建合同 201 且落库（多角色无 404）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "CON2-DUP-NO",
+      "bug": null,
+      "name": "重复合同号被 409 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT"
+      }
+    },
+    {
+      "id": "CON2-DATE-INVERTED",
+      "bug": null,
+      "name": "合同起止倒置被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "CON2-DB",
+      "bug": null,
+      "name": "合同 DB 行与请求一致",
+      "status": "FAIL",
+      "detail": {
+        "row": "AI-CT-20261216063016|FIXED_TERM|ACTIVE|2026-12-16|2027-12-15"
+      }
+    },
+    {
+      "id": "CON2-DETAIL",
+      "bug": "BUG-0130",
+      "name": "管理员读取合同详情 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "contractNo": "AI-CT-20261216063016"
+      }
+    },
+    {
+      "id": "CON2-LEDGER-HAS-CONTRACT",
+      "bug": "BUG-0130",
+      "name": "合同台账包含新建合同且不 404",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "CON2-ACTIVATE",
+      "bug": null,
+      "name": "合同激活 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "CONTRACT_NOT_ACTIVATABLE"
+      }
+    },
+    {
+      "id": "CON2-AMEND",
+      "bug": null,
+      "name": "合同变更 201/200",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "effective_date": [
+            "effective date 字段是必填项。"
+          ],
+          "changes": [
+            "changes 字段是必填项。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "CON2-TERMINATE",
+      "bug": null,
+      "name": "合同终止 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "CON2-RENEWAL-CREATE",
+      "bug": "BUG-0142",
+      "name": "创建合同续签 Case 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 1
+      }
+    },
+    {
+      "id": "CON2-RENEWAL-APPROVE-APPLIED",
+      "bug": "BUG-0142",
+      "name": "HR 审批续签 Case 200 且 effect APPLIED（无版本唯一键冲突）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "applicationStatus": "APPROVED",
+        "effectStatus": "APPLIED"
+      }
+    },
+    {
+      "id": "LC2-ONBOARD-CREATE",
+      "bug": null,
+      "name": "入职申请带 terms 创建 201 且生成 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 2,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "LC2-ONBOARD-IDEMPOTENT-REPLAY",
+      "bug": null,
+      "name": "同 Idempotency-Key 重放返回 200 且 case_id 相同、不重复建 Case",
+      "status": "PASS",
+      "detail": {
+        "replayStatus": 200,
+        "replayedHeader": "true",
+        "caseId": 2
+      }
+    },
+    {
+      "id": "LC2-SELF-APPROVAL-409",
+      "bug": null,
+      "name": "管理员审批本人提交 Case 被 409 拒绝",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED"
+      }
+    },
+    {
+      "id": "LC2-ONBOARD-APPROVE",
+      "bug": null,
+      "name": "HR 审批入职 200 且 effect APPLIED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "applicationStatus": "APPROVED",
+        "effectStatus": "APPLIED"
+      }
+    },
+    {
+      "id": "LC2-ONBOARD-DB-EMPLOYEE",
+      "bug": null,
+      "name": "数据库生成新员工 PROBATION 且入职日 2027-01-04",
+      "status": "PASS",
+      "detail": {
+        "row": "1013|AI-ONB2-20261216063016|PROBATION|2027-01-04"
+      }
+    },
+    {
+      "id": "LC2-TRANSFER-CREATE",
+      "bug": null,
+      "name": "调岗异动申请创建 201 生成 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 3
+      }
+    },
+    {
+      "id": "LC2-TRANSFER-APPROVE",
+      "bug": null,
+      "name": "HR 审批调岗 200 且 effect APPLIED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "effectStatus": "APPLIED"
+      }
+    },
+    {
+      "id": "LC2-OFFBOARD-CREATE",
+      "bug": null,
+      "name": "离职异动创建 201 生成 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 4
+      }
+    },
+    {
+      "id": "LC2-OFFBOARD-APPROVE",
+      "bug": null,
+      "name": "HR 审批离职 200 且 effect APPLIED",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "effectStatus": "FAILED"
+      }
+    },
+    {
+      "id": "LC2-OFFBOARD-DB",
+      "bug": null,
+      "name": "离职生效后 DB 状态 TERMINATED 且终止日期正确",
+      "status": "FAIL",
+      "detail": {
+        "row": "NULL"
+      }
+    },
+    {
+      "id": "NOTICE2-CREATE",
+      "bug": null,
+      "name": "公告草稿创建 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1
+      }
+    },
+    {
+      "id": "NOTICE2-REVISIONS",
+      "bug": "BUG-0004",
+      "name": "公告版本历史可读 200（中文正文不 500）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 1
+      }
+    },
+    {
+      "id": "NOTICE2-SUBMIT",
+      "bug": null,
+      "name": "公告提交审批 200/201 并生成审批 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 5
+      }
+    },
+    {
+      "id": "NOTICE2-HR-DECISION",
+      "bug": null,
+      "name": "HR 审批公告 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "NOTICE2-PUBLISH",
+      "bug": null,
+      "name": "HR 发布公告 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "statusValue": "PUBLISHED"
+      }
+    },
+    {
+      "id": "NOTICE2-MANAGER-READ",
+      "bug": null,
+      "name": "经理可读已发布公告 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "title": "AI测试公告_20261216063016"
+      }
+    },
+    {
+      "id": "NOTICE2-MANAGER-ACK",
+      "bug": null,
+      "name": "经理确认已读 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "NOTICE2-READS",
+      "bug": null,
+      "name": "公告阅读记录可读 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "NOTICE2-RETRACT",
+      "bug": null,
+      "name": "HR 撤回公告 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "statusValue": "RETRACTED"
+      }
+    },
+    {
+      "id": "NOTICE2-RETRACTED-HIDDEN-MGR",
+      "bug": null,
+      "name": "撤回后经理不可再读该公告（404/403）",
+      "status": "PASS",
+      "detail": {
+        "status": 404
+      }
+    },
+    {
+      "id": "NOTICE2-OVERRIDE-SHORT-422",
+      "bug": "BUG-0146",
+      "name": "管理员非指派人覆核缺足够 reason 被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "reason": [
+            "An admin override requires a reason of at least 10 characters."
+          ]
+        }
+      }
+    },
+    {
+      "id": "NOTICE2-OVERRIDE-LONG-200",
+      "bug": "BUG-0146",
+      "name": "管理员非指派人覆核携带合法 reason 成功 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "SELF_APPROVAL_FORBIDDEN"
+      }
+    },
+    {
+      "id": "WF-CASES-LIST",
+      "bug": null,
+      "name": "Case 列表分页可读 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 6,
+        "count": 6
+      }
+    },
+    {
+      "id": "WF-TASKS-MY-HR",
+      "bug": null,
+      "name": "HR 我的待办接口 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "WF-TEMPLATES-LIST",
+      "bug": null,
+      "name": "流程模板列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 22
+      }
+    }
+  ]
+}
