@@ -125,7 +125,10 @@ final class Step42AuthorizationBoundaryTest extends AuthorizationTestSupport
 
         $this->assertNotEmpty($permissions);
         foreach ($permissions as $permission) {
-            $this->assertSame(['read'], $permission['operations'], $roleCode.' '.$permission['permission_key']);
+            $expected = $roleCode === 'HR_ADMIN' && $permission['permission_key'] === 'time.attendance'
+                ? ['export', 'read']
+                : ['read'];
+            $this->assertSame($expected, $permission['operations'], $roleCode.' '.$permission['permission_key']);
         }
     }
 

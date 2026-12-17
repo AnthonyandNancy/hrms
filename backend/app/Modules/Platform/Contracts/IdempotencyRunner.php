@@ -22,5 +22,6 @@ interface IdempotencyRunner
         string $key,
         array $payload,
         Closure $operation,
+        bool $retryOnDeadlock = false,
     ): IdempotentResult;
 }

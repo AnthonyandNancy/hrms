@@ -315,13 +315,13 @@ final class CapabilityAuthorizer implements Authorizer
                 if ($this->matchingAnchorType($grant, $anchor, 'engagement.notice.publish')
                     && (! $anchor->type->requiresAnchorId() || $anchor->id !== null)
                     && $this->anchorAllows($grant, $p->userId(), 'engagement.notice.publish', $anchor->id, $businessDate)) {
-                    $evidence[] = [
+                    $evidence[] = $this->normalizeNoticePublicationEvidence([
                         'binding_id' => $grant->id,
                         'capability' => $grant->capabilityCode,
                         'anchor_type' => $anchor->type->value,
                         'anchor_id' => $anchor->id,
                         'valid_to' => $grant->validTo,
-                    ];
+                    ]);
                 }
             }
         }
@@ -348,7 +348,7 @@ final class CapabilityAuthorizer implements Authorizer
 
         foreach ($evidence as $captured) {
             foreach ($current as $candidate) {
-                if ($candidate === $captured) {
+                if ($this->noticePublicationEvidenceMatches($candidate, $captured)) {
                     return true;
                 }
             }
@@ -373,18 +373,49 @@ final class CapabilityAuthorizer implements Authorizer
                 if ($this->matchingAnchorType($grant, $anchor, 'engagement.notice.publish')
                     && (! $anchor->type->requiresAnchorId() || $anchor->id !== null)
                     && $this->anchorAllows($grant, $userId, 'engagement.notice.publish', $anchor->id, $businessDate)) {
-                    $evidence[] = [
+                    $evidence[] = $this->normalizeNoticePublicationEvidence([
                         'binding_id' => $grant->id,
                         'capability' => $grant->capabilityCode,
                         'anchor_type' => $anchor->type->value,
                         'anchor_id' => $anchor->id,
                         'valid_to' => $grant->validTo,
-                    ];
+                    ]);
                 }
             }
         }
 
         return $evidence;
+    }
+
+    /**
+     * @param  array<string, mixed>  $evidence
+     * @return array{binding_id: int, capability: string, anchor_type: string, anchor_id: int|null, valid_to: string|null}
+     */
+    private function normalizeNoticePublicationEvidence(array $evidence): array
+    {
+        return [
+            'binding_id' => (int) ($evidence['binding_id'] ?? 0),
+            'capability' => (string) ($evidence['capability'] ?? ''),
+            'anchor_type' => strtoupper((string) ($evidence['anchor_type'] ?? '')),
+            'anchor_id' => isset($evidence['anchor_id']) ? (int) $evidence['anchor_id'] : null,
+            'valid_to' => isset($evidence['valid_to']) ? (string) $evidence['valid_to'] : null,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $left
+     * @param  array<string, mixed>  $right
+     */
+    private function noticePublicationEvidenceMatches(array $left, array $right): bool
+    {
+        $left = $this->normalizeNoticePublicationEvidence($left);
+        $right = $this->normalizeNoticePublicationEvidence($right);
+
+        return $left['binding_id'] === $right['binding_id']
+            && $left['capability'] === $right['capability']
+            && $left['anchor_type'] === $right['anchor_type']
+            && $left['anchor_id'] === $right['anchor_id']
+            && $left['valid_to'] === $right['valid_to'];
     }
 
     public function fields(Principal $p, string $capability, ResourceRef $row): FieldSet

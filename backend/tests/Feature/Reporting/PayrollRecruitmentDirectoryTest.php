@@ -50,6 +50,12 @@ final class PayrollRecruitmentDirectoryTest extends ReportingTestCase
             'employer_cost_cents' => 123456,
         ]));
         PayrollRun::query()->create(array_merge($base, [
+            'period' => '2026-10',
+            'earning_period_start' => '2026-10-01',
+            'earning_period_end' => '2026-10-31',
+            'posting_period' => '2026-10',
+            'pay_date' => '2026-10-31',
+            'cutoff_at' => '2026-10-31 00:00:00',
             'status' => 'DRAFT',
             'published_at' => null,
             'gross_cents' => 999999,
@@ -57,9 +63,14 @@ final class PayrollRecruitmentDirectoryTest extends ReportingTestCase
             'employer_cost_cents' => 999999,
         ]));
         PayrollRun::query()->create(array_merge($base, [
+            'period' => '2026-12',
+            'earning_period_start' => '2026-12-01',
+            'earning_period_end' => '2026-12-31',
+            'posting_period' => '2026-12',
+            'pay_date' => '2026-12-20',
+            'cutoff_at' => '2026-12-20 00:00:00',
             'status' => 'PUBLISHED',
             'published_at' => '2026-12-20 00:00:00',
-            'pay_date' => '2026-12-20',
             'gross_cents' => 888888,
             'net_cents' => 888888,
             'employer_cost_cents' => 888888,

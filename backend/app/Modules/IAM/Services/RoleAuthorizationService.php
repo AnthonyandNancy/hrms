@@ -29,6 +29,9 @@ final class RoleAuthorizationService
 {
     public const AUDIT_ACTION = 'iam.role.authorization.changed';
 
+    /** @var list<string> */
+    private const READ_ONLY_EXPORT_OWNER_CAPABILITIES = ['time.attendance.export'];
+
     public function __construct(
         private readonly RoleAdminService $roles,
         private readonly RolePageService $pages,
@@ -272,6 +275,10 @@ final class RoleAuthorizationService
             $ownedPages = $this->actions->pagesForCapability($capability);
 
             if ($ownedPages === []) {
+                $ownedPages = $this->pagesOwningReadOnlyCapability($capability);
+            }
+
+            if ($ownedPages === []) {
                 throw new ValidationException(
                     ['capabilities' => ['Action grant has no active page or registered service owner.']],
                     'The given data was invalid.',
@@ -309,6 +316,52 @@ final class RoleAuthorizationService
                 ],
             );
         }
+    }
+
+    /**
+     * Resolve the page owner for the explicitly allowlisted read-only export
+     * capability from the generated API-to-page registry.
+     *
+     * @return list<string>
+     */
+    private function pagesOwningReadOnlyCapability(string $capability): array
+    {
+        if (! in_array($capability, self::READ_ONLY_EXPORT_OWNER_CAPABILITIES, true)) {
+            return [];
+        }
+
+        $apis = [];
+        foreach ($this->registered->apiCapabilities() as $row) {
+            $api = (string) ($row['api'] ?? '');
+            if (! str_starts_with($api, 'GET ')) {
+                continue;
+            }
+
+            if (in_array($capability, (array) ($row['capability_codes'] ?? []), true)) {
+                $apis[] = $api;
+            }
+        }
+
+        if ($apis === []) {
+            return [];
+        }
+
+        $pages = [];
+        foreach ($this->registered->pages() as $page) {
+            $pageCode = (string) ($page['page_code'] ?? '');
+            if ($pageCode === '') {
+                continue;
+            }
+
+            if (array_intersect($apis, (array) ($page['required_apis'] ?? [])) !== []) {
+                $pages[] = $pageCode;
+            }
+        }
+
+        $pages = array_values(array_unique($pages));
+        sort($pages);
+
+        return $pages;
     }
 
     /**

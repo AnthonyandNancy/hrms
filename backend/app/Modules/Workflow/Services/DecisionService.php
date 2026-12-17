@@ -64,8 +64,9 @@ final class DecisionService
         string $comment,
         ?int $targetUserId,
         ?string $reason,
+        ?string $overrideDomainCapability = null,
     ): CaseModel {
-        return DB::transaction(function () use ($principal, $caseId, $action, $comment, $targetUserId, $reason): CaseModel {
+        return DB::transaction(function () use ($principal, $caseId, $action, $comment, $targetUserId, $reason, $overrideDomainCapability): CaseModel {
             /** @var CaseModel $case */
             $case = CaseModel::query()
                 ->whereKey($caseId)
@@ -110,7 +111,7 @@ final class DecisionService
 
             $case->setRelation('instance', $instance);
             $node = $this->currentNode($case);
-            $grant = $this->resolveActingGrant($principal, $case, $action, $node, $reason);
+            $grant = $this->resolveActingGrant($principal, $case, $action, $node, $reason, true, $overrideDomainCapability);
 
             $this->guard->assertAllowed($action, (int) $case->requester_user_id, $principal->userId, $grant?->principalUserId);
 
@@ -250,6 +251,7 @@ final class DecisionService
         array $node,
         ?string $reason,
         bool $requireReason = true,
+        ?string $overrideDomainCapability = null,
     ): ?ActingGrant {
         $directTask = WorkflowTask::query()
             ->where('case_id', $case->id)
@@ -275,6 +277,23 @@ final class DecisionService
             if ($principalTask) {
                 return $delegation;
             }
+        }
+
+        if ($overrideDomainCapability === 'time.travel.approve'
+            && $case->type === 'TRAVEL_REQUEST'
+            && $principal->can('time.travel.approve')
+            && $principal->can('workflow.case.decide')) {
+            $trimmedReason = is_string($reason) ? trim($reason) : '';
+
+            if ($requireReason && mb_strlen($trimmedReason) < 10) {
+                throw new ValidationException(
+                    ['reason' => ['A travel approval override requires a reason of at least 10 characters.']],
+                    'A travel approval override requires a reason of at least 10 characters.',
+                    ['reason' => 'TRAVEL_APPROVAL_REASON_REQUIRED'],
+                );
+            }
+
+            return ActingGrant::admin($principal->userId, $trimmedReason);
         }
 
         if ($principal->can('workflow.case.admin')) {

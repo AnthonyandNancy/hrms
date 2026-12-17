@@ -112,4 +112,41 @@ final class RoleTemplateCoverageTest extends TestCase
             $this->assertMatchesRegularExpression('/\p{Han}/u', $template->purpose, $template->code);
         }
     }
+
+    public function test_attendance_export_is_granted_only_to_admin_and_attendance_specialist_templates(): void
+    {
+        $hrAdmin = RoleTemplateCatalog::find('HR_ADMIN');
+        $attendanceSpecialist = RoleTemplateCatalog::find('ATTENDANCE_SPECIALIST');
+        $hrSpecialist = RoleTemplateCatalog::find('HR_SPECIALIST');
+        $lineManager = RoleTemplateCatalog::find('LINE_MANAGER');
+
+        $this->assertNotNull($hrAdmin);
+        $this->assertNotNull($attendanceSpecialist);
+        $this->assertNotNull($hrSpecialist);
+        $this->assertNotNull($lineManager);
+        $this->assertCount(138, $hrAdmin->grants);
+        $this->assertCount(39, $attendanceSpecialist->grants);
+        $this->assertSame(33, count(array_filter(
+            $attendanceSpecialist->grants,
+            static fn ($grant): bool => $grant->anchorType === AnchorType::ORG_SUBTREE,
+        )));
+
+        $hrAdminExport = array_values(array_filter(
+            $hrAdmin->grants,
+            static fn ($grant): bool => $grant->capabilityCode === 'time.attendance.export',
+        ));
+        $attendanceExport = array_values(array_filter(
+            $attendanceSpecialist->grants,
+            static fn ($grant): bool => $grant->capabilityCode === 'time.attendance.export',
+        ));
+
+        $this->assertCount(1, $hrAdminExport);
+        $this->assertSame(AnchorType::COMPANY, $hrAdminExport[0]->anchorType);
+        $this->assertSame(FieldProfile::P2_SENSITIVE, $hrAdminExport[0]->fieldProfile);
+        $this->assertCount(1, $attendanceExport);
+        $this->assertSame(AnchorType::ORG_SUBTREE, $attendanceExport[0]->anchorType);
+        $this->assertSame(FieldProfile::P2_SENSITIVE, $attendanceExport[0]->fieldProfile);
+        $this->assertNotContains('time.attendance.export', $hrSpecialist->capabilityCodes());
+        $this->assertNotContains('time.attendance.export', $lineManager->capabilityCodes());
+    }
 }

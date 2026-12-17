@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Platform;
 
 use App\Modules\People\Models\Person;
+use App\Modules\Platform\Http\Middleware\IdempotentCommand;
+use Illuminate\Database\DeadlockException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Tests\Support\PeopleTestCase;
 
@@ -38,7 +42,7 @@ final class IdempotentCommandHttpTest extends PeopleTestCase
     {
         Route::post('/v1/testing/non-json-command', function (): \Illuminate\Http\Response {
             return response('plain text', 201);
-        })->middleware([\App\Modules\Platform\Http\Middleware\IdempotentCommand::class]);
+        })->middleware([IdempotentCommand::class]);
 
         $headers = ['Idempotency-Key' => 'platform-non-json-0001'];
         $first = $this->postJson('/v1/testing/non-json-command', [], $headers);
@@ -66,5 +70,80 @@ final class IdempotentCommandHttpTest extends PeopleTestCase
             ->assertConflict()
             ->assertJsonPath('data.reason', 'IDEMPOTENCY_PAYLOAD_MISMATCH');
         $this->assertSame(1, Person::query()->count());
+    }
+
+    public function test_5xx_exception_is_rethrown_and_not_cached(): void
+    {
+        $attempts = 0;
+        Route::post('/v1/testing/idempotent-server-error', function () use (&$attempts): JsonResponse {
+            $attempts++;
+            DB::table('persons')->insert([
+                'legal_name' => 'Synthetic idempotency attempt '.$attempts,
+            ]);
+
+            if ($attempts === 1) {
+                throw new \RuntimeException('synthetic server failure');
+            }
+
+            return response()->json(['ok' => true], 201);
+        })->middleware([IdempotentCommand::class]);
+
+        $headers = ['Idempotency-Key' => 'platform-server-error-0001'];
+        $this->postJson('/v1/testing/idempotent-server-error', [], $headers)->assertServerError();
+
+        $this->assertSame(0, Person::query()->count());
+        $this->assertDatabaseCount('idempotency_keys', 0);
+
+        $this->postJson('/v1/testing/idempotent-server-error', [], $headers)
+            ->assertCreated()
+            ->assertJsonPath('ok', true)
+            ->assertHeaderMissing('Idempotency-Replayed');
+
+        $this->assertSame(2, $attempts);
+        $this->assertSame(1, Person::query()->count());
+        $this->assertDatabaseHas('idempotency_keys', [
+            'key' => 'platform-server-error-0001',
+            'status' => \App\Modules\Platform\Models\IdempotencyKey::STATUS_COMPLETED,
+        ]);
+    }
+
+    public function test_deadlock_exception_is_retried_by_middleware(): void
+    {
+        $attempts = 0;
+        Route::post('/v1/testing/idempotent-deadlock', function () use (&$attempts): JsonResponse {
+            $attempts++;
+
+            if ($attempts === 1) {
+                throw new DeadlockException('Deadlock found when trying to get lock; try restarting transaction');
+            }
+
+            return response()->json(['ok' => true], 201);
+        })->middleware([IdempotentCommand::class]);
+
+        $response = $this->postJson('/v1/testing/idempotent-deadlock', [], [
+            'Idempotency-Key' => 'platform-deadlock-0001',
+        ]);
+
+        $response->assertCreated()->assertJsonPath('ok', true)->assertHeaderMissing('Idempotency-Replayed');
+        $this->assertSame(2, $attempts);
+        $this->assertDatabaseHas('idempotency_keys', [
+            'key' => 'platform-deadlock-0001',
+            'status' => \App\Modules\Platform\Models\IdempotencyKey::STATUS_COMPLETED,
+        ]);
+    }
+
+    public function test_4xx_validation_response_with_exception_remains_passthrough(): void
+    {
+        Route::post('/v1/testing/idempotent-validation', function (): JsonResponse {
+            return response()->json(['error' => 'synthetic validation failure'], 422)
+                ->withException(new \RuntimeException('synthetic validation failure'));
+        })->middleware([IdempotentCommand::class]);
+
+        $headers = ['Idempotency-Key' => 'platform-validation-0001'];
+        $this->postJson('/v1/testing/idempotent-validation', [], $headers)
+            ->assertUnprocessable()
+            ->assertJsonPath('error', 'synthetic validation failure');
+
+        $this->assertDatabaseCount('idempotency_keys', 0);
     }
 }

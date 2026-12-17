@@ -78,7 +78,6 @@ final class PayrollRunService
                     ->where('period', $period)
                     ->where('run_type', $runType->value)
                     ->whereNotIn('status', [PayrollRunStatus::CANCELLED->value])
-                    ->lockForUpdate()
                     ->first();
 
                 if ($existing !== null) {
@@ -126,9 +125,21 @@ final class PayrollRunService
                 return $run->refresh();
             });
         } catch (UniqueConstraintViolationException) {
-            throw new ConflictException('A payroll run already exists for this period.', [
+            $existing = PayrollRun::query()
+                ->where('period', $period)
+                ->where('run_type', $runType->value)
+                ->whereNotIn('status', [PayrollRunStatus::CANCELLED->value])
+                ->first();
+
+            $details = [
                 'reason' => 'PAYROLL_RUN_ALREADY_EXISTS',
-            ]);
+            ];
+
+            if ($existing !== null) {
+                $details['run_id'] = (int) $existing->id;
+            }
+
+            throw new ConflictException('A payroll run already exists for this period.', $details);
         }
     }
 

@@ -91,6 +91,26 @@ final class MePermissionsPageGrantTest extends TestCase
             static fn (array $row): bool => str_starts_with($row['capability'], 'reporting.report.'))));
     }
 
+    public function test_attendance_export_ui_operation_projects_for_new_admin_and_specialist_roles(): void
+    {
+        $this->seedRootOrgUnit();
+        $this->artisan('iam:seed-role-presets')->assertExitCode(0);
+
+        foreach (['HR_ADMIN', 'ATTENDANCE_SPECIALIST'] as $roleCode) {
+            $user = User::factory()->create(['auth_version' => 1]);
+            $this->role($user, $roleCode);
+            app(AuthorizationMaterializer::class)->rebuildForUser($user, 'Synthetic attendance export preset projection.');
+
+            $attendanceUi = array_values(array_filter(
+                $this->permissions($user->fresh())['ui_business_permissions'],
+                static fn (array $row): bool => $row['permission_key'] === 'time.attendance',
+            ));
+
+            $this->assertCount(1, $attendanceUi);
+            $this->assertEqualsCanonicalizing(['read', 'export'], $attendanceUi[0]['operations'], $roleCode);
+        }
+    }
+
     public function test_only_pages_granted_to_an_effective_role_are_visible(): void
     {
         $user = User::factory()->create(['auth_version' => 1]);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Time;
 
+use App\Modules\Time\Contracts\EmploymentSnapshot;
 use App\Modules\Time\Models\AttendanceDay;
 use App\Modules\Time\Models\PunchRecord;
 use Tests\Support\Time\TimeHttpTestCase;
@@ -109,6 +110,40 @@ final class AttendanceRecordFilterTest extends TimeHttpTestCase
         $this->assertDatabaseMissing('audit_events', ['action' => 'time.attendance.exported']);
     }
 
+    public function test_export_csv_respects_org_unit_export_scope_and_audits(): void
+    {
+        $this->calendar();
+        $this->seedScopedExportDays();
+        $scopedActor = TimeTestFixtures::actor(
+            userId: 10,
+            employmentId: 1,
+            scope: 'COMPANY',
+            capabilities: ['time.attendance.read', 'time.attendance.export'],
+            capabilityScopes: ['time.attendance.export' => [3]],
+        );
+
+        $this->actAsHttp($scopedActor);
+        $export = $this->get('/v1/time/attendance/records/export?from=2026-11-01&to=2026-11-30')
+            ->assertOk();
+        $content = (string) $export->getContent();
+        $this->assertStringContainsString('E003', $content);
+        $this->assertStringNotContainsString('E008', $content);
+        $this->assertDatabaseHas('audit_events', ['action' => 'time.attendance.exported']);
+
+        $this->actAsHttp(TimeTestFixtures::actor(
+            userId: 10,
+            employmentId: 1,
+            scope: 'COMPANY',
+            capabilities: ['time.attendance.read'],
+        ));
+        $this->get('/v1/time/attendance/records/export?from=2026-11-01&to=2026-11-30')
+            ->assertForbidden();
+
+        $this->actAsHttp($scopedActor);
+        $this->get('/v1/time/attendance/records/export?from=2026-11-01&to=2026-11-30&employment_id=8')
+            ->assertNotFound();
+    }
+
     private function actAsAttendanceSpecialist(): void
     {
         $this->calendar();
@@ -133,6 +168,36 @@ final class AttendanceRecordFilterTest extends TimeHttpTestCase
 
         $this->seedDay(1, '2026-11-24');
         $this->seedDay(2, '2026-11-24');
+    }
+
+    private function seedScopedExportDays(): void
+    {
+        foreach ([
+            3 => ['E003', 'Synthetic in-scope employee', 3],
+            8 => ['E008', 'Synthetic out-of-scope employee', 4],
+        ] as $employmentId => [$employeeNo, $employeeName, $orgUnitId]) {
+            $this->people->add(new EmploymentSnapshot(
+                employmentId: $employmentId,
+                personId: $employmentId,
+                employeeNo: $employeeNo,
+                validFrom: '2020-01-01',
+                validTo: '9999-12-31',
+                seniorityStartDate: '2020-01-01',
+                orgUnitId: $orgUnitId,
+                employeeName: $employeeName,
+            ));
+
+            AttendanceDay::query()->create([
+                'employment_id' => $employmentId,
+                'business_date' => '2026-11-24',
+                'scheduled_minutes' => 480,
+                'worked_minutes' => 480,
+                'status' => 'PRESENT',
+                'rule_version' => 'TEST',
+                'source_hash' => hash('sha256', 'day-'.$employmentId),
+                'calculated_at' => $this->clock->now(),
+            ]);
+        }
     }
 
     private function seedDay(int $employmentId, string $businessDate): void

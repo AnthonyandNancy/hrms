@@ -72,8 +72,15 @@ final class NoticeApprovalProjectionTest extends PeopleTestCase
         ]);
         $this->app->instance(CaseDecisionPort::class, new class implements CaseDecisionPort
         {
-            public function decide(int $userId, int $caseId, string $action, string $comment, string $businessDate, ?string $reason = null): array
-            {
+            public function decide(
+                int $userId,
+                int $caseId,
+                string $action,
+                string $comment,
+                string $businessDate,
+                ?string $reason = null,
+                ?string $overrideDomainCapability = null,
+            ): array {
                 return ['case_id' => 999, 'case_status' => 'APPROVED', 'effect_status' => 'NONE', 'business_date' => '2026-11-23'];
             }
         });

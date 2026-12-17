@@ -350,6 +350,7 @@ final class TravelController
         $data = $request->validate([
             'decision' => ['required', 'string', Rule::in(['APPROVE', 'REJECT'])],
             'comment' => ['sometimes', 'nullable', 'string', 'max:4000'],
+            'reason' => ['sometimes', 'nullable', 'string', 'max:2000'],
         ]);
 
         $trip = BusinessTripRecord::query()->whereKey($id)->first();
@@ -382,17 +383,45 @@ final class TravelController
 
         $principal = $this->principals->resolve();
         $today = $this->clock->now()->utc()->toDateString();
+        $direct = true;
 
         foreach (array_values(array_unique($decisionCaseIds)) as $caseId) {
             if (! $this->authorizer->allows($principal, 'workflow.case.decide', AnchorRef::case($caseId), $today)) {
-                throw new AuthorizationException('Forbidden.');
+                $direct = false;
+                break;
             }
         }
+
+        $requestedReason = trim((string) ($data['reason'] ?? ''));
+        $effectiveReason = $requestedReason !== ''
+            ? $requestedReason
+            : trim((string) ($data['comment'] ?? ''));
+
+        if (! $direct) {
+            $domainQualified = $this->authorizer->permits($principal, 'time.travel.approve', $today)
+                && $this->authorizer->permits($principal, 'workflow.case.decide', $today);
+
+            if (! $domainQualified) {
+                throw new AuthorizationException('This action is unauthorized.');
+            }
+
+            if (mb_strlen($effectiveReason) < 10) {
+                throw new ValidationException(
+                    ['reason' => ['A travel approval override requires a reason of at least 10 characters.']],
+                    'A travel approval override requires a reason of at least 10 characters.',
+                    ['reason' => 'TRAVEL_APPROVAL_REASON_REQUIRED'],
+                );
+            }
+        }
+
+        $travelOverrideDomainCapability = $direct ? null : 'time.travel.approve';
+        $travelOverrideReason = $direct ? null : ($effectiveReason !== '' ? $effectiveReason : null);
 
         $payload = [
             'travel_id' => $id,
             'decision' => (string) $data['decision'],
             'comment' => (string) ($data['comment'] ?? ''),
+            'reason' => $data['reason'] ?? null,
         ];
 
         $result = $this->commands->run(
@@ -406,7 +435,15 @@ final class TravelController
                 auditAction: 'time.travel.decided',
             ),
             $payload,
-            function () use ($actor, $id, $payload, $approveScope, $companyWide): array {
+            function () use (
+                $actor,
+                $id,
+                $payload,
+                $approveScope,
+                $companyWide,
+                $travelOverrideReason,
+                $travelOverrideDomainCapability,
+            ): array {
                 $body = $this->travel->approve(
                     $id,
                     (string) $payload['decision'],
@@ -414,6 +451,8 @@ final class TravelController
                     $actor->userId,
                     $approveScope ?? [],
                     $companyWide,
+                    $travelOverrideReason,
+                    $travelOverrideDomainCapability,
                 );
 
                 return [

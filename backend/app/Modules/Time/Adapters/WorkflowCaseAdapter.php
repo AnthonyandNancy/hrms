@@ -73,8 +73,13 @@ final class WorkflowCaseAdapter implements WorkflowCasePort
         );
     }
 
-    public function decide(int $caseId, string $action, string $comment, ?string $reason = null): void
-    {
+    public function decide(
+        int $caseId,
+        string $action,
+        string $comment,
+        ?string $reason = null,
+        ?string $overrideDomainCapability = null,
+    ): void {
         $principal = $this->principals->resolve();
 
         if ($principal === null) {
@@ -96,6 +101,7 @@ final class WorkflowCaseAdapter implements WorkflowCasePort
             comment: $comment,
             businessDate: $case['business_date'],
             reason: $reason,
+            overrideDomainCapability: $overrideDomainCapability,
         );
     }
 

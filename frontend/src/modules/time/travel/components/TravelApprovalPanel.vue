@@ -30,6 +30,7 @@ const actionMessage = ref('')
 const decidingId = ref<number | null>(null)
 const decision = ref<'APPROVE' | 'REJECT'>('APPROVE')
 const comment = ref('')
+const reason = ref('')
 const submitting = ref(false)
 const decisionKey = ref<string | null>(null)
 const decisionFingerprint = ref('')
@@ -80,6 +81,7 @@ function startDecision(row: TravelRequest, next: 'APPROVE' | 'REJECT'): void {
   decidingId.value = row.travelId
   decision.value = next
   comment.value = ''
+  reason.value = ''
   actionError.value = ''
   decisionKey.value = null
   decisionFingerprint.value = ''
@@ -89,11 +91,17 @@ function stopDecision(): void {
   if (submitting.value) return
   decidingId.value = null
   comment.value = ''
+  reason.value = ''
 }
 
 async function submitDecision(row: TravelRequest): Promise<void> {
   if (decidingId.value === null) return
-  const payload = { travel_id: row.travelId, decision: decision.value, comment: comment.value.trim() }
+  const trimmedReason = reason.value.trim()
+  const payload = {
+    decision: decision.value,
+    comment: comment.value.trim(),
+    ...(trimmedReason !== '' ? { reason: trimmedReason } : {}),
+  }
   const fingerprint = JSON.stringify(payload)
   if (decisionKey.value === null || decisionFingerprint.value !== fingerprint) {
     decisionKey.value = newIdempotencyKey(`travel-${decision.value.toLowerCase()}`)
@@ -103,7 +111,13 @@ async function submitDecision(row: TravelRequest): Promise<void> {
   submitting.value = true
   actionError.value = ''
   try {
-    const decided = await approveTravelRequest(row.travelId, decision.value, payload.comment, decisionKey.value)
+    const decided = await approveTravelRequest(
+      row.travelId,
+      payload.decision,
+      payload.comment,
+      decisionKey.value,
+      payload.reason,
+    )
     const subject = row.change === null ? '出差申请' : '出差变更'
     actionMessage.value =
       decision.value === 'APPROVE'
@@ -186,13 +200,25 @@ onMounted(() => {
       <template #cell-applicationStatus="{ row }">{{ applicationStatusLabel((row.applicationStatus as string | null) ?? null) }}</template>
       <template #cell-actions="{ row }">
         <div v-if="decidingId === row.travelId" class="travel-approval__decision">
-          <BusinessForm :model="({ comment } as unknown as Record<string, unknown>)" :columns="1">
+          <BusinessForm :model="({ comment, reason } as unknown as Record<string, unknown>)" :columns="1">
             <BusinessField label="审批意见" prop="comment">
               <el-input
                 v-model="comment"
                 :data-testid="`travel-decision-comment-${String(row.travelId)}`"
                 maxlength="4000"
                 placeholder="可填写审批说明"
+              />
+            </BusinessField>
+            <BusinessField
+              label="审批理由"
+              prop="reason"
+              help="非直接待办覆核需要至少 10 个字符；直接待办可留空。"
+            >
+              <el-input
+                v-model="reason"
+                :data-testid="`travel-decision-reason-${String(row.travelId)}`"
+                maxlength="2000"
+                placeholder="可填写审批理由"
               />
             </BusinessField>
           </BusinessForm>

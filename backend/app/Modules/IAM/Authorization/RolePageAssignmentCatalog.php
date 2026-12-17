@@ -105,7 +105,7 @@ final class RolePageAssignmentCatalog
                 'people.movement' => ['read'],
                 'people.contract' => ['read'],
                 'people.contract.detail' => ['read'],
-                'time.attendance' => ['read'],
+                'time.attendance' => ['read', 'export'],
                 'time.leave' => ['read'],
                 'time.overtime' => ['read'],
                 'time.travel' => ['read'],
@@ -150,7 +150,7 @@ final class RolePageAssignmentCatalog
                 'reporting.report' => ['read'],
             ],
             'ATTENDANCE_SPECIALIST' => [
-                'time.attendance' => ['read'],
+                'time.attendance' => ['read', 'export'],
                 'time.leave' => ['read'],
                 'time.overtime' => ['read'],
                 'time.travel' => ['read'],

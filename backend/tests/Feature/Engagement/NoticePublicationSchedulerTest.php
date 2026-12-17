@@ -11,13 +11,19 @@ use App\Modules\Engagement\Models\NoticeAggregate;
 use App\Modules\Engagement\Models\NoticePublicationIntent;
 use App\Modules\Engagement\Services\NoticeGovernanceService;
 use App\Modules\Engagement\Services\NoticePublicationScheduler;
+use App\Modules\IAM\Auth\CapabilityAuthorizer;
+use App\Modules\IAM\Authorization\NoticePublicationAuthorizationEvidence;
 use App\Modules\IAM\Contracts\NoticePublicationAuthorizationEvidenceReader;
 use App\Modules\IAM\Contracts\NoticePublicationExecutionContext;
 use App\Modules\IAM\Contracts\Principal;
+use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\User;
+use App\Shared\Authorization\AnchorRef;
+use App\Shared\Authorization\AnchorType;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Notifications\NotificationReceipt;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Tests\Support\EngagementFixture;
@@ -243,7 +249,91 @@ final class NoticePublicationSchedulerTest extends PeopleTestCase
         self::assertSame((int) $principal->userId(), (int) $cancelled->cancelled_by);
         self::assertSame('Changed publication plan.', $cancelled->cancellation_reason);
         self::assertNotNull($cancelled->cancelled_at);
+        self::assertSame(\App\Modules\Engagement\Models\Notice::STATUS_APPROVED, $notice->fresh()->status);
         self::assertFalse($scheduler->isExecutable((int) $intent->notice_id, (int) $intent->revision_no));
+    }
+
+    public function test_capability_authorizer_evidence_comparison_is_key_order_independent(): void
+    {
+        $fixture = $this->workforceFixture();
+        $principal = $this->actAs($fixture['manager_id'], $fixture['employment_a_id']);
+        $this->createNoticePublishBinding($principal);
+        $authorizer = app(CapabilityAuthorizer::class);
+        $anchors = [AnchorRef::company()];
+        $evidence = $authorizer->noticePublicationEvidence($principal, $anchors, '2026-11-23');
+        $identityEvidence = $authorizer->noticePublicationEvidenceForIdentity(
+            $principal->userId(),
+            $principal->authVersion(),
+            $anchors,
+            '2026-11-23',
+        );
+
+        self::assertNotEmpty($evidence);
+        self::assertSame(
+            ['binding_id', 'capability', 'anchor_type', 'anchor_id', 'valid_to'],
+            array_keys($evidence[0]),
+        );
+        self::assertSame(array_keys($evidence[0]), array_keys($identityEvidence[0]));
+
+        $reordered = array_map(static fn (array $row): array => array_reverse($row, true), $identityEvidence);
+
+        self::assertTrue($authorizer->noticePublicationEvidenceIsCurrent(
+            $principal->userId(),
+            $principal->authVersion(),
+            $reordered,
+            $anchors,
+            '2026-11-23',
+        ));
+
+        foreach ([
+            'binding_id' => $reordered[0]['binding_id'] + 1,
+            'valid_to' => '2027-11-23 00:00:00',
+            'anchor_id' => 999,
+        ] as $field => $value) {
+            $changed = $reordered;
+            $changed[0][$field] = $value;
+
+            self::assertFalse($authorizer->noticePublicationEvidenceIsCurrent(
+                $principal->userId(),
+                $principal->authVersion(),
+                $changed,
+                $anchors,
+                '2026-11-23',
+            ));
+        }
+    }
+
+    public function test_cancel_succeeds_with_reordered_persisted_evidence_and_reschedule_returns_409(): void
+    {
+        $fixture = $this->workforceFixture();
+        $principal = $this->actAs($fixture['manager_id'], $fixture['employment_a_id']);
+        $this->createNoticePublishBinding($principal);
+        $authorizer = app(CapabilityAuthorizer::class);
+        $this->app->instance(
+            NoticePublicationAuthorizationEvidenceReader::class,
+            new NoticePublicationAuthorizationEvidence($authorizer),
+        );
+        $notice = $this->scheduledApprovedNotice($principal, $fixture['manager_id']);
+        $scheduler = app(NoticePublicationScheduler::class);
+        $intent = $scheduler->schedule($principal, (int) $notice->id);
+        $reordered = array_map(
+            static fn (array $row): array => array_reverse($row, true),
+            (array) $intent->authorization_evidence_json,
+        );
+        $intent->forceFill(['authorization_evidence_json' => $reordered])->save();
+
+        $cancelled = $scheduler->cancel($principal, (int) $notice->id, 'Reordered evidence cancellation.');
+
+        self::assertSame(NoticePublicationIntent::STATUS_CANCELLED, $cancelled->status);
+        self::assertSame(\App\Modules\Engagement\Models\Notice::STATUS_APPROVED, $notice->fresh()->status);
+        self::assertFalse($scheduler->isExecutable((int) $intent->notice_id, (int) $intent->revision_no));
+
+        try {
+            $scheduler->schedule($principal, (int) $notice->id);
+            self::fail('A cancelled publication intent must not be rescheduled.');
+        } catch (ConflictException $exception) {
+            self::assertSame('NOTICE_PUBLICATION_CANCELLED', $exception->details()['reason'] ?? null);
+        }
     }
 
     public function test_cancel_rejects_a_running_intent_and_preserves_running_state(): void
@@ -323,6 +413,65 @@ final class NoticePublicationSchedulerTest extends PeopleTestCase
             'id' => (int) $notice->id,
             'status' => \App\Modules\Engagement\Models\Notice::STATUS_PUBLISHED,
         ]);
+    }
+
+    public function test_duplicate_dispatch_queues_one_delayed_job_and_keeps_long_unique_ttl(): void
+    {
+        $fixture = $this->workforceFixture();
+        $principal = $this->actAs($fixture['manager_id'], $fixture['employment_a_id']);
+        $notice = $this->scheduledApprovedNotice($principal, $fixture['manager_id']);
+        $plannedAt = $this->clock->now()->addDays(10);
+        $notice->forceFill(['planned_publish_at' => $plannedAt])->save();
+        $scheduler = app(NoticePublicationScheduler::class);
+        $intent = $scheduler->schedule($principal, (int) $notice->id);
+
+        $scheduler->schedule($principal, (int) $notice->id);
+
+        Queue::assertPushed(PublishScheduledNoticeJob::class, 1);
+        self::assertSame(1, Queue::delayedSize());
+        $job = new PublishScheduledNoticeJob((int) $intent->notice_id, (int) $intent->revision_no, $plannedAt->toIso8601String());
+        self::assertSame(10 * 86400 + 3600, $job->uniqueFor());
+        self::assertNotSame($job->uniqueId(), (new PublishScheduledNoticeJob(
+            (int) $intent->notice_id,
+            (int) $intent->revision_no,
+            $plannedAt->addSecond()->toIso8601String(),
+        ))->uniqueId());
+    }
+
+    public function test_cancelled_or_rescheduled_old_job_is_safe_noop_at_due_time(): void
+    {
+        $fixture = $this->workforceFixture();
+        $principal = $this->actAs($fixture['manager_id'], $fixture['employment_a_id']);
+        $notice = $this->scheduledApprovedNotice($principal, $fixture['manager_id']);
+        $scheduler = app(NoticePublicationScheduler::class);
+        $intent = $scheduler->schedule($principal, (int) $notice->id);
+        $oldJob = new PublishScheduledNoticeJob((int) $notice->id, (int) $notice->revision_no);
+        $intent->forceFill(['status' => NoticePublicationIntent::STATUS_CANCELLED])->save();
+
+        $oldJob->handle($scheduler);
+
+        self::assertSame(0, (int) $intent->fresh()->attempts);
+        self::assertSame(NoticePublicationIntent::STATUS_CANCELLED, $intent->fresh()->status);
+        self::assertSame(\App\Modules\Engagement\Models\Notice::STATUS_APPROVED, $notice->fresh()->status);
+    }
+
+    public function test_rescheduled_old_job_is_safe_noop_at_the_new_due_time(): void
+    {
+        $fixture = $this->workforceFixture();
+        $principal = $this->actAs($fixture['manager_id'], $fixture['employment_a_id']);
+        $notice = $this->scheduledApprovedNotice($principal, $fixture['manager_id']);
+        $scheduler = app(NoticePublicationScheduler::class);
+        $intent = $scheduler->schedule($principal, (int) $notice->id);
+        $oldJob = new PublishScheduledNoticeJob((int) $notice->id, (int) $notice->revision_no);
+        $newPlannedAt = $this->clock->now()->addHour();
+        $notice->forceFill(['planned_publish_at' => $newPlannedAt])->save();
+        $this->clock->setNow($newPlannedAt);
+
+        $oldJob->handle($scheduler);
+
+        self::assertSame(0, (int) $intent->fresh()->attempts);
+        self::assertSame(NoticePublicationIntent::STATUS_SCHEDULED, $intent->fresh()->status);
+        self::assertSame(\App\Modules\Engagement\Models\Notice::STATUS_APPROVED, $notice->fresh()->status);
     }
 
     public function test_schedule_api_creates_an_intent_for_the_authenticated_mfa_session(): void
@@ -426,6 +575,15 @@ final class NoticePublicationSchedulerTest extends PeopleTestCase
         self::assertArrayNotHasKey('authVersion', get_object_vars($job));
     }
 
+    public function test_scheduled_job_uses_plan_time_for_unique_lock_and_ttl(): void
+    {
+        $job = new PublishScheduledNoticeJob(77, 4, '2026-11-23T04:00:00+00:00');
+
+        self::assertInstanceOf(ShouldBeUnique::class, $job);
+        self::assertSame('77:4:2026-11-23T04:00:00+00:00', $job->uniqueId());
+        self::assertSame(14400, $job->uniqueFor());
+    }
+
     public function test_provider_failure_keeps_notification_retryable_and_receipt_is_recorded_once(): void
     {
         $fixture = $this->workforceFixture();
@@ -497,6 +655,18 @@ final class NoticePublicationSchedulerTest extends PeopleTestCase
         $notice->forceFill(['planned_publish_at' => $plannedAt])->save();
         $intent->forceFill(['planned_publish_at' => $plannedAt])->save();
     }
+
+    private function createNoticePublishBinding(TestPrincipal $principal): AuthorityBinding
+    {
+        return AuthorityBinding::factory()
+            ->forPrincipal($principal->userId(), $principal->authVersion())
+            ->anchor(AnchorType::COMPANY, null)
+            ->create([
+                'capability_code' => 'engagement.notice.publish',
+                'valid_from' => $this->clock->now()->subDay()->startOfDay()->utc(),
+                'valid_to' => $this->clock->now()->addDay()->endOfDay()->utc(),
+            ]);
+    }
 }
 
 final class RecordingNoticePublicationDispatcher implements NoticePublicationDispatcher
@@ -527,7 +697,7 @@ final class RecordingNoticePublicationAuthorizationEvidenceReader implements Not
     public function __construct(private readonly \Tests\Support\AllowAllAuthorizer $authorizer) {}
 
     /**
-     * @param  list<\App\Shared\Authorization\AnchorRef>  $anchors
+     * @param  list<AnchorRef>  $anchors
      * @return list<array{binding_id: int, capability: string, anchor_type: string, anchor_id: int|null, valid_to: string|null}>
      */
     public function captureNoticePublicationEvidence(Principal $principal, array $anchors, string $businessDate): array
@@ -560,7 +730,7 @@ final class RecordingNoticePublicationAuthorizationEvidenceReader implements Not
 
     /**
      * @param  list<array{binding_id: int, capability: string, anchor_type: string, anchor_id: int|null, valid_to: string|null}>  $evidence
-     * @param  list<\App\Shared\Authorization\AnchorRef>  $anchors
+     * @param  list<AnchorRef>  $anchors
      */
     public function noticePublicationEvidenceIsCurrent(
         int $userId,

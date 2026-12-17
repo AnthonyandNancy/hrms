@@ -100,7 +100,12 @@ function punchPage(): Record<string, unknown> {
   }
 }
 
-async function mountPage(capabilities: string[], query = '', employmentId: number | null = 1): Promise<{ wrapper: ReturnType<typeof mount>; router: Router }> {
+async function mountPage(
+  capabilities: string[],
+  query = '',
+  employmentId: number | null = 1,
+  attendanceOperations: string[] = ['read', 'create', 'update', 'delete', 'export', 'import', 'approve'],
+): Promise<{ wrapper: ReturnType<typeof mount>; router: Router }> {
   const pinia = createPinia()
   setActivePinia(pinia)
   useSessionStore().$patch({
@@ -108,7 +113,7 @@ async function mountPage(capabilities: string[], query = '', employmentId: numbe
     capabilities,
     principal: employmentId === null ? null : { employmentId } as never,
   })
-  useSessionStore().uiBusinessPermissions = [{ permission_key: 'time.attendance', page_code: 'attendance', operations: ['read', 'create', 'update', 'delete', 'export', 'import', 'approve'] }]
+  useSessionStore().uiBusinessPermissions = [{ permission_key: 'time.attendance', page_code: 'attendance', operations: attendanceOperations }]
 
   const router = createRouter({
     history: createMemoryHistory(),
@@ -274,6 +279,25 @@ describe('M09 attendance role-aware workspace tabs', () => {
     expect(wrapper.find('[data-testid="attendance-tab-shifts"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="attendance-tab-closing"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="attendance-tab-devices"]').exists()).toBe(false)
+  })
+
+  it.each([
+    ['has both grants', true, true, true],
+    ['has only the capability', true, false, false],
+    ['has only the UI operation', false, true, false],
+  ])('requires both attendance export grants when showing the export button: %s', async (_label, hasCapability, hasUiOperation, expectedVisible) => {
+    const capabilities = ['time.attendance.read', 'time.punch.read']
+    if (hasCapability) capabilities.push('time.attendance.export')
+    const operations = hasUiOperation ? ['read', 'export'] : ['read']
+    const { wrapper } = await mountPage(
+      capabilities,
+      '?tab=punches&month=2026-11&employee=1',
+      1,
+      operations,
+    )
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="attendance-export"]').exists()).toBe(expectedVisible)
   })
 
   it('shows management tabs only when the actor holds their read capabilities and real devices exist', async () => {

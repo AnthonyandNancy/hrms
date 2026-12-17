@@ -7,7 +7,9 @@ namespace Tests\Unit;
 use App\Modules\Platform\Models\IdempotencyKey;
 use App\Modules\Platform\Services\IdempotencyService;
 use App\Shared\Exceptions\ConflictException;
+use Illuminate\Database\DeadlockException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class IdempotencyServiceTest extends TestCase
@@ -132,5 +134,111 @@ class IdempotencyServiceTest extends TestCase
 
         $this->expectException(\Illuminate\Database\QueryException::class);
         IdempotencyKey::query()->create($attributes);
+    }
+
+    public function test_retry_on_deadlock_reenters_full_transaction_and_completes(): void
+    {
+        $executions = 0;
+        $reservationIds = [];
+
+        $result = app(IdempotencyService::class)->run(
+            principalId: 7,
+            scope: 'POST:/v1/leave-cases',
+            key: 'idem-key-deadlock-retry',
+            payload: ['days' => 1],
+            operation: function () use (&$executions, &$reservationIds): array {
+                $executions++;
+                $reservationIds[] = (int) IdempotencyKey::query()->firstOrFail()->getKey();
+
+                if ($executions === 1) {
+                    throw new DeadlockException('Deadlock found when trying to get lock; try restarting transaction');
+                }
+
+                return ['http_status' => 201, 'body' => ['ok' => true]];
+            },
+            retryOnDeadlock: true,
+        );
+
+        $this->assertSame(2, $executions);
+        $this->assertSame(201, $result->status);
+        $this->assertFalse($result->replayed);
+        $this->assertSame($reservationIds[0], $reservationIds[1]);
+        $this->assertSame(IdempotencyKey::STATUS_COMPLETED, IdempotencyKey::query()->firstOrFail()->status);
+    }
+
+    public function test_persistent_deadlock_cleans_reservation_and_propagates_original_exception(): void
+    {
+        $executions = 0;
+        $failure = new DeadlockException('synthetic deadlock');
+
+        try {
+            app(IdempotencyService::class)->run(
+                principalId: 7,
+                scope: 'POST:/v1/leave-cases',
+                key: 'idem-key-deadlock-persistent',
+                payload: ['days' => 1],
+                operation: function () use (&$executions, $failure): array {
+                    $executions++;
+
+                    throw $failure;
+                },
+                retryOnDeadlock: true,
+            );
+
+            $this->fail('Expected the original deadlock exception.');
+        } catch (DeadlockException $exception) {
+            $this->assertSame($failure->getMessage(), $exception->getMessage());
+        }
+
+        $this->assertSame(3, $executions);
+        $this->assertSame(0, IdempotencyKey::query()->count());
+    }
+
+    public function test_retry_flag_defaults_off(): void
+    {
+        $executions = 0;
+
+        try {
+            app(IdempotencyService::class)->run(
+                principalId: 7,
+                scope: 'POST:/v1/leave-cases',
+                key: 'idem-key-deadlock-default',
+                payload: ['days' => 1],
+                operation: function () use (&$executions): array {
+                    $executions++;
+
+                    throw new DeadlockException('synthetic deadlock');
+                },
+            );
+
+            $this->fail('Expected the deadlock exception.');
+        } catch (DeadlockException) {
+            $this->assertSame(1, $executions);
+        }
+
+        $this->assertSame(0, IdempotencyKey::query()->count());
+    }
+
+    public function test_cleanup_failure_does_not_replace_the_original_exception(): void
+    {
+        DB::statement("CREATE TRIGGER reject_idempotency_cleanup BEFORE DELETE ON idempotency_keys BEGIN SELECT RAISE(ABORT, 'cleanup blocked'); END");
+        $failure = new \RuntimeException('original operation failure');
+        $thrown = null;
+
+        try {
+            app(IdempotencyService::class)->run(
+                principalId: 7,
+                scope: 'POST:/v1/leave-cases',
+                key: 'idem-key-cleanup-failure',
+                payload: ['days' => 1],
+                operation: function () use ($failure): array {
+                    throw $failure;
+                },
+            );
+        } catch (\Throwable $exception) {
+            $thrown = $exception;
+        }
+
+        $this->assertSame($failure, $thrown);
     }
 }

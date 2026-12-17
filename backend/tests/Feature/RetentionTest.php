@@ -182,13 +182,15 @@ class RetentionTest extends TestCase
 
     private function seedPayslip(string $publishedAt): int
     {
+        $period = substr($publishedAt, 0, 7);
+
         $runId = (int) DB::table('payroll_runs')->insertGetId([
             'scheme_id' => 1,
-            'period' => '2019-01',
-            'earning_period_start' => '2019-01-01',
-            'earning_period_end' => '2019-01-31',
-            'posting_period' => '2019-01',
-            'pay_date' => '2019-01-31',
+            'period' => $period,
+            'earning_period_start' => $period.'-01',
+            'earning_period_end' => date('Y-m-t', strtotime($period.'-01')),
+            'posting_period' => $period,
+            'pay_date' => date('Y-m-t', strtotime($period.'-01')),
             'cutoff_at' => $publishedAt.' 00:00:00',
             'status' => 'PUBLISHED',
             'run_type' => 'REGULAR',

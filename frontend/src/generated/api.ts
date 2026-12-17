@@ -26787,6 +26787,8 @@ export interface operations {
                     /** @enum {string} */
                     decision: "APPROVE" | "REJECT";
                     comment?: string;
+                    /** @description 非直接待办/非 Case 成员走差旅域覆核时的审批理由（≥10 字符）；直接待办审批可省略，省略时回退 comment。 */
+                    reason?: string;
                 };
             };
         };

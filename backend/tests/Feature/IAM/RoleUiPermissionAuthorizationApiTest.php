@@ -55,6 +55,34 @@ final class RoleUiPermissionAuthorizationApiTest extends AuthorizationTestSuppor
             ->get(['capability_code', 'anchor_type', 'anchor_mode', 'anchor_key', 'anchor_id', 'field_profile'])->toArray());
     }
 
+    public function test_new_attendance_presets_include_export_only_for_admin_and_attendance_specialist(): void
+    {
+        $this->seedRootOrgUnit();
+        $this->artisan('iam:seed-role-presets')->assertExitCode(0);
+
+        foreach (['HR_ADMIN', 'ATTENDANCE_SPECIALIST'] as $roleCode) {
+            $this->assertEqualsCanonicalizing(
+                ['read', 'export'],
+                RoleUiPermission::query()
+                    ->where('role_code', $roleCode)
+                    ->where('permission_key', 'time.attendance')
+                    ->pluck('operation_key')
+                    ->all(),
+            );
+        }
+
+        foreach (['HR_SPECIALIST', 'LINE_MANAGER'] as $roleCode) {
+            $this->assertSame(
+                ['read'],
+                RoleUiPermission::query()
+                    ->where('role_code', $roleCode)
+                    ->where('permission_key', 'time.attendance')
+                    ->pluck('operation_key')
+                    ->all(),
+            );
+        }
+    }
+
     public function test_existing_line_manager_report_read_repair_merges_fresh_snapshot_after_conflict(): void
     {
         [$headers] = $this->roleManager();

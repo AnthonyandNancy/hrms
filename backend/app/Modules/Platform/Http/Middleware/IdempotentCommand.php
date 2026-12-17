@@ -9,9 +9,14 @@ use App\Shared\ApiResponse;
 use App\Shared\Auth\AuthenticatedPrincipal;
 use Closure;
 use Illuminate\Contracts\Container\Container;
+use Illuminate\Database\ConcurrencyErrorDetector;
+use Illuminate\Database\DeadlockException;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 /**
  * Applies the platform idempotency ledger to command routes.
@@ -103,16 +108,27 @@ final class IdempotentCommand
             payload: $payload,
             operation: function () use ($request, $next, &$passthrough): array {
                 $response = $next($request);
+                $status = $response->getStatusCode();
+                $exception = $response instanceof JsonResponse ? $response->exception : null;
+
+                if ($exception instanceof Throwable
+                    && ($status >= 500 || $this->isConcurrencyFailure($exception))) {
+                    throw $exception;
+                }
+
+                if ($status >= 500) {
+                    throw new RuntimeException('The command failed with a server error response.');
+                }
 
                 // The operation must expose a stable JSON body. A binary or
                 // streaming response cannot be replayed byte-for-byte from the
                 // ledger, so return it unchanged and let the service release
                 // the reservation below.
-                if (! $response instanceof JsonResponse || $response->getStatusCode() < 200 || $response->getStatusCode() >= 300) {
+                if (! $response instanceof JsonResponse || $status < 200 || $status >= 300) {
                     $passthrough = $response;
 
                     return [
-                        'http_status' => $response->getStatusCode(),
+                        'http_status' => $status,
                         'body' => [],
                         'replayable' => false,
                     ];
@@ -122,11 +138,12 @@ final class IdempotentCommand
                 $body = (array) $response->getData(true);
 
                 return [
-                    'http_status' => $response->getStatusCode(),
+                    'http_status' => $status,
                     'body' => $body,
                     'replayable' => true,
                 ];
             },
+            retryOnDeadlock: true,
         );
 
         if ($passthrough !== null) {
@@ -142,5 +159,24 @@ final class IdempotentCommand
         }
 
         return $response;
+    }
+
+    private function isConcurrencyFailure(Throwable $exception): bool
+    {
+        if ($exception instanceof DeadlockException) {
+            return true;
+        }
+
+        if ($exception instanceof QueryException) {
+            $sqlState = (string) ($exception->errorInfo[0] ?? $exception->getCode());
+            $driverCode = (int) ($exception->errorInfo[1] ?? 0);
+
+            if ($sqlState === '40001' || $driverCode === 1213 || (int) $exception->getCode() === 40001) {
+                return true;
+            }
+        }
+
+        return (new ConcurrencyErrorDetector)->causedByConcurrencyError($exception)
+            || ($exception->getPrevious() !== null && $this->isConcurrencyFailure($exception->getPrevious()));
     }
 }

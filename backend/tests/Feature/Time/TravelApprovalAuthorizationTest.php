@@ -11,8 +11,10 @@ use App\Modules\IAM\Models\User;
 use App\Modules\Time\Contracts\EmploymentDirectory;
 use App\Modules\Time\Contracts\TimeActor;
 use App\Modules\Time\Contracts\TimeActorResolver;
+use App\Modules\Time\Services\TravelService;
 use App\Modules\Workflow\Authorization\EloquentCaseMembershipDirectory;
 use App\Modules\Workflow\Contracts\AssigneeDirectory;
+use App\Modules\Workflow\Models\Decision;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\Authorizer;
 use App\Shared\Authorization\Contracts\CaseMembershipDirectory;
@@ -20,6 +22,7 @@ use App\Shared\Authorization\Contracts\OrganizationScopeDirectory;
 use App\Shared\Authorization\Contracts\PersonEmploymentDirectory;
 use App\Shared\Authorization\EmploymentRef;
 use App\Shared\Authorization\FieldProfile;
+use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Time\Clock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Fakes\FakeOrganizationScopeDirectory;
@@ -197,6 +200,123 @@ final class TravelApprovalAuthorizationTest extends TestCase
         ], ['Idempotency-Key' => 'travel-auth-self'])->assertForbidden();
     }
 
+    public function test_raw_reason_is_part_of_the_travel_decision_idempotency_payload(): void
+    {
+        [$travelId, $caseId] = $this->createPendingTravel(employmentId: 1, assigneeUserId: $this->userIds[20]);
+        $this->useRealApprovalAuthorization($this->userIds[20], [
+            ['time.travel.approve', AnchorType::COMPANY, null],
+            ['workflow.case.decide', AnchorType::CASE, $caseId],
+        ], $this->travelActor($this->userIds[20], 'COMPANY', null));
+
+        $comment = 'Synthetic direct travel approval.';
+        $payload = [
+            'decision' => 'APPROVE',
+            'comment' => $comment,
+        ];
+
+        $this->postJson("/v1/travel/requests/{$travelId}/approve", $payload, [
+            'Idempotency-Key' => 'travel-auth-reason-fingerprint',
+        ])->assertOk();
+
+        $this->postJson("/v1/travel/requests/{$travelId}/approve", [
+            ...$payload,
+            'reason' => $comment,
+        ], ['Idempotency-Key' => 'travel-auth-reason-fingerprint'])
+            ->assertConflict()
+            ->assertJsonPath('data.reason', 'IDEMPOTENCY_PAYLOAD_MISMATCH');
+    }
+
+    public function test_optional_travel_reason_is_limited_to_two_thousand_characters(): void
+    {
+        [$travelId, $caseId] = $this->createPendingTravel(employmentId: 1, assigneeUserId: $this->userIds[20]);
+        $this->useRealApprovalAuthorization($this->userIds[20], [
+            ['time.travel.approve', AnchorType::COMPANY, null],
+            ['workflow.case.decide', AnchorType::CASE, $caseId],
+        ], $this->travelActor($this->userIds[20], 'COMPANY', null));
+
+        $this->postJson("/v1/travel/requests/{$travelId}/approve", [
+            'decision' => 'APPROVE',
+            'comment' => 'Synthetic direct travel approval.',
+            'reason' => str_repeat('R', 2001),
+        ], ['Idempotency-Key' => 'travel-auth-reason-too-long'])
+            ->assertUnprocessable()
+            ->assertJsonStructure(['data' => ['fields' => ['reason']]]);
+
+        $this->assertDatabaseMissing('decisions', ['case_id' => $caseId]);
+        $this->assertDatabaseHas('business_trip_records', ['id' => $travelId, 'status' => 'PENDING_APPROVAL']);
+    }
+
+    public function test_domain_travel_approval_falls_back_to_comment_as_override_reason(): void
+    {
+        [$travelId, $caseId] = $this->createPendingTravel(employmentId: 1, assigneeUserId: $this->userIds[20]);
+        $userId = $this->userIds[30];
+        $this->useTravelDomainOverrideAuthorization($userId, $this->travelActor($userId, 'ORG_UNIT', [1]));
+        $comment = 'Synthetic travel review reason supplied as the comment.';
+
+        $this->postJson("/v1/travel/requests/{$travelId}/approve", [
+            'decision' => 'APPROVE',
+            'comment' => $comment,
+        ], ['Idempotency-Key' => 'travel-auth-comment-reason-fallback'])->assertOk();
+
+        $decision = Decision::query()->where('case_id', $caseId)->sole();
+        $this->assertTrue($decision->actor_snapshot_json['admin_override']);
+        $this->assertSame($comment, $decision->actor_snapshot_json['admin_override_reason']);
+        $this->assertDatabaseHas('audit_events', [
+            'action' => 'workflow.decision.admin_override',
+            'actor_user_id' => $userId,
+        ]);
+    }
+
+    public function test_domain_travel_approval_requires_a_ten_character_effective_reason(): void
+    {
+        [$travelId, $caseId] = $this->createPendingTravel(employmentId: 1, assigneeUserId: $this->userIds[20]);
+        $userId = $this->userIds[30];
+        $this->useTravelDomainOverrideAuthorization($userId, $this->travelActor($userId, 'ORG_UNIT', [1]));
+
+        foreach ([null, 'short', '          '] as $index => $comment) {
+            $this->postJson("/v1/travel/requests/{$travelId}/approve", [
+                'decision' => 'APPROVE',
+                'comment' => $comment,
+            ], ['Idempotency-Key' => 'travel-auth-short-reason-'.$index])
+                ->assertUnprocessable()
+                ->assertJsonPath('data.reason', 'TRAVEL_APPROVAL_REASON_REQUIRED');
+        }
+
+        $this->assertDatabaseMissing('decisions', ['case_id' => $caseId]);
+        $this->assertDatabaseHas('cases', ['id' => $caseId, 'status' => 'SUBMITTED']);
+        $this->assertDatabaseHas('business_trip_records', ['id' => $travelId, 'status' => 'PENDING_APPROVAL']);
+    }
+
+    public function test_travel_service_rejects_an_unsupported_override_domain_capability(): void
+    {
+        [$travelId, $caseId] = $this->createPendingTravel(employmentId: 1, assigneeUserId: $this->userIds[20]);
+        $userId = $this->userIds[20];
+        $this->useRealApprovalAuthorization($userId, [
+            ['time.travel.approve', AnchorType::COMPANY, null],
+            ['workflow.case.decide', AnchorType::CASE, $caseId],
+        ], $this->travelActor($userId, 'COMPANY', null));
+
+        try {
+            $this->app->make(TravelService::class)->approve(
+                $travelId,
+                'APPROVE',
+                'Synthetic direct approval.',
+                $userId,
+                [],
+                true,
+                null,
+                'workflow.case.admin',
+            );
+        } catch (NotFoundOrForbiddenException) {
+            $this->assertDatabaseMissing('decisions', ['case_id' => $caseId]);
+            $this->assertDatabaseHas('business_trip_records', ['id' => $travelId, 'status' => 'PENDING_APPROVAL']);
+
+            return;
+        }
+
+        $this->fail('TravelService accepted an unsupported override domain capability.');
+    }
+
     /**
      * @return array{0: int, 1: int}
      */
@@ -259,6 +379,25 @@ final class TravelApprovalAuthorizationTest extends TestCase
         foreach ($grants as [$capability, $anchor, $anchorId]) {
             $this->grant($userId, $capability, $anchor, $anchorId);
         }
+    }
+
+    private function useTravelDomainOverrideAuthorization(int $userId, TimeActor $actor): void
+    {
+        $this->actAs($userId, [
+            'workflow.case.read',
+            'workflow.case.create',
+            'workflow.case.decide',
+            'time.travel.read',
+            'time.travel.request',
+            'time.travel.approve',
+        ]);
+        $this->timeActors->setActor($actor);
+        $this->app->bind(Authorizer::class, CapabilityAuthorizer::class);
+        $this->app->forgetInstance(Authorizer::class);
+        $this->app->forgetInstance(CapabilityAuthorizer::class);
+
+        $this->grant($userId, 'time.travel.approve', AnchorType::ORG_UNIT, 1);
+        $this->grant($userId, 'workflow.case.decide', AnchorType::MANAGED, null);
     }
 
     private function grant(int $userId, string $capability, AnchorType $anchor, ?int $anchorId): void

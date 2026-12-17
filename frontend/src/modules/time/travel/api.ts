@@ -534,10 +534,12 @@ export async function approveTravelRequest(
   decision: 'APPROVE' | 'REJECT',
   comment: string,
   idempotencyKey: string,
+  reason?: string,
 ): Promise<TravelRequest> {
+  const body = { decision, comment, ...(reason?.trim() ? { reason } : {}) }
   const raw = await resourcePost<RawRecord>(
     `/v1/travel/requests/${travelId}/approve`,
-    { decision, comment },
+    body,
     { idempotencyKey },
   )
   return normaliseTravelRequest(raw)

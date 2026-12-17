@@ -246,24 +246,27 @@ when the request has a live server-side session. It covers the caller's own
 password, sessions and MFA only. It is not issued by any role and cannot be
 delegated; it is not a business self-service grant.
 
-## Fourteen role templates
+## Fifteen role templates
 
 | Template | Purpose | Representative anchors |
 |---|---|---|
 | `SUPER_ADMIN` | the only protected recovery role; sole wildcard holder; at least one active, login-capable member must remain | COMPANY |
 | `SYSTEM_ADMIN` | 普通可编辑模板；仅显式授权（`no wildcard`），受复核与 SoD 风险确认约束 | COMPANY |
 | `HR_ADMIN` | people, contracts, organization and HR case execution | COMPANY |
-| `HR_SPECIALIST` | day-to-day employee, assignment, contract work | ORG_UNIT |
-| `RECRUITER` | recruitment pipeline and candidate cases | ORG_UNIT, CASE |
+| `ONBOARDING_CLERK` | employee onboarding and basic employee records | COMPANY |
+| `HR_SPECIALIST` | day-to-day employee, assignment, contract work | ORG_SUBTREE |
+| `RECRUITER` | recruitment pipeline and candidate cases | ORG_SUBTREE, CASE |
 | `PAYROLL_SPECIALIST` | prepare payroll only; approval/publication are separate | PAYROLL_RUN, COMPANY |
 | `PAYROLL_APPROVER` | review/approve payroll within assigned runs | PAYROLL_RUN, COMPANY |
-| `ATTENDANCE_SPECIALIST` | attendance correction and leave administration | ORG_UNIT |
+| `ATTENDANCE_SPECIALIST` | attendance correction and leave administration | ORG_SUBTREE |
 | `LINE_MANAGER` | team approvals and team visibility | MANAGED |
 | `EMPLOYEE` | account security only; grants no employee self-service business capability | SELF (account security) |
 | `AUDITOR` | read-only audit evidence and organization context | COMPANY |
-| `TRAINING_ADMIN` | training plans, sessions and enrollment administration | ORG_UNIT, COMPANY |
-| `BENEFITS_ADMIN` | benefit plans and enrollment administration | ORG_UNIT, COMPANY |
-| `REPORT_VIEWER` | read-only reports within granted organization scope | ORG_UNIT, ORG_SUBTREE, COMPANY |
+| `TRAINING_ADMIN` | training plans, sessions and enrollment administration | COMPANY |
+| `BENEFITS_ADMIN` | benefit plans and enrollment administration | COMPANY |
+| `REPORT_VIEWER` | read-only reports within granted organization scope | ORG_SUBTREE |
+
+`iam:seed-role-presets` anchors `ORG_SUBTREE` template grants to the root organization; deployed roles are not automatically rewritten by seeding, so an administrator must reauthorize them for the target organization through the existing role authorization API.
 
 Role assignments must supply every required anchor id
 (`binding_anchors.<ANCHOR>`); `COMPANY` requires no anchor id and no request header. Codes must match `^[A-Z][A-Z0-9_]{2,63}$`.

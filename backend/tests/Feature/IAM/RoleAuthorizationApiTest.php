@@ -695,6 +695,103 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
             ->assertJsonPath('data.role.version', 3);
     }
 
+    public function test_role_authorization_accepts_attendance_export_when_attendance_page_is_granted(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('TEMP_ATT_EXPORT');
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => ['attendance'],
+            'ui_permissions' => [],
+            'capabilities' => [
+                [
+                    'capability' => 'time.attendance.read',
+                    'anchor_type' => AnchorType::ORG_UNIT->value,
+                    'anchor_id' => 3,
+                    'field_profile' => FieldProfile::P1_INTERNAL->value,
+                ],
+                [
+                    'capability' => 'time.attendance.export',
+                    'anchor_type' => AnchorType::ORG_UNIT->value,
+                    'anchor_id' => 3,
+                    'field_profile' => FieldProfile::P2_SENSITIVE->value,
+                ],
+            ],
+            'reason' => 'Synthetic attendance export owner test.',
+        ], [...$headers, 'Idempotency-Key' => 'role-attendance-export-owner'])
+            ->assertOk()
+            ->assertJsonPath('data.role.version', 2);
+
+        $this->assertDatabaseHas('role_capabilities', [
+            'role_code' => $role->code,
+            'capability_code' => 'time.attendance.export',
+            'anchor_type' => AnchorType::ORG_UNIT->value,
+            'anchor_id' => 3,
+        ]);
+    }
+
+    public function test_attendance_export_requires_owning_page(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('TEMP_ATT_EXPORT_NO_PAGE');
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => [],
+            'ui_permissions' => [],
+            'capabilities' => [[
+                'capability' => 'time.attendance.export',
+                'anchor_type' => AnchorType::ORG_UNIT->value,
+                'anchor_id' => 3,
+                'field_profile' => FieldProfile::P2_SENSITIVE->value,
+            ]],
+            'reason' => 'Synthetic attendance export page requirement.',
+        ], [...$headers, 'Idempotency-Key' => 'role-attendance-export-no-page'])
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'PAGE_REQUIRED_FOR_ACTION');
+
+        $this->assertSame(1, (int) $role->fresh()->version);
+        $this->assertDatabaseMissing('role_capabilities', [
+            'role_code' => $role->code,
+            'capability_code' => 'time.attendance.export',
+        ]);
+    }
+
+    public function test_ownerless_get_capabilities_remain_rejected(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('TEMP_OWNERLESS_GETS');
+
+        foreach (['time.punch.read', 'time.calendar.read', 'time.attendance.rule.read', 'org.tree.read'] as $index => $capability) {
+            $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+                'expected_version' => 1,
+                'catalog_version' => $this->catalogVersion(),
+                'pages' => [],
+                'ui_permissions' => [],
+                'capabilities' => [[
+                    'capability' => $capability,
+                    'anchor_type' => AnchorType::COMPANY->value,
+                    'anchor_id' => null,
+                    'field_profile' => $capability === 'org.tree.read'
+                        ? FieldProfile::P0_PUBLIC->value
+                        : FieldProfile::P1_INTERNAL->value,
+                ]],
+                'reason' => 'Synthetic ownerless GET rejection.',
+            ], [...$headers, 'Idempotency-Key' => 'role-ownerless-get-'.$index])
+                ->assertUnprocessable()
+                ->assertJsonPath('data.reason', 'ACTION_OWNER_UNKNOWN');
+        }
+
+        $this->assertSame(1, (int) $role->fresh()->version);
+        $this->assertDatabaseMissing('role_capabilities', ['role_code' => $role->code]);
+    }
+
     private function catalogVersion(): int
     {
         return (int) (\App\Modules\IAM\Models\IamCatalogRevision::query()

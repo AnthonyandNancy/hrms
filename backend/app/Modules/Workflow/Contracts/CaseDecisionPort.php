@@ -20,5 +20,6 @@ interface CaseDecisionPort
         string $comment,
         string $businessDate,
         ?string $reason = null,
+        ?string $overrideDomainCapability = null,
     ): array;
 }

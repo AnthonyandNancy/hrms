@@ -21,6 +21,18 @@ use Tests\Support\PayrollTestCase;
  */
 final class PayrollRunConcurrencyTest extends PayrollTestCase
 {
+    public function test_create_run_does_not_lock_missing_slot(): void
+    {
+        $method = new \ReflectionMethod(PayrollRunService::class, 'createRun');
+        $source = implode('', array_slice(
+            file($method->getFileName()),
+            $method->getStartLine() - 1,
+            $method->getEndLine() - $method->getStartLine() + 1,
+        ));
+
+        $this->assertStringNotContainsString('lockForUpdate(', $source);
+    }
+
     public function test_duplicate_active_run_returns_409_on_create(): void
     {
         $base = $this->seedPayrollBase();
@@ -79,6 +91,72 @@ final class PayrollRunConcurrencyTest extends PayrollTestCase
 
         $this->assertSame(0, PayrollRun::query()->where('period', '2027-10')->count());
         $this->assertDatabaseMissing('audit_events', ['aggregate_type' => 'payroll_run', 'action' => 'payroll.run.created']);
+        $this->assertSame($auditBefore, \Illuminate\Support\Facades\DB::table('audit_events')->count());
+    }
+
+    public function test_unique_race_includes_existing_active_run_id_when_available(): void
+    {
+        $base = $this->seedPayrollBase();
+        $auditBefore = \Illuminate\Support\Facades\DB::table('audit_events')->count();
+        /** @var array{runnerRan: bool, raceRunId: int|null} $state */
+        $state = ['runnerRan' => false, 'raceRunId' => null];
+
+        \Illuminate\Support\Facades\Event::listen(
+            \Illuminate\Database\Events\TransactionRolledBack::class,
+            function (\Illuminate\Database\Events\TransactionRolledBack $event) use (&$state, $base): void {
+                if (! $state['runnerRan'] || $state['raceRunId'] !== null || $event->connection !== \Illuminate\Support\Facades\DB::connection() || $event->connection->transactionLevel() !== 1) {
+                    return;
+                }
+
+                $raceRun = PayrollRun::query()->create([
+                    'scheme_id' => (int) $base['scheme']->id,
+                    'period' => '2027-10',
+                    'earning_period_start' => '2027-10-01',
+                    'earning_period_end' => '2027-10-31',
+                    'posting_period' => '2027-10',
+                    'pay_date' => '2027-10-31',
+                    'cutoff_at' => $this->clock->now(),
+                    'status' => PayrollRunStatus::DRAFT,
+                    'run_type' => PayrollRunType::REGULAR,
+                    'prepared_by' => 10,
+                    'rule_version' => 'DEMO-V1',
+                    'snapshot_version' => 1,
+                ]);
+                $state['raceRunId'] = (int) $raceRun->id;
+            },
+        );
+
+        PayrollRun::creating(function (PayrollRun $run) use (&$state): void {
+            if ($run->period !== '2027-10' || $state['runnerRan']) {
+                return;
+            }
+            $state['runnerRan'] = true;
+
+            $pdo = new \PDOException('UNIQUE constraint failed: payroll_runs.active_run_slot');
+            $pdo->errorInfo = ['23000', 19, 'UNIQUE constraint failed: payroll_runs.active_run_slot'];
+
+            throw new UniqueConstraintViolationException(
+                'sqlite',
+                'insert into payroll_runs',
+                [],
+                $pdo,
+            );
+        });
+
+        try {
+            app(PayrollRunService::class)->createRun(10, [
+                'scheme_id' => (int) $base['scheme']->id,
+                'period' => '2027-10',
+            ]);
+            $this->fail('Unique race was not converted to a ConflictException.');
+        } catch (ConflictException $exception) {
+            $this->assertSame('PAYROLL_RUN_ALREADY_EXISTS', $exception->details()['reason']);
+            $this->assertSame($state['raceRunId'], $exception->details()['run_id']);
+        } finally {
+            PayrollRun::flushEventListeners();
+        }
+
+        $this->assertSame(1, PayrollRun::query()->where('period', '2027-10')->where('run_type', 'REGULAR')->count());
         $this->assertSame($auditBefore, \Illuminate\Support\Facades\DB::table('audit_events')->count());
     }
 

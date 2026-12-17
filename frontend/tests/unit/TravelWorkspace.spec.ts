@@ -608,6 +608,51 @@ describe('Travel policy, approval and expense commands', () => {
     )
   })
 
+  it('includes a nonblank reason and rotates the idempotency key when the reason changes', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/travel/requests') {
+        return Promise.resolve({
+          items: [travelRow({ status: 'PENDING_APPROVAL', application_status: 'SUBMITTED' })],
+          page: 1,
+          page_size: 100,
+          total: 1,
+        })
+      }
+      return Promise.resolve({ items: [] })
+    })
+    resource.post.mockRejectedValue(new ApiError('VALIDATION_FAILED', '审批理由需要更具体。', { status: 422 }))
+    const { wrapper } = await mountTravel('/travel?tab=approval')
+    await flushPromises()
+
+    await wrapper.find('[data-testid="travel-approve-start-12"]').trigger('click')
+    await wrapper.find('[data-testid="travel-decision-comment-12"]').setValue('Synthetic approval')
+    const reasonInput = wrapper.find('[data-testid="travel-decision-reason-12"]')
+    expect(reasonInput.attributes('maxlength')).toBe('2000')
+    await reasonInput.setValue('Synthetic first approval reason')
+    await wrapper.find('[data-testid="travel-approve-12"]').trigger('click')
+    await flushPromises()
+
+    await reasonInput.setValue('Synthetic revised approval reason')
+    await wrapper.find('[data-testid="travel-approve-12"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenNthCalledWith(
+      1,
+      '/v1/travel/requests/12/approve',
+      { decision: 'APPROVE', comment: 'Synthetic approval', reason: 'Synthetic first approval reason' },
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    )
+    expect(resource.post).toHaveBeenNthCalledWith(
+      2,
+      '/v1/travel/requests/12/approve',
+      { decision: 'APPROVE', comment: 'Synthetic approval', reason: 'Synthetic revised approval reason' },
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    )
+    const firstOptions = resource.post.mock.calls[0]?.[2] as { idempotencyKey?: string }
+    const secondOptions = resource.post.mock.calls[1]?.[2] as { idempotencyKey?: string }
+    expect(secondOptions.idempotencyKey).not.toBe(firstOptions.idempotencyKey)
+  })
+
   it('registers expenses only as integer-cent claims', async () => {
     resource.get.mockImplementation((path: string) => {
       if (path === '/v1/travel/requests') {

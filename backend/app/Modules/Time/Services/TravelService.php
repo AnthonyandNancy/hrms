@@ -259,6 +259,8 @@ final class TravelService
         int $actorUserId,
         array $approvedEmploymentIds = [],
         bool $companyWide = false,
+        ?string $overrideReason = null,
+        ?string $overrideDomainCapability = null,
     ): array {
         $action = strtoupper($decision);
 
@@ -266,7 +268,19 @@ final class TravelService
             throw new ValidationException(['decision' => ['The decision must be APPROVE or REJECT.']]);
         }
 
-        return DB::transaction(function () use ($travelId, $action, $comment, $approvedEmploymentIds, $companyWide): array {
+        if ($overrideDomainCapability !== null && $overrideDomainCapability !== 'time.travel.approve') {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        return DB::transaction(function () use (
+            $travelId,
+            $action,
+            $comment,
+            $approvedEmploymentIds,
+            $companyWide,
+            $overrideReason,
+            $overrideDomainCapability,
+        ): array {
             $trip = BusinessTripRecord::query()
                 ->whereKey($travelId)
                 ->first();
@@ -366,7 +380,13 @@ final class TravelService
             }
 
             $workflowDecision = $action === 'APPROVE' ? 'APPROVED' : 'REJECTED';
-            $this->workflow->decide($decisionCaseId, $action, $comment);
+            $this->workflow->decide(
+                $decisionCaseId,
+                $action,
+                $comment,
+                $overrideReason,
+                $overrideDomainCapability,
+            );
 
             $decided = $this->workflow->case($decisionCaseId);
 
@@ -377,7 +397,13 @@ final class TravelService
             }
 
             if ($decideChangeCase && $changeCaseId !== $decisionCaseId) {
-                $this->workflow->decide($changeCaseId, $action, $comment);
+                $this->workflow->decide(
+                    $changeCaseId,
+                    $action,
+                    $comment,
+                    $overrideReason,
+                    $overrideDomainCapability,
+                );
                 $changeDecision = $this->workflow->case($changeCaseId);
 
                 if ($changeDecision === null || $changeDecision->status !== $workflowDecision) {

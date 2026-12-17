@@ -1202,7 +1202,7 @@ final class V27CatalogSyncTest extends TestCase
         $orgGrant = RoleCapability::query()
             ->where('role_code', 'HR_SPECIALIST')
             ->where('capability_code', 'people.employee.read')
-            ->where('anchor_type', 'ORG_UNIT')
+            ->where('anchor_type', 'ORG_SUBTREE')
             ->sole();
         $this->assertNotNull($orgGrant->anchor_id);
         $this->assertSame('FIXED', (string) $orgGrant->anchor_mode);

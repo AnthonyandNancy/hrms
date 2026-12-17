@@ -10,6 +10,9 @@ use App\Modules\Platform\Models\IdempotencyKey;
 use App\Shared\Exceptions\ConflictException;
 use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Database\ConcurrencyErrorDetector;
+use Illuminate\Database\DeadlockException;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -33,6 +36,7 @@ final class IdempotencyService implements IdempotencyRunner
         string $key,
         array $payload,
         Closure $operation,
+        bool $retryOnDeadlock = false,
     ): IdempotentResult {
         $hash = $this->hash($payload);
         $existing = $this->find($principalId, $scope, $key);
@@ -78,14 +82,25 @@ final class IdempotencyService implements IdempotencyRunner
             );
         }
 
-        try {
-            return DB::transaction(fn (): IdempotentResult => $this->execute($record, $operation));
-        } catch (Throwable $exception) {
-            // The business transaction has rolled back. Release the reservation
-            // outside that transaction so a retry can execute the operation.
-            IdempotencyKey::query()->whereKey($record->getKey())->delete();
+        $attempts = $retryOnDeadlock ? 3 : 1;
+        $attempt = 0;
 
-            throw $exception;
+        while (true) {
+            $attempt++;
+
+            try {
+                return DB::transaction(fn (): IdempotentResult => $this->execute($record, $operation));
+            } catch (Throwable $exception) {
+                if ($attempt < $attempts && $this->isDeadlockException($exception)) {
+                    usleep(random_int(50_000, 150_000));
+
+                    continue;
+                }
+
+                $this->releaseReservation($record);
+
+                throw $exception;
+            }
         }
     }
 
@@ -127,35 +142,56 @@ final class IdempotencyService implements IdempotencyRunner
      */
     private function execute(IdempotencyKey $record, Closure $operation): IdempotentResult
     {
-        try {
-            $result = $operation();
+        $result = $operation();
 
-            if (($result['replayable'] ?? true) === false) {
-                $record->delete();
-
-                return new IdempotentResult(
-                    (int) $result['http_status'],
-                    (array) $result['body'],
-                    false,
-                    false,
-                );
-            }
-
-            $record->forceFill([
-                'status' => IdempotencyKey::STATUS_COMPLETED,
-                'response_status' => (int) $result['http_status'],
-                'response_body_json' => $result['body'],
-                'resource_type' => $result['resource_type'] ?? null,
-                'resource_id' => $result['resource_id'] ?? null,
-            ])->save();
-
-            return new IdempotentResult((int) $result['http_status'], (array) $result['body'], false, true);
-        } catch (Throwable $exception) {
-            // Release the reservation so a retry can execute cleanly.
+        if (($result['replayable'] ?? true) === false) {
             $record->delete();
 
-            throw $exception;
+            return new IdempotentResult(
+                (int) $result['http_status'],
+                (array) $result['body'],
+                false,
+                false,
+            );
         }
+
+        $record->forceFill([
+            'status' => IdempotencyKey::STATUS_COMPLETED,
+            'response_status' => (int) $result['http_status'],
+            'response_body_json' => $result['body'],
+            'resource_type' => $result['resource_type'] ?? null,
+            'resource_id' => $result['resource_id'] ?? null,
+        ])->save();
+
+        return new IdempotentResult((int) $result['http_status'], (array) $result['body'], false, true);
+    }
+
+    private function releaseReservation(IdempotencyKey $record): void
+    {
+        try {
+            IdempotencyKey::query()->whereKey($record->getKey())->delete();
+        } catch (Throwable) {
+            // Cleanup must never replace the operation or transaction error.
+        }
+    }
+
+    private function isDeadlockException(Throwable $exception): bool
+    {
+        if ($exception instanceof DeadlockException) {
+            return true;
+        }
+
+        if ($exception instanceof QueryException) {
+            $sqlState = (string) ($exception->errorInfo[0] ?? $exception->getCode());
+            $driverCode = (int) ($exception->errorInfo[1] ?? 0);
+
+            if ($sqlState === '40001' || $driverCode === 1213 || (int) $exception->getCode() === 40001) {
+                return true;
+            }
+        }
+
+        return (new ConcurrencyErrorDetector)->causedByConcurrencyError($exception)
+            || ($exception->getPrevious() !== null && $this->isDeadlockException($exception->getPrevious()));
     }
 
     private function find(int $principalId, string $scope, string $key): ?IdempotencyKey

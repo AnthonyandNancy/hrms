@@ -7,6 +7,7 @@ namespace App\Modules\Workflow\Services;
 use App\Modules\Workflow\Contracts\CaseDecisionPort;
 use App\Modules\Workflow\Contracts\WorkflowPrincipalResolver;
 use App\Modules\Workflow\Enums\DecisionAction;
+use App\Modules\Workflow\Models\CaseModel;
 use App\Shared\Authorization\AnchorRef;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\Authorizer;
@@ -38,6 +39,7 @@ final class CaseDecisionService implements CaseDecisionPort
         string $comment,
         string $businessDate,
         ?string $reason = null,
+        ?string $overrideDomainCapability = null,
     ): array {
         $principal = $this->principals->resolve();
 
@@ -47,14 +49,40 @@ final class CaseDecisionService implements CaseDecisionPort
             ]);
         }
 
-        if (! $this->authorizer->allows(
-            $this->requestPrincipal->resolve(),
+        $requestPrincipal = $this->requestPrincipal->resolve();
+        $today = $this->clock->now()->utc()->toDateString();
+        $direct = $this->authorizer->allows(
+            $requestPrincipal,
             'workflow.case.decide',
             new AnchorRef(AnchorType::CASE, $caseId),
-            $this->clock->now()->utc()->toDateString(),
-        )) {
-            throw new NotFoundOrForbiddenException;
+            $today,
+        );
+
+        if (! $direct) {
+            if ($overrideDomainCapability !== 'time.travel.approve') {
+                throw new NotFoundOrForbiddenException;
+            }
+
+            $travelCase = CaseModel::query()->whereKey($caseId)->first();
+            $eligible = $travelCase !== null
+                && $travelCase->type === 'TRAVEL_REQUEST'
+                && $this->authorizer->permits($requestPrincipal, 'time.travel.approve', $today)
+                && $this->authorizer->permits($requestPrincipal, 'workflow.case.decide', $today);
+
+            if (! $eligible) {
+                throw new NotFoundOrForbiddenException;
+            }
+
+            if (! is_string($reason) || mb_strlen(trim($reason)) < 10) {
+                throw new ValidationException(
+                    ['reason' => ['A travel approval override requires a reason of at least 10 characters.']],
+                    'A travel approval override requires a reason of at least 10 characters.',
+                    ['reason' => 'TRAVEL_APPROVAL_REASON_REQUIRED'],
+                );
+            }
         }
+
+        $effectiveOverrideCapability = $direct ? null : $overrideDomainCapability;
 
         $decision = DecisionAction::tryFrom(strtoupper($action));
 
@@ -73,6 +101,7 @@ final class CaseDecisionService implements CaseDecisionPort
             comment: $comment,
             targetUserId: null,
             reason: $reason,
+            overrideDomainCapability: $effectiveOverrideCapability,
         );
 
         return [
