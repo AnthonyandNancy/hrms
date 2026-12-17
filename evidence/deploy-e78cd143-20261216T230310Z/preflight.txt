@@ -1,0 +1,17 @@
+Deployment preflight
+Started: 2026-12-16T23:03:11Z
+Git branch: main
+Git HEAD: e78cd143bb98853440fe40c155dddb838fd737d7
+Git subject: fix(iam): 按能力解析数据范围并关闭授权一致性缺陷
+Working tree clean: false
+Release tag: main-e78cd143-20261216T230310Z-cn-deploy
+Host URL: http://localhost:5180
+Docker version Docker version 29.9.2, build a82e528
+Existing factoryhr services:
+minio|Up 18 hours (healthy)|minio/minio:latest
+mysql|Up 18 hours (healthy)|mysql:8.4
+nginx|Up 18 hours (healthy)|factoryhr/frontend:main-d6987b25-20261216T050354Z-cn-deploy
+php-app|Up 18 hours (healthy)|factoryhr/php-app:main-d6987b25-20261216T050354Z-cn-deploy
+php-scheduler|Up 18 hours (healthy)|factoryhr/php-app:main-d6987b25-20261216T050354Z-cn-deploy
+php-worker|Up 18 hours (healthy)|factoryhr/php-app:main-d6987b25-20261216T050354Z-cn-deploy
+redis|Up 18 hours (healthy)|redis:7-alpine

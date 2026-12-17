@@ -1,0 +1,11 @@
+PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: D:\code\ai\factoryHR\backend\phpunit.xml
+
+...............................................................  63 / 111 ( 56%)
+................................................                111 / 111 (100%)
+
+Time: 00:54.229, Memory: 108.00 MB
+
+OK (111 tests, 890 assertions)

@@ -1,0 +1,44 @@
+
+ RUN  v3.2.7 D:/code/ai/factoryHR/frontend
+
+ DEPRECATED  'basic' reporter is deprecated and will be removed in Vitest v3.
+Remove 'basic' from 'reporters' option. To match 'basic' reporter 100%, use configuration:
+{
+  "test": {
+    "reporters": [
+      [
+        "default",
+        {
+          "summary": false
+        }
+      ]
+    ]
+  }
+}
+ ✓ tests/unit/NoticeReadSchedule.spec.ts (31 tests) 4534ms
+   ✓ safe notice read-only acknowledgement > lets a read-only recipient acknowledge from the list without any management control  335ms
+   ✓ explicit planned time remains separate from actual publication > immediately uses a real Composer saved plan null in selected detail and the next edit  365ms
+   ✓ explicit planned time remains separate from actual publication > immediately uses a real Composer saved plan 2026-12-21T09:30:00+08:00 in selected detail and the next edit  401ms
+   ✓ explicit notice scheduling UI > schedules an approved notice with a planned time and cancels only after a reason is supplied  479ms
+ ✓ tests/unit/EmployeeListPage.spec.ts (18 tests) 8075ms
+   ✓ EmployeeListPage > carries the applied date, not an unsubmitted draft, to detail navigation  743ms
+   ✓ EmployeeListPage > carries a newly submitted date to detail navigation  416ms
+   ✓ EmployeeListPage > sends filter changes only on explicit query and resets the request to page 1  384ms
+   ✓ EmployeeListPage > shows the empty state and its create call to action  642ms
+   ✓ EmployeeListPage > shows a retryable Chinese error state with the request id and recovers  396ms
+   ✓ EmployeeListPage > initializes as_of from the drilldown route query so history is not replaced by today  353ms
+   ✓ EmployeeListPage > carries the probation drilldown status through list and export queries  382ms
+   ✓ EmployeeListPage > does not request department or position lookups without their capabilities  336ms
+   ✓ EmployeeListPage > shows archive and restore only for their own capabilities  849ms
+   ✓ EmployeeListPage > submits onboarding as a pending case, closes the drawer and shows the case link  596ms
+   ✓ EmployeeCreateDrawer > sends no salary key at all when compensation is explicitly pending  391ms
+   ✓ EmployeeCreateDrawer > maps 422 field errors onto inputs and never renders the raw code  470ms
+   ✓ EmployeeCreateDrawer > keeps one idempotency key for the same failed submission and disables submit while in flight  674ms
+   ✓ EmployeeCreateDrawer > shows a duplicate employee number in Chinese for a 422 validation reason  369ms
+
+
+ Test Files  2 passed (2)
+      Tests  49 passed (49)
+   Start at  07:14:30
+   Duration  18.32s (transform 1.73s, setup 0ms, collect 13.27s, tests 12.61s, environment 5.00s, prepare 565ms)
+

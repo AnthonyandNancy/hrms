@@ -1,0 +1,7 @@
+tables=189
+migrations=132
+users=28
+persons=19
+leave_accounts=18
+employment_user_links=7
+company=锦禾人事管理系统

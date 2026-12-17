@@ -1,0 +1,70 @@
+Deployment: factoryhr
+Verified: 2026-12-16T23:30:37Z
+URL: http://localhost:5180
+
+Code
+- Branch: main
+- Git HEAD: e78cd143bb98853440fe40c155dddb838fd737d7
+- Git subject: fix(iam): 按能力解析数据范围并关闭授权一致性缺陷
+- Release tag: main-e78cd143-20261216T230310Z-cn-deploy
+- Note: local main was ahead of origin/main by 2 commits at build time (origin/main = d6987b25); working tree clean at build time, only untracked evidence directory added after.
+- Commits since previous deployment d6987b25:
+  - e78cd143 fix(iam): 按能力解析数据范围并关闭授权一致性缺陷
+  - c33aff44 docs(testing): 新增 d6987b25 基线全量测试与缺陷审计证据
+- New migrations: 2026_12_16_000200_repair_historical_user_roles, 2026_12_16_000300_add_active_payroll_run_unique (forward-only).
+
+Database reset
+- All factoryhr running containers, network and project volumes (mysql/app-storage/minio/redis) removed.
+- Fresh database gate: FRESH_EMPTY.
+- 134 migrations, all batch 1; 189 tables.
+- Company: 锦禾人事管理系统 | CN | Asia/Shanghai | CNY.
+- Root org: FACTORYHR-HQ | 锦禾人事管理系统总部 | INSTALL.
+- payroll_runs.active_run_slot column + unique index present.
+- employment_user_links.link_purpose column + purpose-aware unique index present.
+- Current-generation active user_role duplicates: 0.
+
+Seed data
+- iam:seed-demo, people:seed-demo, talent:seed-demo, time:seed-demo succeeded.
+- people:seed-demo-approvers: initial already=1; post-import linked=3 already=1 skipped=0.
+- demo:seed --live: 6 domains APPLIED, deferred=[].
+- time:seed-demo post-import idempotent: employees=0.
+- payroll:seed-parameters --year=2026 --approved-by=1: 9 DEMO statutory parameter rows (is_demo=1).
+- users=7 persons=18 employments=18 org_units=8 assignments=20 employment_terms=18
+- leave_accounts=18 leave_ledger_entries=18 stg_leave_openings=12 payroll_ytd=12
+- employment_user_links=7 (all active), iam_ui_permissions=141, payroll_runs=0, cases=0
+- 6 DEMO employees each have a 7200-minute opening annual leave grant.
+- link_purpose populated: 4 IDENTITY (DEMO_SEED) + 3 WORKFLOW_APPROVER (DEMO_APPROVER_SEED).
+- multi_link_employments=0, no ambiguous manager approval line.
+
+Verification
+- 7/7 Compose services healthy.
+- /v1/health: db/cache/storage true; /v1/health/ready: status ready, migrations/installation/administrator true.
+- /v1/meta commit and spa_build_sha: e78cd143bb98853440fe40c155dddb838fd737d7.
+- smoke.sh: 7/7 PASS.
+- /up probe: JSON {"status":"up"} HTTP 200 and text OK HTTP 200.
+- demo.admin login 200, /v1/me 200 roles [SUPER_ADMIN,SYSTEM_ADMIN], /v1/system/pages 200 (20 items), /v1/employees 200 (18 items).
+- Mutation without X-CSRF-Token rejected with 419.
+- Backend changed suites: 111 tests / 890 assertions PASS.
+- Frontend changed suites: 2 files / 49 tests PASS.
+- Frontend typecheck: PASS.
+- capability:audit: OK; arch:test: Module boundaries OK (7 non-blocking warnings).
+- deploy guard script: PASS (one flaky rerun due to fake-docker pipe race; passed on retry).
+- Browser: dashboard metrics 7/7, employees table 25 rows, notices page loaded; company and build SHA rendered.
+
+Artifacts
+- DB backup (pre-reset): backups/deploy/factoryhr-pre-e78cd143-20261216T230310Z.sql.gz
+- DB backup SHA-256: ade984d836fdacd4af51ce25e83271e5c2093fd64a054f631f847b91d11c8b64
+- DB backup size: 239417 bytes
+- Restore verification: 189 tables, 132 migrations, 28 users, 19 persons, 18 leave accounts, 7 employment user links, company name verified.
+- Env backup: backups/deploy/compose.env.pre-e78cd143-20261216T230310Z.bak
+- Env backup SHA-256: 600974efea2d5431c7a8ef4074cbe71ee536966a8d08cea5067bbb9787e06f2e
+- Image digests:
+  - factoryhr/php-app:main-e78cd143-20261216T230310Z-cn-deploy sha256:69556a2a40c92d21c39da31be38f7944dff066012a1c0b6c20d902182223da48
+  - factoryhr/frontend:main-e78cd143-20261216T230310Z-cn-deploy sha256:31592c3262bbf30ba813843d4ac65754fb602869e3c89e54cff02cf33d67b0d9
+- Evidence: evidence/deploy-e78cd143-20261216T230310Z/
+
+Environment note
+- Port 127.0.0.1:5180 is occupied by an unrelated Vite dev server (D:\code\work\park-admin-osm\lcgt-map-frontend, PID 61036), so docker_up.sh's final 127.0.0.1 health probe hit that other app and exited non-zero after a successful migration/install and service start. The stack is healthy and reachable at http://localhost:5180 (IPv6); all verification used localhost. The unrelated process was not terminated.
+
+Known issues
+- demo:verify: 15 PASS / 1 FAIL (organizations reconciles count -1). All 8 org units exist; installer root is reused while reconciliation counts only MIGRATION-source rows.

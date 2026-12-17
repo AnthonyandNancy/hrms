@@ -1,0 +1,26 @@
+=== listener snapshot ===
+  TCP    0.0.0.0:5180           0.0.0.0:0              LISTENING       42256
+  TCP    127.0.0.1:5180         0.0.0.0:0              LISTENING       61036
+  TCP    127.0.0.1:50783        127.0.0.1:5180         TIME_WAIT       0
+  TCP    127.0.0.1:63584        127.0.0.1:5180         TIME_WAIT       0
+  TCP    127.0.0.1:63679        127.0.0.1:5180         TIME_WAIT       0
+  TCP    [::]:5180              [::]:0                 LISTENING       42256
+  TCP    [::1]:5180             [::]:0                 LISTENING       13900
+  TCP    [::1]:61166            [::1]:5180             TIME_WAIT       0
+  TCP    [::1]:61167            [::1]:5180             TIME_WAIT       0
+  TCP    [::1]:63586            [::1]:5180             TIME_WAIT       0
+=== health ===
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true},"time":"2026-12-16T23:11:11Z"},"request_id":"01MA0HZFZ2NWBRTG03VHYPC4E8"}
+=== health/live ===
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","time":"2026-12-16T23:11:11Z"},"request_id":"01MA0HZG4DKCV8TYX0CF4RM84C"}
+=== health/ready ===
+{"code":"OK","message":"OK","data":{"status":"ready","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true,"migrations":true,"installation":true,"administrator":true},"workflow_assignees":"configured","time":"2026-12-16T23:11:11Z"},"request_id":"01MA0HZG8RQP9P48W9H76VYCY9"}
+=== meta ===
+{"code":"OK","message":"OK","data":{"version":"1.0.0","environment":"local","server_time":"2026-12-16T23:11:11Z","supported_timezones":["UTC","Asia\/Shanghai","Asia\/Singapore","Asia\/Hong_Kong","Asia\/Tokyo"],"api_version":"v1","commit":"e78cd143bb98853440fe40c155dddb838fd737d7","build_time":"2026-12-16T23:03:11Z","spa_build_sha":"e78cd143bb98853440fe40c155dddb838fd737d7"},"request_id":"01MA0HZGGK4GJWYMRQKBNVKKA5"}
+=== up (json) ===
+{"status":"up"}
+HTTP=200
+=== up (text) ===
+OK
+
+HTTP=200
