@@ -229,6 +229,13 @@ export function createHttpAdapter(): ApiAdapter {
   let sessionExpiresAt: string | null = null
 
   client.interceptors.request.use((config) => {
+    const method = config.method?.toLowerCase()
+    const isMutation = method !== undefined && !['get', 'head', 'options'].includes(method)
+    const isAuthenticationAction = config.url?.startsWith('/auth/') ?? false
+    if (isMutation && !isAuthenticationAction && !config.headers.has('Idempotency-Key')) {
+      config.headers.set('Idempotency-Key', crypto.randomUUID())
+    }
+
     if (csrfToken && config.method && !['get', 'head', 'options'].includes(config.method.toLowerCase())) {
       config.headers.set('X-CSRF-Token', csrfToken)
     }

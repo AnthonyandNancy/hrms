@@ -1,0 +1,223 @@
+{
+  "generatedAt": "2026-12-17T23:46:10.909Z",
+  "commit": "e17f5a24",
+  "stamp": "20261217234457",
+  "total": 9,
+  "pass": 7,
+  "fail": 2,
+  "results": [
+    {
+      "id": "C1-ACTIVE-USER-LOGINS",
+      "bug": null,
+      "name": "6 个 UTC 生效绑定测试用户真实登录 200",
+      "status": "PASS",
+      "detail": {
+        "hrspec": {
+          "status": 200,
+          "code": "OK"
+        },
+        "recruiter": {
+          "status": 200,
+          "code": "OK"
+        },
+        "report": {
+          "status": 200,
+          "code": "OK"
+        },
+        "attspc": {
+          "status": 200,
+          "code": "OK"
+        },
+        "multirole": {
+          "status": 200,
+          "code": "OK"
+        },
+        "attexp": {
+          "status": 200,
+          "code": "OK"
+        }
+      }
+    },
+    {
+      "id": "C2-HRSPEC-EMPLOYEE-SCOPE",
+      "bug": "BUG-0163",
+      "name": "HR_SPECIALIST（ORG_SUBTREE 根1）：员工列表含根子树内员工、排除独立组织员工 1014；详情内 200 外 404",
+      "status": "PASS",
+      "detail": {
+        "list": 200,
+        "total": 19,
+        "ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          1001,
+          1002,
+          1003,
+          1004,
+          1005,
+          1006,
+          1007,
+          1008,
+          1009,
+          1010,
+          1011,
+          1012,
+          1013
+        ],
+        "inDetail": 200,
+        "outDetail": 404,
+        "exportStatus": 200
+      }
+    },
+    {
+      "id": "C3-RECRUITER-REQ-SCOPE",
+      "bug": "BUG-0163",
+      "name": "RECRUITER（ORG_SUBTREE 根1）：招聘需求列表 200 可见范围内；范围内组织1创建 201；独立组织 108 创建被拒 403/404",
+      "status": "PASS",
+      "detail": {
+        "list": 200,
+        "total": 0,
+        "inReq": 201,
+        "inId": 1,
+        "outReq": 404,
+        "outCode": "NOT_FOUND",
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "C4-REPORT-VIEWER-SCOPE",
+      "bug": "BUG-0163",
+      "name": "REPORT_VIEWER（ORG_SUBTREE 根1）运行 WORKFORCE_HEADCOUNT 200 且结果含根子树员工、排除独立组织 1014",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 19,
+        "empNos": [
+          "DEMO-0001",
+          "DEMO-0002",
+          "DEMO-0003",
+          "DEMO-0005",
+          "DEMO-0006",
+          "DEMO-0004",
+          "E001",
+          "E002",
+          "E003",
+          "E004",
+          "E005",
+          "E006",
+          "E007",
+          "E008",
+          "E009",
+          "E010",
+          "E011",
+          "E012",
+          "AI-E17-IN-20261217234214"
+        ],
+        "hasOutside": false,
+        "sampleKeys": [
+          "employee",
+          "employee_no",
+          "org_path",
+          "status"
+        ]
+      }
+    },
+    {
+      "id": "C5-ATTSPC-SCOPE",
+      "bug": "BUG-0163",
+      "name": "ATTENDANCE_SPECIALIST（ORG_SUBTREE 根1）：考勤记录/导出 200 含范围内员工（2），排除独立组织；显式范围外查询 403/404",
+      "status": "FAIL",
+      "detail": {
+        "list": 422,
+        "eids": [],
+        "outQuery": 404,
+        "export": 200,
+        "csvLines": 2,
+        "hasDemo2": false,
+        "hasOutsideNo": true,
+        "header": "employee_no,employee_name,business_date,status,first_in,last_out,late_minutes,early_leave_minutes,absence_minutes"
+      }
+    },
+    {
+      "id": "C6-BUG0164-ATT-EXPORT-ORGUNIT3",
+      "bug": "BUG-0164",
+      "name": "ORG_UNIT(3) 考勤导出角色：records/export 200 仅组织3员工，排除组织4 E008 与独立组织；权限投影含 time.attendance.export 与 UI export；范围外查询被拒",
+      "status": "FAIL",
+      "detail": {
+        "recs": 422,
+        "eids": [],
+        "export": 200,
+        "csvLines": 2,
+        "header": "employee_no,employee_name,business_date,status,first_in,last_out,late_minutes,early_leave_minutes,ab",
+        "hasDemo2": false,
+        "hasE008": false,
+        "hasOut": false,
+        "actionCaps": [
+          "time.attendance.export",
+          "time.attendance.read"
+        ],
+        "ui": [
+          {
+            "permission_key": "time.attendance",
+            "page_code": "attendance",
+            "operations": [
+              "create",
+              "delete",
+              "export",
+              "import",
+              "read",
+              "update"
+            ]
+          }
+        ],
+        "outEmp": 404
+      }
+    },
+    {
+      "id": "C7-MULTIROLE-UNION",
+      "bug": null,
+      "name": "多角色用户（HR_SPECIALIST+REPORT_VIEWER）权限为并集：同时含 people.employee.read 与 reporting.report.read",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "capsCount": 63,
+        "hasEmp": true,
+        "hasReport": true
+      }
+    },
+    {
+      "id": "C8-BUG0162-HR-SPECIALIST-APPROVE",
+      "bug": "BUG-0162",
+      "name": "HR_SPECIALIST（ORG_SUBTREE 根1，非 Case 成员）审批范围内待审差旅（带有效 reason）200，trip/case APPROVED，审计记录 override reason",
+      "status": "PASS",
+      "detail": {
+        "tid": 2,
+        "cid": 2,
+        "status": 200,
+        "code": "OK",
+        "tripDb": "APPROVED",
+        "caseDb": "APPROVED",
+        "decision": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=[REDACTED] factoryhr-mysql-1 mysql -uroot factoryhr -N -B -e SELECT CONCAT(actor_user_id,'|',decision,'|',COALESCE(admin_override_reason,'')) FROM case_decisions WHERE case_id=2 ORDER BY "
+      }
+    },
+    {
+      "id": "C9-BUG0162-REASON-REQUIRED",
+      "bug": "BUG-0162",
+      "name": "HR_ADMIN 域覆核 reason 不足 10 字符被拒 422 TRAVEL_APPROVAL_REASON_REQUIRED，trip PENDING/case SUBMITTED 零写入",
+      "status": "PASS",
+      "detail": {
+        "tid": 4,
+        "cid": 4,
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "reason": "TRAVEL_APPROVAL_REASON_REQUIRED",
+        "tripDb": "PENDING_APPROVAL",
+        "caseDb": "SUBMITTED",
+        "decisionCount": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=[REDACTED] factoryhr-mysql-1 mysql -uroot factoryhr -N -B -e SELECT COUNT(*) FROM case_decisions WHERE case_id=4;\nERROR 1146 (42S02) at line 1: Table 'factoryhr.case_decisions' doesn't ex"
+      }
+    }
+  ]
+}

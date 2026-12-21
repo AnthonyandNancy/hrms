@@ -1,0 +1,2 @@
+189	24	28	10	锦禾人事管理系统
+PASS: backup restored into temporary database; counts=tables|users|persons|links|company

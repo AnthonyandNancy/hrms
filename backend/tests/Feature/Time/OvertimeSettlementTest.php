@@ -29,6 +29,68 @@ final class OvertimeSettlementTest extends TimeHttpTestCase
         });
     }
 
+    public function test_overtime_settlement_requires_a_server_side_payroll_run_assignment(): void
+    {
+        $this->actAsHttp(TimeTestFixtures::actor(employmentId: 1, capabilities: ['time.overtime.read', 'time.overtime.settle']));
+        $record = OvertimeRecord::query()->create([
+            'employment_id' => 1,
+            'business_date' => '2026-11-22',
+            'minutes' => 60,
+            'status' => 'APPROVED',
+            'created_at' => $this->clock->now(),
+        ]);
+
+        $this->postJson("/v1/overtime/records/{$record->id}/settlements", [
+            'method' => 'PAY',
+            'reason' => 'Synthetic unassigned overtime.',
+        ], ['Idempotency-Key' => 'ot-unassigned-run'])
+            ->assertNotFound();
+
+        $this->assertDatabaseCount('overtime_settlements', 0);
+    }
+
+    public function test_only_the_member_of_the_assigned_payroll_run_can_settle_overtime(): void
+    {
+        $this->actAsHttp(TimeTestFixtures::actor(
+            employmentId: 1,
+            capabilities: ['time.overtime.read', 'time.overtime.settle'],
+            capabilityAnchors: ['time.overtime.settle' => ['PAYROLL_RUN:1']],
+        ));
+        $record = OvertimeRecord::query()->create([
+            'employment_id' => 1,
+            'business_date' => '2026-11-22',
+            'minutes' => 60,
+            'status' => 'APPROVED',
+            'payroll_run_id' => 1,
+            'created_at' => $this->clock->now(),
+        ]);
+
+        $this->postJson("/v1/overtime/records/{$record->id}/settlements", [
+            'method' => 'PAY',
+            'reason' => 'Synthetic payroll run settlement.',
+        ], ['Idempotency-Key' => 'ot-run-member-settle'])->assertCreated();
+
+        $this->actAsHttp(TimeTestFixtures::actor(
+            userId: 11,
+            employmentId: 1,
+            capabilities: ['time.overtime.read', 'time.overtime.settle'],
+            capabilityAnchors: ['time.overtime.settle' => ['PAYROLL_RUN:2']],
+        ));
+        $other = OvertimeRecord::query()->create([
+            'employment_id' => 1,
+            'business_date' => '2026-11-22',
+            'minutes' => 30,
+            'status' => 'APPROVED',
+            'payroll_run_id' => 1,
+            'created_at' => $this->clock->now(),
+        ]);
+
+        $this->postJson("/v1/overtime/records/{$other->id}/settlements", [
+            'method' => 'PAY',
+            'reason' => 'Synthetic unauthorized payroll run settlement.',
+        ], ['Idempotency-Key' => 'ot-run-nonmember-settle'])->assertNotFound();
+    }
+
     public function test_overtime_can_be_settled_only_once_either_as_pay_or_timeoff(): void
     {
         $this->actAsHttp(TimeTestFixtures::actor(employmentId: 1, capabilities: ['time.overtime.read', 'time.overtime.settle']));
@@ -37,6 +99,7 @@ final class OvertimeSettlementTest extends TimeHttpTestCase
             'business_date' => '2026-11-20',
             'minutes' => 120,
             'status' => 'APPROVED',
+            'payroll_run_id' => 1,
             'created_at' => $this->clock->now(),
         ]);
 
@@ -61,6 +124,7 @@ final class OvertimeSettlementTest extends TimeHttpTestCase
             'business_date' => '2026-11-21',
             'minutes' => 60,
             'status' => 'APPROVED',
+            'payroll_run_id' => 1,
             'created_at' => $this->clock->now(),
         ]);
 
@@ -88,6 +152,7 @@ final class OvertimeSettlementTest extends TimeHttpTestCase
             'business_date' => '2026-11-22',
             'minutes' => 45,
             'status' => 'APPROVED',
+            'payroll_run_id' => 1,
             'created_at' => $this->clock->now(),
         ]);
 
@@ -115,6 +180,7 @@ final class OvertimeSettlementTest extends TimeHttpTestCase
             'business_date' => '2026-11-29',
             'minutes' => 60,
             'status' => 'APPROVED',
+            'payroll_run_id' => 1,
             'created_at' => $this->clock->now(),
         ]);
         OvertimeRequest::query()->create([

@@ -6,6 +6,7 @@ namespace App\Modules\People\Services;
 
 use App\Modules\Organization\Contracts\OrgAssignmentImpact;
 use App\Modules\People\Contracts\OrgAssignmentImpactDirectory;
+use App\Shared\Time\AsOfQuery;
 use Illuminate\Support\Facades\DB;
 
 final class OrgAssignmentImpactService implements OrgAssignmentImpactDirectory
@@ -22,7 +23,8 @@ final class OrgAssignmentImpactService implements OrgAssignmentImpactDirectory
         $query = DB::table('assignments')
             ->whereIn('org_unit_id', $orgUnitIds)
             ->where('valid_from', '<=', $on)
-            ->where('valid_to', '>', $on);
+            ->where('valid_to', '>', $on)
+            ->tap(fn ($query) => AsOfQuery::whereNotArchivedOn($query, $on, 'assignments.employment_id'));
 
         $employeeCount = (int) (clone $query)->distinct()->count('employment_id');
         $managerCount = (int) (clone $query)

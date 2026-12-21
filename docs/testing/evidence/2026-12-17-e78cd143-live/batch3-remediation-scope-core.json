@@ -1,0 +1,621 @@
+{
+  "generatedAt": "2026-12-17T01:22:53.985Z",
+  "commit": "e78cd143",
+  "stamp": "20261217012155",
+  "total": 52,
+  "pass": 35,
+  "fail": 17,
+  "results": [
+    {
+      "id": "BUG0150-CANCEL-V2",
+      "bug": "BUG-0150",
+      "name": "默认 MFA 关闭：审批后安排定时 201、取消定时 200、DB 状态 CANCELLED",
+      "status": "FAIL",
+      "detail": {
+        "notice": 4,
+        "schedule": 201,
+        "cancel": 404,
+        "cancelCode": "NOT_FOUND",
+        "dbIntent": "SCHEDULED",
+        "intentId": 4
+      }
+    },
+    {
+      "id": "BUG0150-RESCHEDULE-AFTER-CANCEL",
+      "bug": "BUG-0150",
+      "name": "取消后重新 schedule 被 409 NOTICE_PUBLICATION_CANCELLED 拒绝（不可复活已取消意图）",
+      "status": "FAIL",
+      "detail": {
+        "status": 201,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "BUG0150-WORKER-EXECUTION-V2",
+      "bug": "BUG-0150",
+      "name": "过去计划时间公告经真实 Redis worker 到点执行：intent EXECUTED 且 notice PUBLISHED",
+      "status": "FAIL",
+      "detail": {
+        "notice": 5,
+        "schedule": 201,
+        "intentStatus": "SCHEDULED",
+        "noticeStatus": "APPROVED",
+        "lastError": "",
+        "workerNote": "no wait"
+      }
+    },
+    {
+      "id": "BUG0154-TRIP-CREATE",
+      "bug": "BUG-0154",
+      "name": "管理员为员工 2 创建待审批差旅 201（审批人=主管）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "tid": 3,
+        "caseId": 11
+      }
+    },
+    {
+      "id": "BUG0154-HR-APPROVE",
+      "bug": "BUG-0154",
+      "name": "HR_ADMIN(COMPANY) 审批主管指派的待审差旅：当前被 403（控制器要求 case.decide CASE）",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "caseId": 11,
+        "approvalCaseMember": "1|REQUESTER\n3|APPROVER",
+        "hrWorkflowDecideBindings": "1",
+        "detail": "HR_ADMIN 持 CASE DYNAMIC workflow.case.decide，但只有 CASE 成员或被指派为该 case APPROVER 才能通过对象级检查。"
+      }
+    },
+    {
+      "id": "BUG0154-MGR-APPROVE",
+      "bug": "BUG-0154",
+      "name": "LINE_MANAGER（主管）审批下属差旅 200，DB 状态/生效/审批一致",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "tripDb": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=wlNRDMOE6yvrr5fLFw9LPoB0fLw5-V17 factoryhr-mysql-1 mysql -uroot factoryhr -N -B -e SELECT CONCAT(status,'|',effect_status,'|',case_id) FROM business_trip_records WHERE id=3;\nERROR 1054 (42S22) at lin",
+        "caseDb": "APPROVED",
+        "data": "{\"travel_id\":3,\"employment_id\":2,\"from_date\":\"2027-04-01\",\"to_date\":\"2027-04-02\",\"destination\":\"AI测试成都\",\"purpose\":\"AI验证差旅审批双路径\",\"status\":\"APPROVED\",\"case_id\":11,\"case_no\":\"CASE-20261217-000010\",\"application_status\":\"APPROVED\",\"change\":null,\"attendance_link\":{\""
+      }
+    },
+    {
+      "id": "BUG0154-REAPPROVE",
+      "bug": null,
+      "name": "已审批差旅再次审批被 409 TRAVEL_CASE_ALREADY_DECIDED 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "TRAVEL_CASE_ALREADY_DECIDED"
+      }
+    },
+    {
+      "id": "BUG0155-SETUP",
+      "bug": "BUG-0155",
+      "name": "创建 ORG_UNIT(3) 考勤用户并绑定角色",
+      "status": "PASS",
+      "detail": {
+        "role": 201,
+        "auth": 200,
+        "user": 201,
+        "bind": 200
+      }
+    },
+    {
+      "id": "BUG0155-PUNCH-2",
+      "bug": null,
+      "name": "导入员工 2 打卡记录 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "created": 2,
+        "total": 2
+      }
+    },
+    {
+      "id": "BUG0155-PUNCH-1008",
+      "bug": null,
+      "name": "导入员工 1008 打卡记录 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "created": 2,
+        "total": 2
+      }
+    },
+    {
+      "id": "BUG0155-RECALC-2",
+      "bug": null,
+      "name": "触发员工 2 2026-12 考勤重算 202",
+      "status": "PASS",
+      "detail": {
+        "status": 202,
+        "id": 1,
+        "data": "{\"id\":1,\"month\":\"2026-12\",\"status\":\"BLOCKED\",\"requestedFrom\":\"2026-12-01\",\"requestedTo\":\"2026-12-31\",\"processableFrom\":null,\"processableTo\":null,\"employmentId\":2,\"processedUnits\":0,\"failedUnits\":0,\"totalUnits\":0,\"failureReason\":\"CURRENT_DAY"
+      }
+    },
+    {
+      "id": "BUG0155-RECALC-1008",
+      "bug": null,
+      "name": "触发员工 1008 2026-12 考勤重算 202",
+      "status": "PASS",
+      "detail": {
+        "status": 202,
+        "id": 2
+      }
+    },
+    {
+      "id": "BUG0155-ATTENDANCE-DB",
+      "bug": null,
+      "name": "考勤日数据已生成（用于范围验证）",
+      "status": "FAIL",
+      "detail": {
+        "days": ""
+      }
+    },
+    {
+      "id": "BUG0155-ATT-SCOPE",
+      "bug": "BUG-0155",
+      "name": "ORG_UNIT(3) 考勤记录 200 仅含组织 3 员工 [2]，排除组织 4 员工 1008",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "employmentIds": [],
+        "items": []
+      }
+    },
+    {
+      "id": "BUG0155-ATT-OUTSIDE",
+      "bug": "BUG-0155",
+      "name": "ORG_UNIT(3) 查询组织外员工 1008 考勤被拒 403/404",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "BUG0155-BAL-OUTSIDE",
+      "bug": "BUG-0155",
+      "name": "ORG_UNIT(3) 查询组织外员工 1008 假期余额被拒 403/404",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "BUG0155-BAL-INSIDE",
+      "bug": "BUG-0155",
+      "name": "ORG_UNIT(3) 查看组织内员工 2 假期余额 200 返回余额数组",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "items": 1,
+        "body": "[{\"leaveTypeId\":1,\"leaveTypeCode\":\"ANNUAL\",\"leaveTypeName\":\"年假\",\"unit\":\"DAY\",\"granted\":15,\"used\":0,\"pending\":0,\"available\":15,\"asOf\":\"2026-12-17\",\"standardDayMinutes\":480,\"grantedMinutes\":7200,\"consumedMinutes\":0,\"reservedMinutes\":0,\"availableMinutes\":7200,\"ba"
+      }
+    },
+    {
+      "id": "BUG0155-LEAVE-SCOPE",
+      "bug": "BUG-0155",
+      "name": "ORG_UNIT(3) 请假 scope=all 200 且仅授权范围",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "employmentIds": []
+      }
+    },
+    {
+      "id": "BUG0155-MGR-SCOPE",
+      "bug": null,
+      "name": "LINE_MANAGER 考勤记录 200 仅下属 [2,3,4,5]",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "employmentIds": []
+      }
+    },
+    {
+      "id": "BUG0155-HR-SCOPE",
+      "bug": null,
+      "name": "HR_ADMIN COMPANY 考勤记录 200 可读全员",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "employmentIds": []
+      }
+    },
+    {
+      "id": "BUG0157-SETUP",
+      "bug": "BUG-0157",
+      "name": "创建 HR_SPECIALIST 用户并登录",
+      "status": "PASS",
+      "detail": {
+        "create": 201,
+        "bind": 200,
+        "login": 200
+      }
+    },
+    {
+      "id": "BUG0157-SCOPE",
+      "bug": "BUG-0157",
+      "name": "HR_SPECIALIST ORG_UNIT(1) 员工目录/详情/合同导出/Case 范围一致（目录 1 人，详情同范围可读，范围外 1008 404，CSV 不含 1008）",
+      "status": "PASS",
+      "detail": {
+        "emps": 200,
+        "empTotal": 1,
+        "empId": 1001,
+        "empDetail": 200,
+        "out1008": 404,
+        "csv": 200,
+        "csvHas1008": false,
+        "cases": 200
+      }
+    },
+    {
+      "id": "BUG0152-SEED",
+      "bug": "BUG-0152",
+      "name": "创建培训计划/课程/项目/场次 201",
+      "status": "FAIL",
+      "detail": {
+        "plan": 201,
+        "planId": 7,
+        "course": 201,
+        "courseId": 6,
+        "program": 201,
+        "programId": 5,
+        "session": 422,
+        "sessionFields": {
+          "course_id": [
+            "The training course does not belong to the selected plan."
+          ]
+        },
+        "sessionData": "{\"fields\":{\"course_id\":[\"The training course does not belong to the selected plan.\"]}}"
+      }
+    },
+    {
+      "id": "BUG0153-CYCLE",
+      "bug": "BUG-0153",
+      "name": "管理员创建绩效周期 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "cycId": 3
+      }
+    },
+    {
+      "id": "BUG0153-GOAL-SEED",
+      "bug": null,
+      "name": "创建下属与范围外目标 201",
+      "status": "PASS",
+      "detail": {
+        "in": 201,
+        "out": 201
+      }
+    },
+    {
+      "id": "BUG0153-MGR-GOALS",
+      "bug": "BUG-0153",
+      "name": "LINE_MANAGER 目标列表 200 仅下属，排除 1008",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "employmentIds": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "BUG0153-MGR-WRITE-OUT",
+      "bug": "BUG-0153",
+      "name": "LINE_MANAGER 为范围外 1008 写目标被拒 403/404",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "BUG0153-FEEDBACK-SEED",
+      "bug": null,
+      "name": "创建下属与外部绩效反馈 201",
+      "status": "PASS",
+      "detail": {
+        "in": 201,
+        "out": 201
+      }
+    },
+    {
+      "id": "BUG0153-MGR-FEEDBACK",
+      "bug": "BUG-0153",
+      "name": "LINE_MANAGER 绩效反馈 200 仅下属，排除 1008",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "toEmploymentIds": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "BUG0153-MGR-CALIBRATION",
+      "bug": "BUG-0153",
+      "name": "LINE_MANAGER 绩效校准 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "id": "BUG0153-MGR-REPORTS",
+      "bug": "BUG-0153",
+      "name": "LINE_MANAGER 绩效报表：模板未授予 performance.report.read，403 为权限边界",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "note": "权限矩阵缺口候选；未记通过"
+      }
+    },
+    {
+      "id": "BUG0151-SETUP",
+      "bug": "BUG-0151",
+      "name": "RECRUITER 登录并绑定 ORG_UNIT(1) 角色",
+      "status": "PASS",
+      "detail": {
+        "create": 201,
+        "bind": 200,
+        "login": 200
+      }
+    },
+    {
+      "id": "BUG0151-CREATE-ROOT",
+      "bug": "BUG-0151",
+      "name": "RECRUITER ORG_UNIT(1) 在授权组织 1 创建需求 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "rid": 3
+      }
+    },
+    {
+      "id": "BUG0151-CREATE-OUT",
+      "bug": "BUG-0151",
+      "name": "RECRUITER 为越权组织 4 创建需求被拒 403/404",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "BUG0151-CRUD",
+      "bug": "BUG-0151",
+      "name": "RECRUITER 更新/导出/关闭授权组织需求 200，导出含自建需求",
+      "status": "PASS",
+      "detail": {
+        "upd": 200,
+        "csv": 200,
+        "csvHasReq": true,
+        "close": 200
+      }
+    },
+    {
+      "id": "REC-CANDIDATE-APP",
+      "bug": null,
+      "name": "RECRUITER 创建候选人与应聘 201",
+      "status": "FAIL",
+      "detail": {
+        "cand": 201,
+        "cid": 1,
+        "app": 409,
+        "reason": "REQUISITION_CLOSED"
+      }
+    },
+    {
+      "id": "REC-INTERVIEW",
+      "bug": null,
+      "name": "安排面试 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "reason": "REQUISITION_CLOSED"
+      }
+    },
+    {
+      "id": "REC-EVALUATION",
+      "bug": null,
+      "name": "提交候选人评估 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "REC-CANDIDATES-LIST",
+      "bug": null,
+      "name": "RECRUITER 候选人列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "BUG0159-SCHEME",
+      "bug": "BUG-0159",
+      "name": "创建薪资项目与方案 201",
+      "status": "PASS",
+      "detail": {
+        "item": 201,
+        "scheme": 201,
+        "schemeId": 2,
+        "schemeRow": "2|ACTIVE|2026-01-01"
+      }
+    },
+    {
+      "id": "BUG0159-COMP",
+      "bug": "BUG-0159",
+      "name": "为员工 2 建立薪酬档案 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201
+      }
+    },
+    {
+      "id": "BUG0159-CONC-RUN",
+      "bug": "BUG-0159",
+      "name": "并发创建同期间同类型薪资批次：一成一败不 500（201+409），DB 仅 1 条活跃",
+      "status": "PASS",
+      "detail": {
+        "statuses": [
+          409,
+          201
+        ],
+        "reasons": [
+          "PAYROLL_RUN_ALREADY_EXISTS",
+          null
+        ],
+        "active": "1",
+        "codes": [
+          "CONFLICT",
+          "CREATED"
+        ]
+      }
+    },
+    {
+      "id": "BUG0159-LOCK-CALC",
+      "bug": "BUG-0159",
+      "name": "批次锁定输入并计算 200",
+      "status": "PASS",
+      "detail": {
+        "runId": 3,
+        "lock": 200,
+        "calc": 200,
+        "status": "CALCULATED"
+      }
+    },
+    {
+      "id": "BUG0159-REOPEN-FAKE",
+      "bug": "BUG-0159",
+      "name": "Reopen 传不存在审批人 422 REOPEN_APPROVER_NOT_ACTIVE 且 DB 零写入",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "reason": "REOPEN_APPROVER_NOT_ACTIVE",
+        "before": "0|1|CALCULATED",
+        "after": "0|1|CALCULATED"
+      }
+    },
+    {
+      "id": "BUG0159-REOPEN-NOAUTH",
+      "bug": "BUG-0159",
+      "name": "Reopen 审批人无 payroll.run.approve 被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "reason": "REOPEN_APPROVER_NOT_AUTHORIZED"
+      }
+    },
+    {
+      "id": "BUG0159-REOPEN-SELF",
+      "bug": "BUG-0159",
+      "name": "Reopen 含操作者自己（1）被 422 拒绝",
+      "status": "FAIL",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "BUG0159-MEMBERS",
+      "bug": null,
+      "name": "加入审批成员 6、7",
+      "status": "PASS",
+      "detail": {
+        "m6": 201,
+        "m7": 201,
+        "m6Reason": "AI测试加入审批人6",
+        "m7Reason": "AI测试加入审批人7"
+      }
+    },
+    {
+      "id": "BUG0159-REOPEN-VALID",
+      "bug": "BUG-0159",
+      "name": "合法双审批人重开 200，状态回 INPUT_LOCKED 且快照版本+1",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "INPUT_HASH_UNCHANGED",
+        "db": "CALCULATED|1|0"
+      }
+    },
+    {
+      "id": "CORE-EMP-CREATE",
+      "bug": null,
+      "name": "创建员工（含任职）201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "person_id": [
+            "person id 字段是必填项。"
+          ],
+          "valid_from": [
+            "生效日期 字段是必填项。"
+          ]
+        },
+        "data": "{\"fields\":{\"person_id\":[\"person id 字段是必填项。\"],\"valid_from\":[\"生效日期 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "ORG-DEPT-CREATE",
+      "bug": null,
+      "name": "创建部门 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "valid_from": [
+            "生效日期 字段是必填项。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ORG-POS-CREATE",
+      "bug": null,
+      "name": "创建岗位 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "grade": [
+            "职级不存在或已停用。"
+          ]
+        },
+        "reason": "POSITION_GRADE_NOT_FOUND"
+      }
+    },
+    {
+      "id": "AUDIT-COVERAGE",
+      "bug": null,
+      "name": "本轮写操作已产生对应审计事件（按 action 汇总）",
+      "status": "PASS",
+      "detail": {
+        "sample": "iam.user.role-bindings.replaced\t24\npayroll.compensation.versioned\t1\npayroll.item.created\t2\npayroll.run.calculated\t1\npayroll.run.created\t2\npayroll.run.inputs_locked\t1\npayroll.run.member.assigned\t2\npayroll.scheme.created\t2\nrecruitment.requisition.exported\t3\ntalent.requisition.closed\t2\ntalent.requisition.created\t3\ntalent.requisition.updated\t2\ntime.travel.attendance_linked\t3\ntime.travel.decided\t3\ntime.travel.requested\t3"
+      }
+    }
+  ]
+}

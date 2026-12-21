@@ -103,7 +103,7 @@ test.describe('isolated manager reporting context', () => {
     )
     await page.goto('/login', { waitUntil: 'load' })
     await page.getByLabel('账号').fill(MANAGER)
-    await page.getByLabel('密码').fill(PASSWORD)
+    await page.getByRole('textbox', { name: '密码', exact: true }).fill(PASSWORD)
     const loginResponsePromise = page.waitForResponse(
       (response) => new URL(response.url()).pathname === '/v1/auth/login' && response.request().method() === 'POST',
     )
@@ -159,7 +159,7 @@ test.describe('isolated manager reporting context', () => {
   test('@real manager explicit report UI read runs a managed workforce report without export', async ({ page }) => {
     await page.goto('/login', { waitUntil: 'load' })
     await page.getByLabel('账号').fill(MANAGER)
-    await page.getByLabel('密码').fill(PASSWORD)
+    await page.getByRole('textbox', { name: '密码', exact: true }).fill(PASSWORD)
     const loginResponsePromise = page.waitForResponse(
       (response) => new URL(response.url()).pathname === '/v1/auth/login' && response.request().method() === 'POST',
     )

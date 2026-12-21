@@ -31,7 +31,7 @@ test('authenticate synthetic demo accounts once', async ({ browser }) => {
     const page = await context.newPage()
     await page.goto('/login', { waitUntil: 'load' })
     await page.getByLabel('账号').fill(username)
-    await page.getByLabel('密码').fill(PASSWORD)
+    await page.getByRole('textbox', { name: '密码', exact: true }).fill(PASSWORD)
     let response
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const responsePromise = page.waitForResponse(
@@ -45,7 +45,7 @@ test('authenticate synthetic demo accounts once', async ({ browser }) => {
       await page.waitForTimeout(61_000)
       await page.goto('/login', { waitUntil: 'load' })
       await page.getByLabel('账号').fill(username)
-      await page.getByLabel('密码').fill(PASSWORD)
+      await page.getByRole('textbox', { name: '密码', exact: true }).fill(PASSWORD)
     }
     expect(response?.status(), `${username} real login must succeed`).toBe(200)
     await expect(page).not.toHaveURL(/\/login/)

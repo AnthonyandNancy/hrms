@@ -8,6 +8,7 @@ use App\Modules\IAM\Contracts\SessionRevoker;
 use App\Modules\Lifecycle\Contracts\ExportTaskCanceller;
 use App\Modules\Lifecycle\Domain\ChecklistPolicy;
 use App\Modules\Lifecycle\Domain\LifecycleCaseType;
+use App\Modules\Lifecycle\Domain\OffboardingChecklistCatalog;
 use App\Modules\Lifecycle\Services\LifecycleEffectSupport;
 use App\Modules\People\Contracts\EmploymentLifecycleDirectory;
 use App\Modules\People\Contracts\PeopleEmploymentWriter;
@@ -63,7 +64,13 @@ final class OffboardEffectHandler implements DomainEffectHandler
                 throw new ConflictException('The employment is already terminated.', ['reason' => 'EMPLOYMENT_ALREADY_TERMINATED']);
             }
 
-            $this->checklists->assertResolved($this->support->checklistSnapshot($command->caseId));
+            $this->checklists->assertResolved(
+                $this->support->checklistSnapshot($command->caseId),
+                requiredTaskCodes: array_values(array_map(
+                    static fn (array $task): string => $task['task_code'],
+                    array_filter(OffboardingChecklistCatalog::items(), static fn (array $task): bool => $task['required']),
+                )),
+            );
 
             if (($payload['final_payroll_required'] ?? true) === false && empty($payload['final_payroll_waiver_reason'])) {
                 throw new ValidationException(['final_payroll_waiver_reason' => ['A final payroll waiver needs a reason.']]);

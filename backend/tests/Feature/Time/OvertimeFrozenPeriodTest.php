@@ -183,6 +183,7 @@ final class OvertimeFrozenPeriodTest extends TimeHttpTestCase
             'business_date' => $businessDate,
             'minutes' => 120,
             'status' => 'APPROVED',
+            'payroll_run_id' => 1,
             'created_at' => $this->clock->now(),
         ]);
     }

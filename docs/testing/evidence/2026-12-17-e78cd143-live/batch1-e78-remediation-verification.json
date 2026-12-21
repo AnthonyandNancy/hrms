@@ -1,0 +1,1057 @@
+{
+  "generatedAt": "2026-12-17T00:53:07.189Z",
+  "commit": "e78cd143",
+  "stamp": "AI_LIVE2_20261217005023",
+  "businessDate": "2026-12-17",
+  "total": 85,
+  "pass": 65,
+  "fail": 20,
+  "results": [
+    {
+      "id": "AUTH-ROLES-LOGIN",
+      "bug": null,
+      "name": "7 个种子账号均成功登录且获取 CSRF/HttpOnly 会话",
+      "status": "PASS",
+      "detail": {
+        "admin": {
+          "status": 200,
+          "csrf": true,
+          "cookie": [
+            {
+              "name": "hrms_session",
+              "httpOnly": true,
+              "sameSite": "Lax",
+              "secure": false
+            }
+          ]
+        },
+        "hr": {
+          "status": 200,
+          "csrf": true,
+          "cookie": [
+            {
+              "name": "hrms_session",
+              "httpOnly": true,
+              "sameSite": "Lax",
+              "secure": false
+            }
+          ]
+        },
+        "mgr": {
+          "status": 200,
+          "csrf": true,
+          "cookie": [
+            {
+              "name": "hrms_session",
+              "httpOnly": true,
+              "sameSite": "Lax",
+              "secure": false
+            }
+          ]
+        },
+        "employee": {
+          "status": 200,
+          "csrf": true,
+          "cookie": [
+            {
+              "name": "hrms_session",
+              "httpOnly": true,
+              "sameSite": "Lax",
+              "secure": false
+            }
+          ]
+        },
+        "payroll": {
+          "status": 200,
+          "csrf": true,
+          "cookie": [
+            {
+              "name": "hrms_session",
+              "httpOnly": true,
+              "sameSite": "Lax",
+              "secure": false
+            }
+          ]
+        },
+        "approver": {
+          "status": 200,
+          "csrf": true,
+          "cookie": [
+            {
+              "name": "hrms_session",
+              "httpOnly": true,
+              "sameSite": "Lax",
+              "secure": false
+            }
+          ]
+        },
+        "publisher": {
+          "status": 200,
+          "csrf": true,
+          "cookie": [
+            {
+              "name": "hrms_session",
+              "httpOnly": true,
+              "sameSite": "Lax",
+              "secure": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AUTH-ANON-PUBLIC",
+      "bug": null,
+      "name": "匿名 health/meta 200，受保护 /me、/employees、/users 均 401",
+      "status": "PASS",
+      "detail": {
+        "health": 200,
+        "meta": 200,
+        "me": 401,
+        "employees": 401,
+        "users": 401
+      }
+    },
+    {
+      "id": "AUTH-BAD-CRED-401",
+      "bug": null,
+      "name": "错误凭证返回 401 BAD_CREDENTIALS",
+      "status": "PASS",
+      "detail": {
+        "status": 401,
+        "reason": "BAD_CREDENTIALS"
+      }
+    },
+    {
+      "id": "AUTH-CSRF-419",
+      "bug": null,
+      "name": "缺失 X-CSRF-Token 的写请求被拒 419",
+      "status": "PASS",
+      "detail": {
+        "status": 419
+      }
+    },
+    {
+      "id": "AUTH-CSRF-WRONG-419",
+      "bug": null,
+      "name": "错误 X-CSRF-Token 写请求被拒 419/403",
+      "status": "PASS",
+      "detail": {
+        "status": 419
+      }
+    },
+    {
+      "id": "IAM-USER-CREATE",
+      "bug": null,
+      "name": "创建合成用户 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 8,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "IAM-USER-DUP-422",
+      "bug": null,
+      "name": "重复用户名被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "IAM-BIND-AUDITOR",
+      "bug": null,
+      "name": "绑定 AUDITOR 成功 200 并递增 auth_version",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "authVersion": 2,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "IAM-BIND-CURRENT-ONE",
+      "bug": "BUG-0148",
+      "name": "当前代绑定列表仅 1 条 ACTIVE AUDITOR",
+      "status": "FAIL",
+      "detail": {
+        "historyCount": 1
+      }
+    },
+    {
+      "id": "IAM-BIND-MULTI",
+      "bug": null,
+      "name": "同时绑定 AUDITOR+REPORT_VIEWER 成功 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "authVersion": 3
+      }
+    },
+    {
+      "id": "IAM-BIND-CLEAR",
+      "bug": "BUG-0148",
+      "name": "清空绑定 200，当前代 ACTIVE 为 0",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "bindings": [],
+        "auth_version": 4
+      }
+    },
+    {
+      "id": "IAM-BIND-DB-CURRENT-ZERO",
+      "bug": "BUG-0148",
+      "name": "DB 当前代 ACTIVE=0 且历史代行完整保留(≥3)",
+      "status": "PASS",
+      "detail": {
+        "dbCurrent": "0",
+        "dbOld": "6"
+      }
+    },
+    {
+      "id": "IAM-ROLE-CREATE",
+      "bug": null,
+      "name": "创建临时角色 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "IAM-ROLE-BIND",
+      "bug": null,
+      "name": "绑定临时角色 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "IAM-ROLE-UNBIND",
+      "bug": null,
+      "name": "解绑临时角色 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "IAM-ROLE-DELETE-AFTER-HISTORY",
+      "bug": "BUG-0148",
+      "name": "仅剩历史绑定行时角色可删除 200/204",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "db": "0"
+      }
+    },
+    {
+      "id": "IAM-BIND-OVERLAP-422",
+      "bug": null,
+      "name": "同角色重叠窗口被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "reason": "BINDING_OVERLAP"
+      }
+    },
+    {
+      "id": "IAM-BIND-BAD-RANGE-422",
+      "bug": null,
+      "name": "valid_to <= valid_from 被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "BUG0149-SETUP-SHORT-BIND",
+      "bug": "BUG-0149",
+      "name": "创建仅有效至 2026-12-20 的管理员账号",
+      "status": "FAIL",
+      "detail": {
+        "createStatus": 201,
+        "bindStatus": 403,
+        "userId": 9
+      }
+    },
+    {
+      "id": "BUG0149-CONTRACT-CREATE",
+      "bug": null,
+      "name": "管理员创建合同草稿 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1
+      }
+    },
+    {
+      "id": "BUG0149-FUTURE-ACTIVATE",
+      "bug": "BUG-0149",
+      "name": "绑定窗口早于业务生效日仍可激活合同 200（非 404）",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "BUG0149-FUTURE-AMEND",
+      "bug": "BUG-0149",
+      "name": "绑定窗口早于业务生效日仍可变合同更 200/201（非 404）",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "BUG0149-FUTURE-TERMINATE",
+      "bug": "BUG-0149",
+      "name": "绑定窗口早于业务生效日仍可终止合同 200（非 404）",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "BUG0149-DB-VERSIONS",
+      "bug": null,
+      "name": "数据库合同版本追加记录存在",
+      "status": "FAIL",
+      "detail": {
+        "versions": "1"
+      }
+    },
+    {
+      "id": "BUG0150-NOTICE-CREATE",
+      "bug": null,
+      "name": "创建带 publish_at 公告草稿 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "body": "{\"id\":1,\"title\":\"AI定时期公告_20261217005023\",\"summary\":\"AI定时公告正文 20261217005023\",\"body\":[\"AI定时公告正文 20261217005023\"],\"status\":\"DRAFT\",\"application_status\":null,\"effect_status\":\"NONE\",\"storedStatus\":\"DRAFT\",\"trashed\":false,\"audience\":\"ALL\",\"audienceLabel\":\"All employees\",\"orgUnitIds\":[],\"roleCodes\":[],\"publishedAt\":null,\"scheduledAt\":\"2026-12-19T01:00:00Z\",\"retractedAt\":null,\"expiresAt\":null,\"authorName\":\"demo.admin\",\"requiresAck\":false,\"acknowledged\":false,\"allowed\":{\"acknowledge\":false,\"history\":tru"
+      }
+    },
+    {
+      "id": "BUG0150-NOTICE-SUBMIT",
+      "bug": null,
+      "name": "公告提交审批 200/201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "BUG0150-NOTICE-APPROVE",
+      "bug": null,
+      "name": "HR 审批公告 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "data": "{\"id\":1,\"title\":\"AI定时期公告_20261217005023\",\"summary\":\"AI定时公告正文 20261217005023\",\"body\":[\"AI定时公告正文 20261217005023\"],\"status\":\"APPROVED\",\"storedStatus\":\"APPROVED\",\"trashed\":false,\"audience\":\"ALL\",\"audienceLabel\":\"All employees\",\"orgUnitIds\":[],\"roleCodes\":[],\"publishedAt\":null,\"scheduledAt\":\"2026-12-19T01:00:00Z\",\"retracted"
+      }
+    },
+    {
+      "id": "BUG0150-NOTICE-SCHEDULE",
+      "bug": "BUG-0150",
+      "name": "默认 MFA 关闭下审批后可安排定时发布 201（不再 404）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "intent": 1,
+        "body": "{\"id\":1,\"notice_id\":1,\"revision_no\":1,\"status\":\"SCHEDULED\",\"planned_publish_at\":\"2026-12-19T01:00:00Z\",\"authorization_valid_until\":\"2027-12-16T00:00:00Z\"}"
+      }
+    },
+    {
+      "id": "BUG0150-INTENT-DB",
+      "bug": null,
+      "name": "notice_publication_intents 表写 SCHEDULED 意图",
+      "status": "PASS",
+      "detail": {
+        "dbIntent": "1|SCHEDULED|2026-12-19T01:00:00Z"
+      }
+    },
+    {
+      "id": "BUG0150-NOTICE-SCHEDULE-CANCEL",
+      "bug": "BUG-0150",
+      "name": "取消定时发布 200 且状态 CANCELLED",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "body": "[]"
+      }
+    },
+    {
+      "id": "BUG0150-NOTICE-RESCHEDULE",
+      "bug": "BUG-0150",
+      "name": "取消后可重新安排定时发布 200/201",
+      "status": "PASS",
+      "detail": {
+        "status": 201
+      }
+    },
+    {
+      "id": "BUG0155-ROLE-CREATE",
+      "bug": "BUG-0155",
+      "name": "创建 ORG_UNIT(3) 考勤只读角色 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "AI_TIME_ORG3_20261217005023"
+      }
+    },
+    {
+      "id": "BUG0155-ROLE-AUTH",
+      "bug": null,
+      "name": "授予 ORG_UNIT(3) time.attendance.read / time.leave.read",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "version": 2
+      }
+    },
+    {
+      "id": "BUG0155-USER-BIND",
+      "bug": null,
+      "name": "合成用户绑定单组织角色 200",
+      "status": "PASS",
+      "detail": {
+        "createStatus": 201,
+        "bindStatus": 200,
+        "uid": 10
+      }
+    },
+    {
+      "id": "BUG0155-ATT-SCOPE",
+      "bug": "BUG-0155",
+      "name": "ORG_UNIT(3) 考勤记录仅返回组织 3 员工，排除组织外 1008 等",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "employmentIds": [],
+        "forbidden": []
+      }
+    },
+    {
+      "id": "BUG0155-ATT-OUTSIDE-404",
+      "bug": "BUG-0155",
+      "name": "显式查询组织外员工 1008 考勤被拒 403/404",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "BUG0155-BAL-OUTSIDE-404",
+      "bug": "BUG-0155",
+      "name": "组织外员工 1008 假期余额查询被拒 403/404",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "BUG0155-LEAVE-SCOPE",
+      "bug": "BUG-0155",
+      "name": "ORG_UNIT(3) scope=all 请假申请仅限授权范围",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "employmentIds": []
+      }
+    },
+    {
+      "id": "BUG0155-ONBEHALF-OUTSIDE-DENY",
+      "bug": "BUG-0155",
+      "name": "无权限用户为组织外员工代申请请假被拒 403/404",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "id": "BUG0155-HR-COMPANY-STILL-OK",
+      "bug": null,
+      "name": "HR_ADMIN COMPANY 考勤读取仍 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "BUG0155-MGR-MANAGED-OK",
+      "bug": null,
+      "name": "LINE_MANAGER 考勤仅限下属员工 [2,3,4,5]",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "employmentIds": []
+      }
+    },
+    {
+      "id": "BUG0157-SETUP-HRSPEC",
+      "bug": "BUG-0157",
+      "name": "创建并绑定 HR_SPECIALIST 用户",
+      "status": "PASS",
+      "detail": {
+        "create": 201,
+        "bind": 200,
+        "uid": 11
+      }
+    },
+    {
+      "id": "BUG0157-HRSPEC-EMPLOYEES",
+      "bug": "BUG-0157",
+      "name": "HR_SPECIALIST ORG_UNIT(1) 员工目录 200 且仅授权组织子树",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "count": 1,
+        "sample": [
+          1001
+        ]
+      }
+    },
+    {
+      "id": "BUG0157-HRSPEC-DETAIL",
+      "bug": "BUG-0157",
+      "name": "HR_SPECIALIST 读取员工详情 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "BUG0157-HRSPEC-DETAIL-OUT",
+      "bug": "BUG-0157",
+      "name": "HR_SPECIALIST(ORG_UNIT 1) 读取非授权组织员工 1008 被拒 403/404",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "BUG0157-HRSPEC-LIFECYCLE",
+      "bug": "BUG-0157",
+      "name": "HR_SPECIALIST 生命周期 Case 列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "BUG0157-HRSPEC-CONTRACT-EXPORT",
+      "bug": "BUG-0157",
+      "name": "HR_SPECIALIST 合同导出 200（不再 403 COMPANY）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "contentType": "text/csv; charset=UTF-8"
+      }
+    },
+    {
+      "id": "BUG0151-SETUP-RECRUITER",
+      "bug": "BUG-0151",
+      "name": "创建并绑定 RECRUITER 用户",
+      "status": "PASS",
+      "detail": {
+        "create": 201,
+        "bind": 200,
+        "uid": 12
+      }
+    },
+    {
+      "id": "BUG0151-RECRUITER-LIST",
+      "bug": null,
+      "name": "RECRUITER 招聘需求列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "BUG0151-RECRUITER-EXPORT",
+      "bug": "BUG-0151",
+      "name": "RECRUITER ORG_UNIT 招聘需求导出 200 CSV",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "contentType": "text/csv; charset=UTF-8",
+        "len": 40,
+        "body": "﻿ID,需求编号,需求名称,组织ID,状态,招聘人数,预算分,币种,目标到岗日\n"
+      }
+    },
+    {
+      "id": "BUG0151-RECRUITER-CREATE",
+      "bug": "BUG-0151",
+      "name": "RECRUITER ORG_UNIT(1) 创建本组织招聘需求 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 404
+      }
+    },
+    {
+      "id": "BUG0151-RECRUITER-OUTSIDE",
+      "bug": "BUG-0151",
+      "name": "RECRUITER 为授权外组织 4 创建需求被拒 403/404",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "BUG0152-MGR-TRAIN-REPORTS",
+      "bug": "BUG-0152",
+      "name": "LINE_MANAGER 培训报表 200 且无全公司聚合泄露",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "itemCount": 0,
+        "firstKeys": [],
+        "body": "{\"items\":[],\"page\":1,\"page_size\":1,\"total\":0,\"as_of\":\"2026-12-17\",\"freshness\":\"LIVE\",\"source_hash\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"partial\":false,\"partial_reason\":null,\"drilldown\":null}"
+      }
+    },
+    {
+      "id": "BUG0152-MGR-FEEDBACK-ALLOWED",
+      "bug": "BUG-0152",
+      "name": "LINE_MANAGER 持 training.feedback.manage(MANAGED) 查询反馈 200（不再 403）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "total": 0,
+        "body": "{\"items\":[],\"page\":1,\"page_size\":1,\"total\":0,\"as_of\":\"2026-12-17\",\"freshness\":\"LIVE\",\"source_hash\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"partial\":false,\"partial_reason\":null,\"drilldown\":null}"
+      }
+    },
+    {
+      "id": "BUG0152-MGR-RECORDS-OUTSIDE",
+      "bug": "BUG-0152",
+      "name": "LINE_MANAGER 读取非下属员工 1008 培训记录被拒或返回空且不泄露",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "id": "BUG0152-MGR-REPORT-OUTSIDE",
+      "bug": "BUG-0152",
+      "name": "LINE_MANAGER 读取非下属 1008 培训报告被拒 403/404",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "BUG0152-MGR-PLANS",
+      "bug": null,
+      "name": "LINE_MANAGER 培训计划列表 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "id": "BUG0153-SETUP-CYCLE",
+      "bug": "BUG-0153",
+      "name": "管理员创建绩效周期 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "period_from": [
+            "周期开始 字段是必填项。"
+          ],
+          "period_to": [
+            "周期结束 字段是必填项。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "BUG0154-SETUP-TRIP",
+      "bug": "BUG-0154",
+      "name": "创建待审批出差申请 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "from_date": [
+            "开始日期 字段是必填项。"
+          ],
+          "to_date": [
+            "结束日期 字段是必填项。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "BUG0158-SETUP",
+      "bug": "BUG-0158",
+      "name": "创建 ORG_UNIT 福利只读角色/用户",
+      "status": "PASS",
+      "detail": {
+        "role": 201,
+        "auth": 200,
+        "user": 201,
+        "bind": 200
+      }
+    },
+    {
+      "id": "BUG0158-BEN-ENROLLMENTS",
+      "bug": "BUG-0158",
+      "name": "ORG_UNIT 福利参保列表 200 不 500",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "total": 0,
+        "body": "{\"items\":[],\"page\":1,\"page_size\":20,\"total\":0,\"as_of\":\"2026-12-17\",\"freshness\":\"LIVE\",\"source_hash\":\"\",\"partial\":false,\"partial_reason\":null,\"drilldown\":{\"resource\":\"benefit_enrollments\"}}"
+      }
+    },
+    {
+      "id": "BUG0158-BEN-TRANSACTIONS",
+      "bug": "BUG-0158",
+      "name": "ORG_UNIT 福利交易列表 200 不 500",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "total": 0,
+        "body": "{\"items\":[],\"page\":1,\"page_size\":20,\"total\":0,\"as_of\":\"2026-12-17\",\"freshness\":\"LIVE\",\"source_hash\":\"\",\"partial\":false,\"partial_reason\":null,\"drilldown\":{\"resource\":\"benefit_transactions\"}}"
+      }
+    },
+    {
+      "id": "BUG0158-BEN-PLANS-DENY",
+      "bug": "BUG-0158",
+      "name": "仅持 benefit.read 的 ORG_UNIT 用户读福利计划被拒或有明确响应",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "BUG0156-CONC-INDICATOR",
+      "bug": "BUG-0156",
+      "name": "并发创建同 code 绩效指标应一成一 409，不出现 500",
+      "status": "PASS",
+      "detail": {
+        "statuses": [
+          201,
+          409
+        ],
+        "reasons": [
+          null,
+          "PERFORMANCE_INDICATOR_DUPLICATE"
+        ],
+        "dbCount": "1"
+      }
+    },
+    {
+      "id": "BUG0156-CONC-TEMPLATE",
+      "bug": "BUG-0156",
+      "name": "并发创建同 code 绩效模板应一成一败不 500",
+      "status": "PASS",
+      "detail": {
+        "statuses": [
+          201,
+          409
+        ],
+        "reasons": [
+          null,
+          "PERFORMANCE_TEMPLATE_VERSION_CONFLICT"
+        ],
+        "dbCount": "1"
+      }
+    },
+    {
+      "id": "BUG0156-CONC-PLAN",
+      "bug": "BUG-0156",
+      "name": "并发创建同 code 培训计划应一成一败不 500",
+      "status": "PASS",
+      "detail": {
+        "statuses": [
+          201,
+          409
+        ],
+        "reasons": [
+          null,
+          "TRAINING_PLAN_DUPLICATE"
+        ],
+        "dbCount": "1"
+      }
+    },
+    {
+      "id": "BUG0156-CONC-COURSE",
+      "bug": "BUG-0156",
+      "name": "并发创建同 code 培训课程应一成一败不 500",
+      "status": "PASS",
+      "detail": {
+        "statuses": [
+          201,
+          409
+        ],
+        "reasons": [
+          null,
+          "TRAINING_COURSE_DUPLICATE"
+        ],
+        "dbCount": "1"
+      }
+    },
+    {
+      "id": "BUG0159-CONC-RUN",
+      "bug": "BUG-0159",
+      "name": "并发创建薪资批次（未找到可用薪资方案）",
+      "status": "FAIL",
+      "detail": {
+        "schemes": 200,
+        "body": "{\"code\":\"OK\",\"message\":\"OK\",\"data\":{\"items\":[],\"page\":1,\"page_size\":1,\"total\":0},\"request_id\":\"01MA0QT32CWN2GVPGMDPP4G8CV\"}"
+      }
+    },
+    {
+      "id": "RBAC2-employee-GET-_v1_employees",
+      "bug": null,
+      "name": "无角色员工读员工列表被拒（期望 403）",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "expect": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "RBAC2-employee-GET-_v1_payroll_runs",
+      "bug": null,
+      "name": "无角色员工读薪资批次被拒（期望 403）",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "expect": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "RBAC2-mgr-GET-_v1_payroll_runs",
+      "bug": null,
+      "name": "LINE_MANAGER 读薪资批次被拒（期望 403）",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "expect": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "RBAC2-mgr-GET-_v1_system_users",
+      "bug": null,
+      "name": "LINE_MANAGER 读系统用户被拒（期望 403）",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "expect": 403,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "RBAC2-hr-GET-_v1_system_pages",
+      "bug": null,
+      "name": "HR_ADMIN 读页面管理接口被拒（期望 403）",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "expect": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "RBAC2-hr-POST-_v1_roles",
+      "bug": null,
+      "name": "HR_ADMIN 创建角色被拒（期望 403）",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "expect": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "RBAC2-payroll-POST-_v1_payroll_runs",
+      "bug": null,
+      "name": "PAYROLL_SPECIALIST 无创建批次权限? 或 201（期望 403）",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "expect": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "RBAC2-approver-POST-_v1_payroll_runs",
+      "bug": null,
+      "name": "PAYROLL_APPROVER 创建批次被拒（期望 403）",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "expect": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "IMP-TEMPLATE-EMPLOYEE",
+      "bug": null,
+      "name": "员工导入模板 CSV 下载 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "len": 5818,
+        "head": "PK\u0003\u0004\u0014\u0000\u0002\u0000\b\u0000�\u0006�]eX\u001c�?\u0001\u0000\u00009\u0005\u0000\u0000\u0013\u0000\u0000\u0000[Content_Types].xml͔�j\u00021\u0010�_%�V6Q[J)�^��\u0015j\u001f Mf�`6\t����7��\u001fJ�\bB�\n�s��\u000eawF�u��\n\u0012��K>\u0010}���`����e�P\\s���Q.x(�\u0006�Oƣ�&\u0002���X�(�H���F�\b\u0011|�T!"
+      }
+    },
+    {
+      "id": "IMP-TEMPLATE-POSITION",
+      "bug": null,
+      "name": "岗位导入模板 CSV 下载 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "len": 5012
+      }
+    },
+    {
+      "id": "IMP-UPLOAD-EMPLOYEE",
+      "bug": null,
+      "name": "上传员工导入 CSV 202/201 返回 jobId",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "reason": "IDEMPOTENCY_KEY_REQUIRED",
+        "fields": {
+          "Idempotency-Key": [
+            "A valid Idempotency-Key header is required (1-128 characters)."
+          ]
+        }
+      }
+    },
+    {
+      "id": "REPORTING-RUN-HEADCOUNT",
+      "bug": null,
+      "name": "运行员工人数报表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "keys": [
+          "runId",
+          "definitionCode",
+          "title",
+          "subtitle",
+          "columns",
+          "chart",
+          "rows",
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "as_of"
+        ],
+        "rows": 18
+      }
+    },
+    {
+      "id": "AUDIT-EVENTS-LIST",
+      "bug": null,
+      "name": "管理员读取审计事件列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 36
+      }
+    },
+    {
+      "id": "AUDIT-EXPORT",
+      "bug": null,
+      "name": "审计事件导出 200/201/202",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "keys": [
+          "fields",
+          "requested",
+          "reason"
+        ],
+        "reason": "EXPORT_FIELD_NOT_ALLOWED"
+      }
+    },
+    {
+      "id": "SYS-DICTIONARY-LIST",
+      "bug": null,
+      "name": "字典列表接口 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "SYS-PARAMETERS-LIST",
+      "bug": null,
+      "name": "系统参数列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "SYS-FLAGS-LIST",
+      "bug": null,
+      "name": "功能开关列表 200 且默认 5 项关闭",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "flags": [
+          "payroll_enabled=false",
+          "time_enabled=false",
+          "self_service_enabled=false",
+          "recruitment_enabled=false",
+          "export_enabled=false"
+        ]
+      }
+    }
+  ]
+}

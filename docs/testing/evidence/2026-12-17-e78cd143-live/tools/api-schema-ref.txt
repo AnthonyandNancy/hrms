@@ -1,0 +1,801 @@
+POST /v1/auth/break-glass [iam.session.manage]
+  QUERY: 
+  BODY: *approver_user_id:integer>=1, *reason:string<=500>=10, scope:array
+PATCH /v1/system/company-profile [system.settings.manage]
+  QUERY: 
+  BODY: *name:string<=160>=1, *country_code:string<=2>=2, *timezone:string<=64, *currency_code:string<=3>=3
+GET /v1/audit/events [iam.audit.read]
+  QUERY: actor,action,result,from,to,page,page_size
+  BODY: 
+POST /v1/audit/events/export [iam.audit.read]
+  QUERY: 
+  BODY: *fields:array, actor:string<=32, action:string<=64, result:string<=16, from:string:date, to:string:date
+PATCH /v1/time/shifts/{id} [time.shift.manage]
+  QUERY: 
+  BODY: 
+POST /v1/time/shifts/{id}/disable [time.shift.manage]
+  QUERY: 
+  BODY: 
+PATCH /v1/time/leave/types/{id} [time.leave.type.manage]
+  QUERY: 
+  BODY: 
+POST /v1/time/leave/policies/{id}/retire [time.leave.policy.manage]
+  QUERY: 
+  BODY: 
+POST /v1/time/leave/requests/on-behalf [time.leave.request.on-behalf]
+  QUERY: 
+  BODY: *employment_id:integer>=1, *leaveTypeCode:string<=32, *startDate:string:date, *endDate:string:date, halfDay:boolean, *reason:string<=500>=3, attachment_reference:string,null<=255
+POST /v1/time/leave/requests/{caseId}/revoke [time.leave.admin]
+  QUERY: 
+  BODY: *reason:string<=500>=3
+POST /v1/time/overtime/policies/{id}/retire [time.overtime.manage]
+  QUERY: 
+  BODY: 
+POST /v1/travel/requests/{id}/change [time.travel.request]
+  QUERY: 
+  BODY: *from_date:string:date, *to_date:string:date, *destination:string<=160, *purpose:string<=500>=3, *reason:string<=500>=3
+POST /v1/payroll/items/{id}/versions [payroll.configuration.manage]
+  QUERY: 
+  BODY: 
+POST /v1/payroll/items/{id}/retire [payroll.configuration.manage]
+  QUERY: 
+  BODY: 
+GET /v1/recruitment/candidates/{id}/applications [recruitment.candidate.read]
+  QUERY: page,page_size
+  BODY: 
+POST /v1/recruitment/candidates/{id}/applications [recruitment.candidate.manage]
+  QUERY: 
+  BODY: 
+PATCH /v1/training/programs/{id} [training.program.manage]
+  QUERY: 
+  BODY: 
+PATCH /v1/training/courses/{id} [training.course.manage]
+  QUERY: 
+  BODY: code:obj, plan_id:obj, delivery_mode:obj, cost_cents:obj, currency:obj, title:string<=160, instructor:string,null<=120, duration_minutes:integer>=0<=100000, materials:string,null<=20000, status:string[ACTIVE/ARCHIVED]
+PATCH /v1/training/sessions/{id} [training.session.manage]
+  QUERY: 
+  BODY: starts_at:string:date-time, ends_at:string:date-time
+POST /v1/training/enrollments/{id}/cancel [training.enrollment.manage]
+  QUERY: 
+  BODY: 
+POST /v1/engagement/notices/{notice}/remind [engagement.notice.manage]
+  QUERY: 
+  BODY: 
+POST /v1/engagement/notices/audience-preview [engagement.notice.manage]
+  QUERY: 
+  BODY: 
+GET /v1/auth/events [iam.audit.read]
+  QUERY: page,page_size
+  BODY: 
+POST /v1/auth/login []
+  QUERY: 
+  BODY: *username:string<=80, *password:string:password<=1024
+POST /v1/auth/mfa/challenge []
+  QUERY: 
+  BODY: *challenge_id:string<=512>=16, *factor_type:string[TOTP/WEBAUTHN/RECOVERY_CODE], *code:string<=32
+POST /v1/auth/mfa/step-up [iam.session.manage]
+  QUERY: 
+  BODY: *factor_type:string[TOTP/WEBAUTHN/RECOVERY_CODE], *code:string<=32
+POST /v1/auth/mfa/totp/confirm [iam.session.manage]
+  QUERY: 
+  BODY: *factor_id:integer>=1, *code:string
+POST /v1/auth/password [iam.session.manage]
+  QUERY: 
+  BODY: *current_password:string:password, *new_password:string:password>=12, new_password_confirmation:string:password>=12
+POST /v1/auth/mfa/totp/disable [iam.session.manage]
+  QUERY: 
+  BODY: *factor_type:string[TOTP/RECOVERY_CODE], *code:string<=32
+GET /v1/benefits/enrollments [benefit.read]
+  QUERY: employment_id,plan_id,page,page_size
+  BODY: 
+POST /v1/benefits/enrollments [benefit.manage]
+  QUERY: 
+  BODY: *plan_id:integer>=1, *employment_id:integer>=1, *base_amount_cents:integer>=0, *effective_from:string:date, effective_to:string,null:date
+GET /v1/benefits/references/plans [benefit.read]
+  QUERY: employment_id
+  BODY: 
+GET /v1/benefits/plans [benefit.read]
+  QUERY: code,page,page_size
+  BODY: 
+POST /v1/benefits/plans [benefit.manage]
+  QUERY: 
+  BODY: *code:string, *name:string<=160, *employer_rate:string, *employee_rate:string, *effective_from:string:date, effective_to:string,null:date
+GET /v1/benefits/transactions [benefit.read]
+  QUERY: employment_id,enrollment_id,payroll_run_id,period,page,page_size
+  BODY: 
+POST /v1/benefits/transactions [benefit.manage]
+  QUERY: 
+  BODY: *enrollment_id:integer>=1, *period:string, payroll_run_id:integer,null>=1
+POST /v1/benefits/transactions/{id}/reverse [benefit.manage]
+  QUERY: 
+  BODY: *reason:string<=500>=10
+GET /v1/cases [workflow.case.read]
+  QUERY: page,page_size,view,status,effect_status,type,business_date
+  BODY: 
+POST /v1/cases [workflow.case.create]
+  QUERY: 
+  BODY: *type:string, *subject_type:string, subject_id:integer,null, *title:string, *template_id:integer, *business_date:string:date, payload:object, submit:boolean
+POST /v1/cases/{caseId}/decisions [workflow.case.decide]
+  QUERY: 
+  BODY: *action:string[APPROVE/REJECT/RETURN/WITHDRAW/DELEGATE/CC], comment:string<=4000, target_user_id:integer,null, reason:string,null<=2000
+GET /v1/contract-templates [people.contract.read]
+  QUERY: code,status,page,page_size
+  BODY: 
+POST /v1/contract-templates [people.contract.template.manage]
+  QUERY: 
+  BODY: *code:string<=64, *name:string<=160, *body:string<=20000
+POST /v1/delegations [workflow.case.decide]
+  QUERY: 
+  BODY: *proxy_user_id:integer>=1, *valid_from:string:date, *valid_to:string:date, max_amount_minor:integer,null, scope:object
+POST /v1/departments [org.unit.manage]
+  QUERY: 
+  BODY: *code:string<=64, *name:string<=160, parent_id:integer,null>=1, *type:string[COMPANY/DIVISION/DEPARTMENT/TEAM/COST_CENTER/SHARED_SERVICE], status:string[ACTIVE/INACTIVE], *valid_from:string:date, valid_to:string,null:date
+GET /v1/departments [org.unit.read]
+  QUERY: as_of,q
+  BODY: 
+PATCH /v1/departments/{id} [org.unit.manage]
+  QUERY: 
+  BODY: new_parent_id:integer,null>=1, *effective_from:string:date
+DELETE /v1/departments/{id}/members/{employmentId} [org.unit.manage]
+  QUERY: 
+  BODY: *effective_from:string:date, *reason:string<=255>=3
+GET /v1/departments/staffing [org.unit.read]
+  QUERY: as_of
+  BODY: 
+GET /v1/departments/{id}/members [org.unit.read]
+  QUERY: as_of
+  BODY: 
+POST /v1/departments/{id}/members [org.unit.manage]
+  QUERY: 
+  BODY: *employment_id:integer>=1, *effective_from:string:date, *reason:string<=255>=3
+GET /v1/documents/{document_id}/content [people.document.download]
+  QUERY: expires*,signature*
+  BODY: 
+POST /v1/effects/{id}/retry [workflow.case.admin]
+  QUERY: 
+  BODY: *reason:string>=3
+GET /v1/employees [people.employee.read]
+  QUERY: org_unit_id,q,status,page,page_size,include_archived
+  BODY: 
+GET /v1/employee-imports [people.employee.manage]
+  QUERY: page,page_size
+  BODY: 
+GET /v1/employees/export [people.employee.export]
+  QUERY: org_unit_id,q,status,include_archived
+  BODY: 
+POST /v1/employees/onboard [people.employee.manage]
+  QUERY: 
+  BODY: *person:object, *employment:object, *assignment:object, *terms:object
+POST /v1/employees/{employmentId}/certificates [people.employee.manage]
+  QUERY: 
+  BODY: *certificate_type:string, certificate_no:string,null, issuer:string,null, issued_on:string,null:date, expires_on:string,null:date, document_id:integer,null
+DELETE /v1/employees/{employmentId}/certificates/{id} [people.employee.manage]
+  QUERY: 
+  BODY: *reason:string>=1, *effective_from:string:date
+PATCH /v1/employees/{employmentId}/certificates/{id} [people.employee.manage]
+  QUERY: 
+  BODY: *certificate_type:string, certificate_no:string,null, issuer:string,null, issued_on:string,null:date, expires_on:string,null:date, document_id:integer,null
+POST /v1/employees/{employmentId}/change_requests [people.employee.manage]
+  QUERY: 
+  BODY: *reason:string<=500>=3, diff:object
+PATCH /v1/employees/{employmentId}/change_requests/{id} [people.employee.manage]
+  QUERY: 
+  BODY: *reason:string<=500>=3, diff:object
+POST /v1/employees/{employmentId}/contacts [people.employee.manage]
+  QUERY: 
+  BODY: *name:string, *relationship:string, phone:string,null, email:string,null:email, is_emergency:boolean, is_primary:boolean
+DELETE /v1/employees/{employmentId}/contacts/{id} [people.employee.manage]
+  QUERY: 
+  BODY: *reason:string>=1, *effective_from:string:date
+PATCH /v1/employees/{employmentId}/contacts/{id} [people.employee.manage]
+  QUERY: 
+  BODY: *name:string, *relationship:string, phone:string,null, email:string,null:email, is_emergency:boolean, is_primary:boolean
+POST /v1/employees/{employmentId}/education [people.employee.manage]
+  QUERY: 
+  BODY: *school:string, *degree:string, major:string,null, *start_date:string:date, end_date:string,null:date, notes:string,null
+DELETE /v1/employees/{employmentId}/education/{id} [people.employee.manage]
+  QUERY: 
+  BODY: *reason:string>=1, *effective_from:string:date
+PATCH /v1/employees/{employmentId}/education/{id} [people.employee.manage]
+  QUERY: 
+  BODY: *school:string, *degree:string, major:string,null, *start_date:string:date, end_date:string,null:date, notes:string,null
+POST /v1/employees/{employmentId}/experiences [people.employee.manage]
+  QUERY: 
+  BODY: *company:string, *title:string, *start_date:string:date, end_date:string,null:date, leave_reason:string,null, notes:string,null
+DELETE /v1/employees/{employmentId}/experiences/{id} [people.employee.manage]
+  QUERY: 
+  BODY: *reason:string>=1, *effective_from:string:date
+PATCH /v1/employees/{employmentId}/experiences/{id} [people.employee.manage]
+  QUERY: 
+  BODY: *company:string, *title:string, *start_date:string:date, end_date:string,null:date, leave_reason:string,null, notes:string,null
+DELETE /v1/employees/{employment_id} [people.employee.archive]
+  QUERY: 
+  BODY: *reason:string<=500>=3
+DELETE /v1/employment-contracts/{id} [people.contract.delete]
+  QUERY: 
+  BODY: *reason:string<=500>=3
+GET /v1/employment-contracts/{id}/amendments [people.contract.read]
+  QUERY: page,page_size
+  BODY: 
+POST /v1/employment-contracts/{id}/amendments [people.contract.amend]
+  QUERY: 
+  BODY: *effective_date:string:date, *reason:string<=500>=3, *changes:object
+POST /v1/employment-contracts/{id}/terminate [people.contract.terminate]
+  QUERY: 
+  BODY: *effective_date:string:date, *reason:string<=500>=3
+POST /v1/employment-contracts/{id}/activate [people.contract.manage]
+  QUERY: 
+  BODY: *effective_from:string:date, reason:string,null<=500>=3, agreed_salary_cents:integer,null>=0, agreed_currency:string,null
+POST /v1/employments [people.employee.manage]
+  QUERY: 
+  BODY: *person_id:integer, *employee_no:string<=64, *employment_type:string[FULL_TIME/PART_TIME/FIXED_TERM/INTERN/CONTRACTOR], status:string[PROBATION/ACTIVE/LEAVE/SUSPENDED/TERMINATED], *valid_from:string:date, valid_to:string:date, *hire_date:string:date, termination_date:string,null:date, seniority_start_date:string,null:date
+GET /v1/employments/contracts [people.contract.read]
+  QUERY: status,page,page_size
+  BODY: 
+GET /v1/employments/contracts/expiring [people.contract.read]
+  QUERY: within_days,as_of
+  BODY: 
+POST /v1/employments/{employmentId}/contracts [people.contract.manage]
+  QUERY: 
+  BODY: *contract_no:string<=80, *contract_type:string[FIXED_TERM/OPEN_ENDED/INTERNSHIP/CONSULTANT], *start_date:string:date, end_date:string,null:date, signed_on:string,null:date, status:string[DRAFT/ACTIVE], template_id:integer,null>=1, terms_summary:string,null<=2000, reason:string,null<=500>=3
+POST /v1/employments/{employment_id}/assignments [people.assignment.manage]
+  QUERY: 
+  BODY: *org_unit_id:integer, position_id:integer,null, manager_assignment_id:integer,null, *assignment_type:string[PRIMARY/SECONDMENT/MATRIX/PROJECT], is_primary:boolean, *valid_from:string:date, valid_to:string:date
+GET /v1/employments/{employment_id}/document-files [people.document.read]
+  QUERY: page,page_size
+  BODY: 
+POST /v1/employments/{employment_id}/documents [people.contract.manage]
+  QUERY: 
+  BODY: *file_object_id:integer, *category:string[CONTRACT/ID/EDUCATION/CERTIFICATE/OTHER], signed_at:string,null:date-time, expires_at:string,null:date, *retention_class:string<=32, legal_hold:boolean
+POST /v1/employments/{employment_id}/terms [people.contract.manage]
+  QUERY: 
+  BODY: *effective_from:string:date, effective_to:string:date, probation_end_date:string,null:date, *work_location:string, *work_schedule:string, salary_scheme_code:string,null, notice_period_days:integer>=0, confidentiality:boolean, non_compete:boolean, signed_at:string,null:date-time
+GET /v1/employments/{employment_id}/timeline [people.employee.read]
+  QUERY: from,to
+  BODY: 
+POST /v1/employments/{employment_id}/transfer [people.employee.manage]
+  QUERY: 
+  BODY: *employee_no:string<=64, *valid_from:string:date, org_unit_id:integer, position_id:integer,null, reason:string<=500
+POST /v1/engagement/notice-templates [engagement.notice.manage]
+  QUERY: 
+  BODY: *code:string, *name:string<=160, *body_template:string<=20000, variables:array
+GET /v1/engagement/notices [engagement.notice.read]
+  QUERY: filter,status,q,page,page_size
+  BODY: 
+POST /v1/engagement/notices [engagement.notice.manage]
+  QUERY: 
+  BODY: *title:string<=200, *body:string, *audience:string[ALL/ORG/ROLE], audienceLabel:string,null, orgUnitIds:array, roleCodes:array, publishAt:string,null:date-time, requiresAck:boolean
+GET /v1/engagement/notices/archive [engagement.notice.manage]
+  QUERY: page,page_size
+  BODY: 
+PATCH /v1/engagement/notices/{notice} [engagement.notice.manage]
+  QUERY: 
+  BODY: *title:string<=200, *body:string, *audience:string[ALL/ORG/ROLE], audienceLabel:string,null, orgUnitIds:array, roleCodes:array, publishAt:string,null:date-time, requiresAck:boolean
+DELETE /v1/engagement/notices/{notice} [engagement.notice.manage]
+  QUERY: 
+  BODY: reason:string<=500, business_date:string:date
+POST /v1/engagement/notices/{notice}/archive [engagement.notice.manage]
+  QUERY: 
+  BODY: reason:string<=500, business_date:string:date
+POST /v1/engagement/notices/{notice}/decision [engagement.notice.publish]
+  QUERY: 
+  BODY: *action:string[APPROVE/REJECT], comment:string<=4000, reason:string,null<=2000, business_date:string:date
+POST /v1/engagement/notices/{notice}/schedule/cancel [engagement.notice.publish]
+  QUERY: 
+  BODY: *reason:string<=500
+GET /v1/engagement/notices/{notice}/reads [engagement.notice.read]
+  QUERY: page,page_size
+  BODY: 
+GET /v1/engagement/notices/{notice}/reads/export [engagement.notice.export]
+  QUERY: fields
+  BODY: 
+GET /v1/imports/types/{type}/template [platform.import.job.manage]
+  QUERY: mode,format
+  BODY: 
+GET /v1/imports/jobs [platform.import.job.manage]
+  QUERY: page,page_size,type
+  BODY: 
+POST /v1/imports/jobs/{id}/commit [platform.import.job.manage]
+  QUERY: 
+  BODY: *preview_hash:string
+POST /v1/imports/jobs/{id}/retry-failed [platform.import.job.manage]
+  QUERY: 
+  BODY: *preview_hash:string
+GET /v1/leave/ledger/{employment_id} [time.leave.ledger.read]
+  QUERY: leave_type_id*
+  BODY: 
+GET /v1/lifecycle/cases [lifecycle.case.read]
+  QUERY: case_type,status,employment_id,q,page,page_size
+  BODY: 
+POST /v1/lifecycle/onboarding [lifecycle.onboarding.manage]
+  QUERY: 
+  BODY: person_id:integer,null>=1, person:object,null, *employee_no:string<=64, *org_unit_id:integer>=1, position_id:integer,null>=1, manager_employment_id:integer,null>=1, manager_assignment_id:integer,null>=1, *hire_date:string:date, *employment_type:string[FULL_TIME/PART_TIME/FIXED_TERM/INTERN/CONTRACTOR], *terms:object, candidate_id:integer,null>=1, submit:boolean
+GET /v1/lifecycle/secondments [lifecycle.secondment.manage]
+  QUERY: employment_id,page,page_size
+  BODY: 
+POST /v1/lifecycle/secondments [lifecycle.secondment.manage]
+  QUERY: 
+  BODY: *employment_id:integer>=1, *host_org_unit_id:integer>=1, position_id:integer,null>=1, *effective_from:string:date, *effective_to:string:date, *reason:string<=500>=3
+GET /v1/notification-templates [notification.template.manage]
+  QUERY: page,page_size
+  BODY: 
+POST /v1/notification-templates [notification.template.manage]
+  QUERY: 
+  BODY: *code:string, *channel:string[IN_APP/EMAIL/WECHAT_WORK], *subject:string, *body:string
+GET /v1/notifications/deliveries [notification.delivery.manage]
+  QUERY: status,page,page_size
+  BODY: 
+POST /v1/notifications/dispatch [notification.delivery.manage]
+  QUERY: 
+  BODY: *event_key:string, *template_code:string, *recipient_user_id:integer>=1, variables:object
+POST /v1/org-units [org.unit.manage]
+  QUERY: 
+  BODY: parent_id:integer,null, *code:string<=64, *name:string<=160, *type:string[COMPANY/DIVISION/DEPARTMENT/TEAM/COST_CENTER/SHARED_SERVICE], valid_from:string,null:date, valid_to:string,null:date
+GET /v1/org-units/{id}/impact [org.unit.manage]
+  QUERY: new_parent_id*
+  BODY: 
+POST /v1/org-units/{id}/move [org.unit.manage]
+  QUERY: 
+  BODY: *new_parent_id:integer,null, *effective_from:string:date
+POST /v1/overtime/records/{recordId}/settlements [time.overtime.settle]
+  QUERY: 
+  BODY: *method:string[PAY/TIMEOFF], *reason:string<=255>=3
+GET /v1/payroll/adjustments [payroll.compensation.read]
+  QUERY: employment_id,page,page_size
+  BODY: 
+POST /v1/payroll/adjustments [payroll.salary-adjustment.manage]
+  QUERY: 
+  BODY: *employment_id:integer>=1, *effective_from:string:date, *base_salary_cents:integer>=0, currency:string, *reason:string<=500, *case_id:integer>=1, salary_scheme_code:string,null<=64
+GET /v1/payroll/employee-plans [payroll.compensation.read]
+  QUERY: employment_id,page,page_size
+  BODY: 
+POST /v1/payroll/employee-plans [payroll.compensation.manage]
+  QUERY: 
+  BODY: *employment_id:integer>=1, *effective_from:string:date, *base_salary_cents:integer>=0, currency:string, salary_scheme_code:string,null<=64, contract_version_id:integer,null>=1, payroll_scheme_id:integer,null>=1, payroll_scheme_version:integer,null>=1, parameter_overrides:object,null, effective_to:string,null:date, status:string[DRAFT/PENDING_APPROVAL/SCHEDULED/ACTIVE/SUPERSEDED/ENDED]
+GET /v1/payroll/management/payslips [payroll.payslip.read]
+  QUERY: run_id*,employment_id,period
+  BODY: 
+GET /v1/payroll/management/payslips/export [payroll.export]
+  QUERY: run_id*
+  BODY: 
+GET /v1/payroll/rules [payroll.run.read]
+  QUERY: scheme_item_id*
+  BODY: 
+POST /v1/payroll/scheme-items/{id}/rules [payroll.configuration.manage]
+  QUERY: 
+  BODY: *ast:object, stage:string<=24, dependencies:array, rounding_mode:string[HALF_UP/HALF_EVEN/DOWN/UP]
+POST /v1/payroll/rules/{id}/retire [payroll.configuration.manage]
+  QUERY: 
+  BODY: *reason:string<=500>=5
+POST /v1/payroll/runs/{id}/members [payroll.run.prepare]
+  QUERY: 
+  BODY: *user_id:integer>=1, *member_role:string[REVIEWER/APPROVER/PUBLISHER/DISBURSER], *reason:string<=500>=5
+POST /v1/payroll/runs/{id}/corrections/void [payroll.run.correct]
+  QUERY: 
+  BODY: *reason:string<=500>=10
+POST /v1/payroll/runs/{id}/reopen [payroll.run.reopen]
+  QUERY: 
+  BODY: *reason:string<=1000>=10, *approver_user_ids:array
+POST /v1/performance/cycles [performance.cycle.manage]
+  QUERY: 
+  BODY: *name:string<=120, *period_from:string:date, *period_to:string:date
+GET /v1/performance/bonus-mappings [performance.report.read]
+  QUERY: employment_id,period,status,page,page_size
+  BODY: 
+POST /v1/performance/bonus-mappings [performance.result.publish]
+  QUERY: 
+  BODY: *snapshot_id:integer>=1, *payroll_item_code:string<=64, *period:string, *amount_cents:integer>=0, mapping_version:string<=32
+POST /v1/performance/feedback [performance.feedback.manage]
+  QUERY: 
+  BODY: *cycle_id:integer>=1, review_id:integer,null>=1, *from_employment_id:integer>=1, *to_employment_id:integer>=1, *feedback_type:string[PEER/MANAGER/SELF/UPWARD/CROSS], rating:string,null<=16, *comments:string<=10000, anonymous:boolean
+POST /v1/performance/goals [performance.goal.manage]
+  QUERY: 
+  BODY: *cycle_id:integer>=1, *employment_id:integer>=1, indicator_id:integer,null>=1, *title:string<=200, *target_value:string<=120, weight:integer>=0<=100, due_on:string,null:date, status:string[DRAFT/CONFIRMED/IN_PROGRESS/COMPLETED]
+POST /v1/performance/indicators [performance.indicator.manage]
+  QUERY: 
+  BODY: *code:string<=64, *name:string<=160, category:string,null<=64, data_source:string,null<=120, description:string,null<=4000, active:boolean
+GET /v1/performance/reviews [performance.review.manage]
+  QUERY: cycle_id,status
+  BODY: 
+POST /v1/performance/reviews/{id}/calibration [performance.calibration.manage]
+  QUERY: 
+  BODY: *calibrated_rating:string<=16, *reason:string<=4000>=3
+POST /v1/performance/templates [performance.cycle.manage]
+  QUERY: 
+  BODY: *code:string<=64, *name:string<=120, *sections:array
+POST /v1/persons [people.employee.manage]
+  QUERY: 
+  BODY: *legal_name:string<=120, preferred_name:string,null<=120, id_type:string,null<=32, id_number:string,null<=128, birth_date:string,null:date, gender:string,null, nationality:string,null<=2>=2, mobile:string,null, email:string,null:email
+PUT /v1/platform/features/{flag} [platform.feature.manage]
+  QUERY: 
+  BODY: *enabled:boolean, *reason:string<=255>=8
+GET /v1/positions [org.position.read]
+  QUERY: as_of,q,org_unit_id,status,page,page_size,sort
+  BODY: 
+POST /v1/positions [org.position.manage]
+  QUERY: 
+  BODY: org_unit_id:integer,null>=1, *code:string<=64, *title:string<=160, grade:string,null<=32, headcount_limit:integer,null>=0, valid_from:string,null:date, valid_to:string,null:date
+GET /v1/positions/grades [org.position.grade.manage]
+  QUERY: active,page,page_size
+  BODY: 
+POST /v1/positions/grades [org.position.grade.manage]
+  QUERY: 
+  BODY: *code:string<=32, *name:string<=120, *level:integer>=0<=9999, active:boolean
+PATCH /v1/positions/{id} [org.position.manage]
+  QUERY: 
+  BODY: title:string<=160, grade:string,null<=32, headcount_limit:integer,null>=0, status:string[ACTIVE/DISABLED]
+GET /v1/positions/{id}/requirements [org.position.qualification.manage]
+  QUERY: page,page_size
+  BODY: 
+POST /v1/positions/{id}/requirements [org.position.qualification.manage]
+  QUERY: 
+  BODY: *requirements:object, *effective_from:string:date
+POST /v1/recruitment/candidates/imports [recruitment.candidate.import]
+  QUERY: 
+  BODY: requisition_id:integer,null>=1, source:string<=32, *rows:array
+POST /v1/recruitment/candidates/{id}/evaluations [recruitment.evaluation.manage]
+  QUERY: 
+  BODY: interview_id:integer,null>=1, *rating:integer>=1<=5, *recommendation:string[STRONG_YES/YES/NO/STRONG_NO], strengths:string,null<=4000, concerns:string,null<=4000, comments:string,null<=4000
+POST /v1/recruitment/candidates/{id}/communications [recruitment.communication.manage]
+  QUERY: 
+  BODY: *channel:string[EMAIL/PHONE/SMS/WECHAT/IN_PERSON/OTHER], *direction:string[INBOUND/OUTBOUND], subject:string,null<=200, *body:string<=10000, *consent_basis:string<=64, sent_at:string,null:date-time
+POST /v1/recruitment/candidates/{id}/talent-pool [recruitment.talent-pool.manage]
+  QUERY: 
+  BODY: *tag:string<=64, reason:string,null<=500, retention_until:string,null:date
+POST /v1/recruitment/candidates/{id}/convert [recruitment.candidate.convert]
+  QUERY: 
+  BODY: *org_unit_id:integer>=1, *employee_no:string<=64, hire_date:string,null:date
+GET /v1/recruitment/candidates [recruitment.candidate.read]
+  QUERY: requisition_id,candidate_id,status,search,page,page_size
+  BODY: 
+PATCH /v1/recruitment/candidates/{id}/stage [recruitment.candidate.manage]
+  QUERY: candidate_id
+  BODY: *status:string[NEW/SCREENING/INTERVIEW/OFFER/OFFER_ACCEPTED/REJECTED], reason:string,null<=500
+POST /v1/recruitment/candidates/{id}/interviews [recruitment.interview.manage]
+  QUERY: 
+  BODY: *requisition_id:integer>=1, *scheduled_at:string:date-time, duration_minutes:integer>=15<=480, *interviewer:string<=120, mode:string[VIDEO/ONSITE/PHONE], feedback:string,null<=4000, recommendation:string,null[STRONG_YES/YES/NO/STRONG_NO/]
+GET /v1/recruitment/offers [recruitment.offer.manage]
+  QUERY: candidate_id,requisition_id,status,page,page_size
+  BODY: 
+POST /v1/recruitment/offers [recruitment.offer.manage]
+  QUERY: 
+  BODY: *candidate_id:integer>=1, *requisition_id:integer>=1, *base_salary_minor:integer>=0, *salary_currency:string<=3>=3, salary_scheme_code:string,null<=64, *start_date:string:date
+POST /v1/recruitment/requisitions [recruitment.requisition.manage]
+  QUERY: 
+  BODY: *org_unit_id:integer>=1, *requisition_no:string<=64, *title:string<=160, *headcount:integer>=1<=1000, budget_minor:integer,null>=0, budget_currency:string,null<=3>=3, target_start_date:string,null:date, owner_employment_id:integer,null>=1
+PATCH /v1/recruitment/requisitions/{id} [recruitment.requisition.manage]
+  QUERY: 
+  BODY: title:string<=160, headcount:integer>=1<=1000, org_unit_id:integer>=1, budget_minor:integer,null>=0, budget_currency:string,null<=3>=3, target_start_date:string,null:date, owner_employment_id:integer,null>=1
+POST /v1/recruitment/requisitions/{id}/close [recruitment.requisition.manage]
+  QUERY: 
+  BODY: reason:string<=255
+POST /v1/recruitment/requisitions/{id}/openings [recruitment.requisition.manage]
+  QUERY: 
+  BODY: *channel:string[INTERNAL/EXTERNAL/REFERRAL/AGENCY]
+POST /v1/reporting/definitions [reporting.definition.manage]
+  QUERY: 
+  BODY: *code:string<=80, *name:string<=160, description:string<=500, *source_projection:string<=80, *fields:array, filters:object
+POST /v1/reporting/exports [reporting.export]
+  QUERY: 
+  BODY: 
+GET /v1/reporting/exports [reporting.export.read]
+  QUERY: page,page_size
+  BODY: 
+GET /v1/reporting/exports/{jobId}/download [reporting.export]
+  QUERY: token
+  BODY: 
+POST /v1/reporting/run [reporting.report.read]
+  QUERY: 
+  BODY: *definition_code:string, filters:object, as_of:string,null:date
+GET /v1/reporting/subscriptions [reporting.subscription.manage]
+  QUERY: page,page_size
+  BODY: 
+POST /v1/reporting/subscriptions [reporting.subscription.manage]
+  QUERY: 
+  BODY: *definition_code:string<=80, *recipient_user_id:integer>=1, *frequency:string[DAILY/WEEKLY/MONTHLY/QUARTERLY], filters:object
+PATCH /v1/reporting/subscriptions/{subscriptionId} [reporting.subscription.manage]
+  QUERY: 
+  BODY: active:boolean, definition_code:string<=80, recipient_user_id:integer>=1, frequency:string[DAILY/WEEKLY/MONTHLY/QUARTERLY], filters:object
+GET /v1/roles/{id}/members [iam.role.read]
+  QUERY: valid_from
+  BODY: 
+POST /v1/roles/{id}/member-changes [iam.user.assign-roles]
+  QUERY: 
+  BODY: *expected_role_version:integer>=1, *catalog_version:integer>=0, *reason:string<=255>=3, acknowledge_sod_risk:boolean, *changes:array
+POST /v1/roles [iam.role.create]
+  QUERY: 
+  BODY: *code:string<=64, *name:string<=120, *purpose:string<=255>=8, expires_at:string,null:date, capabilities:array
+PUT /v1/roles/{id}/authorization [iam.role.authorize]
+  QUERY: 
+  BODY: *expected_version:integer>=1, *catalog_version:integer>=0, *pages:array, *ui_permissions:array, capabilities:array, reason:string,null<=255
+PATCH /v1/roles/{id} [iam.role.update]
+  QUERY: 
+  BODY: *name:string<=120>=3, purpose:string,null<=255>=8, kind:string[NORMAL/TEMPORARY], expires_at:string,null:date
+POST /v1/roles/{id}/disable [iam.role.update]
+  QUERY: 
+  BODY: reason:string,null<=255
+POST /v1/roles/{id}/copy [iam.role.copy]
+  QUERY: 
+  BODY: *code:string<=64, *name:string<=120, *purpose:string<=255>=8
+POST /v1/system/calendars/publish [time.calendar.manage]
+  QUERY: 
+  BODY: *timezone:string, *workweek:array, standard_day_minutes:integer>=1<=1440, holidays:array
+GET /v1/system/data-scopes [iam.scope.manage]
+  QUERY: page,page_size
+  BODY: 
+PUT /v1/system/data-scopes/{id} [iam.scope.manage]
+  QUERY: 
+  BODY: label:string, anchor_type:string, active:boolean, sort_order:integer>=0
+GET /v1/system/dictionaries [system.dictionary.manage]
+  QUERY: type,page,page_size
+  BODY: 
+POST /v1/system/dictionaries [system.dictionary.manage]
+  QUERY: 
+  BODY: *type:string, *code:string, *label:string, sort_order:integer>=0, active:boolean
+PATCH /v1/system/dictionaries/{id} [system.dictionary.manage]
+  QUERY: 
+  BODY: label:string, sort_order:integer>=0, active:boolean
+GET /v1/system/field-policies [iam.field.manage]
+  QUERY: page,page_size
+  BODY: 
+PUT /v1/system/field-policies/{field_key} [iam.field.manage]
+  QUERY: 
+  BODY: *field_profile:string[P0_PUBLIC/P1_INTERNAL/P2_SENSITIVE/P3_RESTRICTED]
+GET /v1/system/permissions [iam.permission.read]
+  QUERY: code,name,module,state,risk,resource,action,related_page,page_code,role,implemented,sort,direction,page,page_size
+  BODY: 
+POST /v1/system/permissions [iam.permission.create]
+  QUERY: 
+  BODY: *code:string<=120>=1, name_zh:string,null<=160, module_code:string,null<=64, description_zh:string,null<=2000, *catalog_version:integer>=0, reason:string,null<=255, state:string[DRAFT/ACTIVE]
+GET /v1/system/permissions/{code} [iam.permission.read]
+  QUERY: include
+  BODY: 
+PATCH /v1/system/permissions/{code} [iam.permission.update]
+  QUERY: 
+  BODY: *expected_version:integer>=1, *catalog_version:integer>=0, name_zh:string<=160, module_code:string,null<=64, description_zh:string,null<=2000, reason:string,null<=255
+DELETE /v1/system/permissions/{code} [iam.permission.retire]
+  QUERY: 
+  BODY: *expected_version:integer>=1, *catalog_version:integer>=0, reason:string,null<=255
+POST /v1/system/permissions/{code}/retire [iam.permission.retire]
+  QUERY: 
+  BODY: *expected_version:integer>=1, *catalog_version:integer>=0, reason:string,null<=255>=3
+POST /v1/system/permissions/{code}/activate [iam.permission.activate]
+  QUERY: 
+  BODY: *expected_version:integer>=1, *catalog_version:integer>=0, reason:string,null<=255>=3
+PUT /v1/system/pages/{pageCode}/ui-permissions [iam.page.bind-permission]
+  QUERY: 
+  BODY: *expected_version:integer>=0, *catalog_version:integer>=0, permissions:array, operations:array, *reason:string<=255>=3, impact_hash:string
+PUT /v1/system/pages/{pageCode}/permissions [iam.page.bind-permission]
+  QUERY: 
+  BODY: *expected_version:integer>=1, *catalog_version:integer>=0, *read_capability:string<=120>=1, *actions:array, *reason:string<=255>=3, confirm_remove_orphans:boolean, move_from:object, confirm_move:boolean
+POST /v1/system/authorization/preview-change [iam.permission.read]
+  QUERY: 
+  BODY: *change_type:string[PAGE/PERMISSION/ROLE/USER/UI_PERMISSION/page/permission/role/user], catalog_version:integer>=0, expected_version:integer>=1, read_capability:string<=120, actions:array, confirm_remove_orphans:boolean, move_from:object, target:object,null, proposed:object,null, page_code:string,null, capability_code:string,null, permission_code:string,null, role_code:string,null, user_id:integer,null>=1
+GET /v1/system/pages [iam.page.read]
+  QUERY: name,module,read_code,type,state,menu_visible,parent,sort,direction,page,page_size
+  BODY: 
+POST /v1/system/pages [iam.page.create]
+  QUERY: 
+  BODY: *type:string[DIRECTORY/PAGE/DETAIL/SYSTEM], page_code:string,null<=160, route_key:string,null<=160, component_key:string,null<=160, required_read_code:string,null<=120, name_zh:string<=160, parent_id:integer,null>=1, sort_order:integer>=0<=100000, icon_key:string,null<=64, menu_visible:boolean, description:string,null<=2000, *catalog_version:integer>=0, reason:string,null<=255
+POST /v1/system/pages/sync [iam.page.sync]
+  QUERY: 
+  BODY: *reason:string<=255>=3, dry_run:boolean, *catalog_version:integer>=0
+PATCH /v1/system/pages/{pageCode} [iam.page.update]
+  QUERY: 
+  BODY: *expected_version:integer>=1, *catalog_version:integer>=0, name_zh:string<=160, parent_id:integer,null>=1, sort_order:integer>=0<=100000, icon_key:string,null<=64, menu_visible:boolean, description:string,null<=2000, reason:string,null<=255
+DELETE /v1/system/pages/{pageCode} [iam.page.delete]
+  QUERY: 
+  BODY: *expected_version:integer>=1, *catalog_version:integer>=0, reason:string,null<=255
+POST /v1/system/pages/{pageCode}/publish [iam.page.publish]
+  QUERY: 
+  BODY: *expected_version:integer>=1, *catalog_version:integer>=0, reason:string,null<=255
+POST /v1/system/pages/{pageCode}/disable [iam.page.disable]
+  QUERY: 
+  BODY: *expected_version:integer>=1, *catalog_version:integer>=0, *reason:string<=255>=3
+GET /v1/system/menus [iam.menu.manage]
+  QUERY: page,page_size,page_code
+  BODY: 
+GET /v1/system/parameters [system.parameter.manage]
+  QUERY: key,scope,page,page_size
+  BODY: 
+PUT /v1/system/parameters [system.parameter.manage]
+  QUERY: 
+  BODY: *key:string, scope:string, *value:obj, sensitive:boolean
+GET /v1/time/attendance [time.attendance.read]
+  QUERY: month*,employment_id
+  BODY: 
+GET /v1/time/attendance/closings [time.attendance.read]
+  QUERY: page,page_size
+  BODY: 
+POST /v1/time/attendance/closings [time.attendance.manage]
+  QUERY: 
+  BODY: *month:string
+POST /v1/time/attendance/closings/{id}/reopen [time.attendance.reopen]
+  QUERY: 
+  BODY: *reason:string<=500>=5
+POST /v1/time/attendance/corrections [time.attendance.correct.request]
+  QUERY: 
+  BODY: *date:string:date, correctionType:string[MISSING_PUNCH/WRONG_TIME/WRONG_STATUS], firstIn:string, lastOut:string, *reason:string<=500>=5, employment_id:integer
+GET /v1/time/attendance/devices [time.attendance.device.read]
+  QUERY: active,page,page_size
+  BODY: 
+POST /v1/time/attendance/recalculate [time.attendance.manage]
+  QUERY: 
+  BODY: *month:string, employment_id:integer,null>=1
+POST /v1/time/attendance/rules [time.attendance.rule.manage]
+  QUERY: 
+  BODY: *version:string<=32>=3, *effective_from:string:date, *config:object
+GET /v1/time/attendance/{employment_id} [time.attendance.read]
+  QUERY: from*,to*
+  BODY: 
+GET /v1/time/calendars [time.calendar.read]
+  QUERY: year*
+  BODY: 
+GET /v1/time/leave/balances [time.leave.read]
+  QUERY: employment_id
+  BODY: 
+GET /v1/time/leave/ledger [time.leave.ledger.read]
+  QUERY: employment_id,leave_type*
+  BODY: 
+POST /v1/time/leave/policies [time.leave.policy.manage]
+  QUERY: 
+  BODY: 
+POST /v1/time/leave/preview [time.leave.read]
+  QUERY: 
+  BODY: *leaveTypeCode:string, *startDate:string:date, *endDate:string:date, halfDay:boolean, *reason:string<=500>=3, employment_id:integer
+GET /v1/time/leave/requests [time.leave.read]
+  QUERY: employment_id
+  BODY: 
+POST /v1/time/leave/requests [time.leave.request]
+  QUERY: 
+  BODY: *leaveTypeCode:string, *startDate:string:date, *endDate:string:date, halfDay:boolean, *reason:string<=500>=3, employment_id:integer
+POST /v1/time/leave/requests/{caseId}/cancel [time.leave.request.cancel]
+  QUERY: 
+  BODY: reason:string<=500
+POST /v1/time/leave/types [time.leave.type.manage]
+  QUERY: 
+  BODY: 
+POST /v1/time/overtime/policies [time.overtime.manage]
+  QUERY: 
+  BODY: 
+GET /v1/time/overtime/policies [time.overtime.read]
+  QUERY: as_of
+  BODY: 
+GET /v1/time/overtime/requests [time.overtime.read]
+  QUERY: employment_id,status,page,page_size
+  BODY: 
+POST /v1/time/overtime/requests [time.overtime.request]
+  QUERY: 
+  BODY: employment_id:integer>=1, *business_date:string:date, *declared_minutes:integer>=1<=10080, *reason:string<=500>=3
+POST /v1/time/overtime/requests/{id}/confirm [time.overtime.confirm]
+  QUERY: 
+  BODY: *confirmed_minutes:integer>=1<=10080
+POST /v1/time/overtime/requests/{id}/approve [workflow.case.decide]
+  QUERY: 
+  BODY: *decision:string[APPROVE/REJECT], comment:string,null<=500, reason:string,null<=2000
+GET /v1/time/overtime/timeoff-balances [time.timeoff.read]
+  QUERY: employment_id
+  BODY: 
+POST /v1/time/punches/import [time.punch.import]
+  QUERY: 
+  BODY: *employment_id:integer, *punches:array
+GET /v1/time/shift-schedules [time.shift.schedule.read]
+  QUERY: employment_id,from,to,page,page_size
+  BODY: 
+POST /v1/time/shift-schedules [time.shift.schedule.manage]
+  QUERY: 
+  BODY: *employment_id:integer>=1, *business_date:string:date, *shift_template_id:integer>=1
+POST /v1/time/shifts [time.shift.manage]
+  QUERY: 
+  BODY: 
+GET /v1/training/checkins [training.checkin.manage]
+  QUERY: session_id
+  BODY: 
+GET /v1/training/courses [training.course.manage]
+  QUERY: plan_id
+  BODY: 
+POST /v1/training/courses [training.course.manage]
+  QUERY: 
+  BODY: plan_id:integer,null>=1, *code:string<=64>=1, *title:string<=160>=1, instructor:string,null<=120, delivery_mode:string[ONSITE/ONLINE/HYBRID], duration_minutes:integer>=0, cost_cents:integer>=0, currency:string, materials:string,null<=20000, status:string[ACTIVE/ARCHIVED]
+GET /v1/training/enrollments [training.enrollment.manage]
+  QUERY: session_id,employment_id
+  BODY: 
+POST /v1/training/enrollments [training.enrollment.manage]
+  QUERY: 
+  BODY: *session_id:integer>=1, *employment_id:integer>=1
+POST /v1/training/enrollments/{id}/complete [training.completion.manage]
+  QUERY: 
+  BODY: attended:boolean, *completion_result:string[PASS/FAIL/ATTENDED], score:integer,null>=0<=100
+POST /v1/training/exams [training.exam.manage]
+  QUERY: 
+  BODY: course_id:integer,null>=1, *code:string<=64>=1, *title:string<=200>=1, *passing_score:integer>=0<=1000, *max_score:integer>=1<=1000, publish:boolean
+POST /v1/training/exams/{id}/attempts [training.exam.manage]
+  QUERY: 
+  BODY: *enrollment_id:integer>=1, *score:integer>=0<=10000, answers:object
+GET /v1/training/feedback [training.feedback.manage]
+  QUERY: enrollment_id
+  BODY: 
+POST /v1/training/feedback [training.feedback.manage]
+  QUERY: 
+  BODY: *enrollment_id:integer>=1, rating:integer,null>=1<=5, *comments:string<=10000>=1, questionnaire:object,null
+POST /v1/training/plans [training.plan.manage]
+  QUERY: 
+  BODY: *code:string<=64>=1, *title:string<=160>=1, *year:integer>=2000<=2100, budget_cents:integer>=0, currency:string, status:string[ACTIVE/ARCHIVED]
+POST /v1/training/programs [training.program.manage]
+  QUERY: 
+  BODY: *code:string<=64>=1, *title:string<=160>=1, default_capacity:integer,null>=0<=10000
+GET /v1/training/records [training.record.read]
+  QUERY: employment_id
+  BODY: 
+GET /v1/training/records/export [training.record.read]
+  QUERY: fields*,employment_id
+  BODY: 
+GET /v1/training/report [training.report.read]
+  QUERY: program_id,employment_id
+  BODY: 
+GET /v1/training/reports [training.report.read]
+  QUERY: plan_id
+  BODY: 
+GET /v1/training/sessions [training.session.manage]
+  QUERY: program_id,status
+  BODY: 
+POST /v1/training/sessions [training.session.manage]
+  QUERY: 
+  BODY: *program_id:integer>=1, plan_id:integer,null>=1, course_id:integer,null>=1, *starts_on:string:date, *ends_on:string:date, *starts_at:string:date-time, *ends_at:string:date-time, *capacity:integer>=1<=10000, location:string,null<=160
+POST /v1/training/sessions/{id}/checkins [training.checkin.manage]
+  QUERY: 
+  BODY: *employment_id:integer>=1, checked_in_at:string,null:date-time, checked_out_at:string,null:date-time
+GET /v1/travel/expenses [time.travel.expense]
+  QUERY: travel_id,page,page_size
+  BODY: 
+POST /v1/travel/expenses [time.travel.expense.manage]
+  QUERY: 
+  BODY: *travel_id:integer>=1, *amount_cents:integer>=0, *category:string[TRANSPORT/LODGING/MEALS/OTHER], receipt_file_id:integer>=1, note:string<=500
+GET /v1/travel/policies [time.travel.policy.read]
+  QUERY: city_tier,as_of,page,page_size
+  BODY: 
+POST /v1/travel/policies [time.travel.policy.manage]
+  QUERY: 
+  BODY: *city_tier:string<=8, *hotel_cap_cents:integer>=0, transport_cap_cents:integer>=0, *effective_from:string:date
+GET /v1/travel/requests [time.travel.read]
+  QUERY: view,employment_id,department_id,status,from,to,page,page_size
+  BODY: 
+POST /v1/travel/requests [time.travel.request]
+  QUERY: 
+  BODY: *employment_id:integer>=1, *from_date:string:date, *to_date:string:date, *destination:string<=160, *purpose:string<=500>=3
+POST /v1/travel/requests/{id}/approve [time.travel.approve]
+  QUERY: 
+  BODY: *decision:string[APPROVE/REJECT], comment:string<=4000
+POST /v1/travel/requests/{id}/cancel [time.travel.request]
+  QUERY: 
+  BODY: *reason:string<=500>=3
+GET /v1/users [iam.user.read]
+  QUERY: page,page_size
+  BODY: 
+POST /v1/users [iam.user.create]
+  QUERY: 
+  BODY: *username:string<=80, email:string,null:email, display_name:string,null<=120, *password:string:password>=12
+PATCH /v1/users/{id} [iam.user.update]
+  QUERY: 
+  BODY: display_name:string,null<=120, email:string,null:email, *reason:string<=255>=3
+POST /v1/users/{id}/disable [iam.user.disable]
+  QUERY: 
+  BODY: *reason:string<=255>=3
+POST /v1/users/{id}/enable [iam.user.update]
+  QUERY: 
+  BODY: *reason:string<=255>=3
+POST /v1/users/{id}/reset-password [iam.user.reset-password]
+  QUERY: 
+  BODY: *new_password:string:password<=1024>=12, *reason:string<=255>=3
+POST /v1/users/{id}/revoke-sessions [iam.user.revoke-session]
+  QUERY: 
+  BODY: *reason:string<=255>=3
+GET /v1/users/{id}/role-bindings [iam.user.read]
+  QUERY: valid_from
+  BODY: 
+PUT /v1/users/{id}/role-bindings [iam.user.assign-roles]
+  QUERY: 
+  BODY: *expected_version:integer>=1, *catalog_version:integer>=0, *bindings:array, *reason:string<=255>=3, acknowledge_sod_risk:boolean
+POST /v1/workflow/templates [workflow.template.manage]
+  QUERY: 
+  BODY: *code:string, *name:string, version:integer, status:string, *definition:object

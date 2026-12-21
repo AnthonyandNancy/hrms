@@ -1,0 +1,6 @@
+{
+  "caseRequests": [
+    "http://127.0.0.1:5197/v1/cases?page=1&page_size=20&view=my_approvals",
+    "http://127.0.0.1:5197/v1/cases?page=1&page_size=20&view=my_approvals"
+  ]
+}

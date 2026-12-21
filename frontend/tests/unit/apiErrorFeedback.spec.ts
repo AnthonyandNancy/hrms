@@ -4,7 +4,11 @@ import { ApiError, errorCopy } from '@/api/errors'
 import { createHttpAdapter } from '@/api/http'
 import { resourceGet, setResourceClient } from '@/api/resourceClient'
 
-const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
+const { get, post, requestInterceptor } = vi.hoisted(() => ({
+  get: vi.fn(),
+  post: vi.fn(),
+  requestInterceptor: vi.fn(),
+}))
 
 vi.mock('axios', async (importOriginal) => {
   const axios = await importOriginal<typeof import('axios')>()
@@ -12,7 +16,7 @@ vi.mock('axios', async (importOriginal) => {
     ...axios,
     default: {
       ...axios.default,
-      create: () => ({ get, post, interceptors: { request: { use: vi.fn() } } }),
+     create: () => ({ get, post, interceptors: { request: { use: (handler: (config: unknown) => unknown) => requestInterceptor.mockImplementation(handler) } } }),
     },
   }
 })
@@ -109,5 +113,30 @@ describe('HTTP login error boundary', () => {
     post.mockResolvedValue({ data: { data: { status: 'MFA_REQUIRED', challenge_id: 'challenge-1', masked_destination: 'TOTP' } } })
     await expect(createHttpAdapter().auth.login({ username: 'synthetic.operator', password: 'Synthetic-Pass-2026!' })).resolves.toEqual({ status: 'MFA_REQUIRED', challengeId: 'challenge-1', maskedDestination: 'TOTP' })
     expect(get).not.toHaveBeenCalled()
+  })
+})
+
+describe('HTTP mutation idempotency boundary', () => {
+  afterEach(() => {
+    requestInterceptor.mockReset()
+  })
+
+  it('adds a key to business mutations while preserving explicit keys and excluding auth actions', () => {
+    createHttpAdapter()
+
+    const businessMutation = { method: 'post', url: '/users', headers: new AxiosHeaders() }
+    const explicitKeyMutation = { method: 'put', url: '/roles/7', headers: new AxiosHeaders({ 'Idempotency-Key': 'caller-key' }) }
+    const loginMutation = { method: 'post', url: '/auth/login', headers: new AxiosHeaders() }
+    const readRequest = { method: 'get', url: '/users', headers: new AxiosHeaders() }
+
+    requestInterceptor(businessMutation)
+    requestInterceptor(explicitKeyMutation)
+    requestInterceptor(loginMutation)
+    requestInterceptor(readRequest)
+
+    expect(businessMutation.headers.get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/)
+    expect(explicitKeyMutation.headers.get('Idempotency-Key')).toBe('caller-key')
+    expect(loginMutation.headers.has('Idempotency-Key')).toBe(false)
+    expect(readRequest.headers.has('Idempotency-Key')).toBe(false)
   })
 })

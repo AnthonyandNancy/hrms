@@ -1,0 +1,14 @@
+{
+  "geometry": {
+    "gridWidth": 1576,
+    "fieldWidth": 514.65625,
+    "controlWidth": 390.65625,
+    "labelRight": 364,
+    "controlLeft": 375,
+    "documentOverflowX": false
+  },
+  "mobile": {
+    "columns": 1,
+    "documentOverflowX": false
+  }
+}

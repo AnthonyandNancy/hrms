@@ -31,6 +31,7 @@ final class LifecycleService implements OnboardingCaseCommand
         private readonly CaseTemplateCatalog $templates,
         private readonly AuditRecorder $audit,
         private readonly IdempotencyRunner $idempotency,
+        private readonly LifecycleEffectSupport $support,
     ) {}
 
     public function submit(int $actorUserId, array $payload, string $idempotencyKey, string $businessDate): array
@@ -141,6 +142,14 @@ final class LifecycleService implements OnboardingCaseCommand
                 'deduplication_key' => $deduplicationKey,
                 'recorded_at' => now('UTC'),
             ]);
+
+            if ($type === LifecycleCaseType::OFFBOARD) {
+                $this->support->createOffboardingChecklist(
+                    caseId: (int) $case->id,
+                    employmentId: (int) $payload['employment_id'],
+                    lastWorkingDate: (string) $payload['last_working_date'],
+                );
+            }
 
             $this->audit->record(
                 actorUserId: $requesterUserId,

@@ -1,0 +1,25 @@
+=== health ===
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true},"time":"2026-12-17T23:15:31Z"},"request_id":"01MA34M57P8YMP3R7CE3V348TD"}
+=== ps ===
+minio|Up 17 minutes (healthy)|minio/minio:latest
+mysql|Up 18 minutes (healthy)|mysql:8.4
+nginx|Up 14 minutes (healthy)|factoryhr/frontend:main-e17f5a24-20261217T225304Z-cn-deploy
+php-app|Up 15 minutes (healthy)|factoryhr/php-app:main-e17f5a24-20261217T225304Z-cn-deploy
+php-scheduler|Up 15 minutes (healthy)|factoryhr/php-app:main-e17f5a24-20261217T225304Z-cn-deploy
+php-worker|Up 15 minutes (healthy)|factoryhr/php-app:main-e17f5a24-20261217T225304Z-cn-deploy
+redis|Up 17 minutes (healthy)|redis:7-alpine
+=== image digests ===
+factoryhr/php-app:main-e17f5a24-20261217T225304Z-cn-deploy sha256:30eeb17caeb09e80557a1f21a3b1c1960515070875c80718515e67de2b170a2d
+factoryhr/frontend:main-e17f5a24-20261217T225304Z-cn-deploy sha256:4e954ac2e73b5785adee7b733da16e8179ba4297b4035ebb26d752218fde7307
+=== port 5180 listeners ===
+  TCP    0.0.0.0:5180           0.0.0.0:0              LISTENING       42256
+  TCP    [::]:5180              [::]:0                 LISTENING       42256
+  TCP    [::1]:5180             [::]:0                 LISTENING       13900
+  TCP    [::1]:51428            [::1]:5180             TIME_WAIT       0
+  TCP    [::1]:55720            [::1]:5180             TIME_WAIT       0
+  TCP    [::1]:55816            [::1]:5180             TIME_WAIT       0
+  TCP    [::1]:57308            [::1]:5180             TIME_WAIT       0
+  TCP    [::1]:57592            [::1]:5180             TIME_WAIT       0
+  TCP    [::1]:59904            [::1]:5180             TIME_WAIT       0
+  TCP    [::1]:63586            [::1]:5180             TIME_WAIT       0
+=== recent PHP errors ===

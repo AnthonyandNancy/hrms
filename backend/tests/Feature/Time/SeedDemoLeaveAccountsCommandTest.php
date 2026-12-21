@@ -89,6 +89,42 @@ final class SeedDemoLeaveAccountsCommandTest extends TestCase
         $this->assertSame(0, LeaveAccount::query()->count());
     }
 
+    public function test_outstanding_includes_a_reservation_effective_before_account_opened_on(): void
+    {
+        $scenario = new PeopleScenario($this->clock);
+        $employment = $this->employment($scenario, 'FUTURE-ACCOUNT-RESERVATION');
+        $annual = LeaveType::query()->create([
+            'code' => 'ANNUAL',
+            'name' => 'Annual',
+            'unit' => 'MINUTES',
+            'status' => 'ACTIVE',
+        ]);
+        LeaveAccount::query()->create([
+            'employment_id' => $employment->id,
+            'leave_type_id' => $annual->id,
+            'opened_on' => '2026-12-01',
+        ]);
+        LeaveLedgerEntry::query()->create([
+            'employment_id' => $employment->id,
+            'leave_type_id' => $annual->id,
+            'account' => 'RESERVE',
+            'quantity_minutes' => -480,
+            'business_date' => '2026-11-20',
+            'effective_on' => '2026-11-20',
+            'source_type' => 'TEST',
+            'source_id' => 'future-account-reservation',
+            'reason' => 'Synthetic reservation visibility regression',
+            'entry_hash' => hash('sha256', 'future-account-reservation'),
+            'recorded_at' => $this->clock->now(),
+            'created_at' => $this->clock->now(),
+        ]);
+
+        $balances = app(LeaveBalanceService::class)->outstanding((int) $employment->id, '2026-11-23');
+
+        $this->assertCount(1, $balances);
+        $this->assertSame(-480, $balances[0]['balance_minutes']);
+    }
+
     public function test_it_refuses_to_run_in_production(): void
     {
         $this->app['env'] = 'production';

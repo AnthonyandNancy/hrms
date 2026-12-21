@@ -1,0 +1,75 @@
+{
+  "generatedAt": "2026-12-19T02:23:25.479Z",
+  "commit": "e17f5a24",
+  "businessDate": "2026-12-19",
+  "total": 4,
+  "pass": 3,
+  "fail": 1,
+  "results": [
+    {
+      "id": "L1-LEAVE-REQUEST-CREATE",
+      "bug": null,
+      "name": "HR 为员工2登记年假申请 2027-03-08~09 201，caseId 生成、DB projection PENDING/SUBMITTED、余额预留 RESERVE 流水",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 32,
+        "body": "{\"caseId\":32,\"caseNo\":\"CASE-20261219-000030\",\"applicationStatus\":\"SUBMITTED\",\"effectStatus\":\"NONE\",\"leaveTypeId\":1,\"leaveTypeCode\":\"ANNUAL\",\"policyVersionId\":1,\"requestedMinutes\":960,\"actorUserId\":1,\"subjectEmploymentId\":2,\"projectionId\":1,\"replayed\":false}",
+        "caseDb": "SUBMITTED",
+        "projDb": "2|1|2027-03-08|2027-03-09|SUBMITTED",
+        "ledgerCount": "2"
+      }
+    },
+    {
+      "id": "L2-LEAVE-VALIDATION",
+      "bug": null,
+      "name": "请假边界校验：日期倒置 422、非法假别 422、与待审申请日期重叠 409 LEAVE_REQUEST_OVERLAP，均无额外 case/projection 写入",
+      "status": "PASS",
+      "detail": {
+        "badRange": 422,
+        "badType": 422,
+        "badTypeFields": {
+          "leave_type": [
+            "The leave type does not exist in this tenant."
+          ]
+        },
+        "overlap": 409,
+        "overlapReason": "LEAVE_REQUEST_OVERLAP",
+        "projectionRows": "1"
+      }
+    },
+    {
+      "id": "L3-LEAVE-APPROVE",
+      "bug": null,
+      "name": "HR 审批请假 Case 200 effect APPLIED；approval 后 projection state=APPROVED；leave balances/ledger 真实变化（先取后扣）",
+      "status": "FAIL",
+      "detail": {
+        "approve": 403,
+        "caseDb": "SUBMITTED|NONE",
+        "projDb": "SUBMITTED|2027-03-08|2027-03-09",
+        "body": "{\"reason\":\"CAPABILITY_DENIED\",\"capability\":\"workflow.case.decide\",\"anchor_type\":\"CASE\"}",
+        "reason": "CAPABILITY_DENIED",
+        "ledgerBefore": "1",
+        "ledgerAfter": "2",
+        "balBefore": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=[REDACTED] factoryhr-mysql-1 mysql --default-character-set=utf8mb4 -uroot factoryhr -N -B -e SELECT CONCAT(COUNT(*),'|',COALESCE(SUM(a.available_minutes),0)) FROM leave_accounts a WHERE a.employment_id=2;\nERROR 1054 (42S22) at line 1: Un",
+        "balAfterReq": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=[REDACTED] factoryhr-mysql-1 mysql --default-character-set=utf8mb4 -uroot factoryhr -N -B -e SELECT CONCAT(employment_id,'|',available_minutes,'|',reserved_minutes,'|',used_minutes) FROM leave_balances WHERE employment_id=2 AND leave_typ",
+        "balancesColumns": "id\tbigint unsigned\tNO\tPRI\tNULL\tauto_increment\nemployment_id\tbigint unsigned\tNO\tMUL\tNULL\t\nleave_type_id\tbigint unsigned\tNO\t\tNULL\t\nas_of\tdate\tNO\t\tNULL\t\ngranted\tint\tNO\t\t0\t\nreserved\tint\tNO\t\t0\t\nconsumed\tint\tNO\t\t0\t\nreleased\tint\tNO\t\t0\t\nexpired\tint\tNO\t\t0\t\nadjusted\tint\tNO\t\t0\t\nreversed\tint\tNO\t\t0\t\nbalance\tint\tNO\t\t0\t\nupdated_at\ttimestamp(6)\tYES\t\tNULL"
+      }
+    },
+    {
+      "id": "L4-LEAVE-CANCEL-REVOKE",
+      "bug": null,
+      "name": "已批准请假经 cancel(revoke=true) 处理：若权限/状态允许返回 200 并释放/冲回余额，否则返回明确业务拒绝且数据库保持一致",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "body": "{\"code\":\"FORBIDDEN\",\"message\":\"You are not allowed to perform this action.\",\"data\":{\"reason\":\"CAPABILITY_DENIED\",\"capability\":\"time.leave.request.cancel\",\"anchor_type\":\"SELF\"},\"request_id\":\"01MA61RWQDVZF36QD5GZVM03BB\"}",
+        "projDb": "SUBMITTED",
+        "ledgerRows": "2"
+      }
+    }
+  ],
+  "stamp": "20261219022315",
+  "caseId": 32
+}

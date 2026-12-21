@@ -33,22 +33,16 @@ final class LifecycleToIamTest extends LifecycleTestCase
         ], 'iam-int-offboard')->assertCreated();
         $caseId = (int) $created->json('data.case_id');
 
-        foreach (['ACCOUNT_PROVISION', 'CONTRACT_SIGNATURE', 'PAYROLL_ENROLLMENT', 'PROBATION_END_DATE'] as $code) {
-            LifecycleTask::query()->create([
-                'case_id' => $caseId,
-                'employment_id' => $employment->id,
-                'task_code' => $code,
-                'title' => $code,
+        foreach (['ACCOUNT_REVOCATION', 'ASSET_RETURN', 'CONTRACT_ARCHIVE', 'FINAL_PAYROLL'] as $code) {
+            $task = LifecycleTask::query()->where('case_id', $caseId)->where('task_code', $code)->firstOrFail();
+            $task->forceFill([
                 'status' => 'WAIVED',
-                'required' => true,
                 'waiver_reason' => 'Integration test waiver.',
-                'recorded_at' => $this->clock->now(),
-                'source_type' => 'CASE',
-                'source_id' => $caseId,
-            ]);
+            ])->save();
         }
 
-        $this->approveCase($caseId, 'iam-int-offboard-approve')->assertOk()->assertJsonPath('data.effect_status', 'APPLIED');
+        $response = $this->approveCase($caseId, 'iam-int-offboard-approve');
+        $response->assertOk()->assertJsonPath('data.effect_status', 'APPLIED');
 
         $this->assertNotNull(Session::query()->findOrFail($session->id)->revoked_at);
         $this->assertSame(5, (int) $user->fresh()?->auth_version);

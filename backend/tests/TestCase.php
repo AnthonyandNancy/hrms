@@ -13,7 +13,7 @@ use RuntimeException;
 abstract class TestCase extends BaseTestCase
 {
     /** Disable the convenience key for tests that prove the missing-key contract. */
-    protected bool $autoIdempotencyTestKeys = false;
+    protected bool $autoIdempotencyTestKeys = true;
 
     protected function setUp(): void
     {

@@ -1,0 +1,13 @@
+=== volumes before remove ===
+factoryhr_app-storage
+factoryhr_minio-data
+factoryhr_mysql-data
+factoryhr_redis-data
+=== containers before remove ===
+factoryhr-minio-1|Up 25 hours (healthy)|minio/minio:latest
+factoryhr-mysql-1|Up 25 hours (healthy)|mysql:8.4
+factoryhr-nginx-1|Up 25 hours (healthy)|factoryhr/frontend:main-e17f5a24-20261219T013226Z-cn-deploy
+factoryhr-php-app-1|Up 25 hours (healthy)|factoryhr/php-app:main-e17f5a24-20261219T013226Z-cn-deploy
+factoryhr-php-scheduler-1|Up 25 hours (healthy)|factoryhr/php-app:main-e17f5a24-20261219T013226Z-cn-deploy
+factoryhr-php-worker-1|Up 25 hours (healthy)|factoryhr/php-app:main-e17f5a24-20261219T013226Z-cn-deploy
+factoryhr-redis-1|Up 25 hours (healthy)|redis:7-alpine

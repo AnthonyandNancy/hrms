@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Time;
 
+use App\Modules\Time\Contracts\OvertimePayrollRunAssignment;
 use App\Modules\Time\Contracts\PayrollPeriodLockReader;
 use App\Modules\Time\Models\OvertimePolicyVersion;
 use App\Modules\Time\Models\OvertimeRequest;
@@ -179,6 +180,7 @@ final class OvertimeRequestTest extends TimeTestCase
             'confirmed_minutes' => 90,
         ], ['Idempotency-Key' => 'ot-loop-timeoff-confirm'])->assertOk();
         $recordId = (int) $confirmed->json('data.overtime_record_id');
+        app(OvertimePayrollRunAssignment::class)->assignToRun(1, '2026-11', [$recordId]);
 
         $this->postJson("/v1/overtime/records/{$recordId}/settlements", [
             'method' => 'TIMEOFF',

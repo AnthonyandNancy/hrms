@@ -119,6 +119,24 @@ final class TravelApprovalAuthorizationTest extends TestCase
         $this->assertDatabaseHas('decisions', ['case_id' => $caseId]);
     }
 
+    public function test_company_hr_domain_override_can_approve_without_case_membership(): void
+    {
+        [$travelId, $caseId] = $this->createPendingTravel(employmentId: 1, assigneeUserId: $this->userIds[20]);
+        $userId = $this->userIds[30];
+        $this->useRealApprovalAuthorization($userId, [
+            ['time.travel.approve', AnchorType::COMPANY, null],
+            ['workflow.case.decide', AnchorType::COMPANY, null],
+        ], $this->travelActor($userId, 'COMPANY', null));
+
+        $this->postJson("/v1/travel/requests/{$travelId}/approve", [
+            'decision' => 'APPROVE',
+            'reason' => 'Synthetic company override approval without case membership.',
+        ], ['Idempotency-Key' => 'travel-auth-company-override'])->assertOk();
+
+        $this->assertDatabaseHas('business_trip_records', ['id' => $travelId, 'status' => 'APPROVED']);
+        $this->assertDatabaseHas('decisions', ['case_id' => $caseId]);
+    }
+
     public function test_org_unit_specialist_can_approve_in_scope_and_gets_404_out_of_scope(): void
     {
         [$inTravel, $inCase] = $this->createPendingTravel(employmentId: 1, assigneeUserId: $this->userIds[30]);

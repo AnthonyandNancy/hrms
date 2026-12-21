@@ -1,0 +1,2 @@
+PASS: docker_up first-install guard scenarios (arguments, stages, secrets, parity, concurrency, signals)
+guard_first_exit=0

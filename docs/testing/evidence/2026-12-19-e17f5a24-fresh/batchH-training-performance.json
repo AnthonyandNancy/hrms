@@ -1,0 +1,376 @@
+{
+  "generatedAt": "2026-12-19T01:59:59.747Z",
+  "commit": "e17f5a24",
+  "businessDate": "2026-12-19",
+  "total": 20,
+  "pass": 16,
+  "fail": 4,
+  "results": [
+    {
+      "id": "H1-TRAINING-PLAN",
+      "bug": null,
+      "name": "创建培训计划 201 且 DB 落库；重复计划编码 409 TRAINING_PLAN_DUPLICATE",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "planId": 1,
+        "db": "AI-H 培训计划|2026|80000|CNY",
+        "dup": 409,
+        "dupReason": "TRAINING_PLAN_DUPLICATE"
+      }
+    },
+    {
+      "id": "H2-TRAINING-COURSE",
+      "bug": null,
+      "name": "创建课程 201 且挂接到计划；不存在计划 422",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "courseId": 1,
+        "db": "1|AI-H讲师|ONSITE|120",
+        "badPlan": 422,
+        "badFields": {
+          "plan_id": [
+            "The training plan does not exist."
+          ]
+        }
+      }
+    },
+    {
+      "id": "H3-TRAINING-PROGRAM",
+      "bug": null,
+      "name": "创建培训项目 201 且 DB 落库",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "programId": 2,
+        "db": "AI-H 培训项目|20|ACTIVE"
+      }
+    },
+    {
+      "id": "H4-TRAINING-SESSION",
+      "bug": null,
+      "name": "创建场次(容量1) 201 且时间保存为 UTC；结束早于开始/结束日期早于开始 422",
+      "status": "FAIL",
+      "detail": {
+        "status": 201,
+        "sessionId": 1,
+        "db": "1|2026-12-20 01:00:00.000000|2026-12-20 03:00:00.000000|SCHEDULED",
+        "bad": 422,
+        "badFields": {
+          "ends_on": [
+            "Session end date must be on or after start date."
+          ]
+        }
+      }
+    },
+    {
+      "id": "H5-TRAINING-ENROLL-CAPACITY",
+      "bug": null,
+      "name": "报名 201 ENROLLED 且 DB 落库；容量满后另一员工报名 409 TRAINING_CAPACITY_REACHED；同员工重复报名幂等 200 不再新增",
+      "status": "PASS",
+      "detail": {
+        "enroll": 201,
+        "enrollmentId": 1,
+        "db": "ENROLLED|2",
+        "full": 409,
+        "fullReason": "TRAINING_CAPACITY_REACHED",
+        "duplicate": 200,
+        "rows": "1"
+      }
+    },
+    {
+      "id": "H6-TRAINING-CHECKIN",
+      "bug": null,
+      "name": "签到 201 且 DB 时间/study 证据保存；倒序时间 422；不同签退重复被拒 409 TRAINING_CHECKOUT_CONFLICT；相同签退重复 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 201,
+        "checkinId": 1,
+        "db": "2026-12-20 01:00:00|2026-12-20 03:00:00",
+        "bad": 422,
+        "badReason": "TRAINING_CHECKOUT_TIME_INVALID",
+        "conflict": 409,
+        "conflictReason": "TRAINING_CHECKOUT_CONFLICT",
+        "same": 200,
+        "rows": "1"
+      }
+    },
+    {
+      "id": "H7-TRAINING-FEEDBACK-COMPLETE",
+      "bug": null,
+      "name": "记录培训反馈 201；完成报名 200 且 DB COMPLETED/PASS/94/attended=1；已完成报名不可取消 409 TRAINING_ENROLLMENT_NOT_CANCELLABLE",
+      "status": "PASS",
+      "detail": {
+        "feedback": 201,
+        "fbId": 1,
+        "fbDb": "5|RECORDED",
+        "complete": 200,
+        "enrollDb": "COMPLETED|1|PASS|94|2026-12-20",
+        "cancel": 409,
+        "cancelReason": "TRAINING_ENROLLMENT_NOT_CANCELLABLE"
+      }
+    },
+    {
+      "id": "H8-TRAINING-RECORDS-REPORT",
+      "bug": null,
+      "name": "培训记录查询 200 反映已完成报名/签到/反馈；培训报表 200 可按计划读取",
+      "status": "PASS",
+      "detail": {
+        "records": 200,
+        "item": {
+          "status": "COMPLETED",
+          "study_minutes": 120,
+          "checkin_count": 1,
+          "feedback_count": 1
+        },
+        "reportStatus": 200,
+        "reportItems": [
+          {
+            "plan_id": 1,
+            "code": "AI_H_PLAN_20261219015947",
+            "title": "AI-H 培训计划",
+            "year": 2026,
+            "budget_cents": 80000,
+            "training_cost_cents": 10000,
+            "currency": "CNY",
+            "course_count": 1,
+            "session_count": 1,
+            "enrolled_count": 1,
+            "completed_count": 1,
+            "completion_rate_bps": 10000,
+            "exam_pass_count": 1,
+            "exam_pass_rate_bps": 10000,
+            "study_minutes_total": 120,
+            "feedback_count": 1,
+            "average_feedback_rating_bps": 10000
+          }
+        ]
+      }
+    },
+    {
+      "id": "H9-TRAINING-CANCEL-RELEASE",
+      "bug": null,
+      "name": "取消报名 200 且 DB CANCELLED；重复取消 200 不重复写；已取消报名不可完成 409 TRAINING_ENROLLMENT_NOT_ACTIVE；取消后释放名额可再报名 201",
+      "status": "PASS",
+      "detail": {
+        "enroll": 201,
+        "enrollmentId": 2,
+        "cancel": 200,
+        "db": "CANCELLED",
+        "cancelAgain": 200,
+        "completeCancelled": 409,
+        "completeReason": "TRAINING_ENROLLMENT_NOT_ACTIVE",
+        "enrollAfterRelease": 201,
+        "e8Id": 3,
+        "rows": "2"
+      }
+    },
+    {
+      "id": "H10-TRAINING-EXAM-ATTEMPT",
+      "bug": null,
+      "name": "创建并已发布考试 201 PUBLISHED；重复发布已发布考试 409；无考试记录完成被拒 409 TRAINING_EXAM_ATTEMPT_REQUIRED；提交 86 分考试 201，完成后报名 DB COMPLETED/PASS/score=86 与考试通过一致",
+      "status": "FAIL",
+      "detail": {
+        "exam": 201,
+        "examId": 1,
+        "examDb": "PUBLISHED|60|100|1",
+        "publishAgain": 409,
+        "publishAgainReason": "EXAM_ALREADY_PUBLISHED",
+        "noAttempt": 409,
+        "noAttemptReason": "TRAINING_EXAM_ATTEMPT_REQUIRED",
+        "attempt": 409,
+        "attemptId": null,
+        "attemptDb": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=[REDACTED] factoryhr-mysql-1 mysql --default-character-set=utf8mb4 -uroot factoryhr -N -B -e SELECT CONCAT(score,'|',passed) FROM training_exam_attempts WHERE id=NaN;\nERROR 1054 (42S22) at line 1: Unknown column 'NaN' in 'where clause'\n",
+        "completeAfter": 409,
+        "enrollmentDb": "NULL"
+      }
+    },
+    {
+      "id": "H11-PERF-TEMPLATE",
+      "bug": null,
+      "name": "创建绩效模板 201 (权重和=100) 且 DB 版本=1；权重和≠100 被拒 422 INVALID_WEIGHT_TOTAL",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "tplId": 2,
+        "db": "2|1",
+        "bad": 422,
+        "badReason": "INVALID_WEIGHT_TOTAL"
+      }
+    },
+    {
+      "id": "H12-PERF-INDICATOR",
+      "bug": null,
+      "name": "创建绩效指标 201 且 DB 落库；重复编码 409 PERFORMANCE_INDICATOR_DUPLICATE",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "indId": 1,
+        "db": "AI-H 绩效指标|PERFORMANCE|1",
+        "dup": 409,
+        "dupReason": "PERFORMANCE_INDICATOR_DUPLICATE"
+      }
+    },
+    {
+      "id": "H13-PERF-CYCLE",
+      "bug": null,
+      "name": "创建绩效周期 201 且 DB ACTIVE；结束早于开始 422",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "cycleId": 1,
+        "db": "ACTIVE|2026-01-01|2026-12-31",
+        "bad": 422,
+        "badFields": {
+          "period_to": [
+            "周期结束 必须是一个在 周期开始 之后的日期。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "H14-PERF-GOAL",
+      "bug": null,
+      "name": "创建绩效目标 201 且 DB 落库(周期/员工/指标/权重)",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "goalId": 1,
+        "db": "1|2|1|60|DRAFT"
+      }
+    },
+    {
+      "id": "H15-PERF-REVIEW-CREATE",
+      "bug": null,
+      "name": "创建绩效评价草稿 201 且 DB DRAFT，自评写入",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "revId": 1,
+        "db": "DRAFT|B|AI-H 自评：目标达成"
+      }
+    },
+    {
+      "id": "H16-PERF-REVIEW-SUBMIT",
+      "bug": null,
+      "name": "提交绩效评价 200 且 DB SUBMITTED、manager_rating=A；已提交再次编辑 409 REVIEW_DECIDED 且原值不变",
+      "status": "PASS",
+      "detail": {
+        "submit": 200,
+        "db": "SUBMITTED|B|A",
+        "again": 409,
+        "againReason": "REVIEW_DECIDED"
+      }
+    },
+    {
+      "id": "H17-PERF-CALIBRATE-FEEDBACK",
+      "bug": null,
+      "name": "校准绩效评价 200 且 DB calibrated_rating=A+、校准记录 previous=A；写入绩效反馈 201 且 DB 落库",
+      "status": "FAIL",
+      "detail": {
+        "calibration": 200,
+        "calId": 1,
+        "reviewDb": "A+|B|A",
+        "calDb": "NULL",
+        "feedback": 201,
+        "fbId": 1,
+        "fbDb": "MANAGER|A|AI-H 主管反馈"
+      }
+    },
+    {
+      "id": "H18-PERF-PUBLISH",
+      "bug": null,
+      "name": "发布绩效周期 200 且 DB PUBLISHED、写入不可变结果快照(final_rating=A+ 校准优先)；重复发布 409 CYCLE_PUBLISHED",
+      "status": "PASS",
+      "detail": {
+        "publish": 200,
+        "db": "PUBLISHED|1|1",
+        "snapshots": "1",
+        "snapRow": "A+|A+|A|B",
+        "again": 409,
+        "againReason": "CYCLE_PUBLISHED"
+      }
+    },
+    {
+      "id": "H19-PERF-PUBLISHED-FREEZE",
+      "bug": null,
+      "name": "已发布周期冻结：校准/新建目标/新建评价均 409 CYCLE_PUBLISHED 且 DB 无新增",
+      "status": "PASS",
+      "detail": {
+        "calibrate": 409,
+        "calibrateReason": "CYCLE_PUBLISHED",
+        "goal": 409,
+        "goalReason": "CYCLE_PUBLISHED",
+        "review": 409,
+        "reviewReason": "CYCLE_PUBLISHED",
+        "reviewDb": "A+",
+        "calRows": "1"
+      }
+    },
+    {
+      "id": "H20-PERF-RESULTS-SNAPSHOT",
+      "bug": null,
+      "name": "绩效结果读取 200 返回已发布快照(snapshot=true)且 final_rating=A+、review_id 匹配",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "snapshot": true,
+        "pending": false,
+        "item": {
+          "review_id": 1,
+          "cycle_id": 1,
+          "employment_id": 2,
+          "cycle_status": "PUBLISHED",
+          "status": "PUBLISHED",
+          "self_rating": "B",
+          "manager_rating": "A",
+          "calibrated_rating": "A+",
+          "final_rating": "A+",
+          "score_scaled": null,
+          "grade": "A+",
+          "source_revision": "8c74934cf400782c97ddef4698452950ad480ee673e37e6baeb8324b2089d0c4",
+          "snapshot": true,
+          "published_at": "2026-12-19T01:59:57Z",
+          "published_by": 1,
+          "submitted_at": null
+        },
+        "keys": [
+          "snapshot",
+          "pending",
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "as_of",
+          "freshness",
+          "source_hash",
+          "partial",
+          "partial_reason",
+          "drilldown"
+        ]
+      }
+    }
+  ],
+  "stamp": "20261219015947",
+  "created": {
+    "stamp": "20261219015947",
+    "businessDate": "2026-12-19",
+    "training": {
+      "planId": 1,
+      "courseId": 1,
+      "programId": 2,
+      "session1Id": 1,
+      "enrollment1Id": 1,
+      "feedbackId": 1,
+      "session2Id": 2,
+      "enrollment8Id": 3
+    },
+    "performance": {
+      "templateId": 2,
+      "indicatorId": 1,
+      "cycleId": 1,
+      "reviewId": 1
+    }
+  }
+}

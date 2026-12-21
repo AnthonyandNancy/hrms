@@ -7,6 +7,7 @@ namespace Tests\Integration;
 use App\Modules\Organization\Contracts\DemoOrganizationSeeder;
 use App\Modules\Organization\Contracts\OrganizationFacts;
 use App\Modules\People\Contracts\OrgAssignmentImpactDirectory;
+use App\Modules\People\Models\EmploymentArchivePeriod;
 use Tests\Support\PeopleTestCase;
 
 final class ModuleContractBoundaryTest extends PeopleTestCase
@@ -42,6 +43,27 @@ final class ModuleContractBoundaryTest extends PeopleTestCase
             ->assertJsonPath('data.affected_employee_count', 1);
 
         $this->assertNotNull($assignment->id);
+    }
+
+    public function test_people_impact_excludes_employment_archived_on_the_as_of_date(): void
+    {
+        $scenario = $this->scenario();
+        $org = $scenario->orgUnit('IMPACT-ARCHIVED');
+        $employment = $scenario->employment($scenario->person(), 'IMPACT-ARCHIVED-1');
+        $scenario->assignment($employment, $org);
+        EmploymentArchivePeriod::query()->create([
+            'employment_id' => $employment->id,
+            'archived_from' => '2026-11-20',
+            'archived_to' => null,
+            'archived_by' => 10,
+            'archive_reason' => 'Synthetic archive impact regression',
+            'recorded_at' => now(),
+        ]);
+
+        $impact = app(OrgAssignmentImpactDirectory::class)->impactCounts([$org->id], '2026-11-23');
+
+        $this->assertSame(0, $impact->employeeCount);
+        $this->assertSame(0, $impact->managerCount);
     }
 
     public function test_demo_seeder_contract_is_idempotent_and_org_owned(): void

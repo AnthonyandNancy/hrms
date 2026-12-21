@@ -1,0 +1,16 @@
+---DB notice intent evidence---
+id	notice_id	revision_no	status	attempts	last_error	planned_publish_at	authorization_valid_until	authorization_evidence_json
+1	1	1	SCHEDULED	0	NULL	2026-12-19 01:00:00	2027-12-16 00:00:00	[{"valid_to": "2027-12-16 00:00:00", "anchor_id": null, "binding_id": 52, "capability": "engagement.notice.publish", "anchor_type": "COMPANY"}]
+2	2	1	SCHEDULED	0	NULL	2026-12-20 02:00:00	2027-12-16 00:00:00	[{"valid_to": "2027-12-16 00:00:00", "anchor_id": null, "binding_id": 52, "capability": "engagement.notice.publish", "anchor_type": "COMPANY"}]
+3	3	1	SCHEDULED	0	NULL	2026-12-16 01:00:00	2027-12-16 00:00:00	[{"valid_to": "2027-12-16 00:00:00", "anchor_id": null, "binding_id": 52, "capability": "engagement.notice.publish", "anchor_type": "COMPANY"}]
+4	4	1	SCHEDULED	0	NULL	2026-12-20 03:00:00	2027-12-16 00:00:00	[{"valid_to": "2027-12-16 00:00:00", "anchor_id": null, "binding_id": 52, "capability": "engagement.notice.publish", "anchor_type": "COMPANY"}]
+5	5	1	SCHEDULED	0	NULL	2026-12-16 01:00:00	2027-12-16 00:00:00	[{"valid_to": "2027-12-16 00:00:00", "anchor_id": null, "binding_id": 52, "capability": "engagement.notice.publish", "anchor_type": "COMPANY"}]
+id	title	status	planned_publish_at
+1	AI?????_20261217005023	APPROVED	2026-12-19 01:00:00
+2	AI??????_20261217010938	APPROVED	2026-12-20 02:00:00
+3	AI??????_20261217010938	APPROVED	2026-12-16 01:00:00
+4	AI????_20261217012155	APPROVED	2026-12-20 03:00:00
+5	AI????_20261217012155	APPROVED	2026-12-16 01:00:00
+6	AI??B4_20261217012504	ARCHIVED	2026-12-20 02:00:00
+7	AI????_20261217012907	PUBLISHED	NULL
+8	AI????_20261217012907	DRAFT	NULL

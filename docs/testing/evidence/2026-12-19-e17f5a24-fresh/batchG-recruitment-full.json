@@ -1,0 +1,337 @@
+{
+  "generatedAt": "2026-12-19T01:59:46.189Z",
+  "commit": "e17f5a24",
+  "businessDate": "2026-12-19",
+  "total": 20,
+  "pass": 19,
+  "fail": 1,
+  "results": [
+    {
+      "id": "G1-REQ-CREATE",
+      "bug": null,
+      "name": "创建招聘需求 201，DB PENDING_APPROVAL，生成 REQ Case 与审批人",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "rid": 1,
+        "caseId": 14,
+        "db": "PENDING_APPROVAL|2|12000000|CNY",
+        "members": "1:REQUESTER,2:APPROVER"
+      }
+    },
+    {
+      "id": "G2-OPENING-REQUIRES-APPROVAL",
+      "bug": null,
+      "name": "未审批需求发布职位渠道被拒 409 REQUISITION_NOT_APPROVED 且无行写入",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "reason": "REQUISITION_NOT_APPROVED",
+        "openings": "0"
+      }
+    },
+    {
+      "id": "G3-REQ-APPROVE",
+      "bug": null,
+      "name": "HR 审批需求 Case 200 effect APPLIED，DB APPROVED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "effect": "APPLIED",
+        "db": "APPROVED"
+      }
+    },
+    {
+      "id": "G4-OPENING-AFTER-APPROVAL",
+      "bug": null,
+      "name": "已审批需求开放 EXTERNAL 招聘渠道 201 且 DB OPEN",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "openingId": 1,
+        "db": "OPEN|EXTERNAL"
+      }
+    },
+    {
+      "id": "G5-CANDIDATE-CREATE",
+      "bug": null,
+      "name": "创建候选人 201，DB 落库且邮箱以 hash 存储、不自动创建 IAM 用户；同邮箱重复 409",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "cid": 1,
+        "dup": 409,
+        "dupReason": "CANDIDATE_DUPLICATE",
+        "users": "0",
+        "emailHashPresent": "1"
+      }
+    },
+    {
+      "id": "G6-APPLICATION",
+      "bug": null,
+      "name": "候选人应聘已审批需求 201，DB application 记录唯一",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "appId": 1,
+        "db": "1"
+      }
+    },
+    {
+      "id": "G7-INTERVIEW",
+      "bug": null,
+      "name": "创建面试 201，DB 排期保存；无时区偏移时间被拒 422",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "interviewId": 1,
+        "db": "SCHEDULED|VIDEO|AI-G面试官",
+        "bad": 422,
+        "badFields": {
+          "scheduled_at": [
+            "The scheduled at field must be an RFC3339 instant with an explicit UTC offset or Z."
+          ]
+        }
+      }
+    },
+    {
+      "id": "G8-EVALUATION",
+      "bug": null,
+      "name": "提交面试评估 201 且 DB rating/recommendation 落库",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "evId": 1,
+        "db": "5|STRONG_YES|RECORDED"
+      }
+    },
+    {
+      "id": "G9-COMMUNICATION",
+      "bug": null,
+      "name": "记录候选人沟通 201 且 DB 落库",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "commId": 1,
+        "db": "EMAIL|OUTBOUND|APPLICATION"
+      }
+    },
+    {
+      "id": "G10-OFFER-CREATE",
+      "bug": null,
+      "name": "创建 Offer 201，DB PENDING_APPROVAL 且生成 OFFER_APPROVAL Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "offerId": 1,
+        "caseId": 15,
+        "db": "PENDING_APPROVAL|1|15",
+        "members": "1:REQUESTER,2:APPROVER"
+      }
+    },
+    {
+      "id": "G11-OFFER-ACCEPT-REQUIRES-APPROVAL",
+      "bug": null,
+      "name": "未审批 Offer 直接接受被拒 409 INVALID_OFFER_TRANSITION，无入职草稿/员工创建",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "reason": "INVALID_OFFER_TRANSITION",
+        "offerDb": "PENDING_APPROVAL"
+      }
+    },
+    {
+      "id": "G12-OFFER-APPROVE",
+      "bug": null,
+      "name": "HR 审批 Offer Case 200 effect APPLIED，offer DB APPROVED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "effect": "APPLIED",
+        "db": "APPROVED|15"
+      }
+    },
+    {
+      "id": "G13-OFFER-ACCEPT",
+      "bug": null,
+      "name": "接受已审批 Offer 201，offer ACCEPTED，创建唯一 ONBOARDING 草稿 Case；尚未创建 Person/Employment/IAM",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "onboardingCaseId": 16,
+        "offerDb": "ACCEPTED",
+        "intents": "1",
+        "emp": "0"
+      }
+    },
+    {
+      "id": "G14-CONVERT-PENDING-ONBOARDING",
+      "bug": null,
+      "name": "入职未生效前 convert 返回 202 PENDING_ONBOARDING，无 Employee/Conversion 行",
+      "status": "PASS",
+      "detail": {
+        "status": 202,
+        "body": "{\"conversion_id\":null,\"candidate_id\":1,\"employment_id\":null,\"person_id\":null,\"offer_id\":1,\"org_unit_id\":1,\"employee_no\":\"AI-G-EMP-20261219015933\",\"status\":\"PENDING_ONBOARDING\",\"onboarding_case_id\":16,\"onboarding_status\":\"DRAFT\",\"converted_at\":null,\"business_replayed\":false}",
+        "conversions": "0"
+      }
+    },
+    {
+      "id": "G15-ONBOARDING-SUBMIT-APPROVE",
+      "bug": null,
+      "name": "提交并审批入职 Case 200 effect APPLIED；创建 Employee/Assignment/Terms(Offer 薪资)/薪酬草稿；无 IAM 账号",
+      "status": "FAIL",
+      "detail": {
+        "submit": 200,
+        "approve": 200,
+        "effect": "APPLIED",
+        "empId": 1018,
+        "onbRows": "AI-G-EMP-20261219015933|PROBATION|2027-06-01|Unspecified|1600000|CNY|1",
+        "comp": "1600000|CNY|DRAFT|ONBOARDING",
+        "usersWithCandidateEmail": "0",
+        "contractDraft": "1"
+      }
+    },
+    {
+      "id": "G16-CONVERT-COMPLETED-IDEMPOTENT",
+      "bug": null,
+      "name": "入职生效后 convert 201 COMPLETED 绑定同一 employment/person，候选人与 conversion 落库；重复 convert 200 返回同一 conversion",
+      "status": "PASS",
+      "detail": {
+        "first": 201,
+        "second": 200,
+        "convId": 1,
+        "recovered": 1,
+        "body": "{\"conversion_id\":1,\"candidate_id\":1,\"employment_id\":1018,\"person_id\":24,\"offer_id\":1,\"org_unit_id\":1,\"employee_no\":\"AI-G-EMP-20261219015933\",\"status\":\"CONVERTED\",\"onboarding_case_id\":16,\"converted_at\":\"2026-12-19T01:59:44Z\",\"business_replayed\":false}",
+        "candidateDb": "CONVERTED",
+        "conversions": "1",
+        "users": "0"
+      }
+    },
+    {
+      "id": "G17-RECRUITMENT-PROJECTIONS",
+      "bug": null,
+      "name": "招聘看板/预算/报表投影实时反映需求：headcount=1?（需求 2）、hired_count=1、committed=1600000、vacancy 正确",
+      "status": "PASS",
+      "detail": {
+        "board": 200,
+        "row": {
+          "requisition_id": 1,
+          "requisition_no": "AI-G-REQ-20261219015933",
+          "title": "AI-G 招聘全链路需求",
+          "status": "APPROVED",
+          "org_unit_id": 1,
+          "headcount": 2,
+          "openings_count": 1,
+          "candidate_count": 1,
+          "interview_count": 1,
+          "offer_count": 1,
+          "accepted_offers": 1,
+          "hired_count": 1,
+          "vacancy_count": 1,
+          "fill_rate_bps": 5000
+        },
+        "budgetRow": {
+          "requisition_id": 1,
+          "requisition_no": "AI-G-REQ-20261219015933",
+          "title": "AI-G 招聘全链路需求",
+          "status": "APPROVED",
+          "headcount": 2,
+          "budget_minor": 12000000,
+          "budget_currency": "CNY",
+          "committed_offer_minor": 1600000,
+          "budget_variance_minor": 10400000,
+          "filled_headcount": 1,
+          "vacancy_count": 1
+        },
+        "reportRow": {
+          "requisition_id": 1,
+          "requisition_no": "AI-G-REQ-20261219015933",
+          "title": "AI-G 招聘全链路需求",
+          "status": "APPROVED",
+          "headcount": 2,
+          "openings_count": 1,
+          "candidate_count": 1,
+          "interview_count": 1,
+          "offer_count": 1,
+          "accepted_offers": 1,
+          "hired_count": 1,
+          "fill_rate_bps": 5000,
+          "time_to_hire_days": 0
+        }
+      }
+    },
+    {
+      "id": "G18-REQUISITION-EXPORT",
+      "bug": null,
+      "name": "招聘需求导出 200 且包含本轮需求编号",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "lines": 3,
+        "header": "ID,需求编号,需求名称,组织ID,状态,招聘人数,预算分,币种,目标到岗日"
+      }
+    },
+    {
+      "id": "G19-CANDIDATE-PII-MINIMIZATION",
+      "bug": null,
+      "name": "候选人列表 200 且不回显明文邮箱/手机号/身份证明文",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "candidate_id",
+          "display_name",
+          "status",
+          "application_id",
+          "application_stage",
+          "has_email",
+          "has_mobile",
+          "source",
+          "requisition_id",
+          "onboarding_case_id",
+          "conversion_status",
+          "offer_id",
+          "offer_status",
+          "base_salary_minor",
+          "salary_currency",
+          "salary_scheme_code",
+          "offer_start_date",
+          "next_interview_at",
+          "converted_employment_id",
+          "converted_employee_no",
+          "recorded_at"
+        ],
+        "hasRawEmail": false,
+        "hasRawMobile": false
+      }
+    },
+    {
+      "id": "G20-REQ-CLOSE-CONFLICT",
+      "bug": null,
+      "name": "关闭已审批需求 200 且 DB CLOSED；之后创建 Offer 被拒 409 REQUISITION_NOT_APPROVED",
+      "status": "PASS",
+      "detail": {
+        "closeStatus": 200,
+        "reqStatus": "CLOSED",
+        "offerClosed": 409,
+        "offerReason": "REQUISITION_NOT_APPROVED",
+        "closedBody": "{\"requisition_id\":1,\"requisition_no\":\"AI-G-REQ-20261219015933\",\"title\":\"AI-G 招聘全链路需求\",\"org_unit_id\":1,\"owner_employment_id\":null,\"org_unit_name\":\"锦禾人事管理系统总部\",\"status\":\"CLOSED\",\"headcount\":2,\"budget_minor\":12000000,\"budget_currency\":\"CNY\",\"t"
+      }
+    }
+  ],
+  "stamp": "20261219015933",
+  "created": {
+    "stamp": "20261219015933",
+    "businessDate": "2026-12-19",
+    "requisitionId": 1,
+    "requisitionCaseId": 14,
+    "openingId": 1,
+    "candidateId": 1,
+    "interviewId": 1,
+    "offerId": 1,
+    "offerCaseId": 15,
+    "offerAcceptOnboardingCaseId": 16,
+    "convertedEmploymentId": 1018
+  }
+}

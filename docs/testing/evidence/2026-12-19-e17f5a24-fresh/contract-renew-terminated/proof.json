@@ -1,0 +1,51 @@
+{
+  "generatedAt": "2026-12-19T02:11:50.471Z",
+  "commit": "e17f5a24",
+  "businessDate": "2026-12-19",
+  "stamp": "20261219021150",
+  "steps": {},
+  "before": {
+    "case": "12|CONTRACT_RENEW|SUBMITTED|NONE|1016",
+    "employment": "1016|AI-F-ONB-20261219015852|TERMINATED|2027-06-30|2027-07-01",
+    "termsCount": "2",
+    "contractVersions": "1",
+    "contracts": "1"
+  },
+  "approve": {
+    "status": 200,
+    "code": "OK",
+    "reqId": "01MA613R26K5AKN4XRH0ARAMWE",
+    "data": {
+      "case_id": 12,
+      "application_status": "APPROVED",
+      "effect_status": "FAILED",
+      "effects": [
+        {
+          "effect_id": 22,
+          "effect_type": "lifecycle.contract_renew",
+          "status": "FAILED",
+          "attempts": 1,
+          "requires_escalation": false,
+          "failure_summary": "Effect execution failed.",
+          "failed_at": "2026-12-19T02:11:51Z",
+          "reversal_of_id": null,
+          "reversal_reason": null,
+          "effective_on": null
+        }
+      ]
+    }
+  },
+  "after": {
+    "case": "12|CONTRACT_RENEW|APPROVED|FAILED|1016",
+    "employment": "1016|AI-F-ONB-20261219015852|TERMINATED|2027-06-30|2027-07-01",
+    "termsCount": "2",
+    "latestTerms": "24|2027-04-01|1500000|TERMS_CHANGE",
+    "contractVersions": "1",
+    "contracts": "1",
+    "effects": "22|lifecycle.contract_renew|FAILED|1|Effect execution failed."
+  },
+  "verdict": {
+    "issue": "Contract renewal lifecycle case for TERMINATED employment should be rejected at creation or fail-closed at effect with EMPLOYMENT_TERMINATED; actual creation 201 SUBMITTED and approve result needs verify",
+    "confirmed": true
+  }
+}

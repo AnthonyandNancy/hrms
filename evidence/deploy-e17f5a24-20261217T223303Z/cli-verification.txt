@@ -1,0 +1,24 @@
+=== health ===
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true},"time":"2026-12-17T22:52:00Z"},"request_id":"01MA3392Y2PZWT1N5CC3N88B6W"}
+=== live ===
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","time":"2026-12-17T22:52:00Z"},"request_id":"01MA33932RX052A1XMHQ9R904E"}
+=== ready ===
+{"code":"OK","message":"OK","data":{"status":"ready","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true,"migrations":true,"installation":true,"administrator":true},"workflow_assignees":"configured","time":"2026-12-17T22:52:00Z"},"request_id":"01MA33936QZ4YV9B0E9XPMGDPJ"}
+=== meta ===
+{"code":"OK","message":"OK","data":{"version":"1.0.0","environment":"local","server_time":"2026-12-17T22:52:00Z","supported_timezones":["UTC","Asia\/Shanghai","Asia\/Singapore","Asia\/Hong_Kong","Asia\/Tokyo"],"api_version":"v1","commit":"e17f5a246213b123a28f33c86a826a7d7308df22","build_time":"2026-12-17T22:33:03Z","spa_build_sha":"e17f5a246213b123a28f33c86a826a7d7308df22"},"request_id":"01MA3393BKDW3K8ANZ73M73DN2"}
+=== up-json ===
+{"status":"up"}
+=== smoke ===
+[2026-12-17T22:40:18Z] base_url=http://localhost:5180
+  live: code=OK request_id=01MA32KNVB1GS1JCBCJFHXT6V9
+  ready: code=OK request_id=01MA32KP9HA0MVGC0Y6PG9CH3Q
+  health: code=OK request_id=01MA32KPSHG5EV38M3ADKTYXJR
+  meta-a: code=OK request_id=01MA32KQ8JS0QM1NZEGSQ80SRV
+  meta-b: code=OK request_id=01MA32KQRKTXC15KD9XR47B806
+  idempotent read: /v1/meta stable fields identical on repeat
+PASS: release commit matches e17f5a246213b123a28f33c86a826a7d7308df22
+  authorized denial: code=UNAUTHENTICATED status=401
+  secret: code=OK request_id=01MA32KSCHV43KEB9QCAYH6GT2
+PASS: secret not echoed by /v1/meta
+PASS: feature route unauthenticated=401
+PASS: smoke base_url=http://localhost:5180 checks=7

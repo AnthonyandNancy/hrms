@@ -13,6 +13,7 @@ use App\Modules\Payroll\Models\PayrollRunEmployee;
 use App\Modules\Payroll\Models\PayrollRunMember;
 use App\Modules\Payroll\Models\PayrollScheme;
 use App\Modules\Payroll\Models\PayrollSchemeItem;
+use App\Modules\Time\Contracts\OvertimePayrollRunAssignment;
 use App\Shared\Authorization\Contracts\PayrollRunMembershipDirectory;
 use App\Shared\Authorization\FieldSet;
 use App\Shared\Exceptions\ConflictException;
@@ -36,6 +37,7 @@ final class PayrollRunService
         private readonly Clock $clock,
         private readonly AuditRecorder $audit,
         private readonly PayrollRunMembershipDirectory $membership,
+        private readonly OvertimePayrollRunAssignment $overtimeAssignments,
     ) {}
 
     /**
@@ -113,6 +115,12 @@ final class PayrollRunService
                     'created_at' => $this->clock->now(),
                     'updated_at' => $this->clock->now(),
                 ]);
+
+                $this->overtimeAssignments->assignToRun(
+                    runId: (int) $run->id,
+                    period: $period,
+                    recordIds: array_values(array_map('intval', (array) ($data['overtime_record_ids'] ?? []))),
+                );
 
                 $this->audit->record(
                     actorUserId: $actorUserId,

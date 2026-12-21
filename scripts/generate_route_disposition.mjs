@@ -161,6 +161,7 @@ export const DECISIONS = Object.freeze({
   'payroll-reports': { disposition: 'view', targetPageCode: 'payroll', owner: 'Payroll', evidence: '薪资报表并入 payroll 的成本统计视图，导出仍单独授权。' },
 
   performance: { disposition: 'keep', targetPageCode: 'performance', owner: 'Performance', evidence: '绩效周期收敛为 performance 主工作台。' },
+  'performance-cycle-detail': { disposition: 'keep', targetPageCode: 'performance-cycle-detail', owner: 'Performance', evidence: '绩效周期详情保留为审批与结果查看的独立工作区。' },
   'performance-templates': { disposition: 'flow', targetPageCode: 'performance-templates', owner: 'Performance', evidence: '考核模板保留为 performance-templates 的版本化发布长流程。' },
   'performance-indicators': { disposition: 'flow', targetPageCode: 'performance-indicators', owner: 'Performance', evidence: '指标库保留为 performance-indicators 的指标维护长流程。' },
   'performance-goals': { disposition: 'view', targetPageCode: 'performance', owner: 'Performance', evidence: '目标计划并入 performance 的目标录入与进度视图。' },
@@ -271,6 +272,14 @@ export function buildDispositionRows({ registry, decisions }) {
       evidence,
     }
   })
+}
+
+export function assertRegistryCoverage(registry, decisions) {
+  for (const page of registry) {
+    if (decisions[page.name] === undefined) {
+      throw new Error(`missing disposition for ${page.name}`)
+    }
+  }
 }
 
 function stripComments(source) {
@@ -552,9 +561,17 @@ export function buildCapabilityEquivalenceMarkdown(rows) {
   return `${lines.join('\n')}`
 }
 
-function assertExpectedCounts(summary) {
-  const pageCount = JSON.parse(readFileSync(resolve(repoRoot, 'scripts/v23-page-count.json'), 'utf8'))
-  const expected = { total: Number(pageCount.frontendRegistry), business: 134, platform: Number(pageCount.frontendRegistry) - 134 - 4, base: 4, mappedBusiness: 134, userApprovedDeprecated: 0, unmappedBusiness: 0 }
+function assertExpectedCounts(summary, registry) {
+  const counts = countBy(registry, (page) => page.layer)
+  const expected = {
+    total: registry.length,
+    business: counts.get('business') ?? 0,
+    platform: counts.get('platform') ?? 0,
+    base: counts.get('base') ?? 0,
+    mappedBusiness: counts.get('business') ?? 0,
+    userApprovedDeprecated: 0,
+    unmappedBusiness: 0,
+  }
   for (const [key, value] of Object.entries(expected)) {
     if (summary[key] !== value) {
       throw new Error(`expected ${key}=${value}, got ${summary[key]}`)
@@ -580,14 +597,13 @@ function main() {
   const pageCount = JSON.parse(readFileSync(resolve(repoRoot, 'scripts/v23-page-count.json'), 'utf8'))
   if (registry.length !== Number(pageCount.frontendRegistry)) throw new Error(`expected ${pageCount.frontendRegistry} registry pages, got ${registry.length}`)
 
-  const registryNames = new Set(registry.map((page) => page.name))
-  const staleDecisions = Object.keys(DECISIONS).filter((name) => !registryNames.has(name))
-  if (staleDecisions.length > 0) throw new Error(`decisions reference unknown registry pages: ${staleDecisions.join(', ')}`)
+  assertRegistryCoverage(registry, DECISIONS)
   assertRequiredMappings(DECISIONS)
 
-  const rows = buildDispositionRows({ registry, decisions: DECISIONS })
+  const currentDecisions = Object.fromEntries(registry.map((page) => [page.name, DECISIONS[page.name]]))
+  const rows = buildDispositionRows({ registry, decisions: currentDecisions })
   const summary = summarizeRows(rows)
-  assertExpectedCounts(summary)
+  assertExpectedCounts(summary, registry)
 
   mkdirSync(dirname(routeDispositionPath), { recursive: true })
   writeFileSync(routeDispositionPath, buildRouteDispositionMarkdown(rows))

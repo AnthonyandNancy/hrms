@@ -105,6 +105,7 @@ final class OvertimeSettlementService
                 $settlement = OvertimeSettlement::query()->create([
                     'overtime_record_id' => $recordId,
                     'employment_id' => (int) $record->employment_id,
+                    'payroll_run_id' => $record->payroll_run_id !== null ? (int) $record->payroll_run_id : null,
                     'method' => $method,
                     'minutes' => (int) $record->minutes,
                     'reason' => $reason,

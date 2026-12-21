@@ -1,0 +1,132 @@
+=== backend/app/Modules/Lifecycle/Http/Controllers/LifecycleController.php:166-187 ===
+    public function offboarding(Request $request): JsonResponse
+    {
+        $principal = $this->principals->resolve();
+        $today = $this->businessDates->today();
+        $this->assertAllows($principal, 'lifecycle.offboard.manage', AnchorRef::company(), $today->value());
+
+        $data = $request->validate([
+            'employment_id' => ['required', 'integer', 'min:1'],
+            'last_working_date' => ['required', new BusinessDateRule],
+            'termination_type' => ['required', 'string', 'in:RESIGNATION,TERMINATION,RETIREMENT,CONTRACT_END,MUTUAL_AGREEMENT'],
+            'reason_code' => ['required', 'string', 'max:64'],
+            'checklist' => ['sometimes', 'array'],
+            'checklist.*.task_code' => ['required_with:checklist', 'string', 'max:64'],
+            'checklist.*.status' => ['required_with:checklist', 'string', 'in:DONE,WAIVED'],
+            'checklist.*.waiver_reason' => ['nullable', 'string', 'max:500'],
+            'final_payroll_required' => ['sometimes', 'boolean'],
+            'final_payroll_waiver_reason' => ['nullable', 'string', 'max:500'],
+            'submit' => ['sometimes', 'boolean'],
+        ]);
+
+        return $this->command($request, 'offboardings', $principal, $data, LifecycleCaseType::OFFBOARD, $today->value());
+    }
+=== backend/app/Modules/Lifecycle/Services/LifecycleEffectSupport.php:214-265 ===
+    public function createOnboardingChecklist(int $caseId, int $employmentId, string $hireDate): void
+    {
+        foreach ($this->checklist() as $task) {
+            $created = LifecycleTask::query()->firstOrCreate(
+                ['case_id' => $caseId, 'task_code' => $task['task_code']],
+                [
+                    'employment_id' => $employmentId,
+                    'title' => $task['title'],
+                    'status' => LifecycleTask::STATUS_PENDING,
+                    'required' => $task['required'],
+                    'assignee_role' => $task['assignee_role'],
+                    'due_date' => $hireDate,
+                    'recorded_at' => $this->clock->now(),
+                    'source_type' => 'CASE',
+                    'source_id' => $caseId,
+                ],
+            );
+
+            if ($created->wasRecentlyCreated) {
+                $this->audit->record(
+                    actorUserId: null,
+                    action: 'lifecycle.checklist.created',
+                    aggregateType: 'lifecycle_task',
+                    aggregateId: (int) $created->id,
+                    after: [
+                        'case_id' => $caseId,
+                        'employment_id' => $employmentId,
+                        'task_code' => $task['task_code'],
+                        'required' => $task['required'],
+                    ],
+                );
+            }
+        }
+    }
+
+    /**
+     * @return list<array{task_code:string,required:bool,status:string,waiver_reason:string|null}>
+     */
+    public function checklistSnapshot(int $caseId): array
+    {
+        return LifecycleTask::query()
+            ->where('case_id', $caseId)
+            ->orderBy('id')
+            ->get()
+            ->map(static fn (LifecycleTask $task): array => [
+                'task_code' => (string) $task->task_code,
+                'required' => (bool) $task->required,
+                'status' => (string) $task->status,
+                'waiver_reason' => $task->waiver_reason !== null ? (string) $task->waiver_reason : null,
+            ])->all();
+    }
+
+=== backend/app/Modules/Lifecycle/EffectHandlers/OffboardEffectHandler.php:60-72 ===
+            }
+
+            if ($employment->status === 'TERMINATED') {
+                throw new ConflictException('The employment is already terminated.', ['reason' => 'EMPLOYMENT_ALREADY_TERMINATED']);
+            }
+
+            $this->checklists->assertResolved($this->support->checklistSnapshot($command->caseId));
+
+            if (($payload['final_payroll_required'] ?? true) === false && empty($payload['final_payroll_waiver_reason'])) {
+                throw new ValidationException(['final_payroll_waiver_reason' => ['A final payroll waiver needs a reason.']]);
+            }
+
+            $outstanding = $this->leaveBalances->outstanding($employmentId, $lastWorkingDate);
+=== backend/app/Modules/Lifecycle/Domain/ChecklistPolicy.php:18-45 ===
+    public function assertResolved(array $tasks, string $reason = 'CHECKLIST_INCOMPLETE'): void
+    {
+        $unresolved = [];
+
+        foreach ($tasks as $task) {
+            if (! $task['required']) {
+                continue;
+            }
+
+            $status = strtoupper($task['status']);
+
+            if ($status === 'DONE') {
+                continue;
+            }
+
+            if ($status === 'WAIVED' && is_string($task['waiver_reason'] ?? null) && trim($task['waiver_reason']) !== '') {
+                continue;
+            }
+
+            $unresolved[] = $task['task_code'];
+        }
+
+        if ($unresolved !== []) {
+            throw (new ValidationException(
+                ['checklist' => ['Checklist items must be completed or explicitly waived with a reason: '.implode(', ', $unresolved).'.']],
+                'Checklist is incomplete.',
+            ))->withReason($reason);
+        }
+=== backend/app/Modules/Lifecycle/EffectHandlers/OnboardingEffectHandler.php:150-158 ===
+                    hireDate: $hireDate,
+                    terms: $terms,
+                );
+            }
+
+            $this->linkUserIfPresent($command, $payload, $personId, $employmentId);
+            $this->support->createOnboardingChecklist($command->caseId, $employmentId, $hireDate);
+            $this->support->markEffective(
+                caseId: $command->caseId,
+=== grep createOnboardingChecklist usages ===
+backend/app/Modules/Lifecycle/EffectHandlers/OnboardingEffectHandler.php:156:            $this->support->createOnboardingChecklist($command->caseId, $employmentId, $hireDate);
+backend/app/Modules/Lifecycle/Services/LifecycleEffectSupport.php:214:    public function createOnboardingChecklist(int $caseId, int $employmentId, string $hireDate): void

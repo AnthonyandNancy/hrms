@@ -1,0 +1,61 @@
+{
+  "generatedAt": "2026-12-19T02:12:05.939Z",
+  "commit": "e17f5a24",
+  "bug": "BUG-0166",
+  "steps": {
+    "payrollPermissions": {
+      "status": 200,
+      "hasSettle": true,
+      "settleRelated": [
+        "time.overtime.read",
+        "time.overtime.settle"
+      ]
+    },
+    "recordBefore": "1|2|2027-02-15|90|APPROVED",
+    "requestBefore": "1|CONFIRMED|90|1|1",
+    "settlementsBefore": "0",
+    "payrollSettle": {
+      "status": 404,
+      "reqId": "01MA6147W7XG3CTDRNAZ75W26C",
+      "code": "NOT_FOUND",
+      "body": {
+        "code": "NOT_FOUND",
+        "message": "The requested resource was not found.",
+        "data": [],
+        "request_id": "01MA6147W7XG3CTDRNAZ75W26C"
+      }
+    },
+    "settlementsAfterPayroll": "0",
+    "adminSettle": {
+      "status": 201,
+      "reqId": "01MA6148477DGW5DZ8DK347ZJH",
+      "code": "CREATED",
+      "body": {
+        "code": "CREATED",
+        "message": "Created",
+        "data": {
+          "settlement_id": 1,
+          "overtime_record_id": 1,
+          "employment_id": 2,
+          "method": "PAY",
+          "minutes": 90,
+          "timeoff_ledger_entry_id": null,
+          "replayed": false
+        },
+        "request_id": "01MA6148477DGW5DZ8DK347ZJH"
+      }
+    },
+    "settlementDbAfter": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=[REDACTED] factoryhr-mysql-1 mysql --default-character-set=utf8mb4 -uroot factoryhr -N -B -e SELECT CONCAT(id,'|',overtime_record_id,'|',employment_id,'|',method,'|',minutes,'|',status) FROM overtime_settlements WHERE overtime_record_id=",
+    "settlementsAfterAdmin": "1",
+    "authorityBindings": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=[REDACTED] factoryhr-mysql-1 mysql --default-character-set=utf8mb4 -uroot factoryhr -N -B -e SELECT COALESCE(GROUP_CONCAT(CONCAT(anchor_type,':',COALESCE(anchor_id,'NULL'),':',COALESCE(anchor_mode,''))),'') FROM authority_bindings WHERE ",
+    "roleCaps": "time.overtime.read@COMPANY:FIXED,time.overtime.settle@PAYROLL_RUN:DYNAMIC"
+  },
+  "verdict": {
+    "expected": "持有 time.overtime.settle 的合法 PAYROLL_SPECIALIST 应在授权范围内结算已确认加班记录（201 或幂等 200，落一条 settlement）",
+    "actual": "PAYROLL_SPECIALIST 调用返回 404 NOT_FOUND 空 data（与不存在资源同形），settlements 不增；SUPER_ADMIN 同端点 201 落一条 PAY/90/employment2",
+    "confirmed": true,
+    "severity": "P2",
+    "category": "F11",
+    "rootCause": "路由 capability:time.overtime.settle 声明允许 PAYROLL_RUN/COMPANY；PAYROLL_SPECIALIST 持有 time.overtime.settle@PAYROLL_RUN，中间件 permits 通过；OvertimeController::settle 随后以 time.overtime.manage 调 TimeRequestScope::employment 做员工范围解析，而该角色没有 time.overtime.manage，TIME scopeFor 返回 []，导致抛 NotFoundOrForbiddenException 渲染为 404；控制器还在 CommandDefinition/Settle 内把 anchor 写为 COMPANY，与 PAYROLL_RUN 语义不一致。"
+  }
+}

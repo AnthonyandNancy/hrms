@@ -1,0 +1,26 @@
+# BUG-0163 证据 — 预置角色模板将 ORG_UNIT / ORG_SUBTREE 锚点统一设为根组织 id=1
+部署: e78cd143
+来源: backend/app/Modules/IAM/Console/SeedRolePresetsCommand.php templateAnchor()/rootOrgUnitId()
+"ORG_UNIT 语义为单一组织，EloquentPersonEmploymentDirectory::employmentIdsForOrgUnits() 只精确匹配 org_unit_id IN (...)，不自动包含子树。
+DB 统计 (role_capabilities anchor_id=1):
+role_code	anchor_type	cnt
+ATTENDANCE_SPECIALIST	ORG_UNIT	32
+HR_SPECIALIST	ORG_UNIT	55
+RECRUITER	ORG_UNIT	27
+REPORT_VIEWER	ORG_UNIT	8
+组织与员工分布:
+org_unit_id	active_emps
+1	4
+2	1
+3	7
+4	3
+102	1
+103	1
+106	2
+107	2
+实测:
+- HR_SPECIALIST GET /v1/employees 200 total=1 (仅 1001 直属 org1)；详情 1008 => 404；合同导出仅 E001。
+- RECRUITER 创建需求 org_unit_id=1 => 201；org_unit_id=3、4 => 404；列表仅 org1。
+- HR_SPECIALIST 生命周期 Case 列表 as_of=2026-12-17 total=0（范围内新员工 1016 的入职 Case 30 planned_effective_on=2027-08-01，不属于 2026-12-17 生效范围，属正常时点口径；BUG-0163 仍由员工目录/招聘范围证据确认）。
+- ATTENDANCE_SPECIALIST/REPORT_VIEWER 同类仅根组织。
+影响: 默认角色的部门/组织级 HR、招聘、报表范围极窄（仅根直属 1–2 人）；非越权。

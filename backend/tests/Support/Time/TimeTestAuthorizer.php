@@ -37,7 +37,10 @@ final class TimeTestAuthorizer implements Authorizer
 
         return $actor !== null
             && $actor->userId === $p->userId()
-            && $actor->hasCapability($capability);
+            && $actor->hasCapability($capability)
+            && ($anchor->type->value !== 'PAYROLL_RUN'
+                || ! array_key_exists($capability, $actor->capabilityAnchors)
+                || in_array('PAYROLL_RUN:'.(int) $anchor->id, $actor->capabilityAnchors[$capability], true));
     }
 
     public function fields(Principal $p, string $capability, ResourceRef $row): FieldSet

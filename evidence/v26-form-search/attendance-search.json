@@ -1,0 +1,22 @@
+{
+  "measurements": [
+    {
+      "className": "attendance-date-time-picker",
+      "width": 399,
+      "height": 36,
+      "contentWidth": 399
+    },
+    {
+      "className": "object-picker employee-picker",
+      "width": 399,
+      "height": 36,
+      "contentWidth": 399
+    },
+    {
+      "className": "object-picker department-picker",
+      "width": 399,
+      "height": 36,
+      "contentWidth": 399
+    }
+  ]
+}

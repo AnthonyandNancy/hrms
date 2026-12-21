@@ -12652,6 +12652,7 @@ paths:
         - Workflow
       summary: Revoke a delegation
       parameters:
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
         - name: id
           in: path
           required: true
@@ -16920,6 +16921,7 @@ paths:
         - Engagement
       summary: Mark own notification read
       parameters:
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
         - name: notification
           in: path
           required: true
@@ -19251,6 +19253,23 @@ paths:
       tags:
         - Payroll
       parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scheme_id, period]
+              properties:
+                scheme_id: { type: integer, minimum: 1 }
+                period: { type: string, pattern: '^\\d{4}-(0[1-9]|1[0-2])$' }
+                posting_period: { type: string, pattern: '^\\d{4}-(0[1-9]|1[0-2])$' }
+                pay_date: { type: string, format: date }
+                run_type: { type: string, enum: [REGULAR, OFF_CYCLE, BONUS] }
+                rule_version: { type: string, maxLength: 64 }
+                overtime_record_ids:
+                  type: array
+                  items: { type: integer, minimum: 1 }
       responses:
         "201":
           description: POST /v1/payroll/runs response
@@ -19313,6 +19332,7 @@ paths:
       tags:
         - Payroll
       parameters:
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
         - name: id
           in: path
           required: true
@@ -20932,6 +20952,7 @@ paths:
       tags:
         - Platform
       parameters:
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
         - name: flag
           in: path
           required: true
@@ -22548,6 +22569,14 @@ paths:
       tags:
         - Talent
       summary: Publish a hiring opening for an approved requisition
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
       responses:
         "201":
           description: Requisition opening published or replayed
@@ -22582,13 +22611,6 @@ paths:
           $ref: "#/components/responses/InternalError"
       x-capability: recruitment.requisition.manage
       x-action-label: 发布招聘岗位
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-            minimum: 1
       requestBody:
         required: true
         content:
@@ -23077,6 +23099,7 @@ paths:
       tags: [IAM Administration]
       summary: Atomically upsert or revoke role memberships across users
       parameters:
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
         - name: id
           in: path
           required: true
@@ -27277,7 +27300,7 @@ paths:
       summary: Idempotently import raw punches for one employment
       description: Requires capability `time.punch.import`. Punches are immutable; duplicate payload hashes are no-ops.
       parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
       requestBody:
         required: true
         content:
@@ -29144,6 +29167,7 @@ paths:
         - IAM Administration
       summary: Create an access subject (requires MFA enrollment and fresh step-up)
       parameters:
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
         - $ref: "#/components/parameters/CsrfToken"
       requestBody:
         required: true
@@ -29204,6 +29228,7 @@ paths:
       summary: Update user display name and email
       description: Status changes are rejected; use the dedicated disable or enable endpoint.
       parameters:
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
         - { $ref: '#/components/parameters/CsrfToken' }
         - name: id
           in: path
@@ -29236,6 +29261,7 @@ paths:
       tags: [IAM Administration]
       summary: Disable a user, revoke sessions and rebuild authorization
       parameters:
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
         - { $ref: '#/components/parameters/CsrfToken' }
         - name: id
           in: path
@@ -29267,6 +29293,7 @@ paths:
       tags: [IAM Administration]
       summary: Enable a user without restoring revoked role history
       parameters:
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
         - { $ref: '#/components/parameters/CsrfToken' }
         - name: id
           in: path
@@ -29298,6 +29325,7 @@ paths:
       tags: [IAM Administration]
       summary: Reset a user password, revoke sessions and rebuild authorization
       parameters:
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
         - { $ref: '#/components/parameters/CsrfToken' }
         - name: id
           in: path
@@ -29329,6 +29357,7 @@ paths:
       tags: [IAM Administration]
       summary: Revoke every active session without changing authority
       parameters:
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
         - { $ref: '#/components/parameters/CsrfToken' }
         - name: id
           in: path
@@ -29397,6 +29426,7 @@ paths:
         unbounded. Omitting a writable binding revokes it while preserving its
         history. The request fails with 422 when any binding is invalid.
       parameters:
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
         - { $ref: '#/components/parameters/CsrfToken' }
         - name: id
           in: path

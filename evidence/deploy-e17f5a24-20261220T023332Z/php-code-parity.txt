@@ -1,0 +1,3 @@
+OK    php-app, php-worker and php-scheduler run identical application code
+meta_commit_spa_build=e17f5a246213b123a28f33c86a826a7d7308df22 e17f5a246213b123a28f33c86a826a7d7308df22 2026-12-20T02:33:32Z
+CLEAN: dirty-worktree-only migration absent from deployed image

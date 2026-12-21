@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\People\Services;
 
 use App\Modules\People\Contracts\DepartmentStaffingDirectory;
+use App\Shared\Time\AsOfQuery;
 use Illuminate\Support\Facades\DB;
 
 final class DepartmentStaffingService implements DepartmentStaffingDirectory
@@ -22,12 +23,7 @@ final class DepartmentStaffingService implements DepartmentStaffingDirectory
                 ->whereColumn('employments.id', 'assignments.employment_id')
                 ->where('employments.valid_from', '<=', $on)
                 ->where('employments.valid_to', '>', $on)
-                ->whereNotExists(fn ($archive) => $archive->selectRaw('1')
-                    ->from('employment_archive_periods as archive_periods')
-                    ->whereColumn('archive_periods.employment_id', 'employments.id')
-                    ->where('archive_periods.archived_from', '<=', $on)
-                    ->where(fn ($inner) => $inner->whereNull('archive_periods.archived_to')
-                        ->orWhere('archive_periods.archived_to', '>', $on))))
+                ->tap(fn ($query) => AsOfQuery::whereNotArchivedOn($query, $on, 'employments.id')))
             ->where('valid_from', '<=', $on)
             ->where('valid_to', '>', $on)
             ->groupBy('org_unit_id')
@@ -45,12 +41,7 @@ final class DepartmentStaffingService implements DepartmentStaffingDirectory
                 ->whereColumn('employments.id', 'assignments.employment_id')
                 ->where('employments.valid_from', '<=', $on)
                 ->where('employments.valid_to', '>', $on)
-                ->whereNotExists(fn ($archive) => $archive->selectRaw('1')
-                    ->from('employment_archive_periods as archive_periods')
-                    ->whereColumn('archive_periods.employment_id', 'employments.id')
-                    ->where('archive_periods.archived_from', '<=', $on)
-                    ->where(fn ($inner) => $inner->whereNull('archive_periods.archived_to')
-                        ->orWhere('archive_periods.archived_to', '>', $on))))
+                ->tap(fn ($query) => AsOfQuery::whereNotArchivedOn($query, $on, 'employments.id')))
             ->where('valid_from', '<=', $on)
             ->where('valid_to', '>', $on)
             ->orderBy('employment_id')

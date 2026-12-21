@@ -1,0 +1,51 @@
+{
+  "generatedAt": "2026-12-19T02:24:05.212Z",
+  "commit": "e17f5a24",
+  "businessDate": "2026-12-19",
+  "total": 2,
+  "pass": 1,
+  "fail": 1,
+  "results": [
+    {
+      "id": "L5-LEAVE-MANAGER-APPROVE-EFFECT",
+      "bug": null,
+      "name": "主管审批请假 Case 200 effect APPLIED，projection APPROVED；余额 reserved 960→consumed 960、balance 不变；ledger 写入 CONSUME（幂等不重复扣）；重复审批 409",
+      "status": "FAIL",
+      "detail": {
+        "approve": 200,
+        "effect": "APPLIED",
+        "caseAfter": "APPROVED|APPLIED",
+        "projAfter": "APPROVED",
+        "balBefore": "7200|960|0|6240",
+        "balAfter": "7200|960|960|6240",
+        "balAfter2": "7200|960|960|6240",
+        "ledgerBefore": "2",
+        "ledgerAfter": "4",
+        "again": 409,
+        "againReason": "INVALID_CASE_TRANSITION",
+        "body": "{\"case_id\":32,\"application_status\":\"APPROVED\",\"effect_status\":\"APPLIED\",\"effects\":[{\"effect_id\":24,\"effect_type\":\"time.leave.apply\",\"status\":\"APPLIED\",\"attempts\":1,\"requires_escalation\":false,\"failure_summary\":null,\"failed_at\":null,\"reversal_of_id\":null,\"reversal_reason\":null,\"effective_on\":null}]}"
+      }
+    },
+    {
+      "id": "L6-LEAVE-CANCEL-REVOKE-AFTER-APPROVE",
+      "bug": null,
+      "name": "已批准请假取消/撤销路径：按权限与状态返回明确 200/403/409，数据保持一致（撤销成功应冲回余额并写反向流水；拒绝则无变化）",
+      "status": "PASS",
+      "detail": {
+        "cancel": 200,
+        "cancelBody": "{\"caseId\":32,\"state\":\"REVOKED\",\"releasedMinutes\":960,\"reversedMinutes\":960,\"replayed\":false,\"applicationStatus\":\"APPROVED\"}",
+        "projCancel": "REVOKED",
+        "balCancel": "7200|960|0|7200",
+        "ledgerCancel": "5",
+        "revoke": 200,
+        "revokeBody": "{\"caseId\":32,\"state\":\"REVOKED\",\"releasedMinutes\":0,\"reversedMinutes\":0,\"replayed\":true}",
+        "projRevoke": "REVOKED",
+        "balRevoke": "7200|960|0|7200",
+        "ledgerRevoke": "5"
+      }
+    }
+  ],
+  "stamp": "20261219022400",
+  "caseId": 32,
+  "balBefore": "7200|960|0|6240"
+}

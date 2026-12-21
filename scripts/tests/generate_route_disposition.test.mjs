@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildDispositionRows, parseRegistryPages } from '../generate_route_disposition.mjs'
+import { assertRegistryCoverage, buildDispositionRows, parseRegistryPages, summarizeRows } from '../generate_route_disposition.mjs'
 
 test('every registry page has one disposition and a target', () => {
   const rows = buildDispositionRows({
@@ -27,6 +27,33 @@ test('missing decision fails closed', () => {
     }),
     /missing disposition/,
   )
+})
+
+test('current registry coverage ignores retained legacy decisions but requires every live page', () => {
+  const registry = [
+    { name: 'live', path: '/live', layer: 'business', capability: 'live.read' },
+  ]
+  const decisions = {
+    live: { disposition: 'keep', targetPageCode: 'live', owner: 'People', evidence: 'current route' },
+    'legacy-page': { disposition: 'keep', targetPageCode: 'legacy-page', owner: 'People', evidence: 'historical route' },
+  }
+
+  assert.equal(assertRegistryCoverage(registry, decisions), undefined)
+  assert.deepEqual(summarizeRows(buildDispositionRows({ registry, decisions })), {
+    total: 1,
+    business: 1,
+    platform: 0,
+    base: 0,
+    keep: 1,
+    action: 0,
+    view: 0,
+    flow: 0,
+    deprecate: 0,
+    mappedBusiness: 1,
+    userApprovedDeprecated: 0,
+    unmappedBusiness: 0,
+  })
+  assert.throws(() => assertRegistryCoverage([...registry, { ...registry[0], name: 'missing' }], decisions), /missing disposition for missing/)
 })
 
 test('missing target, owner or evidence fails closed', () => {

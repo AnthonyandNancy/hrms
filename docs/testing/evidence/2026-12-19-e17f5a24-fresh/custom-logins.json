@@ -1,0 +1,32 @@
+{
+  "hrspec": {
+    "status": 200,
+    "code": "OK",
+    "reason": null
+  },
+  "recruiter": {
+    "status": 200,
+    "code": "OK",
+    "reason": null
+  },
+  "report": {
+    "status": 200,
+    "code": "OK",
+    "reason": null
+  },
+  "attspc": {
+    "status": 200,
+    "code": "OK",
+    "reason": null
+  },
+  "multirole": {
+    "status": 200,
+    "code": "OK",
+    "reason": null
+  },
+  "attexp": {
+    "status": 200,
+    "code": "OK",
+    "reason": null
+  }
+}

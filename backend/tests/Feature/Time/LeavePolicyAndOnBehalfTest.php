@@ -141,7 +141,7 @@ final class LeavePolicyAndOnBehalfTest extends TimeHttpTestCase
         $this->leaveAccount($type, 2);
         app(LeaveLedgerService::class)->grant(1, (int) $type->id, 4800, '2026-01-01', 'ACCRUAL', '2026', 'Opening');
         app(LeaveLedgerService::class)->grant(2, (int) $type->id, 4800, '2026-01-01', 'ACCRUAL', '2026', 'Opening');
-        $this->people->add(TimeTestFixtures::employment(2));
+        $this->people->add(TimeTestFixtures::employment(2, managerEmploymentId: 1));
         $this->people->bindUser(20, 2);
 
         $actor = TimeTestFixtures::actor(

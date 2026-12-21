@@ -1,0 +1,135 @@
+{
+  "generatedAt": "2026-12-19T02:26:35.888Z",
+  "commit": "e17f5a24",
+  "businessDate": "2026-12-19",
+  "total": 8,
+  "pass": 4,
+  "fail": 4,
+  "results": [
+    {
+      "id": "M1-ROLE-CREATE",
+      "bug": null,
+      "name": "创建临时角色 201，能力 1 条（people.employee.read@COMPANY/P1）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "AI_M2_ROLE_20261219022630",
+        "db": "AI_M2_ROLE_20261219022630|ACTIVE|1",
+        "caps": "people.employee.read"
+      }
+    },
+    {
+      "id": "M2-ROLE-PAGE-AUTH",
+      "bug": null,
+      "name": "角色授权页 hr-employees + ui_permission people.employee:read（保留能力）200，DB role_pages/role_ui_permissions 写入",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "pages": "hr-employees",
+        "uiPerms": "people.employee:read",
+        "body": "{\"code\":\"OK\",\"message\":\"OK\",\"data\":{\"role\":{\"updated_at\":\"2026-12-19T02:26:30Z\",\"code\":\"AI_M2_ROLE_20261219022630\",\"name\":\"AI-M2 权限生命周期角色\",\"kind\":\"TEMPORARY\",\"status\":\"ACTIVE\",\"protected\":false,\"version\":2,\"purpose\":\"AI-M2 验证授权变更与撤权即时性\",\"expires_at\":\"2027-01-18\",\"scope\":{\"mode\":\"FIXED\",\"anchors\":[{\"anchor_type\":\"COMPAN"
+      }
+    },
+    {
+      "id": "M3-USER-BIND-ROLE",
+      "bug": null,
+      "name": "创建用户201并绑定自定义角色200，DB user_roles 绑定存在",
+      "status": "FAIL",
+      "detail": {
+        "user": 201,
+        "uid": 20,
+        "bind": 200,
+        "rolesDb": "AI_M2_ROLE_20261219022630,AI_M2_ROLE_20261219022630",
+        "body": "{\"user_id\":20,\"auth_version\":2,\"row_version\":2,\"catalog_version\":1,\"bindings\":[{\"binding_id\":\"01MA61YMGTRZGC07JF4F1T2SFM\",\"auth_version\":2,\"role_code\":\"AI_M2_ROLE_20261219022630\",\"role_name\":\"AI-M2 权限生命周期角色\",\"state\":\"ACTIVE\",\"scope\":{\"mode\":\"FIXED\",\"anchors\":[{\"anchor_type\":\"COMPANY\",\"anchor_id\":null,\"label\":\"COMPANY\"}]},\"valid_from\":\"2026-12-19\",\"valid_to\":"
+      }
+    },
+    {
+      "id": "M4-LOGIN-VERIFY-INITIAL",
+      "bug": null,
+      "name": "新用户首次登录 200，/me/permissions 含 people.employee.read，员工列表 200（COMPANY 范围）",
+      "status": "PASS",
+      "detail": {
+        "login": 200,
+        "capsCount": 1,
+        "hasEmpRead": true,
+        "empStatus": 200,
+        "empTotal": 26,
+        "empSample": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          1001,
+          1002
+        ],
+        "pages": [
+          "hr-employees"
+        ]
+      }
+    },
+    {
+      "id": "M5-ROLE-REVOKE-PROPAGATION",
+      "bug": null,
+      "name": "撤销角色 people.employee.read（改为 contract.read）后：旧会话与重新登录的 /me/permissions 均不含该能力，/v1/employees 旧会话与新会话均 403",
+      "status": "FAIL",
+      "detail": {
+        "replace": 200,
+        "oldHasCap": false,
+        "oldEmpStatus": 401,
+        "oldEmpCode": "UNAUTHENTICATED",
+        "newLogin": 200,
+        "newHasCap": false,
+        "newEmpStatus": 403,
+        "newEmpCap": "people.employee.read",
+        "dbCaps": "people.contract.read"
+      }
+    },
+    {
+      "id": "M6-ROLE-CHANGE-CLEAR-UNION",
+      "bug": null,
+      "name": "旧会话在绑定变更为 REPORT_VIEWER 后即时反映新能力（/me/permissions 与报表 200）；清空绑定后旧会话能力为空且受保护接口 403",
+      "status": "FAIL",
+      "detail": {
+        "bind2": 200,
+        "oldHasReportAfterBind2": false,
+        "reportOldStatus": 401,
+        "clear": 200,
+        "oldCapsAfterClearCount": 0,
+        "oldEmpAfterClear": 401,
+        "userRolesDb": "AI_M2_ROLE_20261219022630,AI_M2_ROLE_20261219022630,AI_M2_ROLE_20261219022630,REPORT_VIEWER,REPORT_VIEWER"
+      }
+    },
+    {
+      "id": "M7-DISABLE-INVALIDATES-SESSION",
+      "bug": null,
+      "name": "停用用户 200 后既有会话 /v1/me 与受保护接口均失效 401；停用账号重新登录失败 401",
+      "status": "FAIL",
+      "detail": {
+        "disable": 200,
+        "oldMe": 401,
+        "oldMeReason": "SESSION_INVALID",
+        "oldEmp": 401,
+        "loginDisabled": 429,
+        "db": "DISABLED|5"
+      }
+    },
+    {
+      "id": "M8-CLEANUP-ROLE-DELETE",
+      "bug": null,
+      "name": "复启用用户 200；删除未被引用的自定义角色 200 且 role 行清除（如被引用 409 为保护，需另行清理用户绑定后删除）",
+      "status": "PASS",
+      "detail": {
+        "enable": 200,
+        "delRole": 200,
+        "roleAfter": "0",
+        "userStatus": "ACTIVE"
+      }
+    }
+  ],
+  "stamp": "20261219022630",
+  "uid": 20,
+  "uname": "ai_m2_user_20261219022630",
+  "roleCode": "AI_M2_ROLE_20261219022630"
+}

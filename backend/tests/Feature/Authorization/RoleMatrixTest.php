@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Authorization;
 
+use App\Modules\Payroll\Models\PayrollScheme;
 use App\Shared\Authorization\AnchorType;
 use Tests\Support\AuthorizationMatrixScenario;
 
@@ -89,6 +90,70 @@ final class RoleMatrixTest extends AuthorizationMatrixScenario
         $this->postJson('/v1/users', $this->newUserPayload('payroll'))
             ->assertForbidden()
             ->assertJsonPath('data.reason', 'CAPABILITY_DENIED');
+    }
+
+    public function test_payroll_specialist_can_create_a_run_and_becomes_its_preparer(): void
+    {
+        $scheme = PayrollScheme::query()->create([
+            'code' => 'SYNTH-MATRIX-SCHEME',
+            'name' => 'Synthetic matrix payroll scheme',
+            'frequency' => 'MONTHLY',
+            'currency' => 'CNY',
+            'version' => 1,
+            'status' => 'ACTIVE',
+            'valid_from' => '2026-01-01',
+            'valid_to' => '9999-12-31',
+            'proration_divisor' => 'ANNUAL_DAYS_365',
+            'rounding_mode' => 'HALF_UP',
+            'overtime_multiplier' => '1.500000',
+            'allow_negative_net' => false,
+            'base_salary_cents' => 0,
+        ]);
+        $payroll = $this->userWithRole('PAYROLL_SPECIALIST');
+        $this->loginAs($payroll);
+
+        $response = $this->postJson('/v1/payroll/runs', [
+            'scheme_id' => (int) $scheme->id,
+            'period' => '2026-12',
+        ], ['Idempotency-Key' => 'role-matrix-payroll-run-create']);
+
+        $response->assertCreated();
+        $runId = (int) $response->json('data.id');
+        $this->assertSame((int) $payroll->id, (int) $response->json('data.prepared_by'));
+        $this->assertDatabaseHas('payroll_run_members', [
+            'run_id' => $runId,
+            'user_id' => (int) $payroll->id,
+            'member_role' => 'PREPARER',
+        ]);
+    }
+
+    public function test_payroll_specialist_cannot_operate_a_run_without_membership(): void
+    {
+        $scheme = PayrollScheme::query()->create([
+            'code' => 'SYNTH-MATRIX-SCOPE',
+            'name' => 'Synthetic matrix scope scheme',
+            'frequency' => 'MONTHLY',
+            'currency' => 'CNY',
+            'version' => 1,
+            'status' => 'ACTIVE',
+            'valid_from' => '2026-01-01',
+            'valid_to' => '9999-12-31',
+            'proration_divisor' => 'ANNUAL_DAYS_365',
+            'rounding_mode' => 'HALF_UP',
+            'overtime_multiplier' => '1.500000',
+            'allow_negative_net' => false,
+            'base_salary_cents' => 0,
+        ]);
+        $run = app(\App\Modules\Payroll\Services\PayrollRunService::class)->createRun(10, [
+            'scheme_id' => (int) $scheme->id,
+            'period' => '2026-12',
+        ]);
+        $payroll = $this->userWithRole('PAYROLL_SPECIALIST');
+        $this->loginAs($payroll);
+
+        $this->postJson('/v1/payroll/runs/'.(int) $run->id.'/lock-inputs', [], [
+            'Idempotency-Key' => 'role-matrix-payroll-run-scope',
+        ])->assertForbidden()->assertJsonPath('data.reason', 'CAPABILITY_DENIED');
     }
 
     public function test_employee_role_cannot_reach_the_employee_directory(): void

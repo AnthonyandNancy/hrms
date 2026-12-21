@@ -1,0 +1,53 @@
+{
+  "dashboard": {
+    "url": "http://localhost:5180/dashboard",
+    "title": "首页看板 · HRMS",
+    "textHasStructure": true,
+    "textHasCompany": true,
+    "textHasSha": true,
+    "metrics": [
+      "7",
+      "7"
+    ],
+    "headings": [
+      "人力仪表盘",
+      "部门人数分析",
+      "员工构成",
+      "近期动态",
+      "合同到期提醒",
+      "最近公告",
+      "工作提醒",
+      "招聘进展",
+      "薪酬成本"
+    ],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ]
+  },
+  "employees": {
+    "url": "http://localhost:5180/hr/employees",
+    "title": "员工列表 · HRMS",
+    "rows": 25,
+    "textHasCompany": true,
+    "textHasSha": true,
+    "headings": [
+      "员工列表"
+    ],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ]
+  },
+  "notices": {
+    "url": "http://localhost:5180/notices",
+    "title": "公告列表 · HRMS",
+    "textHasCompany": true,
+    "textHasSha": true,
+    "hasNoticeCopy": true,
+    "headings": [
+      "公告工作台"
+    ],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ]
+  }
+}

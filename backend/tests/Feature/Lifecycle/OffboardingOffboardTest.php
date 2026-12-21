@@ -43,22 +43,10 @@ final class OffboardingOffboardTest extends LifecycleTestCase
         ], 'offboard-create')->assertCreated();
         $caseId = (int) $created->json('data.case_id');
 
-        foreach (['ACCOUNT_PROVISION', 'CONTRACT_SIGNATURE', 'PAYROLL_ENROLLMENT', 'PROBATION_END_DATE'] as $index => $code) {
-            $task = LifecycleTask::query()->create([
-                'case_id' => $caseId,
-                'employment_id' => $employment->id,
-                'task_code' => $code,
-                'title' => $code,
-                'status' => 'PENDING',
-                'required' => true,
-                'recorded_at' => $this->clock->now(),
-                'source_type' => 'CASE',
-                'source_id' => $caseId,
-            ]);
-
+        foreach (LifecycleTask::query()->where('case_id', $caseId)->orderBy('id')->get() as $index => $task) {
             $this->patchJson("/v1/onboarding-tasks/{$task->id}", [
-                'status' => $index === 3 ? 'WAIVED' : 'DONE',
-                'waiver_reason' => $index === 3 ? 'No probation configured.' : null,
+                'status' => $index === 4 ? 'WAIVED' : 'DONE',
+                'waiver_reason' => $index === 4 ? 'No manager handover required.' : null,
             ], ['Idempotency-Key' => "offboard-task-{$index}"])->assertOk();
         }
 

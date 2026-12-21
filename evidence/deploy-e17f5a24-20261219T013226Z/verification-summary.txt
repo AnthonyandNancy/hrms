@@ -1,0 +1,62 @@
+Deployment: factoryhr
+Verified: 2026-12-19T01:52:02Z
+URL: http://localhost:5180
+
+Code
+- Branch: main
+- Git HEAD: e17f5a246213b123a28f33c86a826a7d7308df22
+- Git subject: fix: complete BUG-0160-0164 remediation
+- Release tag: main-e17f5a24-20261219T013226Z-cn-deploy
+- main == origin/main; tracked changes at build time: 0 (this run added evidence only).
+
+Database reset
+- Teardown: docker compose down -v --remove-orphans removed all project containers, network and volumes (factoryhr_mysql-data, factoryhr_app-storage, factoryhr_minio-data, factoryhr_redis-data).
+- Fresh database gate: FRESH_EMPTY.
+- Migrations: 134 (all batch 1); base tables: 189.
+- Company: 锦禾人事管理系统 | CN | Asia/Shanghai | CNY.
+- Root org: FACTORYHR-HQ | 锦禾人事管理系统总部 | COMPANY | INSTALL.
+- payroll_runs.active_run_slot column and unique index present; employment_user_links.link_purpose column present.
+
+Seed data written
+- iam:seed-demo, people:seed-demo, talent:seed-demo, time:seed-demo: success.
+- people:seed-demo-approvers initial: user=3 linked=0 already=1 skipped=0.
+- demo:seed --live --json: 6/6 domains APPLIED, deferred=[].
+- people:seed-demo-approvers post-import: user=3 linked=3 already=1 skipped=0.
+- time:seed-demo post-import: employees=0 (idempotent).
+- payroll:seed-parameters --year=2026 --approved-by=1: 9 DEMO-2026-V1 statutory parameter rows (is_demo=1).
+- Final counts: users=7 persons=18 employments=18 org_units=8 assignments=20 employment_terms=18
+  leave_accounts=18 leave_ledger_entries=18 stg_leave_openings=12 payroll_ytd=12
+  employment_user_links=7 (active 7; 4 IDENTITY + 3 WORKFLOW_APPROVER), iam_ui_permissions=141,
+  payroll_runs=0 cases=0 employment_archive_periods=0 notice_publication_intents=0,
+  statutory_parameters=9.
+- 6 DEMO employees each have a 7200-minute opening annual leave grant (DEMO-0001..DEMO-0006).
+- multi_link_employments=0; current_gen_active_user_role_dups=0; historical role generation row preserved (1).
+
+Verification
+- 7/7 Compose services healthy.
+- /v1/health: db/cache/storage true; /v1/health/ready: status ready, migrations/installation/administrator true, workflow_assignees configured.
+- /v1/meta commit and spa_build_sha: e17f5a246213b123a28f33c86a826a7d7308df22; build_time=2026-12-19T01:32:27Z; environment=local.
+- /up: JSON {"status":"up"} HTTP 200 and text OK HTTP 200.
+- smoke.sh: 7/7 PASS.
+- demo.admin login HTTP 200; /v1/me 200 roles SUPER_ADMIN/SYSTEM_ADMIN; /v1/system/pages 200 (20 items); /v1/employees 200 (18 items).
+- Mutation without X-CSRF-Token: HTTP 419.
+- Backend changed suites: 196 tests / 3126 assertions PASS.
+- Frontend changed suites: 2 files / 52 tests PASS; typecheck PASS.
+- capability:audit OK; arch:test Module boundaries OK (7 pre-existing non-blocking warnings).
+- docker_up_guard_test.sh: PASS (first attempt).
+- Real Chromium browser: dashboard metrics 7/7, company name and build SHA rendered; employees table 25 rows; notices workbench loaded. Console: one pre-login /v1/me 401 only.
+
+Backups and artifacts
+- Pre-reset DB backup: backups/deploy/factoryhr-pre-e17f5a24-20261219T013226Z.sql.gz
+- DB backup SHA-256: ffbe3c49227287596d121ac2ec8a32f1b50d1457be4ea2b09b41c2d77ee6eb9b
+- DB backup size: 223794 bytes
+- Restore drill: temporary database restored successfully (189 tables, 24 users, 28 persons, 10 links, company name verified), then dropped.
+- Env backup: backups/deploy/compose.env.pre-e17f5a24-20261219T013226Z.bak
+- Env backup SHA-256: a580863b2c77d90085d35c63c737ff7e4ccf733e5de6e1ad91705dc8eb7b0baa
+- Image digests:
+  - factoryhr/php-app:main-e17f5a24-20261219T013226Z-cn-deploy sha256:sha256:7f66e4b87cef9692f00481348c14df2cd33738741d61e144e5077f9da4ce14af
+  - factoryhr/frontend:main-e17f5a24-20261219T013226Z-cn-deploy sha256:sha256:4e954ac2e73b5785adee7b733da16e8179ba4297b4035ebb26d752218fde7307
+- Evidence: evidence/deploy-e17f5a24-20261219T013226Z/
+
+Known issues
+- demo:verify: 15 PASS / 1 FAIL (organizations reconciles count -1). All 8 org units exist; installer root is reused while reconciliation counts only MIGRATION-source rows. Pre-existing, not caused by this deployment.

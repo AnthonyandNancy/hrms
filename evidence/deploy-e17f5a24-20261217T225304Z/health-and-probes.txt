@@ -1,0 +1,15 @@
+=== health ===
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true},"time":"2026-12-17T23:01:39Z"},"request_id":"01MA33TRX3DC6CV0XGV2C84XKR"}
+=== health/live ===
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","time":"2026-12-17T23:01:40Z"},"request_id":"01MA33TS3B8WHVR7T1P92R1HFX"}
+=== health/ready ===
+{"code":"OK","message":"OK","data":{"status":"ready","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true,"migrations":true,"installation":true,"administrator":true},"workflow_assignees":"configured","time":"2026-12-17T23:01:40Z"},"request_id":"01MA33TS7XCMWP16NDZZWJK0FT"}
+=== meta ===
+{"code":"OK","message":"OK","data":{"version":"1.0.0","environment":"local","server_time":"2026-12-17T23:01:40Z","supported_timezones":["UTC","Asia\/Shanghai","Asia\/Singapore","Asia\/Hong_Kong","Asia\/Tokyo"],"api_version":"v1","commit":"e17f5a246213b123a28f33c86a826a7d7308df22","build_time":"2026-12-17T22:53:04Z","spa_build_sha":"e17f5a246213b123a28f33c86a826a7d7308df22"},"request_id":"01MA33TSF5CSHDXF9MJWEY08QF"}
+=== up (json) ===
+{"status":"up"}
+HTTP=200
+=== up (text) ===
+OK
+
+HTTP=200

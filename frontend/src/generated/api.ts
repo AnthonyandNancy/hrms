@@ -13960,7 +13960,10 @@ export interface operations {
     workflowDelegationsDestroy: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Required for this command. A missing or blank key is 422. For a completed command with a shared success status of 201, replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; operations whose declared shared success status is 202 (for example POST /v1/employees/onboard) replay with 202 and the same header; retired routes never replay. A different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
             path: {
                 id: number;
             };
@@ -17113,7 +17116,10 @@ export interface operations {
     engagementNotificationsRead: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Required for this command. A missing or blank key is 422. For a completed command with a shared success status of 201, replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; operations whose declared shared success status is 202 (for example POST /v1/employees/onboard) replay with 202 and the same header; retired routes never replay. A different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
             path: {
                 notification: number;
             };
@@ -19006,7 +19012,21 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    scheme_id: number;
+                    period: string;
+                    posting_period?: string;
+                    /** Format: date */
+                    pay_date?: string;
+                    /** @enum {string} */
+                    run_type?: "REGULAR" | "OFF_CYCLE" | "BONUS";
+                    rule_version?: string;
+                    overtime_record_ids?: number[];
+                };
+            };
+        };
         responses: {
             /** @description POST /v1/payroll/runs response */
             201: {
@@ -19057,7 +19077,10 @@ export interface operations {
     payrollv1_payroll_runs_id_members_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Required for this command. A missing or blank key is 422. For a completed command with a shared success status of 201, replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; operations whose declared shared success status is 202 (for example POST /v1/employees/onboard) replay with 202 and the same header; retired routes never replay. A different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
             path: {
                 id: number;
             };
@@ -20409,7 +20432,10 @@ export interface operations {
     updateFeatureFlag: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Required for this command. A missing or blank key is 422. For a completed command with a shared success status of 201, replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; operations whose declared shared success status is 202 (for example POST /v1/employees/onboard) replay with 202 and the same header; retired routes never replay. A different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
             path: {
                 flag: string;
             };
@@ -21674,7 +21700,10 @@ export interface operations {
     publishRequisitionOpening: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Required for this command. A missing or blank key is 422. For a completed command with a shared success status of 201, replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; operations whose declared shared success status is 202 (for example POST /v1/employees/onboard) replay with 202 and the same header; retired routes never replay. A different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
             path: {
                 id: number;
             };
@@ -22157,6 +22186,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. For a completed command with a shared success status of 201, replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; operations whose declared shared success status is 202 (for example POST /v1/employees/onboard) replay with 202 and the same header; retired routes never replay. A different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
             path: {
@@ -25386,8 +25417,9 @@ export interface operations {
     timePunchesImport: {
         parameters: {
             query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            header: {
+                /** @description Required for this command. A missing or blank key is 422. For a completed command with a shared success status of 201, replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; operations whose declared shared success status is 202 (for example POST /v1/employees/onboard) replay with 202 and the same header; retired routes never replay. A different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
             cookie?: never;
@@ -26884,6 +26916,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. For a completed command with a shared success status of 201, replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; operations whose declared shared success status is 202 (for example POST /v1/employees/onboard) replay with 202 and the same header; retired routes never replay. A different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
             path?: never;
@@ -26924,6 +26958,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. For a completed command with a shared success status of 201, replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; operations whose declared shared success status is 202 (for example POST /v1/employees/onboard) replay with 202 and the same header; retired routes never replay. A different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
             path: {
@@ -26955,6 +26991,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. For a completed command with a shared success status of 201, replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; operations whose declared shared success status is 202 (for example POST /v1/employees/onboard) replay with 202 and the same header; retired routes never replay. A different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
             path: {
@@ -26984,6 +27022,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. For a completed command with a shared success status of 201, replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; operations whose declared shared success status is 202 (for example POST /v1/employees/onboard) replay with 202 and the same header; retired routes never replay. A different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
             path: {
@@ -27013,6 +27053,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. For a completed command with a shared success status of 201, replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; operations whose declared shared success status is 202 (for example POST /v1/employees/onboard) replay with 202 and the same header; retired routes never replay. A different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
             path: {
@@ -27043,6 +27085,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. For a completed command with a shared success status of 201, replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; operations whose declared shared success status is 202 (for example POST /v1/employees/onboard) replay with 202 and the same header; retired routes never replay. A different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
             path: {
@@ -27103,6 +27147,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Required for this command. A missing or blank key is 422. For a completed command with a shared success status of 201, replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; operations whose declared shared success status is 202 (for example POST /v1/employees/onboard) replay with 202 and the same header; retired routes never replay. A different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
             path: {

@@ -1,0 +1,119 @@
+{
+  "generatedAt": "2026-12-18T01:05:22.744Z",
+  "commit": "e17f5a24",
+  "businessDate": "2026-12-18",
+  "stamp": "20261218010518",
+  "total": 7,
+  "pass": 6,
+  "fail": 1,
+  "results": [
+    {
+      "id": "I4RR-NOTICE-REVISION-VERIFIED",
+      "name": "对撤回公告创建 DRAFT 修订 revision_no=2 且 previous_revision_id=3、原修订 id=3 RETRACTED 仍保留并可查修订历史",
+      "status": "PASS",
+      "detail": {
+        "revDb": "DRAFT|2|3|3",
+        "rows": "3:RETRACTED:1:0,5:DRAFT:2:3",
+        "revisionIds": [
+          "5:2:DRAFT",
+          "3:1:RETRACTED"
+        ],
+        "status": 200
+      }
+    },
+    {
+      "id": "I14RR-SYSTEM-PARAMGRES-ENCRYPTED",
+      "name": "普通参数 value_json->>$.value 精确可读；敏感参数响应 value=null/masked=true 不泄漏明文，DB sensitive=1 且密文含非 JSON 的加密串",
+      "status": "FAIL",
+      "detail": {
+        "p": 200,
+        "pDb": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=[REDACTED] factoryhr-mysql-1 mysql --default-character-set=utf8mb4 -uroot factoryhr -N -B -e SELECT CONCAT(scope,'|',sensitive,'|',value_json->>'$.value') FROM sys_parameters WHERE `key`='ai.i3.par",
+        "s": 200,
+        "sDb": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=[REDACTED] factoryhr-mysql-1 mysql --default-character-set=utf8mb4 -uroot factoryhr -N -B -e SELECT CONCAT(sensitive,'|',JSON_TYPE(value_json),'|',JSON_CONTAINS(CAST(value_json AS CHAR),'AI-I3-secr",
+        "leak": false,
+        "secretKeys": [
+          "id",
+          "key",
+          "scope",
+          "value",
+          "sensitive",
+          "masked"
+        ],
+        "secretBody": "{\"id\":6,\"key\":\"ai.i3.secret.20261218010518\",\"scope\":\"COMPANY\",\"value\":null,\"sensitive\":true,\"masked\":true}"
+      }
+    },
+    {
+      "id": "I20RR-REPORTING-EXPORT-DOWNLOAD-VERIFIED",
+      "name": "报表导出 202→真实队列完成 COMPLETED；签名 URL 与一次性 token 下载均 200；CSV 行数=rowCount+表头(28或29)；DB download_count 增为 2 且 ≤maxDownloads",
+      "status": "PASS",
+      "detail": {
+        "create": 202,
+        "jid": 3,
+        "rowCount": 27,
+        "dl": 200,
+        "dlToken": 200,
+        "lines": 29,
+        "db": "COMPLETED|27|2|5",
+        "header": "员工,工号,组织,状态,watermark"
+      }
+    },
+    {
+      "id": "I26RR-IAM-ROLE-CREATE-VERIFIED",
+      "name": "创建自定义 TEMPORARY 角色 201，DB code=role|ACTIVE|TEMPORARY|1|2027-01-31；2 条能力授权 COMPANY/FIXED 保存一致",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "db": "AI_I3_ROLE_20261218010518|ACTIVE|TEMPORARY|1|2027-01-31",
+        "caps": "org.tree.read:COMPANY:P0_PUBLIC,people.employee.read:COMPANY:P1_INTERNAL",
+        "keys": [
+          "updated_at",
+          "code",
+          "name",
+          "kind",
+          "status",
+          "protected",
+          "version",
+          "purpose",
+          "expires_at",
+          "scope",
+          "capabilities"
+        ]
+      }
+    },
+    {
+      "id": "I27RR-IAM-ROLE-DISABLE-DELETE",
+      "name": "自定义临时角色停用 200、未引用角色删除 200，DB 行清除",
+      "status": "PASS",
+      "detail": {
+        "disable": 200,
+        "del": 200,
+        "after": "0"
+      }
+    },
+    {
+      "id": "I28-IMPORT-JOBS-ERRORS-RETRY",
+      "name": "导入任务列表 200 含成功/无效任务；错误 CSV 200 含错误码/字段；对 INVALID 任务 retry-failed 被拒 409/422 不写入",
+      "status": "PASS",
+      "detail": {
+        "jobs": 200,
+        "job1": 200,
+        "job1Status": "SUCCEEDED",
+        "errorsCsv": 200,
+        "rows": 3,
+        "hasCode": true,
+        "retryInvalid": 409,
+        "retryReason": "IMPORT_JOB_STATE_CONFLICT"
+      }
+    },
+    {
+      "id": "I29-NOTICE-INTENT-CONSISTENCY",
+      "name": "取消后 notice_publication_intents 与 notices 状态一致：CANCELLED intent 对应 APPROVED notice、无 SCHEDULED intent 悬空引用",
+      "status": "PASS",
+      "detail": {
+        "notices": "1:PUBLISHED,2:APPROVED,3:RETRACTED,4:APPROVED,5:DRAFT,6:DRAFT,7:APPROVED",
+        "intents": "1:EXECUTED,2:CANCELLED,7:CANCELLED",
+        "notice7": "APPROVED"
+      }
+    }
+  ]
+}

@@ -1,0 +1,242 @@
+{
+  "generatedAt": "2026-12-18T01:10:26.283Z",
+  "commit": "e17f5a24",
+  "businessDate": "2026-12-18",
+  "stamp": "20261218011014",
+  "total": 17,
+  "pass": 11,
+  "fail": 6,
+  "results": [
+    {
+      "id": "J1R-TRAVEL-POLICY",
+      "name": "POST /v1/travel/policies 创建 AI2 政策 201 且 DB 落库(60,000/30,000/version1/PUBLISHED)；同生效日重复发布 409 POLICY_EFFECTIVE_DATE_NOT_MONOTONIC",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "polId": 1,
+        "db": "60000|30000|1|PUBLISHED",
+        "dup": 409,
+        "dupReason": "POLICY_EFFECTIVE_DATE_NOT_MONOTONIC"
+      }
+    },
+    {
+      "id": "J4R-TRAVEL-APPROVE-DOMAIN",
+      "name": "HR_ADMIN 经 /v1/travel/requests/{id}/approve 领域覆核审批待审差旅（reason>=10）200，trip APPROVED、Case APPROVED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "tripDb": "APPROVED",
+        "caseDb": "APPROVED|APPLIED",
+        "body": "{\"travel_id\":6,\"employment_id\":2,\"from_date\":\"2027-02-10\",\"to_date\":\"2027-02-12\",\"destination\":\"AI-J 北京\",\"purpose\":\"AI-J 差旅申请测试\",\"status\":\"APPROVED\",\"case_id\":33,\"case_no\":\"CASE-20261218-000024\",\"application_status\":\"APPROVED\",\"change\":null,\"attendance_link\":{\"id\":4,\"travel_id\":6,\"employment_id\":2,\"from_date\":\"2027-02-10\",\"to_date\":\"2027-02-12\",\"source_case_id\":33,\"status\":\"ACT"
+      }
+    },
+    {
+      "id": "J5R-TRAVEL-EXPENSE-CLAIM",
+      "name": "已审批差旅可登记费用 201（TRANSPORT 12,500 / MEALS 25,000），DB 2 行 RECORDED，负数金额 422，按 travel_id 查询 200 total=2",
+      "status": "FAIL",
+      "detail": {
+        "exp": 201,
+        "expId": 1,
+        "exp2": 201,
+        "bad": 422,
+        "db": "TRANSPORT:12500:CLAIMED,MEALS:25000:CLAIMED",
+        "list": 200,
+        "total": 2
+      }
+    },
+    {
+      "id": "J8R-OVERTIME-APPROVE-ROUTE",
+      "name": "HR 经 /v1/time/overtime/requests/{id}/approve 审批加班 200，申请转 APPROVED、Case APPROVED/APPLIED",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "reqDbAfter": "SUBMITTED|0|0",
+        "caseDb": "SUBMITTED|NONE",
+        "body": "[]"
+      }
+    },
+    {
+      "id": "J9R-OVERTIME-CONFIRM",
+      "name": "HR 确认加班 90 分钟 200→DB CONFIRMED/90/policy=1/生成 overtime_record；重复确认 409 OVERTIME_ALREADY_CONFIRMED 或幂等",
+      "status": "FAIL",
+      "detail": {
+        "confirm": 409,
+        "reqDb": "SUBMITTED|0|0|0",
+        "recId": 0,
+        "reason": "OVERTIME_REQUEST_NOT_APPROVED",
+        "recordDb": "",
+        "body": "{\"reason\":\"OVERTIME_REQUEST_NOT_APPROVED\",\"status\":\"SUBMITTED\"}"
+      }
+    },
+    {
+      "id": "J11R-ATTENDANCE-RULE",
+      "name": "合法 config(count_break/overtime_after_scheduled) 发布 201 且 DB PUBLISHED/version 存值；同 version 不同 config 409 RULE_VERSION_IMMUTABLE；未知 key 422 RULE_CONFIG_UNKNOWN_KEY",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "ruleId": null,
+        "db": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=[REDACTED] factoryhr-mysql-1 mysql --default-character-set=utf8mb4 -uroot factoryhr -N -B -e SELECT CONCAT(version,'|',status,'|',config_json->>'$.count_break','|',config_json->>'$.overtime_after_s",
+        "dup": 403,
+        "dupReason": "CAPABILITY_DENIED",
+        "bad": 403,
+        "badReason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "J12R-ATTENDANCE-CLOSING-PRECHECK-NEGATIVE",
+      "name": "HR 关账 2026-11 被真实业务前置阻断 409 TIME_FACT_PRECHECK_FAILED（员工2/1008 缺排班 SHIFT_SCHEDULE_MISSING 等 20 项），DB 无 closure 行（非产品缺陷；需先排班再关账）",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "reason": "TIME_FACT_PRECHECK_FAILED",
+        "exceptionCount": 20,
+        "firstBlockers": [
+          {
+            "code": "SHIFT_SCHEDULE_MISSING",
+            "message": "员工 2 在 2026-11-10 缺少排班，无法确定应出勤分钟。",
+            "employment_id": 2,
+            "business_date": "2026-11-10",
+            "source_id": "10"
+          },
+          {
+            "code": "SCHEDULED_MINUTES_UNRESOLVED",
+            "message": "员工 2 在 2026-11-10 有出勤但排班分钟为 0，无法确定应出勤。",
+            "employment_id": 2,
+            "business_date": "2026-11-10",
+            "source_id": "10"
+          },
+          {
+            "code": "SHIFT_SCHEDULE_MISSING",
+            "message": "员工 1008 在 2026-11-10 缺少排班，无法确定应出勤分钟。",
+            "employment_id": 1008,
+            "business_date": "2026-11-10",
+            "source_id": "40"
+          }
+        ],
+        "closureRows": "0"
+      }
+    },
+    {
+      "id": "J15R-BENEFIT-ENROLLMENT-SCOPE",
+      "name": "PAYROLL_SPECIALIST（无 benefit.manage）登记福利 403 FORBIDDEN/CAPABILITY_DENIED 且 DB 无 1008 登记；admin 对 2 的登记已存在(version1, base 1,000,000)",
+      "status": "FAIL",
+      "detail": {
+        "outStatus": 403,
+        "outReason": "CAPABILITY_DENIED",
+        "outCapability": "benefit.manage",
+        "outRows": "1",
+        "adminEnrollId": 1,
+        "adminDb": "1000000|1"
+      }
+    },
+    {
+      "id": "J16R-BENEFIT-TRANSACTION-REVERSE",
+      "name": "缴费记录 20,000/100,000/1,000,000 RECORD/RECORDED；冲正行 REVERSAL 指向原记录；重复冲正返回 409 BENEFIT_REVERSAL_DUPLICATE（已由 batchJ 实测）",
+      "status": "PASS",
+      "detail": {
+        "txId": 1,
+        "txDb": "20000|100000|1000000|RECORD|RECORDED",
+        "rev": "REVERSAL|1|REVERSAL",
+        "rows": "2"
+      }
+    },
+    {
+      "id": "J17R-BUG0103-SPECIALIST-CREATE-DENIED",
+      "name": "BUG-0103 残余复现：PAYROLL_SPECIALIST 持有 payroll.run.prepare(PAYROLL_RUN 动态锚点) 但调用 POST /v1/payroll/runs 403 CAPABILITY_DENIED@COMPANY，DB 无新批次；仅 SUPER_ADMIN 通配符可创建",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "payroll.run.prepare",
+        "anchor": "COMPANY",
+        "runCount": "0"
+      }
+    },
+    {
+      "id": "J18-PAYROLL-RUN-CREATE-DUP-ADMIN",
+      "name": "admin 创建 2035-04 常规批次 201 DRAFT；同期间重复 409 PAYROLL_RUN_ALREADY_EXISTS；DB 唯一活跃",
+      "status": "PASS",
+      "detail": {
+        "run": 201,
+        "runId": 57,
+        "dup": 409,
+        "dupReason": "PAYROLL_RUN_ALREADY_EXISTS",
+        "db": "DRAFT|1|1"
+      }
+    },
+    {
+      "id": "J19-PAYROLL-RUN-MEMBERS",
+      "name": "为 2035-04 批次指定 REVIEWER/APPROVER(user6)、PUBLISHER(user7) 均 201；非法 member_role 422；DB 成员含创建者+3 条",
+      "status": "PASS",
+      "detail": {
+        "reviewer": 201,
+        "approver": 201,
+        "publisher": 201,
+        "badRole": 422,
+        "db": "1:PREPARER,6:REVIEWER,6:APPROVER,7:PUBLISHER"
+      }
+    },
+    {
+      "id": "J20-PAYROLL-NONMEMBER-DENIED",
+      "name": "PAYROLL_SPECIALIST（非 2035-04 成员）取消该批次被拒 403/404，DB 状态仍 DRAFT",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "db": "DRAFT"
+      }
+    },
+    {
+      "id": "J21-PAYROLL-LOCK-INPUTS",
+      "name": "锁定输入 200 且 DB INPUT_LOCKED；重复锁定可能幂等 200（代码 status=INPUT_LOCKED 分支返回 run）不产生额外快照",
+      "status": "PASS",
+      "detail": {
+        "lock": 200,
+        "lockDb": "INPUT_LOCKED",
+        "lockAgain": 200,
+        "snapshots": "26"
+      }
+    },
+    {
+      "id": "J22-PAYROLL-CALCULATE",
+      "name": "INPUT_LOCKED→计算 200/409，记录真实状态：若存在薪酬档案缺失，明细 BLOCKED 且有 failure_reason，不伪报 CALCULATED；若全部通过则 DB CALCULATED 且金额整数分",
+      "status": "FAIL",
+      "detail": {
+        "calc": 200,
+        "calcState": "CALCULATED_WITH_BLOCKERS",
+        "emps": "26|0|5",
+        "errDist": "BLOCKED:COMPENSATION_PENDING: No contractual or execution compensation is effective for this payroll period; payroll cannot invent a salary.,BLOCKED:COMPENSATION_PENDING: No contractual or execution compensation is effective for this payroll period; payroll cannot invent a salary.,BLOCKED:COMPENSATION_PENDING: No contractual or execution compensation is effective for this payroll period; payroll cannot invent a salary.,BLOCKED:COMPENSATION_PENDING: No contractual or execution compensation is effective for this payroll period; payroll cannot invent a salary.,BLOCKED:COMPENSATION_PENDING: No contractual or execution compensation is effective for this payroll period; payroll cannot invent a salary.",
+        "blockedKeys": "COMPENSATION_PENDING: No contractual or execution compensation is effective for this payroll period; payroll cannot invent a salary.",
+        "body": "{\"calculated\":21,\"failed\":0,\"blocked\":5,\"gross_cents\":24320000,\"deductions_cents\":3957360,\"net_cents\":20362640,\"employer_cost_cents\":29913600,\"run\":{\"id\":57,\"period\":\"2035-04\",\"run_type\":\"REGULAR\",\"status\":\"CALCULATED_WITH_BLOCKERS\",\"correction_of_run_id\":null,\"correction_baseline_run_id\":null,\"correction_sequence\":1,\"correction_status\":\"OPEN\",\"correction_voided_at\":null,\"correction_void_reason\":null,\"prior_correction_ids\":[],\"correction_target_net_cents\":null,\"correction_bas"
+      }
+    },
+    {
+      "id": "J23-PAYROLL-CANCEL-RECREATE",
+      "name": "取消 DRAFT 批次：短 reason 422；合法 reason 200→DB CANCELLED；取消后同期间可重建 201",
+      "status": "PASS",
+      "detail": {
+        "short": 422,
+        "cancel": 200,
+        "db": "CANCELLED",
+        "recreate": 201,
+        "newRunId": 59
+      }
+    },
+    {
+      "id": "J24-PAYROLL-STATE-GUARDS",
+      "name": "已取消 / 未计算批次：publisher 发布、approver 审批均被拒 409/403 且 DB 仍 CANCELLED",
+      "status": "PASS",
+      "detail": {
+        "publish": 403,
+        "publishReason": "CAPABILITY_DENIED",
+        "approve": 403,
+        "approveReason": "CAPABILITY_DENIED",
+        "db": "CANCELLED"
+      }
+    }
+  ],
+  "created": {
+    "stamp": "20261218011014",
+    "businessDate": "2026-12-18"
+  }
+}

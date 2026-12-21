@@ -1,0 +1,17 @@
+Deployment preflight
+Started: 2026-12-17T22:53:04Z
+Git branch: main
+Git HEAD: e17f5a246213b123a28f33c86a826a7d7308df22
+Git subject: fix: complete BUG-0160-0164 remediation
+Tracked changes: 0
+Release tag: main-e17f5a24-20261217T225304Z-cn-deploy
+Host URL: http://localhost:5180
+Docker version Docker version 29.9.2, build a82e528
+Existing factoryhr services:
+minio|Up 16 minutes (healthy)|minio/minio:latest
+mysql|Up 16 minutes (healthy)|mysql:8.4
+nginx|Up 13 minutes (healthy)|factoryhr/frontend:main-e17f5a24-20261217T223303Z-cn-deploy
+php-app|Up 13 minutes (healthy)|factoryhr/php-app:main-e17f5a24-20261217T223303Z-cn-deploy
+php-scheduler|Up 13 minutes (healthy)|factoryhr/php-app:main-e17f5a24-20261217T223303Z-cn-deploy
+php-worker|Up 13 minutes (healthy)|factoryhr/php-app:main-e17f5a24-20261217T223303Z-cn-deploy
+redis|Up 16 minutes (healthy)|redis:7-alpine

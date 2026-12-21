@@ -1,0 +1,444 @@
+{
+  "generatedAt": "2026-12-19T01:59:14.845Z",
+  "commit": "e17f5a24",
+  "businessDate": "2026-12-19",
+  "total": 32,
+  "pass": 28,
+  "fail": 4,
+  "results": [
+    {
+      "id": "F1-PERSON-CREATE",
+      "bug": null,
+      "name": "创建自然人 201 且 DB 落库、不创建 IAM 用户",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 22,
+        "usersWithEmail": "0"
+      }
+    },
+    {
+      "id": "F2-EMP-CREATE",
+      "bug": null,
+      "name": "创建用工记录 201（PROBATION），DB 工号/状态一致，无 IAM 用户",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "employmentId": 1015,
+        "db": "AI-F-EMP-20261219015852|PROBATION|2026-12-19"
+      }
+    },
+    {
+      "id": "F3-EMP-VALIDATION",
+      "bug": null,
+      "name": "重复工号 409、hire_date 超出有效期 422、非法雇佣类型 422，且无新增行",
+      "status": "PASS",
+      "detail": {
+        "dup": 409,
+        "dupReason": "EMPLOYEE_NO_DUPLICATE",
+        "badHire": 422,
+        "badType": 422,
+        "dbRows": "1"
+      }
+    },
+    {
+      "id": "F4-ASSIGNMENT",
+      "bug": null,
+      "name": "创建主任职 201 且 DB 一致；不存在组织 422",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 24,
+        "db": "1|PRIMARY|1",
+        "badOrg": 422
+      }
+    },
+    {
+      "id": "F5-TERMS",
+      "bug": null,
+      "name": "追加条款 201 且 DB 版本=1；work_location 为空 422",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 22,
+        "db": "1|上海|STANDARD|30",
+        "bad": 422
+      }
+    },
+    {
+      "id": "F6-CONTRACT-CREATE",
+      "bug": null,
+      "name": "创建 DRAFT 合同 201 且 DB 一致、版本记录 CREATION 存在",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 4,
+        "db": "AI-F-CT-20261219015852|DRAFT|FIXED_TERM|2026-12-19|2027-12-31",
+        "versions": "1"
+      }
+    },
+    {
+      "id": "F7-CONTRACT-ACTIVATE",
+      "bug": null,
+      "name": "激活 DRAFT 合同 200，DB ACTIVE，版本追加 ACTIVATION；错误生效日被拒 422",
+      "status": "FAIL",
+      "detail": {
+        "act": 409,
+        "badAct": 200,
+        "db": "ACTIVE",
+        "versions": "2",
+        "versionTypes": "CREATION,ACTIVATION"
+      }
+    },
+    {
+      "id": "F8-CONTRACT-RENEW",
+      "bug": null,
+      "name": "已激活合同续签 201，新合同 previous_contract_id=原合同，原合同状态/历史保留",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 5,
+        "db": "4|ACTIVE|2028-01-01|2028-12-31",
+        "src": "RENEWED|1"
+      }
+    },
+    {
+      "id": "F9-CONTRACT-RENEW-ACTIVATE",
+      "bug": null,
+      "name": "续签合同创建默认 ACTIVE，重复激活返回 409 CONTRACT_NOT_ACTIVATABLE",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "db": "ACTIVE",
+        "reason": "CONTRACT_NOT_ACTIVATABLE"
+      }
+    },
+    {
+      "id": "F10-CONTRACT-SOFTDEL-RESTORE",
+      "bug": null,
+      "name": "合同软删 200 但行保留且版本历史保留；恢复 200 后 deleted_at 清空",
+      "status": "FAIL",
+      "detail": {
+        "del": 200,
+        "delDb": "1|AI-F 测试软删合同|RENEWED",
+        "restore": 200,
+        "delAtNull": "1",
+        "versions": "2"
+      }
+    },
+    {
+      "id": "F11-CONTRACT-VALIDATION",
+      "bug": null,
+      "name": "合同 end_date 不晚于 start_date 422；重复合同编号 409/422",
+      "status": "PASS",
+      "detail": {
+        "endEqStart": 422,
+        "dup": 409,
+        "reason": "CONTRACT_NO_DUPLICATE"
+      }
+    },
+    {
+      "id": "F12-PROFILE-EDUCATION",
+      "bug": null,
+      "name": "新增教育经历 201 且 DB 落库",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 3,
+        "db": "AI-F测试大学|BACHELOR|计算机"
+      }
+    },
+    {
+      "id": "F13-PROFILE-OTHER-RESOURCES",
+      "bug": null,
+      "name": "新增工作经历/紧急联系人/证书均 201 且 DB 一致；联系人手机号 API 脱敏不泄漏明文",
+      "status": "PASS",
+      "detail": {
+        "exp": 201,
+        "contact": 201,
+        "cert": 201,
+        "contactKeys": [
+          "id",
+          "employment_id",
+          "recorded_at",
+          "superseded_at",
+          "name",
+          "relationship",
+          "phone",
+          "email",
+          "is_emergency",
+          "is_primary"
+        ],
+        "contactMasked": {
+          "display": null,
+          "masked": true,
+          "profile": "P2_SENSITIVE",
+          "revealable": false,
+          "exportable": false
+        },
+        "dbContacts": "1",
+        "dbCerts": "1"
+      }
+    },
+    {
+      "id": "F14-PROFILE-VALIDATION",
+      "bug": null,
+      "name": "教育经历 end_date 早于 start_date 422 且不落库",
+      "status": "PASS",
+      "detail": {
+        "bad": 422,
+        "fields": {
+          "end_date": [
+            "end date 必须是一个在 start date 之后或等于 start date 的日期。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "F15-CHANGE-REQUEST-CREATE",
+      "bug": null,
+      "name": "创建员工资料变更草稿 201 且 DB DRAFT/diff 结构化保存",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2,
+        "db": "DRAFT|education|3",
+        "body": "{\"id\":2,\"employment_id\":1015,\"recorded_at\":null,\"superseded_at\":null,\"status\":\"DRAFT\",\"reason\":\"AI-F 申请更正教育经历专业名称\",\"diff\":{\"resource\":\"education\",\"record_id\":3,\"changes\":{\"major\":\"软件工程\"}},\"requested_by\":1,\"case_id\":null,\"submitted_at\":null}"
+      }
+    },
+    {
+      "id": "F16-CHANGE-REQUEST-SUBMIT",
+      "bug": null,
+      "name": "提交变更申请 200，DB SUBMITTED 并关联 Workflow case",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "caseId": 6,
+        "db": "SUBMITTED|6",
+        "reason": "AI-F 申请更正教育经历专业名称"
+      }
+    },
+    {
+      "id": "F17-CHANGE-REQUEST-IMMUTABLE",
+      "bug": null,
+      "name": "已提交变更申请不可编辑 409 CHANGE_REQUEST_NOT_DRAFT",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "reason": "CHANGE_REQUEST_NOT_DRAFT"
+      }
+    },
+    {
+      "id": "F18-CHANGE-REQUEST-APPROVE-APPLY",
+      "bug": null,
+      "name": "HR 审批变更 Case 200 且 effect APPLIED，教育经历追加新版本(2 行，1 LIVE) major=软件工程、变更请求 APPROVED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "effect": "APPLIED",
+        "appStatus": "APPROVED",
+        "dbRows": "2",
+        "live": "软件工程|LIVE",
+        "crStatus": "APPROVED",
+        "tpl": "18|1|1"
+      }
+    },
+    {
+      "id": "F19-PROFILE-RETIRE",
+      "bug": null,
+      "name": "删除(退役)工作经历 200，行保留且 superseded_at 非空",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "db": "1|1"
+      }
+    },
+    {
+      "id": "F20-LIFECYCLE-ONBOARDING-CREATE",
+      "bug": null,
+      "name": "发起入职生命周期 201，Case SUBMITTED/EFFECT NONE，且未提前创建 Employment/IAM",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 7,
+        "db": "SUBMITTED|NONE",
+        "preEmp": "0",
+        "preUser": "0"
+      }
+    },
+    {
+      "id": "F21-LIFECYCLE-ONBOARDING-APPROVE",
+      "bug": null,
+      "name": "HR 审批入职 200，effect APPLIED；自动创建员工/主任职/条款/合同草稿/必办清单；不创建 IAM 用户",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "effect": "APPLIED",
+        "empId": 1016,
+        "db": "AI-F-ONB-20261219015852|PROBATION|2026-12-19|1|上海|STANDARD",
+        "tasks": "5|4|5",
+        "tasksRaw": "ACCOUNT_PROVISION:PENDING:1,CONTRACT_SIGNATURE:PENDING:1,EQUIPMENT:PENDING:0,PAYROLL_ENROLLMENT:PENDING:1,PROBATION_END_DATE:PENDING:1",
+        "contracts": "1",
+        "users": "0",
+        "members": "1|REQUESTER\n2|APPROVER"
+      }
+    },
+    {
+      "id": "F22-CHECKLIST",
+      "bug": null,
+      "name": "查询入职清单 5 条(4 required)；完成必办任务 200 且 DB DONE；WAIVED 无 reason 被拒",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 5,
+        "required": 4,
+        "update": 200,
+        "badWaive": 409,
+        "badReason": "CHECKLIST_WAIVER_REASON_REQUIRED"
+      }
+    },
+    {
+      "id": "F23-LIFECYCLE-PROBATION",
+      "bug": null,
+      "name": "发起转正 Case 201；HR 审批 200，effect APPLIED，员工状态 PROBATION→ACTIVE",
+      "status": "PASS",
+      "detail": {
+        "create": 201,
+        "caseId": 8,
+        "approve": 200,
+        "db": "ACTIVE",
+        "caseDb": "APPROVED|APPLIED"
+      }
+    },
+    {
+      "id": "F24-LIFECYCLE-SALARY-CHANGE",
+      "bug": null,
+      "name": "发起调薪 Case 201；HR 审批 200 effect APPLIED；新增 terms 版本 1,500,000 分",
+      "status": "PASS",
+      "detail": {
+        "create": 201,
+        "caseId": 9,
+        "approve": 200,
+        "termsRows": "2",
+        "latest": "1500000|2027-04-01|上海"
+      }
+    },
+    {
+      "id": "F25-LIFECYCLE-TRANSFER",
+      "bug": null,
+      "name": "发起调动 Case 201；HR 审批 200 effect APPLIED；新主 assignment org=2 且旧 assignment 关闭",
+      "status": "PASS",
+      "detail": {
+        "create": 201,
+        "caseId": 10,
+        "approve": 200,
+        "assignments": "25:1:2026-12-19:2027-05-01,26:2:2027-05-01:9999-12-31"
+      }
+    },
+    {
+      "id": "F26-OFFBOARD-LINK-USER",
+      "bug": null,
+      "name": "为被测员工创建显式 IAM 账号并链接 employment 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "userId": 8,
+        "links": "1"
+      }
+    },
+    {
+      "id": "F27-OFFBOARDING-CREATE",
+      "bug": null,
+      "name": "发起离职 Case 201，未审批前员工仍 ACTIVE",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 11,
+        "emp": "ACTIVE"
+      }
+    },
+    {
+      "id": "F28-OFFBOARD-CHECKLIST-ENFORCEMENT",
+      "bug": null,
+      "name": "未解决必办清单时审批离职被拒：HTTP 200 但 effect FAILED 或 4xx，且员工保持 ACTIVE 未撤销账号",
+      "status": "FAIL",
+      "detail": {
+        "http": 200,
+        "code": "OK",
+        "effect": "APPLIED",
+        "appStatus": "APPROVED",
+        "db": "TERMINATED|APPROVED|APPLIED",
+        "emp": "TERMINATED",
+        "effectError": "lifecycle.offboard|APPLIED|"
+      }
+    },
+    {
+      "id": "F29-OFFBOARD-CHECKLIST-PROVISIONING",
+      "bug": null,
+      "name": "离职 Case 创建时自动生成可履行的 checklist lifecycle_tasks（使流程可经官方 API 完成）",
+      "status": "FAIL",
+      "detail": {
+        "caseId": 11,
+        "lifecycleTasksForOffboardCase": "0",
+        "onboardingChecklistForEmployment": "5",
+        "taskRows": "6:7:ACCOUNT_PROVISION:DONE,7:7:CONTRACT_SIGNATURE:PENDING,8:7:EQUIPMENT:PENDING,9:7:PAYROLL_ENROLLMENT:PENDING,10:7:PROBATION_END_DATE:PENDING"
+      }
+    },
+    {
+      "id": "F31-LIFECYCLE-CONTRACT-RENEW-TERMINATED",
+      "bug": null,
+      "name": "已离职员工发起合同续签生命周期被业务校验拒绝(4xx)或不落新合同",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "caseId": 12
+      }
+    },
+    {
+      "id": "F32-LIFECYCLE-REHIRE-CREATE",
+      "bug": null,
+      "name": "已离职员工发起返聘 Case 201（PRESERVE_ORIGINAL）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 13
+      }
+    },
+    {
+      "id": "F33-LIFECYCLE-REHIRE-APPROVE",
+      "bug": null,
+      "name": "HR 审批返聘 200 effect APPLIED；创建新 employment 且保留原 seniority_start_date",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "effect": "APPLIED",
+        "newEmp": 1017,
+        "expectedSeniority": "2026-12-19",
+        "seniority": "AI-F-REH-20261219015852|PROBATION|2026-12-19|REHIRE"
+      }
+    }
+  ],
+  "stamp": "20261219015852",
+  "created": {
+    "stamp": "20261219015852",
+    "businessDate": "2026-12-19",
+    "personId": 22,
+    "employmentId": 1015,
+    "assignmentId": 24,
+    "contractId": 4,
+    "renewalContractId": 5,
+    "changeRequestId": 2,
+    "changeCaseId": 6,
+    "onboardingCaseId": 7,
+    "onboardingEmploymentId": 1016,
+    "probationCaseId": 8,
+    "salaryChangeCaseId": 9,
+    "transferCaseId": 10,
+    "offboardUserId": 8,
+    "offboardCaseId": 11,
+    "offboardChecklistTasks": 0,
+    "rehireCaseId": 13,
+    "rehireEmploymentId": 1017
+  }
+}

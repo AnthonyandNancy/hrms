@@ -1,0 +1,53 @@
+{
+  "generatedAt": "2026-12-18T01:16:40.625Z",
+  "commit": "e17f5a24",
+  "businessDate": "2026-12-18",
+  "total": 4,
+  "pass": 4,
+  "fail": 0,
+  "results": [
+    {
+      "id": "K1-I14RRR-PARAM-ENCRYPTION",
+      "name": "I14RR 最终复核：普通参数 OBJECT 明文，敏感参数 sensitive=1/STRING 密文非明文（258 字符），响应 value=null/masked=true（先前 I14 失败仅为 SQL 保留字未反引号）",
+      "status": "PASS",
+      "detail": {
+        "plainRow": "COMPANY|0|OBJECT|AI-I3 plain value 42",
+        "secretRow": "1|STRING|0|258"
+      }
+    },
+    {
+      "id": "K2-J9RR-OVERTIME-CONFIRM-VERIFIED",
+      "name": "加班确认最终复核：请求 CONFIRMED/90/policy=1/record=1，overtime_record 落库 90 分钟且状态 APPROVED（非 CONFIRMED，脚本原状态假设错误）；重复确认 409 ALREADY_CONFIRMED 未篡改",
+      "status": "PASS",
+      "detail": {
+        "reqRow": "CONFIRMED|90|1|1",
+        "recRow": "2|2027-02-15|90|APPROVED"
+      }
+    },
+    {
+      "id": "K3-J22RR-PAYROLL-CALC-VERIFIED",
+      "name": "薪资计算最终复核：run 57 CALCULATED_WITH_BLOCKERS，26 人=21 CALCULATED + 5 BLOCKED(COMPENSATION_PENDING)，整数分总/扣/净 24,320,000/3,957,360/20,362,640，未为无有效薪酬者伪造金额",
+      "status": "PASS",
+      "detail": {
+        "runRow": "CALCULATED_WITH_BLOCKERS|24320000|3957360|20362640",
+        "emps": "26|21|5",
+        "distinctBlockedReasonKinds": "1"
+      }
+    },
+    {
+      "id": "K4-SECURITY-NEGATIVES",
+      "name": "安全负向：无角色员工 GET /v1/payroll/runs 与 /v1/users 均 403；带 Cookie 但缺 CSRF 的 POST /v1/benefits/plans 被拒（419/403）；未知路由 404；员工搜索注入串返回安全 200 无越权/无 SQL 错误",
+      "status": "PASS",
+      "detail": {
+        "employeeRuns": 403,
+        "employeeUsers": 403,
+        "noCsrf": 419,
+        "noCsrfReason": "CSRF_FAILED",
+        "unknown": 404,
+        "sqli": 200,
+        "sqliItemCount": 5,
+        "sqliHasOutside": false
+      }
+    }
+  ]
+}

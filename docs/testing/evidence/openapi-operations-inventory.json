@@ -1,0 +1,4088 @@
+[
+  {
+    "method": "GET",
+    "path": "/v1/access-review",
+    "opId": "getAccessReview",
+    "summary": "Quarterly read-only access review",
+    "tags": [
+      "IAM Audit"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/auth/break-glass",
+    "opId": "activateBreakGlass",
+    "summary": "Two-person, 30-minute emergency elevation",
+    "tags": [
+      "IAM Break Glass"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/auth/break-glass/{id}/revoke",
+    "opId": "revokeBreakGlass",
+    "summary": "Revoke a break-glass grant as either party",
+    "tags": [
+      "IAM Break Glass"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/system/company-profile",
+    "opId": "getCompanyProfile",
+    "summary": "Read the single company profile",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/system/company-profile",
+    "opId": "updateCompanyProfile",
+    "summary": "Update the single company profile",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/audit/events",
+    "opId": "listAuditEvents",
+    "summary": "Server-side filtered security audit events",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/audit/events/export",
+    "opId": "exportAuditEvents",
+    "summary": "Export allow-listed security audit fields",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/time/shifts/{id}",
+    "opId": "updateShift",
+    "summary": "发布班次新版本",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/time/shifts/{id}/disable",
+    "opId": "disableShift",
+    "summary": "停用班次",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/time/leave/types/{id}",
+    "opId": "updateLeaveType",
+    "summary": "修改假期类型",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/time/leave/policies/{id}/retire",
+    "opId": "retireLeavePolicyVersion",
+    "summary": "停用假期规则版本",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/time/leave/requests/on-behalf",
+    "opId": "createLeaveRequestOnBehalf",
+    "summary": "代员工登记请假（可显式选择操作者本人）",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/time/leave/requests/{caseId}/revoke",
+    "opId": "revokeLeaveRequest",
+    "summary": "撤销已批假期",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/time/overtime/policies/{id}/retire",
+    "opId": "retireOvertimePolicyVersion",
+    "summary": "停用加班政策版本",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/travel/requests/{id}",
+    "opId": "getTravelRequest",
+    "summary": "Read one authorized travel request by id",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/travel/requests/{id}/change",
+    "opId": "changeTravelRequest",
+    "summary": "提交出差变更（员工由原出差记录派生）",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/payroll/items/{id}/versions",
+    "opId": "createPayrollItemVersion",
+    "summary": "发布薪资项目新版本",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/payroll/items/{id}/retire",
+    "opId": "retirePayrollItem",
+    "summary": "停用薪资项目",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/recruitment/candidates/{id}/applications",
+    "opId": "listCandidateApplications",
+    "summary": "查询候选人应聘申请",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/recruitment/candidates/{id}/applications",
+    "opId": "createCandidateApplication",
+    "summary": "新增应聘申请",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/training/programs/{id}",
+    "opId": "updateTrainingProgram",
+    "summary": "修改培训项目",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/training/courses/{id}",
+    "opId": "updateTrainingCourse",
+    "summary": "修改培训课程",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/training/sessions/{id}",
+    "opId": "updateTrainingSession",
+    "summary": "修改培训场次",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/training/enrollments/{id}/cancel",
+    "opId": "cancelTrainingEnrollment",
+    "summary": "取消培训报名",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/engagement/notices/{notice}/remind",
+    "opId": "remindNotice",
+    "summary": "催阅公告",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/engagement/notices/audience-preview",
+    "opId": "previewNoticeAudience",
+    "summary": "预览公告受众",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/time/attendance/records",
+    "opId": "listAttendanceRecords",
+    "summary": "考勤明细",
+    "tags": [
+      "Reporting"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/time/punches",
+    "opId": "listRawPunches",
+    "summary": "原始打卡记录",
+    "tags": [
+      "Reporting"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/time/attendance/records/export",
+    "opId": "exportAttendanceRecords",
+    "summary": "导出考勤明细",
+    "tags": [
+      "Reporting"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/time/leave/reports/summary",
+    "opId": "leaveReportSummary",
+    "summary": "假期汇总",
+    "tags": [
+      "Reporting"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/time/overtime/settlements",
+    "opId": "listOvertimeSettlements",
+    "summary": "加班结算记录",
+    "tags": [
+      "Reporting"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/travel/reports/summary",
+    "opId": "travelReportSummary",
+    "summary": "出差汇总",
+    "tags": [
+      "Reporting"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/payroll/reports/summary",
+    "opId": "payrollReportSummary",
+    "summary": "薪资汇总报表",
+    "tags": [
+      "Reporting"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/auth/events",
+    "opId": "listAuthEvents",
+    "summary": "Read append-only authentication and authorization events",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/auth/login",
+    "opId": "login",
+    "summary": "Authenticate with username and password",
+    "tags": [
+      "IAM Auth"
+    ],
+    "security": []
+  },
+  {
+    "method": "GET",
+    "path": "/v1/auth/csrf",
+    "opId": "getSessionCsrfToken",
+    "summary": "Recover the current session-bound CSRF token",
+    "tags": [
+      "IAM Auth"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/auth/logout",
+    "opId": "logout",
+    "summary": "Revoke the current session",
+    "tags": [
+      "IAM Auth"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/auth/logout-all",
+    "opId": "logoutAll",
+    "summary": "Increment auth_version and revoke every session for the caller",
+    "tags": [
+      "IAM Auth"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/auth/mfa/challenge",
+    "opId": "completeMfaChallenge",
+    "summary": "Exchange a one-time login MFA challenge for a session",
+    "tags": [
+      "IAM MFA"
+    ],
+    "security": []
+  },
+  {
+    "method": "POST",
+    "path": "/v1/auth/mfa/step-up",
+    "opId": "mfaStepUp",
+    "summary": "Verify TOTP, WebAuthn or a recovery code for 15 minutes",
+    "tags": [
+      "IAM MFA"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/auth/mfa/totp/confirm",
+    "opId": "confirmTotp",
+    "summary": "Confirm a TOTP factor and receive single-use recovery codes",
+    "tags": [
+      "IAM MFA"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/auth/mfa/totp/enroll",
+    "opId": "enrollTotp",
+    "summary": "Begin TOTP enrollment; returns the otpauth URI and secret once",
+    "tags": [
+      "IAM MFA"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/auth/password",
+    "opId": "changePassword",
+    "summary": "Change password, increment auth_version and revoke sessions",
+    "tags": [
+      "IAM Auth"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/auth/sessions",
+    "opId": "listAccountSessions",
+    "summary": "List the caller's live server-side sessions",
+    "tags": [
+      "IAM Auth"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/auth/sessions/{id}",
+    "opId": "revokeAccountSession",
+    "summary": "Revoke one of the caller's sessions",
+    "tags": [
+      "IAM Auth"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/auth/mfa/status",
+    "opId": "getMfaStatus",
+    "summary": "Deployment MFA posture for the caller",
+    "tags": [
+      "IAM MFA"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/auth/mfa/totp/disable",
+    "opId": "disableTotp",
+    "summary": "Disable the caller's TOTP factor after factor proof",
+    "tags": [
+      "IAM MFA"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/auth/webauthn/assert/options",
+    "opId": "webauthnAssertOptions",
+    "summary": "Begin WebAuthn assertion",
+    "tags": [
+      "IAM MFA"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/auth/webauthn/register/options",
+    "opId": "webauthnRegisterOptions",
+    "summary": "Begin WebAuthn registration",
+    "tags": [
+      "IAM MFA"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/benefits/enrollments",
+    "opId": "benefitsEnrollmentsIndex",
+    "summary": "List append-only statutory enrollment versions",
+    "tags": [
+      "Benefits"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/benefits/enrollments",
+    "opId": "benefitsEnrollmentsStore",
+    "summary": "Append a statutory base movement",
+    "tags": [
+      "Benefits"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/benefits/references/plans",
+    "opId": "benefitsReferencePlans",
+    "summary": "Authorized benefit plan options for an employee object picker",
+    "tags": [
+      "Benefits"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/benefits/references/enrollments/{id}",
+    "opId": "benefitsReferenceEnrollment",
+    "summary": "Authorized enrollment reference for the contribution picker",
+    "tags": [
+      "Benefits"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/benefits/plans",
+    "opId": "benefitsPlansIndex",
+    "summary": "List effective-dated benefit plan versions",
+    "tags": [
+      "Benefits"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/benefits/plans",
+    "opId": "benefitsPlansStore",
+    "summary": "Append a benefit plan version",
+    "tags": [
+      "Benefits"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/benefits/transactions",
+    "opId": "benefitsTransactionsIndex",
+    "summary": "List monthly statutory contribution ledger rows",
+    "tags": [
+      "Benefits"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/benefits/transactions",
+    "opId": "benefitsTransactionsStore",
+    "summary": "Record a monthly contribution and optional payroll link",
+    "tags": [
+      "Benefits"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/benefits/transactions/{id}/reverse",
+    "opId": "benefitsTransactionsReverse",
+    "summary": "Append a reversal for a monthly contribution",
+    "tags": [
+      "Benefits"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/bindings/{id}",
+    "opId": "retireBindingDelete",
+    "summary": "Retired direct authority-binding delete",
+    "tags": [
+      "IAM Administration"
+    ],
+    "deprecated": true
+  },
+  {
+    "method": "GET",
+    "path": "/v1/capabilities",
+    "opId": "listCapabilities",
+    "summary": "Read-only synced capability catalog",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/cases",
+    "opId": "workflowCasesIndex",
+    "summary": "List cases visible to the caller",
+    "tags": [
+      "Workflow"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/cases",
+    "opId": "workflowCasesStore",
+    "summary": "Create a case",
+    "tags": [
+      "Workflow"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/cases/{caseId}/decisions",
+    "opId": "workflowDecisionsStore",
+    "summary": "Append an immutable decision",
+    "tags": [
+      "Workflow"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/cases/{id}",
+    "opId": "workflowCasesShow",
+    "summary": "Case detail with independent application and effect status",
+    "tags": [
+      "Workflow"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/cases/{id}/submit",
+    "opId": "workflowCasesSubmit",
+    "summary": "Submit a draft case",
+    "tags": [
+      "Workflow"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/cases/{id}/timeline",
+    "opId": "workflowCasesTimeline",
+    "summary": "Append-only case timeline",
+    "tags": [
+      "Workflow"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/cases/{id}/withdraw",
+    "opId": "workflowCasesWithdraw",
+    "summary": "Withdraw a submitted case",
+    "tags": [
+      "Workflow"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/contract-templates",
+    "opId": "listContractTemplates",
+    "summary": "Paginated contract-template versions",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/contract-templates",
+    "opId": "createContractTemplate",
+    "summary": "Create the next draft version for a contract-template code",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/contract-templates/{id}/publish",
+    "opId": "publishContractTemplate",
+    "summary": "Publish a draft template version and archive the prior published version",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/delegations",
+    "opId": "workflowDelegationsStore",
+    "summary": "Create a scoped, time-bounded delegation",
+    "tags": [
+      "Workflow"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/delegations/{id}",
+    "opId": "workflowDelegationsDestroy",
+    "summary": "Revoke a delegation",
+    "tags": [
+      "Workflow"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/departments",
+    "opId": "createDepartment",
+    "summary": "Create an organization unit",
+    "tags": [
+      "Organization"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/departments",
+    "opId": "listDepartments",
+    "summary": "List organization units with active headcount",
+    "tags": [
+      "Organization"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/departments/{id}",
+    "opId": "moveDepartment",
+    "summary": "Move a department under a new parent, effective from a business date",
+    "tags": [
+      "Organization"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/departments/{id}/members/{employmentId}",
+    "opId": "removeDepartmentMember",
+    "summary": "End a member assignment in this department from a business date",
+    "tags": [
+      "Organization"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/departments/staffing",
+    "opId": "listDepartmentStaffing",
+    "summary": "Department headcount limits versus active staffing",
+    "tags": [
+      "Organization"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/departments/{id}/members",
+    "opId": "listDepartmentMembers",
+    "summary": "List active assignments in one department",
+    "tags": [
+      "Organization"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/departments/{id}/members",
+    "opId": "addDepartmentMember",
+    "summary": "Move an employee primary assignment into a department",
+    "tags": [
+      "Organization"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/documents/{document_id}",
+    "opId": "deleteDocument",
+    "summary": "Delete an employee document",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/documents/{document_id}/content",
+    "opId": "downloadDocumentContent",
+    "summary": "Download document bytes through a signed URL",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/documents/{document_id}/download",
+    "opId": "downloadDocument",
+    "summary": "Request an authorized short-lived document download",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/documents/{document_id}/signed-download",
+    "opId": "signDocumentDownload",
+    "summary": "Mint a short-lived signed download URL",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/effects/{id}/retry",
+    "opId": "workflowEffectsRetry",
+    "summary": "Retry a failed effect with reason and audit",
+    "tags": [
+      "Workflow"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/employees",
+    "opId": "listEmployees",
+    "summary": "Paginated as-of employee projection",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/employee-imports",
+    "opId": "listEmployeeImportBatches",
+    "summary": "List company-level employee import batches",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/employees/export",
+    "opId": "exportEmployees",
+    "summary": "Export the scoped employee projection as CSV",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/employees/onboard",
+    "opId": "onboardEmployee",
+    "summary": "Submit the canonical onboarding Case through the legacy People payload",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/employees/{employmentId}/certificates",
+    "opId": "listEmployeeCertificates",
+    "summary": "List employee certificates",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/employees/{employmentId}/certificates",
+    "opId": "createEmployeeCertificates",
+    "summary": "Create employee certificates",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/employees/{employmentId}/certificates/{id}",
+    "opId": "retireEmployeeCertificates",
+    "summary": "Retire a versioned employee certificates row",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/employees/{employmentId}/certificates/{id}",
+    "opId": "updateEmployeeCertificates",
+    "summary": "Version an employee certificates row",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/employees/{employmentId}/change_requests",
+    "opId": "listEmployeeChangeRequests",
+    "summary": "List employee change requests",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/employees/{employmentId}/change_requests",
+    "opId": "createEmployeeChangeRequests",
+    "summary": "Create employee change requests",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/employees/{employmentId}/change_requests/{id}",
+    "opId": "updateEmployeeChangeRequests",
+    "summary": "Version an employee change requests row",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/employees/{employmentId}/change_requests/{id}/submit",
+    "opId": "submitEmployeeChangeRequest",
+    "summary": "Submit a draft employee change request",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/employees/{employmentId}/contacts",
+    "opId": "listEmployeeContacts",
+    "summary": "List employee contacts",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/employees/{employmentId}/contacts",
+    "opId": "createEmployeeContacts",
+    "summary": "Create employee contacts",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/employees/{employmentId}/contacts/{id}",
+    "opId": "retireEmployeeContacts",
+    "summary": "Retire a versioned employee contacts row",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/employees/{employmentId}/contacts/{id}",
+    "opId": "updateEmployeeContacts",
+    "summary": "Version an employee contacts row",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/employees/{employmentId}/education",
+    "opId": "listEmployeeEducation",
+    "summary": "List employee education",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/employees/{employmentId}/education",
+    "opId": "createEmployeeEducation",
+    "summary": "Create employee education",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/employees/{employmentId}/education/{id}",
+    "opId": "retireEmployeeEducation",
+    "summary": "Retire a versioned employee education row",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/employees/{employmentId}/education/{id}",
+    "opId": "updateEmployeeEducation",
+    "summary": "Version an employee education row",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/employees/{employmentId}/experiences",
+    "opId": "listEmployeeExperiences",
+    "summary": "List employee experiences",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/employees/{employmentId}/experiences",
+    "opId": "createEmployeeExperiences",
+    "summary": "Create employee experiences",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/employees/{employmentId}/experiences/{id}",
+    "opId": "retireEmployeeExperiences",
+    "summary": "Retire a versioned employee experiences row",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/employees/{employmentId}/experiences/{id}",
+    "opId": "updateEmployeeExperiences",
+    "summary": "Version an employee experiences row",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/employees/{employment_id}",
+    "opId": "getEmployee",
+    "summary": "Employment profile, current assignment, manager, terms and contracts",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/employees/{employment_id}",
+    "opId": "archiveEmployee",
+    "summary": "Archive an employee without deleting historical records",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/employees/{employment_id}/restore",
+    "opId": "restoreEmployee",
+    "summary": "Restore an archived employee",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/employees/{employment_id}/onboarding-checklist",
+    "opId": "lifecycleOnboardingChecklist",
+    "summary": "Read an employment onboarding checklist",
+    "tags": [
+      "Lifecycle"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/employment-contracts/{id}",
+    "opId": "softDeleteEmploymentContract",
+    "summary": "Soft-delete a contract while preserving its version history",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/employment-contracts/{id}/restore",
+    "opId": "restoreEmploymentContract",
+    "summary": "Restore a soft-deleted contract",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/employment-contracts/{id}/amendments",
+    "opId": "listEmploymentContractAmendments",
+    "summary": "Append-only amendment and termination history for one contract",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/employment-contracts/{id}/amendments",
+    "opId": "amendEmploymentContract",
+    "summary": "Append an effective-dated contract amendment without overwriting history",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/employment-contracts/{id}/terminate",
+    "opId": "terminateEmploymentContract",
+    "summary": "Terminate an active contract and append a termination version",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/employment-contracts/{id}/activate",
+    "opId": "activateEmploymentContract",
+    "summary": "Activate a draft contract at its signed start date",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/employments/{employmentId}/contract-versions",
+    "opId": "listEmploymentContractVersions",
+    "summary": "List scoped employment contract versions for selector and payroll links",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/employments",
+    "opId": "createEmployment",
+    "summary": "Create an employment (employee number unique per company)",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/employments/contracts/export",
+    "opId": "exportEmploymentContracts",
+    "summary": "导出劳动合同台账",
+    "tags": [
+      "Export"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/employments/contracts",
+    "opId": "listEmploymentContractLedger",
+    "summary": "Paginated contract ledger with projection freshness",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/employments/contracts/expiring",
+    "opId": "listExpiringEmploymentContracts",
+    "summary": "List contracts expiring within a configurable window",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/employments/{employmentId}/contracts",
+    "opId": "listEmploymentContracts",
+    "summary": "List the employment contract ledger",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/employments/{employmentId}/contracts",
+    "opId": "createEmploymentContract",
+    "summary": "Open or renew an employment contract",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/employments/{employmentId}/contracts/{id}",
+    "opId": "getEmploymentContract",
+    "summary": "Read one employment contract ledger row",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/employments/{employment_id}/assignments",
+    "opId": "createAssignment",
+    "summary": "Append an assignment; PRIMARY overlap and legal-entity boundary enforced",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/employments/{employment_id}/document-files",
+    "opId": "listEmploymentDocumentFiles",
+    "summary": "List employee document files",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/employments/{employment_id}/document-files",
+    "opId": "uploadEmploymentDocumentFile",
+    "summary": "Upload an employee document file",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/employments/{employment_id}/documents",
+    "opId": "attachDocument",
+    "summary": "Attach document metadata to an employment",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/employments/{employment_id}/terms",
+    "opId": "appendTerms",
+    "summary": "Append a new terms version; previous open version is ended",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/employments/{employment_id}/timeline",
+    "opId": "getEmploymentTimeline",
+    "summary": "Employment, assignment, terms and document facts in effective-date order",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/employments/{employment_id}/transfer",
+    "opId": "transferEmploymentLegalEntity",
+    "summary": "Transfer an employment between organization units",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/engagement/notice-templates",
+    "opId": "engagementNoticeTemplatesIndex",
+    "summary": "List versioned notice templates",
+    "tags": [
+      "Engagement"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/engagement/notice-templates",
+    "opId": "engagementNoticeTemplatesStore",
+    "summary": "Publish a notice template version",
+    "tags": [
+      "Engagement"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/engagement/notices",
+    "opId": "engagementNoticesIndex",
+    "summary": "List notices visible to the caller",
+    "tags": [
+      "Engagement"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/engagement/notices",
+    "opId": "engagementNoticesStore",
+    "summary": "Create a draft notice for an org, role or all audience",
+    "tags": [
+      "Engagement"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/engagement/notices/archive",
+    "opId": "engagementNoticesArchiveIndex",
+    "summary": "List archived notices",
+    "tags": [
+      "Engagement"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/engagement/notices/{notice}",
+    "opId": "engagementNoticesShow",
+    "summary": "Notice detail",
+    "tags": [
+      "Engagement"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/engagement/notices/{notice}",
+    "opId": "engagementNoticesUpdate",
+    "summary": "Update the current draft revision of a notice",
+    "tags": [
+      "Engagement"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/engagement/notices/{notice}",
+    "opId": "engagementNoticesTrash",
+    "summary": "Move a logical notice to recoverable trash",
+    "tags": [
+      "Engagement"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/engagement/notices/{notice}/revisions",
+    "opId": "engagementNoticesRevisionsIndex",
+    "summary": "List immutable revisions of a logical notice",
+    "tags": [
+      "Engagement"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/engagement/notices/{notice}/revisions",
+    "opId": "engagementNoticesRevisionsStore",
+    "summary": "Create the next draft revision from a retracted notice",
+    "tags": [
+      "Engagement"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/engagement/notices/{notice}/acknowledge",
+    "opId": "engagementNoticesAcknowledge",
+    "summary": "Idempotently acknowledge a notice",
+    "tags": [
+      "Engagement"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/engagement/notices/{notice}/archive",
+    "opId": "engagementNoticesArchive",
+    "summary": "Archive a notice and retain its previous status",
+    "tags": [
+      "Engagement"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/engagement/notices/{notice}/audience",
+    "opId": "engagementNoticesAudience",
+    "summary": "Resolve the live audience membership for a notice",
+    "tags": [
+      "Engagement"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/engagement/notices/{notice}/decision",
+    "opId": "engagementNoticesDecision",
+    "summary": "Record an APPROVE or REJECT decision on the notice case",
+    "tags": [
+      "Engagement"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/engagement/notices/{notice}/publish",
+    "opId": "engagementNoticesPublish",
+    "summary": "Publish a notice only after its Workflow Case is approved",
+    "tags": [
+      "Engagement"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/engagement/notices/{notice}/schedule",
+    "opId": "engagementNoticesSchedule",
+    "summary": "Schedule an approved notice for its explicit planned publication time",
+    "tags": [
+      "Engagement"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/engagement/notices/{notice}/schedule/cancel",
+    "opId": "engagementNoticesScheduleCancel",
+    "summary": "Cancel a scheduled notice publication intent",
+    "tags": [
+      "Engagement"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/engagement/notices/{notice}/reads",
+    "opId": "engagementNoticesReads",
+    "summary": "List acknowledgement evidence for a notice",
+    "tags": [
+      "Engagement"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/engagement/notices/{notice}/reads/export",
+    "opId": "engagementNoticesReadsExport",
+    "summary": "Export whitelisted acknowledgement fields with sensitive-access audit",
+    "tags": [
+      "Engagement"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/engagement/notices/{notice}/restore-trash",
+    "opId": "engagementNoticesRestoreTrash",
+    "summary": "Restore a logical notice from recoverable trash",
+    "tags": [
+      "Engagement"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/engagement/notices/{notice}/restore",
+    "opId": "engagementNoticesRestore",
+    "summary": "Restore an archived notice to its previous status",
+    "tags": [
+      "Engagement"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/engagement/notices/{notice}/retract",
+    "opId": "engagementNoticesRetract",
+    "summary": "Retract a published notice",
+    "tags": [
+      "Engagement"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/engagement/notices/{notice}/submit",
+    "opId": "engagementNoticesSubmit",
+    "summary": "Submit a draft notice to its Workflow approval case",
+    "tags": [
+      "Engagement"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/engagement/notifications",
+    "opId": "engagementNotificationsIndex",
+    "summary": "Current user in-app notifications",
+    "tags": [
+      "Engagement"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/engagement/notifications/{notification}/read",
+    "opId": "engagementNotificationsRead",
+    "summary": "Mark own notification read",
+    "tags": [
+      "Engagement"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/imports/types",
+    "opId": "importTypesIndex",
+    "summary": "List import types available to the authenticated domain manager",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/imports/types/{type}/template",
+    "opId": "importTemplateShow",
+    "summary": "Download a backend-owned XLSX or UTF-8 CSV import template",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/imports/jobs",
+    "opId": "importJobsIndex",
+    "summary": "List import job history",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/imports/jobs",
+    "opId": "importJobsStore",
+    "summary": "Upload and bind a file to an import job",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/imports/jobs/{id}",
+    "opId": "importJobsShow",
+    "summary": "Read import job state, counts and row results",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/imports/jobs/{id}/validate",
+    "opId": "importJobsValidate",
+    "summary": "Validate an uploaded file and persist a zero-business-write preview",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/imports/jobs/{id}/commit",
+    "opId": "importJobsCommit",
+    "summary": "Reauthorize and execute a validated import preview",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/imports/jobs/{id}/errors",
+    "opId": "importJobsErrors",
+    "summary": "List row-level validation and execution errors",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/imports/jobs/{id}/errors.csv",
+    "opId": "importJobsErrorsDownload",
+    "summary": "Download row errors as an escaped UTF-8 CSV",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/imports/jobs/{id}/retry-failed",
+    "opId": "importJobsRetryFailed",
+    "summary": "Retry only failed or skipped import rows",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/health",
+    "opId": "getHealth",
+    "summary": "Liveness and dependency health",
+    "tags": [
+      "System"
+    ],
+    "security": []
+  },
+  {
+    "method": "GET",
+    "path": "/v1/health/live",
+    "opId": "getHealthLive",
+    "summary": "Process liveness probe",
+    "tags": [
+      "System"
+    ],
+    "security": []
+  },
+  {
+    "method": "GET",
+    "path": "/v1/health/ready",
+    "opId": "getHealthReady",
+    "summary": "Dependency readiness probe",
+    "tags": [
+      "System"
+    ],
+    "security": []
+  },
+  {
+    "method": "GET",
+    "path": "/v1/leave/balances/{employment_id}",
+    "opId": "leaveBalancesShowAlias",
+    "summary": "Brief-compatible scoped leave balance list",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/leave/ledger/{employment_id}",
+    "opId": "leaveLedgerShowAlias",
+    "summary": "Brief-compatible scoped ledger drill-down",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/leave/requests",
+    "opId": "leaveRequestsStoreAlias",
+    "summary": "Retired leave request alias",
+    "tags": [
+      "Time"
+    ],
+    "deprecated": true
+  },
+  {
+    "method": "POST",
+    "path": "/v1/leave/requests/{caseId}/cancel",
+    "opId": "leaveRequestsCancelAlias",
+    "summary": "Retired leave cancellation alias",
+    "tags": [
+      "Time"
+    ],
+    "deprecated": true
+  },
+  {
+    "method": "GET",
+    "path": "/v1/lifecycle/cases",
+    "opId": "listLifecycleCases",
+    "summary": "Paginated lifecycle intents with workflow status",
+    "tags": [
+      "Lifecycle"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/lifecycle/cases/{caseId}",
+    "opId": "lifecycleCaseShow",
+    "summary": "Read a lifecycle case projection",
+    "tags": [
+      "Lifecycle"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/lifecycle/contract-renewals",
+    "opId": "lifecycleContractRenewalStore",
+    "summary": "Create a contract renewal Case",
+    "tags": [
+      "Lifecycle"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/lifecycle/offboardings",
+    "opId": "lifecycleOffboardingStore",
+    "summary": "Create an offboarding Case",
+    "tags": [
+      "Lifecycle"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/lifecycle/onboarding",
+    "opId": "lifecycleOnboardingStore",
+    "summary": "Create an onboarding Case",
+    "tags": [
+      "Lifecycle"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/lifecycle/probation-confirmations",
+    "opId": "lifecycleProbationConfirmationStore",
+    "summary": "Create a probation confirmation Case",
+    "tags": [
+      "Lifecycle"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/lifecycle/rehires",
+    "opId": "lifecycleRehireStore",
+    "summary": "Create a rehire Case",
+    "tags": [
+      "Lifecycle"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/lifecycle/salary-changes",
+    "opId": "lifecycleSalaryChangeStore",
+    "summary": "Create a salary or terms change Case",
+    "tags": [
+      "Lifecycle"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/lifecycle/secondments",
+    "opId": "lifecycleSecondmentsIndex",
+    "summary": "List secondment assignments as a live projection",
+    "tags": [
+      "Lifecycle"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/lifecycle/secondments",
+    "opId": "lifecycleSecondmentStore",
+    "summary": "Start a secondment as a parallel SECONDMENT assignment",
+    "tags": [
+      "Lifecycle"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/lifecycle/transfers",
+    "opId": "lifecycleTransferStore",
+    "summary": "Create an assignment change or transfer Case",
+    "tags": [
+      "Lifecycle"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/me",
+    "opId": "getMe",
+    "summary": "Current access subject and session state",
+    "tags": [
+      "IAM Me"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/me/capabilities",
+    "opId": "getMyCapabilities",
+    "summary": "Effective bindings for the current auth_version, wildcard expanded",
+    "tags": [
+      "IAM Me"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/me/permissions",
+    "opId": "getMyPermissions",
+    "summary": "Effective capability actions, menus, pages, field profiles and scope labels",
+    "tags": [
+      "IAM Me"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/me/workspace",
+    "opId": "meWorkspace",
+    "summary": "Management workspace projection with authorized shortcuts and notices",
+    "tags": [
+      "IAM Auth"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/meta",
+    "opId": "getMeta",
+    "summary": "Public API metadata",
+    "tags": [
+      "System"
+    ],
+    "security": []
+  },
+  {
+    "method": "GET",
+    "path": "/v1/notification-templates",
+    "opId": "listNotificationTemplates",
+    "summary": "List notification templates",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/notification-templates",
+    "opId": "createNotificationTemplate",
+    "summary": "Create a notification template",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/notifications/deliveries",
+    "opId": "listNotificationDeliveries",
+    "summary": "List notification delivery attempts",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/notifications/deliveries/{id}/retry",
+    "opId": "retryNotificationDelivery",
+    "summary": "Retry a failed notification delivery",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/notifications/dispatch",
+    "opId": "dispatchNotification",
+    "summary": "Dispatch one notification event through the outbox",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/onboarding-tasks/{id}",
+    "opId": "lifecycleOnboardingTaskUpdate",
+    "summary": "Complete or waive an onboarding task",
+    "tags": [
+      "Lifecycle"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/org-units",
+    "opId": "createOrgUnit",
+    "summary": "Retired organization-unit creation route (always 404)",
+    "tags": [
+      "Organization"
+    ],
+    "deprecated": true
+  },
+  {
+    "method": "GET",
+    "path": "/v1/org-units/export",
+    "opId": "exportOrgUnits",
+    "summary": "导出组织架构",
+    "tags": [
+      "Export"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/org-units/tree",
+    "opId": "getOrgTree",
+    "summary": "As-of organization tree for the company",
+    "tags": [
+      "Organization"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/org-units/{id}/impact",
+    "opId": "previewOrgUnitImpact",
+    "summary": "Preview affected employees/managers and cross-entity warning",
+    "tags": [
+      "Organization"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/org-units/{id}/move",
+    "opId": "moveOrgUnit",
+    "summary": "Move an org unit by appending a closure version",
+    "tags": [
+      "Organization"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/overtime/records/{recordId}/settlements",
+    "opId": "settleOvertimeRecord",
+    "summary": "Settle overtime exactly once as pay or time off",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/payroll/adjustments",
+    "opId": "payrollAdjustmentsIndex",
+    "summary": "List case-approved salary adjustments",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/payroll/adjustments",
+    "opId": "payrollAdjustmentsStore",
+    "summary": "Apply an approved salary-change case",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/payroll/employee-plans",
+    "opId": "payrollEmployeePlansIndex",
+    "summary": "List effective-dated compensation versions",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/payroll/employee-plans",
+    "opId": "payrollEmployeePlansStore",
+    "summary": "Append a compensation version",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/payroll/items",
+    "opId": "payrollv1_payroll_items_get",
+    "summary": "Payroll endpoint /v1/payroll/items",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/payroll/items",
+    "opId": "payrollv1_payroll_items_post",
+    "summary": "Payroll endpoint /v1/payroll/items",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/payroll/management/payslips",
+    "opId": "payrollManagementPayslipsIndex",
+    "summary": "List published payslips for run members",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/payroll/management/payslips/export",
+    "opId": "payrollManagementPayslipsExport",
+    "summary": "Export published payslips for a run with hidden-field markers",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/payroll/management/payslips/{id}",
+    "opId": "payrollManagementPayslipsShow",
+    "summary": "Read one published management payslip",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/payroll/payslips",
+    "opId": "payrollv1_payroll_payslips_get",
+    "summary": "Payroll endpoint /v1/payroll/payslips",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/payroll/payslips/{id}",
+    "opId": "payrollv1_payroll_payslips_id_get",
+    "summary": "Payroll endpoint /v1/payroll/payslips/{id}",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/payroll/rules",
+    "opId": "payrollRulesIndex",
+    "summary": "List payroll rule versions for a scheme item",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/payroll/scheme-items/{id}/rules",
+    "opId": "payrollRuleVersionStore",
+    "summary": "Create a draft restricted payroll rule for a scheme item",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/payroll/rules/{id}/publish",
+    "opId": "payrollRuleVersionPublish",
+    "summary": "Publish a validated payroll rule version",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/payroll/rules/{id}/retire",
+    "opId": "payrollRuleVersionRetire",
+    "summary": "Retire a published payroll rule version",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/payroll/runs",
+    "opId": "payrollv1_payroll_runs_get",
+    "summary": "Payroll endpoint /v1/payroll/runs",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/payroll/runs",
+    "opId": "payrollv1_payroll_runs_post",
+    "summary": "Payroll endpoint /v1/payroll/runs",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/payroll/runs/{id}",
+    "opId": "payrollv1_payroll_runs_id_get",
+    "summary": "Payroll endpoint /v1/payroll/runs/{id}",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/payroll/runs/{id}/members",
+    "opId": "payrollv1_payroll_runs_id_members_post",
+    "summary": "Preassign a payroll run member",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/payroll/runs/{id}/approve",
+    "opId": "payrollv1_payroll_runs_id_approve_post",
+    "summary": "Payroll endpoint /v1/payroll/runs/{id}/approve",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/payroll/runs/{id}/calculate",
+    "opId": "payrollv1_payroll_runs_id_calculate_post",
+    "summary": "Payroll endpoint /v1/payroll/runs/{id}/calculate",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/payroll/runs/{id}/cancel",
+    "opId": "payrollv1_payroll_runs_id_cancel_post",
+    "summary": "Payroll endpoint /v1/payroll/runs/{id}/cancel",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/payroll/runs/{id}/close",
+    "opId": "payrollv1_payroll_runs_id_close_post",
+    "summary": "Payroll endpoint /v1/payroll/runs/{id}/close",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/payroll/runs/{id}/corrections",
+    "opId": "payrollv1_payroll_runs_id_corrections_post",
+    "summary": "Payroll endpoint /v1/payroll/runs/{id}/corrections",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/payroll/runs/{id}/employees",
+    "opId": "payrollv1_payroll_runs_id_employees_get",
+    "summary": "Payroll endpoint /v1/payroll/runs/{id}/employees",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/payroll/runs/{id}/corrections/void",
+    "opId": "payrollv1_payroll_runs_id_corrections_void_post",
+    "summary": "Void an unpaid unpublished correction and allow a retry",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/payroll/runs/{id}/exports/bank",
+    "opId": "payrollv1_payroll_runs_id_exports_bank_get",
+    "summary": "Payroll endpoint /v1/payroll/runs/{id}/exports/bank",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/payroll/runs/{id}/exports/tax",
+    "opId": "payrollv1_payroll_runs_id_exports_tax_get",
+    "summary": "Payroll endpoint /v1/payroll/runs/{id}/exports/tax",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/payroll/runs/{id}/inputs",
+    "opId": "listPayrollRunInputs",
+    "summary": "Immutable payroll input snapshots for a run",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/payroll/runs/{id}/lock-inputs",
+    "opId": "payrollv1_payroll_runs_id_lock_inputs_post",
+    "summary": "Payroll endpoint /v1/payroll/runs/{id}/lock-inputs",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/payroll/runs/{id}/mark-paid",
+    "opId": "payrollv1_payroll_runs_id_mark_paid_post",
+    "summary": "Payroll endpoint /v1/payroll/runs/{id}/mark-paid",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/payroll/runs/{id}/publish",
+    "opId": "payrollv1_payroll_runs_id_publish_post",
+    "summary": "Payroll endpoint /v1/payroll/runs/{id}/publish",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/payroll/runs/{id}/reconciliation",
+    "opId": "payrollv1_payroll_runs_id_reconciliation_get",
+    "summary": "Payroll endpoint /v1/payroll/runs/{id}/reconciliation",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/payroll/runs/{id}/reopen",
+    "opId": "payrollv1_payroll_runs_id_reopen_post",
+    "summary": "Reopen a calculated payroll run after valid dual approval",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/payroll/runs/{id}/review",
+    "opId": "payrollv1_payroll_runs_id_review_post",
+    "summary": "Payroll endpoint /v1/payroll/runs/{id}/review",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/payroll/schemes",
+    "opId": "payrollv1_payroll_schemes_get",
+    "summary": "Payroll endpoint /v1/payroll/schemes",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/payroll/schemes",
+    "opId": "payrollv1_payroll_schemes_post",
+    "summary": "Payroll endpoint /v1/payroll/schemes",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/payroll/statutory-parameters",
+    "opId": "payrollv1_payroll_statutory_parameters_get",
+    "summary": "Payroll endpoint /v1/payroll/statutory-parameters",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/payroll/statutory-parameters",
+    "opId": "payrollv1_payroll_statutory_parameters_post",
+    "summary": "Payroll endpoint /v1/payroll/statutory-parameters",
+    "tags": [
+      "Payroll"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/performance/calibration",
+    "opId": "listPerformanceCalibrations",
+    "summary": "List append-only calibration evidence",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/performance/cycles",
+    "opId": "performanceCyclesIndex",
+    "summary": "List performance cycles",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/performance/cycles",
+    "opId": "performanceCyclesStore",
+    "summary": "Create a performance cycle",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/performance/cycles/{id}/publish",
+    "opId": "publishPerformanceCycle",
+    "summary": "Publish a cycle only when every review is submitted",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/performance/bonus-mappings",
+    "opId": "listPerformanceBonusMappings",
+    "summary": "List performance-to-payroll bonus mappings",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/performance/bonus-mappings",
+    "opId": "createPerformanceBonusMapping",
+    "summary": "Create a draft performance bonus mapping",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/performance/bonus-mappings/{id}/approve",
+    "opId": "approvePerformanceBonusMapping",
+    "summary": "Approve a draft performance bonus mapping",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/performance/feedback",
+    "opId": "listPerformanceFeedback",
+    "summary": "List multi-source performance feedback as a live projection",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/performance/feedback",
+    "opId": "createPerformanceFeedback",
+    "summary": "Record 360 performance feedback",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/performance/goals",
+    "opId": "listPerformanceGoals",
+    "summary": "List performance goals as a live projection",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/performance/goals",
+    "opId": "createPerformanceGoal",
+    "summary": "Set a performance goal for an employee and cycle",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/performance/indicators",
+    "opId": "listPerformanceIndicators",
+    "summary": "List performance indicators as a live projection",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/performance/indicators",
+    "opId": "createPerformanceIndicator",
+    "summary": "Create a reusable performance indicator",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/performance/reports",
+    "opId": "listPerformanceReports",
+    "summary": "Per-cycle performance completion report derived from live rows",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/performance/results",
+    "opId": "listPerformanceResults",
+    "summary": "List frozen and pending performance results",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/performance/reviews",
+    "opId": "performanceReviewsList",
+    "summary": "List performance reviews",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/performance/reviews",
+    "opId": "performanceReviewsStore",
+    "summary": "Create a performance review",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/performance/reviews/{id}/appeals",
+    "opId": "performanceReviewsAppealsStore",
+    "summary": "Create a performance appeal Case",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/performance/reviews/{id}/calibration",
+    "opId": "calibratePerformanceReview",
+    "summary": "Calibrate a review without changing self or manager ratings",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/performance/reviews/{id}/submit",
+    "opId": "performanceReviewsSubmit",
+    "summary": "Submit a performance review",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/performance/templates",
+    "opId": "listPerformanceTemplates",
+    "summary": "List versioned performance templates",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/performance/templates",
+    "opId": "publishPerformanceTemplate",
+    "summary": "Publish a versioned performance template",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/persons",
+    "opId": "createPerson",
+    "summary": "Create a natural person (identity hashed + encrypted)",
+    "tags": [
+      "People"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/platform/features",
+    "opId": "listFeatureFlags",
+    "summary": "List operational feature flags",
+    "tags": [
+      "Platform"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/platform/features/{flag}",
+    "opId": "updateFeatureFlag",
+    "summary": "Enable or disable one operational feature flag",
+    "tags": [
+      "Platform"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/positions",
+    "opId": "listPositions",
+    "summary": "List effective-dated positions with occupancy and vacancies",
+    "tags": [
+      "Organization"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/positions",
+    "opId": "createPosition",
+    "summary": "Create a position",
+    "tags": [
+      "Organization"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/positions/export",
+    "opId": "exportPositions",
+    "summary": "导出岗位目录",
+    "tags": [
+      "Export"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/positions/grades",
+    "opId": "listPositionGrades",
+    "summary": "List the job-grade catalogue for the company",
+    "tags": [
+      "Organization"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/positions/grades",
+    "opId": "upsertPositionGrade",
+    "summary": "Create or update a job-grade row",
+    "tags": [
+      "Organization"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/positions/{id}",
+    "opId": "getPosition",
+    "summary": "Read one position with occupancy and vacancies",
+    "tags": [
+      "Organization"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/positions/{id}",
+    "opId": "updatePosition",
+    "summary": "Update a position; disable is rejected while incumbents exist",
+    "tags": [
+      "Organization"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/positions/{id}/requirements",
+    "opId": "listPositionRequirements",
+    "summary": "List qualification requirement versions for a position",
+    "tags": [
+      "Organization"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/positions/{id}/requirements",
+    "opId": "versionPositionRequirements",
+    "summary": "Append a new qualification requirement version",
+    "tags": [
+      "Organization"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/positions/{id}/staff",
+    "opId": "listPositionStaff",
+    "summary": "List as-of incumbents of a position",
+    "tags": [
+      "Organization"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/recruitment/board",
+    "opId": "recruitmentBoard",
+    "summary": "Live recruitment funnel board by requisition",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/recruitment/budget",
+    "opId": "recruitmentBudget",
+    "summary": "Recruitment budget and headcount gap by requisition",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/recruitment/reports",
+    "opId": "recruitmentReports",
+    "summary": "Recruitment conversion report by requisition",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/recruitment/candidates/imports",
+    "opId": "recruitmentCandidatesImport",
+    "summary": "Import candidates with a per-row validation report",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/recruitment/candidates/{id}/evaluations",
+    "opId": "recruitmentCandidateEvaluationsIndex",
+    "summary": "List structured candidate evaluations",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/recruitment/candidates/{id}/evaluations",
+    "opId": "recruitmentCandidateEvaluationsStore",
+    "summary": "Record a structured candidate evaluation",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/recruitment/candidates/{id}/communications",
+    "opId": "recruitmentCandidateCommunicationsIndex",
+    "summary": "List candidate communication records",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/recruitment/candidates/{id}/communications",
+    "opId": "recruitmentCandidateCommunicationsStore",
+    "summary": "Log a candidate communication",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/recruitment/candidates/{id}/talent-pool",
+    "opId": "recruitmentCandidateTalentPoolIndex",
+    "summary": "List candidate talent-pool tags",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/recruitment/candidates/{id}/talent-pool",
+    "opId": "recruitmentCandidateTalentPoolStore",
+    "summary": "Tag a candidate in the talent pool",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/recruitment/candidates/{id}/convert",
+    "opId": "recruitmentCandidateConvert",
+    "summary": "Convert an accepted candidate into exactly one employment",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/recruitment/candidates",
+    "opId": "recruitmentCandidatesIndex",
+    "summary": "List candidates with minimized contact PII",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/recruitment/candidates",
+    "opId": "recruitmentCandidatesStore",
+    "summary": "Create a candidate",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/recruitment/candidates/{id}/stage",
+    "opId": "moveCandidateStage",
+    "summary": "Move a candidate to another pipeline stage",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/recruitment/candidates/{id}/interviews",
+    "opId": "listCandidateInterviews",
+    "summary": "List a candidate's interview records",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/recruitment/candidates/{id}/interviews",
+    "opId": "recruitmentInterviewsStore",
+    "summary": "Schedule an interview",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/recruitment/offers",
+    "opId": "listOffers",
+    "summary": "Paginated offers with candidate/requisition/status filters",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/recruitment/offers",
+    "opId": "recruitmentOffersStore",
+    "summary": "Create an offer approval Case",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/recruitment/offers/{id}/accept",
+    "opId": "recruitmentOffersAccept",
+    "summary": "Accept an approved offer and create an onboarding draft",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/recruitment/requisitions/export",
+    "opId": "exportRecruitmentRequisitions",
+    "summary": "导出招聘需求",
+    "tags": [
+      "Export"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/recruitment/requisitions",
+    "opId": "recruitmentRequisitionsIndex",
+    "summary": "List recruitment requisitions",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/recruitment/requisitions",
+    "opId": "recruitmentRequisitionsStore",
+    "summary": "Create a requisition approval Case",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/recruitment/requisitions/{id}",
+    "opId": "updateRequisition",
+    "summary": "Update an open requisition",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/recruitment/requisitions/{id}/close",
+    "opId": "closeRequisition",
+    "summary": "Close a requisition",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/recruitment/requisitions/{id}/openings",
+    "opId": "listRequisitionOpenings",
+    "summary": "List published hiring openings for a requisition",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/recruitment/requisitions/{id}/openings",
+    "opId": "publishRequisitionOpening",
+    "summary": "Publish a hiring opening for an approved requisition",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/reporting/dashboard",
+    "opId": "reportingDashboard",
+    "summary": "Dashboard metrics with as-of, source hash and bounded authorized panels",
+    "tags": [
+      "Reporting"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/reporting/dashboard/metrics/{metric}",
+    "opId": "reportingMetricDrilldown",
+    "summary": "Drilldown list using the same predicate as the KPI",
+    "tags": [
+      "Reporting"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/reporting/definitions",
+    "opId": "reportingDefinitions",
+    "summary": "Report definition catalog",
+    "tags": [
+      "Reporting"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/reporting/definitions",
+    "opId": "reportingDefinitionsStore",
+    "summary": "Store a tenant custom definition over the approved whitelist",
+    "tags": [
+      "Reporting"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/reporting/exports",
+    "opId": "reportingExportsStore",
+    "summary": "Create an async export job with purpose and field whitelist",
+    "tags": [
+      "Reporting"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/reporting/exports",
+    "opId": "reportingExportsIndex",
+    "summary": "Owner-scoped export history with source hash and audit trail",
+    "tags": [
+      "Reporting"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/reporting/exports/{jobId}/download",
+    "opId": "reportingExportsDownload",
+    "summary": "Download a completed export (token, expiry, download cap)",
+    "tags": [
+      "Reporting"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/reporting/run",
+    "opId": "reportingRun",
+    "summary": "Run a report definition (synchronous, capped)",
+    "tags": [
+      "Reporting"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/reporting/subscriptions",
+    "opId": "reportingSubscriptionsIndex",
+    "summary": "List the caller-owned report subscriptions as a projection",
+    "tags": [
+      "Reporting"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/reporting/subscriptions",
+    "opId": "reportingSubscriptionsStore",
+    "summary": "Create a subscription whose recipient must currently hold report read",
+    "tags": [
+      "Reporting"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/reporting/subscriptions/{subscriptionId}",
+    "opId": "reportingSubscriptionsUpdate",
+    "summary": "Pause, resume or retarget an owned subscription",
+    "tags": [
+      "Reporting"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/reporting/subscriptions/{subscriptionId}",
+    "opId": "reportingSubscriptionsDelete",
+    "summary": "Soft-delete an owned subscription",
+    "tags": [
+      "Reporting"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/roles/{id}/members",
+    "opId": "listRoleMembers",
+    "summary": "Read current and historical role member bindings",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/roles/{id}/member-changes",
+    "opId": "changeRoleMembers",
+    "summary": "Atomically upsert or revoke role memberships across users",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/roles",
+    "opId": "listRoles",
+    "summary": "List the ten templates and tenant exception roles",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/roles",
+    "opId": "createRole",
+    "summary": "Create a tenant exception role from code-owned capability codes",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/pages/catalog",
+    "opId": "pageCatalogIndex",
+    "summary": "DB-published page catalogue compatibility alias",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/roles/{id}/disable-preview",
+    "opId": "previewRoleDisable",
+    "summary": "Preview users affected by disabling a role",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/roles/{id}/pages",
+    "opId": "getRolePages",
+    "summary": "Read a role's unified page, capability, scope and field authorization",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/roles/{id}/pages",
+    "opId": "replaceRolePages",
+    "summary": "Retired split role page write",
+    "tags": [
+      "IAM Administration"
+    ],
+    "deprecated": true
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/roles/{id}/capabilities",
+    "opId": "replaceRoleCapabilities",
+    "summary": "Retired split role capability write",
+    "tags": [
+      "IAM Administration"
+    ],
+    "deprecated": true
+  },
+  {
+    "method": "GET",
+    "path": "/v1/roles/{id}/authorization",
+    "opId": "getRoleAuthorization",
+    "summary": "Read a coherent role page, UI operation and stable grant snapshot",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/roles/{id}/authorization",
+    "opId": "replaceRoleAuthorization",
+    "summary": "Save page, action, scope and field authorization atomically",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/roles/{id}",
+    "opId": "getRole",
+    "summary": "Read role details, authorization counts and lifecycle actions",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/roles/{id}",
+    "opId": "renameRole",
+    "summary": "Update editable role metadata",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/roles/{id}",
+    "opId": "deleteRole",
+    "summary": "Delete a custom role",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/roles/{id}/disable",
+    "opId": "disableRole",
+    "summary": "Disable a role and revoke current memberships",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/roles/{id}/activate",
+    "opId": "activateRole",
+    "summary": "Activate a disabled role without restoring revoked memberships",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/roles/{id}/copy",
+    "opId": "copyRole",
+    "summary": "Copy a role and its capability selections",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/system/calendars/publish",
+    "opId": "publishCalendarVersion",
+    "summary": "Publish the company calendar version",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/system/data-scopes",
+    "opId": "listDataScopePolicies",
+    "summary": "List code-owned data scope templates with tenant selections",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/system/data-scopes/{id}",
+    "opId": "updateDataScopePolicy",
+    "summary": "Select a whitelisted scope template and label",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/system/dictionaries",
+    "opId": "listDictionaries",
+    "summary": "List tenant dictionary entries",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/system/dictionaries",
+    "opId": "createDictionaryEntry",
+    "summary": "Create a dictionary entry",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/system/dictionaries/{id}",
+    "opId": "updateDictionaryEntry",
+    "summary": "Update a dictionary entry",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/system/field-policies",
+    "opId": "listFieldPolicies",
+    "summary": "List code-owned sensitive fields and their effective profiles",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/system/field-policies/{field_key}",
+    "opId": "updateFieldPolicy",
+    "summary": "Tighten a sensitive field policy",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/system/permissions",
+    "opId": "listAdminPermissions",
+    "summary": "List database-published permission metadata and lifecycle state",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/system/permissions",
+    "opId": "createAdminPermission",
+    "summary": "Register a compiled capability as a DRAFT permission row",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/system/permissions/{code}",
+    "opId": "showAdminPermission",
+    "summary": "Read permission metadata, implementation and reverse usage",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/system/permissions/{code}",
+    "opId": "updateAdminPermission",
+    "summary": "Update database-owned Chinese permission metadata",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/system/permissions/{code}",
+    "opId": "deleteAdminPermissionDraft",
+    "summary": "Physically delete an unreferenced DRAFT permission",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/system/permissions/{code}/retire",
+    "opId": "retireAdminPermission",
+    "summary": "Retire a capability while preserving grants and reverse references",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/system/permissions/{code}/activate",
+    "opId": "activateAdminPermission",
+    "summary": "Activate a permission after revalidating its compiled implementation",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/system/pages/{pageCode}/ui-permissions",
+    "opId": "showPageUiPermissions",
+    "summary": "Read the UI business permission configuration and compiled candidates for one node",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/system/pages/{pageCode}/ui-permissions",
+    "opId": "replacePageUiPermissions",
+    "summary": "Replace the full UI business permission configuration for one node",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/system/pages/{pageCode}/permissions",
+    "opId": "showPagePermissions",
+    "summary": "Read page read/action permission relations and impact",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/system/pages/{pageCode}/permissions",
+    "opId": "replacePagePermissions",
+    "summary": "Replace page read/action permission relations from the compiled contract",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/system/authorization/preview-change",
+    "opId": "previewAuthorizationChange",
+    "summary": "Preview page, UI permission, permission, role or user authorization impact",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/system/pages",
+    "opId": "listAdminPages",
+    "summary": "List database-published page and directory nodes",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/system/pages",
+    "opId": "createAdminPage",
+    "summary": "Create a draft directory or compiled page resource",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/system/pages/sync",
+    "opId": "syncRegisteredPageResources",
+    "summary": "Diff or publish the compiled IAM page/action resource registry",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/system/pages/{pageCode}",
+    "opId": "showAdminPage",
+    "summary": "Read one database-published page node",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/system/pages/{pageCode}",
+    "opId": "updateAdminPage",
+    "summary": "Update database-owned page presentation metadata",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/system/pages/{pageCode}",
+    "opId": "deleteAdminPageDraft",
+    "summary": "Delete an unreferenced draft or retire a published page node",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/system/pages/{pageCode}/publish",
+    "opId": "publishAdminPage",
+    "summary": "Publish a DRAFT or DISABLED page after compiled-resource validation",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/system/pages/{pageCode}/disable",
+    "opId": "disableAdminPage",
+    "summary": "Disable an active page and return role/user/dependency impact",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/system/registered-resources",
+    "opId": "listRegisteredPageResources",
+    "summary": "List compiled route/component/action/read resources",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/system/menus",
+    "opId": "listMenuOverrides",
+    "summary": "Read legacy menu compatibility data from DB-published pages",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/system/menus",
+    "opId": "createMenuOverride",
+    "summary": "Retired legacy menu-override write",
+    "tags": [
+      "Platform Governance"
+    ],
+    "deprecated": true
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/system/menus/{page_code}",
+    "opId": "updateMenuOverride",
+    "summary": "Retired legacy menu-override update",
+    "tags": [
+      "Platform Governance"
+    ],
+    "deprecated": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/system/menus/{page_code}",
+    "opId": "deleteMenuOverride",
+    "summary": "Retired legacy menu-override delete",
+    "tags": [
+      "Platform Governance"
+    ],
+    "deprecated": true
+  },
+  {
+    "method": "GET",
+    "path": "/v1/system/parameters",
+    "opId": "listSystemParameters",
+    "summary": "List typed tenant parameters (sensitive values masked)",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/system/parameters",
+    "opId": "updateSystemParameter",
+    "summary": "Upsert a typed parameter",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/tasks/my",
+    "opId": "workflowTasksMine",
+    "summary": "Current user pending tasks with SLA state",
+    "tags": [
+      "Workflow"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/time/attendance",
+    "opId": "timeAttendanceMonth",
+    "summary": "Management attendance month projection for an explicit employee subject",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/time/attendance/closings",
+    "opId": "timeAttendanceClosingsIndex",
+    "summary": "List attendance period closures for the company",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/time/attendance/closings",
+    "opId": "closeAttendancePeriod",
+    "summary": "Close an attendance month for the company",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/time/attendance/closings/{id}/reopen",
+    "opId": "reopenAttendancePeriod",
+    "summary": "Reopen a closed attendance period with an audited reason",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/time/attendance/corrections",
+    "opId": "timeAttendanceCorrectionsStore",
+    "summary": "Request an attendance correction Case",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/time/attendance/devices",
+    "opId": "timeAttendanceDevicesIndex",
+    "summary": "Read-only attendance device inventory and health",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/time/attendance/recalculate",
+    "opId": "recalculateAttendancePeriod",
+    "summary": "Queue recalculation while the attendance period remains open",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/time/attendance/recalculations/{id}",
+    "opId": "getAttendanceRecalculation",
+    "summary": "Observe a Time-owned attendance recalculation job",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/time/attendance/recalculations/{id}/retry",
+    "opId": "retryAttendanceRecalculation",
+    "summary": "Retry a failed or blocked attendance recalculation",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/time/attendance/rules",
+    "opId": "timeAttendanceRulesIndex",
+    "summary": "List effective-dated attendance rule versions",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/time/attendance/rules",
+    "opId": "timeAttendanceRulesPublish",
+    "summary": "Publish a new effective-dated attendance rule version",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/time/attendance/{employment_id}",
+    "opId": "timeAttendanceDays",
+    "summary": "Scoped attendance-day projection read",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/time/calendars",
+    "opId": "timeCalendarShow",
+    "summary": "Company calendar, workweek and holidays for one year",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/time/leave/balances",
+    "opId": "timeLeaveBalances",
+    "summary": "Management leave balances derived from the append-only ledger",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/time/leave/ledger",
+    "opId": "timeLeaveLedger",
+    "summary": "Append-only leave ledger drill-down for the selected employee",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/time/leave/policies",
+    "opId": "createLeavePolicyVersion",
+    "summary": "发布假期规则版本",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/time/leave/policies",
+    "opId": "timeLeavePoliciesIndex",
+    "summary": "List tenant leave policy projections",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/time/leave/preview",
+    "opId": "timeLeavePreview",
+    "summary": "Preview requested minutes, availability and conflicts",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/time/leave/requests",
+    "opId": "timeLeaveRequestsIndex",
+    "summary": "Management leave request projections linked to Workflow cases",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/time/leave/requests",
+    "opId": "timeLeaveRequestsStore",
+    "summary": "Reserve leave and create a Workflow Case for an authorized subject",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/time/leave/requests/{caseId}/cancel",
+    "opId": "timeLeaveRequestsCancel",
+    "summary": "Release a leave reservation and cancel the Case exactly once",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/time/leave/types",
+    "opId": "createLeaveType",
+    "summary": "新增假期类型",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/time/leave/types",
+    "opId": "timeLeaveTypesIndex",
+    "summary": "List tenant leave types",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/time/overtime/policies",
+    "opId": "createOvertimePolicyVersion",
+    "summary": "发布加班政策版本",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/time/overtime/policies",
+    "opId": "timeOvertimePoliciesShow",
+    "summary": "Read company overtime policy versions and the date-effective current version",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/time/overtime/records",
+    "opId": "timeOvertimeRecordsIndex",
+    "summary": "List authorized overtime records and settlements",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/time/overtime/requests",
+    "opId": "timeOvertimeRequestsIndex",
+    "summary": "List overtime request projections for the caller scope",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/time/overtime/requests",
+    "opId": "timeOvertimeRequestsStore",
+    "summary": "Declare overtime for an authorized explicit employee subject",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/time/overtime/requests/{id}/confirm",
+    "opId": "timeOvertimeRequestsConfirm",
+    "summary": "Confirm actual overtime minutes and materialise one overtime record",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/time/overtime/requests/{id}/approve",
+    "opId": "timeOvertimeRequestsApprove",
+    "summary": "Approve or reject a submitted overtime workflow case",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/time/overtime/timeoff-balances",
+    "opId": "timeOvertimeTimeoffBalancesShow",
+    "summary": "Derive time-off-in-lieu balance from TIMEOFF settlements",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/time/punches/import",
+    "opId": "timePunchesImport",
+    "summary": "Idempotently import raw punches for one employment",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/time/shift-schedules",
+    "opId": "timeShiftSchedulesIndex",
+    "summary": "List per-day shift schedules visible to the actor",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/time/shift-schedules",
+    "opId": "timeShiftSchedulesStore",
+    "summary": "Schedule one employment to one shift template for one business date",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/time/shifts",
+    "opId": "createShift",
+    "summary": "创建班次",
+    "tags": [
+      "Platform Governance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/time/shifts",
+    "opId": "timeShiftsIndex",
+    "summary": "Shift templates visible to the actor",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/training/checkins",
+    "opId": "trainingCheckinsIndex",
+    "summary": "List training attendance check-ins with derived study minutes",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/training/courses",
+    "opId": "trainingCoursesIndex",
+    "summary": "List the course catalogue",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/training/courses",
+    "opId": "trainingCoursesStore",
+    "summary": "Create a course with instructor, delivery mode, duration and integer-cents cost",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/training/enrollments",
+    "opId": "trainingEnrollmentsIndex",
+    "summary": "List the live enrollment ledger",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/training/enrollments",
+    "opId": "trainingEnrollmentsStore",
+    "summary": "Enrol an employment in a training session",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/training/enrollments/{id}/complete",
+    "opId": "trainingEnrollmentsComplete",
+    "summary": "Record training completion and exam score",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/training/exams",
+    "opId": "trainingExamsIndex",
+    "summary": "List exam versions including draft and published status",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/training/exams",
+    "opId": "trainingExamsStore",
+    "summary": "Create a draft exam or the next immutable version after publication",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/training/exams/{id}/publish",
+    "opId": "trainingExamsPublish",
+    "summary": "Publish a draft exam version, permanently freezing its content",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/training/exams/{id}/attempts",
+    "opId": "trainingExamAttemptStore",
+    "summary": "Submit a training exam attempt only for an enrolled, checked-in learner",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/training/feedback",
+    "opId": "trainingFeedbackIndex",
+    "summary": "List append-only training feedback rows",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/training/feedback",
+    "opId": "trainingFeedbackStore",
+    "summary": "Append feedback for an enrollment",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/training/plans",
+    "opId": "trainingPlansIndex",
+    "summary": "List the tenant training plan ledger",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/training/plans",
+    "opId": "trainingPlansStore",
+    "summary": "Create an annual or monthly training plan with an integer-cents budget",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/training/programs",
+    "opId": "trainingProgramsIndex",
+    "summary": "List training programs",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/training/programs",
+    "opId": "trainingProgramsStore",
+    "summary": "Create a training program",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/training/records",
+    "opId": "trainingRecordsIndex",
+    "summary": "Read personal training records aggregated from enrollments, check-ins, exams and feedback",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/training/records/export",
+    "opId": "trainingRecordsExport",
+    "summary": "Export personal training records using an explicit field whitelist",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/training/report",
+    "opId": "trainingReportIndex",
+    "summary": "Read the training attendance report",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/training/reports",
+    "opId": "trainingReportsIndex",
+    "summary": "Plan-level attendance, completion, exam-pass, study-time and feedback aggregates",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/training/sessions",
+    "opId": "trainingSessionsList",
+    "summary": "List training sessions",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/training/sessions",
+    "opId": "trainingSessionsStore",
+    "summary": "Create a training session with capacity and optional plan/course links",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/training/sessions/{id}/checkins",
+    "opId": "trainingSessionCheckinsIndex",
+    "summary": "List check-ins recorded for one training session",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/training/sessions/{id}/checkins",
+    "opId": "trainingSessionCheckinsStore",
+    "summary": "Record a check-in or fill its first checkout for an enrolled employment",
+    "tags": [
+      "Talent"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/travel/expenses",
+    "opId": "listTravelExpenses",
+    "summary": "List travel expense claims; amounts are integer minor units",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/travel/expenses",
+    "opId": "claimTravelExpense",
+    "summary": "Register an expense claim against an APPROVED travel request",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/travel/policies",
+    "opId": "listTravelPolicies",
+    "summary": "List effective-dated travel policy versions for the company",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/travel/policies",
+    "opId": "publishTravelPolicy",
+    "summary": "Append a new effective-dated travel policy version",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/travel/requests",
+    "opId": "listTravelRequests",
+    "summary": "List authorized travel requests for an explicit employee subject or team view",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/travel/requests",
+    "opId": "createTravelRequest",
+    "summary": "Open a travel request for an explicit authorized employee; overlapping trips conflict",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/travel/requests/{id}/approve",
+    "opId": "approveTravelRequest",
+    "summary": "Record an APPROVE or REJECT Workflow decision for a travel request",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/travel/requests/{id}/cancel",
+    "opId": "cancelTravelRequest",
+    "summary": "Cancel a pending or approved travel request",
+    "tags": [
+      "Time"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users",
+    "opId": "listUsers",
+    "summary": "List access subjects in the caller legal entity",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/users",
+    "opId": "createUser",
+    "summary": "Create an access subject (requires MFA enrollment and fresh step-up)",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/users/{id}",
+    "opId": "updateUserProfile",
+    "summary": "Update user display name and email",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/users/{id}/disable",
+    "opId": "disableUser",
+    "summary": "Disable a user, revoke sessions and rebuild authorization",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/users/{id}/enable",
+    "opId": "enableUser",
+    "summary": "Enable a user without restoring revoked role history",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/users/{id}/reset-password",
+    "opId": "resetUserPassword",
+    "summary": "Reset a user password, revoke sessions and rebuild authorization",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/users/{id}/revoke-sessions",
+    "opId": "revokeUserSessions",
+    "summary": "Revoke every active session without changing authority",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users/{id}/role-bindings",
+    "opId": "listUserRoleBindings",
+    "summary": "List current and historical role bindings for one user",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/users/{id}/role-bindings",
+    "opId": "replaceUserRoleBindings",
+    "summary": "Atomically replace every writable role binding for one user",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users/{id}/bindings",
+    "opId": "listUserBindings",
+    "summary": "List authority bindings for one access subject",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/users/{id}/bindings",
+    "opId": "retireUserBindingCreate",
+    "summary": "Retired direct authority-binding write",
+    "tags": [
+      "IAM Administration"
+    ],
+    "deprecated": true
+  },
+  {
+    "method": "POST",
+    "path": "/v1/users/{id}/roles",
+    "opId": "retireUserRoleAssignmentWrite",
+    "summary": "Retired direct role-assignment write",
+    "tags": [
+      "IAM Administration"
+    ],
+    "deprecated": true
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users/{id}/permissions-preview",
+    "opId": "previewUserPermissions",
+    "summary": "Preview a user's effective pages, actions and denial reasons",
+    "tags": [
+      "IAM Administration"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/users/{id}/roles/{roleCode}",
+    "opId": "retireUserRoleRevocationWrite",
+    "summary": "Retired direct role-revocation write",
+    "tags": [
+      "IAM Administration"
+    ],
+    "deprecated": true
+  },
+  {
+    "method": "GET",
+    "path": "/v1/workflow/templates",
+    "opId": "workflowTemplatesIndex",
+    "summary": "List workflow templates",
+    "tags": [
+      "Workflow"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/workflow/templates",
+    "opId": "workflowTemplatesStore",
+    "summary": "Create a workflow template version",
+    "tags": [
+      "Workflow"
+    ]
+  }
+]

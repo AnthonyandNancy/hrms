@@ -1,0 +1,10 @@
+{
+  "status": 404,
+  "code": "NOT_FOUND",
+  "body": {
+    "code": "NOT_FOUND",
+    "message": "The requested resource was not found.",
+    "data": [],
+    "request_id": "01MA3B91XKT8HH4E9B0YE20K5K"
+  }
+}

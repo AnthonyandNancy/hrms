@@ -11,6 +11,7 @@ use App\Shared\Authorization\AnchorType;
 use App\Shared\Commands\CommandDefinition;
 use App\Shared\Commands\CommandResult;
 use App\Shared\Commands\CommandRunner;
+use App\Shared\Exceptions\ValidationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -47,6 +48,14 @@ final class LeaveOnBehalfController
         // workflow anti-self-approval policy still applies, so allowing the
         // subject is not a self-approval shortcut.
         $employment = $this->scope->activeEmployment($actor, $employmentId, (string) $data['startDate'], 'time.leave.request.on-behalf');
+
+        if ($employment->managerEmploymentId === null && $actor->employmentId !== $employmentId) {
+            throw new ValidationException(
+                ['manager_employment_id' => ['A manager must be assigned before requesting leave on behalf of an employee.']],
+                'A manager must be assigned before requesting leave on behalf of an employee.',
+                ['reason' => 'LEAVE_MANAGER_REQUIRED'],
+            );
+        }
 
         $payload = [
             'employment_id' => $employment->employmentId,

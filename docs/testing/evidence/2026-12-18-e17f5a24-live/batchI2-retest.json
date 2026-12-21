@@ -1,0 +1,214 @@
+{
+  "generatedAt": "2026-12-18T01:04:39.424Z",
+  "commit": "e17f5a24",
+  "businessDate": "2026-12-18",
+  "stamp": "20261218010427",
+  "total": 11,
+  "pass": 7,
+  "fail": 4,
+  "results": [
+    {
+      "id": "I4R-NOTICE-REVISION",
+      "name": "先发布后撤回为 RETRACTED，再从当前撤回修订创建新 DRAFT 修订 201：revision_no=2、previous_revision_id 指原修订、原 PUBLISHED/RETRACTED 行保留",
+      "status": "FAIL",
+      "detail": {
+        "status": 201,
+        "before": "RETRACTED|1|3",
+        "revBody": "{\"id\":5,\"title\":\"AI-I公告_20261218010209\",\"summary\":\"AI-I 公告正文_20261218010209\",\"body\":[\"AI-I 公告正文_20261218010209\"],\"status\":\"DRAFT\",\"storedStatus\":\"DRAFT\",\"trashed\":false,\"audience\":\"ALL\",\"audienceLabel\":\"All employees\",\"orgUnitIds\":[],\"roleCodes\":[],\"publishedAt\":null,\"scheduledAt\":null,\"retractedAt\":null,\"authorName\":\"demo.admin\",\"requiresAck\":true,\"acknowledged\":false,\"allowed\":{\"acknowledge\":fal",
+        "row": 5,
+        "revisions": [
+          "5:DRAFT:2",
+          "3:RETRACTED:1"
+        ],
+        "allRows": "3:RETRACTED:1,5:DRAFT:2"
+      }
+    },
+    {
+      "id": "I8R-NOTICE-TRASH-RESTORE",
+      "name": "草稿公告软删(回收站) 200 且 aggregate.trashed_at 非空；恢复 200 清空；已审批(非草稿/非撤回)公告删除被拒 409 NOTICE_NOT_TRASHABLE",
+      "status": "PASS",
+      "detail": {
+        "draftId": 6,
+        "trash": 200,
+        "trashedFlag": "1",
+        "restore": 200,
+        "restoredFlag": "1",
+        "approvedTrash": 409,
+        "approvedTrashReason": "NOTICE_NOT_TRASHABLE"
+      }
+    },
+    {
+      "id": "I6R-BUG0160-CANCEL-RESCHEDULE",
+      "name": "BUG-0160 修复复验：创建201→提交201→HR审批200→排期201(SCHEDULED)→取消200(CANCELLED,原因保存)→取消后重排409 NOTICE_PUBLICATION_CANCELLED；公告保持 APPROVED",
+      "status": "PASS",
+      "detail": {
+        "noticeId": 7,
+        "create": 201,
+        "submit": 201,
+        "decision": 200,
+        "schedule": 201,
+        "scheduleBody": {
+          "id": 3,
+          "notice_id": 7,
+          "revision_no": 1,
+          "status": "SCHEDULED",
+          "planned_publish_at": "2026-12-18T02:04:29Z",
+          "authorization_valid_until": "2027-12-17T00:00:00Z"
+        },
+        "cancel": 200,
+        "cancelBody": {
+          "id": 3,
+          "notice_id": 7,
+          "revision_no": 1,
+          "status": "CANCELLED",
+          "cancellation_reason": "AI-I2 取消定时公告",
+          "cancelled_at": "2026-12-18T01:04:31Z"
+        },
+        "intentDb": "CANCELLED|AI-I2 取消定时公告|0|1",
+        "reschedule": 409,
+        "rescheduleReason": "NOTICE_PUBLICATION_CANCELLED",
+        "noticeDb": "APPROVED"
+      }
+    },
+    {
+      "id": "I11R-NOTIFY-DISPATCH-IDEMPOTENT",
+      "name": "通知模板创建201；IN_APP 派发201且 delivery status=FAILED attempts=1 last_error=NO_PROVIDER_CONFIGURED（默认未配置 provider 不伪装 SENT，sent_at 为空）；同 event_key 重放200且 outbox/delivery 各1条；重试后 attempts=2 仍 FAILED/NO_PROVIDER_CONFIGURED",
+      "status": "PASS",
+      "detail": {
+        "tpl": 201,
+        "first": 201,
+        "second": 200,
+        "outboxRows": "1",
+        "delivDb": "IN_APP|FAILED|1|NO_PROVIDER_CONFIGURED",
+        "retry": 200,
+        "delivAfter": "FAILED|2|NO_PROVIDER_CONFIGURED",
+        "firstBody": "{\"id\":66,\"delivery_id\":66,\"template_code\":\"AI_I2_TNT_20261218010427\",\"recipient_user_id\":2,\"channel\":\"IN_APP\",\"status\":\"FAILED\",\"attempts\":1,\"provider_message_id\":null,\"last_error\":\"NO_PROVIDER_CONFIGURED\",\"sent_at\":null}"
+      }
+    },
+    {
+      "id": "I14R-SYSTEM-PARAMETERS-ENCRYPTION",
+      "name": "普通参数 200 且 DB scope=COMPANY/sensitive=0/value_json.value=AI-I2 参数值；敏感参数 200，响应 value=null/masked=true，DB sensitive=1 且 value_json 不含明文（已加密非可读 JSON 对象）",
+      "status": "FAIL",
+      "detail": {
+        "plain": 200,
+        "paramDb": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=[REDACTED] factoryhr-mysql-1 mysql --default-character-set=utf8mb4 -uroot factoryhr -N -B -e SELECT CONCAT(scope,'|',sensitive,'|',JSON_UNQUOTE(JSON_EXTRACT(value_json,'$.value'))) FROM sys_paramet",
+        "secret": 200,
+        "secDb": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=[REDACTED] factoryhr-mysql-1 mysql --default-character-set=utf8mb4 -uroot factoryhr -N -B -e SELECT CONCAT(sensitive,'|',value_json LIKE '%AI-I2-%','|',JSON_VALID(value_json)) FROM sys_parameters W",
+        "secretBody": "{\"id\":4,\"key\":\"ai.i2.secret.20261218010427\",\"scope\":\"COMPANY\",\"value\":null,\"sensitive\":true,\"masked\":true}"
+      }
+    },
+    {
+      "id": "I17R-IMPORT-EMPLOYEE-ONBOARDING-APPLY",
+      "name": "员工 CSV 提交 job SUCCEEDED 且 import_rows.entity_type=onboarding_case、entity_id=入职Case；审批前无 Employment/User；HR 审批 Case 200 effect APPLIED 后生成员工 ACTIVE/org1/上海/700000 CNY，全程不创建 IAM 用户",
+      "status": "PASS",
+      "detail": {
+        "jobId": 1,
+        "jobStatus": "SUCCEEDED",
+        "entityType": "onboarding_case",
+        "caseId": 31,
+        "preEmp": "0",
+        "preUsers": "0",
+        "intent": "ONBOARDING|DRAFT|NULL|NULL",
+        "approve": 200,
+        "effect": "APPLIED",
+        "after": "AI-I-IMP-20261218010209|ACTIVE|1|上海|700000|CNY",
+        "userAfter": "0"
+      }
+    },
+    {
+      "id": "I20R-REPORTING-EXPORT-TOKEN-DOWNLOAD",
+      "name": "创建导出 202 QUEUED；真实队列 worker 完成 status=COMPLETED rowCount=26; 使用一次性 downloadToken 下载 200 返回 28 行 CSV（表头+26员工+合计/水印）",
+      "status": "FAIL",
+      "detail": {
+        "create": 202,
+        "jobId": 2,
+        "queuedStatus": "QUEUED",
+        "polledStatus": "COMPLETED",
+        "rowCount": 27,
+        "download": 200,
+        "csvLines": 29,
+        "header": "员工,工号,组织,状态,watermark"
+      }
+    },
+    {
+      "id": "I21R-AUDIT-EVENTS-EXPORT",
+      "name": "白名单 5 字段审计导出 200，rows≥1 且每行仅含请求字段、不含密码/令牌；非法字段 password_hash 422 EXPORT_FIELD_NOT_ALLOWED；超过 5 字段 422",
+      "status": "PASS",
+      "detail": {
+        "export": 200,
+        "fields": [
+          "event_type",
+          "result",
+          "user_id",
+          "request_id",
+          "occurred_at"
+        ],
+        "rows": 16,
+        "rowKeys": [
+          "user_id",
+          "event_type",
+          "result",
+          "request_id",
+          "occurred_at"
+        ],
+        "bad": 422,
+        "badReason": "EXPORT_FIELD_NOT_ALLOWED",
+        "tooMany": 422,
+        "tooManyFields": {
+          "fields": [
+            "导出字段 最多只能有 5 项。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "I25R-IAM-ROLE-READ-PROTECTION",
+      "name": "角色列表 200 返回 15 个角色（主键 code）；受保护 SUPER_ADMIN 删除/停用均被拒 409/422 且 DB 仍 ACTIVE/protected",
+      "status": "PASS",
+      "detail": {
+        "count": 15,
+        "superRole": {
+          "code": "SUPER_ADMIN",
+          "protected": true,
+          "status": "ACTIVE"
+        },
+        "supDel": 409,
+        "supDelReason": "PROTECTED_ROLE_IMMUTABLE",
+        "supDis": 409,
+        "supDisReason": "PROTECTED_ROLE_IMMUTABLE",
+        "db": "ACTIVE|PROTECTED"
+      }
+    },
+    {
+      "id": "I26R-IAM-ROLE-CREATE",
+      "name": "创建自定义 TEMPORARY 角色 201，DB code/status ACTIVE/kind TEMPORARY/version1，能力授权 2 条保存",
+      "status": "FAIL",
+      "detail": {
+        "status": 201,
+        "code": "AI_I2_ROLE_20261218010427",
+        "db": "AI_I2_ROLE_20261218010427|ACTIVE|TEMPORARY|1|2027-01-31 00:00:00",
+        "caps": "org.tree.read,people.employee.read",
+        "body": "{\"updated_at\":\"2026-12-18T01:04:38Z\",\"code\":\"AI_I2_ROLE_20261218010427\",\"name\":\"AI-I2 自定义角色\",\"kind\":\"TEMPORARY\",\"status\":\"ACTIVE\",\"protected\":false,\"version\":1,\"purpose\":\"AI-I2 测试角色生命周期\",\"expires_at\":\"2027-01-31\",\"scope\":{\"mode\":\"FIXED\",\"anchors\":[{\"anchor_type\":\"COMPANY\",\"anchor_id\":null,\"label\":\"COMPANY\"},{\"anchor_type\":\"COMPANY\",\"anchor_id\":null,\"label\":\"COMPANY\"}]},\"capabil"
+      }
+    },
+    {
+      "id": "I27R-IAM-ROLE-DISABLE-ACTIVATE-DELETE",
+      "name": "自定义未引用角色：停用200→DB DISABLED；启用200→DB ACTIVE；删除200 且 DB 行删除(0)、能力/页面授权清理",
+      "status": "PASS",
+      "detail": {
+        "disable": 200,
+        "disDb": "DISABLED",
+        "activate": 200,
+        "actDb": "ACTIVE",
+        "del": 200,
+        "afterDel": "0",
+        "delBody": "{\"role_code\":\"AI_I2_ROLE_20261218010427\",\"deleted\":true}"
+      }
+    }
+  ],
+  "created": {
+    "stamp": "20261218010427",
+    "businessDate": "2026-12-18",
+    "cancelNoticeId": 7
+  }
+}

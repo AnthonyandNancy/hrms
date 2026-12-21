@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 async function loginAsAdmin(page: Page): Promise<void> {
   await page.goto('/login')
   await page.getByLabel('账号').fill('admin@demo.example')
-  await page.getByLabel('密码').fill('Demo!2026')
+  await page.getByRole('textbox', { name: '密码', exact: true }).fill('Demo!2026')
   await page.getByRole('button', { name: '登录', exact: true }).click()
   await expect(page).toHaveURL(/\/dashboard/)
   await expect(page.getByTestId('dashboard-page')).toBeVisible()
@@ -111,7 +111,7 @@ test.describe('@smoke mock-mode critical journeys', () => {
   test('employee role sees self-service navigation without admin', async ({ page }) => {
     await page.goto('/login')
     await page.getByLabel('账号').fill('jiahe.chen@demo.example')
-    await page.getByLabel('密码').fill('Demo!2026')
+    await page.getByRole('textbox', { name: '密码', exact: true }).fill('Demo!2026')
     await page.getByRole('button', { name: '登录', exact: true }).click()
     await expect(page).toHaveURL(/\/account/)
     await expect(page.getByTestId('account-security-page')).toBeVisible()
@@ -124,7 +124,7 @@ test.describe('@smoke mock-mode critical journeys', () => {
   test('MFA step-up flow accepts a valid six digit code', async ({ page }) => {
     await page.goto('/login')
     await page.getByLabel('账号').fill('mfa@demo.example')
-    await page.getByLabel('密码').fill('Demo!2026')
+    await page.getByRole('textbox', { name: '密码', exact: true }).fill('Demo!2026')
     await page.getByRole('button', { name: '登录', exact: true }).click()
     await expect(page.getByRole('heading', { name: '验证你的身份' })).toBeVisible()
     await page.getByLabel('动态验证码').fill('246810')

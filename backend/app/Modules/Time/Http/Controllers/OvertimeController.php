@@ -10,6 +10,7 @@ use App\Modules\Time\Models\OvertimeRecord;
 use App\Modules\Time\Models\OvertimeSettlement;
 use App\Modules\Time\Services\OvertimeSettlementService;
 use App\Shared\ApiResponse;
+use App\Shared\Authorization\AnchorRef;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\Authorizer;
 use App\Shared\Authorization\PrincipalResolver;
@@ -121,7 +122,6 @@ final class OvertimeController
     public function settle(Request $request, int $recordId): JsonResponse
     {
         $principal = $this->principals->resolve();
-        $actor = $this->scope->actor($request);
         $today = $this->scope->today()->value();
 
         if (! $this->authorizer->permits($principal, 'time.overtime.settle', $today)) {
@@ -134,13 +134,14 @@ final class OvertimeController
             throw new NotFoundOrForbiddenException;
         }
 
-        // Missing and out-of-scope records render identically as 404.
-        $this->scope->employment(
-            $actor,
-            (int) $record->employment_id,
+        if ($record->payroll_run_id === null || ! $this->authorizer->allows(
+            $principal,
+            'time.overtime.settle',
+            AnchorRef::payrollRun((int) $record->payroll_run_id),
             $record->business_date->format('Y-m-d'),
-            'time.overtime.manage',
-        );
+        )) {
+            throw new NotFoundOrForbiddenException;
+        }
 
         $data = $request->validate([
             'method' => ['required', 'string', 'in:PAY,TIMEOFF'],
@@ -157,7 +158,7 @@ final class OvertimeController
             new CommandDefinition(
                 name: 'time.overtime.settle',
                 capability: 'time.overtime.settle',
-                anchor: AnchorType::COMPANY,
+                anchor: AnchorType::PAYROLL_RUN,
                 idempotent: true,
                 invariants: [],
                 effect: null,

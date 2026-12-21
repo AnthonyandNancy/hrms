@@ -1,0 +1,476 @@
+{
+  "generatedAt": "2026-12-19T02:06:07.797Z",
+  "commit": "e17f5a24",
+  "businessDate": "2026-12-19",
+  "total": 25,
+  "pass": 22,
+  "fail": 3,
+  "results": [
+    {
+      "id": "I1-NOTICE-AUDIENCE-PREVIEW",
+      "bug": null,
+      "name": "公告受众预览 200 返回 audience/recipientCount/employmentCount/resolvedOn",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "audienceType": "ALL",
+        "recipientCount": 8,
+        "employmentCount": 8,
+        "resolvedOn": "2026-12-19"
+      }
+    },
+    {
+      "id": "I2-NOTICE-SUBMIT-DECIDE-PUBLISH",
+      "bug": null,
+      "name": "公告创建201→提交201→HR决定200→发布200，DB PUBLISHED",
+      "status": "PASS",
+      "detail": {
+        "create": 201,
+        "nid": 1,
+        "submit": 201,
+        "decision": 200,
+        "publish": 200,
+        "db": "PUBLISHED|1"
+      }
+    },
+    {
+      "id": "I3-NOTICE-ACK-READS-EXPORT",
+      "bug": null,
+      "name": "主管可读已发布公告并确认回执 200（重复确认幂等，DB 1 行）；管理员读取回执/导出 200",
+      "status": "PASS",
+      "detail": {
+        "list": 200,
+        "seen": true,
+        "ack": 200,
+        "ackAgain": 200,
+        "ackRows": "1",
+        "reads": 200,
+        "readsTotal": 1,
+        "readsExport": 200,
+        "exportKeys": [
+          "fields",
+          "rows",
+          "row_count",
+          "as_of"
+        ]
+      }
+    },
+    {
+      "id": "I4-NOTICE-REVISION",
+      "bug": null,
+      "name": "已发布公告撤回后创建下一修订 201 且 DB 新 revision_no=2、previous_revision_id 指原修订，原修订 RETRACTED 保留，revisions 列表可读",
+      "status": "PASS",
+      "detail": {
+        "noticeId": 1,
+        "retract": 200,
+        "revision": 201,
+        "revId": 2,
+        "revList": 200,
+        "revRows": "1:RETRACTED:1,2:DRAFT:2",
+        "revDb": "DRAFT|2|1"
+      }
+    },
+    {
+      "id": "I5-NOTICE-REMIND-RETRACT-ARCHIVE-RESTORE",
+      "bug": null,
+      "name": "已发布公告：催办200→撤回200(RETRACTED)→归档200(ARCHIVED)→恢复200(回到 APPROVED)，DB 状态逐步一致",
+      "status": "FAIL",
+      "detail": {
+        "n2id": 3,
+        "publish": 200,
+        "remind": 200,
+        "retract": 200,
+        "archive": 200,
+        "restore": 200,
+        "finalDb": "RETRACTED"
+      }
+    },
+    {
+      "id": "I6-NOTICE-TRASH-RESTORE",
+      "bug": null,
+      "name": "草稿公告软删(回收站) 200 且 aggregate.trashed_at 非空；恢复回收站 200 且清空",
+      "status": "PASS",
+      "detail": {
+        "did": 4,
+        "trash": 200,
+        "trashedFlag": "1",
+        "restoreTrash": 200,
+        "restoredFlag": "1"
+      }
+    },
+    {
+      "id": "I7-NOTICE-TEMPLATE",
+      "bug": null,
+      "name": "创建公告模板 201 且 DB 落库",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1
+      }
+    },
+    {
+      "id": "I8-NOTIFY-TEMPLATE",
+      "bug": null,
+      "name": "通知模板创建 201 且 DB 落库；重复 code 409 NOTIFICATION_TEMPLATE_EXISTS",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "AI_FRESH_TNT_20261219020545",
+        "dup": 409,
+        "dupReason": "NOTIFICATION_TEMPLATE_EXISTS"
+      }
+    },
+    {
+      "id": "I9-NOTIFY-DISPATCH-IDEMPOTENT",
+      "bug": null,
+      "name": "通知派发 201（默认未配置 provider → DB delivery FAILED/attempts1/NO_PROVIDER_CONFIGURED，sent_at 为空，不伪造已发）；同 event_key 重放 200 不新增 outbox/delivery；重试 200 attempts→2 仍 FAILED",
+      "status": "PASS",
+      "detail": {
+        "first": 201,
+        "second": 200,
+        "outboxRows": "1",
+        "deliveryId": 25,
+        "delivDb": "IN_APP|FAILED|1|NO_PROVIDER_CONFIGURED",
+        "retry": 200,
+        "delivAfter": "FAILED|2|NO_PROVIDER_CONFIGURED",
+        "body": "{\"id\":25,\"delivery_id\":25,\"template_code\":\"AI_FRESH_TNT_20261219020545\",\"recipient_user_id\":2,\"channel\":\"IN_APP\",\"status\":\"FAILED\",\"attempts\":1,\"provider_message_id\":null,\"last_error\":\"NO_PROVIDER_CONFIGURED\",\"sent_at\":null}"
+      }
+    },
+    {
+      "id": "I10-SYSTEM-DICTIONARY",
+      "bug": null,
+      "name": "创建字典项 201、重复 409 DICTIONARY_ENTRY_EXISTS；更新 200 且 DB label/active 一致",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "did": 1,
+        "dup": 409,
+        "dupReason": "DICTIONARY_ENTRY_EXISTS",
+        "update": 200,
+        "db": "AI-FRESH 字典项-改|0"
+      }
+    },
+    {
+      "id": "I11-SYSTEM-PARAMETERS",
+      "bug": null,
+      "name": "参数带 predicate 被拒 422 INVALID_PARAMETER_SHAPE；普通参数落库可取；敏感参数返回 value=null/masked=true 且 DB 加密非明文",
+      "status": "FAIL",
+      "detail": {
+        "bad": 422,
+        "badReason": "INVALID_PARAMETER_SHAPE",
+        "param": 200,
+        "paramDb": "COMPANY|0|AI-FRESH 参数值",
+        "secret": 200,
+        "secDb": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=[REDACTED] factoryhr-mysql-1 mysql --default-character-set=utf8mb4 -uroot factoryhr -N -B -e SELECT CONCAT(`sensitive`,'|',JSON_TYPE(value_json),'|',JSON_CONTAINS(CAST(value_json AS CHAR),'AI-FRESH-机密值-123'),'|',LENGTH(CAST(value_json AS",
+        "secretBody": "{\"id\":2,\"key\":\"ai.fresh.secret.20261219020545\",\"scope\":\"COMPANY\",\"value\":null,\"sensitive\":true,\"masked\":true}"
+      }
+    },
+    {
+      "id": "I12-FEATURE-FLAGS",
+      "bug": null,
+      "name": "功能开关列表 200 含 5 flags；切换开启/关闭 DB 一致；reason 过短 422 且不改状态",
+      "status": "PASS",
+      "detail": {
+        "flags": [
+          "payroll_enabled:false",
+          "time_enabled:false",
+          "self_service_enabled:false",
+          "recruitment_enabled:false",
+          "export_enabled:false"
+        ],
+        "on": 200,
+        "dbOn": "1",
+        "off": 200,
+        "dbOff": "0",
+        "short": 422
+      }
+    },
+    {
+      "id": "I13-SYSTEM-READ-SURFACES",
+      "bug": null,
+      "name": "日历/字段策略/数据范围读接口均 200",
+      "status": "PASS",
+      "detail": {
+        "calendar": 200,
+        "timezone": "Asia/Shanghai",
+        "calendarKeys": [
+          "year",
+          "timezone",
+          "workweek",
+          "standard_day_minutes",
+          "version",
+          "holidays"
+        ],
+        "fieldPolicies": 200,
+        "dataScopes": 200
+      }
+    },
+    {
+      "id": "I14-IMPORT-EMPLOYEE-ONBOARDING",
+      "bug": null,
+      "name": "员工 CSV 上传201→校验 valid=1/invalid=0→错误 preview_hash 409→提交200→真实队列生成 onboarding_case；审批前无 Employment/User；HR 审批 200/APPLIED 后员工 ACTIVE/org1/上海/700000 CNY，全程不创建 IAM 用户",
+      "status": "PASS",
+      "detail": {
+        "upload": 201,
+        "jobId": 1,
+        "validate": 200,
+        "valid": 1,
+        "invalid": 0,
+        "badHash": 409,
+        "badHashReason": "IMPORT_PREVIEW_STALE",
+        "commit": 200,
+        "detail": 200,
+        "jobStatus": "SUCCEEDED",
+        "rows": [
+          {
+            "source_row": 2,
+            "external_key": "AI-FRESH-IMP-20261219020545",
+            "validation_status": "VALID",
+            "action": "new",
+            "error_code": null,
+            "error_field": null,
+            "error_message": null,
+            "entity_type": "onboarding_case",
+            "entity_id": 21,
+            "result_status": "SUCCEEDED",
+            "retryable": false,
+            "preview": {
+              "action": "new",
+              "summary": {
+                "new": {
+                  "hire_date": "2026-12-19",
+                  "legal_name": "AI-FRESH导入员工_0545",
+                  "employee_no": "AI-FRESH-IMP-20261219020545",
+                  "org_unit_code": "FACTORYHR-HQ"
+                },
+                "old": null
+              },
+              "conflicts": []
+            }
+          }
+        ],
+        "caseId": 21,
+        "preEmp": "0",
+        "preUsers": "0",
+        "approve": 200,
+        "effect": "APPLIED",
+        "empDb": "AI-FRESH-IMP-20261219020545|ACTIVE|1|上海|700000|CNY",
+        "usersAfter": "0"
+      }
+    },
+    {
+      "id": "I15-IMPORT-INVALID-ERRORS",
+      "bug": null,
+      "name": "非法部门员工 CSV 校验 invalid_rows=1 且错误明细/错误 CSV 可下载，不写入员工；任务列表 200",
+      "status": "PASS",
+      "detail": {
+        "upload": 201,
+        "jobId": 2,
+        "validate": 200,
+        "invalid": 1,
+        "errors": 200,
+        "errorItems": 1,
+        "errorsCsv": 200,
+        "csvLines": 3,
+        "dbWritten": "0",
+        "jobsList": 200
+      }
+    },
+    {
+      "id": "I16-REPORTING-RUN",
+      "bug": null,
+      "name": "运行 WORKFORCE_HEADCOUNT 报表 200，返回 columns/rows/total 与公司员工范围；定义列表 >=7 个",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 23,
+        "rows": 23,
+        "columns": [
+          "employee",
+          "employee_no",
+          "org_path",
+          "status"
+        ],
+        "definitions": [
+          "CONTRACT_EXPIRY",
+          "LEAVE_LIABILITY",
+          "PAYROLL_COST",
+          "PENDING_APPROVALS",
+          "RECRUITMENT_FUNNEL",
+          "TURNOVER",
+          "WORKFORCE_HEADCOUNT"
+        ]
+      }
+    },
+    {
+      "id": "I17-REPORTING-EXPORT-DOWNLOAD",
+      "bug": null,
+      "name": "报表导出 202 QUEUED→真实 worker 完成 COMPLETED；签名 URL 下载 200 CSV 行数=rowCount+表头，DB download_count>=1 且 <=max_downloads",
+      "status": "PASS",
+      "detail": {
+        "create": 202,
+        "jobId": 1,
+        "queuedStatus": "QUEUED",
+        "polledStatus": "COMPLETED",
+        "rowCount": 23,
+        "download": 200,
+        "csvLines": 25,
+        "header": "员工,工号,组织,状态,watermark",
+        "db": "COMPLETED|23|1|5",
+        "fields": [
+          "employee",
+          "employee_no",
+          "org_path",
+          "status"
+        ]
+      }
+    },
+    {
+      "id": "I18-AUDIT-EVENTS-EXPORT",
+      "bug": null,
+      "name": "审计事件列表 200；白名单 5 字段导出 200 有数据且字段顺序一致；非法字段/超过5字段均 422 EXPORT_FIELD_NOT_ALLOWED",
+      "status": "PASS",
+      "detail": {
+        "audit": 200,
+        "auditTotal": 10,
+        "export": 200,
+        "fields": [
+          "event_type",
+          "result",
+          "user_id",
+          "request_id",
+          "occurred_at"
+        ],
+        "rows": 10,
+        "rowKeys": [
+          "user_id",
+          "event_type",
+          "result",
+          "request_id",
+          "occurred_at"
+        ],
+        "bad": 422,
+        "badReason": "EXPORT_FIELD_NOT_ALLOWED",
+        "tooMany": 422
+      }
+    },
+    {
+      "id": "I19-ACCESS-REVIEW",
+      "bug": null,
+      "name": "访问复核投影 200 返回 unused_high_risk_bindings/sod_risks/generated_at（只读）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "unused": 0,
+        "sodRisks": 6
+      }
+    },
+    {
+      "id": "I20-IAM-USER-CREATE-VALIDATE",
+      "bug": null,
+      "name": "创建用户 201 DB ACTIVE/auth_version=1；重复用户名 409/422；短密码 422；PATCH status 必须走专用端点（422 DEDICATED_USER_STATUS_ENDPOINT）；更新显示名 200",
+      "status": "PASS",
+      "detail": {
+        "create": 201,
+        "uid": 9,
+        "db": "ai_fresh_user_20261219020545|ACTIVE|1|AI-FRESH 改显示名",
+        "dup": 422,
+        "shortPwd": 422,
+        "badStatus": 422,
+        "badStatusReason": "DEDICATED_USER_STATUS_ENDPOINT",
+        "update": 200
+      }
+    },
+    {
+      "id": "I21-IAM-USER-LIFECYCLE",
+      "bug": null,
+      "name": "停用 200→登录失败 401/403；启用 200；重置密码 200→旧密码登录失败、新密码登录 200；撤销会话 200 且 DB 活跃会话=0",
+      "status": "PASS",
+      "detail": {
+        "disable": 200,
+        "loginWhileDisabled": 401,
+        "enable": 200,
+        "reset": 200,
+        "loginOld": 401,
+        "loginNew": 200,
+        "revoke": 200,
+        "activeSessions": "0",
+        "dbStatus": "ACTIVE|3"
+      }
+    },
+    {
+      "id": "I22-IAM-ROLE-PROTECTION",
+      "bug": null,
+      "name": "角色列表 200 返回 15 角色；受保护 SUPER_ADMIN 删除/停用均 409 PROTECTED_ROLE_IMMUTABLE 且 DB 仍 ACTIVE/PROTECTED",
+      "status": "FAIL",
+      "detail": {
+        "count": 14,
+        "super": {
+          "code": "SUPER_ADMIN",
+          "status": "ACTIVE",
+          "protected": true
+        },
+        "del": 409,
+        "delReason": "PROTECTED_ROLE_IMMUTABLE",
+        "dis": 409,
+        "disReason": "PROTECTED_ROLE_IMMUTABLE",
+        "db": "ACTIVE|PROTECTED"
+      }
+    },
+    {
+      "id": "I23-IAM-ROLE-CREATE",
+      "bug": null,
+      "name": "创建自定义 TEMPORARY 角色 201，DB code/status ACTIVE/kind TEMPORARY/version1/expires 2027-01-31，能力授权 2 条",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "AI_FRESH_ROLE_20261219020545",
+        "db": "AI_FRESH_ROLE_20261219020545|ACTIVE|TEMPORARY|1|2027-01-31",
+        "caps": "org.tree.read,people.employee.read",
+        "body": "{\"updated_at\":\"2026-12-19T02:06:04Z\",\"code\":\"AI_FRESH_ROLE_20261219020545\",\"name\":\"AI-FRESH 自定义角色\",\"kind\":\"TEMPORARY\",\"status\":\"ACTIVE\",\"protected\":false,\"version\":1,\"purpose\":\"AI-FRESH 测试角色生命周期\",\"expires_at\":\"2027-01-31\",\"scope\":{\"mode\":\"FIXED\",\"anchors\":[{\"anchor_type\":\"COMPANY\",\"anchor_id\":null,\"label\":\"COMPANY\"},{\""
+      }
+    },
+    {
+      "id": "I24-IAM-ROLE-DISABLE-ACTIVATE-DELETE",
+      "bug": null,
+      "name": "自定义未引用角色：停用 200→DISABLED；启用 200→ACTIVE；删除 200→DB 行清除 0，能力授权清理",
+      "status": "PASS",
+      "detail": {
+        "disable": 200,
+        "disDb": "DISABLED",
+        "activate": 200,
+        "actDb": "ACTIVE",
+        "del": 200,
+        "afterDel": "0",
+        "capsAfter": "0"
+      }
+    },
+    {
+      "id": "I25-SECURITY-NEGATIVES",
+      "bug": null,
+      "name": "无角色员工读薪资/用户/员工均被拒 403；带 Cookie 缺 CSRF 的写请求 419 CSRF_FAILED；未知路由 404；员工搜索注入串返回 200 且无 SQL 错误/无越权",
+      "status": "PASS",
+      "detail": {
+        "employeeRuns": 403,
+        "employeeUsers": 403,
+        "employeeEmps": 403,
+        "noCsrf": 419,
+        "noCsrfReason": "CSRF_FAILED",
+        "unknown": 404,
+        "sqli": 200,
+        "sqliItems": 5
+      }
+    }
+  ],
+  "stamp": "20261219020545",
+  "created": {
+    "stamp": "20261219020545",
+    "businessDate": "2026-12-19",
+    "notificationDeliveryId": 25,
+    "import": {
+      "jobId": 1,
+      "caseId": 21,
+      "empNo": "AI-FRESH-IMP-20261219020545"
+    }
+  }
+}

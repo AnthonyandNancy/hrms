@@ -1,0 +1,108 @@
+{
+  "generatedAt": "2026-12-18T01:11:06.745Z",
+  "commit": "e17f5a24",
+  "businessDate": "2026-12-18",
+  "stamp": "20261218011102",
+  "total": 8,
+  "pass": 5,
+  "fail": 3,
+  "results": [
+    {
+      "id": "J8RR-OVERTIME-APPROVE-MANAGER",
+      "name": "LINE_MANAGER（Case 指派审批人 user3）经 /v1/time/overtime/requests/1/approve 审批 200，申请 APPROVED、Case APPROVED/APPLIED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "reqAfter": "APPROVED|0|0",
+        "caseDb": "APPROVED|APPLIED",
+        "reason": "AI-J 项目上线加班",
+        "body": "{\"id\":1,\"employment_id\":2,\"employee_no\":\"DEMO-0002\",\"employee_name\":null,\"business_date\":\"2027-02-15\",\"declared_minutes\":120,\"confirmed_minutes\":null,\"status\":\"APPROVED\",\"reason\":\"AI-J 项目上线加班\",\"case_id\":34,\"overtime_record_id\":null,\"policy_version_id\":null,\"policy_snapshot\":null,\"settlement_method\":null,\"settlement_id\":null,\"attendance_status\":null,\"attendan"
+      }
+    },
+    {
+      "id": "J9RR-OVERTIME-CONFIRM-HR",
+      "name": "HR_ADMIN（有 time.overtime.confirm@COMPANY）确认加班 90 分钟 200→DB CONFIRMED/90/policy=1/生成 overtime_record；重复确认 409 不篡改已确认分钟",
+      "status": "FAIL",
+      "detail": {
+        "confirm": 200,
+        "reqDb": "CONFIRMED|90|1|1",
+        "recId": 1,
+        "recDb": "2|2027-02-15|90|APPROVED",
+        "again": 409,
+        "againReason": "ALREADY_CONFIRMED",
+        "reason": "AI-J 项目上线加班"
+      }
+    },
+    {
+      "id": "J10RR-OVERTIME-SETTLE-PAYROLL",
+      "name": "PAYROLL_SPECIALIST（有 time.overtime.settle@payroll_run）对已确认加班记录结算 PAY 201（或200重放），DB 结算唯一 method=PAY/minutes=90/employment=2；不同 key 再结算同方法幂等 200 不新增",
+      "status": "FAIL",
+      "detail": {
+        "settle": 404,
+        "again": 404,
+        "replayed": null,
+        "db": "",
+        "rows": "0",
+        "body": "[]"
+      }
+    },
+    {
+      "id": "J11RR-ATTENDANCE-RULE-SPECIALIST",
+      "name": "ATTENDANCE_SPECIALIST 登录200并发布规则（合法 config count_break/overtime_after_scheduled）201 且 DB 落库；同 version 不同 config 409 RULE_VERSION_IMMUTABLE；未知 key 422 RULE_CONFIG_UNKNOWN_KEY",
+      "status": "PASS",
+      "detail": {
+        "login": 200,
+        "status": 201,
+        "rid": 1,
+        "db": "AI-J3-RULE-20261218011102|true|true",
+        "dup": 409,
+        "dupReason": "RULE_VERSION_IMMUTABLE",
+        "bad": 422,
+        "badReason": "RULE_CONFIG_UNKNOWN_KEY",
+        "body": "{\"id\":1,\"version\":\"AI-J3-RULE-20261218011102\",\"effective_from\":\"2026-12-18\",\"checksum\":\"2efbc62fd63fbd3474dbb0f766ad225771ce84074b1b89c1ff2ff9217bdf18b1\",\"config\":{\"late_grace_source\":\"SHIFT\",\"count_break\":true,\"overtime_after_scheduled\":true,\"incomplete_threshold_minutes\":1},\"replayed\":false}"
+      }
+    },
+    {
+      "id": "J11B-HR-ATTENDANCE-RULE-DENIED",
+      "name": "HR_ADMIN 无 time.attendance.rule.manage（仅 rule.read），发布规则被拒 403 CAPABILITY_DENIED 且无落库（能力分离）",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "capability": "time.attendance.rule.manage"
+      }
+    },
+    {
+      "id": "J5RR-TRAVEL-EXPENSE-STATUS-VERIFIED",
+      "name": "差旅费用两笔 201 落库状态为 CLAIMED（非 RECORDED），负数 422 未写入；总额 37,500 分",
+      "status": "PASS",
+      "detail": {
+        "db": "TRANSPORT:12500:CLAIMED,MEALS:25000:CLAIMED",
+        "total": "37500"
+      }
+    },
+    {
+      "id": "J15RR-BENEFIT-SCOPE-VERIFIED",
+      "name": "福利登记：admin 为员工2(1,000,000/version1) 与员工1008(500,000/version1，batchJ admin 201) 各 1 行；PAYROLL_SPECIALIST 无 benefit.manage 提交 1008 被拒 403 且未新增行/版本",
+      "status": "PASS",
+      "detail": {
+        "db": "2:1000000:1,1008:500000:1",
+        "rows1008": "1"
+      }
+    },
+    {
+      "id": "J22RR-PAYROLL-CALCULATED-WITH-BLOCKERS",
+      "name": "run 57 锁定输入后计算 200：DB 状态 CALCULATED_WITH_BLOCKERS，26 名员工 21 CALCULATED / 5 BLOCKED(COMPENSATION_PENDING 薪酬档案未生效)，整数分总额 24,320,000/3,957,360/20,362,640，未伪造缺失薪酬",
+      "status": "FAIL",
+      "detail": {
+        "db": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=[REDACTED] factoryhr-mysql-1 mysql --default-character-set=utf8mb4 -uroot factoryhr -N -B -e SELECT CONCAT(status,'|',calculated_count,'|',blocked_count,'|',gross_cents,'|',deductions_cents,'|',net",
+        "emps": "26|21|5",
+        "sampleBlocked": "1013,1014,1015,1016,1019"
+      }
+    }
+  ],
+  "created": {
+    "stamp": "20261218011102",
+    "businessDate": "2026-12-18"
+  }
+}

@@ -1,0 +1,27 @@
+=== health ===
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true},"time":"2026-12-20T02:40:19Z"},"request_id":"01MA8N4JVS59XR2WK4DNNP9FZH"}
+=== live ===
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","time":"2026-12-20T02:40:19Z"},"request_id":"01MA8N4K0BJS4GJTD9K8CWFMJA"}
+=== ready ===
+{"code":"OK","message":"OK","data":{"status":"ready","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true,"migrations":true,"installation":true,"administrator":true},"workflow_assignees":"configured","time":"2026-12-20T02:40:19Z"},"request_id":"01MA8N4K45JVJFGZ2SRS373FJQ"}
+=== meta ===
+{"code":"OK","message":"OK","data":{"version":"1.0.0","environment":"local","server_time":"2026-12-20T02:40:19Z","supported_timezones":["UTC","Asia\/Shanghai","Asia\/Singapore","Asia\/Hong_Kong","Asia\/Tokyo"],"api_version":"v1","commit":"e17f5a246213b123a28f33c86a826a7d7308df22","build_time":"2026-12-20T02:33:32Z","spa_build_sha":"e17f5a246213b123a28f33c86a826a7d7308df22"},"request_id":"01MA8N4K9SZ1MY9ADE1CVFQG1P"}
+=== up-json ===
+{"status":"up"}
+=== up-text ===
+OK
+
+=== up status ===
+up_json=200
+up_text=200
+=== ps ===
+factoryhr-minio-1|Up 3 minutes (healthy)|minio/minio:latest
+factoryhr-mysql-1|Up 3 minutes (healthy)|mysql:8.4
+factoryhr-nginx-1|Up 51 seconds (healthy)|factoryhr/frontend:main-e17f5a24-20261220T023332Z-cn-deploy
+factoryhr-php-app-1|Up 57 seconds (healthy)|factoryhr/php-app:main-e17f5a24-20261220T023332Z-cn-deploy
+factoryhr-php-scheduler-1|Up 51 seconds (healthy)|factoryhr/php-app:main-e17f5a24-20261220T023332Z-cn-deploy
+factoryhr-php-worker-1|Up 52 seconds (healthy)|factoryhr/php-app:main-e17f5a24-20261220T023332Z-cn-deploy
+factoryhr-redis-1|Up 3 minutes (healthy)|redis:7-alpine
+=== image digests ===
+php-app sha256:704e80f39f25cfdcaaeeb72678741efd44aa6e7a386f1dc3a425e8431660d862 2026-12-20T02:36:56.143170766Z
+frontend sha256:03cc0252c3d828a44ab9bcadff9b07934f2f35b73044c9f41b3015d0632a212f 2026-12-20T02:35:38.639810979Z

@@ -1,0 +1,323 @@
+{
+  "generatedAt": "2026-12-17T23:42:19.343Z",
+  "state": {
+    "stamp": "20261217234214",
+    "outsideOrgId": 108,
+    "insideEmpId": 1013,
+    "outsideEmpId": 1014,
+    "insidePersonId": 19,
+    "outsidePersonId": 20,
+    "insideAssignmentId": 21,
+    "createdUsers": {
+      "hrspec": {
+        "uname": "ai_e17_hrspec_20261217234214",
+        "uid": 8,
+        "roles": [
+          "HR_SPECIALIST"
+        ],
+        "createStatus": 201,
+        "bindStatus": 200
+      },
+      "recruiter": {
+        "uname": "ai_e17_recruiter_20261217234214",
+        "uid": 9,
+        "roles": [
+          "RECRUITER"
+        ],
+        "createStatus": 201,
+        "bindStatus": 200
+      },
+      "report": {
+        "uname": "ai_e17_report_20261217234214",
+        "uid": 10,
+        "roles": [
+          "REPORT_VIEWER"
+        ],
+        "createStatus": 201,
+        "bindStatus": 200
+      },
+      "attspc": {
+        "uname": "ai_e17_attspc_20261217234214",
+        "uid": 11,
+        "roles": [
+          "ATTENDANCE_SPECIALIST"
+        ],
+        "createStatus": 201,
+        "bindStatus": 200
+      },
+      "multirole": {
+        "uname": "ai_e17_multirole_20261217234214",
+        "uid": 12,
+        "roles": [
+          "HR_SPECIALIST",
+          "REPORT_VIEWER"
+        ],
+        "createStatus": 201,
+        "bindStatus": 200
+      },
+      "attexp": {
+        "uname": "ai_e17_attexp_20261217234214",
+        "uid": 13,
+        "roles": [
+          "AI_E17_ATTEXP_20261217234214"
+        ],
+        "createStatus": 201,
+        "bindStatus": 200
+      }
+    },
+    "createdRoles": {
+      "attendanceExport": {
+        "roleCode": "AI_E17_ATTEXP_20261217234214",
+        "createStatus": 201,
+        "authStatus": 200,
+        "body": {
+          "role": {
+            "updated_at": "2026-12-17T23:42:15Z",
+            "code": "AI_E17_ATTEXP_20261217234214",
+            "name": "AI考勤导出范围角色",
+            "kind": "TEMPORARY",
+            "status": "ACTIVE",
+            "protected": false,
+            "version": 2,
+            "purpose": "验证ORG_UNIT考勤导出与UI权限",
+            "expires_at": "2026-12-31",
+            "scope": {
+              "mode": "FIXED",
+              "anchors": [
+                {
+                  "anchor_type": "ORG_UNIT",
+                  "anchor_id": 3,
+                  "label": "ORG_UNIT #3"
+                },
+                {
+                  "anchor_type": "ORG_UNIT",
+                  "anchor_id": 3,
+                  "label": "ORG_UNIT #3"
+                }
+              ]
+            },
+            "capabilities": [
+              {
+                "capability": "time.attendance.export",
+                "anchor_type": "ORG_UNIT",
+                "anchor_mode": "FIXED",
+                "anchor_key": "3",
+                "anchor_id": 3,
+                "field_profile": "P2_SENSITIVE"
+              },
+              {
+                "capability": "time.attendance.read",
+                "anchor_type": "ORG_UNIT",
+                "anchor_mode": "FIXED",
+                "anchor_key": "3",
+                "anchor_id": 3,
+                "field_profile": "P1_INTERNAL"
+              }
+            ]
+          },
+          "pages": [
+            "attendance"
+          ],
+          "ui_permissions": [
+            {
+              "permission_key": "time.attendance",
+              "operations": [
+                "create",
+                "delete",
+                "export",
+                "import",
+                "read",
+                "update"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "S1-OUTSIDE-ORG",
+      "bug": null,
+      "name": "创建独立范围外组织（parent_id=null）201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 108,
+        "db": "108|AI-E17-OUT-20261217234214|NULL"
+      }
+    },
+    {
+      "id": "S2-INSIDE-EMP",
+      "bug": null,
+      "name": "创建根组织范围内员工并配置主任职与主管 assignment 1",
+      "status": "PASS",
+      "detail": {
+        "pid": 19,
+        "eid": 1013,
+        "person": 201,
+        "emp": 201,
+        "asg": 201,
+        "db": "1|1|1"
+      }
+    },
+    {
+      "id": "S3-OUTSIDE-EMP",
+      "bug": null,
+      "name": "创建独立范围外组织员工（用于组织子树隔离断言）",
+      "status": "PASS",
+      "detail": {
+        "pid": 20,
+        "eid": 1014,
+        "person": 201,
+        "emp": 201,
+        "asg": 201,
+        "db": "108|NULL"
+      }
+    },
+    {
+      "id": "S4-ATT-EXPORT-ROLE-AUTH",
+      "bug": "BUG-0164",
+      "name": "创建并授权含 attendance read/export + UI 权限的 ORG_UNIT(3) 角色 201/200（BUG-0164 修复核心）",
+      "status": "PASS",
+      "detail": {
+        "roleCode": "AI_E17_ATTEXP_20261217234214",
+        "createStatus": 201,
+        "authStatus": 200,
+        "body": {
+          "role": {
+            "updated_at": "2026-12-17T23:42:15Z",
+            "code": "AI_E17_ATTEXP_20261217234214",
+            "name": "AI考勤导出范围角色",
+            "kind": "TEMPORARY",
+            "status": "ACTIVE",
+            "protected": false,
+            "version": 2,
+            "purpose": "验证ORG_UNIT考勤导出与UI权限",
+            "expires_at": "2026-12-31",
+            "scope": {
+              "mode": "FIXED",
+              "anchors": [
+                {
+                  "anchor_type": "ORG_UNIT",
+                  "anchor_id": 3,
+                  "label": "ORG_UNIT #3"
+                },
+                {
+                  "anchor_type": "ORG_UNIT",
+                  "anchor_id": 3,
+                  "label": "ORG_UNIT #3"
+                }
+              ]
+            },
+            "capabilities": [
+              {
+                "capability": "time.attendance.export",
+                "anchor_type": "ORG_UNIT",
+                "anchor_mode": "FIXED",
+                "anchor_key": "3",
+                "anchor_id": 3,
+                "field_profile": "P2_SENSITIVE"
+              },
+              {
+                "capability": "time.attendance.read",
+                "anchor_type": "ORG_UNIT",
+                "anchor_mode": "FIXED",
+                "anchor_key": "3",
+                "anchor_id": 3,
+                "field_profile": "P1_INTERNAL"
+              }
+            ]
+          },
+          "pages": [
+            "attendance"
+          ],
+          "ui_permissions": [
+            {
+              "permission_key": "time.attendance",
+              "operations": [
+                "create",
+                "delete",
+                "export",
+                "import",
+                "read",
+                "update"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "S5-USER-HRSPEC",
+      "bug": null,
+      "name": "创建并绑定 HR_SPECIALIST 用户",
+      "status": "PASS",
+      "detail": {
+        "uname": "ai_e17_hrspec_20261217234214",
+        "uid": 8,
+        "create": 201,
+        "bind": 200
+      }
+    },
+    {
+      "id": "S5-USER-RECRUITER",
+      "bug": null,
+      "name": "创建并绑定 RECRUITER 用户",
+      "status": "PASS",
+      "detail": {
+        "uname": "ai_e17_recruiter_20261217234214",
+        "uid": 9,
+        "create": 201,
+        "bind": 200
+      }
+    },
+    {
+      "id": "S5-USER-REPORT",
+      "bug": null,
+      "name": "创建并绑定 REPORT_VIEWER 用户",
+      "status": "PASS",
+      "detail": {
+        "uname": "ai_e17_report_20261217234214",
+        "uid": 10,
+        "create": 201,
+        "bind": 200
+      }
+    },
+    {
+      "id": "S5-USER-ATTSPC",
+      "bug": null,
+      "name": "创建并绑定 ATTENDANCE_SPECIALIST 用户",
+      "status": "PASS",
+      "detail": {
+        "uname": "ai_e17_attspc_20261217234214",
+        "uid": 11,
+        "create": 201,
+        "bind": 200
+      }
+    },
+    {
+      "id": "S5-USER-MULTIROLE",
+      "bug": null,
+      "name": "创建并绑定 HR_SPECIALIST+REPORT_VIEWER 用户",
+      "status": "PASS",
+      "detail": {
+        "uname": "ai_e17_multirole_20261217234214",
+        "uid": 12,
+        "create": 201,
+        "bind": 200
+      }
+    },
+    {
+      "id": "S6-ATT-EXPORT-USER-BIND",
+      "bug": "BUG-0164",
+      "name": "绑定考勤导出角色用户",
+      "status": "PASS",
+      "detail": {
+        "uname": "ai_e17_attexp_20261217234214",
+        "uid": 13,
+        "bind": 200
+      }
+    }
+  ]
+}

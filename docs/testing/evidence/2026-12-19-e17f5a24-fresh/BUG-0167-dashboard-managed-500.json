@@ -1,0 +1,54 @@
+{
+  "generatedAt": "2026-12-19T02:21:07.612Z",
+  "commit": "e17f5a24",
+  "bug": "BUG-0167",
+  "steps": {
+    "permissions": {
+      "status": 200,
+      "hasDashboard": true,
+      "menus": [
+        "仪表盘",
+        "报表中心",
+        "员工档案",
+        "考勤打卡",
+        "请假管理",
+        "加班管理",
+        "出差管理",
+        "绩效考核",
+        "系统管理",
+        "公告通知"
+      ]
+    },
+    "dashboard": {
+      "status": 500,
+      "code": "INTERNAL",
+      "requestId": "01MA61MQPDP2DW46CZE65WA7PE",
+      "body": {
+        "code": "INTERNAL",
+        "message": "An unexpected error occurred.",
+        "data": [],
+        "request_id": "01MA61MQPDP2DW46CZE65WA7PE"
+      }
+    },
+    "reportRun": {
+      "status": 500,
+      "code": "INTERNAL",
+      "requestId": "01MA61MQVCMG8AV9SHYB8JF8F3",
+      "body": "{\"code\":\"INTERNAL\",\"message\":\"An unexpected error occurred.\",\"data\":[],\"request_id\":\"01MA61MQVCMG8AV9SHYB8JF8F3\"}"
+    },
+    "adminControl": {
+      "status": 200,
+      "code": "OK",
+      "metrics": 7
+    },
+    "managerManagedRow": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=[REDACTED] factoryhr-mysql-1 mysql --default-character-set=utf8mb4 -uroot factoryhr -N -B -e SELECT CONCAT(user_id,'|',capability_code,'|',anchor_type,'|',COALESCE(anchor_id,'NULL')) FROM authority_bindings WHERE user_id=3 AND capability"
+  },
+  "verdict": {
+    "expected": "持有 reporting.dashboard.read@MANAGED 且为 5 名下属经理的 LINE_MANAGER 应成功加载仪表盘（200）",
+    "actual": "500 INTERNAL，SQLSTATE[42S22] Unknown column '' in where clause；同账号 /v1/tasks/my 与 /v1/me/permissions 200，SUPER_ADMIN 同请求 200",
+    "confirmed": true,
+    "severity": "P2",
+    "category": "F08/F05（后端运行异常 + 报表范围）",
+    "rootCause": "ProjectionRow 仅声明 authorizationOrgColumn()，未声明 authorizationEmploymentColumn()；CapabilityAuthorizer::employmentColumn() 返回空串，MANAGED/SELF 锚点执行 whereColumnIn(, '', ids) 生成 SQL ( in (2,3,4,5,1020))，MySQL 1054。ORG_SUBTREE 路径经 constrainOrgUnits 使用 employmentAlias 或 org_unit_id，故 REPORT_VIEWER 未触发。"
+  }
+}

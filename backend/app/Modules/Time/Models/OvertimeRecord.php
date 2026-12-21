@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $minutes
  * @property string $status
  * @property int|null $case_id
+ * @property int|null $payroll_run_id
  * @property \Carbon\CarbonImmutable|null $created_at
  */
 final class OvertimeRecord extends Model
@@ -25,6 +26,7 @@ final class OvertimeRecord extends Model
         'minutes',
         'status',
         'case_id',
+        'payroll_run_id',
         'created_at',
     ];
 
@@ -36,6 +38,7 @@ final class OvertimeRecord extends Model
         return [
             'business_date' => 'immutable_date:Y-m-d',
             'minutes' => 'integer',
+            'payroll_run_id' => 'integer',
         ];
     }
 }

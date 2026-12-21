@@ -1,0 +1,68 @@
+Deployment: factoryhr
+Verified: 2026-12-17T22:52:10Z
+URL: http://localhost:5180
+
+Code
+- Branch: main
+- Git HEAD: e17f5a246213b123a28f33c86a826a7d7308df22
+- Git subject: fix: complete BUG-0160-0164 remediation
+- Release tag: main-e17f5a24-20261217T223303Z-cn-deploy
+- Working tree had no tracked modifications at build time (only untracked docs/testing evidence owned by other work and this evidence directory).
+- Commits since previous deployment e78cd143:
+  - e17f5a24 fix: complete BUG-0160-0164 remediation
+  - 3a4c6fb9 docs(testing): 新增 e78cd143 部署验证与审计证据
+- No new migrations, seed-command changes, or deploy-script changes in e17f5a24.
+
+Database reset
+- All factoryhr running containers, network and project volumes (mysql/app-storage/minio/redis) removed.
+- Fresh database gate: FRESH_EMPTY.
+- 134 migrations, all batch 1; 189 tables.
+- Company: 锦禾人事管理系统 | CN | Asia/Shanghai | CNY.
+- Root org: FACTORYHR-HQ | 锦禾人事管理系统总部 | INSTALL.
+- payroll_runs.active_run_slot column + unique index present.
+- employment_user_links.link_purpose column + purpose-aware unique index present.
+- Current-generation active user_role duplicates: 0.
+
+Seed data
+- iam:seed-demo, people:seed-demo, talent:seed-demo, time:seed-demo succeeded.
+- people:seed-demo-approvers: initial already=1; post-import linked=3 already=1 skipped=0.
+- demo:seed --live: 6 domains APPLIED, deferred=[].
+- time:seed-demo post-import idempotent: employees=0.
+- payroll:seed-parameters --year=2026 --approved-by=1: 9 DEMO statutory parameter rows (is_demo=1).
+- users=7 persons=18 employments=18 org_units=8 assignments=20 employment_terms=18
+- leave_accounts=18 leave_ledger_entries=18 stg_leave_openings=12 payroll_ytd=12
+- employment_user_links=7 (all active), iam_ui_permissions=141, payroll_runs=0, cases=0
+- 6 DEMO employees each have a 7200-minute opening annual leave grant.
+- link_purpose populated: 4 IDENTITY (DEMO_SEED) + 3 WORKFLOW_APPROVER (DEMO_APPROVER_SEED).
+- multi_link_employments=0, no ambiguous manager approval line.
+
+Verification
+- 7/7 Compose services healthy.
+- /v1/health: db/cache/storage true; /v1/health/ready: status ready, migrations/installation/administrator true.
+- /v1/meta commit and spa_build_sha: e17f5a246213b123a28f33c86a826a7d7308df22.
+- smoke.sh: 7/7 PASS.
+- /up probe: JSON {"status":"up"} HTTP 200 and text OK HTTP 200.
+- demo.admin login 200, /v1/me 200 roles [SUPER_ADMIN,SYSTEM_ADMIN], /v1/system/pages 200 (20 items), /v1/employees 200 (18 items).
+- Mutation without X-CSRF-Token rejected with 419.
+- Backend changed suites: 196 tests / 3126 assertions PASS.
+- Frontend changed suites: 2 files / 52 tests PASS.
+- Frontend typecheck: PASS.
+- capability:audit: OK; arch:test: Module boundaries OK (7 non-blocking warnings).
+- deploy guard script: FAIL on repeated local runs due to pre-existing fake-docker fixture timing races (various missing-stage/diagnostic assertions); deploy script files were unchanged from the passing e78cd143 deployment.
+- Browser: dashboard metrics 7/7, employees table 25 rows, notices page loaded; company and build SHA rendered.
+
+Artifacts
+- DB backup (pre-reset): backups/deploy/factoryhr-pre-e17f5a24-20261217T223303Z.sql.gz
+- DB backup SHA-256: 9e02ab7e9dae78dc74757ce16f0a15ff1e4890973085e3ebc3e4e2628dfc99e5
+- DB backup size: 256752 bytes
+- Restore verification: 189 tables, 134 migrations, 29 users, 22 persons, 18 leave accounts, 7 employment user links, company name verified.
+- Env backup: backups/deploy/compose.env.pre-e17f5a24-20261217T223303Z.bak
+- Env backup SHA-256: 2c7070b4150aa6b64c739f8be7c74cf94fcc0b959456211f7ac30ed411450eda
+- Image digests:
+  - factoryhr/php-app:main-e17f5a24-20261217T223303Z-cn-deploy sha256:68719556734dc721a3e97e8431fd3b210062c764aa2671eecd82577470056161
+  - factoryhr/frontend:main-e17f5a24-20261217T223303Z-cn-deploy sha256:4e954ac2e73b5785adee7b733da16e8179ba4297b4035ebb26d752218fde7307
+- Evidence: evidence/deploy-e17f5a24-20261217T223303Z/
+
+Known issues
+- demo:verify: 15 PASS / 1 FAIL (organizations reconciles count -1). All 8 org units exist; installer root is reused while reconciliation counts only MIGRATION-source rows.
+- deploy/scripts/tests/docker_up_guard_test.sh: FAIL in this environment on repeated attempts with inconsistent fake-docker assertion failures; no deploy script changes were made in this commit.

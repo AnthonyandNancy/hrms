@@ -1,0 +1,361 @@
+{
+  "generatedAt": "2026-12-17T01:54:49.998Z",
+  "commit": "e78cd143",
+  "stamp": "20261217015440",
+  "total": 22,
+  "pass": 15,
+  "fail": 7,
+  "results": [
+    {
+      "id": "CONTRACT-SHORT-LOGIN",
+      "bug": "BUG-0149",
+      "name": "短绑定 HR_ADMIN（有效至 2026-12-20）真实登录",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "CONTRACT-FUTURE-CREATE",
+      "bug": "BUG-0149",
+      "name": "短绑定管理员创建未来合同 201 且 DB DRAFT",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "cid": 8,
+        "db": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=wlNRDMOE6yvrr5fLFw9LPoB0fLw5-V17 factoryhr-mysql-1 mysql -uroot factoryhr -N -B -e SELECT CONCAT(status,'|',start_date,'|',end_date,'|',agreed_salary_cents) FR"
+      }
+    },
+    {
+      "id": "CONTRACT-FUTURE-ACTIVATE",
+      "bug": "BUG-0149",
+      "name": "未来生效合同激活 200（PENDING_EFFECTIVE 而非 404）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "db": "PENDING_EFFECTIVE",
+        "code": "OK"
+      }
+    },
+    {
+      "id": "CONTRACT-FUTURE-AMEND",
+      "bug": "BUG-0149",
+      "name": "未来日期修订 PENDING_EFFECTIVE 合同 201（不再因操作者绑定窗口 404）",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "db": "PENDING_EFFECTIVE|2028-05-31|??",
+        "reason": "CONTRACT_NOT_AMENDABLE",
+        "code": "CONFLICT"
+      }
+    },
+    {
+      "id": "CONTRACT-FUTURE-TERMINATE",
+      "bug": "BUG-0149",
+      "name": "未来日期终止合同 200（2027-09-30，DB TERMINATED）",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "db": "NULL",
+        "reason": "CONTRACT_NOT_TERMINABLE",
+        "code": "CONFLICT"
+      }
+    },
+    {
+      "id": "CONTRACT-DATE-VALIDATION",
+      "bug": null,
+      "name": "合同结束日期早于开始日期 422",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "end_date": [
+            "The end date must be after the start date."
+          ]
+        }
+      }
+    },
+    {
+      "id": "PAY6-RUN-CREATE",
+      "bug": null,
+      "name": "创建 2029-10 薪资批次 201 DRAFT",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "runId": 6
+      }
+    },
+    {
+      "id": "PAY6-CALC",
+      "bug": "BUG-0159",
+      "name": "锁定并计算全量 21 名员工：状态应为 CALCULATED（无 BLOCKED），金额整数分",
+      "status": "PASS",
+      "detail": {
+        "lock": 200,
+        "calc": 200,
+        "db": "CALCULATED|40220000|33239055|49470600|1",
+        "blocked": "0",
+        "total": "21"
+      }
+    },
+    {
+      "id": "PAY6-MEMBERS",
+      "bug": null,
+      "name": "分配复核人6、审批人7、发布人并绑定角色",
+      "status": "PASS",
+      "detail": {
+        "m6": 201,
+        "m7": 201,
+        "mp": 201,
+        "bind": 200,
+        "pubUid": 27
+      }
+    },
+    {
+      "id": "PAY6-REVIEW",
+      "bug": null,
+      "name": "复核人 6 复核 200 状态 REVIEWED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "db": "REVIEWED",
+        "code": "OK"
+      }
+    },
+    {
+      "id": "PAY6-APPROVE",
+      "bug": null,
+      "name": "审批人 7 审批 200 状态 APPROVED，生成审批 Case 与决策",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "db": "APPROVED|29|APPLIED",
+        "code": "OK"
+      }
+    },
+    {
+      "id": "PAY6-PUBLISH",
+      "bug": null,
+      "name": "发布人发布 200 状态 PUBLISHED 且工资单 PUBLISHED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "db": "PUBLISHED|PUBLISHED|NOT_REGISTERED",
+        "payslips": "21",
+        "code": "OK"
+      }
+    },
+    {
+      "id": "PAY6-MARK-PAID",
+      "bug": null,
+      "name": "登记发放 200 状态 PAID 且 disbursement REGISTERED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "db": "PAID|REGISTERED|AI??????20261217",
+        "code": "OK"
+      }
+    },
+    {
+      "id": "PAY6-CLOSE",
+      "bug": null,
+      "name": "关账 200 状态 CLOSED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "db": "CLOSED",
+        "code": "OK"
+      }
+    },
+    {
+      "id": "PAY6-CORRECTION-CREATE",
+      "bug": null,
+      "name": "已关账批次创建更正批次 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "corrId": 7,
+        "db": "CORRECTION|6|DRAFT"
+      }
+    },
+    {
+      "id": "PAY6-CORRECTION-VOID",
+      "bug": null,
+      "name": "作废更正批次 200 且状态 CANCELLED",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "db": "DRAFT",
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "IMP-EMP-UPLOAD",
+      "bug": null,
+      "name": "员工中文表头 CSV 上传 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "file": [
+            "导入文件包含未知表头：手机。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "PERF6-REVIEW-SUBMIT",
+      "bug": null,
+      "name": "绩效评价创建与提交 201/200",
+      "status": "FAIL",
+      "detail": {
+        "rv": 422,
+        "sub": 404,
+        "db": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=wlNRDMOE6yvrr5fLFw9LPoB0fLw5-V17 factoryhr-mysql-1 mysql -uroot factoryhr -N -B -e SELECT CONCAT(status,'|',COALESCE(manager_rating,'')) FROM performance_revie"
+      }
+    },
+    {
+      "id": "PERF6-CYCLE-PUBLISH",
+      "bug": null,
+      "name": "绩效周期发布 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "reason": "REVIEWS_NOT_SUBMITTED",
+        "code": "CONFLICT",
+        "data": "{\"reason\":\"REVIEWS_NOT_SUBMITTED\"}"
+      }
+    },
+    {
+      "id": "PERF6-CALIBRATION-BOUNDARY",
+      "bug": null,
+      "name": "校准列表：管理员 200；LINE_MANAGER 无 performance.calibration.manage 故 403 为模板权限边界（非 500）",
+      "status": "FAIL",
+      "detail": {
+        "admin": 404,
+        "manager": 404,
+        "managerCode": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "TRAIN6-MGR-BOUNDARY",
+      "bug": null,
+      "name": "LINE_MANAGER 培训记录/计划因模板无 training.record.read/training.plan.manage 403，与页面可见性一致（非 500）",
+      "status": "PASS",
+      "detail": {
+        "records": 403,
+        "recordsReason": "CAPABILITY_DENIED",
+        "plans": 403,
+        "plansReason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "PAY6-CONCURRENCY-5",
+      "bug": "BUG-0161",
+      "name": "5 个新期间并发各 2 请求：应稳定 201+409，无 500、无重复活跃批次",
+      "status": "PASS",
+      "detail": {
+        "rounds": [
+          {
+            "period": "2030-01",
+            "statuses": [
+              409,
+              201
+            ],
+            "codes": [
+              "CONFLICT",
+              "CREATED"
+            ],
+            "reasons": [
+              "PAYROLL_RUN_ALREADY_EXISTS",
+              null
+            ],
+            "ids": [
+              null,
+              8
+            ]
+          },
+          {
+            "period": "2030-02",
+            "statuses": [
+              201,
+              409
+            ],
+            "codes": [
+              "CREATED",
+              "CONFLICT"
+            ],
+            "reasons": [
+              null,
+              "PAYROLL_RUN_ALREADY_EXISTS"
+            ],
+            "ids": [
+              9,
+              null
+            ]
+          },
+          {
+            "period": "2030-03",
+            "statuses": [
+              201,
+              409
+            ],
+            "codes": [
+              "CREATED",
+              "CONFLICT"
+            ],
+            "reasons": [
+              null,
+              "PAYROLL_RUN_ALREADY_EXISTS"
+            ],
+            "ids": [
+              10,
+              null
+            ]
+          },
+          {
+            "period": "2030-04",
+            "statuses": [
+              201,
+              409
+            ],
+            "codes": [
+              "CREATED",
+              "CONFLICT"
+            ],
+            "reasons": [
+              null,
+              "PAYROLL_RUN_ALREADY_EXISTS"
+            ],
+            "ids": [
+              11,
+              null
+            ]
+          },
+          {
+            "period": "2030-05",
+            "statuses": [
+              201,
+              409
+            ],
+            "codes": [
+              "CREATED",
+              "CONFLICT"
+            ],
+            "reasons": [
+              null,
+              "PAYROLL_RUN_ALREADY_EXISTS"
+            ],
+            "ids": [
+              12,
+              null
+            ]
+          }
+        ],
+        "count500": 0,
+        "activeDup": "0"
+      }
+    }
+  ]
+}

@@ -1054,14 +1054,14 @@ return [
         'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'csrf_missing', 'missing_idempotency_key', 'duplicate_effective_date', 'mfa_required'],
     ],
     'POST /v1/payroll/items' => [
-        'capability' => 'payroll.run.prepare',
+        'capability' => 'payroll.configuration.manage',
         'anchor' => 'COMPANY',
         'risk' => 'high',
         'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'csrf_missing', 'mfa_required'],
     ],
     'POST /v1/payroll/runs' => [
         'capability' => 'payroll.run.prepare',
-        'anchor' => 'COMPANY',
+        'anchor' => 'SELF',
         'risk' => 'high',
         'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'csrf_missing', 'mfa_required'],
     ],

@@ -6,6 +6,7 @@ namespace Tests\Feature\Time;
 
 use App\Modules\Platform\Models\AuditEvent;
 use App\Modules\Time\Contracts\EmploymentDirectory;
+use App\Modules\Time\Contracts\OvertimePayrollRunAssignment;
 use App\Modules\Time\Contracts\PayrollPeriodLockReader;
 use App\Modules\Time\Contracts\TimeActorResolver;
 use App\Modules\Time\Models\AttendanceDay;
@@ -150,6 +151,7 @@ final class TimeApprovalEffectTest extends TestCase
             'confirmed_minutes' => 90,
         ], ['Idempotency-Key' => 'time-effect-overtime-confirm'])->assertOk();
         $recordId = (int) $confirmed->json('data.overtime_record_id');
+        app(OvertimePayrollRunAssignment::class)->assignToRun(1, '2026-12', [$recordId]);
         $this->assertGreaterThan(0, $recordId);
         $this->assertDatabaseCount('overtime_records', 1);
         $this->assertDatabaseCount('overtime_settlements', 0);

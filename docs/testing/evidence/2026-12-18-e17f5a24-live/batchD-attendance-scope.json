@@ -1,0 +1,105 @@
+{
+  "generatedAt": "2026-12-17T23:47:22.682Z",
+  "commit": "e17f5a24",
+  "stamp": "20261217234720",
+  "total": 6,
+  "pass": 6,
+  "fail": 0,
+  "results": [
+    {
+      "id": "D1-LOGINS",
+      "bug": null,
+      "name": "attspc/attexp 会话真实登录 200",
+      "status": "PASS",
+      "detail": {
+        "attspc": 200,
+        "attexp": 200
+      }
+    },
+    {
+      "id": "D2-ATTSPC-ATT-SCOPE",
+      "bug": "BUG-0163",
+      "name": "ATTENDANCE_SPECIALIST（ORG_SUBTREE 根1）：考勤记录/导出 200 含员工2，排除独立组织 1014；显式范围外 404",
+      "status": "PASS",
+      "detail": {
+        "list": 200,
+        "total": 60,
+        "eids": [
+          2,
+          1008
+        ],
+        "inQ": 200,
+        "outQ": 404,
+        "exp": 200,
+        "csvLines": 62,
+        "hasDemo2": true,
+        "hasOut": false
+      }
+    },
+    {
+      "id": "D3-ATT-QUERY-VALIDATION",
+      "bug": null,
+      "name": "考勤查询边界：page_size=101 422、from>to 422、不存在员工 404",
+      "status": "PASS",
+      "detail": {
+        "badSize": 422,
+        "badRange": 422,
+        "unknown": 404,
+        "badSizeFields": {
+          "page_size": [
+            "page size 不能大于 100。"
+          ]
+        },
+        "badRangeFields": {
+          "to": [
+            "The end date must not precede the start date."
+          ]
+        }
+      }
+    },
+    {
+      "id": "D4-BUG0164-ATT-EXPORT-ORGUNIT3",
+      "bug": "BUG-0164",
+      "name": "ORG_UNIT(3) 考勤导出角色：records/export 200 仅含组织3员工，排除组织4 1008 和独立组织；显式范围外 404；权限含 export/UI",
+      "status": "PASS",
+      "detail": {
+        "list": 200,
+        "total": 30,
+        "eids": [
+          2
+        ],
+        "export": 200,
+        "csvLines": 32,
+        "hasDemo2": true,
+        "hasE008": false,
+        "hasOut": false,
+        "outQ": 404
+      }
+    },
+    {
+      "id": "D5-ATT-RECALC-WORKER",
+      "bug": null,
+      "name": "真实队列 worker 执行考勤重算：job COMPLETED processed=total，attendance_days 生成 2/1008 的 2026-11-10 NORMAL 540",
+      "status": "PASS",
+      "detail": {
+        "jobs": "1\tCOMPLETED\t30\t30\t\n2\tCOMPLETED\t30\t30",
+        "days": "2|2026-11-10|NORMAL|540\n1008|2026-11-10|NORMAL|540"
+      }
+    },
+    {
+      "id": "D6-ATT-RECALC-INVALID",
+      "bug": null,
+      "name": "考勤重算非法月份 2026-13 422 且不创建 job",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "month": [
+            "The month must be a real calendar month in YYYY-MM format."
+          ]
+        }
+      }
+    }
+  ]
+}

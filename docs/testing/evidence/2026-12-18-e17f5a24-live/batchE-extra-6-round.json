@@ -1,0 +1,39 @@
+{
+  "period": "2033-01",
+  "n": 6,
+  "schemeId": 1,
+  "statuses": [
+    201,
+    409,
+    409,
+    409,
+    409,
+    409
+  ],
+  "codes": [
+    "CREATED",
+    "CONFLICT",
+    "CONFLICT",
+    "CONFLICT",
+    "CONFLICT",
+    "CONFLICT"
+  ],
+  "reasons": [
+    null,
+    "PAYROLL_RUN_ALREADY_EXISTS",
+    "PAYROLL_RUN_ALREADY_EXISTS",
+    "PAYROLL_RUN_ALREADY_EXISTS",
+    "PAYROLL_RUN_ALREADY_EXISTS",
+    "PAYROLL_RUN_ALREADY_EXISTS"
+  ],
+  "reqIds": [
+    "01MA36HDSKWTY3YFHWHPDF40SC",
+    "01MA36HDSNMRR69B2M4WJMQESF",
+    "01MA36HDSPJ4GTT53PVQXNMRSK",
+    "01MA36HDXVNS73WDTT9D6MCFP5",
+    "01MA36HDX3FG30NJ6W4WZRXMA9",
+    "01MA36HDY0X1T19SXYKBW5SSH5"
+  ],
+  "activeDup": "0",
+  "dbCount": "1"
+}

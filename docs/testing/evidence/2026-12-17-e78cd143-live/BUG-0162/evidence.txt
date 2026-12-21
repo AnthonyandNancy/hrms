@@ -1,0 +1,16 @@
+# BUG-0162 证据 — HR_ADMIN 无法审批主管已指派的范围内待审差旅
+时间: 2026-12-17 (Asia/Shanghai)
+部署: e78cd143bb98853440fe40c155dddb838fd737d7
+测试员工: employment_id=1017 (org_unit_id=1, manager_assignment_id=1 指向主管用户3)
+差旅记录: id=7 (case_id=35, CASE-20261217-000029, PENDING_APPROVAL)
+Case 成员: 用户1=REQUESTER, 用户3=APPROVER (无 HR_ADMIN)
+DEMO_ADMIN 创建: HTTP 201
+HR_ADMIN(demo.hr, COMPANY time.travel.approve) POST /v1/travel/requests/7/approve => HTTP 403
+  {"code":"FORBIDDEN","message":"You are not allowed to perform this action.","data":[],"request_id":"01MA0WEP89VWZ79M16F0C7AD2T"}
+HR_SPECIALIST(默认 ORG_UNIT 1, COMPANY time.travel.approve) POST /v1/travel/requests/7/approve => HTTP 403
+  {"code":"FORBIDDEN","message":"You are not allowed to perform this action.","data":[],"request_id":"01MA0WEPNESK04ZV13R760S1NR"}
+ATTENDANCE_SPECIALIST(ORG_UNIT 1) POST => HTTP 403
+  {"code":"FORBIDDEN","message":"You are not allowed to perform this action.","data":[],"request_id":"01MA0WEQEHPVZMMA6FGY3MYN5P"}
+LINE_MANAGER(demo.manager, Case APPROVER 用户3) POST => HTTP 200，trip 7 APPROVED，case 35 APPROVED
+对照: 历史 batch3 中 case=11 HR_ADMIN 审批亦 403 (request_id 01MA0TBNNZJD5806HG3WEV8MXK)
+结论: D4=C "HR_ADMIN/HR_SPECIALIST/LINE_MANAGER 按范围审批差旅 200" 未闭环；HR_ADMIN 模板无 workflow.case.admin，workflow.case.decide 为动态 CASE 范围，仅展开本人被指派的 Case。

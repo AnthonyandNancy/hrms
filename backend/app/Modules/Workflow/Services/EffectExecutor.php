@@ -168,6 +168,7 @@ final class EffectExecutor
                     'MANAGER_NOT_ACTIVE',
                     'PROBATION_MAX_EXCEEDED',
                     'TERMS_EFFECTIVE_DATE_NOT_MONOTONIC',
+                    'EMPLOYMENT_TERMINATED',
                 ];
                 if (is_string($reason) && in_array($reason, $allowedReasons, true)) {
                     $parts[] = $reason;

@@ -1,0 +1,82 @@
+{
+  "generatedAt": "2026-12-19T02:12:00.309Z",
+  "commit": "e17f5a24",
+  "businessDate": "2026-12-19",
+  "stamp": "20261219021200",
+  "bug": "BUG-0165",
+  "steps": {
+    "person": {
+      "status": 201,
+      "id": 28
+    },
+    "employment": {
+      "status": 201,
+      "id": 1022,
+      "db": "AI-B165-EMP-20261219021200|ACTIVE|2026-12-19"
+    },
+    "user": {
+      "status": 201,
+      "id": 16,
+      "links": "1"
+    },
+    "login": {
+      "status": 200,
+      "code": "OK",
+      "sessionsInDb": "1"
+    },
+    "offboardingCreate": {
+      "status": 201,
+      "caseId": 31,
+      "code": "CREATED"
+    },
+    "afterCreate": {
+      "caseDb": "SUBMITTED|NONE|employment|1022",
+      "tasksForCase": "0",
+      "intent": "OFFBOARD|DRAFT|1022|1|2",
+      "checklistApi": {
+        "status": 200,
+        "total": 0
+      },
+      "caseDetailChecklist": {
+        "status": 200,
+        "checklist": 0,
+        "applicationStatus": "SUBMITTED",
+        "effectStatus": "NONE"
+      }
+    },
+    "approve": {
+      "status": 200,
+      "requestId": "01MA61434YKZ88FKC76GYPC0R7",
+      "code": "OK",
+      "applicationStatus": "APPROVED",
+      "effectStatus": "APPLIED"
+    },
+    "afterApprove": {
+      "caseDb": "APPROVED|APPLIED",
+      "employmentDb": "TERMINATED|2027-09-30|2027-10-01",
+      "assignmentsDb": "32:1:2026-12-19:2027-10-01",
+      "userDb": "2|ACTIVE",
+      "sessionsTotal": "1",
+      "sessionsRevoked": "1",
+      "tasksForCase": "0",
+      "effects": "23|lifecycle.offboard|APPLIED|1|",
+      "oldSessionMe": {
+        "status": 401,
+        "code": "UNAUTHENTICATED",
+        "reason": "SESSION_INVALID"
+      }
+    }
+  },
+  "personId": 28,
+  "employmentId": 1022,
+  "userId": 16,
+  "offboardCaseId": 31,
+  "verdict": {
+    "expected": "存在未完成/缺原因豁免的 required checklist 项时，离职审批不得 APPLIED，员工保持 ACTIVE，会话不吊销",
+    "actual": "Case 无任何 lifecycle_tasks；请求 checklist 仅存在 intent_json 未物化；审批 200 APPROVED/APPLIED、员工 TERMINATED、auth_version+1、会话吊销",
+    "confirmed": true,
+    "severity": "P2",
+    "category": "F03（次要 F02/F10/F14）",
+    "rootCause": "Offboarding 创建接口只验证 checklist 并将 payload 存进 lifecycle_intents.intent_json，从不物化 lifecycle_tasks；OffboardEffectHandler 调 ChecklistPolicy::assertResolved(checklistSnapshot(caseId))，空数组直接通过；测试直接插 LifecycleTask 绕过真实入口。"
+  }
+}

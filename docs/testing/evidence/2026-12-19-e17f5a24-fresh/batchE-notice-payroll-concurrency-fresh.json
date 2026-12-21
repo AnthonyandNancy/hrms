@@ -1,0 +1,182 @@
+{
+  "generatedAt": "2026-12-19T02:28:31.215Z",
+  "commit": "e17f5a24",
+  "businessDate": "2026-12-19",
+  "total": 8,
+  "pass": 7,
+  "fail": 1,
+  "results": [
+    {
+      "id": "E1-HR-SESSION",
+      "bug": null,
+      "name": "HR 账号真实会话可用（复用或重新登录）",
+      "status": "PASS",
+      "detail": {
+        "reused": true,
+        "status": 200
+      }
+    },
+    {
+      "id": "E2-BUG0160-NOTICE-CREATE",
+      "bug": "BUG-0160",
+      "name": "创建定时公告草稿 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "nid": 5,
+        "code": "OK"
+      }
+    },
+    {
+      "id": "E3-BUG0160-NOTICE-SCHEDULE",
+      "bug": "BUG-0160",
+      "name": "审批后安排定时发布 201；重复 schedule 返回同一 intent；intent SCHEDULED attempts=0",
+      "status": "PASS",
+      "detail": {
+        "nid": 5,
+        "submit": 201,
+        "decision": 200,
+        "schedule": 201,
+        "scheduleAgain": 201,
+        "intentId": 1,
+        "intentDb0": "1|SCHEDULED|0||2027-12-19 00:00:00",
+        "dueAt": "2026-12-19T02:28:18.035Z",
+        "scheduleBody": "{\"id\":1,\"notice_id\":5,\"revision_no\":1,\"status\":\"SCHEDULED\",\"planned_publish_at\":\"2026-12-19T02:28:18Z\",\"authorization_valid_until\":\"2027-12-19T00:00:00Z\"}"
+      }
+    },
+    {
+      "id": "E4-BUG0160-WORKER-EXECUTION",
+      "bug": "BUG-0160",
+      "name": "真实 Redis worker 到点消费：intent EXECUTED attempts>=1，公告 status PUBLISHED",
+      "status": "PASS",
+      "detail": {
+        "intentDb1": "1|EXECUTED|1||2026-12-19 02:28:19",
+        "noticeDb1": "5|PUBLISHED|1",
+        "workerLogTail": "  2026-12-19 02:05:59 App\\Modules\\Reporting\\Jobs\\GenerateExportJob  625.04ms DONE\n  2026-12-19 02:11:01 App\\Modules\\Time\\Jobs\\RecalculateAttendanceJob  1 秒 DONE\n  2026-12-19 02:28:18 App\\Modules\\Engagement\\Jobs\\PublishScheduledNoticeJob  RUNNING\n  2026-12-19 02:28:19 App\\Modules\\Engagement\\Jobs\\PublishScheduledNoticeJob  858.86ms DONE",
+        "intentSummary": "1"
+      }
+    },
+    {
+      "id": "E5-BUG0160-CANCEL",
+      "bug": "BUG-0160",
+      "name": "取消定时发布 200 且 intent CANCELLED；取消后重排 409 NOTICE_PUBLICATION_CANCELLED",
+      "status": "PASS",
+      "detail": {
+        "nid2": 6,
+        "ci": 2,
+        "schedule": 201,
+        "cancel": 200,
+        "cancelBody": "{\"id\":2,\"notice_id\":6,\"revision_no\":1,\"status\":\"CANCELLED\",\"cancellation_reason\":\"AI测试取消定时公告E17\",\"cancelled_at\":\"2026-12-19T02:28:26Z\"}",
+        "intentAfterCancel2": "CANCELLED|AI测试取消定时公告E17|2",
+        "reSchedule": 409,
+        "reScheduleReason": "NOTICE_PUBLICATION_CANCELLED"
+      }
+    },
+    {
+      "id": "E6-BUG0160-QUEUE-KEYS",
+      "bug": "BUG-0160",
+      "name": "Redis 延迟/队列键可观察（记录去重证据）",
+      "status": "PASS",
+      "detail": {
+        "queueKeys": [
+          "laravel-database-queues:default:delayed"
+        ],
+        "delayedLenKnown": [
+          {
+            "key": "laravel-database-queues:default:delayed",
+            "len": "WRONGTYPE Operation against a key holding the wrong kind of value"
+          }
+        ]
+      }
+    },
+    {
+      "id": "E7-PAYROLL-SCHEME",
+      "bug": null,
+      "name": "创建薪资方案 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "schemeId": 2,
+        "body": "{\"id\":2,\"code\":\"AI_E17_SC_20261219022806\",\"name\":\"AI测试薪资方案E17\",\"currency\":\"CNY\",\"version\":1,\"base_salary_cents\":1000000}"
+      }
+    },
+    {
+      "id": "E8-BUG0161-CONCURRENCY-25ROUNDS",
+      "bug": "BUG-0161",
+      "name": "MySQL 8.4 并发创建薪资批次：20 轮×2 + 5 轮×6，每轮恰 1 个 201、其余 409，无 500/死锁/重复活跃批次",
+      "status": "FAIL",
+      "detail": {
+        "rounds": 25,
+        "badRounds": 1,
+        "err500Rounds": 0,
+        "deadlockOrNoTxnMatches": 0,
+        "activeDup": "0",
+        "runCount": "24",
+        "total201": 24,
+        "total409": 40,
+        "bodyReasons": [
+          "PAYROLL_RUN_ALREADY_EXISTS"
+        ],
+        "badReasons": [],
+        "logLines": "8620->11190",
+        "sampleRound": {
+          "period": "2031-01",
+          "n": 2,
+          "statuses": [
+            201,
+            409
+          ],
+          "codes": [
+            "CREATED",
+            "CONFLICT"
+          ],
+          "reasons": [
+            null,
+            "PAYROLL_RUN_ALREADY_EXISTS"
+          ],
+          "reqIds": [
+            "01MA6224MWVWJMSF3KFE0BGDF1",
+            "01MA6224MYQTMHK0HM678BJ655"
+          ]
+        },
+        "sampleRound6": {
+          "period": "2032-09",
+          "n": 6,
+          "statuses": [
+            409,
+            201,
+            409,
+            409,
+            409,
+            409
+          ],
+          "codes": [
+            "CONFLICT",
+            "CREATED",
+            "CONFLICT",
+            "CONFLICT",
+            "CONFLICT",
+            "CONFLICT"
+          ],
+          "reasons": [
+            "PAYROLL_RUN_ALREADY_EXISTS",
+            null,
+            "PAYROLL_RUN_ALREADY_EXISTS",
+            "PAYROLL_RUN_ALREADY_EXISTS",
+            "PAYROLL_RUN_ALREADY_EXISTS",
+            "PAYROLL_RUN_ALREADY_EXISTS"
+          ],
+          "reqIds": [
+            "01MA6226SP4H19JMS5J84K6EBH",
+            "01MA6226SNSBSTHRCM5K6JCKVY",
+            "01MA6226SPDKN0CFJENMBNG134",
+            "01MA6226WC48WTRSWC5ZY055XK",
+            "01MA6226WRMADJ06JWH9J79Y15",
+            "01MA6226WS5YQQQQSE1PH79T2N"
+          ]
+        }
+      }
+    }
+  ],
+  "stamp": "20261219022806"
+}

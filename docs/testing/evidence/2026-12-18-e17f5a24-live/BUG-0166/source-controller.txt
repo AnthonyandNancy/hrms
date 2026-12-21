@@ -1,0 +1,77 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Time\Http\Controllers;
+
+use App\Modules\Time\Contracts\PayrollPeriodLockReader;
+use App\Modules\Time\Http\TimeRequestScope;
+use App\Modules\Time\Models\OvertimeRecord;
+use App\Modules\Time\Models\OvertimeSettlement;
+use App\Modules\Time\Services\OvertimeSettlementService;
+use App\Shared\ApiResponse;
+use App\Shared\Authorization\AnchorType;
+use App\Shared\Authorization\Authorizer;
+use App\Shared\Authorization\PrincipalResolver;
+use App\Shared\Commands\CommandDefinition;
+use App\Shared\Commands\CommandResult;
+use App\Shared\Commands\CommandRunner;
+use App\Shared\Exceptions\NotFoundOrForbiddenException;
+use App\Shared\Projections\ProjectionResponder;
+use App\Shared\Projections\ProjectionResult;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Throwable;
+
+final class OvertimeController
+{
+    public function __construct(
+        private readonly PrincipalResolver $principals,
+        private readonly Authorizer $authorizer,
+        private readonly TimeRequestScope $scope,
+        private readonly OvertimeSettlementService $settlements,
+        private readonly CommandRunner $commands,
+        private readonly ProjectionResponder $projections,
+    ) {}
+
+    /**
+     * Settlement records for the caller scope. The `/overtime` settlement tab
+     * uses this read model rather than inferring settlement state from requests.
+     */
+    public function settlements(Request $request): JsonResponse
+    {
+        $actor = $this->scope->actor($request);
+        $asOf = $this->scope->resolveDate(
+            $request->query('as_of') !== null ? (string) $request->query('as_of') : null,
+        );
+        $data = $request->validate([
+            'employment_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'method' => ['sometimes', 'nullable', 'string', 'in:PAY,TIMEOFF'],
+        ]);
+
+        $employmentId = $this->scope->subjectEmployment(
+            $actor,
+            $asOf,
+    Route::post('/expenses', [TravelExpenseController::class, 'store'])
+        ->middleware(['mfa.enrolled', 'capability:time.travel.expense.manage,COMPANY'])
+        ->name('time.travel.expenses.store');
+});
+
+Route::prefix('overtime')->middleware(['auth.session', 'csrf.header'])->group(function (): void {
+    Route::post('/records/{recordId}/settlements', [OvertimeController::class, 'settle'])
+        ->whereNumber('recordId')
+        ->middleware('capability:time.overtime.settle')
+        ->name('time.overtime.settlements.store');
+});
+
+backend/app/Modules/IAM/Authorization/CapabilityCatalog.php:179:            new CapabilityDefinition('time.overtime.settle', 'overtime_settlement', ['settle', 'reverse'], [AnchorType::PAYROLL_RUN, AnchorType::COMPANY], FieldProfile::P2_SENSITIVE, 'critical', 'payroll_publish', 'Settle overtime through pay or time-off and reverse an erroneous settlement.', nameZh: '结算或冲销加班', descriptionZh: '将确认后的加班计入薪资或调休，并可冲销错误的结算。', moduleCode: '考勤休假'),
+backend/app/Modules/IAM/Authorization/RoleTemplateCatalog.php:374:                $grant('PAYROLL_SPECIALIST', 'time.overtime.settle', $run, FieldProfile::P2_SENSITIVE),
+
+--- TimeActorBridge::capabilityScopes (lines 83-113) ---
+'COMPANY' => null,
+'ORG_UNIT' => ...,
+'ORG_SUBTREE' => ...,
+default => [], // PAYROLL_RUN is object anchor, never widens Time employment scope
+--- TimeActor::canAccessEmployment ---
+scopeFor($capability) returns [] for time.overtime.manage when capabilityScopes non-empty and capability absent; in_array(employmentId,[]) false

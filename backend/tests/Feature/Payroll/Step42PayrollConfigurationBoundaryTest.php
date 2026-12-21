@@ -53,6 +53,15 @@ final class Step42PayrollConfigurationBoundaryTest extends AuthorizationTestSupp
         $this->assertNotContains('capability:payroll.run.prepare,COMPANY', $route->gatherMiddleware());
     }
 
+    public function test_payroll_run_creation_is_not_company_gated(): void
+    {
+        $route = Route::getRoutes()->getByName('payroll.runs.store');
+
+        $this->assertNotNull($route);
+        $this->assertNotContains('capability:payroll.run.prepare,COMPANY', $route->gatherMiddleware());
+        $this->assertContains('capability:payroll.run.prepare', $route->gatherMiddleware());
+    }
+
     public function test_configuration_capabilities_and_role_grants_match_the_approved_contract(): void
     {
         $catalog = new CapabilityCatalog;

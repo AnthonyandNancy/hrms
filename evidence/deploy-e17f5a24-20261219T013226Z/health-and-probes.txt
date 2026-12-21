@@ -1,0 +1,27 @@
+=== health ===
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true},"time":"2026-12-19T01:41:38Z"},"request_id":"01MA5ZCDCFHKZM6Z0ZQ7972GFY"}
+=== live ===
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","time":"2026-12-19T01:41:38Z"},"request_id":"01MA5ZCDKERBV7GQ0YQ79JZWJE"}
+=== ready ===
+{"code":"OK","message":"OK","data":{"status":"ready","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true,"migrations":true,"installation":true,"administrator":true},"workflow_assignees":"configured","time":"2026-12-19T01:41:38Z"},"request_id":"01MA5ZCDQAHM96YCCQ72K04WFE"}
+=== meta ===
+{"code":"OK","message":"OK","data":{"version":"1.0.0","environment":"local","server_time":"2026-12-19T01:41:38Z","supported_timezones":["UTC","Asia\/Shanghai","Asia\/Singapore","Asia\/Hong_Kong","Asia\/Tokyo"],"api_version":"v1","commit":"e17f5a246213b123a28f33c86a826a7d7308df22","build_time":"2026-12-19T01:32:27Z","spa_build_sha":"e17f5a246213b123a28f33c86a826a7d7308df22"},"request_id":"01MA5ZCDWJ0JPE2KAQ6610YW3H"}
+=== up-json ===
+{"status":"up"}
+=== up-text ===
+OK
+
+=== http status /up ===
+up_json_status=200
+up_text_status=200
+=== compose ps ===
+factoryhr-minio-1|Up 4 minutes (healthy)|minio/minio:latest
+factoryhr-mysql-1|Up 4 minutes (healthy)|mysql:8.4
+factoryhr-nginx-1|Up 2 minutes (healthy)|factoryhr/frontend:main-e17f5a24-20261219T013226Z-cn-deploy
+factoryhr-php-app-1|Up 2 minutes (healthy)|factoryhr/php-app:main-e17f5a24-20261219T013226Z-cn-deploy
+factoryhr-php-scheduler-1|Up 2 minutes (healthy)|factoryhr/php-app:main-e17f5a24-20261219T013226Z-cn-deploy
+factoryhr-php-worker-1|Up 2 minutes (healthy)|factoryhr/php-app:main-e17f5a24-20261219T013226Z-cn-deploy
+factoryhr-redis-1|Up 4 minutes (healthy)|redis:7-alpine
+=== image digests ===
+factoryhr/php-app:[factoryhr/php-app:main-e17f5a24-20261219T013226Z-cn-deploy] sha256:7f66e4b87cef9692f00481348c14df2cd33738741d61e144e5077f9da4ce14af
+factoryhr/frontend:[factoryhr/frontend:main-e17f5a24-20261217T223303Z-cn-deploy factoryhr/frontend:main-e17f5a24-20261217T225304Z-cn-deploy factoryhr/frontend:main-e17f5a24-20261219T013226Z-cn-deploy] sha256:4e954ac2e73b5785adee7b733da16e8179ba4297b4035ebb26d752218fde7307

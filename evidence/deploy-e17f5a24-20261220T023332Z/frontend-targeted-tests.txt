@@ -1,0 +1,37 @@
+
+ RUN  v3.2.7 D:/code/ai/factoryHR/frontend
+
+ DEPRECATED  'basic' reporter is deprecated and will be removed in Vitest v3.
+Remove 'basic' from 'reporters' option. To match 'basic' reporter 100%, use configuration:
+{
+  "test": {
+    "reporters": [
+      [
+        "default",
+        {
+          "summary": false
+        }
+      ]
+    ]
+  }
+}
+ ✓ tests/unit/TravelWorkspace.spec.ts (23 tests) 1286ms
+stderr | tests/unit/attendanceWorkspaceTabs.spec.ts > M09 attendance role-aware workspace tabs > downloads the server CSV through the audited export endpoint
+Not implemented: navigation to another Document
+
+ ✓ tests/unit/attendanceWorkspaceTabs.spec.ts (29 tests) 6509ms
+   ✓ M09 attendance role-aware workspace tabs > keeps the deep-linked employee as the explicit recalculation subject  878ms
+   ✓ M09 attendance role-aware workspace tabs > requires both attendance export grants when showing the export button: has both grants  332ms
+   ✓ M09 attendance role-aware workspace tabs > requires both attendance export grants when showing the export button: has only the capability  301ms
+   ✓ M09 attendance role-aware workspace tabs > clears nonempty projections when querying with an empty month  364ms
+   ✓ M09 attendance role-aware workspace tabs > ignores late punches responses after punch.read is revoked: resolve  302ms
+   ✓ M09 attendance role-aware workspace tabs > keeps records loading while a stale request settles after a newer request starts  332ms
+   ✓ M09 attendance role-aware workspace tabs > resets nonempty page two projections to an empty first page  331ms
+
+
+ Test Files  2 passed (2)
+      Tests  52 passed (52)
+   Start at  10:42:39
+   Duration  15.51s (transform 1.81s, setup 0ms, collect 11.67s, tests 7.79s, environment 3.83s, prepare 505ms)
+
+frontend_targeted_exit=0

@@ -1,0 +1,46 @@
+{
+  "generatedAt": "2026-12-18T01:12:00Z",
+  "commit": "e17f5a24",
+  "bug": "BUG-0166",
+  "module": "Time/OvertimeSettlement",
+  "severity": "P2",
+  "category": "F11",
+  "minimumRepro": {
+    "overtimeRequestId": 1,
+    "overtimeRecordId": 1,
+    "request": "POST /v1/overtime/records/1/settlements {method: PAY, reason: 'BUG-0166 最小复现加班结算测试'}",
+    "payrollSpecialist": {
+      "userId": 5,
+      "status": 404,
+      "code": "NOT_FOUND",
+      "body": "[]"
+    },
+    "admin": {
+      "userId": 1,
+      "status": 201,
+      "code": "CREATED",
+      "body": {
+        "settlement_id": 1,
+        "overtime_record_id": 1,
+        "employment_id": 2,
+        "method": "PAY",
+        "minutes": 90
+      }
+    }
+  },
+  "db": {
+    "overtime_records": "id=1 employment_id=2 minutes=90 status=APPROVED case_id=34 business_date=2027-02-15",
+    "overtime_settlements": "id=1 overtime_record_id=1 method=PAY minutes=90 employment_id=2",
+    "overtime_requests": "id=1 status=CONFIRMED"
+  },
+  "authorizationFacts": {
+    "capabilityCatalog": "time.overtime.settle allows [PAYROLL_RUN, COMPANY] (CapabilityCatalog.php:179)",
+    "roleTemplate": "RoleTemplateCatalog.php:374 grants PAYROLL_SPECIALIST time.overtime.settle with $run=AnchorType::PAYROLL_RUN dynamic anchor; PAYROLL_SPECIALIST has no time.overtime.manage grant (role_capabilities only time.overtime.read@COMPANY + time.overtime.settle@PAYROLL_RUN)",
+    "actualBindings": "authority_bindings has 0 rows for principal_id=5 capability time.overtime.settle; payroll_run_members has 0 rows for user_id=5; AssignedRunAuthority::grants emits a PAYROLL_RUN anchor_id=null declaration row when no run membership exists, so permits(time.overtime.settle) returns true",
+    "controllerPath": "OvertimeController::settle lines 123-139: (1) permits(time.overtime.settle) passes; (2) TimeRequestScope::employment(..., \"time.overtime.manage\") resolves TimeActor scope for time.overtime.manage: capabilityScopes only assigns COMPANY/ORG_* anchors, PAYROLL_RUN maps to default [] (TimeActorBridge.php:83-113); capabilityScopes is non-empty so scopeFor(\"time.overtime.manage\") returns []; canAccessEmployment(2) false -> NotFoundOrForbiddenException -> ExceptionRenderer 404 NOT_FOUND with empty data",
+    "observed": "demo.payroll userId=5 POST /v1/overtime/records/1/settlements -> 404 NOT_FOUND (request_id 01MA3BPW...); same request as admin -> 201 with settlement_id=1, PAY, 90 minutes",
+    "conclusion": "A PAYROLL_SPECIALIST holding time.overtime.settle (dynamic PAYROLL_RUN) can never settle an overtime record: the controller requires employee scope under time.overtime.manage which PAYROLL_SPECIALIST lacks; only SUPER_ADMIN wildcard or a COMPANY-scoped custom role can. This is distinct from BUG-0103 (payroll run/catalog COMPANY route guard) though same template-anchor family."
+  },
+  "relatedHistorical": "BUG-0103 reports the same PAYROLL_RUN-only template grant vs COMPANY route guard for payroll catalog/run routes. BUG-0166 is a distinct endpoint/capability (overtime settlement) and different resource (overtime_record).",
+  "reproScript": "tools/bug0166-minimal-repro.mjs"
+}

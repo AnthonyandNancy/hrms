@@ -1,0 +1,245 @@
+{
+  "generatedAt": "2026-12-19T02:10:18.059Z",
+  "commit": "e17f5a24",
+  "businessDate": "2026-12-19",
+  "total": 8,
+  "pass": 4,
+  "fail": 4,
+  "results": [
+    {
+      "id": "D1-SHIFT-CREATE",
+      "bug": null,
+      "name": "管理员(持 time.shift.manage@COMPANY) 创建班次模板 201 且 DB 落库；ATTENDANCE_SPECIALIST 无此能力属分离边界",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "shiftId": 2,
+        "code": "AID021000",
+        "body": "{\"id\":2,\"code\":\"AID021000\",\"name\":\"AI-D 标准班次\",\"start_local_time\":\"09:00\",\"end_local_time\":\"18:00\",\"crosses_midnight\":false,\"break_minutes\":60,\"late_grace_minutes\":5,\"early_grace_minutes\":5,\"standard_hours_decimal\":\"8.000000\",\"version\":1,\"valid_from\":\"2026-01-01\",\"valid_to\":\"2026-12-31\",\"superseded_a"
+      }
+    },
+    {
+      "id": "D2-SHIFT-DUPLICATE",
+      "bug": null,
+      "name": "重复班次编码/重叠生效期被拒 409/422",
+      "status": "FAIL",
+      "detail": {
+        "status": 201,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "D3-SHIFT-SCHEDULE-CREATE",
+      "bug": null,
+      "name": "管理员为范围内员工 2026-12-17 排班 201 且 DB 落库",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "body": "{\"schedule_id\":1,\"employment_id\":1020,\"business_date\":\"2026-12-17\",\"shift_template_id\":2,\"replayed\":false}",
+        "dbRows": "1",
+        "empId": 1020
+      }
+    },
+    {
+      "id": "D4-SHIFT-SCHEDULE-SCOPE-DENY",
+      "bug": null,
+      "name": "ATTENDANCE_SPECIALIST 为范围外员工排班被拒 403/404 且 DB 无行程行",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND",
+        "dbRows": "0"
+      }
+    },
+    {
+      "id": "D5-PAST-MONTH-SEED",
+      "bug": null,
+      "name": "为 2026-11 排班+导入打卡：排班 201、打卡导入 200",
+      "status": "FAIL",
+      "detail": {
+        "shift2": 201,
+        "shiftId2": 3,
+        "schedule": 404,
+        "scheduleBody": "[]",
+        "punch": 200,
+        "punchBody": "{\"employment_id\":1020,\"total\":2,\"created\":0,\"replayed\":2,\"items\":[{\"id\":5,\"punched_at_utc\":\"2026-11-17T01:00:00Z\",\"device_id\":null,\"source\":\"IMPORT\"},{\"id\":6,\"punched_at_utc\":\"2026-11-17T10:00:00Z\",\"device_id\":null,\"source\":\"IMPORT\"}]}"
+      }
+    },
+    {
+      "id": "D6-ATTENDANCE-RECALC-PAST-MONTH-WORKER",
+      "bug": null,
+      "name": "2026-11 已结束月份重算 202 入队→真实 Redis worker 完成（COMPLETED processed=total），DB 生成 2026-11-17 考勤日事实（含排班/打卡）",
+      "status": "FAIL",
+      "detail": {
+        "enqueue": 404,
+        "jobId": null,
+        "jobDb": "",
+        "days": "NULL",
+        "body": "[]"
+      }
+    },
+    {
+      "id": "D7-ATTENDANCE-RECALC-CURRENT-BOUNDARY-BLOCKED",
+      "bug": null,
+      "name": "当月（含当日）重算被业务规则阻断 202 返回 BLOCKED/CURRENT_DAY_BOUNDARY_REQUIRED（正确边界保护，不创建可处理任务）",
+      "status": "PASS",
+      "detail": {
+        "status": 202,
+        "jobStatus": "BLOCKED",
+        "reason": "CURRENT_DAY_BOUNDARY_REQUIRED",
+        "id": 3
+      }
+    },
+    {
+      "id": "D8-ATTENDANCE-EXPORT-WORKER-DATA",
+      "bug": null,
+      "name": "考勤导出与列表 200 包含已重算生成的范围内员工事实（1019? 1020），导出不含独立组织员工",
+      "status": "FAIL",
+      "detail": {
+        "list": 200,
+        "total": 0,
+        "empIds": [],
+        "export": 200,
+        "csvLines": 2,
+        "hasInside": false,
+        "header": ""
+      }
+    }
+  ],
+  "stamp": "20261219021000",
+  "state": {
+    "stamp": "20261219020618",
+    "outsideOrgId": 108,
+    "insideEmpId": 1020,
+    "outsideEmpId": 1021,
+    "insidePersonId": 26,
+    "outsidePersonId": 27,
+    "insideAssignmentId": 30,
+    "createdUsers": {
+      "hrspec": {
+        "uname": "ai_e17_hrspec_20261219020618",
+        "uid": 10,
+        "roles": [
+          "HR_SPECIALIST"
+        ],
+        "createStatus": 201,
+        "bindStatus": 200
+      },
+      "recruiter": {
+        "uname": "ai_e17_recruiter_20261219020618",
+        "uid": 11,
+        "roles": [
+          "RECRUITER"
+        ],
+        "createStatus": 201,
+        "bindStatus": 200
+      },
+      "report": {
+        "uname": "ai_e17_report_20261219020618",
+        "uid": 12,
+        "roles": [
+          "REPORT_VIEWER"
+        ],
+        "createStatus": 201,
+        "bindStatus": 200
+      },
+      "attspc": {
+        "uname": "ai_e17_attspc_20261219020618",
+        "uid": 13,
+        "roles": [
+          "ATTENDANCE_SPECIALIST"
+        ],
+        "createStatus": 201,
+        "bindStatus": 200
+      },
+      "multirole": {
+        "uname": "ai_e17_multirole_20261219020618",
+        "uid": 14,
+        "roles": [
+          "HR_SPECIALIST",
+          "REPORT_VIEWER"
+        ],
+        "createStatus": 201,
+        "bindStatus": 200
+      },
+      "attexp": {
+        "uname": "ai_e17_attexp_20261219020618",
+        "uid": 15,
+        "roles": [
+          "AI_E17_ATTEXP_20261219020618"
+        ],
+        "createStatus": 201,
+        "bindStatus": 200
+      }
+    },
+    "createdRoles": {
+      "attendanceExport": {
+        "roleCode": "AI_E17_ATTEXP_20261219020618",
+        "createStatus": 201,
+        "authStatus": 200,
+        "body": {
+          "role": {
+            "updated_at": "2026-12-19T02:06:20Z",
+            "code": "AI_E17_ATTEXP_20261219020618",
+            "name": "AI考勤导出范围角色",
+            "kind": "TEMPORARY",
+            "status": "ACTIVE",
+            "protected": false,
+            "version": 2,
+            "purpose": "验证ORG_UNIT考勤导出与UI权限",
+            "expires_at": "2026-12-31",
+            "scope": {
+              "mode": "FIXED",
+              "anchors": [
+                {
+                  "anchor_type": "ORG_UNIT",
+                  "anchor_id": 3,
+                  "label": "ORG_UNIT #3"
+                },
+                {
+                  "anchor_type": "ORG_UNIT",
+                  "anchor_id": 3,
+                  "label": "ORG_UNIT #3"
+                }
+              ]
+            },
+            "capabilities": [
+              {
+                "capability": "time.attendance.export",
+                "anchor_type": "ORG_UNIT",
+                "anchor_mode": "FIXED",
+                "anchor_key": "3",
+                "anchor_id": 3,
+                "field_profile": "P2_SENSITIVE"
+              },
+              {
+                "capability": "time.attendance.read",
+                "anchor_type": "ORG_UNIT",
+                "anchor_mode": "FIXED",
+                "anchor_key": "3",
+                "anchor_id": 3,
+                "field_profile": "P1_INTERNAL"
+              }
+            ]
+          },
+          "pages": [
+            "attendance"
+          ],
+          "ui_permissions": [
+            {
+              "permission_key": "time.attendance",
+              "operations": [
+                "create",
+                "delete",
+                "export",
+                "import",
+                "read",
+                "update"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

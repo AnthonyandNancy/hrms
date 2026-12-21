@@ -15,6 +15,21 @@ class DelegationTest extends TestCase
     use RefreshDatabase;
     use WorkflowTestHelpers;
 
+    public function test_delegation_creation_requires_an_idempotency_key(): void
+    {
+        $this->bootWorkflow(userId: 10);
+        $this->autoIdempotencyTestKeys = false;
+
+        $this->postJson('/v1/delegations', [
+            'proxy_user_id' => 20,
+            'valid_from' => '2026-11-20',
+            'valid_to' => '2026-11-30',
+        ])->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'IDEMPOTENCY_KEY_REQUIRED');
+
+        $this->assertDatabaseCount('workflow_delegations', 0);
+    }
+
     public function test_audit_failure_rolls_back_delegation_create_and_revoke(): void
     {
         $this->bootWorkflow(userId: 10);

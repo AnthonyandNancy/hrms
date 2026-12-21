@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Lifecycle\Services;
 
+use App\Modules\Lifecycle\Domain\OffboardingChecklistCatalog;
 use App\Modules\Lifecycle\Models\LifecycleIntent;
 use App\Modules\Lifecycle\Models\LifecycleTask;
 use App\Modules\Lifecycle\Models\OnboardingChecklistTemplate;
@@ -223,6 +224,41 @@ final class LifecycleEffectSupport
                     'required' => $task['required'],
                     'assignee_role' => $task['assignee_role'],
                     'due_date' => $hireDate,
+                    'recorded_at' => $this->clock->now(),
+                    'source_type' => 'CASE',
+                    'source_id' => $caseId,
+                ],
+            );
+
+            if ($created->wasRecentlyCreated) {
+                $this->audit->record(
+                    actorUserId: null,
+                    action: 'lifecycle.checklist.created',
+                    aggregateType: 'lifecycle_task',
+                    aggregateId: (int) $created->id,
+                    after: [
+                        'case_id' => $caseId,
+                        'employment_id' => $employmentId,
+                        'task_code' => $task['task_code'],
+                        'required' => $task['required'],
+                    ],
+                );
+            }
+        }
+    }
+
+    public function createOffboardingChecklist(int $caseId, int $employmentId, string $lastWorkingDate): void
+    {
+        foreach (OffboardingChecklistCatalog::items() as $task) {
+            $created = LifecycleTask::query()->firstOrCreate(
+                ['case_id' => $caseId, 'task_code' => $task['task_code']],
+                [
+                    'employment_id' => $employmentId,
+                    'title' => $task['title'],
+                    'status' => LifecycleTask::STATUS_PENDING,
+                    'required' => $task['required'],
+                    'assignee_role' => $task['assignee_role'],
+                    'due_date' => $lastWorkingDate,
                     'recorded_at' => $this->clock->now(),
                     'source_type' => 'CASE',
                     'source_id' => $caseId,

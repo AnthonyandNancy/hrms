@@ -1,0 +1,584 @@
+{
+  "generatedAt": "2026-12-19T02:28:31.213Z",
+  "rounds": [
+    {
+      "period": "2031-01",
+      "n": 2,
+      "statuses": [
+        201,
+        409
+      ],
+      "codes": [
+        "CREATED",
+        "CONFLICT"
+      ],
+      "reasons": [
+        null,
+        "PAYROLL_RUN_ALREADY_EXISTS"
+      ],
+      "reqIds": [
+        "01MA6224MWVWJMSF3KFE0BGDF1",
+        "01MA6224MYQTMHK0HM678BJ655"
+      ]
+    },
+    {
+      "period": "2031-02",
+      "n": 2,
+      "statuses": [
+        201,
+        409
+      ],
+      "codes": [
+        "CREATED",
+        "CONFLICT"
+      ],
+      "reasons": [
+        null,
+        "PAYROLL_RUN_ALREADY_EXISTS"
+      ],
+      "reqIds": [
+        "01MA6224RW5AS99JSP66Y961TN",
+        "01MA6224RV5CB67J9JSDD55B3R"
+      ]
+    },
+    {
+      "period": "2031-03",
+      "n": 2,
+      "statuses": [
+        409,
+        201
+      ],
+      "codes": [
+        "CONFLICT",
+        "CREATED"
+      ],
+      "reasons": [
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        null
+      ],
+      "reqIds": [
+        "01MA6224W51QAXX9M386GS5EYK",
+        "01MA6224W4AVMNZ34T14KG4FH5"
+      ]
+    },
+    {
+      "period": "2031-04",
+      "n": 2,
+      "statuses": [
+        201,
+        409
+      ],
+      "codes": [
+        "CREATED",
+        "CONFLICT"
+      ],
+      "reasons": [
+        null,
+        "PAYROLL_RUN_ALREADY_EXISTS"
+      ],
+      "reqIds": [
+        "01MA6224ZD65QR92VE4D34ACAC",
+        "01MA6224ZDF6AD4DZCNXSB95K8"
+      ]
+    },
+    {
+      "period": "2031-05",
+      "n": 2,
+      "statuses": [
+        409,
+        201
+      ],
+      "codes": [
+        "CONFLICT",
+        "CREATED"
+      ],
+      "reasons": [
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        null
+      ],
+      "reqIds": [
+        "01MA62252N0T2NKN39T0YF5EM1",
+        "01MA62252NFYVJ53BZ14Z85N1Q"
+      ]
+    },
+    {
+      "period": "2031-06",
+      "n": 2,
+      "statuses": [
+        409,
+        201
+      ],
+      "codes": [
+        "CONFLICT",
+        "CREATED"
+      ],
+      "reasons": [
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        null
+      ],
+      "reqIds": [
+        "01MA622566TTWXJ85ZEZNKVZ22",
+        "01MA6225660909WR7YS4V3YMJY"
+      ]
+    },
+    {
+      "period": "2031-07",
+      "n": 2,
+      "statuses": [
+        409,
+        201
+      ],
+      "codes": [
+        "CONFLICT",
+        "CREATED"
+      ],
+      "reasons": [
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        null
+      ],
+      "reqIds": [
+        "01MA62259ND34GWCYAABBJ2X3C",
+        "01MA62259NP4J1DNT6AYE6K2SY"
+      ]
+    },
+    {
+      "period": "2031-08",
+      "n": 2,
+      "statuses": [
+        409,
+        201
+      ],
+      "codes": [
+        "CONFLICT",
+        "CREATED"
+      ],
+      "reasons": [
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        null
+      ],
+      "reqIds": [
+        "01MA6225DJN7X09GX3SVGZGB47",
+        "01MA6225DJDAPH3RYY9G16VBJY"
+      ]
+    },
+    {
+      "period": "2031-09",
+      "n": 2,
+      "statuses": [
+        409,
+        201
+      ],
+      "codes": [
+        "CONFLICT",
+        "CREATED"
+      ],
+      "reasons": [
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        null
+      ],
+      "reqIds": [
+        "01MA6225GSG9Z2890T7M940Z7M",
+        "01MA6225GQ55C9KBN9Q2WASXMW"
+      ]
+    },
+    {
+      "period": "2031-10",
+      "n": 2,
+      "statuses": [
+        201,
+        409
+      ],
+      "codes": [
+        "CREATED",
+        "CONFLICT"
+      ],
+      "reasons": [
+        null,
+        "PAYROLL_RUN_ALREADY_EXISTS"
+      ],
+      "reqIds": [
+        "01MA6225M60QET1JVNE1C5JYSB",
+        "01MA6225M65579GWPBVCNFAYV6"
+      ]
+    },
+    {
+      "period": "2031-11",
+      "n": 2,
+      "statuses": [
+        201,
+        409
+      ],
+      "codes": [
+        "CREATED",
+        "CONFLICT"
+      ],
+      "reasons": [
+        null,
+        "PAYROLL_RUN_ALREADY_EXISTS"
+      ],
+      "reqIds": [
+        "01MA6225QPQQ46B64KCEH341SK",
+        "01MA6225QNPY4TWR04VQSZDHFD"
+      ]
+    },
+    {
+      "period": "2031-12",
+      "n": 2,
+      "statuses": [
+        201,
+        409
+      ],
+      "codes": [
+        "CREATED",
+        "CONFLICT"
+      ],
+      "reasons": [
+        null,
+        "PAYROLL_RUN_ALREADY_EXISTS"
+      ],
+      "reqIds": [
+        "01MA6225VBP0BXZ2CE5S7GJ925",
+        "01MA6225VEN5NAVHV82CB3NK1E"
+      ]
+    },
+    {
+      "period": "2032-01",
+      "n": 2,
+      "statuses": [
+        409,
+        201
+      ],
+      "codes": [
+        "CONFLICT",
+        "CREATED"
+      ],
+      "reasons": [
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        null
+      ],
+      "reqIds": [
+        "01MA6225YWCPAQXYF9PG2GANJV",
+        "01MA6225YWR82DMR0QRPEJXDTG"
+      ]
+    },
+    {
+      "period": "2032-02",
+      "n": 2,
+      "statuses": [
+        409,
+        201
+      ],
+      "codes": [
+        "CONFLICT",
+        "CREATED"
+      ],
+      "reasons": [
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        null
+      ],
+      "reqIds": [
+        "01MA62262H9HQRZVH2N44GBKD7",
+        "01MA62262HDNACTFZ6S7J035AA"
+      ]
+    },
+    {
+      "period": "2032-03",
+      "n": 2,
+      "statuses": [
+        409,
+        201
+      ],
+      "codes": [
+        "CONFLICT",
+        "CREATED"
+      ],
+      "reasons": [
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        null
+      ],
+      "reqIds": [
+        "01MA62265XHF0MAV49VV5XG9JG",
+        "01MA62265XY0KZ5B0FTV4P8R7X"
+      ]
+    },
+    {
+      "period": "2032-04",
+      "n": 2,
+      "statuses": [
+        409,
+        201
+      ],
+      "codes": [
+        "CONFLICT",
+        "CREATED"
+      ],
+      "reasons": [
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        null
+      ],
+      "reqIds": [
+        "01MA6226979WM2SYCG007FK59Q",
+        "01MA622697W4JGB7VX3G8F9F85"
+      ]
+    },
+    {
+      "period": "2032-05",
+      "n": 2,
+      "statuses": [
+        409,
+        201
+      ],
+      "codes": [
+        "CONFLICT",
+        "CREATED"
+      ],
+      "reasons": [
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        null
+      ],
+      "reqIds": [
+        "01MA6226CQZ94HZBRVHA5ZQA58",
+        "01MA6226CQ217DWW2FNW5G46ZN"
+      ]
+    },
+    {
+      "period": "2032-06",
+      "n": 2,
+      "statuses": [
+        409,
+        201
+      ],
+      "codes": [
+        "CONFLICT",
+        "CREATED"
+      ],
+      "reasons": [
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        null
+      ],
+      "reqIds": [
+        "01MA6226G1Y1FFJZF6ZJFRR441",
+        "01MA6226G1FGZN9HHT6XXG34S0"
+      ]
+    },
+    {
+      "period": "2032-07",
+      "n": 2,
+      "statuses": [
+        201,
+        409
+      ],
+      "codes": [
+        "CREATED",
+        "CONFLICT"
+      ],
+      "reasons": [
+        null,
+        "PAYROLL_RUN_ALREADY_EXISTS"
+      ],
+      "reqIds": [
+        "01MA6226K60RDNMNSGNDJ0P0ZG",
+        "01MA6226K66CW9E4R3E6ZWP8KD"
+      ]
+    },
+    {
+      "period": "2032-08",
+      "n": 2,
+      "statuses": [
+        409,
+        201
+      ],
+      "codes": [
+        "CONFLICT",
+        "CREATED"
+      ],
+      "reasons": [
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        null
+      ],
+      "reqIds": [
+        "01MA6226PHEHY67MHPZ4C3CSCP",
+        "01MA6226PH9SQY464MBXVVSDBZ"
+      ]
+    },
+    {
+      "period": "2032-09",
+      "n": 6,
+      "statuses": [
+        409,
+        201,
+        409,
+        409,
+        409,
+        409
+      ],
+      "codes": [
+        "CONFLICT",
+        "CREATED",
+        "CONFLICT",
+        "CONFLICT",
+        "CONFLICT",
+        "CONFLICT"
+      ],
+      "reasons": [
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        null,
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        "PAYROLL_RUN_ALREADY_EXISTS"
+      ],
+      "reqIds": [
+        "01MA6226SP4H19JMS5J84K6EBH",
+        "01MA6226SNSBSTHRCM5K6JCKVY",
+        "01MA6226SPDKN0CFJENMBNG134",
+        "01MA6226WC48WTRSWC5ZY055XK",
+        "01MA6226WRMADJ06JWH9J79Y15",
+        "01MA6226WS5YQQQQSE1PH79T2N"
+      ]
+    },
+    {
+      "period": "2032-10",
+      "n": 6,
+      "statuses": [
+        409,
+        409,
+        201,
+        409,
+        409,
+        409
+      ],
+      "codes": [
+        "CONFLICT",
+        "CONFLICT",
+        "CREATED",
+        "CONFLICT",
+        "CONFLICT",
+        "CONFLICT"
+      ],
+      "reasons": [
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        null,
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        "PAYROLL_RUN_ALREADY_EXISTS"
+      ],
+      "reqIds": [
+        "01MA6226ZY0KZW3DDTAXGC0ADP",
+        "01MA6226ZFGJT95RK8W6HX0E55",
+        "01MA6226ZFNT2E1JKTSBJS0MYS",
+        "01MA622720ARE9WQ9F6J46FZNG",
+        "01MA62272D573E2J3CPJ0GTNXH",
+        "01MA6226ZFT2J60ZD0A5D00F94"
+      ]
+    },
+    {
+      "period": "2032-11",
+      "n": 6,
+      "statuses": [
+        409,
+        409,
+        201,
+        409,
+        409,
+        409
+      ],
+      "codes": [
+        "CONFLICT",
+        "CONFLICT",
+        "CREATED",
+        "CONFLICT",
+        "CONFLICT",
+        "CONFLICT"
+      ],
+      "reasons": [
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        null,
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        "PAYROLL_RUN_ALREADY_EXISTS"
+      ],
+      "reqIds": [
+        "01MA62274NJ65X29MM69C1MB95",
+        "01MA62274P4C4XG11AHWF108XG",
+        "01MA62274P9TX03ZGGH16JXJQS",
+        "01MA622772JJ0D6NGWYDDAHGS2",
+        "01MA62274QY1JBXNZXXSKN3XCB",
+        "01MA62277MVBKXENHXTFRH860B"
+      ]
+    },
+    {
+      "period": "2032-12",
+      "n": 6,
+      "statuses": [
+        409,
+        409,
+        201,
+        409,
+        409,
+        409
+      ],
+      "codes": [
+        "CONFLICT",
+        "CONFLICT",
+        "CREATED",
+        "CONFLICT",
+        "CONFLICT",
+        "CONFLICT"
+      ],
+      "reasons": [
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        null,
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        "PAYROLL_RUN_ALREADY_EXISTS",
+        "PAYROLL_RUN_ALREADY_EXISTS"
+      ],
+      "reqIds": [
+        "01MA62279Z7H8MTXMN9CMPFK60",
+        "01MA6227A08GNJTCJA6740KPCT",
+        "01MA62279ZSF2ASTBG2RHQHT7X",
+        "01MA6227CE5VNEFP1SDGBNWXQW",
+        "01MA6227CRKWJFJSYQZT7MK3R8",
+        "01MA62279Z16P97E10FMGJFW9V"
+      ]
+    },
+    {
+      "n": 6,
+      "statuses": [
+        422,
+        422,
+        422,
+        422,
+        422,
+        422
+      ],
+      "codes": [
+        "VALIDATION_FAILED",
+        "VALIDATION_FAILED",
+        "VALIDATION_FAILED",
+        "VALIDATION_FAILED",
+        "VALIDATION_FAILED",
+        "VALIDATION_FAILED"
+      ],
+      "reasons": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "reqIds": [
+        "01MA6227EZJMKHDS282MY8B7X1",
+        "01MA6227F017HA9WP20MGPRE37",
+        "01MA6227F09F2BQG6S1FAHQT2B",
+        "01MA6227HBVBT41EZDFM8JNM1S",
+        "01MA6227F0WPGE5MWQ0H79GM3V",
+        "01MA6227HABH673YD2QPQ02N9E"
+      ]
+    }
+  ]
+}

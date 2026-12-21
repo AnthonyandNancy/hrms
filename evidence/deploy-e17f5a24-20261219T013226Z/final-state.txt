@@ -1,0 +1,34 @@
+=== health ===
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true},"time":"2026-12-19T01:51:58Z"},"request_id":"01MA5ZZB07C6H93FATNM9VK2V1"}
+=== ready ===
+{"code":"OK","message":"OK","data":{"status":"ready","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true,"migrations":true,"installation":true,"administrator":true},"workflow_assignees":"configured","time":"2026-12-19T01:51:58Z"},"request_id":"01MA5ZZB65RB4QZWXASDCAXD31"}
+=== meta ===
+{"code":"OK","message":"OK","data":{"version":"1.0.0","environment":"local","server_time":"2026-12-19T01:51:58Z","supported_timezones":["UTC","Asia\/Shanghai","Asia\/Singapore","Asia\/Hong_Kong","Asia\/Tokyo"],"api_version":"v1","commit":"e17f5a246213b123a28f33c86a826a7d7308df22","build_time":"2026-12-19T01:32:27Z","spa_build_sha":"e17f5a246213b123a28f33c86a826a7d7308df22"},"request_id":"01MA5ZZBCR210Q7FP7GNWWKM5T"}
+=== compose ps ===
+factoryhr-minio-1|Up 14 minutes (healthy)|minio/minio:latest
+factoryhr-mysql-1|Up 15 minutes (healthy)|mysql:8.4
+factoryhr-nginx-1|Up 12 minutes (healthy)|factoryhr/frontend:main-e17f5a24-20261219T013226Z-cn-deploy
+factoryhr-php-app-1|Up 12 minutes (healthy)|factoryhr/php-app:main-e17f5a24-20261219T013226Z-cn-deploy
+factoryhr-php-scheduler-1|Up 12 minutes (healthy)|factoryhr/php-app:main-e17f5a24-20261219T013226Z-cn-deploy
+factoryhr-php-worker-1|Up 12 minutes (healthy)|factoryhr/php-app:main-e17f5a24-20261219T013226Z-cn-deploy
+factoryhr-redis-1|Up 14 minutes (healthy)|redis:7-alpine
+=== image digests ===
+factoryhr/php-app:factoryhr/php-app:main-e17f5a24-20261219T013226Z-cn-deploy sha256:sha256:7f66e4b87cef9692f00481348c14df2cd33738741d61e144e5077f9da4ce14af
+factoryhr/frontend:factoryhr/frontend:main-e17f5a24-20261217T223303Z-cn-deploy,factoryhr/frontend:main-e17f5a24-20261217T225304Z-cn-deploy,factoryhr/frontend:main-e17f5a24-20261219T013226Z-cn-deploy sha256:sha256:4e954ac2e73b5785adee7b733da16e8179ba4297b4035ebb26d752218fde7307
+=== port 5180 listeners ===
+  TCP    0.0.0.0:5180           0.0.0.0:0              LISTENING       42256
+  TCP    [::]:5180              [::]:0                 LISTENING       42256
+  TCP    [::1]:5180             [::]:0                 LISTENING       13900
+=== git ===
+e17f5a246213b123a28f33c86a826a7d7308df22
+e17f5a246213b123a28f33c86a826a7d7308df22
+e17f5a246213b123a28f33c86a826a7d7308df22
+## main...origin/main
+ M docs/testing/后台管理系统全量测试与缺陷审计报告.md
+?? docs/plans/2026-12-18-factoryhr-bug-0165-0166-implementation-plan.md
+?? docs/testing/evidence/2026-12-17-e78cd143-live/
+?? docs/testing/evidence/2026-12-18-e17f5a24-live/
+?? docs/testing/evidence/openapi-operations-inventory.json
+?? evidence/deploy-e17f5a24-20261217T223303Z/
+?? evidence/deploy-e17f5a24-20261217T225304Z/
+?? evidence/deploy-e17f5a24-20261219T013226Z/

@@ -1,0 +1,11 @@
+{
+  "generatedAt": "2026-12-18T01:15:35.568Z",
+  "commit": "e17f5a24",
+  "id": "I14RRR-SYSTEM-PARAMETERS-ENCRYPTION",
+  "status": "PASS",
+  "detail": {
+    "plainRow": "ai.i3.param.20261218010518|COMPANY|0|OBJECT|AI-I3 plain value 42",
+    "secretRow": "ai.i3.secret.20261218010518|1|STRING|0|258",
+    "note": "sensitive 为 MySQL 保留字，查询需反引号；普通参数 OBJECT 明文；敏感参数 value_json 为 STRING 密文（258字符）不含明文，API value=null/masked=true"
+  }
+}

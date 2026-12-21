@@ -54,4 +54,13 @@ final class ProjectionRow extends Model
     {
         return 'org_unit_id';
     }
+
+    /**
+     * CapabilityAuthorizer's SELF/MANAGED anchors need the employment column on
+     * projection rows to constrain the shared reporting query.
+     */
+    public function authorizationEmploymentColumn(): string
+    {
+        return 'employment_id';
+    }
 }

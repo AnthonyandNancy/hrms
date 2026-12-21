@@ -1,0 +1,87 @@
+{
+  "generatedAt": "2026-12-18T00:53:02.895Z",
+  "commit": "e17f5a24",
+  "businessDate": "2026-12-18",
+  "stamp": "20261218005302",
+  "bug": "BUG-0165",
+  "steps": {
+    "person": {
+      "status": 201,
+      "id": 24
+    },
+    "employment": {
+      "status": 201,
+      "id": 1018,
+      "db": "BUG0165-EMP-20261218005302|ACTIVE|2026-12-18"
+    },
+    "user": {
+      "status": 201,
+      "id": 22,
+      "links": "1"
+    },
+    "login": {
+      "status": 200,
+      "code": "OK",
+      "sessionsInDb": "1"
+    },
+    "sessionMe": {
+      "status": 200,
+      "userId": null
+    },
+    "offboardingCreate": {
+      "status": 201,
+      "caseId": 17,
+      "code": "CREATED"
+    },
+    "afterCreate": {
+      "caseDb": "SUBMITTED|NONE|employment|1018",
+      "tasksForCase": "0",
+      "intent": "7|OFFBOARD|DRAFT|1018|2027-06-30|1|2",
+      "checklistApi": {
+        "status": 200,
+        "total": 0,
+        "items": []
+      },
+      "caseDetailChecklist": {
+        "status": 200,
+        "checklist": 0,
+        "applicationStatus": "SUBMITTED",
+        "effectStatus": "NONE"
+      }
+    },
+    "approve": {
+      "status": 200,
+      "requestId": "01MA3A6SP87KR3G7FQX68EMCF4",
+      "code": "OK",
+      "applicationStatus": "APPROVED",
+      "effectStatus": "APPLIED"
+    },
+    "afterApprove": {
+      "caseDb": "APPROVED|APPLIED",
+      "employmentDb": "TERMINATED|2027-06-30|2027-07-01",
+      "assignmentsDb": "27:1:2026-12-18:2027-07-01",
+      "userDb": "2|ACTIVE",
+      "sessionsTotal": "1",
+      "sessionsRevoked": "1",
+      "tasksForCase": "0",
+      "effects": "10|lifecycle.offboard|APPLIED|1|",
+      "oldSessionMe": {
+        "status": 401,
+        "code": "UNAUTHENTICATED",
+        "reason": "SESSION_INVALID"
+      }
+    }
+  },
+  "personId": 24,
+  "employmentId": 1018,
+  "userId": 22,
+  "offboardCaseId": 17,
+  "verdict": {
+    "expected": "存在未完成/原因缺失的 required checklist 项时，离职审批不得 APPLIED，员工保持 ACTIVE，会话不吊销",
+    "actual": "Case 无任何 lifecycle_tasks；请求 checklist 仅存在于 intent_json 且未创建任务；审批返回 200 APPLICATION APPROVED / EFFECT APPLIED，员工 TERMINATED，auth_version+1，会话吊销",
+    "confirmed": true,
+    "severity": "P2",
+    "category": "F03（次要 F02/F10/F14）",
+    "rootCause": "OffboardEffectHandler 用 checklistSnapshot(caseId) 校验，但离职 Case 无 checklist 生成路径；ChecklistPolicy::assertResolved([]) 对空数组直接通过；创建接口 checklist 字段校验后未被持久化为 lifecycle_tasks，导致离职清单控制默认永不生效。"
+  }
+}

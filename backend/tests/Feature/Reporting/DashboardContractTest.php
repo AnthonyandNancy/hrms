@@ -73,6 +73,43 @@ final class DashboardContractTest extends ReportingTestCase
             ->count());
     }
 
+    public function test_managed_dashboard_and_report_run_constrain_projection_rows_by_employment(): void
+    {
+        $ids = $this->seedSyntheticWorkforce();
+        $this->authenticate((int) $ids['broad_user']->id, (int) $ids['employment_a1_id'], (int) $ids['broad_user']->auth_version);
+        $this->getJson('/v1/reporting/dashboard?as_of='.self::BUSINESS_DATE)
+            ->assertOk()
+            ->assertJsonPath('data.metrics.0.value', 4);
+
+        $manager = \App\Modules\IAM\Models\User::factory()->create();
+        $this->peopleScope->managedByUser[(int) $manager->id] = [(int) $ids['employment_a2_id']];
+        $this->grant($manager, 'reporting.dashboard.read', \App\Shared\Authorization\AnchorType::MANAGED, null, \App\Shared\Authorization\FieldProfile::P2_SENSITIVE);
+        $this->grant($manager, 'reporting.report.read', \App\Shared\Authorization\AnchorType::MANAGED, null, \App\Shared\Authorization\FieldProfile::P2_SENSITIVE);
+        $this->authenticate((int) $manager->id, (int) $ids['employment_a1_id'], (int) $manager->auth_version);
+
+        $dashboard = $this->getJson('/v1/reporting/dashboard?as_of='.self::BUSINESS_DATE)
+            ->assertOk()
+            ->json('data');
+
+        $headcount = $this->metric($dashboard, 'headcount');
+        $this->assertSame(1, $headcount['value']);
+        $this->assertSame([(string) $ids['employment_a2_id']], array_map(
+            static fn (array $row): string => (string) $row['id'],
+            (array) $headcount['preview'],
+        ));
+
+        $report = $this->postJson('/v1/reporting/run', [
+            'definition_code' => 'WORKFORCE_HEADCOUNT',
+            'as_of' => self::BUSINESS_DATE,
+        ])->assertOk()->json('data');
+
+        $this->assertSame(1, $report['totalRows']);
+        $this->assertSame(['Synthetic Alpha Two'], array_map(
+            static fn (array $row): string => (string) $row['employee'],
+            (array) $report['rows'],
+        ));
+    }
+
     public function test_dashboard_sections_are_derived_from_authorized_metric_rows(): void
     {
         $ids = $this->seedSyntheticWorkforce();

@@ -1,0 +1,189 @@
+{
+  "generatedAt": "2026-12-18T01:08:09.994Z",
+  "commit": "e17f5a24",
+  "businessDate": "2026-12-18",
+  "stamp": "20261218010803",
+  "total": 14,
+  "pass": 5,
+  "fail": 9,
+  "results": [
+    {
+      "id": "J1-TRAVEL-POLICY",
+      "name": "创建城市等级 AI1 差旅政策 201 且 DB 落库；同生效日重复发布被拒 409 POLICY_EFFECTIVE_DATE_NOT_MONOTONIC",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "db": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=[REDACTED] factoryhr-mysql-1 mysql --default-character-set=utf8mb4 -uroot factoryhr -N -B -e SELECT CONCAT(hotel_cap_cents,'|',transport_cap_cents,'|',version,'|',status) FROM travel_policies WHERE",
+        "badOverlap": 404
+      }
+    },
+    {
+      "id": "J2-TRAVEL-CREATE",
+      "name": "差旅申请 201，DB PENDING_APPROVAL 且关联审批 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "tid": 6,
+        "caseId": 33,
+        "body": "{\"travel_id\":6,\"employment_id\":2,\"from_date\":\"2027-02-10\",\"to_date\":\"2027-02-12\",\"destination\":\"AI-J 北京\",\"purpose\":\"AI-J 差旅申请测试\",\"status\":\"PENDING_APPROVAL\",\"case_id\":33,\"case_no\":\"CASE-20261218-000024\",\"application_status\":\"SUBMITTED\",\"change\":null,\"attendance_link\":null}",
+        "db": "PENDING_APPROVAL|AI-J 北京|2027-02-10|2027-02-12"
+      }
+    },
+    {
+      "id": "J3-TRAVEL-EXPENSE-REQUIRES-APPROVED",
+      "name": "未审批差旅申请费用报销被拒 409（须已审批）且 DB 无费用行",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "reason": "TRIP_NOT_APPROVED",
+        "rows": "0"
+      }
+    },
+    {
+      "id": "J4-TRAVEL-APPROVE",
+      "name": "HR 审批差旅申请 Case 200 effect APPLIED，DB trip APPROVED",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "db": "PENDING_APPROVAL",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "J5-TRAVEL-EXPENSE-CLAIM",
+      "name": "已审批差旅可登记费用 201（TRANSPORT 12,500 / MEALS 25,000，DB 落库），负数金额 422，按 travel_id 查询 200",
+      "status": "FAIL",
+      "detail": {
+        "first": 409,
+        "expId": null,
+        "second": 409,
+        "bad": 422,
+        "db": "NULL",
+        "list": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "J6-OVERTIME-POLICY",
+      "name": "创建加班政策版本 201 且 DB PUBLISHED/version=1，倍率字符串无浮点",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "polId": 1,
+        "db": "1|PUBLISHED|1.500000|30|1",
+        "body": "{\"id\":1,\"version\":1,\"status\":\"PUBLISHED\",\"effective_from\":\"2027-01-01\",\"effective_to\":\"2027-12-31\",\"time_unit_minutes\":30,\"multiplier\":\"1.500000\",\"statutory_holiday_multiplier\":\"3.000000\",\"allow_pay\":true,\"allow_timeoff\":true,\"allocation\":\"EMPLOYEE_CHOICE\",\"rounding\":\"HALF_UP\",\"legal_basis\":\"AI-J 测试依据\",\"source\":\"COMPANY_VERSION\",\"published_at\":\"2026-12-18T01"
+      }
+    },
+    {
+      "id": "J7-OVERTIME-REQUEST",
+      "name": "加班申请 201（SUBMITTED，关联审批 Case），同日同员工重复 409 OVERTIME_REQUEST_DUPLICATE",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "reqId": 1,
+        "reqCase": 34,
+        "db": "SUBMITTED|120|2",
+        "dup": 409,
+        "dupReason": "OVERTIME_REQUEST_DUPLICATE",
+        "body": "{\"id\":1,\"employment_id\":2,\"employee_no\":\"DEMO-0002\",\"employee_name\":null,\"business_date\":\"2027-02-15\",\"declared_minutes\":120,\"confirmed_minutes\":null,\"status\":\"SUBMITTED\",\"reason\":\"AI-J 项目上线加班\",\"case_id\":34,\"overtime_record_id\":null,\"policy_version_id\":null,\"policy_snapshot\":null,\"settlement_method\":null,\"settlement_id\":null,\"attendance_status\":nul"
+      }
+    },
+    {
+      "id": "J8-OVERTIME-APPROVE",
+      "name": "HR 审批加班 Case 200 effect APPLIED，加班申请状态转 APPROVED",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "reqAfterDec": "SUBMITTED",
+        "caseDb": "SUBMITTED|NONE",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "J11-ATTENDANCE-RULE",
+      "name": "发布考勤规则版本 201 且 DB 落库/状态 ACTIVE 或 PUBLISHED",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "ruleId": null,
+        "db": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=[REDACTED] factoryhr-mysql-1 mysql --default-character-set=utf8mb4 -uroot factoryhr -N -B -e SELECT CONCAT(version,'|',status,'|',DATE(effective_from)) FROM attendance_rule_versions WHERE id=NaN;\nE",
+        "body": "{\"fields\":{\"config\":[\"Unknown attendance rule keys: lateGraceMinutes, earlyLeaveGraceMinutes, standardDayMinutes.\"]},\"reason\":\"RULE_CONFIG_UNKNOWN_KEY\"}",
+        "reason": "RULE_CONFIG_UNKNOWN_KEY"
+      }
+    },
+    {
+      "id": "J12-ATTENDANCE-CLOSING",
+      "name": "HR 关账 2026-11 200/201 且 DB attendance_period_closures CLOSED；重复关账幂等（同月不新增）",
+      "status": "FAIL",
+      "detail": {
+        "close": 409,
+        "closeAgain": 409,
+        "db": "",
+        "body": "{\"reason\":\"TIME_FACT_PRECHECK_FAILED\",\"period\":\"2026-11\",\"exception_count\":20,\"blockers\":[{\"code\":\"SHIFT_SCHEDULE_MISSING\",\"message\":\"员工 2 在 2026-11-10 缺少排班，无法确定应出勤分钟。\",\"employment_id\":2,\"business_date\":\"2026-11-10\",\"source_id\":\"10\"},{\"code\":\"SCHEDULED_MINUTES_UNRESOLVED\",\"message\":\"员工 2 在 2026-11-10 有出勤但排班分钟为 0，无法确定应出",
+        "reason": "TIME_FACT_PRECHECK_FAILED"
+      }
+    },
+    {
+      "id": "J14-BENEFIT-PLAN",
+      "name": "创建福利计划 201 且 DB 精确费率字符串；非法费率 422 BENEFIT_RATE_SCALE",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "planId": 1,
+        "db": "0.100000|0.020000|1",
+        "bad": 422,
+        "badReason": "BENEFIT_RATE_SCALE",
+        "fields": {
+          "employer_rate": [
+            "Rates must be plain decimal strings between 0 and 1 with at least six decimal places."
+          ]
+        }
+      }
+    },
+    {
+      "id": "J15-BENEFIT-ENROLLMENT",
+      "name": "员工 2 福利登记 201 且 DB 落库；范围外员工 1008 登记被拒 404（范围约束）",
+      "status": "FAIL",
+      "detail": {
+        "status": 201,
+        "enrId": 1,
+        "db": "1|2|1000000|1",
+        "outEmp": 201,
+        "body": "{\"id\":1,\"plan_id\":1,\"employment_id\":2,\"base_amount_cents\":1000000,\"employee_rate\":\"0.020000\",\"employer_rate\":\"0.100000\",\"employee_contribution_cents\":20000,\"employer_contribution_cents\":100000,\"effective_from\":\"2026-12-18\",\"effective_to\":null,\"version\":1}"
+      }
+    },
+    {
+      "id": "J16-BENEFIT-TRANSACTION-REVERSE",
+      "name": "按 1,000,000 基数×10%/2% 生成缴费 201（employee 20000/employer 100000）；短 reason 422；冲正 201 生成 REVERSAL 并指向原记录；重复冲正 409 BENEFIT_REVERSAL_DUPLICATE",
+      "status": "FAIL",
+      "detail": {
+        "tx": 201,
+        "txId": 1,
+        "txDb": "20000|100000|1000000|RECORD|RECORDED",
+        "revShort": 422,
+        "rev": 201,
+        "revDb": "REVERSAL|1|REVERSAL",
+        "revAgain": 409,
+        "revAgainReason": "BENEFIT_REVERSAL_DUPLICATE",
+        "txBody": "{\"id\":1,\"enrollment_id\":1,\"employment_id\":2,\"period\":\"2026-12\",\"base_amount_cents\":1000000,\"employee_amount_cents\":20000,\"employer_amount_cents\":100000,\"total_amount_cents\":120000,\"payroll_run_id\":null,\"entry_type\":\"RECORD\",\"reversal_of_id\":null,\"reversed_by_id\":null,\"reason\":null,\"source_hash\":\"d8baa9863a37cd050301cde"
+      }
+    },
+    {
+      "id": "J17-PAYROLL-RUN-CREATE-DUP",
+      "name": "PAYROLL_SPECIALIST 创建 2035-02 常规批次 201 DRAFT，同期间重复 409 PAYROLL_RUN_ALREADY_EXISTS",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "runId": null,
+        "dup": 403,
+        "dupReason": "CAPABILITY_DENIED",
+        "body": "{\"reason\":\"CAPABILITY_DENIED\",\"capability\":\"payroll.run.prepare\",\"anchor_type\":\"COMPANY\"}"
+      }
+    }
+  ],
+  "created": {
+    "stamp": "20261218010803",
+    "businessDate": "2026-12-18",
+    "travelId": 6
+  }
+}

@@ -289,6 +289,20 @@ class ApprovedNotEffectiveTest extends TestCase
         $this->assertSame('EMPLOYMENT_NOT_IN_PROBATION', $effect->failure_reason);
     }
 
+    public function test_terminated_employment_failure_is_persisted_as_a_stable_code(): void
+    {
+        $exception = new ConflictException('Private terminated employment detail.', [
+            'reason' => 'EMPLOYMENT_TERMINATED',
+            'employment_id' => 8193,
+        ]);
+        $case = $this->createCaseWithFailure('failure.terminated-employment', $exception, 'terminated-employment-failure-key');
+        $effect = Effect::query()->where('case_id', $case->id)->firstOrFail();
+
+        $this->assertSame('EMPLOYMENT_TERMINATED', $effect->failure_reason);
+        $this->assertStringNotContainsString('Private terminated employment detail', (string) $effect->failure_reason);
+        $this->assertStringNotContainsString('8193', (string) $effect->failure_reason);
+    }
+
     public function test_known_terms_date_failure_is_persisted_as_a_stable_code(): void
     {
         $exception = new ConflictException('Private terms failure synthetic.person@example.invalid', [

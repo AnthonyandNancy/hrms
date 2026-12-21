@@ -30,7 +30,7 @@ function response(page: Page, path: string, method = 'GET'): Promise<Response> {
 async function login(page: Page, username: string, password: string, mfaSecret?: string): Promise<void> {
   await page.goto('/login')
   await page.getByLabel('账号').fill(username)
-  await page.getByLabel('密码').fill(password)
+  await page.getByRole('textbox', { name: '密码', exact: true }).fill(password)
   const request = response(page, '/v1/auth/login', 'POST')
   await page.getByRole('button', { name: '登录', exact: true }).click()
   expect((await request).status()).toBe(mfaSecret ? 202 : 200)

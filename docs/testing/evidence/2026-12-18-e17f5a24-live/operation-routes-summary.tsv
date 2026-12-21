@@ -1,0 +1,352 @@
+v1/access-review	GET capability:iam.audit.read,COMPANY
+v1/audit/events	GET capability:iam.audit.read,COMPANY
+v1/audit/events/export	POST capability:iam.audit.read,COMPANY
+v1/auth/break-glass	POST capability:iam.session.manage,SELF
+v1/auth/break-glass/{id}/revoke	POST capability:iam.session.manage,SELF
+v1/auth/csrf	GET capability:iam.session.manage,SELF
+v1/auth/events	GET capability:iam.audit.read,COMPANY
+v1/auth/login	POST -
+v1/auth/logout	POST capability:iam.session.manage,SELF
+v1/auth/logout-all	POST capability:iam.session.manage,SELF
+v1/auth/mfa/challenge	POST -
+v1/auth/mfa/status	GET capability:iam.session.manage,SELF
+v1/auth/mfa/step-up	POST capability:iam.session.manage,SELF
+v1/auth/mfa/totp/confirm	POST capability:iam.session.manage,SELF
+v1/auth/mfa/totp/disable	POST capability:iam.session.manage,SELF
+v1/auth/mfa/totp/enroll	POST capability:iam.session.manage,SELF
+v1/auth/password	POST capability:iam.session.manage,SELF
+v1/auth/sessions	GET capability:iam.session.manage,SELF
+v1/auth/sessions/{id}	DELETE capability:iam.session.manage,SELF
+v1/auth/webauthn/assert/options	POST capability:iam.session.manage,SELF
+v1/auth/webauthn/register/options	POST capability:iam.session.manage,SELF
+v1/benefits/enrollments	GET capability:benefit.read,SELF | POST capability:benefit.manage,COMPANY
+v1/benefits/plans	GET capability:benefit.read,SELF | POST capability:benefit.manage,COMPANY
+v1/benefits/references/enrollments/{id}	GET capability:benefit.read,COMPANY
+v1/benefits/references/plans	GET capability:benefit.read,COMPANY
+v1/benefits/transactions	GET capability:benefit.read,SELF | POST capability:benefit.manage,COMPANY
+v1/benefits/transactions/{id}/reverse	POST capability:benefit.manage,COMPANY
+v1/bindings/{id}	DELETE capability:iam.binding.manage,COMPANY
+v1/capabilities	GET capability:iam.permission.read,COMPANY
+v1/cases	GET capability:workflow.case.read | POST capability:workflow.case.create
+v1/cases/{caseId}/decisions	POST capability:workflow.case.decide,CASE,caseId
+v1/cases/{id}	GET capability:workflow.case.read
+v1/cases/{id}/submit	POST capability:workflow.case.create
+v1/cases/{id}/timeline	GET capability:workflow.case.read
+v1/cases/{id}/withdraw	POST capability:workflow.case.create
+v1/contract-templates	GET capability:people.contract.read | POST capability:people.contract.template.manage
+v1/contract-templates/{id}/publish	POST capability:people.contract.template.manage
+v1/delegations	POST capability:workflow.case.decide
+v1/delegations/{id}	DELETE capability:workflow.case.decide
+v1/departments	POST capability:org.unit.manage,COMPANY | GET capability:org.unit.read
+v1/departments/staffing	GET capability:org.unit.read
+v1/departments/{id}	PATCH capability:org.unit.manage,COMPANY
+v1/departments/{id}/members	GET capability:org.unit.read | POST capability:org.unit.manage
+v1/departments/{id}/members/{employmentId}	DELETE capability:org.unit.manage,COMPANY
+v1/documents/{document_id}	DELETE capability:people.employee.manage
+v1/documents/{document_id}/content	GET capability:people.document.download
+v1/documents/{document_id}/download	GET capability:people.document.download
+v1/documents/{document_id}/signed-download	GET capability:people.document.download
+v1/effects/{id}/retry	POST capability:workflow.case.admin
+v1/employee-imports	GET capability:people.employee.manage,COMPANY
+v1/employees	GET capability:people.employee.read
+v1/employees/export	GET capability:people.employee.export,COMPANY
+v1/employees/onboard	POST capability:people.employee.manage,COMPANY;capability:lifecycle.onboarding.manage,COMPANY
+v1/employees/{employmentId}/certificates	GET capability:people.employee.read | POST capability:people.employee.manage
+v1/employees/{employmentId}/certificates/{id}	PATCH capability:people.employee.manage | DELETE capability:people.employee.manage
+v1/employees/{employmentId}/change_requests	GET capability:people.employee.read | POST capability:people.employee.manage
+v1/employees/{employmentId}/change_requests/{id}	PATCH capability:people.employee.manage
+v1/employees/{employmentId}/change_requests/{id}/submit	POST capability:people.employee.manage
+v1/employees/{employmentId}/contacts	GET capability:people.employee.read | POST capability:people.employee.manage
+v1/employees/{employmentId}/contacts/{id}	PATCH capability:people.employee.manage | DELETE capability:people.employee.manage
+v1/employees/{employmentId}/education	GET capability:people.employee.read | POST capability:people.employee.manage
+v1/employees/{employmentId}/education/{id}	PATCH capability:people.employee.manage | DELETE capability:people.employee.manage
+v1/employees/{employmentId}/experiences	GET capability:people.employee.read | POST capability:people.employee.manage
+v1/employees/{employmentId}/experiences/{id}	PATCH capability:people.employee.manage | DELETE capability:people.employee.manage
+v1/employees/{employment_id}	GET capability:people.employee.read | DELETE capability:people.employee.archive,COMPANY
+v1/employees/{employment_id}/onboarding-checklist	GET capability:lifecycle.case.read
+v1/employees/{employment_id}/restore	POST capability:people.employee.restore,COMPANY
+v1/employment-contracts/{id}	DELETE capability:people.contract.delete
+v1/employment-contracts/{id}/activate	POST capability:people.contract.manage
+v1/employment-contracts/{id}/amendments	GET capability:people.contract.read | POST capability:people.contract.amend
+v1/employment-contracts/{id}/restore	POST capability:people.contract.restore
+v1/employment-contracts/{id}/terminate	POST capability:people.contract.terminate
+v1/employments	POST capability:people.employee.manage
+v1/employments/contracts	GET capability:people.contract.read
+v1/employments/contracts/expiring	GET capability:people.contract.read
+v1/employments/contracts/export	GET capability:people.contract.export
+v1/employments/{employmentId}/contract-versions	GET capability:people.contract.read
+v1/employments/{employmentId}/contracts	GET capability:people.contract.read | POST capability:people.contract.manage
+v1/employments/{employmentId}/contracts/{id}	GET capability:people.contract.read
+v1/employments/{employment_id}/assignments	POST capability:people.assignment.manage
+v1/employments/{employment_id}/document-files	GET capability:people.document.read | POST capability:people.document.read
+v1/employments/{employment_id}/documents	POST capability:people.contract.manage
+v1/employments/{employment_id}/terms	POST capability:people.contract.manage
+v1/employments/{employment_id}/timeline	GET capability:people.employee.read
+v1/employments/{employment_id}/transfer	POST capability:people.employee.manage
+v1/engagement/notice-templates	GET capability:engagement.notice.read | POST capability:engagement.notice.manage
+v1/engagement/notices	GET capability:engagement.notice.read | POST capability:engagement.notice.manage,COMPANY
+v1/engagement/notices/archive	GET capability:engagement.notice.manage
+v1/engagement/notices/audience-preview	POST capability:engagement.notice.manage,COMPANY
+v1/engagement/notices/{notice}	GET capability:engagement.notice.read | PATCH capability:engagement.notice.manage,COMPANY | DELETE capability:engagement.notice.manage
+v1/engagement/notices/{notice}/acknowledge	POST capability:engagement.notice.read
+v1/engagement/notices/{notice}/archive	POST capability:engagement.notice.manage
+v1/engagement/notices/{notice}/audience	GET capability:engagement.notice.manage
+v1/engagement/notices/{notice}/decision	POST capability:engagement.notice.publish,COMPANY
+v1/engagement/notices/{notice}/publish	POST capability:engagement.notice.publish,COMPANY
+v1/engagement/notices/{notice}/reads	GET capability:engagement.notice.read
+v1/engagement/notices/{notice}/reads/export	GET capability:engagement.notice.export
+v1/engagement/notices/{notice}/remind	POST capability:engagement.notice.manage,COMPANY
+v1/engagement/notices/{notice}/restore	POST capability:engagement.notice.manage
+v1/engagement/notices/{notice}/restore-trash	POST capability:engagement.notice.manage
+v1/engagement/notices/{notice}/retract	POST capability:engagement.notice.publish,COMPANY
+v1/engagement/notices/{notice}/revisions	POST capability:engagement.notice.manage | GET capability:engagement.notice.read
+v1/engagement/notices/{notice}/schedule	POST capability:engagement.notice.publish,COMPANY
+v1/engagement/notices/{notice}/schedule/cancel	POST capability:engagement.notice.publish,COMPANY
+v1/engagement/notices/{notice}/submit	POST capability:engagement.notice.manage
+v1/engagement/notifications	GET capability:notification.read
+v1/engagement/notifications/{notification}/read	POST capability:notification.read
+v1/health	GET -
+v1/health/live	GET -
+v1/health/ready	GET -
+v1/imports/jobs	GET capability:platform.import.job.manage | POST capability:platform.import.job.manage
+v1/imports/jobs/{id}	GET capability:platform.import.job.manage
+v1/imports/jobs/{id}/commit	POST capability:platform.import.job.manage
+v1/imports/jobs/{id}/errors	GET capability:platform.import.job.manage
+v1/imports/jobs/{id}/errors.csv	GET capability:platform.import.job.manage
+v1/imports/jobs/{id}/retry-failed	POST capability:platform.import.job.manage
+v1/imports/jobs/{id}/validate	POST capability:platform.import.job.manage
+v1/imports/types	GET capability:platform.import.job.manage
+v1/imports/types/{type}/template	GET capability:platform.import.job.manage
+v1/leave/balances/{employment_id}	GET capability:time.leave.read
+v1/leave/ledger/{employment_id}	GET capability:time.leave.ledger.read
+v1/leave/requests	POST capability:time.leave.request
+v1/leave/requests/{caseId}/cancel	POST capability:time.leave.request.cancel
+v1/lifecycle/cases	GET capability:lifecycle.case.read
+v1/lifecycle/cases/{caseId}	GET capability:lifecycle.case.read
+v1/lifecycle/contract-renewals	POST capability:lifecycle.contract.manage
+v1/lifecycle/offboardings	POST capability:lifecycle.offboard.manage
+v1/lifecycle/onboarding	POST capability:lifecycle.onboarding.manage,COMPANY
+v1/lifecycle/probation-confirmations	POST capability:lifecycle.probation.manage
+v1/lifecycle/rehires	POST capability:lifecycle.rehire.manage,COMPANY
+v1/lifecycle/salary-changes	POST capability:lifecycle.terms.manage
+v1/lifecycle/secondments	GET capability:lifecycle.secondment.manage,COMPANY | POST capability:lifecycle.secondment.manage,COMPANY
+v1/lifecycle/transfers	POST capability:lifecycle.transfer.manage,COMPANY
+v1/me	GET capability:iam.session.manage,SELF
+v1/me/capabilities	GET capability:iam.session.manage,SELF
+v1/me/permissions	GET capability:iam.session.manage,SELF
+v1/me/workspace	GET capability:iam.session.manage,SELF
+v1/meta	GET -
+v1/notification-templates	GET capability:notification.template.manage,COMPANY | POST capability:notification.template.manage,COMPANY
+v1/notifications/deliveries	GET capability:notification.delivery.manage,COMPANY
+v1/notifications/deliveries/{id}/retry	POST capability:notification.delivery.manage,COMPANY
+v1/notifications/dispatch	POST capability:notification.delivery.manage,COMPANY
+v1/onboarding-tasks/{id}	PATCH capability:lifecycle.checklist.manage
+v1/org-units	POST capability:org.unit.manage
+v1/org-units/export	GET capability:org.unit.export,COMPANY;capability:org.tree.read;capability:org.unit.read
+v1/org-units/tree	GET capability:org.tree.read;capability:org.unit.read
+v1/org-units/{id}/impact	GET capability:org.unit.manage
+v1/org-units/{id}/move	POST capability:org.unit.manage
+v1/overtime/records/{recordId}/settlements	POST capability:time.overtime.settle
+v1/pages/catalog	GET capability:iam.page.read,COMPANY
+v1/payroll/adjustments	GET capability:payroll.compensation.read,COMPANY | POST capability:payroll.salary-adjustment.manage,COMPANY
+v1/payroll/employee-plans	GET capability:payroll.compensation.read,COMPANY | POST capability:payroll.compensation.manage,COMPANY
+v1/payroll/items	GET capability:payroll.run.read,COMPANY | POST capability:payroll.configuration.manage,COMPANY
+v1/payroll/items/{id}/retire	POST capability:payroll.configuration.manage,COMPANY
+v1/payroll/items/{id}/versions	POST capability:payroll.configuration.manage,COMPANY
+v1/payroll/management/payslips	GET capability:payroll.payslip.read,PAYROLL_RUN,run_id
+v1/payroll/management/payslips/export	GET capability:payroll.export,PAYROLL_RUN,run_id
+v1/payroll/management/payslips/{id}	GET capability:payroll.payslip.read,PAYROLL_RUN,resolved_payslip_run
+v1/payroll/payslips	GET capability:payroll.payslip.read.self,SELF
+v1/payroll/payslips/{id}	GET capability:payroll.payslip.read.self,SELF
+v1/payroll/reports/summary	GET capability:payroll.report.read,COMPANY
+v1/payroll/rules	GET capability:payroll.run.read,COMPANY
+v1/payroll/rules/{id}/publish	POST capability:payroll.configuration.publish,COMPANY
+v1/payroll/rules/{id}/retire	POST capability:payroll.configuration.manage,COMPANY
+v1/payroll/runs	GET capability:payroll.run.read | POST capability:payroll.run.prepare,COMPANY
+v1/payroll/runs/{id}	GET capability:payroll.run.read,PAYROLL_RUN
+v1/payroll/runs/{id}/approve	POST capability:payroll.run.approve,PAYROLL_RUN
+v1/payroll/runs/{id}/calculate	POST capability:payroll.run.prepare,PAYROLL_RUN
+v1/payroll/runs/{id}/cancel	POST capability:payroll.run.prepare,PAYROLL_RUN
+v1/payroll/runs/{id}/close	POST capability:payroll.run.close,PAYROLL_RUN
+v1/payroll/runs/{id}/corrections	POST capability:payroll.run.correct,PAYROLL_RUN
+v1/payroll/runs/{id}/corrections/void	POST capability:payroll.run.correct,PAYROLL_RUN
+v1/payroll/runs/{id}/employees	GET capability:payroll.run.read,PAYROLL_RUN
+v1/payroll/runs/{id}/exports/bank	GET capability:payroll.export,PAYROLL_RUN
+v1/payroll/runs/{id}/exports/tax	GET capability:payroll.export,PAYROLL_RUN
+v1/payroll/runs/{id}/inputs	GET capability:payroll.run.read,PAYROLL_RUN
+v1/payroll/runs/{id}/lock-inputs	POST capability:payroll.run.prepare,PAYROLL_RUN
+v1/payroll/runs/{id}/mark-paid	POST capability:payroll.run.close,PAYROLL_RUN
+v1/payroll/runs/{id}/members	POST capability:payroll.run.prepare,PAYROLL_RUN
+v1/payroll/runs/{id}/publish	POST capability:payroll.run.publish,PAYROLL_RUN
+v1/payroll/runs/{id}/reconciliation	GET capability:payroll.run.read,PAYROLL_RUN
+v1/payroll/runs/{id}/reopen	POST capability:payroll.run.reopen,PAYROLL_RUN
+v1/payroll/runs/{id}/review	POST capability:payroll.run.review,PAYROLL_RUN
+v1/payroll/scheme-items/{id}/rules	POST capability:payroll.configuration.manage,COMPANY
+v1/payroll/schemes	GET capability:payroll.run.read,COMPANY | POST capability:payroll.configuration.manage,COMPANY
+v1/payroll/statutory-parameters	GET capability:payroll.parameters.read,COMPANY | POST capability:payroll.parameters.manage,COMPANY
+v1/performance/bonus-mappings	GET capability:performance.report.read | POST capability:performance.result.publish,COMPANY
+v1/performance/bonus-mappings/{id}/approve	POST capability:performance.result.publish,COMPANY
+v1/performance/calibration	GET capability:performance.calibration.manage
+v1/performance/cycles	GET capability:performance.cycle.read | POST capability:performance.cycle.manage
+v1/performance/cycles/{id}/publish	POST capability:performance.result.publish
+v1/performance/feedback	GET capability:performance.feedback.manage | POST capability:performance.feedback.manage
+v1/performance/goals	GET capability:performance.goal.manage | POST capability:performance.goal.manage
+v1/performance/indicators	GET capability:performance.indicator.manage | POST capability:performance.indicator.manage
+v1/performance/reports	GET capability:performance.report.read
+v1/performance/results	GET capability:performance.result.publish
+v1/performance/reviews	GET capability:performance.review.manage | POST capability:performance.review.manage
+v1/performance/reviews/{id}/appeals	POST capability:performance.appeal.manage
+v1/performance/reviews/{id}/calibration	POST capability:performance.calibration.manage
+v1/performance/reviews/{id}/submit	POST capability:performance.review.submit
+v1/performance/templates	GET capability:performance.cycle.read | POST capability:performance.cycle.manage
+v1/persons	POST capability:people.employee.manage
+v1/platform/features	GET capability:platform.feature.manage
+v1/platform/features/{flag}	PUT capability:platform.feature.manage
+v1/positions	GET capability:org.position.read | POST capability:org.position.manage
+v1/positions/export	GET capability:org.position.export,COMPANY
+v1/positions/grades	GET capability:org.position.grade.manage,COMPANY | POST capability:org.position.grade.manage,COMPANY
+v1/positions/{id}	GET capability:org.position.read | PATCH capability:org.position.manage
+v1/positions/{id}/requirements	GET capability:org.position.qualification.manage,COMPANY | POST capability:org.position.qualification.manage,COMPANY
+v1/positions/{id}/staff	GET capability:org.position.staff.read,COMPANY
+v1/recruitment/board	GET capability:recruitment.requisition.read
+v1/recruitment/budget	GET capability:recruitment.requisition.read
+v1/recruitment/candidates	GET capability:recruitment.candidate.read | POST capability:recruitment.candidate.manage
+v1/recruitment/candidates/imports	POST capability:recruitment.candidate.import
+v1/recruitment/candidates/{id}/applications	GET capability:recruitment.candidate.read | POST capability:recruitment.candidate.manage
+v1/recruitment/candidates/{id}/communications	GET capability:recruitment.communication.manage | POST capability:recruitment.communication.manage
+v1/recruitment/candidates/{id}/convert	POST capability:recruitment.candidate.convert,COMPANY
+v1/recruitment/candidates/{id}/evaluations	GET capability:recruitment.evaluation.manage | POST capability:recruitment.evaluation.manage
+v1/recruitment/candidates/{id}/interviews	GET capability:recruitment.interview.manage | POST capability:recruitment.interview.manage
+v1/recruitment/candidates/{id}/stage	PATCH capability:recruitment.candidate.manage
+v1/recruitment/candidates/{id}/talent-pool	GET capability:recruitment.talent-pool.manage | POST capability:recruitment.talent-pool.manage
+v1/recruitment/offers	GET capability:recruitment.offer.manage | POST capability:recruitment.offer.manage
+v1/recruitment/offers/{id}/accept	POST capability:recruitment.offer.accept
+v1/recruitment/reports	GET capability:recruitment.requisition.read
+v1/recruitment/requisitions	GET capability:recruitment.requisition.read | POST capability:recruitment.requisition.manage
+v1/recruitment/requisitions/export	GET capability:recruitment.requisition.export;capability:recruitment.requisition.read
+v1/recruitment/requisitions/{id}	PATCH capability:recruitment.requisition.manage
+v1/recruitment/requisitions/{id}/close	POST capability:recruitment.requisition.manage
+v1/recruitment/requisitions/{id}/openings	GET capability:recruitment.requisition.read | POST capability:recruitment.requisition.manage
+v1/reporting/dashboard	GET capability:reporting.dashboard.read
+v1/reporting/dashboard/metrics/{metric}	GET capability:reporting.dashboard.read
+v1/reporting/definitions	GET capability:reporting.report.read | POST capability:reporting.definition.manage,COMPANY
+v1/reporting/exports	GET capability:reporting.export.read | POST capability:reporting.export,COMPANY
+v1/reporting/exports/{jobId}/download	GET capability:reporting.export
+v1/reporting/run	POST capability:reporting.report.read
+v1/reporting/subscriptions	GET capability:reporting.subscription.manage | POST capability:reporting.subscription.manage,COMPANY
+v1/reporting/subscriptions/{subscriptionId}	PATCH capability:reporting.subscription.manage,COMPANY | DELETE capability:reporting.subscription.manage,COMPANY
+v1/roles	GET capability:iam.role.read,COMPANY | POST capability:iam.role.create,COMPANY
+v1/roles/{id}	GET capability:iam.role.read,COMPANY | PATCH capability:iam.role.update,COMPANY | DELETE capability:iam.role.delete,COMPANY
+v1/roles/{id}/activate	POST capability:iam.role.update,COMPANY
+v1/roles/{id}/authorization	GET capability:iam.role.read,COMPANY | PUT capability:iam.role.authorize,COMPANY
+v1/roles/{id}/capabilities	PUT capability:iam.role.manage,COMPANY
+v1/roles/{id}/copy	POST capability:iam.role.copy,COMPANY
+v1/roles/{id}/disable	POST capability:iam.role.update,COMPANY
+v1/roles/{id}/disable-preview	GET capability:iam.role.read,COMPANY
+v1/roles/{id}/member-changes	POST capability:iam.user.assign-roles,COMPANY
+v1/roles/{id}/members	GET capability:iam.role.read,COMPANY;capability:iam.user.read,COMPANY
+v1/roles/{id}/pages	GET capability:iam.role.read,COMPANY | PUT capability:iam.role.manage,COMPANY
+v1/system/authorization/preview-change	POST capability:iam.permission.read,COMPANY
+v1/system/calendars/publish	POST capability:time.calendar.manage,COMPANY
+v1/system/company-profile	GET capability:system.settings.manage,COMPANY | PATCH capability:system.settings.manage,COMPANY
+v1/system/data-scopes	GET capability:iam.scope.manage,COMPANY
+v1/system/data-scopes/{id}	PUT capability:iam.scope.manage,COMPANY
+v1/system/dictionaries	GET capability:system.dictionary.manage,COMPANY | POST capability:system.dictionary.manage,COMPANY
+v1/system/dictionaries/{id}	PATCH capability:system.dictionary.manage,COMPANY
+v1/system/field-policies	GET capability:iam.field.manage,COMPANY
+v1/system/field-policies/{field_key}	PUT capability:iam.field.manage,COMPANY
+v1/system/menus	GET capability:iam.menu.manage,COMPANY | POST capability:iam.menu.manage,COMPANY
+v1/system/menus/{page_code}	PATCH capability:iam.menu.manage,COMPANY | DELETE capability:iam.menu.manage,COMPANY
+v1/system/pages	GET capability:iam.page.read,COMPANY | POST capability:iam.page.create,COMPANY
+v1/system/pages/sync	POST capability:iam.page.sync,COMPANY
+v1/system/pages/{pageCode}	GET capability:iam.page.read,COMPANY | PATCH capability:iam.page.update,COMPANY | DELETE capability:iam.page.delete,COMPANY
+v1/system/pages/{pageCode}/disable	POST capability:iam.page.disable,COMPANY
+v1/system/pages/{pageCode}/permissions	GET capability:iam.permission.read,COMPANY | PUT capability:iam.page.bind-permission,COMPANY
+v1/system/pages/{pageCode}/publish	POST capability:iam.page.publish,COMPANY
+v1/system/pages/{pageCode}/ui-permissions	GET capability:iam.permission.read,COMPANY | PUT capability:iam.permission.read,COMPANY;capability:iam.page.bind-permission,COMPANY
+v1/system/parameters	GET capability:system.parameter.manage,COMPANY | PUT capability:system.parameter.manage,COMPANY
+v1/system/permissions	GET capability:iam.permission.read,COMPANY | POST capability:iam.permission.create,COMPANY
+v1/system/permissions/{code}	GET capability:iam.permission.read,COMPANY | PATCH capability:iam.permission.update,COMPANY | DELETE capability:iam.permission.retire,COMPANY
+v1/system/permissions/{code}/activate	POST capability:iam.permission.activate,COMPANY
+v1/system/permissions/{code}/retire	POST capability:iam.permission.retire,COMPANY
+v1/system/registered-resources	GET capability:iam.page.read,COMPANY
+v1/tasks/my	GET capability:workflow.case.read
+v1/time/attendance	GET capability:time.attendance.read
+v1/time/attendance/closings	POST capability:time.attendance.manage | GET capability:time.attendance.read
+v1/time/attendance/closings/{id}/reopen	POST capability:time.attendance.reopen
+v1/time/attendance/corrections	POST capability:time.attendance.correct.request
+v1/time/attendance/devices	GET capability:time.attendance.device.read
+v1/time/attendance/recalculate	POST capability:time.attendance.manage
+v1/time/attendance/recalculations/{id}	GET capability:time.attendance.manage
+v1/time/attendance/recalculations/{id}/retry	POST capability:time.attendance.manage
+v1/time/attendance/records	GET capability:time.attendance.read
+v1/time/attendance/records/export	GET capability:time.attendance.export
+v1/time/attendance/rules	GET capability:time.attendance.rule.read | POST capability:time.attendance.rule.manage
+v1/time/attendance/{employment_id}	GET capability:time.attendance.read
+v1/time/calendars	GET capability:time.calendar.read
+v1/time/leave/balances	GET capability:time.leave.read
+v1/time/leave/ledger	GET capability:time.leave.ledger.read
+v1/time/leave/policies	POST capability:time.leave.policy.manage,COMPANY | GET capability:time.leave.read
+v1/time/leave/policies/{id}/retire	POST capability:time.leave.policy.manage,COMPANY
+v1/time/leave/preview	POST capability:time.leave.read
+v1/time/leave/reports/summary	GET capability:time.leave.read
+v1/time/leave/requests	GET capability:time.leave.read | POST capability:time.leave.request
+v1/time/leave/requests/on-behalf	POST capability:time.leave.request.on-behalf,COMPANY
+v1/time/leave/requests/{caseId}/cancel	POST capability:time.leave.request.cancel
+v1/time/leave/requests/{caseId}/revoke	POST capability:time.leave.admin
+v1/time/leave/types	GET capability:time.leave.read | POST capability:time.leave.type.manage,COMPANY
+v1/time/leave/types/{id}	PATCH capability:time.leave.type.manage,COMPANY
+v1/time/overtime/policies	GET capability:time.overtime.read | POST capability:time.overtime.manage,COMPANY
+v1/time/overtime/policies/{id}/retire	POST capability:time.overtime.manage,COMPANY
+v1/time/overtime/records	GET capability:time.overtime.read
+v1/time/overtime/requests	GET capability:time.overtime.read | POST capability:time.overtime.request
+v1/time/overtime/requests/{id}/approve	POST capability:workflow.case.decide
+v1/time/overtime/requests/{id}/confirm	POST capability:time.overtime.confirm
+v1/time/overtime/settlements	GET capability:time.overtime.read
+v1/time/overtime/timeoff-balances	GET capability:time.timeoff.read
+v1/time/punches	GET capability:time.punch.read
+v1/time/punches/import	POST capability:time.punch.import
+v1/time/shift-schedules	GET capability:time.shift.schedule.read | POST capability:time.shift.schedule.manage
+v1/time/shifts	POST capability:time.shift.manage,COMPANY | GET capability:time.shift.read
+v1/time/shifts/{id}	PATCH capability:time.shift.manage,COMPANY
+v1/time/shifts/{id}/disable	POST capability:time.shift.manage,COMPANY
+v1/training/checkins	GET capability:training.checkin.manage,COMPANY
+v1/training/courses	GET capability:training.course.manage,COMPANY | POST capability:training.course.manage,COMPANY
+v1/training/courses/{id}	PATCH capability:training.course.manage,COMPANY
+v1/training/enrollments	GET capability:training.enrollment.manage | POST capability:training.enrollment.manage
+v1/training/enrollments/{id}/cancel	POST capability:training.enrollment.manage
+v1/training/enrollments/{id}/complete	POST capability:training.completion.manage
+v1/training/exams	GET capability:training.exam.manage,COMPANY | POST capability:training.exam.manage,COMPANY
+v1/training/exams/{id}/attempts	POST capability:training.exam.manage,COMPANY
+v1/training/exams/{id}/publish	POST capability:training.exam.manage,COMPANY
+v1/training/feedback	GET capability:training.feedback.manage | POST capability:training.feedback.manage
+v1/training/plans	GET capability:training.plan.manage,COMPANY | POST capability:training.plan.manage,COMPANY
+v1/training/programs	GET capability:training.program.read | POST capability:training.program.manage
+v1/training/programs/{id}	PATCH capability:training.program.manage
+v1/training/records	GET capability:training.record.read
+v1/training/records/export	GET capability:training.record.read
+v1/training/report	GET capability:training.report.read
+v1/training/reports	GET capability:training.report.read
+v1/training/sessions	GET capability:training.session.manage | POST capability:training.session.manage
+v1/training/sessions/{id}	PATCH capability:training.session.manage
+v1/training/sessions/{id}/checkins	GET capability:training.checkin.manage,COMPANY | POST capability:training.checkin.manage,COMPANY
+v1/travel/expenses	GET capability:time.travel.expense | POST capability:time.travel.expense.manage,COMPANY
+v1/travel/policies	GET capability:time.travel.policy.read,COMPANY | POST capability:time.travel.policy.manage,COMPANY
+v1/travel/reports/summary	GET capability:time.travel.read
+v1/travel/requests	GET capability:time.travel.read | POST capability:time.travel.request
+v1/travel/requests/{id}	GET capability:time.travel.read
+v1/travel/requests/{id}/approve	POST capability:time.travel.approve
+v1/travel/requests/{id}/cancel	POST capability:time.travel.request
+v1/travel/requests/{id}/change	POST capability:time.travel.request
+v1/users	GET capability:iam.user.read,COMPANY | POST capability:iam.user.create,COMPANY
+v1/users/{id}	PATCH capability:iam.user.update,COMPANY
+v1/users/{id}/bindings	GET capability:iam.binding.manage,COMPANY | POST capability:iam.binding.manage,COMPANY
+v1/users/{id}/disable	POST capability:iam.user.disable,COMPANY
+v1/users/{id}/enable	POST capability:iam.user.update,COMPANY
+v1/users/{id}/permissions-preview	GET capability:iam.user.read,COMPANY
+v1/users/{id}/reset-password	POST capability:iam.user.reset-password,COMPANY
+v1/users/{id}/revoke-sessions	POST capability:iam.user.revoke-session,COMPANY
+v1/users/{id}/role-bindings	GET capability:iam.user.read,COMPANY | PUT capability:iam.user.assign-roles,COMPANY
+v1/users/{id}/roles	POST capability:iam.role.manage,COMPANY
+v1/users/{id}/roles/{roleCode}	DELETE capability:iam.role.manage,COMPANY
+v1/workflow/templates	GET capability:workflow.case.read | POST capability:workflow.template.manage,COMPANY

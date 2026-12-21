@@ -1,0 +1,159 @@
+{
+  "generatedAt": "2026-12-18T00:29:24.000Z",
+  "commit": "e17f5a246213b123a28f33c86a826a7d7308df22",
+  "username": "ai_bug0165_20261218002923",
+  "steps": {
+    "createUser": {
+      "status": 201,
+      "body": {
+        "id": 20,
+        "username": "ai_bug0165_20261218002923",
+        "display_name": "BUG0165最小复现账号",
+        "status": "ACTIVE",
+        "employment_id": null
+      },
+      "requestId": "01MA38VDPSCFQJWC55DFK1GW38"
+    },
+    "afterCreate": {
+      "userRoles": "",
+      "authorityCount": "0"
+    },
+    "bindingsBefore": {
+      "status": 200,
+      "expectedVersion": 1,
+      "catalogVersion": 1,
+      "current": 0
+    },
+    "singlePut": {
+      "request": {
+        "bindings": [
+          {
+            "role_code": "REPORT_VIEWER",
+            "valid_from": "2026-12-18",
+            "valid_to": "2026-12-31"
+          }
+        ]
+      },
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MA38VEF9TVEXDQRAX90KEBB7",
+      "data": {
+        "user_id": 20,
+        "auth_version": 2,
+        "row_version": 2,
+        "catalog_version": 1,
+        "bindings": [
+          {
+            "binding_id": "01MA38VEHJBXJVDQDX2ZVRK1FN",
+            "auth_version": 2,
+            "role_code": "REPORT_VIEWER",
+            "role_name": "报表查看员",
+            "state": "ACTIVE",
+            "scope": {
+              "mode": "FIXED",
+              "anchors": [
+                {
+                  "anchor_type": "SELF",
+                  "anchor_id": null,
+                  "label": "SELF"
+                },
+                {
+                  "anchor_type": "ORG_SUBTREE",
+                  "anchor_id": 1,
+                  "label": "ORG_SUBTREE #1"
+                },
+                {
+                  "anchor_type": "ORG_SUBTREE",
+                  "anchor_id": 1,
+                  "label": "ORG_SUBTREE #1"
+                },
+                {
+                  "anchor_type": "ORG_SUBTREE",
+                  "anchor_id": 1,
+                  "label": "ORG_SUBTREE #1"
+                },
+                {
+                  "anchor_type": "ORG_SUBTREE",
+                  "anchor_id": 1,
+                  "label": "ORG_SUBTREE #1"
+                },
+                {
+                  "anchor_type": "ORG_SUBTREE",
+                  "anchor_id": 1,
+                  "label": "ORG_SUBTREE #1"
+                },
+                {
+                  "anchor_type": "ORG_SUBTREE",
+                  "anchor_id": 1,
+                  "label": "ORG_SUBTREE #1"
+                },
+                {
+                  "anchor_type": "ORG_SUBTREE",
+                  "anchor_id": 1,
+                  "label": "ORG_SUBTREE #1"
+                },
+                {
+                  "anchor_type": "ORG_SUBTREE",
+                  "anchor_id": 1,
+                  "label": "ORG_SUBTREE #1"
+                }
+              ]
+            },
+            "valid_from": "2026-12-18",
+            "valid_to": "2026-12-31",
+            "granted_by": 1,
+            "reason": "BUG0165 最小复现单次绑定",
+            "source": "USER_ROLE",
+            "row_version": 1
+          }
+        ],
+        "warnings": []
+      }
+    },
+    "afterSinglePutImmediate": {
+      "userRoles": "37\t20\tREPORT_VIEWER\tACTIVE\t01MA38VEHJBXJVDQDX2ZVRK1FN\t1\t1\t2026-12-18 00:29:24\t2026-12-18 00:29:24\n38\t20\tREPORT_VIEWER\tACTIVE\t01MA38VEHJBXJVDQDX2ZVRK1FN\t1\t2\t2026-12-18 00:29:24\t2026-12-18 00:29:24",
+      "userRoleCount": "2",
+      "authorityCount": "9",
+      "authorityDistinct": "9",
+      "authorityRows": "459\tiam.session.manage\tSELF\t0\tP0_PUBLIC\t2026-12-18 00:00:00\t2026-12-31 00:00:00\t01MA38VEHJBXJVDQDX2ZVRK1FN\n460\tnotification.read\tORG_SUBTREE\t1\tP1_INTERNAL\t2026-12-18 00:00:00\t2026-12-31 00:00:00\t01MA38VEHJBXJVDQDX2ZVRK1FN\n461\torg.tree.read\tORG_SUBTREE\t1\tP0_PUBLIC\t2026-12-18 00:00:00\t2026-12-31 00:00:00\t01MA38VEHJBXJVDQDX2ZVRK1FN\n462\tpeople.employee.read\tORG_SUBTREE\t1\tP1_INTERNAL\t2026-12-18 00:00:00\t2026-12-31 00:00:00\t01MA38VEHJBXJVDQDX2ZVRK1FN\n463\treporting.dashboard.read\tORG_SUBTREE\t1\tP1_INTERNAL\t2026-12-18 00:00:00\t2026-12-31 00:00:00\t01MA38VEHJBXJVDQDX2ZVRK1FN\n464\treporting.definition.manage\tORG_SUBTREE\t1\tP1_INTERNAL\t2026-12-18 00:00:00\t2026-12-31 00:00:00\t01MA38VEHJBXJVDQDX2ZVRK1FN\n465\treporting.export\tORG_SUBTREE\t1\tP2_SENSITIVE\t2026-12-18 00:00:00\t2026-12-31 00:00:00\t01MA38VEHJBXJVDQDX2ZVRK1FN\n466\treporting.export.read\tORG_SUBTREE\t1\tP1_INTERNAL\t2026-12-18 00:00:00\t2026-12-31 00:00:00\t01MA38VEHJBXJVDQDX2ZVRK1FN\n467\treporting.report.read\tORG_SUBTREE\t1\tP2_SENSITIVE\t2026-12-18 00:00:00\t2026-12-31 00:00:00\t01MA38VEHJBXJVDQDX2ZVRK1FN"
+    },
+    "afterSinglePutDelayed": {
+      "userRoleCount": "2",
+      "userRoles": "37\t20\tREPORT_VIEWER\tACTIVE\t01MA38VEHJBXJVDQDX2ZVRK1FN\t1\t2026-12-18 00:29:24\n38\t20\tREPORT_VIEWER\tACTIVE\t01MA38VEHJBXJVDQDX2ZVRK1FN\t1\t2026-12-18 00:29:24"
+    },
+    "bindingsAfter": {
+      "status": 200,
+      "expectedVersion": 2,
+      "currentCount": 1,
+      "currentIds": [
+        "01MA38VEHJBXJVDQDX2ZVRK1FN"
+      ],
+      "currentRoles": [
+        "REPORT_VIEWER"
+      ],
+      "scopeAnchorCount": 9
+    },
+    "secondPut": {
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MA38VHA7SG31S65D2SVQ4EY4",
+      "userRoleCount": "4",
+      "rows": "37\tREPORT_VIEWER\tACTIVE\t01MA38VEHJBXJVDQDX2ZVRK1FN\t1\t2026-12-18 00:00:00\t2026-12-31 00:00:00\n38\tREPORT_VIEWER\tREVOKED\t01MA38VEHJBXJVDQDX2ZVRK1FN\t2\t2026-12-18 00:00:00\t2026-12-31 00:00:00\n39\tREPORT_VIEWER\tACTIVE\t01MA38VHCGJ7978KKQHTY8VVXE\t1\t2026-12-18 00:00:00\t2026-12-31 00:00:00\n40\tREPORT_VIEWER\tACTIVE\t01MA38VHCGJ7978KKQHTY8VVXE\t1\t2026-12-18 00:00:00\t2026-12-31 00:00:00"
+    },
+    "final": {
+      "expectedVersion": 3,
+      "currentCount": 1,
+      "currentIds": [
+        "01MA38VHCGJ7978KKQHTY8VVXE"
+      ],
+      "totalRowsForUser": "4"
+    }
+  },
+  "userId": 20,
+  "global": {
+    "totalUserRoles": "40",
+    "distinctUserRoles": "24",
+    "duplicateGroups": "16",
+    "activeDupRows": "16"
+  }
+}

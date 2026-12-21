@@ -8,12 +8,33 @@ use App\Modules\Payroll\Models\PayrollRun;
 use App\Modules\Payroll\Services\ApprovalService;
 use App\Modules\Payroll\Services\CalculationService;
 use App\Modules\Payroll\Services\PayrollRunService;
+use App\Modules\Time\Models\OvertimeRecord;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\AllowAllAuthorizer;
 use Tests\Support\PayrollTestCase;
 
 final class PayrollHttpLifecycleTest extends PayrollTestCase
 {
+    public function test_run_creation_assigns_selected_overtime_records_server_side(): void
+    {
+        $base = $this->seedPayrollBase();
+        $record = OvertimeRecord::query()->create([
+            'employment_id' => (int) $base['employment_id'],
+            'business_date' => '2026-01-15',
+            'minutes' => 60,
+            'status' => 'APPROVED',
+            'created_at' => $this->clock->now(),
+        ]);
+
+        $run = app(PayrollRunService::class)->createRun(10, [
+            'scheme_id' => (int) $base['scheme']->id,
+            'period' => '2026-01',
+            'overtime_record_ids' => [(int) $record->id],
+        ]);
+
+        $this->assertSame((int) $run->id, (int) $record->fresh()?->payroll_run_id);
+    }
+
     public function test_create_lock_calculate_review_publish_flow_over_http(): void
     {
         $base = $this->seedPayrollBase();

@@ -1,0 +1,118 @@
+{
+  "generatedAt": "2026-12-19T02:25:08.490Z",
+  "commit": "e17f5a24",
+  "businessDate": "2026-12-19",
+  "total": 7,
+  "pass": 2,
+  "fail": 5,
+  "results": [
+    {
+      "id": "M1-ROLE-CREATE-AND-AUTH",
+      "bug": null,
+      "name": "创建临时角色 201，能力 2 条（employee.read@ORG_UNIT3）、版本1",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "AI_M_ROLE_20261219022503",
+        "db": "AI_M_ROLE_20261219022503|ACTIVE|1",
+        "caps": "org.tree.read,people.employee.read"
+      }
+    },
+    {
+      "id": "M2-ROLE-PAGE-AUTH",
+      "bug": null,
+      "name": "角色授权页 hr-employees（保留能力）200，DB role_pages 写入 1，redacted 版本按服务端返回版本通过乐观锁",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "body": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"The given data was invalid.\",\"data\":{\"fields\":{\"ui_permissions\":[\"The ui permissions field must be present.\"]}},\"request_id\":\"01MA61VYSHNVE72QJM109E4B2B\"}",
+        "pages": "NULL",
+        "fields": {
+          "ui_permissions": [
+            "The ui permissions field must be present."
+          ]
+        }
+      }
+    },
+    {
+      "id": "M3-USER-BIND-ROLE",
+      "bug": null,
+      "name": "创建用户201并绑定自定义角色200，DB user_roles/authority 绑定存在",
+      "status": "FAIL",
+      "detail": {
+        "user": 201,
+        "uid": 17,
+        "bind": 403,
+        "bindReason": "PRIVILEGE_ESCALATION_FORBIDDEN",
+        "rolesDb": "NULL"
+      }
+    },
+    {
+      "id": "M4-LOGIN-VERIFY-INITIAL",
+      "bug": null,
+      "name": "新用户首次登录 200，/me/permissions 含 people.employee.read，员工列表 200 且只返回 ORG_UNIT(3) 范围（员工2 等，排除独立组织 1021）",
+      "status": "FAIL",
+      "detail": {
+        "login": 200,
+        "capsCount": 0,
+        "hasEmpRead": false,
+        "empStatus": 403,
+        "empIds": [],
+        "hasOut": false,
+        "cookie": "[REDACTED]"
+      }
+    },
+    {
+      "id": "M5-ROLE-REVOKE-PROPAGATION",
+      "bug": null,
+      "name": "撤销角色 people.employee.read 授权后：旧会话与重新登录的 /me/permissions 均不再含该能力；/v1/employees 旧会话与新会话均被拒 403，无数据泄露",
+      "status": "FAIL",
+      "detail": {
+        "replace": 422,
+        "oldHasCap": false,
+        "oldEmpStatus": 403,
+        "oldEmpCode": "FORBIDDEN",
+        "newLogin": 200,
+        "newHasCap": false,
+        "newEmpStatus": 403,
+        "newEmpCap": "people.employee.read",
+        "dbCaps": "org.tree.read,people.employee.read"
+      }
+    },
+    {
+      "id": "M6-ROLE-CHANGE-CLEAR-UNION",
+      "bug": null,
+      "name": "旧会话在绑定变更为 REPORT_VIEWER 后即时反映新能力；清空绑定后旧会话能力为空且受保护接口 403（权限变更无需重新登录即生效）",
+      "status": "FAIL",
+      "detail": {
+        "bind2": 403,
+        "oldCapsAfterBind2Sample": [],
+        "oldHasReportAfterBind2": false,
+        "reportOldStatus": 405,
+        "clear": 200,
+        "oldCapsAfterClearCount": 0,
+        "oldEmpAfterClear": 401,
+        "userRolesDb": "NULL"
+      }
+    },
+    {
+      "id": "M7-DISABLE-INVALIDATES-SESSION",
+      "bug": null,
+      "name": "停用用户 200 后既有会话 /v1/me 与受保护接口均失效 401；停用账号重新登录失败 401/403",
+      "status": "PASS",
+      "detail": {
+        "disable": 200,
+        "oldMe": 401,
+        "oldMeReason": "SESSION_INVALID",
+        "oldEmp": 401,
+        "loginDisabled": 401,
+        "loginDisabledReason": "BAD_CREDENTIALS",
+        "db": "DISABLED|2"
+      }
+    }
+  ],
+  "stamp": "20261219022503",
+  "uid": 17,
+  "uname": "ai_m_user_20261219022503",
+  "roleCode": "AI_M_ROLE_20261219022503"
+}

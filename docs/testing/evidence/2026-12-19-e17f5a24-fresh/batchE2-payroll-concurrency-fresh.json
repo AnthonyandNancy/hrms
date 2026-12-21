@@ -1,0 +1,75 @@
+{
+  "generatedAt": "2026-12-19T02:29:12.211Z",
+  "commit": "e17f5a24",
+  "businessDate": "2026-12-19",
+  "total": 2,
+  "pass": 2,
+  "fail": 0,
+  "results": [
+    {
+      "id": "E2-1-SCHEME",
+      "bug": null,
+      "name": "创建并发测试薪资方案 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "schemeId": 3
+      }
+    },
+    {
+      "id": "E2-2-BUG0161-CONCURRENCY",
+      "bug": "BUG-0161",
+      "name": "MySQL 8.4 并发创建薪资批次 25 轮（20×2 + 5×6，共70请求）：每轮恰 1 个 201、其余 409 PAYROLL_RUN_ALREADY_EXISTS，0 个 500/死锁/重复活跃批次",
+      "status": "PASS",
+      "detail": {
+        "rounds": 25,
+        "badRounds": 0,
+        "err500": 0,
+        "activeDup": "0",
+        "total201": 25,
+        "total409": 45,
+        "reasons": [
+          "PAYROLL_RUN_ALREADY_EXISTS"
+        ],
+        "sample": {
+          "period": "2034-09",
+          "n": 6,
+          "statuses": [
+            409,
+            201,
+            409,
+            409,
+            409,
+            409
+          ],
+          "codes": [
+            "CONFLICT",
+            "CREATED",
+            "CONFLICT",
+            "CONFLICT",
+            "CONFLICT",
+            "CONFLICT"
+          ],
+          "reasons": [
+            "PAYROLL_RUN_ALREADY_EXISTS",
+            null,
+            "PAYROLL_RUN_ALREADY_EXISTS",
+            "PAYROLL_RUN_ALREADY_EXISTS",
+            "PAYROLL_RUN_ALREADY_EXISTS",
+            "PAYROLL_RUN_ALREADY_EXISTS"
+          ],
+          "reqIds": [
+            "01MA623F9Z99VQG7SCB9WB12YM",
+            "01MA623F9Z523E0GP7YDMPC39D",
+            "01MA623FCMMP5RBR6WVS87V2CJ",
+            "01MA623FA3N34C3BCRXHT37EZZ",
+            "01MA623FD1490DHEKSPM7VA3KN",
+            "01MA623FD5A373F2FGCAHVJY9Z"
+          ]
+        }
+      }
+    }
+  ],
+  "stamp": "20261219022908",
+  "schemeId": 3
+}

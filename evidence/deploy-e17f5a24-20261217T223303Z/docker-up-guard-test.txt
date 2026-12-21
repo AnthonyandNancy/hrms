@@ -1,0 +1,19 @@
+FAIL: missing diagnostic Laravel write target did not match the pinned MySQL schema and server
+[2026-12-17T22:51:41Z] validating compose configuration
+[2026-12-17T22:51:45Z] building images (first run downloads base images)
+[2026-12-17T22:51:47Z] starting only MySQL for the database gate
+[2026-12-17T22:51:48Z] database preflight: checking whether factoryhr is a fresh empty database
+[2026-12-17T22:51:50Z] automatic deployment stopped before any schema mutation or installer command
+[2026-12-17T22:51:51Z] follow the controlled upgrade process in README.md; this path does not support existing databases
+FAIL: database preflight timed out after 1s; refusing automatic migration/install
+docker compose -f /d/code/ai/factoryHR/deploy/compose/docker-compose.yml config --quiet
+docker compose -f /d/code/ai/factoryHR/deploy/compose/docker-compose.yml config --environment
+docker compose -f /d/code/ai/factoryHR/deploy/compose/docker-compose.yml config --environment
+docker compose -f /d/code/ai/factoryHR/deploy/compose/docker-compose.yml ps --all --format {{.Service}}
+docker compose -f /d/code/ai/factoryHR/deploy/compose/docker-compose.yml build
+docker compose -f /d/code/ai/factoryHR/deploy/compose/docker-compose.yml up -d --wait --wait-timeout 120 --no-deps --no-recreate mysql
+docker compose -f /d/code/ai/factoryHR/deploy/compose/docker-compose.yml exec -T mysql sh -c MYSQL_PWD="${MYSQL_ROOT_PASSWORD:?}" exec mysql -uroot --batch --skip-column-names --database="$1" -e "$2" sh factoryhr SELECT
+    (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()),
+    (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'migrations'),
+    DATABASE(),
+    @@server_uuid;

@@ -1,0 +1,1048 @@
+
+===== BUG-0001 =====
+### BUG-0001：直属主管报表页有页面授权但整页空白
+
+#### 一、基础信息
+
+- 缺陷编号：BUG-0001
+- 所属模块：Reporting / 报表中心
+- 所属页面：`/reports`（报表目录）
+- 功能编号：`PAGE-REPORTS`
+- 测试用例编号：NAV-004、PERM-010
+- 缺陷类别：F11 角色权限错误（次要 F16 异常处理错误）
+- 严重程度：P2
+- 发现时间：2026-12-07 12:39 +08:00
+- 测试环境：local Docker，commit `770d945c...`
+- 测试角色：`demo.manager` / `LINE_MANAGER`
+- 当前权限：页面 `reports` 授权 + `reporting.report.read` capability；页面 UI 操作投影没有 `reporting.report:read`
+- 数据范围：MANAGED
+- 复现情况：稳定复现
+- 当前状态：待修复
+
+#### 二、业务场景
+
+直属主管被授予报表读取能力，应能看到报表目录、运行有权限的报表，并在组织树无权限时仍可查看目录或看到明确的局部降级提示。页面空白既没有说明权限原因，也没有提供恢复路径，不能视为业务上“暂时没有报表”。
+
+#### 三、前置条件
+
+- 以 `demo.manager` 登录。
+- 该角色已被授予 `/reports` 页面与 `reporting.report.read` capability。
+- 角色 UI grants 中没有 `platform.notice` 或 `reporting.report` 操作；本缺陷关注 `reporting.report`。
+
+#### 四、完整复现步骤
+
+1. 使用 `demo.manager` 登录，进入 `/dashboard`。
+2. 点击左侧“报表中心”或直接访问 `/reports`。
+3. 等待 Network 空闲并观察主内容区域。
+4. 打开 Console 与 Network，查看 `/v1/reporting/definitions` 与 `/v1/org-units/tree`。
+5. 刷新页面，重复观察。
+6. 与 `demo.admin` 的同页面行为对比。
+
+#### 五、预期结果
+
+- 页面标题、面包屑、报表目录和错误/空态至少有一处可见。
+- `GET /v1/reporting/definitions` 成功后即使组织树 403，也应显示不依赖组织树的报表目录。
+- 若不允许报表页面，应明确呈现 403，而不是渲染一个没有任何内容的主区域。
+- 不应因可选筛选数据缺失而整页空白。
+
+#### 六、实际结果
+
+- 页面 URL 为 `/reports?report=CONTRACT_EXPIRY`，但 `main` 为空，所有 H1 未渲染。
+- `GET /v1/reporting/definitions` 返回 200。
+- `GET /v1/org-units/tree?as_of=2026-12-07` 返回 403。
+- 页面外层 `UiPermissionGate permission-key="reporting.report" operation="read"` 因 LINE_MANAGER UI grant 缺失而整块不渲染。
+- 与 admin 对比：admin 可看到“报表与导出 / 报表目录 / 合同到期报表”。
+
+#### 七、前端错误信息
+
+- Console Resource Error：`403 Forbidden @ http://localhost:5180/v1/org-units/tree?as_of=2026-12-07`
+- 没有 JavaScript page error；不是渲染崩溃，而是授权投影与页面结构不一致。
+- 相关源码：`frontend/src/modules/reporting/pages/ReportsPage.vue:182-314` 的外层 `UiPermissionGate`。
+
+#### 八、网络请求与响应
+
+- `GET /v1/reporting/definitions?page=1&page_size=100`：200。
+- `GET /v1/reporting/dashboard`：200（shell 计数请求）。
+- `GET /v1/org-units/tree?as_of=2026-12-07`：403 `CAPABILITY_DENIED`。
+- `GET /v1/engagement/notices?filter=unread...`：200。
+- Request ID：可在 `docs/testing/evidence/ROUTE_AUDIT/page-audit-manager.json` 中按页面 `/reports` 复核；该轮未单独保留 403 body，禁止编造具体 ID。
+
+#### 九、后端错误信息
+
+- 服务端日志可获取；该 403 是 capability 拒绝的预期响应，不是后端异常。
+- 后端未记录 500/异常栈。
+- 相关权限：`org.unit.read` 对 LINE_MANAGER 的授权与页面/能力授权不一致。
+
+#### 十、数据库与业务数据变化
+
+- 没有业务数据变化。
+- `demo.manager` 的可达页面投影包含 `reports`，但其 UI business permission 列表中不存在 `reporting.report`。
+- 角色模板 `RolePageAssignmentCatalog` 的 LINE_MANAGER 页面列表包含 `reports`，UI preset 却不含 `reporting.report`；页面/能力/UI 三层授权出现不一致。
+
+#### 十一、根因分析
+
+- 直接原因：页面外层 `UiPermissionGate` 要求 `reporting.report:read`，LINE_MANAGER 没有该 UI grant，整个页面 slot 被隐藏。
+- 底层原因：角色页面清单、capability grant、UI business operation preset 没有同步；组织树 lookups 的 403 又没有在页面内降级。
+- 根因确认：已确认（实时 `/v1/me/permissions` 投影与源码同时支持）。
+- 同类问题：LINE_MANAGER 缺少 `reporting.report` UI preset；其他角色是否存在类似组合需全矩阵扫描。
+
+#### 十二、影响范围
+
+- 影响直属主管的报表读取和可用性。
+- 可能影响依赖报表的管理决策；不造成直接数据泄露。
+- 关联报表导出入口也无法被主管发现。
+- 不排除其他拥有页面但缺 UI grant 的角色出现空白页。
+
+#### 十三、测试证据
+
+- 截图：`docs/testing/evidence/BUG-0001/manager-reports-blank.png`
+- 路由巡检：`docs/testing/evidence/ROUTE_AUDIT/page-audit-manager.json`
+- 权限快照：`docs/testing/evidence/PERMISSIONS/demo-manager-session.json`
+- 源码：`ReportsPage.vue:182`、`RolePageAssignmentCatalog.php:159-167`、`:361-366`
+
+#### 十四、建议修复方向
+
+- 补齐 LINE_MANAGER 的 `reporting.report` UI preset，或调整页面策略：报表目录读取与组织树筛选分离。
+- 对可选 lookup 使用 `Promise.allSettled` 并显示 partial 状态，而不是因 403 空白。
+- 在发布角色页面前执行页面/能力/UI grant 一致性校验。
+
+#### 十五、修复验收条件
+
+- LINE_MANAGER 打开 `/reports` 时能看到页面 H1、报表目录及至少一个报表的运行入口。
+- 组织树 403 时出现局部降级提示，而不是全页空白。
+- 不应出现 Console 未捕获异常。
+- 添加角色矩阵 E2E 或组件测试，确保新增页面授权不会留下 UI 空白。
+
+---
+
+
+
+===== BUG-0002 =====
+### BUG-0002：MANAGED 读取者在请假页没有员工主体选择器，请求以 422/404 失败
+
+#### 一、基础信息
+
+- 缺陷编号：BUG-0002
+- 所属模块：Time / 请假管理
+- 所属页面：`/leave`
+- 功能编号：`LEAVE-READ-MANAGED`
+- 测试用例编号：LEAVE-001 至 LEAVE-004、PERM-003
+- 缺陷类别：F11 角色权限错误（次要 F16 异常处理错误、F05 查询筛选错误）
+- 严重程度：P2
+- 发现时间：2026-12-07 12:38 +08:00
+- 测试环境：local Docker，commit `770d945c...`
+- 测试角色：`demo.manager` / `LINE_MANAGER`
+- 当前权限：`time.leave.read`、`time.leave.ledger.read`，数据范围 MANAGED；UI 仅 `time.leave:read`
+- 数据范围：MANAGED
+- 复现情况：稳定复现
+- 当前状态：待修复
+
+#### 二、业务场景
+
+LINE_MANAGER 是管理角色，应能选择自己管理范围内的员工查看请假台账和余额。后端 capability 是 MANAGED，要求显式员工主体；但前端把“可管理主体”绑定在 `time.leave.request.on-behalf`/admin 写能力，没有把 read/ledger 的 MANAGED 读取者包含进去。结果是页面自动用“自己/无主体”读取，接口返回 422/404，却把结果包装成“暂无请假数据”。
+
+#### 三、前置条件
+
+- 以 `demo.manager` 登录。
+- 该角色有 `time.leave.read`、`time.leave.ledger.read`，没有 `time.leave.request.on-behalf`。
+- 员工 2 为主管的下属并有已批准的个人事假案例。
+
+#### 四、完整复现步骤
+
+1. 登录 `demo.manager`，访问 `/leave`。
+2. 观察页面是否出现“申请员工”选择器、员工选择控件和“查看员工/查看流水”按钮。
+3. 打开 Console/Network，观察页面初始化请求。
+4. 使用浏览器会话直接请求 `/v1/time/leave/requests?scope=all&employment_id=2&page_size=100`。
+5. 请求 `/v1/time/leave/balances?employment_id=2&as_of=2026-12-10`。
+6. 对比页面结果与显式主体 API 结果。
+
+#### 五、预期结果
+
+- MANAGED 读取者应能看到员工主体选择器，选择下属后发送 `employment_id=2` 和 `scope=all`。
+- 未选择员工时应显示“请选择员工”，不应在页面加载时发出无主体余额请求。
+- 402/404/无主体异常应显示明确错误和补救路径，不应显示“暂无请假数据”。
+
+#### 六、实际结果
+
+- 页面无“申请员工”选择器；只有“请假余额/假期日历”等按钮。
+- 初始化请求：`GET /v1/time/leave/balances` 返回 422 `SUBJECT_REQUIRED`；`GET /v1/time/leave/requests` 返回 404。
+- 页面显示“部分数据暂时无法加载：假期余额、请假申请”，随后主体区域显示“暂无请假数据”。
+- 显式请求 `scope=all&employment_id=2`：200，返回已批准案例；`balances?employment_id=2&as_of=2026-12-10`：200，返回余额数据。
+
+#### 七、前端错误信息
+
+- Console Resource Error：422（balances）、404（requests）。
+- 无 Javascript Runtime Error。
+- 源码：`LeaveWorkspacePage.vue:43-56`、`:180-200`、`:389-430`。
+
+#### 八、网络请求与响应
+
+- `GET /v1/time/leave/balances` → 422 `{"reason":"SUBJECT_REQUIRED"}`。
+- `GET /v1/time/leave/requests` → 404。
+- 显式主体请求均 200（见 `BUG-0002/BUG-manager-leave-subject-backend-ok.json`）。
+- Request ID：页面 422/404 的完整请求/响应已记录在 `BUG-0002/network.txt`；后端 body 可通过浏览器复现，本报告不伪造未保存的 ID。
+
+#### 九、后端错误信息
+
+- 后端行为符合“MANAGED/COMPANY 必须显式主体”的规则；没有 500。
+- 无主体 read 返回 422/404 属于后端校验，未发现服务端崩溃。
+- 需求不一致应归因于前端主体 state 设计。
+
+#### 十、数据库与业务数据变化
+
+- 员工 2 存在已批准个人事假案例（case 1）、三条 ledger 流水、余额行。
+- 直接 API 证明数据存在，页面却显示暂无；是前端读取路径缺陷。
+
+#### 十一、根因分析
+
+- 直接原因：`hasManagedSubject = canOnBehalf || canAdmin`，未包含 `time.leave.read`/ledger 的 MANAGED 读取者。
+- 读取函数在无 `selectedEmploymentId` 时有 `hasEmployment` 分支，调用无主体 `getLeaveBalances()`/`getLeaveRequests()`。
+- 主体选择器渲染条件同样使用 `hasManagedSubject`，因此 MANAGED 读取者无法选择员工。
+- 根因确认：已确认；后端显式主体请求 200。
+- 同类风险：其他模块的 MANAGED 读取也可能错误地依赖写能力决定主体 UI。
+
+#### 十二、影响范围
+
+- 直属主管无法查看下属请假台账/余额。
+- 可能造成主管误以为没有请假申请，影响审批和排班。
+- 只影响 MANAGED read 组合；COMPANY admin 仍可用“管理视图”。
+- 不涉及越权读：显式主体 API 仍做 MANAGED scope 校验。
+
+#### 十三、测试证据
+
+- `docs/testing/evidence/BUG-0002/manager-leave-no-subject.png`
+- `docs/testing/evidence/BUG-0002/network.txt`
+- `docs/testing/evidence/BUG-0002/BUG-manager-leave-subject-backend-ok.json`
+- `docs/testing/evidence/ROUTE_AUDIT/page-audit-manager.json`
+
+#### 十四、建议修复方向
+
+- 用 capability/数据范围计算 `canSelectManagedSubject`，至少包含 `time.leave.read` 的 MANAGED 读取者。
+- 在未选择员工时延迟 balances/requests 读取；不要自动发无主体请求。
+- 选择后显式发送 `scope=all&employment_id=...`，并用 `Promise.allSettled` 呈现局部错误。
+
+#### 十五、修复验收条件
+
+- LINE_MANAGER 打开 `/leave` 能看到主体选择器，选员工 2 后展示 1 条已批准请假与余额。
+- 未选员工时无 422/404 初始化请求；空态和错误态文案准确。
+- 其他无 MANAGED 权限角色看不到主体选择器和下属数据。
+
+---
+
+
+
+===== BUG-0003 =====
+### BUG-0003：仪表盘每次加载重复请求 `/v1/reporting/dashboard`
+
+#### 一、基础信息
+
+- 缺陷编号：BUG-0003
+- 所属模块：Reporting / AppShell
+- 所属页面：`/dashboard`
+- 功能编号：`DASHBOARD-LOAD`
+- 测试用例编号：DASH-003
+- 缺陷类别：F18 性能与稳定性问题（次要 F17 并发及重复提交错误）
+- 严重程度：P3
+- 发现时间：2026-12-07 12:39 +08:00
+- 测试环境：local Docker，commit `770d945c...`
+- 测试角色：demo.admin
+- 当前权限：wildcard / COMPANY
+- 数据范围：COMPANY
+- 复现情况：稳定复现
+- 当前状态：待修复
+
+#### 二、业务场景
+
+应用壳需要显示待审批/未读公告等全局计数，而仪表盘页面需要业务日期快照。两者不应以两次完整 dashboard 重算作为正常加载路径；尤其第二个请求没有 `as_of`，可能与页面选择的业务日期不一致。
+
+#### 三、前置条件
+
+- 管理后台已登录。
+- 打开浏览器 Network 记录并导航至 `/dashboard`。
+
+#### 四、完整复现步骤
+
+1. 登录 admin。
+2. 清空 Network 列表（或记录导航边界）。
+3. 导航到 `/dashboard`。
+4. 等待网络空闲并筛选 `reporting/dashboard`。
+
+#### 五、预期结果
+
+- 页面自己的一次快照请求，带明确 `as_of`。
+- 壳层计数使用缓存、轻量端点或与页面共享同一快照；不得发出无业务日期的第二次重算。
+- 两次响应若并发，应保证页面显示以带 `as_of` 的页面结果为准。
+
+#### 六、实际结果
+
+- 同时出现：
+  - `GET /v1/reporting/dashboard?as_of=2026-12-07` → 200
+  - `GET /v1/reporting/dashboard` → 200
+- 页面最终展示正常，但产生一次不必要的重计算/投影请求。
+
+#### 七、前端错误信息
+
+- 无 Console 异常。
+- 源码：`frontend/src/stores/app.ts:37` 与 `DashboardPage.vue:92` 都调用完整 dashboard。
+
+#### 八、网络请求与响应
+
+- 两条请求均 200；见 `BUG-0003/dashboard-duplicate-network.txt`。
+- 第二个请求无 `as_of`；若将来页面切换到历史业务日期，壳层仍请求当天，存在口径分叉风险。
+- Request ID：未单独保存；不影响根因。
+
+#### 九、后端错误信息
+
+- 本次两条请求均成功，无后端错误。
+- 先前部署验证期间同一端点曾出现一次 MySQL deadlock（04:19:50 UTC，`reporting_projection_rows`）；本轮并发重测 `as_of=2026-12-15` 两次均 200，未稳定复现。该历史异常记录在日志中，不将它重复计为独立缺陷。
+
+#### 十、数据库与业务数据变化
+
+- 两次请求均触发/使用 reporting projection；本次没有可见业务数据差异。
+- 早期日志显示投影重建并发死锁风险，详见 `BUG-0019/gate-all.log` 同环境日志与容器的 `reporting_projection_rows` 相关 ERROR；应纳入回归。
+
+#### 十一、根因分析
+
+- 直接原因：壳层 `loadShellCounters()` 和页面 `load()` 各发一次完整 dashboard 请求。
+- 底层原因：没有共享请求/缓存，也没有轻量计数端点。
+- 根因确认：已确认。
+- 同类问题：任何在 dashboard 页面同时加载页面快照和壳层缓存的场景。
+
+#### 十二、影响范围
+
+- 首屏重复计算、数据库投影重建压力、潜在并发锁竞争。
+- 业务日期筛选口径可能不一致。
+- 不直接造成用户可见错误，但会放大 P1 投影缺陷的风险。
+
+#### 十三、测试证据
+
+- `docs/testing/evidence/BUG-0003/dashboard-duplicate-network.txt`
+- `/dashboard` Console 无 JS runtime error。
+- 源文件位置见上。
+
+#### 十四、建议修复方向
+
+- 让 AppShell 缓存 dashboard snapshot，DashboardPage 在相同 as_of 下复用；或新增只返回计数的最小端点。
+- 在 Network/E2E 测试中断言 dashboard 页面请求次数为 1。
+- 为 projection rebuild 加幂等锁/重试或单飞机制。
+
+#### 十五、修复验收条件
+
+- 登录后直接打开 `/dashboard`：业务日期快照只发一次。
+- 切换业务日期时只发一次带该日期的请求。
+- 壳层 badge 与页面指标使用同源数据或明确分源，且无 4xx/5xx 和重复计算。
+
+---
+
+### BUG-0004：中文公告正文导致版本历史与提交审批 500（非法 UTF-8）
+
+#### 一、基础信息
+
+- 缺陷编号：BUG-0004
+- 所属模块：Engagement / 公告管理
+- 所属页面：`/notices`、公告详情弹窗
+- 功能编号：NOTICE-SUBMIT、NOTICE-REVISION-HISTORY
+- 测试用例编号：NOTICE-003、NOTICE-004
+- 缺陷类别：F08 后端运行异常（次要 F09、F10）
+- 严重程度：P1
+- 发现时间：2026-12-07 12:44 +08:00
+- 测试环境：local Docker，commit `770d945c...`
+- 测试角色：demo.admin / demo.hr
+- 当前权限：`engagement.notice.manage`、审批/发布能力
+- 数据范围：COMPANY
+- 复现情况：稳定复现；使用安全正文后 201，证明条件明确
+- 当前状态：待修复
+
+#### 二、业务场景
+
+管理员创建中文公告草稿，系统应保存正文、展示版本历史，并把草稿提交到公告审批流程。中文是主要业务语言；任何合法 UTF-8 中文正文都不应触发服务端 500，也不应让发布流程不可用。
+
+#### 三、前置条件
+
+- 公告管理页面可访问，用户有创建/提交审批能力。
+- 正文采用合法 UTF-8 中文，含常见汉字（例如“公”）。
+
+#### 四、完整复现步骤
+
+1. 以 admin 登录 `/notices`，点击“新建公告草稿”。
+2. 标题填写 `AI_TEST_20261207_NOTICE 系统公告`。
+3. 正文填写 `这是 AI_TEST_20261207_NOTICE 合成公告正文，用于验证公告草稿保存、审批、发布、受众快照及阅读确认跨模块流程。`
+4. 点击“保存草稿”，观察 201 与详情弹窗。
+5. 打开公告详情，等待 `/v1/engagement/notices/1/revisions`。
+6. 点击“提交审批”。
+7. 将正文改成 ASCII 安全正文，再次保存并提交，作为对照。
+
+#### 五、预期结果
+
+- 草稿 201；正文按用户输入完整保存；详情/版本历史 200。
+- 提交审批 201，进入 `PENDING_APPROVAL`，产生审批案例。
+- 任意合法 UTF-8 中文正文都不应影响接口。
+
+#### 六、实际结果
+
+- 草稿 POST 201，数据库 body 字节本身为合法 UTF-8。
+- `GET /v1/engagement/notices/1/revisions` 返回 500。
+- 点击提交审批后 POST `/v1/engagement/notices/1/submit` 返回 500；页面显示“提交审批未完成：系统暂时无法完成该操作……”。
+- 把正文改为纯 ASCII 后，revision 返回 200，submit 返回 201。
+
+#### 七、前端错误信息
+
+- 公告详情弹窗显示“版本历史：系统暂时无法完成该操作，请稍后重试并联系管理员。”
+- 提交审批失败弹窗显示同一通用提示并带 request_id。
+- 无 Javascript Runtime Error。
+- 源码：`NoticeGovernanceService.php:1165` 的 `preg_split('/\R/', ...)` 缺少 `u` 模式。
+
+#### 八、网络请求与响应
+
+- revision：`GET /v1/engagement/notices/1/revisions` → 500 `INTERNAL`，request_id `01M97D4CRGYF0KY3YXTQMPCN1X`（本轮另一次为 `01M97D375AR297MJQE83XQ8X8B`）。
+- submit：`POST /v1/engagement/notices/1/submit` → 500 `INTERNAL`，request_id `01M97D5MP0P7W6HD2611H9N8PT`。
+- 对照：ASCII 正文 submit → 201 Created，通知链正常。
+
+#### 九、后端错误信息
+
+- Laravel 日志的 submit 异常原文：
+  `Unable to encode attribute [response_body_json] for model [App\Modules\Platform\Models\IdempotencyKey] to JSON: Malformed UTF-8 characters, possibly incorrectly encoded.`
+- 该异常由 `NoticeGovernanceService::noticesPayload()` 返回的 `body` 数组内含断开的 UTF-8 字节引起。
+- 根因复现：`preg_split('/\R/', '公')` 返回 2 个片段 `e5`、`ac`，两段都非法；正确写法应使用 `/u`。
+- 事务边界：写入已成功，而响应序列化失败，造成前端认为失败但草稿已存在；这是更危险的半完成状态。
+
+#### 十、数据库与业务数据变化
+
+- `notices.id=1` body 存储为合法 UTF-8（HEX 已验证）。
+- 但 revision 和 submit 的响应投影把正文拆成非法片段，导致 500。
+- 因 idempotency 响应体保存失败，无法确认幂等状态是否可用；需要修复后重放验证。
+
+#### 十一、根因分析
+
+- 直接原因：PHP PCRE `\R` 没有 `/u`，在 UTF-8 字节序列中把 0x85 当 NEL 分隔，切断多字节字符。
+- 底层原因：正文投影先用字节级正则在 UTF-8 字符串上切行，再序列化为 JSON；缺少针对日文/中文/多字节字符的回归测试。
+- 根因确认：已用 PHP/Tinker 最小输入“公”复现；确认度高。
+- 同类：任何使用 `preg_split('/\R/')` 而不带 `u` 的文本处理。
+
+#### 十二、影响范围
+
+- 中文公告无法提交审批/发布，核心通知业务受阻。
+- 公告详情版本历史不可用。
+- 提交失败但草稿写入成功，存在用户重复提交和状态误解风险。
+- 如果响应体包含同类文本，其他 idempotency 命令也可能受影响。
+
+#### 十三、测试证据
+
+- `docs/testing/evidence/BUG-0004/notice-error.png`
+- `docs/testing/evidence/BUG-0004/notice-detail-revision-error.yml`
+- `docs/testing/evidence/BUG-0004/revisions-response.json`
+- `docs/testing/evidence/BUG-0004/backend-exception.log`
+- `docs/testing/evidence/BUG-0004/root-cause-preg_split.txt`
+
+#### 十四、建议修复方向
+
+- 将正文分行改为 `preg_split('/\R/u', $body)`；更稳妥使用 `preg_split('/\r\n|\r|\n/u', ...)`。
+- 对来自数据库的字符串做 `mb_check_encoding` 防护，并在响应构建时明确处理编码失败。
+- 在 command/idempotency 响应编码失败时保证事务回滚或返回可恢复状态。
+- 增加中文正文提交、revision、idempotent replay 的 feature test。
+
+#### 十五、修复验收条件
+
+- 中文公告草稿保存、revision、submit 全部 200/201。
+- 任一 UTF-8 中文正文（包括含 0x85 字节的汉字）不被改写/截断。
+- submit 失败时草稿状态不得被部分改变，或必须提供明确恢复路径。
+- 审批、发布、通知和版本历史回归通过。
+
+---
+
+### BUG-0005：假期余额负值显示符号错误，且预留日与账户期初日导致今天看不到余额
+
+#### 一、基础信息
+
+- 缺陷编号：BUG-0005
+- 所属模块：Time / 请假余额
+- 所属页面：`/leave`（假期余额）
+- 功能编号：LEAVE-BALANCE-DISPLAY、LEAVE-LEDGER
+- 测试用例编号：LEAVE-009、LEAVE-010
+- 缺陷类别：F10 数据一致性错误（次要 F03）
+- 严重程度：P2
+- 发现时间：2026-12-07 12:43 +08:00
+- 测试环境：local Docker，commit `770d945c...`
+- 测试角色：demo.admin
+- 当前权限：`time.leave.read`、ledger/admin
+- 数据范围：COMPANY
+- 复现情况：稳定复现
+- 当前状态：待修复
+
+#### 二、业务场景
+
+已批准的个人事假应在账本中产生负可用余额。管理页面和 API 必须保留符号，并让当前业务日期能看到已经发生的 reservation。余额展示不能把“负一天”显示成“可用一天”。
+
+#### 三、前置条件
+
+- 员工 2 存在已批准的事假案例（case 1）。
+- `leave_ledger_entries` 中已有 RESERVE、RELEASE、CONSUME 三条记录。
+- 业务日期在 2026-12-07 或假期开始日 2026-12-10。
+
+#### 四、完整复现步骤
+
+1. 以 admin 打开 `/leave`，选中员工 2 并提交事假。
+2. 在 `/workflow/cases/1` 审批通过。
+3. 请求 `/v1/time/leave/balances?employment_id=2`（默认今天）。
+4. 请求 `/v1/time/leave/balances?employment_id=2&as_of=2026-12-10`。
+5. 请求 `/v1/time/leave/ledger?employment_id=2&leave_type_id=3&as_of=2026-12-10`。
+6. 对比余额展示字段和 canonical minutes 字段。
+
+#### 五、预期结果
+
+- 截至今天，已经发生的 RESERVE 应影响当前余额（或至少在账户尚未开始前显示明确的待生效预留）。
+- 截至假期日 2026-12-10，个人假可用余额为 -1 天，且在 `available` 展示字段与 `availableMinutes=-480`、`balanceMinutes=-480` 之间保持一致。
+- `used`、`pending`、`available` 应有清晰关系，不得同时显示“已用 1 天、可用 1 天、余额 -1 天”而无法解释。
+
+#### 六、实际结果
+
+- 默认截至 2026-12-07：返回 `data: []`，页面看不出有当前 reservation。
+- 截至 2026-12-10：返回：
+  - `granted=0`, `used=1`, `pending=0`, `available=1`
+  - `availableMinutes=-480`, `balanceMinutes=-480`, `balanceDays="-1.00"`
+- 数据库 `leave_accounts.opened_on=2026-12-10`，但 RESERVE 的 `effective_on=2026-12-07`；因此账户不在 12-07 的 outstanding 查询范围，造成余额“消失”。
+
+#### 七、前端错误信息
+
+- 本测试主要通过 API 证据发现；请假页面还叠加 BUG-0002 的 422 请求。
+- 前端类型把 `available` 作为展示值，没有优先使用 canonical minute 字段；当 API 符号错误时会直接渲染错误值。
+- 无 Javascript Runtime Error。
+
+#### 八、网络请求与响应
+
+- `GET /v1/time/leave/balances?employment_id=2` → 200 `[]`。
+- `GET /v1/time/leave/balances?employment_id=2&as_of=2026-12-10` → 200，`available=1`，`availableMinutes=-480`。
+- `GET /v1/time/leave/ledger?...` → 200，closing_minutes=-480。
+- Request ID 示例：`01M97D1WAQZJJSKF809VZF3528`、`01M97D1WDKK6V4C1D94F7ZWHW8`、`01M97D1WF5VVA1CG4G3XEHTYF3`。
+
+#### 九、后端错误信息
+
+- 无 500/异常；属于业务投影/展示计算错误。
+- `LeaveController::balancePayload()` 对所有展示值使用 `abs($minutes)`，把负可用余额改为正。
+- `LeaveBalanceService::outstanding()` 用 `opened_on <= asOf` 过滤，导致未来开立的账户在今日查询中不出现。
+
+#### 十、数据库与业务数据变化
+
+- `leave_ledger_entries`：RESERVE -480、RELEASE +480、CONSUME -480；三条记录均属于 case 1。
+- `leave_balances`：employment 2 / type 3 / as_of 2026-12-10，balance -480。
+- `leave_accounts.opened_on=2026-12-10`，与 reservation effective_on 12-07 冲突。
+- 数据符合账本语义，但 API 展示和 as-of 可见性不一致。
+
+#### 十一、根因分析
+
+- 展示根因：`$display` 使用 `abs`，应从 `available`/`balance` 保留符号；绝对值仅用于“已用/已发”等无符号量。
+- 时点根因：开户日期取假期开始日，reservation 取请求/创建日，两个时间维度没有统一。
+- 根因确认：高概率到确认；需要业务确认“今天是否应看到未来假期的 reservation”，但当前 API 自身在展示字段和分钟字段之间已经矛盾，属于确定缺陷。
+- 同类：所有 `balancePayload` 负值字段、所有 future-dated leave ledger。
+
+#### 十二、影响范围
+
+- 员工/主管/薪资/福利读取负余额时可能得到相反符号。
+- 今天看不到已存在的预留，影响余额查询与审批判断。
+- 可能影响假期负债报表、离职结算和薪资扣减。
+
+#### 十三、测试证据
+
+- `docs/testing/evidence/BUG-0005/leave-balance-page.png`
+- `docs/testing/evidence/BUG-0005/balance-asof-responses.json`
+- 数据库查询：`leave_accounts`、`leave_ledger_entries`、`leave_balances`（报告编写时复核）
+- 源码：`LeaveController.php:456-488`、`LeaveBalanceService.php:82-110`、`LeaveWorkspacePage.vue:180-200`
+
+#### 十四、建议修复方向
+
+- `available` 和 `balance` 不得取绝对值；增加 signed minutes/display contract。
+- 统一 account opened_on 与 ledger effective_on；为 reservation 建立独立可见时点。
+- 在 API schema 中明确 `available` 与 `availableMinutes` 的符号一致性，并加 contract test。
+
+#### 十五、修复验收条件
+
+- as-of 2026-12-07 能解释当前 RESERVE 的待生效性质，或显示具体 pending 数字，而不是空集合。
+- as-of 2026-12-10 返回 `available=-1`（天）与 `availableMinutes=-480` 一致。
+- 页面在余额卡/台账中显示负号；假期负债报表与账本 closing 值一致。
+- 新增未来日期预留、审批释放/消耗、负余额允许/拒绝的回归测试。
+
+---
+
+
+
+===== BUG-0006 =====
+### BUG-0006：三个页面的 `UiPermissionGate` 未导入，权限门控失效并暴露写操作
+
+#### 一、基础信息
+
+- 缺陷编号：BUG-0006
+- 所属模块：Department / Leave / Notice（页面权限门控）
+- 所属页面：`/hr/departments`、`/leave`、`/notices`
+- 功能编号：UI-PERMISSION-GATE
+- 测试用例编号：PERM-009、PERM-010
+- 缺陷类别：F11 角色权限错误（次要 F15）
+- 严重程度：P1
+- 发现时间：2026-12-07 12:50 +08:00
+- 测试环境：local Docker，commit `770d945c...`
+- 测试角色：demo.manager、demo.hr、临时 HR_SPECIALIST
+- 当前权限：主管/HR 的 UI grant 只有读取操作；部分后端 capability 存在
+- 数据范围：MANAGED / ORG_UNIT
+- 复现情况：稳定复现
+- 当前状态：待修复
+
+#### 二、业务场景
+
+`UiPermissionGate` 是前端按 UI business operation 显示/隐藏操作控件的组件。它必须被 Vue 当作组件解析；如果仅仅写成未注册的自定义标签，生产构建不会报错，但浏览器会把子节点当作普通 DOM 内容渲染，导致“只读角色能看到管理按钮”。后端 capability 仍应拒绝无权请求，但 UI 不能宣称按钮可用，也不能让有 capability 但 UI 未授权的角色绕过 UI 策略。
+
+#### 三、前置条件
+
+- 使用 LINE_MANAGER 登录，打开 `/notices`。
+- 使用 HR_ADMIN 登录，打开 `/hr/departments`。
+- 两角色的 `/v1/me/permissions` 中相应 UI business operation 不包含 create/archive/move 等。
+- 后端 capability 组合按实际角色配置。
+
+#### 四、完整复现步骤
+
+1. 以 `demo.manager` 登录，进入 `/notices`。
+2. 观察页面按钮：新建公告草稿、撤回、归档、确认已读。
+3. 点击“归档”，确认二次操作。
+4. 观察 Network，记录 `/archive` 的响应。
+5. 以 `demo.hr`（HR_ADMIN）登录，进入 `/hr/departments`。
+6. 观察新增部门、添加下级、编辑部门、迁移部门按钮。
+7. 点击“新增部门”，检查表单是否出现并通过前端/后端校验路径。
+8. 对比 `demo.manager` `/v1/me/permissions` 中公告 UI grants，和 HR_ADMIN 的部门 UI grants。
+
+#### 五、预期结果
+
+- LINE_MANAGER 只读页面只有读操作，不应看到创建/归档/迁移等写按钮。
+- HR_ADMIN 的部门 UI grants 只有 read 时，不应看到新增/编辑/迁移；若业务需要写操作，应在角色模板/UI permission 中显式授予。
+- 未授权操作应在前端隐藏，后端仍必须拒绝直接调用。
+
+#### 六、实际结果
+
+- `/notices` 作为 manager 显示新稿、撤回、归档、确认已读等按钮。
+- 经理点击归档后后端 `POST /v1/engagement/notices/1/archive` 返回 403；证明 UI 暴露了无权控制。
+- `/hr/departments` 作为 HR_ADMIN 显示新增、添加下级、编辑、迁移等按钮；其 UI 投影仅有 `people.department:read`，但后端有 `org.unit.manage` capability，操作可能因此实际成功。
+- 动态按钮文本与权限投影不一致。
+
+#### 七、前端错误信息
+
+- 生产 Console 未出现 Vue unresolved-component warning（构建模式抑制了开发警告）。
+- 源码静态扫描确认以下 5 个 SFC 使用组件但未 import：
+  - `DepartmentWorkspacePage.vue` — `UiPermissionGate`
+  - `NoticesPage.vue` — `UiPermissionGate`
+  - `LeaveWorkspacePage.vue` — `UiPermissionGate`
+  - `SettingsFileTab.vue` — `BusinessField`
+  - `PerformanceWorkspacePage.vue` — `BusinessForm`
+- `NoticesPage.vue` 在 622、629、748、…、841 行使用 gate，但 import 列表没有对应组件。
+
+#### 八、网络请求与响应
+
+- `POST /v1/engagement/notices/1/archive` → 403 `CAPABILITY_DENIED`（后端正常拒绝）。
+- HR_ADMIN 点击新增部门时前端出现表单；空保存被前端校验阻断，未产生写请求。若填入有效值，按 capability 可能进入写接口，不能仅靠后端兜底来满足 UI 授权设计。
+- 角色 UI 投影：`NoticesPage` 的 manager `ui_business_permissions=[]`；`hr-departments` 的 HR_ADMIN `ui_business_permissions=[{"permission_key":"people.department","operations":["read"]}]`。
+
+#### 九、后端错误信息
+
+- manager archive 403 的响应为正常权限拒绝，不是后端故障。
+- 未出现 500。
+- 后端 capability 和 UI business permission 是两条独立判断：后端拒绝不证明前端权限门控正确。
+
+#### 十、数据库与业务数据变化
+
+- manager 归档失败，没有改变 notice。
+- HR_ADMIN 未提交有效部门数据，未改变组织数据。
+- UI grants 存储在 `role_ui_permissions`，与 `role_capabilities` 分离；本缺陷不能通过数据库改权限掩盖，需要修组件解析和契约。
+
+#### 十一、根因分析
+
+- 直接原因：Vue SFC 未导入组件；Unknown custom element 在模板中仍然渲染 children，v-if 不生效。
+- 底层原因：构建门禁没有把“模板使用未注册组件”变成失败；前端 E2E 只验证了 admin 或按钮存在，没有对只读角色断言按钮不存在。
+- 静态扫描还发现 `BusinessField`/`BusinessForm` 同类遗漏，说明不是单点错误。
+- 根因确认：已确认（源码扫描 + 浏览器 DOM + 后端 403 响应）。
+
+#### 十二、影响范围
+
+- 权限与 UI 不一致；可能让有后端能力的角色执行未被 UI policy 授权的操作。
+- 只读页面暴露写控件，增加误操作和审计风险。
+- 业务表单用未解析自定义元素时可能丢失布局/校验语义；`SettingsFileTab` 和 `PerformanceWorkspacePage` 也受影响。
+- 影响 HR、主管、所有查看这三个页面或表单的用户。
+
+#### 十三、测试证据
+
+- `docs/testing/evidence/BUG-0006/all-unimported-shared-components.txt`
+- `docs/testing/evidence/BUG-0006/manager-notice-buttons.png`
+- `docs/testing/evidence/BUG-0006/network.txt`
+- `docs/testing/evidence/BUG-0006/hr-department-unauthorized-buttons.png`
+- `docs/testing/evidence/BUG-0006/BUG-hr-department-unauthorized-ui.json`
+- 源码源码位置见上。
+
+#### 十四、建议修复方向
+
+- 在 5 个 SFC 中显式 import 对应组件：
+  `UiPermissionGate`、`BusinessField`、`BusinessForm`。
+- 增加 ESLint/Vue 编译检查：未注册 custom element 不得通过；或配置 `compilerOptions.isCustomElement` 只允许真正的 HTML 自定义元素。
+- 为只读角色添加按钮不存在的 E2E 断言，而不是只断言后端 403。
+
+#### 十五、修复验收条件
+
+- 三个页面的只读角色不渲染任何未授权的 create/update/archive/move 控件。
+- HR_ADMIN 的部门 UI 授权与页面实际按钮一致；若需要管理能力，应在权限矩阵显式授权。
+- 5 个 SFC 构建后没有未解析组件；生产包 DOM 中不出现 `ui-permission-gate`/`business-field` 等裸标签。
+- 后端 403/成功行为与 UI 可见性一致，前端 E2E 通过。
+---
+
+
+
+===== BUG-0007 =====
+### BUG-0007：错误登录显示 Axios 原始英文错误
+
+- **基础信息：** BUG-0007；Auth/登录；`/login`；AUTH-004；F16；P3；匿名单上下文；稳定复现。
+- **业务场景：** 用户输入错误账号或密码后，应看到明确、可理解、非技术栈泄露的中文提示，且不应暴露账号是否存在。
+- **前置条件：** 未登录；浏览器打开 `/login`；后台关闭 MFA。
+- **复现步骤：** 1）访问 `/login`；2）输入任意错误账号和错误密码；3）点击登录；4）观察表单顶部告警。
+- **预期结果：** 显示“账号或密码错误”等本地化提示，字段不丢失，可再次提交；不应出现 axios 库文本。
+- **实际结果：** 告警框显示 `Request failed with status code 401`。后端返回合法的 401 envelope。
+- **前端错误：** 登录 API 直接 `client.post` 而未经过 `unwrap()`/`translateHttpError()`；`LoginView.vue:64` 的 `errorCopy()` 收到原生 AxiosError，走了 `操作未完成：<原始 message>` 分支。源码位置：`frontend/src/api/http.ts:312-317`、`frontend/src/views/LoginView.vue:64`。
+- **网络：** `POST /v1/auth/login` 返回 401；响应 body 为 `UNAUTHENTICATED` envelope，含 `request_id`，并非网络失败。
+- **后端：** 日志记录 `login.failure`，安全拒绝正确；无 500。
+- **数据库/业务变化：** 无业务变化；失败审计事件已写入 `audit_events`。
+- **根因：** 登录路径遗漏统一错误转换；库错误被当作应用错误展示。
+- **影响：** 用户无法判断是账号问题还是系统故障；英文技术文本降低可用性并产生支持成本。
+- **证据：** `docs/testing/evidence/BUG-0007/login-raw-error.png`、`docs/testing/evidence/BUG-0007/response.json`。
+- **修复方向：** 对登录 POST 也走 `translateHttpError`，或在 UI adapter 将 401 映射为登录专用中文文案；保留 request_id 供支持排查。
+- **验收：** 错误密码只出现中文提示，不出现 Axios/英文栈信息；登录成功、空字段校验、连续失败仍正常。
+
+---
+
+
+
+===== BUG-0008 =====
+### BUG-0008：角色绑定默认不填截止日，超过操作者授权上限时只显示泛化权限错误
+
+- **基础信息：** BUG-0008；IAM/用户与角色；`/system/users`；IAM-003；F11（次要 F16）；P2；`demo.admin`；稳定复现。
+- **业务场景：** 管理员给测试用户绑定角色时，表单默认“长期有效”。后端禁止把角色授予到操作者自身授权有效期之后，这是合理的安全上限；前端应在默认值、提示和错误映射上配合，而不是让默认操作必然失败。
+- **前置条件：** `demo.admin` 的有效角色上限为 2027-01-06；临时用户已创建；角色列表可读。
+- **复现步骤：** 1）以 admin 打开 `/system/users`；2）点击临时用户角色编辑；3）保持 `valid_to` 留空（长期有效）；4）保存；5）观察错误；6）把 `valid_to` 改为 2027-01-05 后重试。
+- **预期结果：** 默认截止日自动收敛到操作者上限，或明确提示“不得超过 2027-01-06”；不产生后端 403。
+- **实际结果：** 默认 `valid_to=null` 提交，后端返回 403 `PRIVILEGE_ESCALATION_FORBIDDEN`；前端显示“你没有执行此操作的权限。如确需访问，请提交授权申请。”。改为 2027-01-05 后 200，角色生效。
+- **前端错误：** 默认值来自 `row.valid_to ?? ''`/`null`；`UserRoleDrawer.vue` 将空值解释为长期有效。错误提示没有指出有效期越界。
+- **网络：** `PUT /v1/users/8/roles` 首次 403，response `data.reason=PRIVILEGE_ESCALATION_FORBIDDEN`；第二次以 2027-01-05 提交 200。
+- **后端：** 权限上界校验按预期拒绝，无 500；但不返回可用于 UI 修正的上限日期。
+- **数据库：** 首次失败不生成有效角色；第二次生成临时用户角色绑定，后续撤权/停用已验证；临时用户当前为 DISABLED，无有效角色。
+- **根因：** 前端默认策略与后端 privilege ceiling 不一致；API 错误 envelope 未包含可行动上下文；UI 将所有 403 泛化。
+- **影响：** 正常管理员配置角色会失败；用户误以为没有权限，形成权限配置死胡同；可能诱发管理员改系统时间/过度授权。
+- **证据：** `docs/testing/evidence/BUG-0008/role-binding-error.png`、`role-binding-response.json`、`role-binding-success-state.yml`、`network.txt`。
+- **修复方向：** 默认截止日取 `min(角色默认上限, 操作者有效上限)`；在 API 错误中返回最大允许日期；前端 403 映射原因并聚焦日期字段。
+- **验收：** 默认保存不超过操作者有效期并成功；尝试超限时字段级提示准确；审计与权限上界仍保持不可绕过。
+
+---
+
+### BUG-0009：报表异步导出始终失败，导出任务与 failed_jobs 堆积
+
+- **基础信息：** BUG-0009；Reporting/导出；`/reports` 与 `/v1/reporting/exports`；REP-003；F08（次要 F11/F16）；P1；`demo.admin`；稳定复现。
+- **业务场景：** 管理员在已经成功读取/运行合同到期报表后，点击异步导出，应生成可下载文件；若失败，应清理/标识可重试状态并给出明确原因。
+- **前置条件：** 报表 `CONTRACT_EXPIRY` 可执行；队列 worker 容器存在；`demo.admin.auth_version=2`。
+- **复现步骤：** 1）进入 `/reports`；2）选择合同到期报表并执行，确认返回 0 行结果；3）点击导出/生成导出任务；4）等待 > worker 周期；5）刷新导出历史；6）检查 `export_jobs`、`failed_jobs`、worker 日志。
+- **预期结果：** 作业 `QUEUED → PROCESSING → SUCCEEDED`，返回文件或明确的空报表文件；失败时记录可理解原因并允许重试。
+- **实际结果：** UI 显示“导出生成失败”；`export_jobs` 1、2 均 FAILED，failure_reason=`The requested resource was not found.`；`failed_jobs=2`。没有文件产物。
+- **前端错误：** 页面显示导出失败、可重试提示；无 JS runtime error。源码/界面证据见 `BUG-0009/ui-failed.png`。
+- **网络：** `POST /v1/reporting/exports` 返回 202 accepted；异步 worker 随即失败；`GET /v1/reporting/exports` 返回 FAILED 列表。作业 requested_by 均为 1。
+- **后端：** `failed_jobs` stack trace 指向 `CapabilityAuthorizer.php:556` 抛出 `NotFoundOrForbiddenException`；`ExportPrincipal::authVersion()` 固定返回 `1`，而 `users.id=1.auth_version=2`，导致 principal 版本与授权数据不匹配。
+- **数据库：** `export_jobs` 2 条 FAILED；`failed_jobs` 2 条；没有导出文件对象记录。管理员 auth_version=2，直接证明版本不匹配。
+- **根因：** 异步 principal 重建时丢掉/硬编码 auth_version，而不是使用作业入队时已验证的真实版本或重新从用户授权快照获取；worker 将“授权版本不匹配”表现为 NotFound/Forbidden。
+- **影响：** 核心报表无法交付为文件；重复导出会堆积 failed jobs；如果导出含敏感数据，失败原因/重试也可能泄露运维细节。
+- **证据：** `docs/testing/evidence/BUG-0009/ui-failed.png`、`export-jobs.sql.txt`、`export-failed-job-exception.log`、`auth-version-and-jobs.sql.txt`。
+- **修复方向：** 在 ExportPrincipal 中携带真实 auth_version，或 worker 执行时重新建立当前 principal 并按安全规则授权；增加 job 幂等/重试、失败原因归一和清理策略；对空报表仍生成可下载文件。
+- **验收：** admin 发起导出后 job SUCCEEDED、文件可下载且内容与报表结果一致；伪造 auth_version 仍被拒绝；重复点击不会产生无限 failed jobs。
+
+---
+
+### BUG-0010：考勤重算接口返回 202，但不创建任务、不写考勤数据
+
+- **基础信息：** BUG-0010；Time/考勤月结；`/attendance`、`POST /v1/time/attendance/recalculate`；ATT-001；F02（次要 F10）；P1；`demo.admin`；稳定复现。
+- **业务场景：** 管理员触发某月考勤重算后，系统应异步生成 attendance day 投影或至少投递可观察的队列作业。202 只表示“已接受”，不是“已完成”；没有作业和数据即功能未实现。
+- **前置条件：** 有 `time.attendance.manage` capability；当月考勤期间未关闭；请求 `{month:"2026-12",employment_id:null}`。
+- **复现步骤：** 1）进入 `/attendance`；2）管理员调用重算/月结动作；3）记录 HTTP 响应和 request_id；4）查询 `jobs`、`attendance_days`、相关 ledger/period；5）等待 worker。
+- **预期结果：** 202 后出现队列 job（或在同步响应中返回明确任务 ID），最终产生 attendance day 记录/可核对的重算摘要；重复请求有幂等处理。
+- **实际结果：** 返回 202 `{"accepted":true,"month":"2026-12","employment_id":null}`，request_id `01M97DR9STBXVEF0BWA2BVHTM7`；`jobs=0`、`attendance_days=0`，等待后仍无变化。
+- **前端错误：** 页面可打开；该动作通过受控 API 验证。无 JS error。前端没有可观察的作业详情/进度。
+- **网络：** 202 后没有 worker 消费记录，也没有 job id；这是最关键的证据。
+- **后端：** `AttendanceClosingController::recalculate()` 只做 `assertOpen` 校验后直接返回 accepted，没有调用重算服务/分派 job（源码 `AttendanceClosingController.php:82-98`）。
+- **数据库：** `jobs=0`、`attendance_days=0`；没有对应 idempotency 任务。测试期间没有管理员或其他用户触发别的重算。
+- **根因：** 功能桩实现，成功响应与业务效果脱节；接口契约把 202 当作已接受但没有执行主体。
+- **影响：** 考勤数据不会进入后续薪资/报表；管理员误以为已重算，形成静默数据缺失；是最严重的一类“页面看起来成功、业务未发生”问题。
+- **证据：** `docs/testing/evidence/BUG-0010/attendance-page.png`、`recalculate-response.txt`、容器 jobs/attendance_days 查询输出（上述复算）、源码位置。
+- **修复方向：** 通过 Time 领域命令创建可审计的重算作业，返回 job/command id；worker 写入 attendance_days 并记录进度/失败；或同步实现并返回计算结果，不允许空 202。
+- **验收：** 重算后可在任务中心看到 job，attendance_days 有正确行；重复请求幂等；失败可重试；无权限为 403。
+
+---
+
+### BUG-0011：Dashboard headcount 被 probation 指标覆盖，16 名在编只统计 15
+
+- **基础信息：** BUG-0011；Reporting/Projection；`/dashboard`；DASH-004；F10（次要 F08）；P1；`demo.admin`；稳定复现。
+- **业务场景：** 员工档案有 16 名非归档员工（15 ACTIVE + 1 PROBATION）；headcount 应包含全部当前在编，试用期只是附加维度，不应覆盖头数行。
+- **前置条件：** 数据库 `reporting_projection_rows` 的 workforce 投影已生成；员工 E012 为 PROBATION；员工列表接口默认 16 条。
+- **复现步骤：** 1）打开 `/dashboard`；2）读取“在职人数”；3）请求 `/v1/reporting/dashboard/metrics/headcount?as_of=2026-12-07`；4）请求员工列表；5）查询 `reporting_projection_rows` 按 `metric_code` 聚合；6）对比 E012 是否在 headcount items。
+- **预期结果：** headcount total=16，E012 包含在 headcount；probation total=1 是独立 subgroup/指标，不影响 headcount。
+- **实际结果：** headcount total=15，items 15；probation total=1，E012 只在 probation 行；`reporting_projection_rows` 中 headcount=15、probation=1。员工列表默认 16 条。
+- **前端错误：** 仪表盘无 JS error；指标卡显示 15，容易被误认为真实值。Console/Network 正常。
+- **网络：** `/v1/reporting/dashboard`、`/metrics/headcount` 均 200，返回错误 projection。
+- **后端：** `ProjectionBuilder::writeRow()` 的 `updateOrCreate` identity 为 `source_projection,business_date,entity_type,entity_id`，遗漏 `metric_code`；migration 唯一索引也只到 entity_id。E012 先写 headcount 行，随后 probation 行以同一 entity 覆盖。源码：`ProjectionBuilder.php:306-317`、`...reporting_tables.php:108-120`。
+- **数据库：** `reporting_projection_rows` 16 个在编员工只有 15 个 headcount 行和 1 个 probation 行；E012 的 headcount 已不存在。`employees`/列表 16 条。
+- **根因：** 投影身份键设计遗漏 metric 维度；builder 和唯一约束双重错误，导致不同 metric 竞争同一行。
+- **影响：** 所有按员工产生多指标（headcount/probation/contract alert）的投影可能相互覆盖；仪表盘、部门 KPI、薪资人数及审计报表失真；对管理层尤其危险。
+- **证据：** `docs/testing/evidence/BUG-0011/dashboard-headcount.png`、`counts.sql.txt`、`BUG-headcount-probation-overwrite.json`、`workforce-projection-rows.txt`、源码位置。
+- **修复方向：** 唯一键加入 `metric_code`（需 forward-only migration），builder identity 同步加入；增加投影唯一性测试和双 metric 同 entity 回归；重算并验证 dashboard 16/1。
+- **验收：** headcount=16、probation=1 同时存在，E012 出现在 headcount items；并发重建不覆盖其他 metric；dashboard 和员工列表一致。
+
+---
+
+### BUG-0012：归档员工仍计入部门和岗位在编人数
+
+- **基础信息：** BUG-0012；People/Organization；`/hr/departments`、`/hr/positions`；PEOPLE-006；F10；P2；`demo.admin`；稳定复现。
+- **业务场景：** 员工归档是逻辑停用，默认员工列表和 dashboard 已排除；部门/岗位在编人数必须采用相同“非归档/有效任职”口径，否则组织编制和招聘计划会偏高。
+- **前置条件：** 通过入职流程创建 `AI_TEST_EMP_20261207`（employment 1013），分配平台组和 `AI_TEST_POS_20261207`；随后归档，原因已填写。
+- **复现步骤：** 1）管理员确认员工 1013 列表中默认不可见、包含归档可见且 `archived_at` 有值；2）打开 `/hr/departments` 查看平台组；3）打开 `/hr/positions` 搜索测试岗位；4）请求 `/v1/departments` 和 `/v1/positions?q=AI_TEST_POS...`；5）查询 assignments 与 employments 归档字段。
+- **预期结果：** 归档员工从平台组和岗位 occupancy 中移除；部门 headcount 下降，岗位 occupancy=0、vacancies=1；如业务要求保留历史，则历史 as-of 可显示，但当前日期不可计入。
+- **实际结果：** 员工默认列表隐藏、dashboard 排除；但平台组 `headcount=6`（包含已归档），测试岗位 `occupancy=1`、`vacancies=0`，归档后仍计入。
+- **前端错误：** 页面正常渲染错误数字；无 error toast，无 JS error。
+- **网络：** `GET /v1/departments` 200，平台组 headcount=6；`GET /v1/positions?...` 200，occupancy=1；`GET /v1/employees?...` 默认不返回 1013。
+- **后端：** `DepartmentStaffingService::activeHeadcount()` 直接统计 `assignments` 的有效日期，不 join `employments.archived_at`；`PositionOccupancyService::occupancy()` 同样只按 assignment 日期统计（源码 `DepartmentStaffingService.php:12-25`、`PositionOccupancyService.php:12-25`）。归档操作只设置 employment.archived_at，未关闭 assignment。
+- **数据库：** employment 1013 `archived_at=2026-12-07T05:08:51Z`；assignment 19 仍 `valid_to=9999-12-31`；平台组 visible headcount 6；position 1 occupancy 1。归档未写 end-dated assignment。
+- **根因：** 统计口径以 assignment 为唯一事实，忽略 employment 生命周期；归档写入职责未联动 assignment 终止/或读取时未过滤 archived。
+- **影响：** 超编、招聘需求和人力成本失真；归档员工仍可能出现在部门成员/岗位占用中；不同页面数字互相矛盾。
+- **证据：** `docs/testing/evidence/BUG-0012/departments-after-archive.png`、`AI_TEST-employee-archive-effect.json`、`archive-staffing-consistency.json`、`archived-assignment.sql.txt`。
+- **修复方向：** 归档命令在同一事务关闭当前 assignment 或写 end date；People/Organization 的 active staffing 统计 join employment 并过滤 archived_at/状态；补 as-of 历史语义测试。
+- **验收：** 归档后当前部门在编 5（测试岗位 0），员工默认列表/dashboard/组织/岗位口径一致；历史 as-of 归档前仍可查；恢复/重新入职不产生双重任职。
+---
+
+### BUG-0013：入职表单不采集直属主管，新员工立即申请请假返回 409
+
+- **基础信息：** BUG-0013；Lifecycle/Time；入职表单与 `/leave`；PEOPLE-011（原报告误记为 PEOPLE-012）；F13；P2；`demo.admin`；稳定复现。
+- **业务场景：** 通过 onboarding 创建员工后，员工关系应具备后续审批所需的主管关系，或系统必须提供明确的“未设置主管”处理路径/默认审批人。
+- **前置条件：** 使用管理员创建 `AI_TEST_EMP_20261207`，审批案例 `CASE-20261207-000003` 已由 HR 审批并 APPLIED；员工 1013 可查询。
+- **复现步骤：** 1）打开 `/hr/employees` → 新建员工/入职；检查表单字段；2）提交职位/工资/工作地点等；3）HR 审批；4）查询 `GET /v1/employees?q=AI_TEST_EMP_20261207`；5）管理员进入 `/leave` 对员工 1013 发起请假；6）观察 409。
+- **预期结果：** 入职表单有“直属主管/审批主管”选择并保存到 employment 或明确说明审批默认由 HR 兜底；没有主管时应在提交前提示，而不是等到请假 409。
+- **实际结果：** 入职表单没有主管字段；员工 1013 `manager_employment_id=null`；同一天提交请假返回 409 `WORKFLOW_ASSIGNEE_UNRESOLVED`（“Approval node has no eligible assignee”）。
+- **前端错误：** 请假提交抽屉显示通用“当前审批节点没有可用审批人。请联系管理员检查审批配置后重试。”；用户无法在页面补主管。Network：`POST /v1/time/leave/requests/on-behalf` 409，request_id `01M97EEBNF3R9Q69NA6V78WE86`。
+- **后端：** 审批模板的 manager resolver 在 manager_employment_id 为空时没有 fallback；onboarding effect 生成 employment/assignment 但 manager 字段为空。`AI_TEST-onboarding-effect.json` 的 employment 明确 `manager_employment_id: null`。
+- **数据库：** employment 1013 manager_employment_id NULL；assignment 19 正常；case 4 APPLIED；无 leave case 产生（409）；该员工随后被归档作为 BUG-0012 证据。
+- **根因：** 入职领域契约没有“主管关系”必填/可选项；入职 effect 和 workflow manager resolution 对空主管未定义 fallback。
+- **影响：** 新员工在设置主管前无法走请假等需要主管审批的流程；管理员必须绕过系统或猜测审批人；影响入职后首日体验。
+- **证据：** `docs/testing/evidence/BUG-0013/AI_TEST-onboarding-effect.json`、`AI_TEST-leave-new-hire-no-manager.json`、入职表单 DOM 快照。
+- **修复方向：** 入职表单增加直接主管选择（允许明确留空但显示审批策略）；onboarding effect 持久化 manager；workflow resolver 提供 HR/指定角色 fallback 并返回可操作原因。
+- **验收：** 新员工有可解析的审批人，代申请请假成功；未设置主管时表单/API 返回字段级提示而非 409；审批记录显示正确主管/兜底人。
+
+---
+
+### BUG-0014：请假被派给申请人本人并允许自审批；多账号绑定同一 employment 导致解析歧义
+
+- **基础信息：** BUG-0014；Workflow/Time；`/workflow/cases/1`；LEAVE-007/008；F14（次要 F11）；P1；`demo.admin`；稳定复现。
+- **业务场景：** 管理员为员工 2 代申请请假，业务主体是员工 2，审批人应是员工 2 的直属主管（或明确的合法替代人）；申请人（actor）不能自动成为审批人。若同一 employment 有多个账号，主管解析必须确定且有权限语义，不能取最小 user_id。
+- **前置条件：** employee 2（李娜）`manager_employment_id=1`；employment 1 当前被 user 1/2/3 三条 active DEMO_SEED 链接；employee 2 无自己的用户账号关联（或不应影响主管解析）。
+- **复现步骤：** 1）以 admin 在 `/leave` 选择员工 2；2）提交个人事假 2026-12-10；3）打开 `/workflow/cases/1`；4）检查任务 assignee、case requester、decision context；5）以 admin 点击通过；6）检查 effect/ledger。
+- **预期结果：** case requester=admin，subject employment=2，approver=直属主管的唯一账号（例如 `demo.manager`）；申请人/操作者不能审批自己的利益请求；多账号歧义应阻止分配并显式报错。
+- **实际结果：** `employment_user_links` 中 user 1/2/3 → employment 1；`EloquentEmploymentManagerDirectory` 按 `user_id` 升序取第一条，解析为 user 1（demo.admin）；workflow task assignee=1；case requester=1，`is_awaiting_me=true`、`can_decide=true`、`can_admin_override=true`；admin 以任务处理人身份通过，effect APPLIED。没有自审批拦截。
+- **前端错误：** `/workflow/cases/1` 正常显示审批按钮，不提示申请人与审批人相同；无 JS error。
+- **网络：** `POST /v1/workflow/cases/1/decisions` 200；`GET /v1/workflow/cases/1` 显示 requester/assignee 均为 user 1；case 1 已完成。
+- **后端：** 任务表 `assignee_user_id=1`；选择逻辑 `orderBy('user_id')`（`EloquentEmploymentManagerDirectory.php:42`）；审批服务没有 self-approval/SOD guard，或者该 guard 不覆盖相同 requester 的 admin override 路径。
+- **数据库：** 3 条 active employment_user_link 指向 employment 1；case 1 `requester_user_id=1`；task 1 assignee=1；leadger RESERVE/RELEASE/CONSUME 全部 APPLIED。审批链无法证明独立复核。
+- **根因：** ① 测试/种子数据允许多个有效账号绑定同一 employment；② manager 目录将“与 employment 关联的任意用户”当主管，且无角色/唯一性；③ workflow 允许 requester 作为 assignee 审批，缺少 SOD 校验。三因叠加造成 P1 权限/流程问题。
+- **影响：** 代申请请求可被申请人自行审批，绕过主管复核；审批审计失真；若扩展成薪酬/合同/离职，风险更高。也可能影响所有 MANAGED 流程。
+- **证据：** `docs/testing/evidence/BUG-0014/leave-case-created.json`、`leave-approved-reflection.json`、`approval-routing.sql.txt`、`admin-self-approved-case.yml`。
+- **修复方向：** 为 employment→user 主管链接建立唯一/显式权限约束；解析主管时选择有 `LINE_MANAGER`/管理授权且不等于 actor 的账号；至少阻止 requester=assignee 的普通决定并要求独立审批或显式 break-glass 审计。修复种子链接。
+- **验收：** 员工 2 的请假任务只派给 `demo.manager`；管理员不能以普通决定自批准；同 employment 多账号返回明确配置错误；审计显示独立申请/审批人。
+
+---
+
+### BUG-0015：写路由的 CSRF 与幂等覆盖不足；实测缺少 CSRF 头未返回 419
+
+- **基础信息：** BUG-0015；Platform/IAM/API；全局认证写路由；PERM-011；F17（次要 F11）；P2；`demo.admin`；静态 + 单点运行确认。
+- **业务场景：** 所有会话认证的写操作应有 CSRF 防护；可重复提交的 command 应有 Idempotency-Key/幂等语义。路由清单与 OpenAPI 是发布契约。
+- **前置条件：** `backend/routes/api.php` 的路由中间件和 generated contract 可读取；登录 admin 后获得 CSRF token，但请求时故意不带 `X-CSRF-Token`。
+- **复现步骤：** 1）用静态审计脚本扫描 447 个 `/v1` 路由的 `csrf.header` 与 idempotency 声明；2）以 admin 会话 POST `/v1/employees/2/change_requests`，不发送 `X-CSRF-Token`；3）观察状态码与 envelope；4）检查 SameSite/跨域配置作为补偿控制。
+- **预期结果：** 缺少/错误 CSRF token 返回 419（或等价的明确安全拒绝）；幂等路由缺 key 返回 422/409 并可安全重试；契约、路由、前端请求头一致。
+- **实际结果：** 静态盘点：113 个认证写路由声明缺 `csrf.header`，202 个缺 `IdempotencyCommand`，101 个两者均缺。实测无 CSRF 的 `POST /v1/employees/2/change_requests` 进入 422 字段校验，未返回 419，request_id `01M97DH1R...`。当前 Cookie `HttpOnly; SameSite=Lax; Secure=false`（本地环境）。
+- **前端错误：** 页面正常显示字段校验错误；无 JS error；这不是 UI 直观可见问题。
+- **网络：** 无 CSRF header 的 POST 响应 422 `VALIDATION_FAILED`。这证明请求未被 CSRF 中间件拒绝。
+- **后端：** 无异常；问题是认证/路由中间件覆盖面与契约声明不一致。静态扫描结果在 `_inventory_backend.md` 8.2 与 `BUG-0015` 证据文件中。
+- **数据库：** 该 422 未写入业务实体；但缺少幂等键的重复提交可能产生多个资源/任务，本轮未主动制造重复写数据。
+- **根因：** 路由生成/中间件声明与 API 契约不同步；自动扫描未作为 gate 阻断；前端可能依赖 Axios 自动 CSRF 但后端没有强制。
+- **影响：** CSRF 防御深度不足（当前 SameSite+Lax/JSON 有一定缓解，因此尚未证明可利用）；重复点击/重试可能生成重复命令或失败任务。属于发布前必须复核的安全/可靠性问题。
+- **证据：** `docs/testing/evidence/BUG-0015/system-users.png`、`csrf-negative-change-request.txt`、`_inventory_backend.md` 8.2、`route-list.json`、`docs/testing/evidence/BUG-0019/gate-all.log`。
+- **修复方向：** 在统一路由分组强制 CSRF（登录后写请求）；对 command 统一加 Idempotency middleware/key 校验；生成 gate 扫描缺头/缺 key；补 419/409/重放测试。
+- **验收：** 所有认证写路由缺 CSRF 返回 419；重复同一 Idempotency-Key 返回可重放结果而非重复写；静态扫描无遗漏；SameSite 仍作为纵深防御。
+
+---
+
+### BUG-0016：OpenAPI 导出请求字段 `definition_code` 与后端实际字段不一致
+
+- **基础信息：** BUG-0016；Reporting/OpenAPI；`POST /v1/reporting/exports`；REP-004；F09；P2；`demo.admin`；稳定复现。
+- **业务场景：** 客户端按 OpenAPI 生成或手写请求应被后端接受；API 契约是唯一事实来源。文档字段与实现不一致会让集成方必然 422。
+- **前置条件：** 已登录 admin；有 `reporting.export.create`；OpenAPI 3.1 spec 可读；已知定义 `CONTRACT_EXPIRY`。
+- **复现步骤：** 1）按 OpenAPI 使用 `{definition_code:"CONTRACT_EXPIRY",purpose:"BUSINESS_OPERATION",fields:["employee"],as_of:"2026-12-07"}`；2）发送带 CSRF 与 Idempotency-Key 的 POST；3）观察 422/错误字段；4）对照控制器 `storeExport()` 的 `reportCode`/`report_code` 校验。
+- **预期结果：** 按文档发送成功 202，进入同一个异步导出状态机。
+- **实际结果：** 422 `VALIDATION_FAILED`，errors 同时要求 `reportCode` 与 `report_code`；request_id `01M97EZ1XK05MRV5SXNM0JR321`。只有前端适配器的 `reportCode` 形式可创建作业。
+- **前端错误：** 调用方会看到通用校验错误；无 JS runtime error。
+- **网络：** `POST /v1/reporting/exports` 422，body 的 fields 不含文档字段；控制器 `PayrollReportController`/reporting controller 实际读 `reportCode`。
+- **后端：** `OpenApiContractTest`/OpenAPI lint 未覆盖参数语义一致性（还可能因 YAML 缩进问题在 gate 中失败）；契约测试没有抓到该 422。
+- **数据库：** 未创建 export_job（422 前校验失败）；已有两条失败 job 来自正常前端载荷，见 BUG-0009。
+- **根因：** 路由/控制器字段与 OpenAPI schema 独立演进；缺 generated request DTO/契约测试。
+- **影响：** OpenAPI 消费者、SDK、文档示例不可用；接口集成不稳定；增加前端适配层依赖而非后端契约。
+- **证据：** `docs/testing/evidence/BUG-0016/reports-page.png`、`export-contract-response.json`；OpenAPI 生成代码与控制器源码位置。
+- **修复方向：** 以 `definition_code` 为唯一字段（或加明确的 `report_code` alias 并 deprecate），同步前端、OpenAPI、请求验证和测试；生成契约负例。
+- **验收：** 按 OpenAPI 字段请求 202 且 job 可执行；旧字段按兼容策略处理；OpenAPI contract test 绿灯。
+
+---
+
+
+
+===== BUG-0017 =====
+### BUG-0017：`demo.employee` 绑定不存在的 EMPLOYEE 角色，登录后零页面零能力
+
+- **基础信息：** BUG-0017；IAM/种子数据；`/login`、`/forbidden`；IAM-007；F20 系统配置或环境问题（次要 F11 角色权限错误）；P2；`demo.employee`；稳定复现。
+- **业务场景：** 账号角色绑定必须指向存在的角色；即便是演示账号，也不能留下不可解析的悬空授权，否则无法判断是账号安全策略还是数据损坏。
+- **前置条件：** `iam:seed-role-presets` 不创建 EMPLOYEE；`iam:seed-demo` 仍给 demo.employee 写 EMPLOYEE `user_roles`。
+- **复现步骤：** 1）查询 `user_roles`/`roles`；2）登录 demo.employee；3）访问 `/workspace` 和任意业务页面；4）请求 `/v1/me/permissions`；5）检查页面/能力。
+- **预期结果：** 角色实体存在且页面/能力按角色模板生效，或明确拒绝绑定不存在角色并给管理员可修复提示；不应静默形成空权限账号。
+- **实际结果：** `user_roles` 有 demo.employee/EMPLOYEE ACTIVE；`roles` 无 EMPLOYEE，`role_exists=NULL`；登录成功但 `/v1/me/permissions` 页面=0、能力=0，直观进入 forbidden；不存在可自助修复路径。
+- **前端错误：** 员工登录后无权访问页；无 JS error；错误页未解释角色悬空。
+- **网络：** `/v1/me` 200，`/v1/me/permissions` 200 空投影；业务 API 403。
+- **后端：** `SeedRolePresetsCommand.php:74` 跳过 EMPLOYEE；`SeedDemoCommand.php:59` 仍绑定；`UserRole` 的 whereHas 过滤最终导致失效。
+- **数据库：** demo.employee user_roles role_code=EMPLOYEE 悬空；roles 列表 14 个不含 EMPLOYEE；原 7 个账号中 demo.employee 页面=0。
+- **根因：** 种子命令之间的契约不一致；`EMPLOYEE` 被产品规则明确禁止作为业务角色/自助入口，但 demo 账号仍引用。
+- **影响：** 演示/验收账号不可用；角色数据不完整会污染权限测试结果；若生产运维脚本复用种子逻辑可能产生空权限账号。
+- **证据：** `docs/testing/evidence/BUG-0017/employee-zero-pages.png`、`dangling-role.sql.txt`、`demo-employee-api-matrix.json`、`_inventory_iam.md` 1.4。
+- **修复方向：** demo.employee 不绑定不存在角色，或创建受控的 account-only 角色；seed-role 与 seed-demo 同源校验；增加启动自检/迁移清理。
+- **验收：** demo.employee 若保留则只有账号安全页面/能力；不存在悬空 user_role；种子可重复执行且断言角色存在。
+
+---
+
+### BUG-0018：公告作者的显示字段恒为 null，草稿的 publish_at 被当作发布时间
+
+- **基础信息：** BUG-0018；Engagement/公告；`/notices` 列表/详情；NOTICE-009；F15；P3；`demo.admin`、`demo.manager`；稳定复现。
+- **业务场景：** 公告作者、创建时间、发布时间是审计和高管沟通的关键元数据。草稿/待审批状态不应显示一个已“发布时间”，作者也不应为未知。
+- **前置条件：** 公告 id=1 由 admin 创建，状态从 DRAFT→PENDING_APPROVAL→PUBLISHED。
+- **复现步骤：** 1）创建公告草稿；2）在提交前后请求 `GET /v1/engagement/notices/1`；3）检查 `authorName`、`publishAt`；4）在列表/详情查看“发布时间”文案。
+- **预期结果：** `authorName` 返回创建者显示名；草稿阶段 `publishedAt=null` 或显示“未发布”；只有 PUBLISHED 状态才显示真实发布时间。
+- **实际结果：** API `authorName:null`（后端硬编码 null）；草稿/待审批阶段 `publishAt` 已在创建时填值，页面将其标注为“发布时间”；经理列表也显示同样语义。
+- **前端错误：** 无 JS error；页面显示“—”作者和误导性时间。
+- **网络：** `GET /v1/engagement/notices/1` 返回 `authorName:null`、`publishAt:"2026-12-07T04:46:48Z"`，即使 status=PENDING_APPROVAL；`AI_TEST-notice-submitted.json` 可复核。
+- **后端：** `NoticeGovernanceService` 组装 payload 时硬编码 `authorName=>null`，直接返回 `publish_at`，未按状态置空；前端直接格式化 `publishAt`。
+- **数据库：** notice 1 `created_by=1`，publish_at 在创建阶段已有值；author 用户存在，说明不是数据缺失。
+- **根因：** 后端投影字段不完整 + 发布时间状态语义未建模；前端没有按状态条件显示。
+- **影响：** 审计追溯不明确；用户误以为草稿已发布；公告列表排序/时效解释错误。
+- **证据：** `docs/testing/evidence/BUG-0018/notices-page.png`、`AI_TEST-notice-submitted.json`、`source-note.txt`、公告列表/详情截图。
+- **修复方向：** 投影时 join/加载作者显示名；草稿阶段 `published_at=null`，发布命令写入真实时间；前端按状态呈现“未发布/发布时间”。
+- **验收：** 作者显示 admin/HR 真实名字；DRAFT/PENDING 显示未发布；PUBLISHED 显示发布时间且排序正确。
+
+---
+
+
+
+===== BUG-0019 =====
+### BUG-0019：公司设置“员工文件”入口指向不存在的详情路由，文件 API 404
+
+- **基础信息：** BUG-0019；Platform/员工文件；`/system/settings` 文件页、`/hr/employees/:id/files`；PEOPLE-014；F21；P3；`demo.admin`；稳定复现。
+- **业务场景：** 设置页允许选择员工并打开员工附件页，员工附件服务应提供上传/列表；没有页面或 API 时该入口必须是禁用/说明，而不是死链。
+- **前置条件：** admin 有页面/文件读权；员工 1 存在；设置文件页显示“打开员工附件页”链接。
+- **复现步骤：** 1）访问 `/system/settings`；2）切到“员工文件”页；3）选择员工 1；4）点击“打开员工附件页”；5）检查 URL 是否命中路由；6）直接请求 `/v1/employees/1/files`。
+- **预期结果：** 进入员工附件页面并显示文件列表/上传入口；或明确空态/无权限提示。
+- **实际结果：** 文件页默认显示“未知选项 #1”；router-link 指向 `/hr/employees/1/files`。实际点击后 URL 跳到 `/not-found`（页面标题“页面不存在”），应用路由表没有该路径；`GET /v1/employees/1/files` 返回 404 NOT_FOUND，request_id `01M97F5J1NX9R9W172STQR5TZX`。
+- **前端错误：** 设置页 Console 只有资源 404，无 JS runtime error；链接可见且看似可用。
+- **网络：** API 404 为直接证据；页面路由无匹配（fallback）。
+- **后端：** 无对应 attachment controller route；`SettingsFileTab.vue:9-13` 生成不存在的 URL；同文件还缺 `BusinessField` import（静态扫描）。
+- **数据库：** 没有文件列表读取，未产生文件对象；employee 1 存在。
+- **根因：** 前端设计承诺了未实现的 route/API；缺少 route contract 测试；自定义组件未导入使页面质量进一步下降。EmployeePicker 对已有员工也没有解析出可读 label，退回“未知选项 #1”，说明选择器选项适配/预加载不完整。
+- **影响：** 用户无法管理和查看员工附件；点击死链造成挫败；附件合规/入转调离材料流程无法完成。
+- **证据：** `docs/testing/evidence/BUG-0019/employee-files-404.txt`、`employee-files-not-found.png`、`source-excerpt.txt`、settings file page snapshot。
+- **修复方向：** 要么实现员工附件列表/上传页面和 `/v1/employees/{id}/files` API，要么隐藏链接并展示“功能未开放”的空态；补齐 BusinessField import 与路由契约测试。
+- **验收：** 选择员工后显示可读姓名而非“未知选项”，链接命中真实页面；上传/列表/权限/审计闭环可用；若未实现则无死链、无 404，UI 明确 NOT_AVAILABLE。
+---
+
+
+
+===== BUG-0020 =====
+### BUG-0020：薪资金额职责分离动作在 UI 中错误暴露，后端以 409 拒绝
+
+- **基础信息：** BUG-0020；Payroll/Workflow；`/payroll/runs/2`；PAY-003、PAY-005；F15 页面交互错误；P2；`demo.payroll`（PREPARER）、`demo.payroll.approver`（REVIEWER）；稳定复现。
+- **业务场景：** 薪资状态机要求准备人、复核人、批准人、发布人不同人员。前端按钮应由服务端 allowed_actions 结合当前成员的职责分离结果决定；不能让准备人看到“提交复核”、复核人看到“批准”，再由后端 409 兜底。
+- **前置条件：** 真实 16 人批次 run 2；成员 PREPARER=user5、REVIEWER=user6、APPROVER=user7；状态 CALCULATED→REVIEWED。
+- **复现步骤：** 1）demo.payroll 登录，进入 run2，页面显示“提交复核”；2）确认后 POST `/review`；3）记录 409；4）由 user6 完成复核；5）复核人刷新 run2，页面显示“批准”；6）点击批准确认；7）记录 409。
+- **预期结果：** 准备人页面不应显示/启用 review；复核人页面不应显示/启用 approve；服务端与前端都应根据 role membership + SOD 返回一致动作。
+- **实际结果：** 准备人页面按钮可点击，`POST /v1/payroll/runs/2/review` 返回 409 `SOD_CONFLICT`，conflicts_with=[preparer]；复核人页面显示“批准”，`POST /approve` 返回 409，conflicts_with=[reviewer]。
+- **前端错误：** 页面把服务端 `allowed_actions` 中的 action key 当唯一条件；`ObjectAllowedActionResolver` 只校验 capability/anchor/state，没有注入 run member 角色和 SOD 冲突；`PayrollActionBar.vue` 对返回动作直接渲染。
+- **网络：** review request_id `01M97G5VJXKX1GZHR0CAEEMZC7`；approve request_id `01M97G82G8W33YJ7NXGPSD5FXQ`；均为 409 CONFLICT。
+- **后端：** 后端业务 Service 正确执行 SOD 并拒绝；没有 500。错误包含可读 `conflicts_with`，但前端仅显示通用“准备、复核、批准与发布必须由不同人员完成。”
+- **数据库：** run2 成员为 PREPARER 5、REVIEWER 6、APPROVER 7、PUBLISHER 1；reviewed_by=6、approved_by=7；说明实际合法分工可完成，缺陷在动作投影而非权限域本身。
+- **根因：** `ObjectAllowedActionResolver` 缺少 payroll run membership/SOD 过滤；前端没有结合 run members 对 action 做二次解释，导致“按钮可点但后端必拒绝”。
+- **影响：** 操作者会重复遇到 409，无法判断是权限还是配置；若前端/其他客户端缓存或绕过 action，仍由后端阻断。影响薪资流程可用性和审计解释，不构成后端越权成功。
+- **证据：** `docs/testing/evidence/BUG-0020/review-by-preparer-409.json`、`approve-by-reviewer-409.json`、`preparer-actions.yml`、`reviewer-actions-after-review.yml`、`members-and-state.sql.txt`；源码 `ObjectAllowedActionResolver.php:18-145`、`PayrollActionBar.vue:100-124`。
+- **修复方向：** 由服务端用统一 selector 计算 allowed actions 时加载 run members，并按 SOD 排除 preparer/reviewer/approver/publisher 冲突动作；前端按钮与服务端共用同一动作列表，错误文案解释当前冲突。
+- **验收：** preparer 无 review、reviewer 无 approve、approver 无 publish；合法角色可点击并成功；直接伪调用仍 409；P1/P2 回归覆盖四个角色。
+
+---
+
+
+
+===== BUG-0021 =====
+### BUG-0021：已发布/已发放批次的前端 `readOnly` 错误禁用服务端允许的标记发放和关闭
+
+- **基础信息：** BUG-0021；Payroll/批次详情；`/payroll/runs/2`；PAY-008；F15 页面交互错误；P1；`demo.admin`（PUBLISHER）、`demo.payroll.approver`（APPROVER）；稳定复现。
+- **业务场景：** 薪资批次发布后仍需要登记外部付款并关闭批次。后端状态机明确允许 PUBLISHED→PAID（mark-paid）和 PAID→CLOSED（close），且服务端 allowed_actions 已返回这两个 action；UI 不能把“已发布只读”扩大成“所有动作都禁用”。
+- **前置条件：** run2 已走完 REVIEWED→APPROVED→PUBLISHED；`payslip_status=PUBLISHED`、`disbursement_status=NOT_REGISTERED`；admin 是 PUBLISHER 成员。
+- **复现步骤：** 1）发布 run2；2）进入 `/payroll/runs/2`；3）检查 `/v1/payroll/runs/2` 的 `allowed_actions`，确认包含 `payroll.run.detail.mark-paid`；4）页面检查“标记发放”按钮；5）用真实 API POST mark-paid，run 变为 PAID；6）刷新页面，检查服务端 allowed_actions 包含 close；7）页面检查“关闭批次”按钮。
+- **预期结果：** PUBLISHED 时“标记发放”可用；PAID 时“关闭批次”可用；`readOnly` 只禁用修改计薪输入/状态机前置动作，不能禁用后端明确允许的发放/关闭动作。
+- **实际结果：** 页面按钮始终 `disabled`，理由是“已发布批次为只读；导出仍可用，如需更正请新建更正批次。”；API 返回 allowed mark-paid/close，但前端未使用。直接 API `mark-paid` 200→PAID，直接 API `close` 200→CLOSED，说明后端可完成而被 UI 屏蔽。
+- **前端错误：** `PayrollActionBar.vue:109` 将 `readOnly` 作为最高优先级禁用条件；`isRunReadOnly` 在 `api.ts:1106-1108` 把 PUBLISHED/PAID/CLOSED 全部视为只读；`PayrollRunDetailPage.vue:201,594-600` 将其传入动作栏。结果 `allowedActions` 即使包含 mark-paid/close 也被覆盖。
+- **网络：** mark-paid POST 200，返回 status=PAID；close POST 200，返回 status=CLOSED；页面 API `/v1/payroll/runs/2` 的 allowed_actions 在 PUBLISHED 为 `correct, mark-paid, void-correction`，在 PAID 为 `close, correct, void-correction`。
+- **后端：** `ApprovalService::markPaid/close` 和状态机允许这两个转换；后端没有异常。缺陷是前端状态显示与动作授权不一致。
+- **数据库：** run2 最终 `status=CLOSED`、`payslip_status=PUBLISHED`、`disbursement_status=REGISTERED`，四项职责人 5/6/7/1 不同，说明全链路在 API 层成功，但 UI 不能按正常按钮完成。
+- **根因：** 前端把“发布后计薪输入不可修改”错误扩大为“所有动作禁用”，没有以 allowed_actions 为主；缺少“发布后生命周期动作”与“输入只读”的状态分层。
+- **影响：** 管理员无法通过页面登记发放/关闭，发薪状态无法在 UI 收口；只能依赖 API 绕过，造成流程和审计风险。可能是 P1 业务闭环缺陷。
+- **证据：** `docs/testing/evidence/BUG-0021/published-allowed-actions.json`、`paid-allowed-actions.json`、`paid-close-disabled.yml`、`mark-paid-response.json`、`close-response.json`、`payroll-state.sql.txt`。
+- **修复方向：** 拆分 `inputReadOnly` 与动作权限；只对编辑计薪输入的动作禁用，mark-paid/close 继续由 allowed_actions + 状态机决定；页面提示显示“发放/关闭仍可用”。
+- **验收：** PUBLISHED 页面 mark-paid 可点击并成功→PAID；PAID 页面 close 可点击并成功→CLOSED；已关闭后除导出/更正外无编辑动作；按钮与 allowed_actions 完全一致。
+
+---
+
+### BUG-0022：已关闭薪资批次的银行/税务导出返回 500（Closed payroll runs are immutable）
+
+- **基础信息：** BUG-0022；Payroll/导出；`/payroll/runs/2?tab=export`；PAY-011；F08 后端运行异常；P1；`demo.admin`；稳定复现。
+- **业务场景：** 页面明确提示“银行与税务导出仍然可用”，且 `ExportService::assertExportable` 允许 CLOSED；已关闭批次仍应能下载银行代发和税务准备 CSV，供外部对账/归档。
+- **前置条件：** run2 已 CLOSED、payslip PUBLISHED、disbursement REGISTERED；有 16 条工资条/员工行；admin 有 `payroll.export` 和字段权限。
+- **复现步骤：** 1）打开 `/payroll/runs/2?tab=export`；2）点击“银行代发导出”；3）等待响应；4）对 `/v1/payroll/runs/2/exports/tax` 重复；5）检查 Laravel 日志 request_id 与异常。
+- **预期结果：** 返回 200 CSV、文件名和 SHA-256；页面按返回内容下载；不改计薪终态。
+- **实际结果：** 两个 GET 均返回 500 `INTERNAL`；银行 request_id `01M97GD0TW75EM01C1G8W8M5ST`，税务 request_id `01M97GDMP03XD6X13BNZEJHG58`；页面显示“系统暂时无法完成该操作，请稍后重试并联系管理员。”
+- **前端错误：** 页面只显示通用错误，没有可下载文件；Console 有 500 resource error；无 JS runtime error。
+- **网络：** `GET /v1/payroll/runs/2/exports/bank` 500；`GET .../exports/tax` 500；导出 tab 状态截图。
+- **后端：** Laravel 日志 `DomainException: Closed payroll runs are immutable.`，位置 `PayrollRun.php:212`；`ExportService.php:29-62` 和 `:83-114` 在生成 CSV 后执行 `forceFill([...export_generated_at => now()])->save()`，触发 CLOSED 更新守卫。异常没有被转换为可解释的 409/导出流。
+- **数据库：** run2 `status=CLOSED`、`payslip_status=PUBLISHED`、`disbursement_status=REGISTERED`；有 16 条员工/工资数据；没有导出 hash 被写入。见 `BUG-0022/backend-exceptions.log` 与 `BUG-0021/payroll-state.sql.txt`。
+- **根因：** “已关闭 = 所有更新不可用”的模型守卫与“导出需要写 export_generated_at/hash”的审计设计冲突；导出缺少专门审计表/允许的元数据列更新策略。
+- **影响：** 已关闭薪资无法导出银行/税务文件，影响发薪外部交付、财务对账和税务归档；页面文案承诺与实际相反；这是 P1 发薪交付/合规风险。
+- **证据：** `docs/testing/evidence/BUG-0022/export-500.png`、`bank-export-500.json`、`tax-export-500.json`、`export-error-state.yml`、`backend-exceptions.log`。
+- **修复方向：** 导出结果/生成时间写入独立导出审计表或改用允许的导出事件，不在 CLOSED 模型上写业务字段；或对导出 metadata 做受控白名单更新并保留不可变校验；异常转为可重试/可解释错误。
+- **验收：** CLOSED 批次 bank/tax 导出均 200，CSV 内容与工资条/员工行对账一致，hash 写入独立审计证据；重复导出幂等；CLOSED 计薪字段仍不可修改。
+
+---
+
+
+
+===== BUG-0023 =====
+### BUG-0023：培训报名员工目录请求使用布尔字符串 `false`，后端 422，报名无法选择员工
+
+- **基础信息：** BUG-0023；Talent/Training；`/training?tab=enrollments&program=1&session=1`；TAL-005；F09 接口契约错误；P2；`demo.admin`；稳定复现。
+- **业务场景：** 培训场次操作中心的“报名”应先加载可报名员工目录，操作者选择员工后提交报名。员工目录不可读时页面必须明确降级，不能让员工选择/报名不可用。
+- **前置条件：** 已存在培训项目 #1、课程 #1、场次 #1；以 admin 打开场次操作中心。
+- **复现步骤：** 1）打开 `/training?tab=sessions&program=1&session=1`；2）点击操作中心；3）观察报名面板的告警和空态；4）检查 Network 中 `GET /v1/employees?...&include_archived=false`；5）直接分别请求 `include_archived=false`、`0` 和无该参数。
+- **预期结果：** 员工目录 200，报名面板显示员工姓名/编号并允许选择；不传或合法布尔序列化都能被后端接受；告警不应出现。
+- **实际结果：** 页面提示“员工目录暂不可读，报名行仅显示员工编号：提交内容未通过校验：The include archived field must be true or false.”；员工目录请求 422；报名无法选择员工。
+- **前端错误：** `training/api.ts:607-613` 的 `listEmployees()` 传 `include_archived: false`；全局 picker 使用 `0/1` 可工作。Console 记录 422 resource error，无 JS runtime error。
+- **网络：** `include_archived=false` → 422 `VALIDATION_FAILED`，request_id `01M97H4WYB7EM8CBVPMYRT1F7V`；`include_archived=0` → 200；不发送该参数 → 200。绕过前端后直接 `POST /v1/training/enrollments` 201（request_id `01M97HHFPCS0BS5DY1PJ49Q7Y4`），`POST /v1/training/enrollments/1/complete` 200（request_id `01M97HHS8JZZHNMV9RHJKNE7B6`）。
+- **后端：** 后端参数校验拒绝字符串 `false`，接受数值 `0`；没有 500。问题在前端 serialization/契约调用。
+- **数据库：** 通过绕过前端目录的 API 创建 enrollment id=1，最终 status=COMPLETED、attended=1、completion_result=PASS、score=90；证明后端报名/完成可用，失败发生在前端员工目录。
+- **根因：** 培训模块自带 employee lookup 未复用共享 picker 的 0/1 规范化；API 契约/类型定义没有在请求层将 boolean 转成后端接受的布尔值。
+- **影响：** 培训报名无法选择员工，进而阻断签到、考试、反馈和培训档案的跨模块闭环；是培训核心流程 P2 缺陷。
+- **证据：** `docs/testing/evidence/BUG-0023/enrollment-directory-422.png`、`session-operation-center.yml`、`BUG-training-employee-directory-422.json`、`include-archived-contract.json`、`backend-enrollment-create.json`、`backend-enrollment-complete.json`、`source-note.txt`。
+- **修复方向：** 统一使用共享 EmployeePicker/lookup；将 include_archived 序列化为 0/1 或使用后端认可布尔；增加契约测试覆盖该查询参数。
+- **验收：** 操作中心员工目录 200，能选择员工并成功报名；`include_archived` 三种合法输入行为一致；重复报名幂等；其他依赖员工目录的页面无回归。
+
+---
+
+

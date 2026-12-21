@@ -1,0 +1,10 @@
+Deployment preflight
+Started: 20261219T013226Z
+Git branch: main
+Git HEAD: e17f5a246213b123a28f33c86a826a7d7308df22
+Git subject: fix: complete BUG-0160-0164 remediation
+Tracked changes: 1
+Release tag: main-e17f5a24-20261219T013226Z-cn-deploy
+Host URL: http://localhost:5180
+Previous stack: factoryhr (7/7 healthy) removed with volumes
+Pre-reset DB backup: backups/deploy/factoryhr-pre-e17f5a24-20261219T013226Z.sql.gz

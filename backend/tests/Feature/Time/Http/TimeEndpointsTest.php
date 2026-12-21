@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Time\Http;
 
 use App\Modules\Time\Models\AttendanceDay;
+use App\Modules\Time\Models\LeaveAccount;
+use App\Modules\Time\Models\LeaveLedgerEntry;
 use App\Modules\Time\Models\LeaveRequestProjection;
 use App\Modules\Time\Models\OvertimePolicyVersion;
 use App\Modules\Time\Models\PunchRecord;
@@ -26,7 +28,7 @@ final class TimeEndpointsTest extends TimeHttpTestCase
     {
         $type = $this->leaveType();
         $this->ensureLeavePolicy((int) $type->id);
-        $this->people->add(TimeTestFixtures::employment(2));
+        $this->people->add(TimeTestFixtures::employment(2, managerEmploymentId: 1));
         $this->people->bindUser(20, 2);
         $this->leaveAccount($type, 2);
         app(LeaveLedgerService::class)->grant(2, (int) $type->id, 4800, '2026-01-01', 'ACCRUAL', '2026', 'Opening');
@@ -90,6 +92,33 @@ final class TimeEndpointsTest extends TimeHttpTestCase
             'quantity_minutes' => -960,
         ]);
         $this->assertDatabaseMissing('leave_request_projections', ['employment_id' => 1]);
+    }
+
+    public function test_on_behalf_leave_without_manager_returns_actionable_field_error_before_submission(): void
+    {
+        $type = $this->leaveType();
+        $this->ensureLeavePolicy((int) $type->id);
+        $this->people->add(TimeTestFixtures::employment(2, managerEmploymentId: null));
+        $this->people->bindUser(20, 2);
+        $this->actAsHttp(TimeTestFixtures::actor(
+            userId: 10,
+            employmentId: 1,
+            scope: 'COMPANY',
+            capabilities: ['time.leave.request.on-behalf'],
+        ));
+
+        $this->postJson('/v1/time/leave/requests/on-behalf', [
+            'employment_id' => 2,
+            'leaveTypeCode' => 'ANNUAL',
+            'startDate' => '2026-12-01',
+            'endDate' => '2026-12-02',
+            'reason' => 'Synthetic no-manager leave request.',
+        ], ['Idempotency-Key' => 'on-behalf-no-manager'])->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'LEAVE_MANAGER_REQUIRED')
+            ->assertJsonPath('data.fields.manager_employment_id.0', 'A manager must be assigned before requesting leave on behalf of an employee.');
+
+        $this->assertDatabaseCount('leave_request_projections', 0);
+        $this->assertDatabaseCount('leave_ledger_entries', 0);
     }
 
     public function test_leave_revoke_validates_required_reason_before_looking_up_the_projection(): void
@@ -263,8 +292,8 @@ final class TimeEndpointsTest extends TimeHttpTestCase
             ],
         ];
 
-        $first = $this->postJson('/v1/time/punches/import', $payload)->assertOk();
-        $second = $this->postJson('/v1/time/punches/import', $payload)->assertOk();
+        $first = $this->postJson('/v1/time/punches/import', $payload, ['Idempotency-Key' => 'punch-import-first'])->assertOk();
+        $second = $this->postJson('/v1/time/punches/import', $payload, ['Idempotency-Key' => 'punch-import-second'])->assertOk();
 
         $this->assertSame(2, PunchRecord::query()->count());
         $this->assertSame(2, $first->json('data.created'));
@@ -339,6 +368,23 @@ final class TimeEndpointsTest extends TimeHttpTestCase
         $this->assertSame(0, PunchRecord::query()->count());
     }
 
+    public function test_attendance_correction_requires_an_idempotency_key(): void
+    {
+        $this->actAsHttp(TimeTestFixtures::actor());
+        $this->autoIdempotencyTestKeys = false;
+
+        $this->postJson('/v1/time/attendance/corrections', [
+            'date' => '2026-11-23',
+            'correctionType' => 'MISSING_PUNCH',
+            'firstIn' => '09:00',
+            'lastOut' => '18:00',
+            'reason' => 'Device missed the punch',
+        ])->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'IDEMPOTENCY_KEY_REQUIRED');
+
+        $this->assertDatabaseCount('attendance_corrections', 0);
+    }
+
     public function test_repeating_the_same_correction_intent_reuses_one_case_and_correction(): void
     {
         $this->actAsHttp(TimeTestFixtures::actor());
@@ -385,6 +431,38 @@ final class TimeEndpointsTest extends TimeHttpTestCase
             ->assertJsonPath('data.availableAfter', 8);
     }
 
+    public function test_leave_balances_endpoint_includes_effective_reservation_before_account_opened_on(): void
+    {
+        $type = $this->leaveType(['allow_negative' => true]);
+        LeaveAccount::query()->create([
+            'employment_id' => 1,
+            'leave_type_id' => $type->id,
+            'opened_on' => '2026-12-01',
+        ]);
+        LeaveLedgerEntry::query()->create([
+            'employment_id' => 1,
+            'leave_type_id' => $type->id,
+            'account' => 'RESERVE',
+            'quantity_minutes' => -480,
+            'business_date' => '2026-11-20',
+            'effective_on' => '2026-11-20',
+            'source_type' => 'TEST',
+            'source_id' => 'http-future-account-reservation',
+            'reason' => 'Synthetic HTTP reservation visibility regression',
+            'entry_hash' => hash('sha256', 'http-future-account-reservation'),
+            'recorded_at' => $this->clock->now(),
+            'created_at' => $this->clock->now(),
+        ]);
+        $this->actAsHttp(TimeTestFixtures::actor());
+
+        $this->getJson('/v1/time/leave/balances?as_of=2026-11-23')
+            ->assertOk()
+            ->assertJsonPath('data.0.leaveTypeCode', 'ANNUAL')
+            ->assertJsonPath('data.0.available', -1)
+            ->assertJsonPath('data.0.availableMinutes', -480)
+            ->assertJsonPath('data.0.balanceMinutes', -480);
+    }
+
     public function test_leave_request_reserves_and_cancel_releases_exactly_once(): void
     {
         $type = $this->leaveType();
@@ -416,7 +494,7 @@ final class TimeEndpointsTest extends TimeHttpTestCase
             ->assertJsonPath('data.replayed', true)
             ->assertJsonPath('data.releasedMinutes', 0);
 
-        $this->assertSame(1, \App\Modules\Time\Models\LeaveLedgerEntry::query()->where('case_id', $caseId)->where('account', 'RELEASE')->count());
+        $this->assertSame(1, LeaveLedgerEntry::query()->where('case_id', $caseId)->where('account', 'RELEASE')->count());
         $this->assertSame(4800, app(LeaveBalanceService::class)->available(1, $type->id, '2026-11-23'));
     }
 

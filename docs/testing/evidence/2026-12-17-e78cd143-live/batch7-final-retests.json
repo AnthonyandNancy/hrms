@@ -1,0 +1,245 @@
+{
+  "generatedAt": "2026-12-17T01:58:51.258Z",
+  "commit": "e78cd143",
+  "stamp": "20261217015845",
+  "total": 17,
+  "pass": 15,
+  "fail": 2,
+  "results": [
+    {
+      "id": "CONTRACT-ACTIVE-FUTURE-AMEND",
+      "bug": "BUG-0149",
+      "name": "短绑定 HR_ADMIN 对未来日(2027-08-15)变更 ACTIVE 合同 201（非 404）",
+      "status": "FAIL",
+      "detail": {
+        "status": 201,
+        "before": "ACTIVE|2027-12-31|",
+        "after": "ACTIVE|2027-12-31|AI????"
+      }
+    },
+    {
+      "id": "CONTRACT-ACTIVE-FUTURE-TERMINATE",
+      "bug": "BUG-0149",
+      "name": "短绑定 HR_ADMIN 对未来日(2027-09-30)终止 ACTIVE 合同 200（非 404）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "db": "TERMINATED|2027-09-30|2027-09-30"
+      }
+    },
+    {
+      "id": "CONTRACT-PENDING-BUSINESS-409",
+      "bug": "BUG-0149",
+      "name": "PENDING_EFFECTIVE 合同变更/终止返回明确业务 409（非授权 404）",
+      "status": "PASS",
+      "detail": {
+        "amend": 409,
+        "amendReason": "CONTRACT_NOT_AMENDABLE",
+        "term": 409,
+        "termReason": "CONTRACT_NOT_TERMINABLE"
+      }
+    },
+    {
+      "id": "PAY-CORRECTION-VOID",
+      "bug": null,
+      "name": "作废未发放更正批次 200 且 correction_status VOID",
+      "status": "PASS",
+      "detail": {
+        "corrId": 7,
+        "status": 200,
+        "db": "DRAFT|VOID|AI???????????",
+        "code": "OK"
+      }
+    },
+    {
+      "id": "PAY-CORRECTION-VOID-IDEMPOTENT",
+      "bug": null,
+      "name": "已作废更正批次再次作废幂等 200（状态保持 VOID）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "db": "VOID"
+      }
+    },
+    {
+      "id": "IMP7-EMP-UPLOAD",
+      "bug": null,
+      "name": "员工中文表头 CSV 上传 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "jobId": 1
+      }
+    },
+    {
+      "id": "IMP7-EMP-VALIDATE",
+      "bug": null,
+      "name": "校验 1 行有效 0 行错误且返回 preview_hash",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "valid": 1,
+        "invalid": 0,
+        "previewHash": "87b1c6b4b99239db7530b7904ff2ad3b69b79122fcb62da9743484a581855d0b",
+        "keys": [
+          "id",
+          "type",
+          "mode",
+          "schema_version",
+          "format",
+          "status",
+          "original_name",
+          "file_hash",
+          "file_size",
+          "total_rows",
+          "valid_rows",
+          "invalid_rows",
+          "committed_rows",
+          "failed_rows",
+          "preview_hash",
+          "preview"
+        ]
+      }
+    },
+    {
+      "id": "IMP7-EMP-COMMIT",
+      "bug": null,
+      "name": "错误 hash 被拒；正确 hash 提交成功；同幂等键重放且不重复写",
+      "status": "FAIL",
+      "detail": {
+        "bad": 409,
+        "commit": 200,
+        "committed": 1,
+        "failed": 0,
+        "replay": 409,
+        "replayed": null,
+        "dbEmp": "0",
+        "dbComp": "0",
+        "dbUser": "0",
+        "jobStatus": "SUCCEEDED"
+      }
+    },
+    {
+      "id": "IMP7-EMP-INVALID",
+      "bug": null,
+      "name": "无效部门编码行校验 invalid_rows=1 且错误明细含字段/错误码",
+      "status": "PASS",
+      "detail": {
+        "validate": 200,
+        "invalid": 1,
+        "errors": [
+          {
+            "row": 2,
+            "code": "ORG_UNIT_NOT_FOUND",
+            "field": "org_unit_code",
+            "msg": "部门编码不存在或在该业务日期无效。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "PERF7-CYCLE",
+      "bug": null,
+      "name": "创建绩效周期 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "cid": 6
+      }
+    },
+    {
+      "id": "PERF7-REVIEW",
+      "bug": null,
+      "name": "创建绩效评价 201 DRAFT",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "rid": 2
+      }
+    },
+    {
+      "id": "PERF7-CALIBRATION-SUBMIT",
+      "bug": null,
+      "name": "校准保留原分并提交评价 200，状态 SUBMITTED",
+      "status": "PASS",
+      "detail": {
+        "cal": 200,
+        "submit": 200,
+        "db": "SUBMITTED|4|4.5|4"
+      }
+    },
+    {
+      "id": "PERF7-CALIBRATION-LIST",
+      "bug": null,
+      "name": "校准列表 200 含校准记录",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1
+      }
+    },
+    {
+      "id": "PERF7-CYCLE-PUBLISH",
+      "bug": null,
+      "name": "绩效周期发布 200 状态 PUBLISHED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "db": "PUBLISHED|1"
+      }
+    },
+    {
+      "id": "PERF7-PUBLISHED-FROZEN",
+      "bug": null,
+      "name": "发布后校准被 409 CYCLE_PUBLISHED 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "reason": "CYCLE_PUBLISHED"
+      }
+    },
+    {
+      "id": "PAY7-CONCURRENCY-6",
+      "bug": "BUG-0161",
+      "name": "6 并发创建同期间批次：无 500、1 成功其余 409、DB 仅 1 活跃",
+      "status": "PASS",
+      "detail": {
+        "statuses": [
+          201,
+          409,
+          409,
+          409,
+          409,
+          409
+        ],
+        "active": "1",
+        "codes": [
+          "CREATED",
+          "CONFLICT",
+          "CONFLICT",
+          "CONFLICT",
+          "CONFLICT",
+          "CONFLICT"
+        ],
+        "reasons": [
+          null,
+          "PAYROLL_RUN_ALREADY_EXISTS",
+          "PAYROLL_RUN_ALREADY_EXISTS",
+          "PAYROLL_RUN_ALREADY_EXISTS",
+          "PAYROLL_RUN_ALREADY_EXISTS",
+          "PAYROLL_RUN_ALREADY_EXISTS"
+        ]
+      }
+    },
+    {
+      "id": "PAY7-CANCEL-RECREATE",
+      "bug": "BUG-0159",
+      "name": "作废后同期间可重建活跃批次 201（唯一槽位释放）",
+      "status": "PASS",
+      "detail": {
+        "cancel": 200,
+        "recreate": 201
+      }
+    }
+  ]
+}

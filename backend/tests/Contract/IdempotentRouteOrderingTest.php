@@ -55,6 +55,50 @@ final class IdempotentRouteOrderingTest extends TestCase
         $this->assertSame([], $violations, implode("\n", $violations));
     }
 
+    public function test_high_risk_mutations_without_controller_runner_have_route_level_idempotency(): void
+    {
+        $requiredRoutes = [
+            'DELETE /v1/delegations/{id}',
+            'POST /v1/delegations',
+            'DELETE /v1/employees/{employment_id}',
+            'POST /v1/employees/{employment_id}/restore',
+            'POST /v1/engagement/notifications/{notification}/read',
+            'POST /v1/payroll/runs/{id}/members',
+            'PUT /v1/platform/features/{flag}',
+            'POST /v1/recruitment/requisitions/{id}/openings',
+            'POST /v1/roles/{id}/member-changes',
+            'POST /v1/time/punches/import',
+            'POST /v1/time/attendance/corrections',
+            'POST /v1/users',
+            'PATCH /v1/users/{id}',
+            'POST /v1/users/{id}/disable',
+            'POST /v1/users/{id}/enable',
+            'POST /v1/users/{id}/reset-password',
+            'POST /v1/users/{id}/revoke-sessions',
+            'PUT /v1/users/{id}/role-bindings',
+        ];
+        $routesBySignature = [];
+
+        foreach (app('router')->getRoutes()->getRoutes() as $route) {
+            foreach (array_diff($route->methods(), ['HEAD', 'OPTIONS']) as $method) {
+                $signature = $method.' /'.$route->uri();
+                $routesBySignature[$signature] = $route;
+            }
+        }
+
+        $violations = [];
+        foreach ($requiredRoutes as $signature) {
+            $route = $routesBySignature[$signature] ?? null;
+            if ($route === null) {
+                $violations[] = $signature.' is not registered';
+            } elseif ($this->indexOf($route->gatherMiddleware(), IdempotentCommand::class) === null) {
+                $violations[] = $signature.' missing route idempotency';
+            }
+        }
+
+        $this->assertSame([], $violations, implode("\n", $violations));
+    }
+
     /** @param list<string> $middleware */
     private function indexOf(array $middleware, string $class): ?int
     {

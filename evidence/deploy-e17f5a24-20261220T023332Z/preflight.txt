@@ -1,0 +1,15 @@
+Deployment preflight
+Started: 2026-12-20T02:33:32Z
+Source: clean detached worktree of main (git worktree add --detach)
+Worktree: .worktrees/main-deploy-e17f5a24-20261220
+Git branch at source: main
+Git HEAD: e17f5a246213b123a28f33c86a826a7d7308df22
+Git subject: fix: complete BUG-0160-0164 remediation
+Tracked changes in clean worktree: 0
+Main worktree dirty paths left untouched: 79
+Release tag: main-e17f5a24-20261220T023332Z-cn-deploy
+Host URL: http://localhost:5180
+Previous stack: factoryhr (7/7 healthy) removed with volumes
+Main worktree dirty paths left untouched: 79
+Source clean worktree status: clean (0 changes)
+Deployment source: clean detached worktree of main; dirty main-worktree code not included

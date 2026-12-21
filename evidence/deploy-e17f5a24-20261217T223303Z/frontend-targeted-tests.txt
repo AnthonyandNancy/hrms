@@ -1,0 +1,40 @@
+
+ RUN  v3.2.7 D:/code/ai/factoryHR/frontend
+
+ DEPRECATED  'basic' reporter is deprecated and will be removed in Vitest v3.
+Remove 'basic' from 'reporters' option. To match 'basic' reporter 100%, use configuration:
+{
+  "test": {
+    "reporters": [
+      [
+        "default",
+        {
+          "summary": false
+        }
+      ]
+    ]
+  }
+}
+ ✓ tests/unit/TravelWorkspace.spec.ts (23 tests) 1496ms
+stderr | tests/unit/attendanceWorkspaceTabs.spec.ts > M09 attendance role-aware workspace tabs > downloads the server CSV through the audited export endpoint
+Not implemented: navigation to another Document
+
+ ✓ tests/unit/attendanceWorkspaceTabs.spec.ts (29 tests) 7438ms
+   ✓ M09 attendance role-aware workspace tabs > keeps the deep-linked employee as the explicit recalculation subject  948ms
+   ✓ M09 attendance role-aware workspace tabs > requires both attendance export grants when showing the export button: has both grants  352ms
+   ✓ M09 attendance role-aware workspace tabs > clears nonempty projections when querying with an empty month  418ms
+   ✓ M09 attendance role-aware workspace tabs > ignores late punches responses after punch.read is revoked: resolve  384ms
+   ✓ M09 attendance role-aware workspace tabs > ignores late punches responses after punch.read is revoked: reject  405ms
+   ✓ M09 attendance role-aware workspace tabs > keeps records loading while a stale request settles after a newer request starts  428ms
+   ✓ M09 attendance role-aware workspace tabs > resets nonempty page two projections to an empty first page  429ms
+   ✓ M09 attendance role-aware workspace tabs > ignores late page responses after reset: resolve  316ms
+   ✓ M09 attendance role-aware workspace tabs > downloads the server CSV through the audited export endpoint  343ms
+   ✓ M09 attendance role-aware workspace tabs > rejects a 200 application/json response without a download or success message  310ms
+   ✓ M09 attendance role-aware workspace tabs > rejects a 200 text/csv response without a download or success message  304ms
+
+
+ Test Files  2 passed (2)
+      Tests  52 passed (52)
+   Start at  06:43:05
+   Duration  22.51s (transform 2.28s, setup 0ms, collect 18.28s, tests 8.93s, environment 7.86s, prepare 1.26s)
+

@@ -14,10 +14,20 @@ final class ChecklistPolicy
 {
     /**
      * @param  list<array{task_code:string, required:bool, status:string, waiver_reason:?string}>  $tasks
+     * @param  list<string>|null  $requiredTaskCodes
      */
-    public function assertResolved(array $tasks, string $reason = 'CHECKLIST_INCOMPLETE'): void
+    public function assertResolved(array $tasks, string $reason = 'CHECKLIST_INCOMPLETE', ?array $requiredTaskCodes = null): void
     {
         $unresolved = [];
+
+        if ($requiredTaskCodes !== null) {
+            $present = array_fill_keys(array_map('strval', array_column($tasks, 'task_code')), true);
+            foreach ($requiredTaskCodes as $taskCode) {
+                if (! isset($present[$taskCode])) {
+                    $unresolved[] = $taskCode;
+                }
+            }
+        }
 
         foreach ($tasks as $task) {
             if (! $task['required']) {

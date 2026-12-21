@@ -1,0 +1,13 @@
+stored_keys=valid_to,anchor_id,binding_id,capability,anchor_type
+current_count=1
+current_keys=binding_id,capability,anchor_type,anchor_id,valid_to
+candidate={"binding_id":52,"capability":"engagement.notice.publish","anchor_type":"COMPANY","anchor_id":null,"valid_to":"2027-12-16 00:00:00"}
+stored={"valid_to":"2027-12-16 00:00:00","anchor_id":null,"binding_id":52,"capability":"engagement.notice.publish","anchor_type":"COMPANY"}
+strict_eq=NO
+sorted_eq=NO
+iscurent=NO
+strict_eq=NO
+ksorted_eq=YES
+ksorted_candidate={"anchor_id":null,"anchor_type":"COMPANY","binding_id":52,"capability":"engagement.notice.publish","valid_to":"2027-12-16 00:00:00"}
+ksorted_stored={"anchor_id":null,"anchor_type":"COMPANY","binding_id":52,"capability":"engagement.notice.publish","valid_to":"2027-12-16 00:00:00"}
+iscurent=NO

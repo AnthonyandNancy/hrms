@@ -1,0 +1,92 @@
+{
+  "generatedAt": "2026-12-19T02:01:18.788Z",
+  "commit": "e17f5a24",
+  "businessDate": "2026-12-19",
+  "total": 4,
+  "pass": 4,
+  "fail": 0,
+  "results": [
+    {
+      "id": "H4R-SESSION-UTC-FORMAT",
+      "bug": null,
+      "name": "场次已保存为 UTC（按 DB 实际 datetime(6) 格式化）：容量 1、starts 01:00Z、ends 03:00Z、SCHEDULED",
+      "status": "PASS",
+      "detail": {
+        "sessionId": 1,
+        "db": "1|2026-12-20T01:00:00Z|2026-12-20T03:00:00Z|SCHEDULED"
+      }
+    },
+    {
+      "id": "H6R-CHECKIN-SINGLE-ROW",
+      "bug": null,
+      "name": "场次1员工2仅一条签到证据且时间 01:00Z-03:00Z 落库（表无 enrollment_id 列，按 session_id+employment_id 查询）",
+      "status": "PASS",
+      "detail": {
+        "rows": "1",
+        "db": "2026-12-20 01:00:00|2026-12-20 03:00:00"
+      }
+    },
+    {
+      "id": "H10R-TRAINING-EXAM-ATTEMPT-CHAIN",
+      "bug": null,
+      "name": "无签到提交考试 409 TRAINING_ATTEMPT_CHECKIN_REQUIRED；签到 201 后提交 86 分 201 passed=1 attempt_no=1；完成报名忽略客户端 FAIL/0 而采用考试结果 COMPLETED/PASS/86；完成后不可再考 409 TRAINING_ENROLLMENT_NOT_ACTIVE",
+      "status": "PASS",
+      "detail": {
+        "session": 201,
+        "sid": 3,
+        "enroll": 201,
+        "enrollmentId": 4,
+        "exam": 201,
+        "examId": 2,
+        "noCheckin": 409,
+        "noCheckinReason": "TRAINING_ATTEMPT_CHECKIN_REQUIRED",
+        "checkin": 201,
+        "attempt": 201,
+        "attemptId": 1,
+        "attemptBody": {
+          "attempt_id": 1,
+          "exam_id": 2,
+          "enrollment_id": 4,
+          "employment_id": 2,
+          "attempt_no": 1,
+          "score": 86,
+          "passed": true,
+          "source_hash": "6014ff1f4f469770e3faf6da2e54bbac652710f7a0e9b21e8d4a2d1672af66e6",
+          "submitted_at": "2026-12-19T02:01:16Z"
+        },
+        "enrollDb": "COMPLETED|PASS|86",
+        "attemptDb": "1|86|1|64",
+        "afterComplete": 409,
+        "afterCompleteReason": "TRAINING_ENROLLMENT_NOT_ACTIVE"
+      }
+    },
+    {
+      "id": "H17R-CALIBRATION-FEEDBACK-DB",
+      "bug": null,
+      "name": "首次校准 previous_rating 为 NULL、calibrated_rating=A+；评价保留 self=B/manager=A 且校准=A+；绩效反馈 MANAGER/A/RECORDED；列表可读",
+      "status": "PASS",
+      "detail": {
+        "calId": 1,
+        "previous": "NULL",
+        "calibrated": "A+",
+        "reviewDb": "B|A|A+",
+        "fbId": 1,
+        "fbDb": "MANAGER|A|RECORDED",
+        "calList": 200,
+        "fbList": 200,
+        "calCount": 1,
+        "fbCount": 1
+      }
+    }
+  ],
+  "stamp": "20261219020114",
+  "retest": {
+    "programId": 2,
+    "planId": 1,
+    "courseId": 1,
+    "sid": 3,
+    "eid": 4,
+    "xid": 2,
+    "attId": 1
+  }
+}

@@ -1,0 +1,24 @@
+=== compose ps ===
+factoryhr-minio-1|Up 12 minutes (healthy)|minio/minio:latest
+factoryhr-mysql-1|Up 12 minutes (healthy)|mysql:8.4
+factoryhr-nginx-1|Up 10 minutes (healthy)|factoryhr/frontend:main-e17f5a24-20261220T023332Z-cn-deploy
+factoryhr-php-app-1|Up 10 minutes (healthy)|factoryhr/php-app:main-e17f5a24-20261220T023332Z-cn-deploy
+factoryhr-php-scheduler-1|Up 10 minutes (healthy)|factoryhr/php-app:main-e17f5a24-20261220T023332Z-cn-deploy
+factoryhr-php-worker-1|Up 10 minutes (healthy)|factoryhr/php-app:main-e17f5a24-20261220T023332Z-cn-deploy
+factoryhr-redis-1|Up 12 minutes (healthy)|redis:7-alpine
+=== image digests ===
+php-app sha256:704e80f39f25cfdcaaeeb72678741efd44aa6e7a386f1dc3a425e8431660d862
+frontend sha256:03cc0252c3d828a44ab9bcadff9b07934f2f35b73044c9f41b3015d0632a212f
+=== health ===
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true},"time":"2026-12-20T02:49:38Z"},"request_id":"01MA8NNMZFPS18PEZPQKHS2Q93"}
+=== meta ===
+{"code":"OK","message":"OK","data":{"version":"1.0.0","environment":"local","server_time":"2026-12-20T02:49:38Z","supported_timezones":["UTC","Asia\/Shanghai","Asia\/Singapore","Asia\/Hong_Kong","Asia\/Tokyo"],"api_version":"v1","commit":"e17f5a246213b123a28f33c86a826a7d7308df22","build_time":"2026-12-20T02:33:32Z","spa_build_sha":"e17f5a246213b123a28f33c86a826a7d7308df22"},"request_id":"01MA8NNN4MQAAJ55E706QQN7NW"}
+=== main worktree untouched ===
+## main...origin/main
+ M backend/app/Modules/Lifecycle/Domain/ChecklistPolicy.php
+ M backend/app/Modules/Lifecycle/EffectHandlers/OffboardEffectHandler.php
+ M backend/app/Modules/Lifecycle/Services/LifecycleEffectSupport.php
+ M backend/app/Modules/Lifecycle/Services/LifecycleService.php
+ M backend/app/Modules/Payroll/Http/Controllers/PayrollRunController.php
+ M backend/app/Modules/Payroll/Services/PayrollRunService.php
+ M backend/app/Modules/People/Services/DepartmentStaffingService.php

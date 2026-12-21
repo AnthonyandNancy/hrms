@@ -252,6 +252,8 @@ final class PayrollRunController
             'pay_date' => ['nullable', 'date_format:Y-m-d'],
             'run_type' => ['nullable', 'string', 'in:REGULAR,OFF_CYCLE,BONUS'],
             'rule_version' => ['nullable', 'string', 'max:64'],
+            'overtime_record_ids' => ['sometimes', 'array'],
+            'overtime_record_ids.*' => ['integer', 'min:1'],
         ]);
 
         $run = $this->runs->createRun($principal->userId(), $data);

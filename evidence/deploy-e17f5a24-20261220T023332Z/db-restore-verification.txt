@@ -1,0 +1,3 @@
+tables|migrations|users|persons|links|company
+189	134	20	28	9	锦禾人事管理系统
+PASS: backup restored into temporary database

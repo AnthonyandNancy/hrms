@@ -1,0 +1,432 @@
+{
+  "generatedAt": "2026-12-18T01:02:29.116Z",
+  "commit": "e17f5a24",
+  "businessDate": "2026-12-18",
+  "stamp": "20261218010209",
+  "total": 26,
+  "pass": 16,
+  "fail": 10,
+  "results": [
+    {
+      "id": "I1-NOTICE-AUDIENCE-PREVIEW",
+      "name": "公告受众预览 200 返回公司 audience 解析结果",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "audienceType",
+          "audienceLabel",
+          "orgUnitIds",
+          "roleCodes",
+          "recipientCount",
+          "employmentCount",
+          "linkedEmployeeCount",
+          "hasAccountLinkedEmployees",
+          "resolvedOn"
+        ],
+        "data": "{\"audienceType\":\"ALL\",\"audienceLabel\":\"All employees\",\"orgUnitIds\":[],\"roleCodes\":[],\"recipientCount\":23,\"employmentCount\":23,\"linkedEmployeeCount\":23,\"hasAccountLinkedEmployees\":true,\"resolvedOn\":\"2026-12-18\"}"
+      }
+    },
+    {
+      "id": "I2-NOTICE-SUBMIT-DECIDE-PUBLISH",
+      "name": "公告创建201→提交201→HR决定200→发布200，DB PUBLISHED",
+      "status": "PASS",
+      "detail": {
+        "create": 201,
+        "nid": 3,
+        "submit": 201,
+        "decision": 200,
+        "decisionEffect": null,
+        "publish": 200,
+        "db": "PUBLISHED|1"
+      }
+    },
+    {
+      "id": "I3-NOTICE-ACK-READS-EXPORT",
+      "name": "主管可读已发布公告并确认回执 200（重复确认幂等，DB 1 行）；管理员读取回执/导出 200",
+      "status": "PASS",
+      "detail": {
+        "list": 200,
+        "seen": true,
+        "ack": 200,
+        "ackAgain": 200,
+        "ackRows": "1",
+        "reads": 200,
+        "readsTotal": 1,
+        "readsExport": 200,
+        "exportKeys": [
+          "fields",
+          "rows",
+          "row_count",
+          "as_of"
+        ]
+      }
+    },
+    {
+      "id": "I4-NOTICE-REVISION",
+      "name": "已发布公告创建下一修订 201/200 且 DB 新 revision_no=2，revisions 列表可读；原修订保留",
+      "status": "FAIL",
+      "detail": {
+        "revisionStatus": 409,
+        "revBody": "{\"reason\":\"NOTICE_NOT_RETRACTED_CURRENT\",\"status\":\"PUBLISHED\"}",
+        "revisionsStatus": 200,
+        "revisionsCount": 1,
+        "noticesRows": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=[REDACTED] factoryhr-mysql-1 mysql --default-character-set=utf8mb4 -uroot factoryhr -N -B -e SELECT GROUP_CONCAT(CONCAT(id,':',status,':',revision_no) ORDER BY id) FROM notices WHERE revision_root_",
+        "reason": "NOTICE_NOT_RETRACTED_CURRENT"
+      }
+    },
+    {
+      "id": "I5-NOTICE-REMIND-RETRACT",
+      "name": "公告催办 200；已发布公告撤回 200 且 DB RETRACTED",
+      "status": "PASS",
+      "detail": {
+        "remind": 200,
+        "remindBody": "{\"reminded_count\":22,\"notification_ids\":[43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64]}",
+        "retract": 200,
+        "db": "RETRACTED"
+      }
+    },
+    {
+      "id": "I6-BUG0160-CANCEL-RESCHEDULE",
+      "name": "BUG-0160 复验：SCHEDULED 公告取消 200，intent CANCELLED 且原因保存；取消后重排 409 NOTICE_PUBLICATION_CANCELLED",
+      "status": "FAIL",
+      "detail": {
+        "schedule": 404,
+        "cancel": 404,
+        "cancelBody": [],
+        "intentDb": "",
+        "reschedule": 404
+      }
+    },
+    {
+      "id": "I7-NOTICE-ARCHIVE-RESTORE",
+      "name": "公告归档 200→DB ARCHIVED；恢复 200→DB 原状态 APPROVED",
+      "status": "PASS",
+      "detail": {
+        "archive": 200,
+        "archiveDb": "ARCHIVED",
+        "restore": 200,
+        "restoreDb": "APPROVED"
+      }
+    },
+    {
+      "id": "I8-NOTICE-TRASH-RESTORE",
+      "name": "公告软删(回收站) 200 且 aggregate.trashed_at 非空；恢复回收站 200 且清空",
+      "status": "FAIL",
+      "detail": {
+        "trash": 409,
+        "trashedFlag": "0",
+        "restoreTrash": 409,
+        "restoredFlag": "1",
+        "reason": "NOTICE_NOT_TRASHABLE",
+        "restoreReason": "NOTICE_NOT_TRASHED"
+      }
+    },
+    {
+      "id": "I9-NOTICE-TEMPLATE",
+      "name": "创建公告模板 201 且 DB 落库",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1
+      }
+    },
+    {
+      "id": "I10-NOTIFY-TEMPLATE",
+      "name": "通知模板创建 201 且 DB 落库；重复 code 409 NOTIFICATION_TEMPLATE_EXISTS",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "AI_I_TNT_20261218010209",
+        "dup": 409,
+        "dupReason": "NOTIFICATION_TEMPLATE_EXISTS"
+      }
+    },
+    {
+      "id": "I11-NOTIFY-DISPATCH-IDEMPOTENT",
+      "name": "派发通知：默认未配置 transport 返回成功 HTTP 但 delivery FAILED/UNCONFIGURED/NO_PROVIDER_CONFIGURED（不伪造已发）；同一 event_key 重复派发不新增 outbox/delivery",
+      "status": "FAIL",
+      "detail": {
+        "first": 201,
+        "second": 200,
+        "outboxRows": "1",
+        "delivDb": "IN_APP|FAILED|1|NO_PROVIDER_CONFIGURED",
+        "firstBody": "{\"id\":65,\"delivery_id\":65,\"template_code\":\"AI_I_TNT_20261218010209\",\"recipient_user_id\":2,\"channel\":\"IN_APP\",\"status\":\"FAILED\",\"attempts\":1,\"provider_message_id\":null,\"last_error\":\"NO_PROVIDER_CONFIGURED\",\"sent_at\":null}",
+        "secondBody": "{\"id\":65,\"delivery_id\":65,\"template_code\":\"AI_I_TNT_20261218010209\",\"recipient_user_id\":2,\"channel\":\"IN_APP\",\"status\":\"FAILED\",\"attempts\":1,\"provider_message_id\":null,\"last_error\":\"NO_PROVIDER_CONFIGURED\",\"sent_at\":null}"
+      }
+    },
+    {
+      "id": "I12-NOTIFY-DELIVERIES-RETRY",
+      "name": "投递记录列表 200 含该失败投递；对不可用通道重试返回 200/409 稳定且 attempts 不伪增/或 retry 有明确失败",
+      "status": "PASS",
+      "detail": {
+        "list": 200,
+        "found": true,
+        "deliveryId": 65,
+        "retry": 200,
+        "retryBody": "{\"id\":65,\"delivery_id\":65,\"template_code\":\"AI_I_TNT_20261218010209\",\"recipient_user_id\":2,\"channel\":\"IN_APP\",\"status\":\"FAILED\",\"attempts\":2,\"provider_message_id\":null,\"last_error\":\"NO_PROVIDER_CONFIGURED\",\"sent_at\":null}"
+      }
+    },
+    {
+      "id": "I13-SYSTEM-DICTIONARY",
+      "name": "创建字典项 201、重复 409；更新 200 且 DB label/active 一致",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "did": 1,
+        "dup": 409,
+        "dupReason": "DICTIONARY_ENTRY_EXISTS",
+        "update": 200,
+        "db": "AI-I 字典项-改|0"
+      }
+    },
+    {
+      "id": "I14-SYSTEM-PARAMETERS",
+      "name": "参数必须单 value（带 predicate 被拒 422 INVALID_PARAMETER_SHAPE）；普通参数落库可取；敏感参数加密存储且响应/DB 不含明文",
+      "status": "FAIL",
+      "detail": {
+        "bad": 422,
+        "badReason": "INVALID_PARAMETER_SHAPE",
+        "param": 200,
+        "paramDb": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=[REDACTED] factoryhr-mysql-1 mysql --default-character-set=utf8mb4 -uroot factoryhr -N -B -e SELECT CONCAT(scope,'|',sensitive,'|',JSON_UNQUOTE(JSON_EXTRACT(value_json,'$.value'))) FROM sys_paramet",
+        "secret": 200,
+        "secDb": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=[REDACTED] factoryhr-mysql-1 mysql --default-character-set=utf8mb4 -uroot factoryhr -N -B -e SELECT CONCAT(sensitive,'|',value_json LIKE '%AI-I-%') FROM sys_parameters WHERE `key`='ai.i.secret.2026",
+        "secretBody": "{\"id\":2,\"key\":\"ai.i.secret.20261218010209\",\"scope\":\"COMPANY\",\"value\":null,\"sensitive\":true,\"masked\":true}"
+      }
+    },
+    {
+      "id": "I15-FEATURE-FLAGS",
+      "name": "功能开关列表 200 含 5 flags；切换 payroll_enabled 开启/恢复关闭并 DB 一致；reason 不足 8 被拒 422",
+      "status": "PASS",
+      "detail": {
+        "flags": [
+          "payroll_enabled:false",
+          "time_enabled:false",
+          "self_service_enabled:false",
+          "recruitment_enabled:false",
+          "export_enabled:false"
+        ],
+        "on": 200,
+        "dbOn": "1",
+        "off": 200,
+        "dbOff": "0",
+        "short": 422
+      }
+    },
+    {
+      "id": "I16-SYSTEM-READ-SURFACES",
+      "name": "日历/字段策略/数据范围/公司档案读接口均 200（仅读，无业务写）",
+      "status": "PASS",
+      "detail": {
+        "calendar": 200,
+        "calendarKeys": [
+          "year",
+          "timezone",
+          "workweek",
+          "standard_day_minutes",
+          "version",
+          "holidays"
+        ],
+        "fieldPolicies": 200,
+        "dataScopes": 200,
+        "dataScopeKeys": [
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "as_of",
+          "freshness",
+          "source_hash",
+          "partial",
+          "partial_reason",
+          "drilldown"
+        ]
+      }
+    },
+    {
+      "id": "I17-IMPORT-EMPLOYEE-CREATE",
+      "name": "员工 CSV 上传201→校验 valid=1/invalid=0→错误 preview_hash 409/422→提交200→重复提交幂等不重复写；DB 生成 Employee/Assignment/Terms；不创建 IAM 用户",
+      "status": "FAIL",
+      "detail": {
+        "upload": 201,
+        "jobId": 1,
+        "validate": 200,
+        "valid": 1,
+        "invalid": 0,
+        "preCommitEmp": "0",
+        "badHash": 409,
+        "badHashReason": "IMPORT_PREVIEW_STALE",
+        "commit": 200,
+        "replay": 409,
+        "replayed": null,
+        "empDb": "",
+        "usersAfter": "0",
+        "jobStatus": "SUCCEEDED"
+      }
+    },
+    {
+      "id": "I18-IMPORT-EMPLOYEE-INVALID-ERRORS",
+      "name": "非法部门员工 CSV 校验 invalid_rows=1 且错误明细/错误CSV 可下载，不写入员工",
+      "status": "PASS",
+      "detail": {
+        "upload": 201,
+        "jobId": 2,
+        "validate": 200,
+        "invalid": 1,
+        "errors": 200,
+        "errorItems": 1,
+        "errorsCsv": 200,
+        "csvLines": 3,
+        "dbWritten": "0"
+      }
+    },
+    {
+      "id": "I19-REPORTING-RUN",
+      "name": "运行 WORKFORCE_HEADCOUNT 报表 200，返回 columns/rows/total 与公司员工范围；定义列表 7+ 个可用",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "runId": 2,
+        "definitionCode": "WORKFORCE_HEADCOUNT",
+        "columns": [
+          "employee",
+          "employee_no",
+          "org_path",
+          "status"
+        ],
+        "rows": 26,
+        "total": 26,
+        "defs": [
+          "CONTRACT_EXPIRY",
+          "LEAVE_LIABILITY",
+          "PAYROLL_COST",
+          "PENDING_APPROVALS",
+          "RECRUITMENT_FUNNEL",
+          "TURNOVER",
+          "WORKFORCE_HEADCOUNT"
+        ]
+      }
+    },
+    {
+      "id": "I20-REPORTING-EXPORT-DOWNLOAD",
+      "name": "创建报表导出 202 返回 jobId/downloadUrl；历史列表 200；下载 200 CSV 含员工编号列",
+      "status": "FAIL",
+      "detail": {
+        "status": 202,
+        "jobId": 1,
+        "expBody": "{\"id\":\"1\",\"reportCode\":\"WORKFORCE_HEADCOUNT\",\"reportName\":\"人力资源报表\",\"status\":\"QUEUED\",\"purpose\":\"BUSINESS_OPERATION\",\"fields\":[\"employee\",\"employee_no\",\"org_path\",\"status\"],\"fieldWhitelist\":[\"employee\",\"employee_no\",\"org_path\",\"status\"],\"rowCount\":0,\"source_hash\":\"039d0eeb34e1f6ec7d791564459c584a9a82433860d79fe24773355846f8d2b7\",\"auditTrail\":[{\"at\":\"2026-12-18T01:02:25Z\",\"action\":\"reporting.export.requested\",\"auth_version\":2,\"actor_user_id\":1,\"scope_fingerprint\":\"d67b04c3d77fef9def6a14b6640602552",
+        "hist": 200,
+        "download": 404,
+        "csvLines": 1,
+        "header": "{\"code\":\"NOT_FOUND\",\"message\":\"The requested resource was not found.\",\"data\":[],\"request_id\":\"01MA3AQWJ57WNRNBG4VHS7Z6ZE\"}"
+      }
+    },
+    {
+      "id": "I21-AUDIT-EVENTS-EXPORT",
+      "name": "审计事件列表 200；按白名单字段导出 200 且行有数据；非法字段(password_hash) 422 EXPORT_FIELD_NOT_ALLOWED",
+      "status": "FAIL",
+      "detail": {
+        "audit": 200,
+        "auditTotal": 73,
+        "export": 422,
+        "fields": {
+          "fields": [
+            "Only the documented audit export fields may be exported."
+          ]
+        },
+        "rows": 0,
+        "bad": 422,
+        "badReason": "EXPORT_FIELD_NOT_ALLOWED"
+      }
+    },
+    {
+      "id": "I22-ACCESS-REVIEW",
+      "name": "访问复核投影 200，返回 unused_high_risk_bindings 与 sod_risks 及 generated_at（只读，不改库）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "unused": 0,
+        "sodRisks": 6
+      }
+    },
+    {
+      "id": "I23-IAM-USER-CREATE-VALIDATE",
+      "name": "创建用户 201 且 DB ACTIVE/auth_version=1；重复用户名 422/409；短密码 422；PATCH status 走专用端点被拒 409/422 DEDICATED_USER_STATUS_ENDPOINT；更新显示名 200",
+      "status": "PASS",
+      "detail": {
+        "create": 201,
+        "uid": 24,
+        "db": "ai_i_user_20261218010209|ACTIVE|1|AI-I 改显示名",
+        "dup": 422,
+        "shortPwd": 422,
+        "badStatus": 422,
+        "badStatusReason": "DEDICATED_USER_STATUS_ENDPOINT",
+        "update": 200
+      }
+    },
+    {
+      "id": "I24-IAM-USER-LIFECYCLE",
+      "name": "停用200→登录401/409；启用200；重置密码200→旧密码登录失败401、新密码登录200；撤销会话200 且 DB 无未撤销会话",
+      "status": "PASS",
+      "detail": {
+        "disable": 200,
+        "loginWhileDisabled": 401,
+        "enable": 200,
+        "reset": 200,
+        "loginOld": 401,
+        "loginNew": 200,
+        "revoke": 200,
+        "activeSessions": "0",
+        "dbStatus": "ACTIVE|3",
+        "newPwCode": "OK"
+      }
+    },
+    {
+      "id": "I25-IAM-ROLE-READ-PROTECTION",
+      "name": "角色列表 200 返回 15 个角色；受保护 SUPER_ADMIN 删除/停用被拒 409/422 且 DB 仍 ACTIVE",
+      "status": "FAIL",
+      "detail": {
+        "rolesStatus": 200,
+        "count": 15,
+        "superId": 0,
+        "superDel": 0,
+        "superDis": 0,
+        "db": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=[REDACTED] factoryhr-mysql-1 mysql --default-character-set=utf8mb4 -uroot factoryhr -N -B -e SELECT status FROM roles WHERE id=0;\nERROR 1054 (42S22) at line 1: Unknown column 'id' in 'where clause'"
+      }
+    },
+    {
+      "id": "I26-IAM-ROLE-CREATE",
+      "name": "创建自定义 TEMPORARY 角色 201 且 DB code/status ACTIVE/kind TEMPORARY",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "roleId": null,
+        "db": "",
+        "fields": {
+          "capabilities.0.capability": [
+            "当 capabilities 存在时，capabilities.0.capability 字段是必填项。"
+          ],
+          "capabilities.1.capability": [
+            "当 capabilities 存在时，capabilities.1.capability 字段是必填项。"
+          ],
+          "capabilities.0.field_profile": [
+            "当 capabilities 存在时，capabilities.0.field_profile 字段是必填项。"
+          ],
+          "capabilities.1.field_profile": [
+            "当 capabilities 存在时，capabilities.1.field_profile 字段是必填项。"
+          ]
+        },
+        "body": "{\"fields\":{\"capabilities.0.capability\":[\"当 capabilities 存在时，capabilities.0.capability 字段是必填项。\"],\"capabilities.1.capability\":[\"当 capabilities 存在时，capabilities.1.capability 字段是必填项。\"],\"capabilities.0.field_profile\":[\"当 capabilities 存在时，capabilities.0.field_profile 字段是必填项。\"],\"capabilities.1.field_profile\":[\"当 capabilities 存在时，capabilities.1.field_profile 字段是必填项。\"]}}"
+      }
+    }
+  ],
+  "created": {
+    "stamp": "20261218010209",
+    "businessDate": "2026-12-18",
+    "notificationDeliveryId": 65,
+    "importJobId": 1,
+    "iam": {
+      "logoutStatus": 401
+    }
+  }
+}

@@ -1,0 +1,21 @@
+375-        }
+376-
+377-        if ($pendingChange !== null
+378-            && $pendingChange->case_id !== null
+379-            && in_array((string) $trip->status, ['PENDING_APPROVAL', 'APPROVED'], true)) {
+380-            $decisionCaseIds[] = (int) $pendingChange->case_id;
+381-        }
+382-
+383-        $principal = $this->principals->resolve();
+384-        $today = $this->clock->now()->utc()->toDateString();
+385-
+386-        foreach (array_values(array_unique($decisionCaseIds)) as $caseId) {
+387:            if (! $this->authorizer->allows($principal, 'workflow.case.decide', AnchorRef::case($caseId), $today)) {
+388-                throw new AuthorizationException('Forbidden.');
+389-            }
+390-        }
+391-
+392-        $payload = [
+393-            'travel_id' => $id,
+394-            'decision' => (string) $data['decision'],
+395-            'comment' => (string) ($data['comment'] ?? ''),

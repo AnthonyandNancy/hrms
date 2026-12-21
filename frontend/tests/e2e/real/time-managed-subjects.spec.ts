@@ -163,7 +163,7 @@ test.describe('Step6 isolated read-only leave subjects', () => {
 
       await page.goto('/login', { waitUntil: 'load' })
       await page.getByLabel('账号').fill(actor.username)
-      await page.getByLabel('密码').fill(PASSWORD)
+      await page.getByRole('textbox', { name: '密码', exact: true }).fill(PASSWORD)
       const loginResponse = page.waitForResponse((response) =>
         new URL(response.url()).pathname === '/v1/auth/login' && response.request().method() === 'POST',
       )
@@ -332,7 +332,7 @@ test.describe('Step19 real Time recalculation and independent close', () => {
 
     await page.goto('/login', { waitUntil: 'load' })
     await page.getByLabel('账号').fill(process.env.HRMS_DEMO_USERNAME ?? 'audit.admin')
-    await page.getByLabel('密码').fill(password)
+      await page.getByRole('textbox', { name: '密码', exact: true }).fill(password)
     await page.getByRole('button', { name: '登录', exact: true }).click()
     await expect(page).not.toHaveURL(/\/login$/)
 

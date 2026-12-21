@@ -285,15 +285,19 @@ final class CaseService
         $now = $this->clock->now();
         if ($assignees === []
             && AssignedApprovalNode::matches($case->template_snapshot_json['code'] ?? null, $node)
-            && ($node['assignee_rule']['type'] ?? null) === 'ROLE'
-            && ($node['assignee_rule']['role_code'] ?? null) === 'HR_ADMIN') {
+            && (($node['assignee_rule']['type'] ?? null) === 'ROLE'
+                && ($node['assignee_rule']['role_code'] ?? null) === 'HR_ADMIN'
+                || (($node['assignee_rule']['type'] ?? null) === 'MANAGER_OF_SUBJECT'
+                    && ($case->template_snapshot_json['code'] ?? null) === 'onboarding.request'))) {
             $assignees = $this->assignees->independentAdministratorIds(
                 (int) $case->id, (int) $case->requester_user_id, (string) $case->business_date,
             );
             if ($assignees !== []) {
                 $this->event($case, 'ASSIGNEE_FALLBACK', null, [
                     'node_key' => (string) $node['key'],
-                    'primary_role' => 'HR_ADMIN',
+                    'primary_role' => ($node['assignee_rule']['type'] ?? null) === 'MANAGER_OF_SUBJECT'
+                        ? 'MANAGER_OF_SUBJECT'
+                        : 'HR_ADMIN',
                     'strategy' => 'INDEPENDENT_AUTHORIZED_ADMINISTRATOR',
                     'assignee_user_ids' => $assignees,
                 ], $now);

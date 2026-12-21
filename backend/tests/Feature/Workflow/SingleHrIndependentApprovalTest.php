@@ -76,6 +76,30 @@ final class SingleHrIndependentApprovalTest extends PeopleTestCase
         $this->assertDatabaseCount('decisions', 0);
     }
 
+    public function test_manager_based_case_falls_back_to_independent_hr_when_subject_has_no_manager(): void
+    {
+        $requester = User::factory()->create();
+        $administrator = User::factory()->create();
+        $employment = $this->scenario()->employment($this->scenario()->person(), 'NO-MANAGER-EMPLOYEE');
+        $this->assignCaseApprover((int) $requester->id);
+        $this->grantAdministrator((int) $administrator->id);
+        $this->app->bind(Authorizer::class, CapabilityAuthorizer::class);
+
+        $case = app(CaseService::class)->create(
+            new WorkflowPrincipal((int) $requester->id, null, 1, false),
+            'ONBOARDING_REQUEST', 'employment', (int) $employment->id, 'Synthetic no-manager onboarding', [],
+            (int) $this->template('onboarding.request', true)->id, '2026-11-23', true,
+        );
+
+        $this->assertSame('SUBMITTED', $case->status->value);
+        $this->assertDatabaseHas('workflow_tasks', [
+            'case_id' => $case->id,
+            'assignee_user_id' => $administrator->id,
+            'status' => 'PENDING',
+        ]);
+        $this->assertDatabaseHas('case_events', ['case_id' => $case->id, 'event_type' => 'ASSIGNEE_FALLBACK']);
+    }
+
     public function test_disabled_expired_or_decision_only_candidates_do_not_unlock_single_hr_submission(): void
     {
         $requester = User::factory()->create();
@@ -164,13 +188,13 @@ final class SingleHrIndependentApprovalTest extends PeopleTestCase
         ]);
     }
 
-    private function template(string $code = 'notice.approval'): WorkflowTemplate
+    private function template(string $code = 'notice.approval', bool $manager = false): WorkflowTemplate
     {
         return WorkflowTemplate::query()->create([
             'code' => $code, 'name' => 'Synthetic single-HR approval', 'version' => 1, 'status' => 'PUBLISHED',
             'definition_json' => ['nodes' => [
                 ['key' => 'start', 'type' => 'START', 'sequence' => 1],
-                ['key' => 'hr', 'type' => 'APPROVAL', 'sequence' => 2, 'required_count' => 1, 'assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_ADMIN']],
+                ['key' => $manager ? 'approval' : 'hr', 'type' => 'APPROVAL', 'sequence' => 2, 'required_count' => 1, 'assignee_rule' => $manager ? ['type' => 'MANAGER_OF_SUBJECT'] : ['type' => 'ROLE', 'role_code' => 'HR_ADMIN']],
                 ['key' => 'end', 'type' => 'END', 'sequence' => 3],
             ]],
             'created_at' => $this->clock->now(),

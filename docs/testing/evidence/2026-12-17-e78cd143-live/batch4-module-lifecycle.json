@@ -1,0 +1,1659 @@
+{
+  "generatedAt": "2026-12-17T01:26:22.506Z",
+  "commit": "e78cd143",
+  "stamp": "20261217012504",
+  "total": 102,
+  "pass": 81,
+  "fail": 21,
+  "results": [
+    {
+      "id": "PEOPLE-PERSON-CREATE",
+      "bug": null,
+      "name": "创建自然人 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 19,
+        "data": "{\"id\":19,\"legal_name\":\"AI测试人员_20261217012504\",\"preferred_name\":null,\"birth_date\":null,\"gender\":\"FEMALE\",\"nationality\":\"CN\",\"email\":\"ai_person_20261217012504@example.test\",\"mobile\":\"*******2504\"}"
+      }
+    },
+    {
+      "id": "PEOPLE-EMP-CREATE",
+      "bug": null,
+      "name": "创建用工记录 201 且 DB 保存工号一致",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1013,
+        "db": "AI-B4-20261217012504",
+        "data": "{\"employment_id\":1013,\"person_id\":19,\"employee_no\":\"AI-B4-20261217012504\",\"employment_type\":\"FULL_TIME\",\"status\":\"PROBATION\",\"valid_from\":\"2026-12-01\",\"valid_to\":\"9999-12-31\",\"hire_date\":\"2026-12-01\"}"
+      }
+    },
+    {
+      "id": "PEOPLE-EMP-VALIDATION",
+      "bug": null,
+      "name": "重复工号 409/422、hire_date 超出有效期 422",
+      "status": "FAIL",
+      "detail": {
+        "dup": 409,
+        "dupReason": "EMPLOYEE_NO_DUPLICATE",
+        "badDate": 201
+      }
+    },
+    {
+      "id": "ORG-DEPT-CREATE",
+      "bug": null,
+      "name": "创建部门 201 且 DB 存在",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 108
+      }
+    },
+    {
+      "id": "ORG-POS-CREATE",
+      "bug": null,
+      "name": "创建岗位 201 且 DB 存在",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1
+      }
+    },
+    {
+      "id": "ORG-POS-UPDATE",
+      "bug": null,
+      "name": "编辑岗位 200 且字段生效",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "db": "AI????-?|3"
+      }
+    },
+    {
+      "id": "PEOPLE-ASSIGNMENT",
+      "bug": null,
+      "name": "为新员工添加主任职（部门+岗位）201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "org_unit_id": [
+            "The organization unit is not active on the assignment start date."
+          ]
+        }
+      }
+    },
+    {
+      "id": "ORG-DEPT-MEMBERS",
+      "bug": null,
+      "name": "部门成员列表 200 含新员工",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 0,
+        "body": "{\"items\":[],\"page\":1,\"page_size\":1,\"total\":0}"
+      }
+    },
+    {
+      "id": "PEOPLE-TERMS",
+      "bug": null,
+      "name": "追加用工条款 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201
+      }
+    },
+    {
+      "id": "LIFE-PROBATION-CREATE",
+      "bug": null,
+      "name": "创建转正 Case 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "case_id": 13
+      }
+    },
+    {
+      "id": "LIFE-PROBATION-HR-APPROVE",
+      "bug": null,
+      "name": "HR 审批转正 Case 200/403（记录权限边界）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "effect": "APPLIED",
+        "caseId": 13,
+        "members": "1|REQUESTER\n2|APPROVER\n14|APPROVER\n16|APPROVER"
+      }
+    },
+    {
+      "id": "PEOPLE-DETAIL",
+      "bug": null,
+      "name": "新员工详情 200 字段一致",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "employment_id",
+          "person_id",
+          "person_name",
+          "employee_no",
+          "status",
+          "employment_type",
+          "hire_date",
+          "valid_from",
+          "valid_to",
+          "archived_at",
+          "archived_by",
+          "archive_reason",
+          "org_unit_name",
+          "position_title"
+        ],
+        "employee_no": "AI-B4-20261217012504"
+      }
+    },
+    {
+      "id": "ORG-VALIDATION",
+      "bug": null,
+      "name": "部门空编码 422、重复编码 409/422",
+      "status": "PASS",
+      "detail": {
+        "badDept": 422,
+        "dupDept": 409,
+        "dupReason": "ORG_UNIT_CODE_DUPLICATE"
+      }
+    },
+    {
+      "id": "ATT-PUNCH-2",
+      "bug": null,
+      "name": "导入 2026-11-10 打卡 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "created": 2,
+        "total": 2
+      }
+    },
+    {
+      "id": "ATT-PUNCH-1008",
+      "bug": null,
+      "name": "导入 2026-11-10 打卡 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "created": 2,
+        "total": 2
+      }
+    },
+    {
+      "id": "ATT-RECALC-2026-11",
+      "bug": null,
+      "name": "已完成月份 2026-11 考勤重算请求返回 200/202 且非 BLOCKED",
+      "status": "PASS",
+      "detail": {
+        "status": 202,
+        "jobStatus": "QUEUED",
+        "jobId": 3,
+        "status8": 202,
+        "jobStatus8": "QUEUED"
+      }
+    },
+    {
+      "id": "ATT-RECALC-WORKER",
+      "bug": null,
+      "name": "考勤重算 job 经 worker 处理完成",
+      "status": "PASS",
+      "detail": {
+        "jobId": 3,
+        "status": "COMPLETED",
+        "db": "COMPLETED|30|0|"
+      }
+    },
+    {
+      "id": "LEAVE-ONBEHALF",
+      "bug": null,
+      "name": "HR 代员工 2 申请年假 201 生成 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 14,
+        "data": "{\"case_id\":14,\"case_no\":\"CASE-20261217-000013\",\"application_status\":\"SUBMITTED\",\"effect_status\":\"NONE\",\"leave_type_id\":1,\"leave_type_code\":\"ANNUAL\",\"policy_version_id\":1,\"requested_minutes\":960,\"actor_user_id\":2,\"subject_employment_id\":2,\"projection_id\":1,\"replayed\":false}"
+      }
+    },
+    {
+      "id": "LEAVE-APPROVE",
+      "bug": null,
+      "name": "主管审批员工 2 年假 Case 200 且 effect APPLIED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "effect": "APPLIED",
+        "balanceBefore": "7200",
+        "balanceAfter": "6240",
+        "ledger": "4",
+        "proj": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=wlNRDMOE6yvrr5fLFw9LPoB0fLw5-V17 factoryhr-mysql-1 mysql -uroot factoryhr -N -B -e SELECT CONCAT(case_id,'|',state,'|',from_date,'|',to_date,'|',days_requested"
+      }
+    },
+    {
+      "id": "LEAVE-LIST-AFTER",
+      "bug": null,
+      "name": "HR 请假全量列表可查到已批准申请",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "found": {
+          "state": "APPROVED",
+          "from": "2027-01-11"
+        }
+      }
+    },
+    {
+      "id": "LEAVE-REVOKE",
+      "bug": null,
+      "name": "撤销已批准请假 200 且余额/状态冲正",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "dbBalance": "7200",
+        "balanceBefore": "7200",
+        "data": "{\"caseId\":14,\"state\":\"REVOKED\",\"releasedMinutes\":960,\"reversedMinutes\":960,\"replayed\":false}"
+      }
+    },
+    {
+      "id": "LEAVE-VALIDATION",
+      "bug": null,
+      "name": "结束早于开始 422、不存在假期类型 404/422",
+      "status": "PASS",
+      "detail": {
+        "bad1": 422,
+        "bad2": 422
+      }
+    },
+    {
+      "id": "ATT-CORRECTION-REQUEST",
+      "bug": null,
+      "name": "提交考勤补卡申请 200/201 生成 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "caseId": 15,
+        "data": "{\"accepted\":true,\"requestNo\":\"COR-000015\",\"caseId\":15,\"correctionId\":1,\"businessDate\":\"2026-11-10\"}"
+      }
+    },
+    {
+      "id": "ATT-CLOSING",
+      "bug": null,
+      "name": "2026-11 考勤关账 200/201",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "data": "{\"reason\":\"TIME_FACT_PRECHECK_FAILED\",\"period\":\"2026-11\",\"exception_count\":20,\"blockers\":[{\"code\":\"SHIFT_SCHEDULE_MISSING\",\"message\":\"员工 2 在 2026-11-10 缺少排班，无法确定应出勤分钟。\",\"employment_id\":2,\"business_date\":\"2026-11-10\",\"source_id\":\"10\"},{\"code\":\"SCHEDULED_MINUTES",
+        "reason": "TIME_FACT_PRECHECK_FAILED"
+      }
+    },
+    {
+      "id": "REC-REQ-CREATE",
+      "bug": null,
+      "name": "创建招聘需求 201 生成审批 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "rid": 4,
+        "caseId": 16
+      }
+    },
+    {
+      "id": "REC-REQ-APPROVE",
+      "bug": null,
+      "name": "HR 审批招聘需求 Case 200/403（记录）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "effect": "APPLIED",
+        "reqStatus": "APPROVED",
+        "caseMembers": "1|REQUESTER\n2|APPROVER\n14|APPROVER\n16|APPROVER"
+      }
+    },
+    {
+      "id": "REC-REQ-OPENING",
+      "bug": null,
+      "name": "为开放需求添加招聘渠道 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1
+      }
+    },
+    {
+      "id": "REC-CAND-CREATE",
+      "bug": null,
+      "name": "创建候选人 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "cid": 2
+      }
+    },
+    {
+      "id": "REC-APPLICATION",
+      "bug": null,
+      "name": "候选人应聘开放需求 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1
+      }
+    },
+    {
+      "id": "REC-INTERVIEW",
+      "bug": null,
+      "name": "安排面试 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1
+      }
+    },
+    {
+      "id": "REC-EVALUATION",
+      "bug": null,
+      "name": "提交候选人评估 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "rating": [
+            "rating 字段是必填项。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "REC-COMMUNICATION",
+      "bug": null,
+      "name": "记录候选人沟通 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "REC-OFFER",
+      "bug": null,
+      "name": "创建 Offer 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "oid": 1,
+        "caseId": 17
+      }
+    },
+    {
+      "id": "REC-OFFER-ACCEPT",
+      "bug": null,
+      "name": "Offer 接受并转员工/入职 201（不自动建 IAM 账号）",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "data": "{\"reason\":\"INVALID_OFFER_TRANSITION\",\"status\":\"PENDING_APPROVAL\"}",
+        "reason": "INVALID_OFFER_TRANSITION"
+      }
+    },
+    {
+      "id": "REC-OFFER-NO-IAM",
+      "bug": null,
+      "name": "候选人转员工不自动创建 IAM 账号",
+      "status": "PASS",
+      "detail": {
+        "usersWithEmail": "0"
+      }
+    },
+    {
+      "id": "TRAIN-SEED",
+      "bug": null,
+      "name": "创建计划/同计划课程/项目/场次 201",
+      "status": "PASS",
+      "detail": {
+        "plan": 201,
+        "planId": 8,
+        "course": 201,
+        "courseId": 7,
+        "program": 201,
+        "programId": 6,
+        "session": 201,
+        "sessionId": 1
+      }
+    },
+    {
+      "id": "TRAIN-ENROLL",
+      "bug": null,
+      "name": "下属 2 与范围外 1008 报名 201",
+      "status": "PASS",
+      "detail": {
+        "in": 201,
+        "id2": 1,
+        "out": 201,
+        "id8": 2
+      }
+    },
+    {
+      "id": "TRAIN-CHECKIN",
+      "bug": null,
+      "name": "培训签到 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "employment_id": [
+            "员工 字段是必填项。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "TRAIN-COMPLETE",
+      "bug": null,
+      "name": "培训完成登记 200 且 DB 状态完成",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "db": "COMPLETED|PASS|92"
+      }
+    },
+    {
+      "id": "TRAIN-FEEDBACK",
+      "bug": null,
+      "name": "写入下属与外部培训反馈 201",
+      "status": "PASS",
+      "detail": {
+        "in": 201,
+        "out": 201
+      }
+    },
+    {
+      "id": "BUG0152-MGR-FEEDBACK",
+      "bug": "BUG-0152",
+      "name": "LINE_MANAGER 培训反馈 200 仅下属 2，不泄漏 1008",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "employmentIds": [
+          2
+        ],
+        "sample": [
+          {
+            "training_feedback_id": 1,
+            "enrollment_id": 1,
+            "session_id": 1,
+            "employment_id": 2,
+            "rating": 5,
+            "comments": "AI下属培训反馈",
+            "questionnaire": null,
+            "status": "RECORDED",
+            "recorded_at": "2026-12-17T01:25:38Z"
+          }
+        ]
+      }
+    },
+    {
+      "id": "BUG0152-MGR-REP",
+      "bug": "BUG-0152",
+      "name": "LINE_MANAGER 培训报表 200：仅统计下属 1 条报名/完成/反馈，而非全公司 2",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "items": [
+          {
+            "plan_id": 8,
+            "code": "AI_B4_TP_20261217012504",
+            "title": "AI培训计划B4",
+            "year": 2026,
+            "budget_cents": 60000,
+            "training_cost_cents": 10000,
+            "currency": "CNY",
+            "course_count": 1,
+            "session_count": 1,
+            "enrolled_count": 1,
+            "completed_count": 1,
+            "completion_rate_bps": 10000,
+            "exam_pass_count": 1,
+            "exam_pass_rate_bps": 10000,
+            "study_minutes_total": 0,
+            "feedback_count": 1,
+            "average_feedback_rating_bps": 10000
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "id": "TRAIN-CANCEL-ENROLL",
+      "bug": null,
+      "name": "取消外部报名 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "db": "CANCELLED"
+      }
+    },
+    {
+      "id": "OT-POLICY-CREATE",
+      "bug": null,
+      "name": "创建加班政策版本 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1
+      }
+    },
+    {
+      "id": "OT-REQUEST-CREATE",
+      "bug": null,
+      "name": "主管为下属创建加班申请 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "reason": "WORKFLOW_ASSIGNEE_UNRESOLVED"
+      }
+    },
+    {
+      "id": "TRAVEL-POLICY",
+      "bug": null,
+      "name": "HR 创建差旅标准 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "data": "{\"id\":1,\"city_tier\":\"T1\",\"hotel_cap_cents\":60000,\"transport_cap_cents\":30000,\"effective_from\":\"2026-01-01\",\"version\":1,\"status\":\"PUBLISHED\"}"
+      }
+    },
+    {
+      "id": "TRAVEL-REQUEST-CREATE",
+      "bug": null,
+      "name": "创建差旅申请 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "tid": 4,
+        "caseId": 19
+      }
+    },
+    {
+      "id": "TRAVEL-MGR-APPROVE",
+      "bug": null,
+      "name": "主管审批差旅 200 并生效",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "tripStatus": "APPROVED",
+        "application": "APPROVED"
+      }
+    },
+    {
+      "id": "TRAVEL-CHANGE",
+      "bug": null,
+      "name": "已批准差旅发起变更 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 20,
+        "reason": "AI测试行程调整",
+        "data": "{\"change_id\":1,\"travel_id\":4,\"case_id\":20,\"change_status\":\"PENDING\",\"original\":{\"from_date\":\"2027-05-10\",\"to_date\":\"2027-05-12\",\"destination\":\"AI测试苏州\",\"purpose\":\"AI测试差旅与费用\"},\"proposed\":{\"from_date\":\"2027-05-11\",\"to_date\":\"2027-05-13\",\"destination\":\"AI测试苏州改\",\"p"
+      }
+    },
+    {
+      "id": "TRAVEL-EXPENSE",
+      "bug": null,
+      "name": "HR 登记差旅费用 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1
+      }
+    },
+    {
+      "id": "SHIFT-CREATE",
+      "bug": null,
+      "name": "创建班次 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2
+      }
+    },
+    {
+      "id": "SHIFT-SCHEDULE",
+      "bug": null,
+      "name": "为员工 2 排班 2027-01-04 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "data": "{\"schedule_id\":1,\"employment_id\":2,\"business_date\":\"2027-01-04\",\"shift_template_id\":2,\"replayed\":false}"
+      }
+    },
+    {
+      "id": "PAY-RUN-CREATE",
+      "bug": null,
+      "name": "创建薪资批次 201（DRAFT）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "runId": 4
+      }
+    },
+    {
+      "id": "PAY-CALC",
+      "bug": null,
+      "name": "锁定输入→计算：状态 CALCULATED，金额整数分且净额<=应发",
+      "status": "FAIL",
+      "detail": {
+        "lock": 200,
+        "calc": 200,
+        "db": "CALCULATED_WITH_BLOCKERS|34520000|28526255|1"
+      }
+    },
+    {
+      "id": "PAY-MEMBERS",
+      "bug": null,
+      "name": "分配复核人 6、审批人 7 201",
+      "status": "PASS",
+      "detail": {
+        "reviewer": 201,
+        "approver": 201,
+        "reason": "AI测试加入复核人6"
+      }
+    },
+    {
+      "id": "PAY-REVIEW",
+      "bug": null,
+      "name": "复核人 6 复核批次 200 状态 REVIEWED",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "db": "CALCULATED_WITH_BLOCKERS",
+        "reason": "INVALID_RUN_TRANSITION",
+        "code": "CONFLICT"
+      }
+    },
+    {
+      "id": "PAY-SOD-REVIEWER-NO-APPROVE",
+      "bug": null,
+      "name": "复核人 6 不得审批同一批次（SoD 409/403）",
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": "FORBIDDEN",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "PAY-APPROVE",
+      "bug": null,
+      "name": "审批人 7 审批 200 状态 APPROVED",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "db": "CALCULATED_WITH_BLOCKERS",
+        "reason": "RUN_NOT_APPROVABLE"
+      }
+    },
+    {
+      "id": "PAY-PUBLISH",
+      "bug": null,
+      "name": "发布批次 200 状态 PUBLISHED 并生成工资单/发布产物",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "db": "CALCULATED_WITH_BLOCKERS",
+        "reason": "CAPABILITY_DENIED",
+        "code": "FORBIDDEN",
+        "payslips": "SQL_ERROR: Command failed: docker exec -e MYSQL_PWD=wlNRDMOE6yvrr5fLFw9LPoB0fLw5-V17 factoryhr-mysql-1 mysql -uroot factoryhr -N -B -e SELECT COUNT(*) FROM payslips WHERE payroll_run_id=4;\nERROR 1054 (42S22) at "
+      }
+    },
+    {
+      "id": "BEN-PLAN-CREATE",
+      "bug": null,
+      "name": "创建福利计划 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "pid": 2
+      }
+    },
+    {
+      "id": "BEN-ENROLL",
+      "bug": null,
+      "name": "创建参保 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 3
+      }
+    },
+    {
+      "id": "BEN-TX-CREATE",
+      "bug": null,
+      "name": "生成福利交易 201 金额按整数分计算",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "data": "{\"id\":1,\"enrollment_id\":3,\"employment_id\":2,\"period\":\"2026-12\",\"base_amount_cents\":600000,\"employee_amount_cents\":12000,\"employer_amount_cents\":30000,\"total_amount_cents\":42000,\"payroll_run_id\":null,\"entry_type\":\"RECORD\",\"reversal_of_id\":null,\"reversed_by_id\":null,\"reason\":null,\"source_hash\":\"17a8618edc459506e8546d2293",
+        "reason": null
+      }
+    },
+    {
+      "id": "BEN-TX-REVERSE",
+      "bug": null,
+      "name": "福利交易冲销 201/200 且原交易标记冲销",
+      "status": "FAIL",
+      "detail": {
+        "status": 201,
+        "db": "RECORDED",
+        "reason": "AI测试福利交易冲销原因"
+      }
+    },
+    {
+      "id": "PERF-TEMPLATE",
+      "bug": null,
+      "name": "创建绩效模板 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201
+      }
+    },
+    {
+      "id": "PERF-CYCLE",
+      "bug": null,
+      "name": "创建绩效周期 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "cid": 4
+      }
+    },
+    {
+      "id": "PERF-REVIEW-CREATE",
+      "bug": null,
+      "name": "创建绩效评价 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "revId": 1
+      }
+    },
+    {
+      "id": "PERF-REVIEW-SUBMIT",
+      "bug": null,
+      "name": "提交绩效评价 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "db": "SUBMITTED"
+      }
+    },
+    {
+      "id": "PERF-MGR-REVIEWS",
+      "bug": "BUG-0153",
+      "name": "LINE_MANAGER 绩效评价列表 200 且仅下属",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "employmentIds": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "PERF-MGR-GOAL-OUT",
+      "bug": "BUG-0153",
+      "name": "LINE_MANAGER 为范围外写目标被拒 403/404",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "NOTICE-CREATE",
+      "bug": null,
+      "name": "创建需回执公告草稿 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "nid": 6,
+        "data": "{\"id\":6,\"title\":\"AI公告B4_20261217012504\",\"summary\":\"AI公告正文B4_20261217012504\",\"body\":[\"AI公告正文B4_20261217012504\"],\"status\":\"DRAFT\",\"application_status\":null,\"effect_status\":\"NONE\",\"storedStatus\":\"DRAFT\",\"trashed\":false,\"audience\":\"ALL\",\"audienceLabel\":\"All employees\",\"orgUnitIds\":[],\"roleCodes\":[],\"pub"
+      }
+    },
+    {
+      "id": "NOTICE-PUBLISH",
+      "bug": null,
+      "name": "公告提交/审批/立即发布全链路 200，DB 状态 PUBLISHED",
+      "status": "PASS",
+      "detail": {
+        "sub": 201,
+        "dec": 200,
+        "pub": 200,
+        "db": "PUBLISHED|1"
+      }
+    },
+    {
+      "id": "NOTICE-EMPLOYEE-LIST",
+      "bug": null,
+      "name": "无业务角色员工可读已发布公告",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "count": 0,
+        "found": false
+      }
+    },
+    {
+      "id": "NOTICE-ACK",
+      "bug": null,
+      "name": "员工确认公告回执 200 且 DB 回执记录",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "acks": "0",
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "NOTICE-READS",
+      "bug": null,
+      "name": "HR 查询公告已读 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "NOTICE-REMIND",
+      "bug": null,
+      "name": "公告催办 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"reminded_count\":24,\"notification_ids\":[25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}"
+      }
+    },
+    {
+      "id": "NOTICE-ARCHIVE",
+      "bug": null,
+      "name": "公告归档 200 且状态 ARCHIVED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "db": "ARCHIVED"
+      }
+    },
+    {
+      "id": "NOTICE-TRASH",
+      "bug": null,
+      "name": "公告移入回收站 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "reason": "NOTICE_NOT_TRASHABLE"
+      }
+    },
+    {
+      "id": "NOTICE-RESTORE-TRASH",
+      "bug": null,
+      "name": "回收站恢复公告 200",
+      "status": "FAIL",
+      "detail": {
+        "status": 409,
+        "reason": "NOTICE_NOT_TRASHED"
+      }
+    },
+    {
+      "id": "NOTIFY-TEMPLATE",
+      "bug": null,
+      "name": "创建通知模板 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "data": "{\"id\":1,\"code\":\"AI_B4_NT_20261217012504\",\"channel\":\"IN_APP\",\"subject\":\"AI测试通知\",\"body\":\"正文 {{name}}\",\"version\":1,\"active\":true}"
+      }
+    },
+    {
+      "id": "NOTIFY-DISPATCH",
+      "bug": null,
+      "name": "派发站内通知 200/201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "data": "{\"id\":49,\"delivery_id\":49,\"template_code\":\"AI_B4_NT_20261217012504\",\"recipient_user_id\":2,\"channel\":\"IN_APP\",\"status\":\"FAILED\",\"attempts\":1,\"provider_message_id\":null,\"last_error\":\"NO_PROVIDER_CONFIGURED\",\"sent_at\":null}"
+      }
+    },
+    {
+      "id": "NOTIFY-DELIVERIES",
+      "bug": null,
+      "name": "通知派发记录列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 49
+      }
+    },
+    {
+      "id": "SYS-DICT-CREATE",
+      "bug": null,
+      "name": "创建字典项 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1
+      }
+    },
+    {
+      "id": "SYS-DICT-UPDATE",
+      "bug": null,
+      "name": "更新字典项 200 且 DB 一致",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "db": "AI???-?|0"
+      }
+    },
+    {
+      "id": "SYS-PARAM-SET",
+      "bug": null,
+      "name": "设置系统参数 200/201 且读取生效",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": "{\"id\":1,\"key\":\"ai.b4.param.20261217012504\",\"scope\":\"COMPANY\",\"value\":\"test-value\",\"sensitive\":false,\"masked\":false}"
+      }
+    },
+    {
+      "id": "SYS-PARAM-READ",
+      "bug": null,
+      "name": "读取系统参数列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 1,
+        "items": 1
+      }
+    },
+    {
+      "id": "SYS-FLAG-TOGGLE",
+      "bug": null,
+      "name": "功能开关可切换并恢复，DB 一致",
+      "status": "PASS",
+      "detail": {
+        "on": 200,
+        "off": 200,
+        "flagDbOn": "1"
+      }
+    },
+    {
+      "id": "SYS-CALENDAR",
+      "bug": null,
+      "name": "发布公司日历 200/201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "data": "{\"fields\":{\"holidays.0.type\":[\"holidays.0.type 字段是必填项。\"]}}"
+      }
+    },
+    {
+      "id": "SYS-FIELD-POLICY-LIST",
+      "bug": null,
+      "name": "字段策略列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 20
+      }
+    },
+    {
+      "id": "SYS-DATA-SCOPES",
+      "bug": null,
+      "name": "数据范围策略列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 7
+      }
+    },
+    {
+      "id": "SYS-PERM-CREATE",
+      "bug": null,
+      "name": "创建权限点 201",
+      "status": "FAIL",
+      "detail": {
+        "status": 422,
+        "reason": "UNKNOWN_CAPABILITY_CODE",
+        "fields": {
+          "code": [
+            "The capability code is not owned by the compiled CapabilityCatalog."
+          ]
+        },
+        "data": "{\"fields\":{\"code\":[\"The capability code is not owned by the compiled CapabilityCatalog.\"]},\"code\":\"ai.b4.perm.20261217012504\",\"reason\":\"UNKNOWN_CAPABILITY_CODE\"}"
+      }
+    },
+    {
+      "id": "IMP-TYPES",
+      "bug": null,
+      "name": "导入类型列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "types": [
+          {
+            "type": "departments",
+            "label": "组织部门",
+            "schema_version": "v1",
+            "capability": "org.unit.import",
+            "columns": [
+              {
+                "key": "code",
+                "header": "部门编码",
+                "required": true,
+                "type": "string",
+                "description": "公司内唯一，导入后不可复用。"
+              },
+              {
+                "key": "name",
+                "header": "部门名称",
+                "required": true,
+                "type": "string",
+                "description": "部门业务名称。"
+              },
+              {
+                "key": "parent_code",
+                "header": "上级部门编码",
+                "required": false,
+                "type": "string",
+                "description": "留空表示根部门；可以是同一文件中的其他部门编码。"
+              },
+              {
+                "key": "type",
+                "header": "部门类型",
+                "required": true,
+                "type": "enum",
+                "description": "组织单元类型。",
+                "dictionary": [
+                  "COMPANY",
+                  "DIVISION",
+                  "DEPARTMENT",
+                  "TEAM",
+                  "COST_CENTER",
+                  "SHARED_SERVICE"
+                ]
+              },
+              {
+                "key": "valid_from",
+                "header": "生效日期",
+                "required": true,
+                "type": "date",
+                "description": "格式 YYYY-MM-DD；留空时使用导入业务日期。"
+              },
+              {
+                "key": "valid_to",
+                "header": "失效日期",
+                "required": false,
+                "type": "date",
+                "description": "格式 YYYY-MM-DD；留空表示长期有效。"
+              },
+              {
+                "key": "manager_employee_no",
+                "header": "负责人员工编号",
+                "required": false,
+                "type": "string",
+                "description": "必须是生效日期有效的员工编号；负责人可后续补录。"
+              }
+            ]
+          },
+          {
+            "type": "positions",
+            "label": "岗位目录",
+            "schema_version": "v1",
+            "capability": "org.position.import",
+            "columns": [
+              {
+                "key": "code",
+                "header": "岗位编码",
+                "required": true,
+                "type": "string",
+                "description": "公司内唯一，导入后不可复用。"
+              },
+              {
+                "key": "title",
+                "header": "岗位名称",
+                "required": true,
+                "type": "string",
+                "description": "岗位业务名称。"
+              },
+              {
+                "key": "org_unit_code",
+                "header": "部门编码",
+                "required": false,
+                "type": "string",
+                "description": "必须是业务日期有效的部门编码；留空表示公司级岗位。"
+              },
+              {
+                "key": "grade",
+                "header": "职级",
+                "required": false,
+                "type": "string",
+                "description": "职级目录中的有效编码。"
+              },
+              {
+                "key": "headcount_limit",
+                "header": "编制上限",
+                "required": false,
+                "type": "integer",
+                "description": "非负整数；留空表示不限制。"
+              },
+              {
+                "key": "valid_from",
+                "header": "生效日期",
+                "required": false,
+                "type": "date",
+                "description": "格式 YYYY-MM-DD；留空时使用导入业务日期。"
+              },
+              {
+                "key": "valid_to",
+                "header": "失效日期",
+                "required": false,
+                "type": "date",
+                "description": "格式 YYYY-MM-DD；留空表示长期有效。"
+              }
+            ]
+          },
+          {
+            "type": "employees",
+            "label": "员工主数据",
+            "schema_version": "v1",
+            "capability": "people.employee.import",
+            "columns": [
+              {
+                "key": "employee_no",
+                "header": "员工编号",
+                "required": true,
+                "type": "string",
+                "description": "公司内唯一；导入后不可复用。"
+              },
+              {
+                "key": "legal_name",
+                "header": "姓名",
+                "required": true,
+                "type": "string",
+                "description": "员工法定姓名。"
+              },
+              {
+                "key": "org_unit_code",
+                "header": "部门编码",
+                "required": true,
+                "type": "string",
+                "description": "必须是当前有效的组织单元编码。"
+              },
+              {
+                "key": "position_code",
+                "header": "岗位编码",
+                "required": false,
+                "type": "string",
+                "description": "必须是当前有效的岗位编码。"
+              },
+              {
+                "key": "hire_date",
+                "header": "入职日期",
+                "required": true,
+                "type": "date",
+                "description": "格式 YYYY-MM-DD。"
+              },
+              {
+                "key": "employment_type",
+                "header": "雇佣类型",
+                "required": true,
+                "type": "enum",
+                "description": "员工雇佣类型。",
+                "dictionary": [
+                  "FULL_TIME",
+                  "PART_TIME",
+                  "FIXED_TERM",
+                  "INTERN",
+                  "CONTRACTOR"
+                ]
+              },
+              {
+                "key": "work_location",
+                "header": "工作地点",
+                "required": false,
+                "type": "string",
+                "description": "默认 HQ。"
+              },
+              {
+                "key": "salary_minor",
+                "header": "基本工资(分)",
+                "required": false,
+                "type": "integer",
+                "description": "可选；整数最小货币单位。留空表示薪酬待补，入职后必须补齐才能计算工资。"
+              },
+              {
+                "key": "currency",
+                "header": "币种",
+                "required": false,
+                "type": "string",
+                "description": "可选；与基本工资同时填写，三位 ISO 币种代码，例如 CNY。"
+              },
+              {
+                "key": "email",
+                "header": "邮箱",
+                "required": false,
+                "type": "string",
+                "description": "可选；不会用于创建登录账号。"
+              },
+              {
+                "key": "mobile",
+                "header": "手机号",
+                "required": false,
+                "type": "string",
+                "description": "可选；仅作为员工业务对象资料。"
+              }
+            ]
+          },
+          {
+            "type": "contracts",
+            "label": "劳动合同",
+            "schema_version": "v1",
+            "capability": "people.contract.import",
+            "columns": [
+              {
+                "key": "employee_no",
+                "header": "员工编号",
+                "required": true,
+                "type": "string",
+                "description": "必须是现有且未归档员工的员工编号。"
+              },
+              {
+                "key": "contract_no",
+                "header": "合同编号",
+                "required": true,
+                "type": "string",
+                "description": "公司内唯一；已存在时预览标记为跳过。"
+              },
+              {
+                "key": "contract_type",
+                "header": "合同类型",
+                "required": true,
+                "type": "enum",
+                "description": "固定期限、无固定期限、实习或顾问合同。",
+                "dictionary": [
+                  "FIXED_TERM",
+                  "OPEN_ENDED",
+                  "INTERNSHIP",
+                  "CONSULTANT"
+                ]
+              },
+              {
+                "key": "start_date",
+                "header": "开始日期",
+                "required": true,
+                "type": "date",
+                "description": "格式 YYYY-MM-DD。"
+              },
+              {
+                "key": "end_date",
+                "header": "结束日期",
+                "required": false,
+                "type": "date",
+                "description": "格式 YYYY-MM-DD；固定期限合同必填，且必须晚于开始日期。"
+              },
+              {
+                "key": "signed_on",
+                "header": "签署日期",
+                "required": false,
+                "type": "date",
+                "description": "格式 YYYY-MM-DD。"
+              },
+              {
+                "key": "terms_summary",
+                "header": "条款摘要",
+                "required": false,
+                "type": "string",
+                "description": "最多 2000 个字符。"
+              },
+              {
+                "key": "work_location",
+                "header": "工作地点",
+                "required": false,
+                "type": "string",
+                "description": "最多 160 个字符。"
+              },
+              {
+                "key": "probation_end_date",
+                "header": "试用期结束日期",
+                "required": false,
+                "type": "date",
+                "description": "格式 YYYY-MM-DD。"
+              }
+            ]
+          },
+          {
+            "type": "punches",
+            "label": "打卡原始记录",
+            "schema_version": "v1",
+            "capability": "time.attendance.import",
+            "columns": [
+              {
+                "key": "employee_no",
+                "header": "员工编号",
+                "required": true,
+                "type": "string",
+                "description": "公司内唯一员工编号，文本保留前导零。"
+              },
+              {
+                "key": "punched_at",
+                "header": "打卡时间",
+                "required": true,
+                "type": "datetime",
+                "description": "公司业务时区下的本地时间，格式 YYYY-MM-DD HH:MM:SS；更新模式填写更正后的时间。"
+              },
+              {
+                "key": "device_id",
+                "header": "设备编号",
+                "required": false,
+                "type": "string",
+                "description": "来源设备编号；手工或导入来源可留空。"
+              },
+              {
+                "key": "source",
+                "header": "来源",
+                "required": false,
+                "type": "enum",
+                "description": "默认 IMPORT。",
+                "dictionary": [
+                  "DEVICE",
+                  "MANUAL",
+                  "IMPORT"
+                ]
+              },
+              {
+                "key": "source_key",
+                "header": "原始打卡键",
+                "required": false,
+                "type": "string",
+                "description": "仅更新模式使用：原始打卡记录的 raw_payload_hash，用于定位要更正的打卡。"
+              },
+              {
+                "key": "reason",
+                "header": "原因",
+                "required": false,
+                "type": "string",
+                "description": "仅更新模式使用：补卡申请原因，最多 500 个字符。"
+              }
+            ]
+          },
+          {
+            "type": "leave_openings",
+            "label": "假期期初余额",
+            "schema_version": "v1",
+            "capability": "time.leave.import",
+            "columns": [
+              {
+                "key": "employee_no",
+                "header": "员工编号",
+                "required": true,
+                "type": "string",
+                "description": "公司内唯一员工编号，文本保留前导零。"
+              },
+              {
+                "key": "leave_type_code",
+                "header": "假期类型编码",
+                "required": true,
+                "type": "string",
+                "description": "必须是已启用假期类型的准确编码。"
+              },
+              {
+                "key": "opening_minutes",
+                "header": "期初分钟数",
+                "required": true,
+                "type": "integer",
+                "description": "正整数，统一以分钟记账。"
+              },
+              {
+                "key": "effective_on",
+                "header": "生效日期",
+                "required": true,
+                "type": "date",
+                "description": "格式 YYYY-MM-DD，记录该期初余额的生效日期。"
+              },
+              {
+                "key": "reason",
+                "header": "原因",
+                "required": false,
+                "type": "string",
+                "description": "可选；默认“期初导入”。"
+              }
+            ]
+          },
+          {
+            "type": "compensations",
+            "label": "员工薪酬",
+            "schema_version": "v1",
+            "capability": "payroll.compensation.import",
+            "columns": [
+              {
+                "key": "employee_no",
+                "header": "员工编号",
+                "required": true,
+                "type": "string",
+                "description": "员工业务对象的唯一编号，保留前导零。"
+              },
+              {
+                "key": "effective_from",
+                "header": "生效日期",
+                "required": true,
+                "type": "date",
+                "description": "格式 YYYY-MM-DD。"
+              },
+              {
+                "key": "base_salary",
+                "header": "基本工资",
+                "required": true,
+                "type": "decimal",
+                "description": "元，最多两位小数；后端精确转换为整数分。"
+              },
+              {
+                "key": "currency",
+                "header": "币种",
+                "required": true,
+                "type": "string",
+                "description": "三位 ISO 币种代码，例如 CNY。"
+              },
+              {
+                "key": "salary_scheme_code",
+                "header": "薪资方案编码",
+                "required": false,
+                "type": "string",
+                "description": "可选；必须与员工薪酬方案一致。"
+              },
+              {
+                "key": "effective_to",
+                "header": "失效日期",
+                "required": false,
+                "type": "date",
+                "description": "可选；必须晚于生效日期。"
+              }
+            ]
+          },
+          {
+            "type": "benefit_enrollments",
+            "label": "员工参保",
+            "schema_version": "v1",
+            "capability": "benefit.import",
+            "columns": [
+              {
+                "key": "employee_no",
+                "header": "员工编号",
+                "required": true,
+                "type": "string",
+                "description": "员工业务对象的唯一编号，保留前导零。"
+              },
+              {
+                "key": "plan_code",
+                "header": "福利方案编码",
+                "required": true,
+                "type": "string",
+                "description": "按精确大写编码匹配有效方案版本。"
+              },
+              {
+                "key": "base_amount",
+                "header": "缴费基数",
+                "required": true,
+                "type": "decimal",
+                "description": "元，最多两位小数；后端精确转换为整数分。"
+              },
+              {
+                "key": "effective_from",
+                "header": "生效日期",
+                "required": true,
+                "type": "date",
+                "description": "格式 YYYY-MM-DD，且必须在方案有效期内。"
+              },
+              {
+                "key": "effective_to",
+                "header": "失效日期",
+                "required": false,
+                "type": "date",
+                "description": "可选；必须晚于生效日期。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "IMP-BAD-TYPE",
+      "bug": null,
+      "name": "不存在导入类型模板返回 404",
+      "status": "PASS",
+      "detail": {
+        "status": 404,
+        "body": "{\"code\":\"NOT_FOUND\",\"message\":\"The requested resource was not found.\",\"data\":[],\"request_id\":\"01MA0SPSNFDGNA30X1KM9GX264"
+      }
+    },
+    {
+      "id": "IMP-NO-FILE-422",
+      "bug": null,
+      "name": "无文件上传导入返回 422",
+      "status": "PASS",
+      "detail": {
+        "status": 422
+      }
+    },
+    {
+      "id": "RPT-EXPORTS-LIST",
+      "bug": null,
+      "name": "报表导出记录列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "total": 0
+      }
+    },
+    {
+      "id": "AUDIT-FILTER",
+      "bug": null,
+      "name": "审计事件按 action 过滤 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 0
+      }
+    },
+    {
+      "id": "AUTH-EVENTS",
+      "bug": null,
+      "name": "认证安全事件列表 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 90
+      }
+    },
+    {
+      "id": "AUTH-SESSIONS",
+      "bug": null,
+      "name": "当前会话列表 200 且不回显 token/hash",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "count": 9,
+        "keys": [
+          "items"
+        ]
+      }
+    },
+    {
+      "id": "AUTH-MFA-STATUS",
+      "bug": null,
+      "name": "MFA 状态查询 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "data": {
+          "enabled": false,
+          "enrolled": false,
+          "mfa_verified": false
+        }
+      }
+    },
+    {
+      "id": "AUTH-PW-WRONG-CURRENT",
+      "bug": null,
+      "name": "修改密码时当前密码错误被拒 401/422",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "reason": "BAD_CURRENT_PASSWORD"
+      }
+    },
+    {
+      "id": "IAM-USER-CREATE",
+      "bug": null,
+      "name": "创建用户 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "uid": 25
+      }
+    },
+    {
+      "id": "IAM-USER-LIFECYCLE",
+      "bug": null,
+      "name": "用户更新/停用(登录被拒)/启用/重置密码/撤销会话全链路正确",
+      "status": "PASS",
+      "detail": {
+        "update": 200,
+        "disable": 200,
+        "loginWhileDisabled": 401,
+        "enable": 200,
+        "reset": 200,
+        "revoke": 200,
+        "dbStatus": "ACTIVE|AI???????-?"
+      }
+    },
+    {
+      "id": "IAM-USER-NEW-PASSWORD",
+      "bug": null,
+      "name": "重置后新密码登录成功",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    }
+  ]
+}

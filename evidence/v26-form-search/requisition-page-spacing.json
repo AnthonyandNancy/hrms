@@ -1,0 +1,43 @@
+{
+  "measurements": [
+    {
+      "viewport": {
+        "name": "desktop-1920",
+        "width": 1920,
+        "height": 893
+      },
+      "geometry": {
+        "bodyGap": "16px",
+        "searchToFollowingGap": 16,
+        "mainPaddingLeft": "24px",
+        "documentOverflowX": false
+      }
+    },
+    {
+      "viewport": {
+        "name": "laptop-1440",
+        "width": 1440,
+        "height": 900
+      },
+      "geometry": {
+        "bodyGap": "16px",
+        "searchToFollowingGap": 16,
+        "mainPaddingLeft": "24px",
+        "documentOverflowX": false
+      }
+    },
+    {
+      "viewport": {
+        "name": "narrow-640",
+        "width": 640,
+        "height": 900
+      },
+      "geometry": {
+        "bodyGap": "16px",
+        "searchToFollowingGap": 16,
+        "mainPaddingLeft": "16px",
+        "documentOverflowX": false
+      }
+    }
+  ]
+}

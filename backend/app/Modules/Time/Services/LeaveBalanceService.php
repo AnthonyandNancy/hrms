@@ -85,7 +85,16 @@ final class LeaveBalanceService
 
         $typeIds = LeaveAccount::query()
             ->where('employment_id', $employmentId)
-            ->where('opened_on', '<=', $asOf)
+            ->where(function ($query) use ($employmentId, $asOf): void {
+                $query->where('opened_on', '<=', $asOf)
+                    ->orWhereExists(function ($ledger) use ($employmentId, $asOf): void {
+                        $ledger->selectRaw('1')
+                            ->from('leave_ledger_entries')
+                            ->whereColumn('leave_ledger_entries.leave_type_id', 'leave_accounts.leave_type_id')
+                            ->where('leave_ledger_entries.employment_id', $employmentId)
+                            ->where('leave_ledger_entries.effective_on', '<=', $asOf);
+                    });
+            })
             ->where(function ($query) use ($asOf): void {
                 $query->whereNull('closed_on')->orWhere('closed_on', '>', $asOf);
             })
