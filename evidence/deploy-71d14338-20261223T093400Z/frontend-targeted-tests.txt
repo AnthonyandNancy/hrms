@@ -1,0 +1,10 @@
+
+ RUN  v3.2.7 D:/code/ai/factoryHR/.worktrees/main-deploy-71d14338-20261223T093400Z/frontend
+
+ ✓ tests/unit/apiErrorFeedback.spec.ts (29 tests) 142ms
+
+ Test Files  1 passed (1)
+      Tests  29 passed (29)
+   Start at  17:58:56
+   Duration  6.06s (transform 232ms, setup 0ms, collect 3.69s, tests 142ms, environment 1.36s, prepare 200ms)
+

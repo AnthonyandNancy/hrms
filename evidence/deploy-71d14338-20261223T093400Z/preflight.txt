@@ -1,0 +1,15 @@
+Deployment preflight
+Started: 2026-12-23T09:34:00Z
+Source: clean detached worktree of main (git worktree add --detach)
+Worktree: .worktrees/main-deploy-71d14338-20261223T093400Z
+Git HEAD: 71d143388c44785fed26bb48f38e2fbfd7623382
+Git subject: fix: 关闭 BUG-0168/0186/0184/0209 四项 P1 缺陷并固化部署证据
+Tracked changes in clean worktree: 0
+Main worktree branch: main
+Main/HEAD/origin-main: 71d143388c44785fed26bb48f38e2fbfd7623382 71d143388c44785fed26bb48f38e2fbfd7623382 71d143388c44785fed26bb48f38e2fbfd7623382
+Main worktree status entries: 14
+Release tag: main-71d14338-20261223T093400Z-cn-deploy
+Build time: 2026-12-23T09:34:00Z
+Host URL: http://localhost:5180
+Pre-reset database: tables=189 migrations=135 users=8 persons=21 employments=19
+Deployment source: clean detached worktree of main; main-worktree code not included (main worktree was clean at start)

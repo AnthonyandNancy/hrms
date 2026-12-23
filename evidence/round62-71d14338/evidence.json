@@ -1,0 +1,58 @@
+{
+  "round": 62,
+  "date": "2026-12-23",
+  "deployment": "71d143388c44785fed26bb48f38e2fbfd7623382",
+  "build_time": "2026-12-23T09:34:00Z",
+  "environment": "local",
+  "method": "Playwright MCP real Chromium + authenticated browser fetch + read-only MySQL queries",
+  "p1_recheck": {
+    "BUG-0168": {
+      "status": "FIXED",
+      "evidence": "/v1/health/ready checks.app_key=true; POST /v1/persons with mobile+id_number -> 201 person 19; request_id 01MAH72EJAXZ1404YRKC9CDM4F"
+    },
+    "BUG-0184": {
+      "status": "FIXED_GUARD",
+      "evidence": "plan 1 enrollment 1 period 2027-04 -> 201 tx 1; enrollment 2 same plan+period -> 409 BENEFIT_PERIOD_DUPLICATE (01MAH760K602XCPQAM1ME1ERQX); frozen grouping inspected in source only"
+    },
+    "BUG-0186": {
+      "status": "FIXED_BINDING",
+      "evidence": "container resolves EmploymentAssigneeEligibility; disabled demo.manager session revoked 401 SESSION_INVALID; admin override on case 7 with reason -> 200 APPROVED; on-leave identity employment route blocked by overlap fixture so leave-based branch not fully live-proven"
+    },
+    "BUG-0209": {
+      "status": "FIXED",
+      "evidence": "AUDITOR user 8 POST /v1/audit/events/export without key and with key -> 403 CAPABILITY_DENIED iam.audit.export; admin without key -> 422; same key replay -> identical request_id 01MAH7YVXQTGCCR073E814AS1K"
+    }
+  },
+  "carried_over_confirmed": {
+    "BUG-0170": "4 synthetic candidates created; page=2&page_size=2 and page=-5&page_size=abc both return total=4, page=1, page_size=4, all 4 names",
+    "BUG-0177": "expired contract id=2 display_status=EXPIRED days_to_expiry=-326 still advertises [people.contract.detail.amend, people.contract.detail.terminate]; both real calls -> 409 CONFLICT",
+    "BUG-0187": "enrollment id=3 effective_to=2027-06-30; transaction period 2027-09 -> 201 RECORDED tx id=3",
+    "BUG-0196": "benefit plan id=2 employer_rate=1.250000 -> 201 CREATED",
+    "BUG-0199": "enrollment id=1 plan effective_from=2027-01-01; transaction period 2029-01 -> 201 RECORDED tx id=4",
+    "BUG-0215": "as_of=2020-01-01 ignored on /v1/time/leave/requests?scope=all (8 rows) and /v1/benefits/plans (2 rows)"
+  },
+  "page_sweep": "27 workspace pages navigated with waitUntil=networkidle; all 200 titles and no page errors/console errors; API response trace captured; all page-level GET calls 200",
+  "role_inventory": "14 roles; SUPER_ADMIN 38 pages/1 member, HR_ADMIN 28 pages/138 caps/1 member, 7 users total; 55 catalog nodes, 20 workspace pages",
+  "cleanup_note": "Only synthetic AI_TEST_20261223_R62_* data and newly created AUDITOR user 8 were introduced; demo.manager (user 3) was disabled and re-enabled with auth_version 2 restored; no DML used",
+  "additional_rechecks": {
+    "BUG-0199": "Future plan id=3 effective 2028-07-01..2028-12-31; enrollment id=5 2028-01-01..2028-06-30 -> 201 (01MAH8BJF23F05XD5R4193ZZ1C); transaction id=7 period 2028-01 -> 201 RECORDED 23000/41000 (01MAH8BJGTSTFSRM3G9KS5WAQZ); reversed by tx id=8 (01MAH8BNY4305TCQZQKCD2KWGR)",
+    "BUG-0215_employees_as_of": "403 for historical as_of is authorization-as-of behavior (EmployeeController::assertDirectoryRead), not as_of ignored; not a new defect",
+    "auditor_negative_permissions": [
+      "403 CAPABILITY_DENIED benefit.manage 01MAH8C381374VJ1NN52V6VW6K",
+      "403 CAPABILITY_DENIED iam.user.create 01MAH8C393DKD0R3B9YR8RYVHG",
+      "404 NOT_FOUND on /v1/cases/6/decide 01MAH8C3A5AVQWC0D7K6VSCVYP"
+    ],
+    "cleanup": "Synthetic auditor user 8 disabled twice; final DISABLED auth_version=3 sessions_revoked=1 (01MAH8C9NYDBYJK16RASB34NRJ); synthetic pre-plan transactions reversed to zero net",
+    "BUG-0190": "session 1 (01MAH8K71N1S6RW3NWHFRAZX3F), enrollment 1 cancelled (01MAH8KHGGPRTCM4JGYBFR11K6), checkin still 201 checkin_id=1 (01MAH8KXYG2050VYYB81PVPTVH)",
+    "BUG-0191": "session 1 COMPLETED (01MAH8M4NHH0CXC6RFRC702FYT), enrollment 2 201 ENROLLED (01MAH8M821MYG6HGX2P63A75G4), cancelled afterwards",
+    "requisition_observation": "requisition 1 PENDING_APPROVAL/case 15 (01MAH8EA89R4C6AKZ87ZX60GA0) closed directly 200 CLOSED (01MAH8EEA5E9SQ0C7QN48J9WJ7); recorded as observation, not new defect",
+    "BUG-0180": "v1 id=1 (01MAH8NSP90966FF8F5PFJ5Z5M), v2 id=2 (01MAH8NSQXTYSR1TE36A4FY20Y); v2 publish 200; v1 publish 200 despite lower version (01MAH8NSV3FKY4CRMFARM1GRWW), v2 ARCHIVED v1 PUBLISHED",
+    "BUG-0183": "education id=1 created (01MAH8PB5YH1WX4VN4RQBSJ4XT); DELETE with effective_from 2028-01-01 -> 200 retired=true superseded_at 2026-12-23T10:56:03Z (01MAH8PEXSM1C91VE41KF7KTZ8)",
+    "BUG-0185": "NOT RUN full semantics; terms 2026-01-01 rejected 409 TERMS_EFFECTIVE_DATE_NOT_MONOTONIC (01MAH8P0H9C1V9GAHYSPDZR699), 2027-01-01 created terms id=19 (01MAH8P44K62V75YYZDV3SCD2D)",
+    "BUG-0189": "course A 1 (01MAH8Q0GJS545WBXCG0RQ4JDM), course B 2 (01MAH8Q0J44WD6ATYH484K4K0K), session 2 course A (01MAH8Q8FQ1JAJM1PN11S72QSV), enrollment 3 (01MAH8Q8HCEZANCFJ51TTEYTS9), checkin 2 (01MAH8Q8K19MGVB2YTTWQKX897), exam B 1 (01MAH8Q0P90JEQB5QV621ZN7A3), attempt 1 201 PASS/88 (01MAH8Q8MXN66YYMKDNF19SYZN)",
+    "BUG-0188": "subscription id=1 (01MAH8QM2MFG4C73JXD2QA0D7X), nextRunAt 2027-01-23; read-only DB report_subscriptions=1 report_runs=0",
+    "BUG-0194": "INACTIVE org id=108 (01MAH8R5KCPN5121JSZKV573P4); secondment assignment_id=22 201 SECONDMENT (01MAH8R5NC4CP4E3N4VRYYT5KH)",
+    "BUG-0195": "INACTIVE org id=108; direct assignment id=23 201 MATRIX (01MAH8RA4J9ZXBMP3WDMJ0ZH3F)",
+    "BUG-0211": "NOT RUN in current deployment: template id=1 (01MAH8S0FKHH12D97PAC6CHV94), dispatch to 999999 FAILED NO_PROVIDER_CONFIGURED (01MAH8S0GVR5M7X9ZKDZ5KTBZJ), dispatch to 1 FAILED NO_PROVIDER_CONFIGURED (01MAH8SAPHEAPJDWYJ204CWQ2K), unread=true returned []; not claimed fixed"
+  }
+}

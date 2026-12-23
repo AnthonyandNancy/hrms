@@ -1,0 +1,13 @@
+=== docker compose ps ===
+factoryhr-minio-1|minio/minio:latest|Up 4 hours (healthy)
+factoryhr-mysql-1|mysql:8.4|Up 4 hours (healthy)
+factoryhr-nginx-1|factoryhr/frontend:main-606d0905-20261223T045736Z-cn-deploy|Up 4 hours (healthy)
+factoryhr-php-app-1|factoryhr/php-app:main-606d0905-20261223T045736Z-cn-deploy|Up 4 hours (healthy)
+factoryhr-php-scheduler-1|factoryhr/php-app:main-606d0905-20261223T045736Z-cn-deploy|Up 4 hours (healthy)
+factoryhr-php-worker-1|factoryhr/php-app:main-606d0905-20261223T045736Z-cn-deploy|Up 4 hours (healthy)
+factoryhr-redis-1|redis:7-alpine|Up 4 hours (healthy)
+=== volumes ===
+factoryhr_app-storage
+factoryhr_minio-data
+factoryhr_mysql-data
+factoryhr_redis-data

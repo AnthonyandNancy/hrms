@@ -1,0 +1,4 @@
+factoryhr_mysql-data ABSENT
+factoryhr_app-storage ABSENT
+factoryhr_minio-data ABSENT
+factoryhr_redis-data ABSENT

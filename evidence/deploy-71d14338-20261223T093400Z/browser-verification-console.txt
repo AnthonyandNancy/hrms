@@ -1,0 +1,62 @@
+{
+  "login": {
+    "title": "登录 · HRMS",
+    "usernameField": true,
+    "passwordField": true,
+    "loginStatus": 200,
+    "postLoginUrl": "http://localhost:5180/dashboard"
+  },
+  "dashboard": {
+    "url": "http://localhost:5180/dashboard",
+    "title": "首页看板 · HRMS",
+    "headings": [
+      "人力仪表盘",
+      "部门人数分析",
+      "员工构成",
+      "近期动态",
+      "合同到期提醒",
+      "最近公告",
+      "工作提醒",
+      "招聘进展",
+      "薪酬成本"
+    ],
+    "textHasStructure": true,
+    "textHasCompany": true,
+    "textHasSha": true,
+    "metrics": [
+      "7",
+      "7"
+    ],
+    "textSample": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n首页看板\n报表中心\n员工档案\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n招聘需求\n候选人\n培训管理\n公告通知\n仪表盘\n/\n首页看板\nDE\ndemo.admin\n首页看板\n人力仪表盘\n\n部门人数、员工构成、近期动态、工作提醒与招聘进展在本页统一展示；指标、单位、口径与不可用原因均由服务端提供。\n\n刷新快照\n业务日期\n查询\n重置\n部门人数\n员工构成\n近期动态\n工作提醒\n招聘进展\n截至 2026年12月23日\n实时快照\n数据更新于 2026-12-23 18:06\n可用指标 7 / 7\n在职人数\n可用\n\n18人\n\n截至 2026年12月23日\n按当前授权范围\n计算于 2026-12-23 18:06\n实时\n\n查看员工明细\n试用期人数\n可用\n\n1人\n\n截至 2026年12月23日\n按当前授权范围\n计算于 2026-12-23 18:06\n实时\n\n查看员工明细\n即将到期合同\n可用\n\n0份\n\n截至 2026年12月23日\n按当前授权范围\n计算于 2026-12-23 18:06\n实时\n\n查看合同明细\n待审批事项\n可用\n\n0项\n\n截至 2026年12月23日\n按当前授权范围\n计算于 2026-12-23 18:06\n实时\n\n进入流程中心\n假期负债\n可用\n\n96,000分钟\n\n截至 2026年12月23日\n按当前授权范围\n计算于 2026-12-23 18:06\n实时\n\n查看假期余额\n薪酬成本\n可用\n\n0.00元\n\n截至 2026年12月23日\n按当前授权范围\n计算于 2026-12-23 18:06\n实时\n\n进入薪资核算\n招聘漏斗\n可用\n\n0人\n\n截至 2026年12月23日\n按当前授权范围\n计算于 2026-12-23 18:06\n实时\n\n进入候选人\n部门人数分析\n\n按服务端返回的授权员工行聚合；不另算部门分母，不补造组织。\n\n截至 2026年12月23日\n在职合计 18 人\n覆盖 8 个组织\n平台组\n7 人\n销售部\n3 人\n技术组\n2 人\n运营部\n2 人\n锦禾人事"
+  },
+  "employees": {
+    "url": "http://localhost:5180/hr/employees",
+    "title": "员工列表 · HRMS",
+    "rows": 25,
+    "textHasCompany": true,
+    "textHasSha": true,
+    "headings": [
+      "员工列表"
+    ],
+    "rowSamples": [
+      "DEMO-0001 张伟 平台组 — 在职全职 2026年1月1日 查看 归档",
+      "DEMO-0002 李娜 平台组 — 在职全职 2026年1月1日 查看 归档",
+      "DEMO-0003 王强 平台组 — 在职全职 2026年1月1日 查看 归档"
+    ]
+  },
+  "notices": {
+    "url": "http://localhost:5180/notices",
+    "title": "公告列表 · HRMS",
+    "textHasCompany": true,
+    "textHasSha": true,
+    "hasNoticeCopy": true,
+    "headings": [
+      "公告工作台"
+    ],
+    "textSample": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n岗位管理\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n薪资管理\n绩效考核\n系统管理\n招聘需求\n候选人\n培训管理\n公告通知\n公告列表\n公告通知\n/\n公告列表\nDE\ndemo.admin\n公告列表\n公告工作台\n\n公告草稿、审批、发布、受众快照、阅读回执与可恢复回收站统一在此工作台完成。发布是独立动作，保存草稿不会通知任何人。\n\n新建公告草稿\n模板设置\n公告筛选\n全部公告\n生命周期状态\n全部状态\n关键词\n查询\n重置\n\n共 0 条记录，第 1 页，共 1 页\n\n申请状态\n\t\n生效状态\n\t\n标题\n\t\n逻辑公告 / 版本\n\t\n受众\n\t\n作者\n\t\n计划发布时间\n\t\n实际发布时间\n\t\n确认进度\n\t\n操作\n\n暂无公告\n\n共 0 条\n20条/页\n1\n菁禾包装 HRMS\n审计与导出操作会记录操作者、目的与时间\n构建 71d143388c44785fed26bb48f38e2fbfd7623382"
+  },
+  "pageErrors": [],
+  "allConsoleErrors": [
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  ]
+}

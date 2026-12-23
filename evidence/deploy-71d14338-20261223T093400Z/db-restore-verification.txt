@@ -1,0 +1,12 @@
+=== isolated restore verification ===
+temporary_container=factoryhr-restore-check-71d14338-28441 network=none image=mysql:8.4
+tables=189
+migrations=135
+users=8
+persons=21
+employments=19
+assignments=21
+employment_user_links=7
+payroll_runs=1
+cases=1
+company=1|E994A6E7A6BEE4BABAE4BA8BE7AEA1E79086E7B3BBE7BB9F|CN|Asia/Shanghai|CNY

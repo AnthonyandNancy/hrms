@@ -1,0 +1,11 @@
+=== /v1/meta ===
+{"code":"OK","message":"OK","data":{"version":"1.0.0","environment":"local","server_time":"2026-12-23T09:48:05Z","supported_timezones":["UTC","Asia\/Shanghai","Asia\/Singapore","Asia\/Hong_Kong","Asia\/Tokyo"],"api_version":"v1","commit":"71d143388c44785fed26bb48f38e2fbfd7623382","build_time":"2026-12-23T09:34:00Z","spa_build_sha":"71d143388c44785fed26bb48f38e2fbfd7623382"},"request_id":"01MAH4T0NZWTH4A7953DXAGN7C"}
+=== deployed code identity ===
+git_sha=71d143388c44785fed26bb48f38e2fbfd7623382
+release_tag=main-71d14338-20261223T093400Z-cn-deploy
+build_time=2026-12-23T09:34:00Z
+compose_project=factoryhr
+source_worktree=.worktrees/main-deploy-71d14338-20261223T093400Z (detached HEAD at 71d143388c44785fed26bb48f38e2fbfd7623382; tracked changes=0)
+=== migration traceability ===
+source_migrations=135
+image_migrations=135

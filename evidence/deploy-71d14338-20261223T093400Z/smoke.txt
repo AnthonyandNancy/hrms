@@ -1,0 +1,13 @@
+[2026-12-23T09:45:15Z] base_url=http://127.0.0.1:5180
+  live: code=OK request_id=01MAH4MTXVZJ943J84KNJZEXFD
+  ready: code=OK request_id=01MAH4MVCY6MP2P4HC2PCZ39Q8
+  health: code=OK request_id=01MAH4MVWJ9STDFWV0G4AMTXGQ
+  meta-a: code=OK request_id=01MAH4MWBQKC3DPTSW1ZDDCEG7
+  meta-b: code=OK request_id=01MAH4MWSBXPF4AE09W03FB7H7
+  idempotent read: /v1/meta stable fields identical on repeat
+PASS: release commit matches 71d143388c44785fed26bb48f38e2fbfd7623382
+  authorized denial: code=UNAUTHENTICATED status=401
+  secret: code=OK request_id=01MAH4MYAM7R7HY11Q3SHDVCW6
+PASS: secret not echoed by /v1/meta
+PASS: feature route unauthenticated=401
+PASS: smoke base_url=http://127.0.0.1:5180 checks=7

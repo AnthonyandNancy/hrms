@@ -1,0 +1,11 @@
+=== compose ps ===
+factoryhr-minio-1|running|healthy|minio/minio:latest
+factoryhr-mysql-1|running|healthy|mysql:8.4
+factoryhr-nginx-1|running|healthy|factoryhr/frontend:main-71d14338-20261223T093400Z-cn-deploy
+factoryhr-php-app-1|running|healthy|factoryhr/php-app:main-71d14338-20261223T093400Z-cn-deploy
+factoryhr-php-scheduler-1|running|healthy|factoryhr/php-app:main-71d14338-20261223T093400Z-cn-deploy
+factoryhr-php-worker-1|running|healthy|factoryhr/php-app:main-71d14338-20261223T093400Z-cn-deploy
+factoryhr-redis-1|running|healthy|redis:7-alpine
+=== image digests ===
+factoryhr/php-app:[factoryhr/php-app:main-71d14338-20261223T093400Z-cn-deploy]|sha256:17b912ecc05dfd14278f426549d2752e228630cbbb9ff5962cbb5e24f6625f44
+factoryhr/frontend:[factoryhr/frontend:main-71d14338-20261223T093400Z-cn-deploy]|sha256:b79723ab7cc366b87a85de31e504642b5f57d9e0fa2e9d12f950a2c0e2ea4e4b

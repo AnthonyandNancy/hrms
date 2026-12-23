@@ -1,0 +1,28 @@
+=== compose ps ===
+factoryhr-minio-1|running|healthy|minio/minio:latest
+factoryhr-mysql-1|running|healthy|mysql:8.4
+factoryhr-nginx-1|running|healthy|factoryhr/frontend:main-71d14338-20261223T093400Z-cn-deploy
+factoryhr-php-app-1|running|healthy|factoryhr/php-app:main-71d14338-20261223T093400Z-cn-deploy
+factoryhr-php-scheduler-1|running|healthy|factoryhr/php-app:main-71d14338-20261223T093400Z-cn-deploy
+factoryhr-php-worker-1|running|healthy|factoryhr/php-app:main-71d14338-20261223T093400Z-cn-deploy
+factoryhr-redis-1|running|healthy|redis:7-alpine
+=== image digests ===
+factoryhr/php-app:[factoryhr/php-app:main-71d14338-20261223T093400Z-cn-deploy]|sha256:17b912ecc05dfd14278f426549d2752e228630cbbb9ff5962cbb5e24f6625f44
+factoryhr/frontend:[factoryhr/frontend:main-71d14338-20261223T093400Z-cn-deploy]|sha256:b79723ab7cc366b87a85de31e504642b5f57d9e0fa2e9d12f950a2c0e2ea4e4b
+=== health ===
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true},"time":"2026-12-23T09:47:19Z"},"request_id":"01MAH4RK78T5Y1KE7X0BQFQEJ7"}
+=== live ===
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","time":"2026-12-23T09:47:19Z"},"request_id":"01MAH4RKBNTBEMA73W9ESX2JMM"}
+=== ready ===
+{"code":"OK","message":"OK","data":{"status":"ready","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true,"migrations":true,"installation":true,"administrator":true,"app_key":true},"workflow_assignees":"configured","time":"2026-12-23T09:47:19Z"},"request_id":"01MAH4RKFJJ8WRT8QSB94GTN1P"}
+=== meta ===
+{"code":"OK","message":"OK","data":{"version":"1.0.0","environment":"local","server_time":"2026-12-23T09:47:19Z","supported_timezones":["UTC","Asia\/Shanghai","Asia\/Singapore","Asia\/Hong_Kong","Asia\/Tokyo"],"api_version":"v1","commit":"71d143388c44785fed26bb48f38e2fbfd7623382","build_time":"2026-12-23T09:34:00Z","spa_build_sha":"71d143388c44785fed26bb48f38e2fbfd7623382"},"request_id":"01MAH4RKM3GH46D37EYF51TFJN"}
+=== up-json ===
+{"status":"up"}
+
+=== up-text ===
+OK
+
+=== up status ===
+json=200
+text=200

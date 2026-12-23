@@ -1,0 +1,65 @@
+Deployment: factoryhr
+Verified: 2026-12-23T10:07:06Z
+URL: http://localhost:5180
+
+Code
+- Branch: main
+- Git HEAD: 71d143388c44785fed26bb48f38e2fbfd7623382
+- Git subject: fix: 关闭 BUG-0168/0186/0184/0209 四项 P1 缺陷并固化部署证据
+- Release tag: main-71d14338-20261223T093400Z-cn-deploy
+- Build time: 2026-12-23T09:34:00Z
+- Source: clean detached worktree of main (HEAD=71d143388c44785fed26bb48f38e2fbfd7623382, tracked changes=0); main worktree clean at start and no code modified by deployment.
+- Deployed images:
+  - factoryhr/php-app:main-71d14338-20261223T093400Z-cn-deploy sha256:17b912ecc05dfd14278f426549d2752e228630cbbb9ff5962cbb5e24f6625f44
+  - factoryhr/frontend:main-71d14338-20261223T093400Z-cn-deploy sha256:b79723ab7cc366b87a85de31e504642b5f57d9e0fa2e9d12f950a2c0e2ea4e4b
+- /v1/meta commit and spa_build_sha both 71d143388c44785fed26bb48f38e2fbfd7623382; build_time=2026-12-23T09:34:00Z.
+
+Database reset
+- Pre-reset database backup taken and restored in an isolated temporary MySQL container (189 tables, 135 migrations, 8 users, 21 persons, 19 employments, 21 assignments, 7 links, 1 payroll run, 1 case); temporary container removed.
+- Removed old factoryhr stack, network, stale exited project-labeled acceptance containers, and 4 project volumes (factoryhr_mysql-data, factoryhr_app-storage, factoryhr_minio-data, factoryhr_redis-data); all four volumes confirmed ABSENT before fresh install.
+- Fresh install database gate: FRESH_EMPTY; Laravel write PDO matched verified MySQL target.
+- Migration count: 135 (all batch 1); tables: 189.
+- Company: 锦禾人事管理系统 | CN | Asia/Shanghai | CNY.
+- Root org: FACTORYHR-HQ | 锦禾人事管理系统总部 | COMPANY | INSTALL.
+- Administrator: demo.admin | ACTIVE | is_privileged=1.
+
+Seed data
+- iam:seed-demo, people:seed-demo, talent:seed-demo, time:seed-demo: exit 0.
+- people:seed-demo-approvers initial: user=3 linked=0 already=1 skipped=0.
+- demo:seed --live --json: 6/6 domains APPLIED, deferred=[] (organizations 8 rows, people/assignments/terms/leave_openings/payroll_ytd 12 rows each).
+- people:seed-demo-approvers post-import: user=3 linked=3 already=1 skipped=0.
+- time:seed-demo post-import idempotent: employees=0 missing=0 annual_type=1.
+- payroll:seed-parameters --year=2026 --approved-by=1: exit 0 (9 synthetic DEMO-2026-V1 statutory rows, is_demo=1).
+- Final counts: users=7 persons=18 employments=18 org_units=8 assignments=20 employment_terms=18
+  leave_accounts=18 leave_ledger_entries=18 stg_leave_openings=12 payroll_ytd=12
+  employment_user_links=7 (7 active) iam_ui_permissions=141 payroll_runs=0 cases=0
+  employment_archive_periods=0 notice_publication_intents=0 statutory_parameters=9.
+- 6 DEMO employees each have a 7200-minute DEMO_OPENING annual leave grant (DEMO-0001..DEMO-0006).
+- multi_link_employments=0; current_gen_active_user_role_dups=0.
+
+Verification
+- 7/7 Compose services running and healthy.
+- /v1/health db/cache/storage=true; /v1/health/live ok; /v1/health/ready status=ready (migrations/installation/administrator/app_key=true, workflow_assignees=configured).
+- /up JSON {"status":"up"} HTTP 200 and text OK HTTP 200.
+- smoke.sh: 7/7 PASS (base URL http://127.0.0.1:5180, --expect-commit matched).
+- PHP code parity: OK php-app, php-worker and php-scheduler run identical application code.
+- Source migrations=135, image migrations=135.
+- demo.admin real login: HTTP 200; /v1/me roles SUPER_ADMIN/SYSTEM_ADMIN; /v1/system/pages=20; /v1/employees=18; missing-CSRF PUT mutation=419 CSRF_FAILED.
+- Backend targeted suites (5 real test files changed by latest commit; helper files excluded): 43 tests / 212 assertions PASS.
+- Frontend: changed unit test 29 tests PASS; typecheck PASS; lint PASS.
+- capability:audit OK; arch:test Module boundaries OK (7 pre-existing non-blocking warnings).
+- OpenAPI lint OK (352 paths, 452 operations); Redocly validation valid (18 warnings).
+- docker_up_guard_test.sh PASS.
+- Real Chromium browser: login HTTP 200 to /dashboard; dashboard metrics 7/7, company and build SHA rendered; employees 25 rows; notices workbench loaded; pageErrors=[]; only console error was pre-login /v1/me 401.
+
+Backups and artifacts
+- Pre-reset DB backup: backups/deploy/factoryhr-pre-main-71d14338-20261223T093400Z.sql.gz
+  - size: 126224 bytes
+  - SHA-256: eeb4376d4e7ce6f8eee8b8e8346de560aff14f39a709558f6301e2dc92085c06
+- Env backup: backups/deploy/compose.env.pre-main-71d14338-20261223T093400Z.bak
+  - SHA-256: e0667b7de2f0722803338a3ccfab4fc52ade8ba799bf42b3c459fbd1817f8409
+- Evidence directory: evidence/deploy-71d14338-20261223T093400Z/
+
+Known issues
+- demo:verify remains 15 PASS / 1 FAIL: organizations reconciles reports {"count":-1}. All 8 org units exist; pre-existing reconciliation issue (installer root reuse vs MIGRATION-source-only count), not a clean-deploy/seed failure.
+- Full gate:all, full backend/frontend suites, pint/phpstan and Playwright e2e suites were not run in this deployment verification; only the gates and targeted checks listed above are reported as PASS.
