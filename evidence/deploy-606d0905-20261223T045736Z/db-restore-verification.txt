@@ -1,0 +1,12 @@
+restore_backup=factoryhr-pre-main-606d0905-20261223T045736Z.sql.gz
+restore_backup_sha256=b9fc9985a628aadbb56608bfc65ed9cfd5a03bcefa21231b2da4ace738a2a300
+restore_target=isolated ephemeral mysql:8.4 container (network none), dropped after verification
+tables=189
+migrations=135
+users=19
+persons=48
+employments=40
+employment_user_links=11
+companies=1
+company=锦禾人事管理系统|CN|Asia/Shanghai|CNY
+restore_drill_exit=0

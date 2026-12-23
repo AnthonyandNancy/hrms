@@ -176,10 +176,10 @@ return [
         'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'mfa_required', 'field_or_export'],
     ],
     'POST /v1/audit/events/export' => [
-        'capability' => 'iam.audit.read',
+        'capability' => 'iam.audit.export',
         'anchor' => 'COMPANY',
         'risk' => 'high',
-        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'csrf_missing', 'mfa_required', 'field_or_export'],
+        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'csrf_missing', 'mfa_required', 'field_or_export', 'idempotency_key_missing'],
     ],
     'GET /v1/capabilities' => [
         'capability' => 'iam.role.manage',

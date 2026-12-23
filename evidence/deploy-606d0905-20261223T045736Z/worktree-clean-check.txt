@@ -1,0 +1,7 @@
+worktree=.worktrees/main-deploy-606d0905-20261223T045736Z
+head=606d0905b3e231fdd1f9e342db62b0e79c8e5f2e
+head_subject=fix: 修复审计缺陷并补齐数据范围与健康检查逻辑
+status_short:
+## HEAD (no branch)
+tracked_changes=0
+ignored_local_env_present=backend/.env,deploy/compose/.env (not tracked; no source code edits)

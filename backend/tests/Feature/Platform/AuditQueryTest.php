@@ -69,6 +69,43 @@ final class AuditQueryTest extends TimeHttpTestCase
         $this->assertSame(0, AuditEvent::query()->where('action', 'iam.audit.exported')->count());
     }
 
+    public function test_read_only_auditor_can_query_but_cannot_export(): void
+    {
+        $this->actAsHttp(TimeTestFixtures::actor(userId: 9002, scope: 'COMPANY', capabilities: ['iam.audit.read']));
+
+        $this->getJson('/v1/audit/events')->assertOk();
+        $this->postJson('/v1/audit/events/export', ['fields' => ['result']], ['Idempotency-Key' => 'read-only-export'])
+            ->assertForbidden();
+
+        $this->assertSame(0, AuditEvent::query()->where('action', 'iam.audit.exported')->count());
+    }
+
+    public function test_export_requires_an_idempotency_key(): void
+    {
+        $this->autoIdempotencyTestKeys = false;
+        $this->actAsHttp($this->auditAdmin());
+
+        $this->postJson('/v1/audit/events/export', ['fields' => ['result']])
+            ->assertUnprocessable()->assertJsonPath('data.reason', 'IDEMPOTENCY_KEY_REQUIRED');
+
+        $this->assertSame(0, AuditEvent::query()->where('action', 'iam.audit.exported')->count());
+    }
+
+    public function test_export_replays_the_same_key_and_body_without_a_second_audit_event(): void
+    {
+        $this->actAsHttp($this->auditAdmin());
+        $body = ['fields' => ['result']];
+        $headers = ['Idempotency-Key' => 'export-replay'];
+        $first = $this->postJson('/v1/audit/events/export', $body, $headers)->assertOk();
+        $replay = $this->postJson('/v1/audit/events/export', $body, $headers)
+            ->assertOk()->assertHeader('Idempotency-Replayed', 'true');
+
+        $this->assertSame($first->json(), $replay->json());
+        $this->assertSame(1, AuditEvent::query()->where('action', 'iam.audit.exported')->count());
+        $access = AuditEvent::query()->where('action', 'sensitive_field_access')->where('aggregate_type', 'audit_events')->sole();
+        $this->assertSame('iam.audit.export', $access->metadata_json['capability']);
+    }
+
     private function auditAdmin(): TimeActor
     {
         return TimeTestFixtures::actor(
@@ -77,6 +114,7 @@ final class AuditQueryTest extends TimeHttpTestCase
             scope: 'COMPANY',
             capabilities: [
                 'iam.audit.read',
+                'iam.audit.export',
                 'system.settings.manage',
                 'time.calendar.read',
                 'time.calendar.manage',

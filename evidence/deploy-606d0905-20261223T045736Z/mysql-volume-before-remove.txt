@@ -1,0 +1,47 @@
+=== containers before ===
+factoryhr-minio-1|minio|running|healthy|minio/minio:latest
+factoryhr-mysql-1|mysql|running|healthy|mysql:8.4
+factoryhr-nginx-1|nginx|running|healthy|factoryhr/frontend:p1-606d0905-20261223
+factoryhr-php-app-1|php-app|running|healthy|factoryhr/php-app:p1-606d0905-20261223
+factoryhr-php-scheduler-1|php-scheduler|running|healthy|factoryhr/php-app:p1-606d0905-20261223
+factoryhr-php-worker-1|php-worker|running|healthy|factoryhr/php-app:p1-606d0905-20261223
+factoryhr-redis-1|redis|running|healthy|redis:7-alpine
+=== project volumes before ===
+factoryhr_app-storage
+factoryhr_minio-data
+factoryhr_mysql-data
+factoryhr_redis-data
+=== mysql data dir listing before remove ===
+#ib_16384_0.dblwr
+#ib_16384_1.dblwr
+#innodb_redo
+#innodb_temp
+auto.cnf
+binlog.000001
+binlog.000002
+binlog.000003
+binlog.index
+ca-key.pem
+ca.pem
+client-cert.pem
+client-key.pem
+factoryhr
+ib_buffer_pool
+ibdata1
+ibtmp1
+mysql
+mysql.ibd
+mysql.sock
+mysql_upgrade_history
+performance_schema
+private_key.pem
+public_key.pem
+server-cert.pem
+server-key.pem
+sys
+undo_001
+undo_002
+count=29
+=== mysql datadir stat before remove ===
+/var/lib/mysql/ibdata1|12582912|2026-12-23 04:58:11.817261835 +0000
+/var/lib/mysql/mysql.ibd|37748736|2026-12-23 04:24:10.708330948 +0000

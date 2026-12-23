@@ -1,0 +1,53 @@
+=== compose ps ===
+factoryhr-minio-1|running|healthy|minio/minio:latest
+factoryhr-mysql-1|running|healthy|mysql:8.4
+factoryhr-nginx-1|running|healthy|factoryhr/frontend:main-606d0905-20261223T045736Z-cn-deploy
+factoryhr-php-app-1|running|healthy|factoryhr/php-app:main-606d0905-20261223T045736Z-cn-deploy
+factoryhr-php-scheduler-1|running|healthy|factoryhr/php-app:main-606d0905-20261223T045736Z-cn-deploy
+factoryhr-php-worker-1|running|healthy|factoryhr/php-app:main-606d0905-20261223T045736Z-cn-deploy
+factoryhr-redis-1|running|healthy|redis:7-alpine
+=== image digests ===
+factoryhr/php-app:main-606d0905-20261223T045736Z-cn-deploy sha256:58d12f1c13edc90677291b49bdb8d190ae8d5f85a237fea845abdd80e702a540
+factoryhr/frontend:main-606d0905-20261223T045736Z-cn-deploy sha256:bc0f00fdb575a92a0685dffaec35ddc6e945a686ec31b2daec9f60d14e8590f9
+=== health ===
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true},"time":"2026-12-23T05:33:55Z"},"request_id":"01MAGP8KMPBYHEZ56TNX2NBGA2"}
+=== ready ===
+{"code":"OK","message":"OK","data":{"status":"ready","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true,"migrations":true,"installation":true,"administrator":true},"workflow_assignees":"configured","time":"2026-12-23T05:33:55Z"},"request_id":"01MAGP8KRQW4VS3EX277MP74SH"}
+=== meta ===
+{"code":"OK","message":"OK","data":{"version":"1.0.0","environment":"local","server_time":"2026-12-23T05:33:55Z","supported_timezones":["UTC","Asia\/Shanghai","Asia\/Singapore","Asia\/Hong_Kong","Asia\/Tokyo"],"api_version":"v1","commit":"606d0905b3e231fdd1f9e342db62b0e79c8e5f2e","build_time":"2026-12-23T05:00:35Z","spa_build_sha":"606d0905b3e231fdd1f9e342db62b0e79c8e5f2e"},"request_id":"01MAGP8KWY5849XRE6F2JW7E4K"}
+=== main worktree untouched ===
+## fix/p1-defect-closure
+ M backend/app/Modules/IAM/Authorization/CapabilityCatalog.php
+ M backend/app/Modules/IAM/Authorization/pageActions.generated.php
+ M backend/app/Modules/IAM/Authorization/registeredResources.generated.php
+ M backend/app/Modules/IAM/Http/Controllers/AuditQueryController.php
+ M backend/app/Modules/Payroll/Services/BenefitPayrollInputService.php
+ M backend/app/Modules/Payroll/Services/BenefitService.php
+ M backend/app/Modules/Platform/Http/Controllers/ReadinessController.php
+ M backend/app/Modules/Platform/Services/HealthService.php
+ M backend/app/Modules/Workflow/Providers/WorkflowServiceProvider.php
+ D backend/app/Modules/Workflow/Services/DefaultAssigneeEligibility.php
+ M backend/routes/api.php
+ M backend/tests/Authorization/endpoint_matrix.php
+ M backend/tests/Feature/HealthProbeTest.php
+ M backend/tests/Feature/Payroll/BenefitPayrollInputTest.php
+ M backend/tests/Feature/Platform/AuditQueryTest.php
+ M backend/tests/Support/PayrollTestCase.php
+ M deploy/compose/docker-compose.yml
+ M docs/generated/action-input.json
+ M docs/generated/page-actions.json
+ M docs/generated/registered-resources.json
+ M docs/implementation/v27/action-disposition.csv
+ M docs/implementation/v27/resource-contract.json
+ M docs/openapi/openapi.yaml
+ M docs/superpowers/plans/2026-12-20-factoryhr-full-audit-closure-plan.md
+ M docs/testing/后台管理系统全量测试与缺陷审计报告.md
+ M frontend/src/generated/api.ts
+ M frontend/src/generated/pageActions.ts
+?? .deploy-release.env
+?? .deploy-state.env
+?? backend/app/Modules/Workflow/Services/EmploymentAssigneeEligibility.php
+?? backend/tests/Feature/Workflow/AssigneeEligibilityDecisionTest.php
+?? backend/tests/Unit/Workflow/EmploymentAssigneeEligibilityTest.php
+?? docs/plans/2026-12-23-p1-defect-closure-implementation-plan.md
+?? evidence/deploy-606d0905-20261223T045736Z/

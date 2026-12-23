@@ -7581,6 +7581,8 @@ export interface components {
                 installation?: boolean;
                 /** @description Present on readiness probes; true when exactly one active privileged administrator exists. */
                 administrator?: boolean;
+                /** @description Present on readiness probes; true when the application key is valid for the configured cipher. */
+                app_key?: boolean;
             };
             /** Format: date-time */
             time: string;

@@ -1,0 +1,88 @@
+{
+  "scheme": {
+    "status": 201,
+    "reqId": "01MAH33JQGAECXZKRZ6310JMMT",
+    "body": {
+      "code": "CREATED",
+      "message": "Created",
+      "data": {
+        "id": 1,
+        "code": "AI_TEST_R61_SCHEME",
+        "name": "AI_TEST R61 Scheme",
+        "currency": "CNY",
+        "version": 1,
+        "base_salary_cents": 1500000
+      },
+      "request_id": "01MAH33JQGAECXZKRZ6310JMMT"
+    }
+  },
+  "run": {
+    "status": 201,
+    "reqId": "01MAH33JT2PK33266JW29GMGRR",
+    "body": {
+      "code": "CREATED",
+      "message": "Created",
+      "data": {
+        "id": 1,
+        "period": "2027-03",
+        "run_type": "REGULAR",
+        "status": "DRAFT",
+        "correction_of_run_id": null,
+        "correction_baseline_run_id": null,
+        "correction_sequence": 1,
+        "correction_status": "OPEN",
+        "correction_voided_at": null,
+        "correction_void_reason": null,
+        "prior_correction_ids": [],
+        "correction_target_net_cents": null,
+        "correction_baseline_net_cents": null,
+        "correction_delta_net_cents": null,
+        "correction_cumulative_net_cents": null,
+        "pay_date": "2027-03-31",
+        "employee_count": 0,
+        "created_at": "2026-12-23T09:18:22Z",
+        "gross_cents": 0,
+        "deductions_cents": 0,
+        "net_cents": 0,
+        "employer_cost_cents": 0,
+        "scheme_id": 1,
+        "earning_period_start": "2027-03-01",
+        "earning_period_end": "2027-03-31",
+        "posting_period": "2027-03",
+        "cutoff_at": "2026-12-23T09:18:22Z",
+        "prepared_by": 1,
+        "reviewed_by": null,
+        "approved_by": null,
+        "published_by": null,
+        "input_hash": null,
+        "snapshot_version": 1,
+        "reopen_count": 0,
+        "members": [
+          {
+            "user_id": 1,
+            "member_role": "PREPARER",
+            "assigned_by": 1,
+            "reason": "Run creator"
+          }
+        ],
+        "employees": []
+      },
+      "request_id": "01MAH33JT2PK33266JW29GMGRR"
+    }
+  },
+  "inputs": {
+    "status": 200,
+    "reqId": "01MAH33JWYH7GS4KMR845N3698",
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "items": [],
+        "page": 1,
+        "page_size": 1,
+        "total": 0
+      },
+      "request_id": "01MAH33JWYH7GS4KMR845N3698"
+    }
+  }
+}

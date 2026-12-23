@@ -295,7 +295,7 @@ Route::middleware(['auth.session', 'csrf.header'])->group(function (): void {
         ->middleware('capability:iam.audit.read,COMPANY')
         ->name('audit.events.index');
     Route::post('/audit/events/export', [AuditQueryController::class, 'export'])
-        ->middleware(['mfa.enrolled', 'capability:iam.audit.read,COMPANY'])
+        ->middleware(['mfa.enrolled', 'capability:iam.audit.export,COMPANY', IdempotentCommand::class])
         ->name('audit.events.export');
     Route::post('/auth/break-glass', [BreakGlassController::class, 'activate'])->middleware(['mfa.step-up', 'capability:iam.session.manage,SELF'])->name('auth.break-glass.activate');
     Route::post('/auth/break-glass/{id}/revoke', [BreakGlassController::class, 'revoke'])->middleware('capability:iam.session.manage,SELF')->name('auth.break-glass.revoke');

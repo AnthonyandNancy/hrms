@@ -1,0 +1,154 @@
+{
+  "username": "ai_r61_auditor_835249",
+  "password": "AI_TEST_R61_Auditor!2026",
+  "create": {
+    "status": 201,
+    "reqId": "01MAH3DR9AR8FQ868K2THNZHF5",
+    "body": {
+      "code": "CREATED",
+      "message": "Created",
+      "data": {
+        "id": 8,
+        "username": "ai_r61_auditor_835249",
+        "display_name": "AI_TEST_20261223_R61_AUDITOR",
+        "status": "ACTIVE",
+        "employment_id": null
+      },
+      "request_id": "01MAH3DR9AR8FQ868K2THNZHF5"
+    }
+  },
+  "bindingsBefore": {
+    "status": 200,
+    "reqId": "01MAH3DRHFFGXFQN0X5ZZH4RGE",
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "user": {
+          "id": 8,
+          "username": "ai_r61_auditor_835249",
+          "display_name": "AI_TEST_20261223_R61_AUDITOR"
+        },
+        "expected_version": 1,
+        "catalog_version": 1,
+        "current": [],
+        "history": [],
+        "validity_limits": [
+          {
+            "role_code": "ATTENDANCE_SPECIALIST",
+            "valid_from": "2026-12-23",
+            "max_valid_to": "2027-01-22",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "AUDITOR",
+            "valid_from": "2026-12-23",
+            "max_valid_to": "2027-01-22",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "BENEFITS_ADMIN",
+            "valid_from": "2026-12-23",
+            "max_valid_to": "2027-01-22",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "HR_ADMIN",
+            "valid_from": "2026-12-23",
+            "max_valid_to": "2027-01-22",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "HR_SPECIALIST",
+            "valid_from": "2026-12-23",
+            "max_valid_to": "2027-01-22",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "LINE_MANAGER",
+            "valid_from": "2026-12-23",
+            "max_valid_to": "2027-01-22",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "ONBOARDING_CLERK",
+            "valid_from": "2026-12-23",
+            "max_valid_to": "2027-01-22",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "PAYROLL_APPROVER",
+            "valid_from": "2026-12-23",
+            "max_valid_to": "2027-01-22",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "PAYROLL_SPECIALIST",
+            "valid_from": "2026-12-23",
+            "max_valid_to": "2027-01-22",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "RECRUITER",
+            "valid_from": "2026-12-23",
+            "max_valid_to": "2027-01-22",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "REPORT_VIEWER",
+            "valid_from": "2026-12-23",
+            "max_valid_to": "2027-01-22",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "SUPER_ADMIN",
+            "valid_from": "2026-12-23",
+            "max_valid_to": "2027-01-22",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "SYSTEM_ADMIN",
+            "valid_from": "2026-12-23",
+            "max_valid_to": "2027-12-23",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "TRAINING_ADMIN",
+            "valid_from": "2026-12-23",
+            "max_valid_to": "2027-01-22",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          }
+        ]
+      },
+      "request_id": "01MAH3DRHFFGXFQN0X5ZZH4RGE"
+    }
+  }
+}

@@ -26,6 +26,8 @@ BUG-0001、0002、0003、0004、0006、0007、0008、0009、0010、0011、0016�
 
 ### 当前需修复或复核
 
+- P1 BUG-0168 / BUG-0186 / BUG-0184 / BUG-0209：2026-12-23 代码、受影响模块测试（43 tests / 212 assertions）、契约/静态检查及同源 P1 镜像部署已完成；5180 stack readiness 200 且 `checks.app_key=true`。四项真实 API/session 闭环按本轮范围 NOT RUN；`iam:sync-catalog` 因历史 demo.hr 的 1 条 authority binding 会被安全收窄而未使用 `--accept-security-reduction`，目录发布 BLOCKED。全量 `gate:all` 不作为本轮阻塞项，既有记录在 frontend unit FAIL。详见 `docs/plans/2026-12-23-p1-defect-closure-implementation-plan.md`。
+
 - BUG-0005：未来开户日与 reservation effective date 的余额可见性边界。
 - BUG-0012：归档后所有 staffing/occupancy 读路径是否一致排除 employment。
 - BUG-0013：未设置直属主管的入职/离职审批是否应提供明确字段错误或配置化 HR fallback。

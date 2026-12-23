@@ -1,0 +1,26 @@
+{
+  "createEnrollment": {
+    "status": 201,
+    "code": "OK",
+    "data": {
+      "id": 1,
+      "plan_id": 1,
+      "employment_id": 1013,
+      "base_amount_cents": 2000000,
+      "employee_rate": "0.080000",
+      "employer_rate": "0.160000",
+      "employee_contribution_cents": 160000,
+      "employer_contribution_cents": 320000,
+      "effective_from": "2026-01-01",
+      "effective_to": "2030-12-31",
+      "version": 1
+    },
+    "reqId": "01MAH2ZRB02J8DV6CAV7JEPE3D"
+  },
+  "revise": {
+    "status": 404,
+    "code": "NOT_FOUND",
+    "data": [],
+    "reqId": "01MAH2ZRD5Z0TA9PY8Y01ER0PG"
+  }
+}

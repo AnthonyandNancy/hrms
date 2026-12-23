@@ -1,0 +1,8 @@
+{
+  "cookie": "hrms_session=4ApTFj0ET4RoTJfVQdRuvbNC625FaUiwhFkpobcgiQA",
+  "csrf": "j8MQMBg9JnA0IVPRFd8wwwGiw71IqUxLIEWtcUD5vSY",
+  "roles": [
+    "SUPER_ADMIN",
+    "SYSTEM_ADMIN"
+  ]
+}

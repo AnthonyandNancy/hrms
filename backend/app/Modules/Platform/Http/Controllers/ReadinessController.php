@@ -26,6 +26,7 @@ final class ReadinessController
             'migrations' => $health->migrationsHealthy(),
             'installation' => $health->installationHealthy(),
             'administrator' => $health->administratorHealthy(),
+            'app_key' => $health->appKeyConfigured(),
         ];
         $ready = ! in_array(false, $checks, true);
 

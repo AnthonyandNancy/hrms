@@ -1,0 +1,2370 @@
+{
+  "bind": {
+    "status": 200,
+    "reqId": "01MAH3DXV99R5BCGTZND6ZZ1BR",
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "user_id": 8,
+        "auth_version": 2,
+        "row_version": 2,
+        "catalog_version": 1,
+        "bindings": [
+          {
+            "binding_id": "01MAH3DXY0F1MF79VPR8TP71GN",
+            "auth_version": 2,
+            "role_code": "AUDITOR",
+            "role_name": "审计员",
+            "state": "ACTIVE",
+            "scope": {
+              "mode": "FIXED",
+              "anchors": [
+                {
+                  "anchor_type": "COMPANY",
+                  "anchor_id": null,
+                  "label": "COMPANY"
+                },
+                {
+                  "anchor_type": "COMPANY",
+                  "anchor_id": null,
+                  "label": "COMPANY"
+                },
+                {
+                  "anchor_type": "SELF",
+                  "anchor_id": null,
+                  "label": "SELF"
+                },
+                {
+                  "anchor_type": "COMPANY",
+                  "anchor_id": null,
+                  "label": "COMPANY"
+                },
+                {
+                  "anchor_type": "COMPANY",
+                  "anchor_id": null,
+                  "label": "COMPANY"
+                },
+                {
+                  "anchor_type": "COMPANY",
+                  "anchor_id": null,
+                  "label": "COMPANY"
+                },
+                {
+                  "anchor_type": "COMPANY",
+                  "anchor_id": null,
+                  "label": "COMPANY"
+                },
+                {
+                  "anchor_type": "COMPANY",
+                  "anchor_id": null,
+                  "label": "COMPANY"
+                }
+              ]
+            },
+            "valid_from": "2026-12-23",
+            "valid_to": "2027-01-22",
+            "granted_by": 1,
+            "reason": "AI_TEST_20261223_R61 read-only auditor capability test",
+            "source": "USER_ROLE",
+            "row_version": 1
+          }
+        ],
+        "warnings": []
+      },
+      "request_id": "01MAH3DXV99R5BCGTZND6ZZ1BR"
+    }
+  },
+  "auditorMe": {
+    "status": 200,
+    "reqId": "01MAH3DY667665BP6A39APEPF2",
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "id": 8,
+        "username": "ai_r61_auditor_835249",
+        "email": "ai_r61_auditor_835249@example.test",
+        "employment_id": null,
+        "is_privileged": false,
+        "has_mfa": false,
+        "mfa_verified": false,
+        "auth_version": 2,
+        "company_name": "锦禾人事管理系统",
+        "tenant_timezone": "Asia/Shanghai",
+        "roles": [
+          "AUDITOR"
+        ]
+      },
+      "request_id": "01MAH3DY667665BP6A39APEPF2"
+    }
+  },
+  "auditorPerms": {
+    "status": 200,
+    "reqId": "01MAH3DY6XV6Y4XS07CGR2KRDV",
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "catalog_version": 1,
+        "menus": [
+          {
+            "key": "menu-group-0853bf3c01440ea8",
+            "label": "仪表盘",
+            "path": "/dashboard",
+            "icon": "DataAnalysis",
+            "order": 1,
+            "expandable": true,
+            "children": [
+              {
+                "key": "dashboard",
+                "page_code": "dashboard",
+                "label": "首页看板",
+                "path": "/dashboard",
+                "icon": "DataAnalysis",
+                "order": 1,
+                "capability": "reporting.dashboard.read"
+              }
+            ],
+            "pages": [
+              {
+                "key": "dashboard",
+                "page_code": "dashboard",
+                "label": "首页看板",
+                "path": "/dashboard",
+                "icon": "DataAnalysis",
+                "order": 1,
+                "capability": "reporting.dashboard.read"
+              }
+            ]
+          },
+          {
+            "key": "menu-group-81921395adbe0a05",
+            "label": "报表中心",
+            "path": "/reports",
+            "icon": "Document",
+            "order": 7,
+            "expandable": true,
+            "children": [
+              {
+                "key": "reports",
+                "page_code": "reports",
+                "label": "报表目录",
+                "path": "/reports",
+                "icon": "Document",
+                "order": 7,
+                "capability": "reporting.report.read"
+              }
+            ],
+            "pages": [
+              {
+                "key": "reports",
+                "page_code": "reports",
+                "label": "报表目录",
+                "path": "/reports",
+                "icon": "Document",
+                "order": 7,
+                "capability": "reporting.report.read"
+              }
+            ]
+          },
+          {
+            "key": "menu-group-848b1b96e1e8429b",
+            "label": "系统管理",
+            "path": "/account",
+            "icon": "Lock",
+            "order": 101,
+            "expandable": true,
+            "children": [
+              {
+                "key": "account",
+                "page_code": "account",
+                "label": "登录与账号安全",
+                "path": "/account",
+                "icon": "Lock",
+                "order": 101,
+                "capability": "iam.session.manage"
+              },
+              {
+                "key": "system-pages",
+                "page_code": "system-pages",
+                "label": "页面与权限",
+                "path": "/system/pages",
+                "icon": "Lock",
+                "order": 104,
+                "capability": "iam.page.read"
+              },
+              {
+                "key": "workflow",
+                "page_code": "workflow",
+                "label": "审批流程中心",
+                "path": "/workflow",
+                "icon": "Lock",
+                "order": 108,
+                "capability": "workflow.case.read"
+              },
+              {
+                "key": "notifications",
+                "page_code": "notifications",
+                "label": "消息与通知中心",
+                "path": "/notifications",
+                "icon": "Lock",
+                "order": 113,
+                "capability": "notification.read"
+              },
+              {
+                "key": "system-audit",
+                "page_code": "system-audit",
+                "label": "日志审计与运维",
+                "path": "/system/audit",
+                "icon": "Lock",
+                "order": 114,
+                "capability": "iam.audit.read"
+              }
+            ],
+            "pages": [
+              {
+                "key": "account",
+                "page_code": "account",
+                "label": "登录与账号安全",
+                "path": "/account",
+                "icon": "Lock",
+                "order": 101,
+                "capability": "iam.session.manage"
+              },
+              {
+                "key": "system-pages",
+                "page_code": "system-pages",
+                "label": "页面与权限",
+                "path": "/system/pages",
+                "icon": "Lock",
+                "order": 104,
+                "capability": "iam.page.read"
+              },
+              {
+                "key": "workflow",
+                "page_code": "workflow",
+                "label": "审批流程中心",
+                "path": "/workflow",
+                "icon": "Lock",
+                "order": 108,
+                "capability": "workflow.case.read"
+              },
+              {
+                "key": "notifications",
+                "page_code": "notifications",
+                "label": "消息与通知中心",
+                "path": "/notifications",
+                "icon": "Lock",
+                "order": 113,
+                "capability": "notification.read"
+              },
+              {
+                "key": "system-audit",
+                "page_code": "system-audit",
+                "label": "日志审计与运维",
+                "path": "/system/audit",
+                "icon": "Lock",
+                "order": 114,
+                "capability": "iam.audit.read"
+              }
+            ]
+          }
+        ],
+        "accessible_pages": [
+          {
+            "id": 21,
+            "page_code": "dashboard",
+            "node_type": "workspace",
+            "parent_id": 1,
+            "parent_code": "menu-group-0853bf3c01440ea8",
+            "route_key": "dashboard",
+            "path": "/dashboard",
+            "component_key": "dashboard/index",
+            "name_zh": "首页看板",
+            "menu_group": "仪表盘",
+            "menu_label": "首页看板",
+            "label": "首页看板",
+            "icon_key": "DataAnalysis",
+            "icon": "DataAnalysis",
+            "sort_order": 1,
+            "order": 1,
+            "menu_visible": true,
+            "state": "ACTIVE",
+            "required_read_code": "reporting.dashboard.read",
+            "required_capability": "reporting.dashboard.read",
+            "detail_of": null,
+            "protected": false,
+            "version": 1,
+            "actions": [],
+            "required_apis": [
+              "GET /v1/reporting/dashboard"
+            ],
+            "parent_chain_active": true,
+            "page_actions": [],
+            "granted_by_role": [
+              "AUDITOR"
+            ],
+            "field_profiles": [
+              "P1_INTERNAL"
+            ],
+            "field_profile_max": "P1_INTERNAL",
+            "ui_business_permissions": []
+          },
+          {
+            "id": 44,
+            "page_code": "reports",
+            "node_type": "workspace",
+            "parent_id": 2,
+            "parent_code": "menu-group-81921395adbe0a05",
+            "route_key": "reports",
+            "path": "/reports",
+            "component_key": "reports/index",
+            "name_zh": "报表目录",
+            "menu_group": "报表中心",
+            "menu_label": "报表目录",
+            "label": "报表目录",
+            "icon_key": "Document",
+            "icon": "Document",
+            "sort_order": 7,
+            "order": 7,
+            "menu_visible": true,
+            "state": "ACTIVE",
+            "required_read_code": "reporting.report.read",
+            "required_capability": "reporting.report.read",
+            "detail_of": null,
+            "protected": false,
+            "version": 1,
+            "actions": [
+              "reporting.report.read"
+            ],
+            "required_apis": [
+              "GET /v1/reporting/definitions",
+              "POST /v1/reporting/exports",
+              "POST /v1/reporting/run"
+            ],
+            "parent_chain_active": true,
+            "page_actions": [
+              "reportingRun"
+            ],
+            "granted_by_role": [
+              "AUDITOR"
+            ],
+            "field_profiles": [
+              "P2_SENSITIVE"
+            ],
+            "field_profile_max": "P2_SENSITIVE",
+            "ui_business_permissions": [
+              {
+                "permission_key": "reporting.report",
+                "page_code": "reports",
+                "operations": [
+                  "read"
+                ]
+              }
+            ]
+          },
+          {
+            "id": 55,
+            "page_code": "workspace",
+            "node_type": "base",
+            "parent_id": null,
+            "parent_code": null,
+            "route_key": "workspace",
+            "path": "/workspace",
+            "component_key": "base/WorkspaceView",
+            "name_zh": "工作台",
+            "menu_group": null,
+            "menu_label": "工作台",
+            "label": "工作台",
+            "icon_key": null,
+            "icon": "Menu",
+            "sort_order": 38,
+            "order": 38,
+            "menu_visible": false,
+            "state": "ACTIVE",
+            "required_read_code": "iam.session.manage",
+            "required_capability": "iam.session.manage",
+            "detail_of": null,
+            "protected": true,
+            "version": 1,
+            "actions": [],
+            "required_apis": [
+              "GET /v1/me/workspace"
+            ],
+            "parent_chain_active": true,
+            "page_actions": [],
+            "granted_by_role": [
+              "AUDITOR"
+            ],
+            "field_profiles": [
+              "P0_PUBLIC"
+            ],
+            "field_profile_max": "P0_PUBLIC",
+            "ui_business_permissions": []
+          },
+          {
+            "id": 18,
+            "page_code": "account",
+            "node_type": "governance",
+            "parent_id": 13,
+            "parent_code": "menu-group-848b1b96e1e8429b",
+            "route_key": "account",
+            "path": "/account",
+            "component_key": "account",
+            "name_zh": "登录与账号安全",
+            "menu_group": "系统管理",
+            "menu_label": "登录与账号安全",
+            "label": "登录与账号安全",
+            "icon_key": "Lock",
+            "icon": "Lock",
+            "sort_order": 101,
+            "order": 101,
+            "menu_visible": true,
+            "state": "ACTIVE",
+            "required_read_code": "iam.session.manage",
+            "required_capability": "iam.session.manage",
+            "detail_of": null,
+            "protected": true,
+            "version": 1,
+            "actions": [
+              "iam.session.manage"
+            ],
+            "required_apis": [
+              "GET /v1/me",
+              "GET /v1/auth/mfa/status",
+              "GET /v1/auth/sessions",
+              "POST /v1/auth/password",
+              "POST /v1/auth/logout-all",
+              "DELETE /v1/auth/sessions/{id}",
+              "POST /v1/auth/mfa/totp/enroll",
+              "POST /v1/auth/mfa/totp/confirm",
+              "POST /v1/auth/mfa/totp/disable"
+            ],
+            "parent_chain_active": true,
+            "page_actions": [
+              "account.mfa.confirm",
+              "account.mfa.disable",
+              "account.mfa.enroll",
+              "account.password.change",
+              "account.sessions.revoke",
+              "account.sessions.revoke.all"
+            ],
+            "granted_by_role": [
+              "AUDITOR"
+            ],
+            "field_profiles": [
+              "P0_PUBLIC"
+            ],
+            "field_profile_max": "P0_PUBLIC",
+            "ui_business_permissions": []
+          },
+          {
+            "id": 46,
+            "page_code": "system-pages",
+            "node_type": "governance",
+            "parent_id": 13,
+            "parent_code": "menu-group-848b1b96e1e8429b",
+            "route_key": "system-pages",
+            "path": "/system/pages",
+            "component_key": "system/system-pages",
+            "name_zh": "页面管理",
+            "menu_group": "系统管理",
+            "menu_label": "页面管理",
+            "label": "页面管理",
+            "icon_key": "Lock",
+            "icon": "Lock",
+            "sort_order": 104,
+            "order": 104,
+            "menu_visible": true,
+            "state": "ACTIVE",
+            "required_read_code": "iam.page.read",
+            "required_capability": "iam.page.read",
+            "detail_of": null,
+            "protected": true,
+            "version": 1,
+            "actions": [],
+            "required_apis": [
+              "GET /v1/system/pages",
+              "GET /v1/system/pages/{pageCode}",
+              "GET /v1/system/registered-resources",
+              "POST /v1/system/pages",
+              "PATCH /v1/system/pages/{pageCode}",
+              "POST /v1/system/pages/{pageCode}/publish",
+              "POST /v1/system/pages/{pageCode}/disable",
+              "DELETE /v1/system/pages/{pageCode}",
+              "POST /v1/system/pages/sync",
+              "GET /v1/system/pages/{pageCode}/permissions",
+              "PUT /v1/system/pages/{pageCode}/permissions",
+              "GET /v1/system/pages/{pageCode}/ui-permissions",
+              "PUT /v1/system/pages/{pageCode}/ui-permissions"
+            ],
+            "parent_chain_active": true,
+            "page_actions": [],
+            "granted_by_role": [
+              "AUDITOR"
+            ],
+            "field_profiles": [],
+            "field_profile_max": "P0_PUBLIC",
+            "ui_business_permissions": [
+              {
+                "permission_key": "platform.system-pages",
+                "page_code": "system-pages",
+                "operations": [
+                  "read"
+                ]
+              }
+            ]
+          },
+          {
+            "id": 53,
+            "page_code": "workflow",
+            "node_type": "governance",
+            "parent_id": 13,
+            "parent_code": "menu-group-848b1b96e1e8429b",
+            "route_key": "workflow",
+            "path": "/workflow",
+            "component_key": "workflow",
+            "name_zh": "审批流程中心",
+            "menu_group": "系统管理",
+            "menu_label": "审批流程中心",
+            "label": "审批流程中心",
+            "icon_key": "Lock",
+            "icon": "Lock",
+            "sort_order": 108,
+            "order": 108,
+            "menu_visible": true,
+            "state": "ACTIVE",
+            "required_read_code": "workflow.case.read",
+            "required_capability": "workflow.case.read",
+            "detail_of": null,
+            "protected": false,
+            "version": 1,
+            "actions": [],
+            "required_apis": [
+              "GET /v1/me/permissions",
+              "GET /v1/cases",
+              "GET /v1/tasks/my",
+              "GET /v1/workflow/templates",
+              "POST /v1/workflow/templates",
+              "POST /v1/cases/{caseId}/decisions",
+              "POST /v1/cases/{id}/withdraw",
+              "POST /v1/effects/{id}/retry"
+            ],
+            "parent_chain_active": true,
+            "page_actions": [],
+            "granted_by_role": [
+              "AUDITOR"
+            ],
+            "field_profiles": [],
+            "field_profile_max": "P0_PUBLIC",
+            "ui_business_permissions": [
+              {
+                "permission_key": "platform.workflow",
+                "page_code": "workflow",
+                "operations": [
+                  "read"
+                ]
+              }
+            ]
+          },
+          {
+            "id": 35,
+            "page_code": "notifications",
+            "node_type": "governance",
+            "parent_id": 13,
+            "parent_code": "menu-group-848b1b96e1e8429b",
+            "route_key": "notifications",
+            "path": "/notifications",
+            "component_key": "notifications",
+            "name_zh": "消息与通知中心",
+            "menu_group": "系统管理",
+            "menu_label": "消息与通知中心",
+            "label": "消息与通知中心",
+            "icon_key": "Lock",
+            "icon": "Lock",
+            "sort_order": 113,
+            "order": 113,
+            "menu_visible": true,
+            "state": "ACTIVE",
+            "required_read_code": "notification.read",
+            "required_capability": "notification.read",
+            "detail_of": null,
+            "protected": false,
+            "version": 1,
+            "actions": [
+              "notification.read"
+            ],
+            "required_apis": [
+              "GET /v1/me/permissions",
+              "GET /v1/engagement/notifications",
+              "POST /v1/notifications/deliveries/{id}/retry",
+              "POST /v1/engagement/notifications/{notification}/read"
+            ],
+            "parent_chain_active": true,
+            "page_actions": [
+              "engagementNotificationsRead"
+            ],
+            "granted_by_role": [
+              "AUDITOR"
+            ],
+            "field_profiles": [
+              "P1_INTERNAL"
+            ],
+            "field_profile_max": "P1_INTERNAL",
+            "ui_business_permissions": []
+          },
+          {
+            "id": 45,
+            "page_code": "system-audit",
+            "node_type": "governance",
+            "parent_id": 13,
+            "parent_code": "menu-group-848b1b96e1e8429b",
+            "route_key": "system-audit",
+            "path": "/system/audit",
+            "component_key": "system/system-audit",
+            "name_zh": "日志审计与运维",
+            "menu_group": "系统管理",
+            "menu_label": "日志审计与运维",
+            "label": "日志审计与运维",
+            "icon_key": "Lock",
+            "icon": "Lock",
+            "sort_order": 114,
+            "order": 114,
+            "menu_visible": true,
+            "state": "ACTIVE",
+            "required_read_code": "iam.audit.read",
+            "required_capability": "iam.audit.read",
+            "detail_of": null,
+            "protected": false,
+            "version": 1,
+            "actions": [
+              "iam.audit.read"
+            ],
+            "required_apis": [
+              "GET /v1/audit/events",
+              "POST /v1/audit/events/export",
+              "GET /v1/health/ready",
+              "GET /v1/imports/jobs",
+              "POST /v1/imports/jobs",
+              "POST /v1/imports/jobs/{id}/validate",
+              "POST /v1/imports/jobs/{id}/commit",
+              "POST /v1/imports/jobs/{id}/retry-failed"
+            ],
+            "parent_chain_active": true,
+            "page_actions": [
+              "system.audit.export"
+            ],
+            "granted_by_role": [
+              "AUDITOR"
+            ],
+            "field_profiles": [
+              "P2_SENSITIVE"
+            ],
+            "field_profile_max": "P2_SENSITIVE",
+            "ui_business_permissions": [
+              {
+                "permission_key": "platform.audit",
+                "page_code": "system-audit",
+                "operations": [
+                  "read"
+                ]
+              }
+            ]
+          }
+        ],
+        "ui_business_permissions": [
+          {
+            "permission_key": "platform.audit",
+            "page_code": "system-audit",
+            "operations": [
+              "read"
+            ]
+          },
+          {
+            "permission_key": "platform.system-pages",
+            "page_code": "system-pages",
+            "operations": [
+              "read"
+            ]
+          },
+          {
+            "permission_key": "platform.workflow",
+            "page_code": "workflow",
+            "operations": [
+              "read"
+            ]
+          },
+          {
+            "permission_key": "reporting.report",
+            "page_code": "reports",
+            "operations": [
+              "read"
+            ]
+          }
+        ],
+        "page_actions": {
+          "dashboard": [],
+          "reports": [
+            "reportingRun"
+          ],
+          "workspace": [],
+          "account": [
+            "account.mfa.confirm",
+            "account.mfa.disable",
+            "account.mfa.enroll",
+            "account.password.change",
+            "account.sessions.revoke",
+            "account.sessions.revoke.all"
+          ],
+          "system-pages": [],
+          "workflow": [],
+          "notifications": [
+            "engagementNotificationsRead"
+          ],
+          "system-audit": [
+            "system.audit.export"
+          ]
+        },
+        "grants": [
+          {
+            "capability": "iam.audit.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "field_profile": "P2_SENSITIVE",
+            "purpose_code": "ROLE_AUDITOR",
+            "valid_from": "2026-12-23",
+            "valid_to": "2027-01-22",
+            "source_role": "AUDITOR",
+            "source_binding_key": "01MAH3DXY0F1MF79VPR8TP71GN"
+          },
+          {
+            "capability": "iam.permission.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "field_profile": "P1_INTERNAL",
+            "purpose_code": "ROLE_AUDITOR",
+            "valid_from": "2026-12-23",
+            "valid_to": "2027-01-22",
+            "source_role": "AUDITOR",
+            "source_binding_key": "01MAH3DXY0F1MF79VPR8TP71GN"
+          },
+          {
+            "capability": "iam.session.manage",
+            "anchor_type": "SELF",
+            "anchor_id": null,
+            "field_profile": "P0_PUBLIC",
+            "purpose_code": "ROLE_AUDITOR",
+            "valid_from": "2026-12-23",
+            "valid_to": "2027-01-22",
+            "source_role": "AUDITOR",
+            "source_binding_key": "01MAH3DXY0F1MF79VPR8TP71GN"
+          },
+          {
+            "capability": "iam.user.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "field_profile": "P1_INTERNAL",
+            "purpose_code": "ROLE_AUDITOR",
+            "valid_from": "2026-12-23",
+            "valid_to": "2027-01-22",
+            "source_role": "AUDITOR",
+            "source_binding_key": "01MAH3DXY0F1MF79VPR8TP71GN"
+          },
+          {
+            "capability": "notification.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "field_profile": "P1_INTERNAL",
+            "purpose_code": "ROLE_AUDITOR",
+            "valid_from": "2026-12-23",
+            "valid_to": "2027-01-22",
+            "source_role": "AUDITOR",
+            "source_binding_key": "01MAH3DXY0F1MF79VPR8TP71GN"
+          },
+          {
+            "capability": "org.tree.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "field_profile": "P0_PUBLIC",
+            "purpose_code": "ROLE_AUDITOR",
+            "valid_from": "2026-12-23",
+            "valid_to": "2027-01-22",
+            "source_role": "AUDITOR",
+            "source_binding_key": "01MAH3DXY0F1MF79VPR8TP71GN"
+          },
+          {
+            "capability": "reporting.dashboard.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "field_profile": "P1_INTERNAL",
+            "purpose_code": "ROLE_AUDITOR",
+            "valid_from": "2026-12-23",
+            "valid_to": "2027-01-22",
+            "source_role": "AUDITOR",
+            "source_binding_key": "01MAH3DXY0F1MF79VPR8TP71GN"
+          },
+          {
+            "capability": "reporting.report.read",
+            "anchor_type": "COMPANY",
+            "anchor_id": null,
+            "field_profile": "P2_SENSITIVE",
+            "purpose_code": "ROLE_AUDITOR",
+            "valid_from": "2026-12-23",
+            "valid_to": "2027-01-22",
+            "source_role": "AUDITOR",
+            "source_binding_key": "01MAH3DXY0F1MF79VPR8TP71GN"
+          }
+        ],
+        "actions": [
+          "iam.audit.read",
+          "iam.permission.read",
+          "iam.session.manage",
+          "iam.user.read",
+          "notification.read",
+          "org.tree.read",
+          "reporting.dashboard.read",
+          "reporting.report.read"
+        ],
+        "action_codes": [
+          "iam.audit.read",
+          "iam.permission.read",
+          "iam.session.manage",
+          "iam.user.read",
+          "notification.read",
+          "org.tree.read",
+          "reporting.dashboard.read",
+          "reporting.report.read"
+        ],
+        "action_definitions": {
+          "account": [
+            {
+              "pageCode": "account",
+              "key": "account.mfa.confirm",
+              "label": "确认动态口令",
+              "capability": "iam.session.manage",
+              "api": "POST /v1/auth/mfa/totp/confirm",
+              "ui": "primary",
+              "confirm": "none",
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "SELF"
+              ],
+              "fieldProfileMax": "P0_PUBLIC",
+              "sort_order": 1,
+              "state": "ACTIVE"
+            },
+            {
+              "pageCode": "account",
+              "key": "account.mfa.disable",
+              "label": "停用双因素认证",
+              "capability": "iam.session.manage",
+              "api": "POST /v1/auth/mfa/totp/disable",
+              "ui": "danger",
+              "confirm": "danger",
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "SELF"
+              ],
+              "fieldProfileMax": "P0_PUBLIC",
+              "sort_order": 2,
+              "state": "ACTIVE"
+            },
+            {
+              "pageCode": "account",
+              "key": "account.mfa.enroll",
+              "label": "绑定动态口令",
+              "capability": "iam.session.manage",
+              "api": "POST /v1/auth/mfa/totp/enroll",
+              "ui": "primary",
+              "confirm": "none",
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "SELF"
+              ],
+              "fieldProfileMax": "P0_PUBLIC",
+              "sort_order": 3,
+              "state": "ACTIVE"
+            },
+            {
+              "pageCode": "account",
+              "key": "account.password.change",
+              "label": "修改登录密码",
+              "capability": "iam.session.manage",
+              "api": "POST /v1/auth/password",
+              "ui": "primary",
+              "confirm": "none",
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "SELF"
+              ],
+              "fieldProfileMax": "P0_PUBLIC",
+              "sort_order": 4,
+              "state": "ACTIVE"
+            },
+            {
+              "pageCode": "account",
+              "key": "account.sessions.revoke",
+              "label": "撤销会话",
+              "capability": "iam.session.manage",
+              "api": "DELETE /v1/auth/sessions/{id}",
+              "ui": "danger",
+              "confirm": "danger",
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "SELF"
+              ],
+              "fieldProfileMax": "P0_PUBLIC",
+              "sort_order": 5,
+              "state": "ACTIVE"
+            },
+            {
+              "pageCode": "account",
+              "key": "account.sessions.revoke.all",
+              "label": "退出全部会话",
+              "capability": "iam.session.manage",
+              "api": "POST /v1/auth/logout-all",
+              "ui": "danger",
+              "confirm": "danger",
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "SELF"
+              ],
+              "fieldProfileMax": "P0_PUBLIC",
+              "sort_order": 6,
+              "state": "ACTIVE"
+            }
+          ],
+          "dashboard": [],
+          "notifications": [
+            {
+              "pageCode": "notifications",
+              "key": "engagementNotificationsRead",
+              "label": "标记通知已读",
+              "capability": "notification.read",
+              "api": "POST /v1/engagement/notifications/{notification}/read",
+              "ui": "secondary",
+              "confirm": "none",
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "SELF",
+                "MANAGED",
+                "ORG_UNIT",
+                "ORG_SUBTREE",
+                "COMPANY"
+              ],
+              "fieldProfileMax": "P1_INTERNAL",
+              "sort_order": 1,
+              "state": "ACTIVE"
+            },
+            {
+              "pageCode": "notifications",
+              "key": "notifications.delivery.retry",
+              "label": "重试消息投递",
+              "capability": "notification.delivery.manage",
+              "api": "POST /v1/notifications/deliveries/{id}/retry",
+              "ui": "secondary",
+              "confirm": "none",
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "COMPANY"
+              ],
+              "fieldProfileMax": "P1_INTERNAL",
+              "sort_order": 2,
+              "state": "ACTIVE"
+            }
+          ],
+          "reports": [
+            {
+              "pageCode": "reports",
+              "key": "reportingExportsStore",
+              "label": "创建报表导出",
+              "capability": "reporting.export",
+              "api": "POST /v1/reporting/exports",
+              "ui": "secondary",
+              "confirm": "none",
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "ORG_UNIT",
+                "ORG_SUBTREE",
+                "COMPANY"
+              ],
+              "fieldProfileMax": "P2_SENSITIVE",
+              "sort_order": 1,
+              "state": "ACTIVE"
+            },
+            {
+              "pageCode": "reports",
+              "key": "reportingRun",
+              "label": "运行报表",
+              "capability": "reporting.report.read",
+              "api": "POST /v1/reporting/run",
+              "ui": "secondary",
+              "confirm": "none",
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "SELF",
+                "MANAGED",
+                "ORG_UNIT",
+                "ORG_SUBTREE",
+                "COMPANY"
+              ],
+              "fieldProfileMax": "P2_SENSITIVE",
+              "sort_order": 2,
+              "state": "ACTIVE"
+            }
+          ],
+          "system-audit": [
+            {
+              "pageCode": "system-audit",
+              "key": "platform.imports.commit",
+              "label": "提交导入",
+              "capability": "platform.import.job.manage",
+              "api": "POST /v1/imports/jobs/{id}/commit",
+              "ui": "primary",
+              "confirm": "none",
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "ORG_UNIT",
+                "ORG_SUBTREE",
+                "COMPANY"
+              ],
+              "fieldProfileMax": "P2_SENSITIVE",
+              "sort_order": 1,
+              "state": "ACTIVE"
+            },
+            {
+              "pageCode": "system-audit",
+              "key": "platform.imports.retry",
+              "label": "重试失败行",
+              "capability": "platform.import.job.manage",
+              "api": "POST /v1/imports/jobs/{id}/retry-failed",
+              "ui": "secondary",
+              "confirm": "none",
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "ORG_UNIT",
+                "ORG_SUBTREE",
+                "COMPANY"
+              ],
+              "fieldProfileMax": "P2_SENSITIVE",
+              "sort_order": 2,
+              "state": "ACTIVE"
+            },
+            {
+              "pageCode": "system-audit",
+              "key": "platform.imports.upload",
+              "label": "上传导入文件",
+              "capability": "platform.import.job.manage",
+              "api": "POST /v1/imports/jobs",
+              "ui": "secondary",
+              "confirm": "none",
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "ORG_UNIT",
+                "ORG_SUBTREE",
+                "COMPANY"
+              ],
+              "fieldProfileMax": "P2_SENSITIVE",
+              "sort_order": 3,
+              "state": "ACTIVE"
+            },
+            {
+              "pageCode": "system-audit",
+              "key": "platform.imports.validate",
+              "label": "校验导入文件",
+              "capability": "platform.import.job.manage",
+              "api": "POST /v1/imports/jobs/{id}/validate",
+              "ui": "secondary",
+              "confirm": "none",
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "ORG_UNIT",
+                "ORG_SUBTREE",
+                "COMPANY"
+              ],
+              "fieldProfileMax": "P2_SENSITIVE",
+              "sort_order": 4,
+              "state": "ACTIVE"
+            },
+            {
+              "pageCode": "system-audit",
+              "key": "system.audit.export",
+              "label": "导出安全审计",
+              "capability": "iam.audit.read",
+              "api": "POST /v1/audit/events/export",
+              "ui": "secondary",
+              "confirm": "danger",
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "COMPANY"
+              ],
+              "fieldProfileMax": "P2_SENSITIVE",
+              "sort_order": 5,
+              "state": "ACTIVE"
+            }
+          ],
+          "system-pages": [
+            {
+              "pageCode": "system-pages",
+              "key": "system.pages.configure-permissions",
+              "label": "配置页面权限",
+              "capability": "iam.page.bind-permission",
+              "api": "PUT /v1/system/pages/{pageCode}/permissions",
+              "ui": "primary",
+              "confirm": "none",
+              "services": [
+                "PagePermissionService::replace"
+              ],
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "COMPANY"
+              ],
+              "fieldProfileMax": "P1_INTERNAL",
+              "sort_order": 1,
+              "state": "ACTIVE"
+            },
+            {
+              "pageCode": "system-pages",
+              "key": "system.pages.create",
+              "label": "新增页面节点",
+              "capability": "iam.page.create",
+              "api": "POST /v1/system/pages",
+              "ui": "primary",
+              "confirm": "none",
+              "services": [
+                "PageAdminService::create"
+              ],
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "COMPANY"
+              ],
+              "fieldProfileMax": "P1_INTERNAL",
+              "sort_order": 2,
+              "state": "ACTIVE"
+            },
+            {
+              "pageCode": "system-pages",
+              "key": "system.pages.delete",
+              "label": "删除或退役页面",
+              "capability": "iam.page.delete",
+              "api": "DELETE /v1/system/pages/{pageCode}",
+              "ui": "danger",
+              "confirm": "danger",
+              "services": [
+                "PageAdminService::delete"
+              ],
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "COMPANY"
+              ],
+              "fieldProfileMax": "P1_INTERNAL",
+              "sort_order": 3,
+              "state": "ACTIVE"
+            },
+            {
+              "pageCode": "system-pages",
+              "key": "system.pages.disable",
+              "label": "停用页面",
+              "capability": "iam.page.disable",
+              "api": "POST /v1/system/pages/{pageCode}/disable",
+              "ui": "danger",
+              "confirm": "danger",
+              "services": [
+                "PageAdminService::disable"
+              ],
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "COMPANY"
+              ],
+              "fieldProfileMax": "P1_INTERNAL",
+              "sort_order": 4,
+              "state": "ACTIVE"
+            },
+            {
+              "pageCode": "system-pages",
+              "key": "system.pages.publish",
+              "label": "发布页面",
+              "capability": "iam.page.publish",
+              "api": "POST /v1/system/pages/{pageCode}/publish",
+              "ui": "secondary",
+              "confirm": "none",
+              "services": [
+                "PageAdminService::publish"
+              ],
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "COMPANY"
+              ],
+              "fieldProfileMax": "P1_INTERNAL",
+              "sort_order": 5,
+              "state": "ACTIVE"
+            },
+            {
+              "pageCode": "system-pages",
+              "key": "system.pages.sync",
+              "label": "同步页面资源",
+              "capability": "iam.page.sync",
+              "api": "POST /v1/system/pages/sync",
+              "ui": "secondary",
+              "confirm": "danger",
+              "services": [
+                "PageAdminService::sync"
+              ],
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "COMPANY"
+              ],
+              "fieldProfileMax": "P1_INTERNAL",
+              "sort_order": 6,
+              "state": "ACTIVE"
+            },
+            {
+              "pageCode": "system-pages",
+              "key": "system.pages.ui-permissions.manage",
+              "label": "维护页面业务权限",
+              "capability": "iam.page.bind-permission",
+              "api": "PUT /v1/system/pages/{pageCode}/ui-permissions",
+              "ui": "primary",
+              "confirm": "none",
+              "services": [
+                "PageUiPermissionService::replace"
+              ],
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "COMPANY"
+              ],
+              "fieldProfileMax": "P1_INTERNAL",
+              "sort_order": 7,
+              "state": "ACTIVE"
+            },
+            {
+              "pageCode": "system-pages",
+              "key": "system.pages.update",
+              "label": "编辑页面元数据",
+              "capability": "iam.page.update",
+              "api": "PATCH /v1/system/pages/{pageCode}",
+              "ui": "primary",
+              "confirm": "none",
+              "services": [
+                "PageAdminService::update"
+              ],
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "COMPANY"
+              ],
+              "fieldProfileMax": "P1_INTERNAL",
+              "sort_order": 8,
+              "state": "ACTIVE"
+            }
+          ],
+          "workflow": [
+            {
+              "pageCode": "workflow",
+              "key": "workflow.case.decide",
+              "label": "处理审批决定",
+              "capability": "workflow.case.decide",
+              "api": "POST /v1/cases/{caseId}/decisions",
+              "ui": "primary",
+              "confirm": "none",
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "CASE",
+                "MANAGED"
+              ],
+              "fieldProfileMax": "P1_INTERNAL",
+              "sort_order": 1,
+              "state": "ACTIVE"
+            },
+            {
+              "pageCode": "workflow",
+              "key": "workflow.case.withdraw",
+              "label": "撤回审批事项",
+              "capability": "workflow.case.create",
+              "api": "POST /v1/cases/{id}/withdraw",
+              "ui": "secondary",
+              "confirm": "none",
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "SELF",
+                "MANAGED",
+                "ORG_UNIT",
+                "ORG_SUBTREE",
+                "COMPANY"
+              ],
+              "fieldProfileMax": "P1_INTERNAL",
+              "sort_order": 2,
+              "state": "ACTIVE"
+            },
+            {
+              "pageCode": "workflow",
+              "key": "workflow.effect.retry",
+              "label": "重试失效效果",
+              "capability": "workflow.case.admin",
+              "api": "POST /v1/effects/{id}/retry",
+              "ui": "danger",
+              "confirm": "danger",
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "CASE",
+                "COMPANY"
+              ],
+              "fieldProfileMax": "P2_SENSITIVE",
+              "sort_order": 3,
+              "state": "ACTIVE"
+            },
+            {
+              "pageCode": "workflow",
+              "key": "workflow.template.version.create",
+              "label": "新建流程模板版本",
+              "capability": "workflow.template.manage",
+              "api": "POST /v1/workflow/templates",
+              "ui": "primary",
+              "confirm": "none",
+              "disposition": "PAGE_ACTION",
+              "anchorTypes": [
+                "COMPANY"
+              ],
+              "fieldProfileMax": "P1_INTERNAL",
+              "sort_order": 4,
+              "state": "ACTIVE"
+            }
+          ],
+          "workspace": []
+        },
+        "field_capabilities": [
+          "P0_PUBLIC",
+          "P1_INTERNAL",
+          "P2_SENSITIVE"
+        ],
+        "scope_labels": [
+          {
+            "anchor_type": "COMPANY",
+            "label": "本公司"
+          },
+          {
+            "anchor_type": "SELF",
+            "label": "仅本人"
+          }
+        ],
+        "auth_version": 2,
+        "roles": [
+          {
+            "code": "AUDITOR",
+            "name": "审计员",
+            "valid_from": "2026-12-23",
+            "valid_to": "2027-01-22"
+          }
+        ],
+        "pages": [
+          {
+            "id": 21,
+            "page_code": "dashboard",
+            "node_type": "workspace",
+            "parent_id": 1,
+            "parent_code": "menu-group-0853bf3c01440ea8",
+            "route_key": "dashboard",
+            "path": "/dashboard",
+            "component_key": "dashboard/index",
+            "name_zh": "首页看板",
+            "menu_group": "仪表盘",
+            "menu_label": "首页看板",
+            "label": "首页看板",
+            "icon_key": "DataAnalysis",
+            "icon": "DataAnalysis",
+            "sort_order": 1,
+            "order": 1,
+            "menu_visible": true,
+            "state": "ACTIVE",
+            "required_read_code": "reporting.dashboard.read",
+            "required_capability": "reporting.dashboard.read",
+            "detail_of": null,
+            "protected": false,
+            "version": 1,
+            "actions": [],
+            "required_apis": [
+              "GET /v1/reporting/dashboard"
+            ],
+            "parent_chain_active": true,
+            "page_actions": [],
+            "granted_by_role": [
+              "AUDITOR"
+            ],
+            "field_profiles": [
+              "P1_INTERNAL"
+            ],
+            "field_profile_max": "P1_INTERNAL",
+            "ui_business_permissions": []
+          },
+          {
+            "id": 44,
+            "page_code": "reports",
+            "node_type": "workspace",
+            "parent_id": 2,
+            "parent_code": "menu-group-81921395adbe0a05",
+            "route_key": "reports",
+            "path": "/reports",
+            "component_key": "reports/index",
+            "name_zh": "报表目录",
+            "menu_group": "报表中心",
+            "menu_label": "报表目录",
+            "label": "报表目录",
+            "icon_key": "Document",
+            "icon": "Document",
+            "sort_order": 7,
+            "order": 7,
+            "menu_visible": true,
+            "state": "ACTIVE",
+            "required_read_code": "reporting.report.read",
+            "required_capability": "reporting.report.read",
+            "detail_of": null,
+            "protected": false,
+            "version": 1,
+            "actions": [
+              "reporting.report.read"
+            ],
+            "required_apis": [
+              "GET /v1/reporting/definitions",
+              "POST /v1/reporting/exports",
+              "POST /v1/reporting/run"
+            ],
+            "parent_chain_active": true,
+            "page_actions": [
+              "reportingRun"
+            ],
+            "granted_by_role": [
+              "AUDITOR"
+            ],
+            "field_profiles": [
+              "P2_SENSITIVE"
+            ],
+            "field_profile_max": "P2_SENSITIVE",
+            "ui_business_permissions": [
+              {
+                "permission_key": "reporting.report",
+                "page_code": "reports",
+                "operations": [
+                  "read"
+                ]
+              }
+            ]
+          },
+          {
+            "id": 55,
+            "page_code": "workspace",
+            "node_type": "base",
+            "parent_id": null,
+            "parent_code": null,
+            "route_key": "workspace",
+            "path": "/workspace",
+            "component_key": "base/WorkspaceView",
+            "name_zh": "工作台",
+            "menu_group": null,
+            "menu_label": "工作台",
+            "label": "工作台",
+            "icon_key": null,
+            "icon": "Menu",
+            "sort_order": 38,
+            "order": 38,
+            "menu_visible": false,
+            "state": "ACTIVE",
+            "required_read_code": "iam.session.manage",
+            "required_capability": "iam.session.manage",
+            "detail_of": null,
+            "protected": true,
+            "version": 1,
+            "actions": [],
+            "required_apis": [
+              "GET /v1/me/workspace"
+            ],
+            "parent_chain_active": true,
+            "page_actions": [],
+            "granted_by_role": [
+              "AUDITOR"
+            ],
+            "field_profiles": [
+              "P0_PUBLIC"
+            ],
+            "field_profile_max": "P0_PUBLIC",
+            "ui_business_permissions": []
+          },
+          {
+            "id": 18,
+            "page_code": "account",
+            "node_type": "governance",
+            "parent_id": 13,
+            "parent_code": "menu-group-848b1b96e1e8429b",
+            "route_key": "account",
+            "path": "/account",
+            "component_key": "account",
+            "name_zh": "登录与账号安全",
+            "menu_group": "系统管理",
+            "menu_label": "登录与账号安全",
+            "label": "登录与账号安全",
+            "icon_key": "Lock",
+            "icon": "Lock",
+            "sort_order": 101,
+            "order": 101,
+            "menu_visible": true,
+            "state": "ACTIVE",
+            "required_read_code": "iam.session.manage",
+            "required_capability": "iam.session.manage",
+            "detail_of": null,
+            "protected": true,
+            "version": 1,
+            "actions": [
+              "iam.session.manage"
+            ],
+            "required_apis": [
+              "GET /v1/me",
+              "GET /v1/auth/mfa/status",
+              "GET /v1/auth/sessions",
+              "POST /v1/auth/password",
+              "POST /v1/auth/logout-all",
+              "DELETE /v1/auth/sessions/{id}",
+              "POST /v1/auth/mfa/totp/enroll",
+              "POST /v1/auth/mfa/totp/confirm",
+              "POST /v1/auth/mfa/totp/disable"
+            ],
+            "parent_chain_active": true,
+            "page_actions": [
+              "account.mfa.confirm",
+              "account.mfa.disable",
+              "account.mfa.enroll",
+              "account.password.change",
+              "account.sessions.revoke",
+              "account.sessions.revoke.all"
+            ],
+            "granted_by_role": [
+              "AUDITOR"
+            ],
+            "field_profiles": [
+              "P0_PUBLIC"
+            ],
+            "field_profile_max": "P0_PUBLIC",
+            "ui_business_permissions": []
+          },
+          {
+            "id": 46,
+            "page_code": "system-pages",
+            "node_type": "governance",
+            "parent_id": 13,
+            "parent_code": "menu-group-848b1b96e1e8429b",
+            "route_key": "system-pages",
+            "path": "/system/pages",
+            "component_key": "system/system-pages",
+            "name_zh": "页面管理",
+            "menu_group": "系统管理",
+            "menu_label": "页面管理",
+            "label": "页面管理",
+            "icon_key": "Lock",
+            "icon": "Lock",
+            "sort_order": 104,
+            "order": 104,
+            "menu_visible": true,
+            "state": "ACTIVE",
+            "required_read_code": "iam.page.read",
+            "required_capability": "iam.page.read",
+            "detail_of": null,
+            "protected": true,
+            "version": 1,
+            "actions": [],
+            "required_apis": [
+              "GET /v1/system/pages",
+              "GET /v1/system/pages/{pageCode}",
+              "GET /v1/system/registered-resources",
+              "POST /v1/system/pages",
+              "PATCH /v1/system/pages/{pageCode}",
+              "POST /v1/system/pages/{pageCode}/publish",
+              "POST /v1/system/pages/{pageCode}/disable",
+              "DELETE /v1/system/pages/{pageCode}",
+              "POST /v1/system/pages/sync",
+              "GET /v1/system/pages/{pageCode}/permissions",
+              "PUT /v1/system/pages/{pageCode}/permissions",
+              "GET /v1/system/pages/{pageCode}/ui-permissions",
+              "PUT /v1/system/pages/{pageCode}/ui-permissions"
+            ],
+            "parent_chain_active": true,
+            "page_actions": [],
+            "granted_by_role": [
+              "AUDITOR"
+            ],
+            "field_profiles": [],
+            "field_profile_max": "P0_PUBLIC",
+            "ui_business_permissions": [
+              {
+                "permission_key": "platform.system-pages",
+                "page_code": "system-pages",
+                "operations": [
+                  "read"
+                ]
+              }
+            ]
+          },
+          {
+            "id": 53,
+            "page_code": "workflow",
+            "node_type": "governance",
+            "parent_id": 13,
+            "parent_code": "menu-group-848b1b96e1e8429b",
+            "route_key": "workflow",
+            "path": "/workflow",
+            "component_key": "workflow",
+            "name_zh": "审批流程中心",
+            "menu_group": "系统管理",
+            "menu_label": "审批流程中心",
+            "label": "审批流程中心",
+            "icon_key": "Lock",
+            "icon": "Lock",
+            "sort_order": 108,
+            "order": 108,
+            "menu_visible": true,
+            "state": "ACTIVE",
+            "required_read_code": "workflow.case.read",
+            "required_capability": "workflow.case.read",
+            "detail_of": null,
+            "protected": false,
+            "version": 1,
+            "actions": [],
+            "required_apis": [
+              "GET /v1/me/permissions",
+              "GET /v1/cases",
+              "GET /v1/tasks/my",
+              "GET /v1/workflow/templates",
+              "POST /v1/workflow/templates",
+              "POST /v1/cases/{caseId}/decisions",
+              "POST /v1/cases/{id}/withdraw",
+              "POST /v1/effects/{id}/retry"
+            ],
+            "parent_chain_active": true,
+            "page_actions": [],
+            "granted_by_role": [
+              "AUDITOR"
+            ],
+            "field_profiles": [],
+            "field_profile_max": "P0_PUBLIC",
+            "ui_business_permissions": [
+              {
+                "permission_key": "platform.workflow",
+                "page_code": "workflow",
+                "operations": [
+                  "read"
+                ]
+              }
+            ]
+          },
+          {
+            "id": 35,
+            "page_code": "notifications",
+            "node_type": "governance",
+            "parent_id": 13,
+            "parent_code": "menu-group-848b1b96e1e8429b",
+            "route_key": "notifications",
+            "path": "/notifications",
+            "component_key": "notifications",
+            "name_zh": "消息与通知中心",
+            "menu_group": "系统管理",
+            "menu_label": "消息与通知中心",
+            "label": "消息与通知中心",
+            "icon_key": "Lock",
+            "icon": "Lock",
+            "sort_order": 113,
+            "order": 113,
+            "menu_visible": true,
+            "state": "ACTIVE",
+            "required_read_code": "notification.read",
+            "required_capability": "notification.read",
+            "detail_of": null,
+            "protected": false,
+            "version": 1,
+            "actions": [
+              "notification.read"
+            ],
+            "required_apis": [
+              "GET /v1/me/permissions",
+              "GET /v1/engagement/notifications",
+              "POST /v1/notifications/deliveries/{id}/retry",
+              "POST /v1/engagement/notifications/{notification}/read"
+            ],
+            "parent_chain_active": true,
+            "page_actions": [
+              "engagementNotificationsRead"
+            ],
+            "granted_by_role": [
+              "AUDITOR"
+            ],
+            "field_profiles": [
+              "P1_INTERNAL"
+            ],
+            "field_profile_max": "P1_INTERNAL",
+            "ui_business_permissions": []
+          },
+          {
+            "id": 45,
+            "page_code": "system-audit",
+            "node_type": "governance",
+            "parent_id": 13,
+            "parent_code": "menu-group-848b1b96e1e8429b",
+            "route_key": "system-audit",
+            "path": "/system/audit",
+            "component_key": "system/system-audit",
+            "name_zh": "日志审计与运维",
+            "menu_group": "系统管理",
+            "menu_label": "日志审计与运维",
+            "label": "日志审计与运维",
+            "icon_key": "Lock",
+            "icon": "Lock",
+            "sort_order": 114,
+            "order": 114,
+            "menu_visible": true,
+            "state": "ACTIVE",
+            "required_read_code": "iam.audit.read",
+            "required_capability": "iam.audit.read",
+            "detail_of": null,
+            "protected": false,
+            "version": 1,
+            "actions": [
+              "iam.audit.read"
+            ],
+            "required_apis": [
+              "GET /v1/audit/events",
+              "POST /v1/audit/events/export",
+              "GET /v1/health/ready",
+              "GET /v1/imports/jobs",
+              "POST /v1/imports/jobs",
+              "POST /v1/imports/jobs/{id}/validate",
+              "POST /v1/imports/jobs/{id}/commit",
+              "POST /v1/imports/jobs/{id}/retry-failed"
+            ],
+            "parent_chain_active": true,
+            "page_actions": [
+              "system.audit.export"
+            ],
+            "granted_by_role": [
+              "AUDITOR"
+            ],
+            "field_profiles": [
+              "P2_SENSITIVE"
+            ],
+            "field_profile_max": "P2_SENSITIVE",
+            "ui_business_permissions": [
+              {
+                "permission_key": "platform.audit",
+                "page_code": "system-audit",
+                "operations": [
+                  "read"
+                ]
+              }
+            ]
+          }
+        ],
+        "denied": [
+          {
+            "page_code": "employee-detail",
+            "path": "/hr/employees/:id",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "forbidden",
+            "path": "/forbidden",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "hr-contracts-by-id",
+            "path": "/hr/contracts/:id",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "hr-movements-by-id",
+            "path": "/hr/movements/:id",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "login",
+            "path": "/login",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "hr-employees",
+            "path": "/hr/employees",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "not-found",
+            "path": "/not-found",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "payroll-run-detail",
+            "path": "/payroll/runs/:id",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "performance-cycle-detail",
+            "path": "/performance/cycles/:id",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "recruitment-candidates-by-id",
+            "path": "/recruitment/candidates/:id",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "hr-departments",
+            "path": "/hr/departments",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "hr-positions",
+            "path": "/hr/positions",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "workflow-case-detail",
+            "path": "/workflow/cases/:id",
+            "reason": "CAPABILITY_NOT_GRANTED"
+          },
+          {
+            "page_code": "hr-movements",
+            "path": "/hr/movements",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "hr-contracts",
+            "path": "/hr/contracts",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "attendance",
+            "path": "/attendance",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "leave",
+            "path": "/leave",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "overtime",
+            "path": "/overtime",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "travel",
+            "path": "/travel",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "payroll",
+            "path": "/payroll",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "performance",
+            "path": "/performance",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "system-users",
+            "path": "/system/users",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "system-roles",
+            "path": "/system/roles",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "system-permissions",
+            "path": "/system/permissions",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "recruitment-requests",
+            "path": "/recruitment/requests",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "benefits",
+            "path": "/benefits",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "system-settings",
+            "path": "/system/settings",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "recruitment-candidates",
+            "path": "/recruitment/candidates",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "training",
+            "path": "/training",
+            "reason": "PAGE_NOT_GRANTED"
+          },
+          {
+            "page_code": "notices",
+            "path": "/notices",
+            "reason": "CAPABILITY_NOT_GRANTED"
+          }
+        ],
+        "wildcard": false
+      },
+      "request_id": "01MAH3DY6XV6Y4XS07CGR2KRDV"
+    }
+  },
+  "auditorRead": {
+    "status": 200,
+    "reqId": "01MAH3DYEKTP0VT7WEKA0B5GVK",
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "items": [
+          {
+            "id": 19,
+            "user_id": 8,
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "request_id": "01MAH3DXZSXNE5N0BWKP85SC10",
+            "occurred_at": "2026-12-23T09:24:01Z"
+          },
+          {
+            "id": 18,
+            "user_id": 1,
+            "event_type": "role.bindings.replaced",
+            "result": "SUCCESS",
+            "request_id": "01MAH3DXV99R5BCGTZND6ZZ1BR",
+            "occurred_at": "2026-12-23T09:24:01Z"
+          },
+          {
+            "id": 17,
+            "user_id": 1,
+            "event_type": "user.created",
+            "result": "SUCCESS",
+            "request_id": "01MAH3DR9AR8FQ868K2THNZHF5",
+            "occurred_at": "2026-12-23T09:23:55Z"
+          }
+        ],
+        "page": 1,
+        "page_size": 3,
+        "total": 19
+      },
+      "request_id": "01MAH3DYEKTP0VT7WEKA0B5GVK"
+    }
+  },
+  "auditorExportWithKey": {
+    "status": 200,
+    "reqId": "01MAH3DYFRRAT3D2BV2JD19X4X",
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "fields": [
+          "event_type",
+          "result",
+          "occurred_at"
+        ],
+        "rows": [
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:24:01Z"
+          },
+          {
+            "event_type": "role.bindings.replaced",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:24:01Z"
+          },
+          {
+            "event_type": "user.created",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:23:55Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:23:06Z"
+          },
+          {
+            "event_type": "logout",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:23:06Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:18:41Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:14:31Z"
+          },
+          {
+            "event_type": "logout",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:14:18Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:12:05Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:12:04Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:12:04Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:10:41Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:10:40Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:10:39Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:10:38Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:10:13Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T06:15:09Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T05:26:07Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T05:15:46Z"
+          }
+        ]
+      },
+      "request_id": "01MAH3DYFRRAT3D2BV2JD19X4X"
+    }
+  },
+  "auditorExportNoKey": {
+    "status": 200,
+    "reqId": "01MAH3DYHGC185V7H1BNZGTPWK",
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "fields": [
+          "event_type"
+        ],
+        "rows": [
+          {
+            "event_type": "login.succeeded"
+          },
+          {
+            "event_type": "role.bindings.replaced"
+          },
+          {
+            "event_type": "user.created"
+          },
+          {
+            "event_type": "login.succeeded"
+          },
+          {
+            "event_type": "logout"
+          },
+          {
+            "event_type": "login.succeeded"
+          },
+          {
+            "event_type": "login.succeeded"
+          },
+          {
+            "event_type": "logout"
+          },
+          {
+            "event_type": "login.succeeded"
+          },
+          {
+            "event_type": "login.succeeded"
+          },
+          {
+            "event_type": "login.succeeded"
+          },
+          {
+            "event_type": "login.succeeded"
+          },
+          {
+            "event_type": "login.succeeded"
+          },
+          {
+            "event_type": "login.succeeded"
+          },
+          {
+            "event_type": "login.succeeded"
+          },
+          {
+            "event_type": "login.succeeded"
+          },
+          {
+            "event_type": "login.succeeded"
+          },
+          {
+            "event_type": "login.succeeded"
+          },
+          {
+            "event_type": "login.succeeded"
+          }
+        ]
+      },
+      "request_id": "01MAH3DYHGC185V7H1BNZGTPWK"
+    }
+  },
+  "auditorExportSameKey1": {
+    "status": 200,
+    "reqId": "01MAH3DYKDPHYA2KP7S553E22W",
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "fields": [
+          "event_type",
+          "result",
+          "occurred_at"
+        ],
+        "rows": [
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:24:01Z"
+          },
+          {
+            "event_type": "role.bindings.replaced",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:24:01Z"
+          },
+          {
+            "event_type": "user.created",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:23:55Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:23:06Z"
+          },
+          {
+            "event_type": "logout",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:23:06Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:18:41Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:14:31Z"
+          },
+          {
+            "event_type": "logout",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:14:18Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:12:05Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:12:04Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:12:04Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:10:41Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:10:40Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:10:39Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:10:38Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:10:13Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T06:15:09Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T05:26:07Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T05:15:46Z"
+          }
+        ]
+      },
+      "request_id": "01MAH3DYKDPHYA2KP7S553E22W"
+    }
+  },
+  "auditorExportSameKey2": {
+    "status": 200,
+    "reqId": "01MAH3DYN2NX0QR7HRX4E389GT",
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "fields": [
+          "event_type",
+          "result",
+          "occurred_at"
+        ],
+        "rows": [
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:24:01Z"
+          },
+          {
+            "event_type": "role.bindings.replaced",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:24:01Z"
+          },
+          {
+            "event_type": "user.created",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:23:55Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:23:06Z"
+          },
+          {
+            "event_type": "logout",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:23:06Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:18:41Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:14:31Z"
+          },
+          {
+            "event_type": "logout",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:14:18Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:12:05Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:12:04Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:12:04Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:10:41Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:10:40Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:10:39Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:10:38Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T09:10:13Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T06:15:09Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T05:26:07Z"
+          },
+          {
+            "event_type": "login.succeeded",
+            "result": "SUCCESS",
+            "occurred_at": "2026-12-23T05:15:46Z"
+          }
+        ]
+      },
+      "request_id": "01MAH3DYN2NX0QR7HRX4E389GT"
+    }
+  }
+}

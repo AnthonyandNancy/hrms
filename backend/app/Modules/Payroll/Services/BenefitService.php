@@ -420,8 +420,13 @@ final class BenefitService
         return DB::transaction(function () use ($actorUserId, $enrollment, $period, $employeeAmount, $employerAmount, $payrollRunId): BenefitTransaction {
             $this->assertPayrollRunNotFrozen($payrollRunId);
 
+            $enrollmentIds = BenefitEnrollment::query()
+                ->where('employment_id', (int) $enrollment->employment_id)
+                ->where('plan_id', (int) $enrollment->plan_id)
+                ->pluck('id');
+
             if (BenefitTransaction::query()
-                ->where('enrollment_id', (int) $enrollment->id)
+                ->whereIn('enrollment_id', $enrollmentIds)
                 ->where('period', $period)
                 ->where('entry_type', 'RECORD')
                 ->exists()) {

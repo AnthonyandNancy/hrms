@@ -1,0 +1,27 @@
+=== compose ps ===
+factoryhr-minio-1|running|healthy|minio/minio:latest
+factoryhr-mysql-1|running|healthy|mysql:8.4
+factoryhr-nginx-1|running|healthy|factoryhr/frontend:main-606d0905-20261223T045736Z-cn-deploy
+factoryhr-php-app-1|running|healthy|factoryhr/php-app:main-606d0905-20261223T045736Z-cn-deploy
+factoryhr-php-scheduler-1|running|healthy|factoryhr/php-app:main-606d0905-20261223T045736Z-cn-deploy
+factoryhr-php-worker-1|running|healthy|factoryhr/php-app:main-606d0905-20261223T045736Z-cn-deploy
+factoryhr-redis-1|running|healthy|redis:7-alpine
+=== image digests ===
+factoryhr/php-app:main-606d0905-20261223T045736Z-cn-deploy sha256:58d12f1c13edc90677291b49bdb8d190ae8d5f85a237fea845abdd80e702a540
+factoryhr/frontend:main-606d0905-20261223T045736Z-cn-deploy sha256:bc0f00fdb575a92a0685dffaec35ddc6e945a686ec31b2daec9f60d14e8590f9
+=== health ===
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true},"time":"2026-12-23T05:15:16Z"},"request_id":"01MAGN6EYX9PDJYCYQWPESC35H"}
+=== live ===
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","time":"2026-12-23T05:15:16Z"},"request_id":"01MAGN6F3NH781KJYYCW0AFBHX"}
+=== ready ===
+{"code":"OK","message":"OK","data":{"status":"ready","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true,"migrations":true,"installation":true,"administrator":true},"workflow_assignees":"configured","time":"2026-12-23T05:15:16Z"},"request_id":"01MAGN6F83SKC3GA8NK04AT18E"}
+=== meta ===
+{"code":"OK","message":"OK","data":{"version":"1.0.0","environment":"local","server_time":"2026-12-23T05:15:16Z","supported_timezones":["UTC","Asia\/Shanghai","Asia\/Singapore","Asia\/Hong_Kong","Asia\/Tokyo"],"api_version":"v1","commit":"606d0905b3e231fdd1f9e342db62b0e79c8e5f2e","build_time":"2026-12-23T05:00:35Z","spa_build_sha":"606d0905b3e231fdd1f9e342db62b0e79c8e5f2e"},"request_id":"01MAGN6FDPW0FH0MMWDR9SXVE4"}
+=== up-json ===
+{"status":"up"}
+=== up-text ===
+OK
+
+=== up status ===
+json=200
+text=200

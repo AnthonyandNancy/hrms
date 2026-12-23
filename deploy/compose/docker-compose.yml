@@ -14,6 +14,8 @@ x-app-common: &app-common
     - path: ../../backend/.env
       required: false
   environment:
+    # Reuse the historical key; rotating it makes existing ciphertext unreadable.
+    APP_KEY: ${APP_KEY:?APP_KEY is required to encrypt person mobile and id_number}
     APP_ENV: ${APP_ENV:-production}
     APP_DEBUG: ${APP_DEBUG:-false}
     # Must match the nginx published port, not the host php artisan serve port.

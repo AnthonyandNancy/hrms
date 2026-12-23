@@ -1,0 +1,294 @@
+{
+  "exportAdminWithKey": {
+    "status": 200,
+    "code": "OK",
+    "data": {
+      "fields": [
+        "event_type",
+        "result",
+        "occurred_at"
+      ],
+      "rows": [
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:14:31Z"
+        },
+        {
+          "event_type": "logout",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:14:18Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:12:05Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:12:04Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:12:04Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:10:41Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:10:40Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:10:39Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:10:38Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:10:13Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T06:15:09Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T05:26:07Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T05:15:46Z"
+        }
+      ]
+    },
+    "reqId": "01MAH2YN8XJYMHTY9Q5CXSK6G5",
+    "replayed": null
+  },
+  "exportAdminNoKey": {
+    "status": 200,
+    "code": "OK",
+    "data": {
+      "fields": [
+        "event_type"
+      ],
+      "rows": [
+        {
+          "event_type": "login.succeeded"
+        },
+        {
+          "event_type": "logout"
+        },
+        {
+          "event_type": "login.succeeded"
+        },
+        {
+          "event_type": "login.succeeded"
+        },
+        {
+          "event_type": "login.succeeded"
+        },
+        {
+          "event_type": "login.succeeded"
+        },
+        {
+          "event_type": "login.succeeded"
+        },
+        {
+          "event_type": "login.succeeded"
+        },
+        {
+          "event_type": "login.succeeded"
+        },
+        {
+          "event_type": "login.succeeded"
+        },
+        {
+          "event_type": "login.succeeded"
+        },
+        {
+          "event_type": "login.succeeded"
+        },
+        {
+          "event_type": "login.succeeded"
+        }
+      ]
+    },
+    "reqId": "01MAH2YNBA9E63KJAKWKK3ERRC",
+    "replayed": null
+  },
+  "exportAdminDupKey": {
+    "status": 200,
+    "code": "OK",
+    "data": {
+      "fields": [
+        "event_type",
+        "result",
+        "occurred_at"
+      ],
+      "rows": [
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:14:31Z"
+        },
+        {
+          "event_type": "logout",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:14:18Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:12:05Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:12:04Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:12:04Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:10:41Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:10:40Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:10:39Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:10:38Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:10:13Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T06:15:09Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T05:26:07Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T05:15:46Z"
+        }
+      ]
+    },
+    "reqId": "01MAH2YND0DCSRRZFMDB4BHTEW",
+    "replayed": null
+  },
+  "exportAdminDupKey2": {
+    "status": 200,
+    "code": "OK",
+    "data": {
+      "fields": [
+        "event_type",
+        "result",
+        "occurred_at"
+      ],
+      "rows": [
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:14:31Z"
+        },
+        {
+          "event_type": "logout",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:14:18Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:12:05Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:12:04Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:12:04Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:10:41Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:10:40Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:10:39Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:10:38Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T09:10:13Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T06:15:09Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T05:26:07Z"
+        },
+        {
+          "event_type": "login.succeeded",
+          "result": "SUCCESS",
+          "occurred_at": "2026-12-23T05:15:46Z"
+        }
+      ]
+    },
+    "reqId": "01MAH2YNERDB3W847MRMHR784F",
+    "replayed": null
+  }
+}

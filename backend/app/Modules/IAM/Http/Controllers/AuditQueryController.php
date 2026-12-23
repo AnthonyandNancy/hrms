@@ -60,7 +60,7 @@ final class AuditQueryController
         $principal = $this->principals->resolve();
         $this->sensitiveAuditor->record(
             $principal->userId(),
-            'iam.audit.read',
+            'iam.audit.export',
             'audit_events',
             null,
             $fields,

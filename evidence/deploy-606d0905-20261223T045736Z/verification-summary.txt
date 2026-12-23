@@ -1,0 +1,62 @@
+Deployment: factoryhr
+Verified: 2026-12-23T05:34:29Z
+URL: http://localhost:5180
+
+Code
+- Branch: main
+- Git HEAD: 606d0905b3e231fdd1f9e342db62b0e79c8e5f2e
+- Git subject: fix: 修复审计缺陷并补齐数据范围与健康检查逻辑
+- Release tag: main-606d0905-20261223T045736Z-cn-deploy
+- Build time: 2026-12-23T05:00:35Z
+- Source: clean detached worktree of main (HEAD=606d0905b3e231fdd1f9e342db62b0e79c8e5f2e, 0 tracked changes); main worktree in-progress changes left untouched and not included in image.
+- Deployed images:
+  - factoryhr/php-app:main-606d0905-20261223T045736Z-cn-deploy sha256:58d12f1c13edc90677291b49bdb8d190ae8d5f85a237fea845abdd80e702a540
+  - factoryhr/frontend:main-606d0905-20261223T045736Z-cn-deploy sha256:bc0f00fdb575a92a0685dffaec35ddc6e945a686ec31b2daec9f60d14e8590f9
+- /v1/meta commit and spa_build_sha both 606d0905b3e231fdd1f9e342db62b0e79c8e5f2e; build_time=2026-12-23T05:00:35Z.
+
+Database reset
+- Pre-reset database backup taken and restored in an isolated temporary MySQL container (189 tables, 135 migrations, 19 users, 48 persons, 40 employments, 11 links, company 锦禾人事管理系统); temp container removed.
+- Removed previous factoryhr stack, network and 4 project volumes with docker compose down -v --remove-orphans; confirmed absent.
+- Fresh install database gate: FRESH_EMPTY.
+- Migration count: 135 (batch 1); tables: 189.
+- Company: 锦禾人事管理系统 | CN | Asia/Shanghai | CNY.
+- Root org: FACTORYHR-HQ | 锦禾人事管理系统总部 | COMPANY | INSTALL.
+
+Seed data
+- iam:seed-demo, people:seed-demo, talent:seed-demo, time:seed-demo: exit 0.
+- people:seed-demo-approvers initial: user=3 linked=0 already=1 skipped=0.
+- demo:seed --live --json: 6/6 domains APPLIED, deferred=[].
+- people:seed-demo-approvers post-import: user=3 linked=3 already=1 skipped=0.
+- time:seed-demo post-import: employees=0 missing=0 annual_type=1 (idempotent).
+- payroll:seed-parameters --year=2026 --approved-by=1: exit 0 (9 synthetic DEMO-2026-V1 statutory rows, is_demo=1).
+- Final counts: users=7 persons=18 employments=18 org_units=8 assignments=20 employment_terms=18
+  leave_accounts=18 leave_ledger_entries=18 stg_leave_openings=12 payroll_ytd=12
+  employment_user_links=7 (7 active) iam_ui_permissions=141 payroll_runs=0 cases=0
+  employment_archive_periods=0 notice_publication_intents=0 statutory_parameters=9.
+- 6 DEMO employees each have a 7200-minute opening annual leave grant (DEMO-0001..DEMO-0006).
+- multi_link_employments=0; current_gen_active_user_role_dups=0.
+
+Verification
+- 7/7 Compose services running and healthy.
+- /v1/health db/cache/storage=true; /v1/health/ready status=ready, migrations/installation/administrator=true.
+- /up JSON {"status":"up"} HTTP 200 and text OK HTTP 200.
+- smoke.sh: 7/7 PASS (base URL corrected to http://127.0.0.1:5180, --expect-commit matched).
+- PHP code parity: OK php-app, php-worker and php-scheduler run identical application code.
+- demo.admin real login: HTTP 200; /v1/me roles SUPER_ADMIN/SYSTEM_ADMIN; /v1/system/pages=20; /v1/employees=18; missing-CSRF mutation=419.
+- Backend targeted suites (20 changed test files): 173 tests / 1523 assertions PASS.
+- Frontend: changed unit test 29 tests PASS; typecheck PASS; lint PASS.
+- capability:audit OK; arch:test Module boundaries OK (7 pre-existing non-blocking warnings).
+- OpenAPI lint OK (352 paths, 452 operations); Redocly validation valid (18 warnings).
+- docker_up_guard_test.sh PASS.
+- Real Chromium browser: dashboard metrics 7/7, company and build SHA rendered; employees 25 rows; notices workbench loaded; console only pre-login /v1/me 401, no page errors.
+
+Backups and artifacts
+- Pre-reset DB backup: backups/deploy/factoryhr-pre-main-606d0905-20261223T045736Z.sql.gz
+  - size: 344708 bytes
+  - SHA-256: b9fc9985a628aadbb56608bfc65ed9cfd5a03bcefa21231b2da4ace738a2a300
+- Env backup: backups/deploy/compose.env.pre-main-606d0905-20261223T045736Z.bak (SHA-256 e0667b7de2f0722803338a3ccfab4fc52ade8ba799bf42b3c459fbd1817f8409)
+- Evidence directory: evidence/deploy-606d0905-20261223T045736Z/
+
+Known issues
+- demo:verify remains 15 PASS / 1 FAIL: organizations reconciles reports {"count":-1}. All 8 org units exist; pre-existing reconciliation issue (installer root reuse vs MIGRATION-source-only count), not a clean-deploy/seed failure.
+- First deployment attempt using --demo installed Demo China Co Ltd / DEMO-CN; it was intentionally discarded, stack/volumes torn down again, and the production reference baseline was freshly installed and seeded. No demo-mode data remains.

@@ -5,7 +5,7 @@ declare(strict_types=1);
 // @generated. Do not edit by hand.
 
 return [
-    'registry_digest' => '76828b27e1295b17e2d1b2cfe0c9a16047705bc215f101ecfe3e484c5fbabd4f',
+    'registry_digest' => '3884f1508d638f5a882688162a7e486a98361f1de0e8daebed47dc66b09f7642',
     'pages' => [
         'account' => [
             'page_code' => 'account',
@@ -1664,7 +1664,7 @@ return [
                 ],
                 [
                     'action_key' => 'system.audit.export',
-                    'capability_code' => 'iam.audit.read',
+                    'capability_code' => 'iam.audit.export',
                     'api' => 'POST /v1/audit/events/export',
                     'label' => '导出安全审计',
                 ],
@@ -3832,7 +3832,7 @@ return [
         [
             'api' => 'POST /v1/audit/events/export',
             'capability_codes' => [
-                'iam.audit.read',
+                'iam.audit.export',
             ],
         ],
         [

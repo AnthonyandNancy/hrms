@@ -1,0 +1,22 @@
+{
+  "negativeName": {
+    "status": 422,
+    "code": "VALIDATION_FAILED",
+    "text": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"The given data was invalid.\",\"data\":{\"fields\":{\"legal_name\":[\"legal name \\u5b57\\u6bb5\\u662f\\u5fc5\\u586b\\u9879\\u3002\"]}},\"request_id\":\"01MAH345D396MBD2FG7VYCZXD9\"}"
+  },
+  "negativeMobile": {
+    "status": 201,
+    "code": "CREATED",
+    "text": "{\"code\":\"CREATED\",\"message\":\"Created\",\"data\":{\"id\":21,\"legal_name\":\"AI_TEST_20261223_R61_NEG\",\"preferred_name\":null,\"birth_date\":null,\"gender\":null,\"nationality\":null,\"email\":null,\"mobile\":\"***\"},\"request_id\":\"01MAH345FGYGE399323J7Z1T9T\"}"
+  },
+  "negativeEmail": {
+    "status": 422,
+    "code": "VALIDATION_FAILED",
+    "text": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"The given data was invalid.\",\"data\":{\"fields\":{\"email\":[\"\\u90ae\\u7bb1 \\u5fc5\\u987b\\u662f\\u6709\\u6548\\u7684\\u90ae\\u7bb1\\u5730\\u5740\\u3002\"]}},\"request_id\":\"01MAH345H8N4HENC8VJMJCTNVQ\"}"
+  },
+  "duplicatePerson": {
+    "status": 409,
+    "code": "CONFLICT",
+    "text": "{\"code\":\"CONFLICT\",\"message\":\"A person with the same identity document already exists.\",\"data\":{\"reason\":\"PERSON_IDENTITY_DUPLICATE\"},\"request_id\":\"01MAH345KGT1QPJAGKDD15QE1X\"}"
+  }
+}

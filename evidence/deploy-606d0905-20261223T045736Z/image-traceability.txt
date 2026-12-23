@@ -1,0 +1,12 @@
+=== /v1/meta ===
+{"code":"OK","message":"OK","data":{"version":"1.0.0","environment":"local","server_time":"2026-12-23T05:33:52Z","supported_timezones":["UTC","Asia\/Shanghai","Asia\/Singapore","Asia\/Hong_Kong","Asia\/Tokyo"],"api_version":"v1","commit":"606d0905b3e231fdd1f9e342db62b0e79c8e5f2e","build_time":"2026-12-23T05:00:35Z","spa_build_sha":"606d0905b3e231fdd1f9e342db62b0e79c8e5f2e"},"request_id":"01MAGP8GR65GEN1HBP21EV47EH"}
+=== deployed code identity ===
+git_sha=606d0905b3e231fdd1f9e342db62b0e79c8e5f2e
+release_tag=main-606d0905-20261223T045736Z-cn-deploy
+build_time=2026-12-23T05:00:35Z
+compose_project=factoryhr
+source_worktree=.worktrees/main-deploy-606d0905-20261223T045736Z (detached HEAD at 606d0905b3e231fdd1f9e342db62b0e79c8e5f2e; tracked changes=0)
+=== migration traceability ===
+source_migrations=135
+image_migrations=135
+dirty-worktree notes: deployed from clean detached worktree of main; main worktree uncommitted changes were not copied into the image.

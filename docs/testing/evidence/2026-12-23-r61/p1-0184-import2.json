@@ -1,0 +1,206 @@
+{
+  "upload": {
+    "code": "CREATED",
+    "message": "Created",
+    "data": {
+      "id": 2,
+      "type": "benefit_enrollments",
+      "mode": "create",
+      "schema_version": "v1",
+      "format": "xlsx",
+      "status": "UPLOADED",
+      "original_name": "ai-r61-benefit-revision2.xlsx",
+      "file_hash": "da977cf27875bdfb1cbb9e65f09f602518c405d68a5ce26220234c6db4053e86",
+      "file_size": 5251,
+      "total_rows": 0,
+      "valid_rows": 0,
+      "invalid_rows": 0,
+      "committed_rows": 0,
+      "failed_rows": 0,
+      "preview_hash": null,
+      "preview": null,
+      "expires_at": "2026-12-24T09:17:43Z",
+      "validated_at": null,
+      "committed_at": null,
+      "created_at": "2026-12-23T09:17:43Z",
+      "updated_at": "2026-12-23T09:17:43Z"
+    },
+    "request_id": "01MAH32CZJ08GRREHMHYYD42RK"
+  },
+  "validate": {
+    "status": 200,
+    "reqId": "01MAH32D2FMEMGC21F7FVPRC0Z",
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "id": 2,
+        "type": "benefit_enrollments",
+        "mode": "create",
+        "schema_version": "v1",
+        "format": "xlsx",
+        "status": "READY",
+        "original_name": "ai-r61-benefit-revision2.xlsx",
+        "file_hash": "da977cf27875bdfb1cbb9e65f09f602518c405d68a5ce26220234c6db4053e86",
+        "file_size": 5251,
+        "total_rows": 1,
+        "valid_rows": 1,
+        "invalid_rows": 0,
+        "committed_rows": 0,
+        "failed_rows": 0,
+        "preview_hash": "a0ac9c2994f692181f61014e2c46553da6c297dd818ad746806124aa5d3d23c7",
+        "preview": {
+          "new": 1,
+          "mode": "create",
+          "rows": [
+            {
+              "new": {
+                "plan_code": "AI_TEST_20261223_R61_PLAN",
+                "employee_no": "AI_TEST_20261223_R61_001",
+                "effective_from": "2026-12-23",
+                "base_amount_cents": 2500000
+              },
+              "old": null,
+              "field": null,
+              "action": "new",
+              "status": "VALID",
+              "message": null,
+              "conflicts": [],
+              "error_code": null,
+              "source_row": 2,
+              "external_key": "AI_TEST_20261223_R61_001|AI_TEST_20261223_R61_PLAN|2026-12-23"
+            }
+          ],
+          "error": 0,
+          "total": 1,
+          "update": 0,
+          "skipped": 0,
+          "clear_rows": [],
+          "requires_clear_confirmation": false
+        },
+        "expires_at": "2026-12-24T09:17:43Z",
+        "validated_at": "2026-12-23T09:17:43Z",
+        "committed_at": null,
+        "created_at": "2026-12-23T09:17:43Z",
+        "updated_at": "2026-12-23T09:17:43Z",
+        "rows": [
+          {
+            "source_row": 2,
+            "external_key": "AI_TEST_20261223_R61_001|AI_TEST_20261223_R61_PLAN|2026-12-23",
+            "validation_status": "VALID",
+            "action": "new",
+            "error_code": null,
+            "error_field": null,
+            "error_message": null,
+            "entity_type": null,
+            "entity_id": null,
+            "result_status": null,
+            "retryable": false,
+            "preview": {
+              "action": "new",
+              "summary": {
+                "new": {
+                  "plan_code": "AI_TEST_20261223_R61_PLAN",
+                  "employee_no": "AI_TEST_20261223_R61_001",
+                  "effective_from": "2026-12-23",
+                  "base_amount_cents": 2500000
+                },
+                "old": null
+              },
+              "conflicts": []
+            }
+          }
+        ]
+      },
+      "request_id": "01MAH32D2FMEMGC21F7FVPRC0Z"
+    }
+  },
+  "commit": {
+    "status": 200,
+    "reqId": "01MAH32D5G5CACW7S39CQR17AF",
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "id": 2,
+        "type": "benefit_enrollments",
+        "mode": "create",
+        "schema_version": "v1",
+        "format": "xlsx",
+        "status": "SUCCEEDED",
+        "original_name": "ai-r61-benefit-revision2.xlsx",
+        "file_hash": "da977cf27875bdfb1cbb9e65f09f602518c405d68a5ce26220234c6db4053e86",
+        "file_size": 5251,
+        "total_rows": 1,
+        "valid_rows": 1,
+        "invalid_rows": 0,
+        "committed_rows": 1,
+        "failed_rows": 0,
+        "preview_hash": "a0ac9c2994f692181f61014e2c46553da6c297dd818ad746806124aa5d3d23c7",
+        "preview": {
+          "new": 1,
+          "mode": "create",
+          "rows": [
+            {
+              "new": {
+                "plan_code": "AI_TEST_20261223_R61_PLAN",
+                "employee_no": "AI_TEST_20261223_R61_001",
+                "effective_from": "2026-12-23",
+                "base_amount_cents": 2500000
+              },
+              "old": null,
+              "field": null,
+              "action": "new",
+              "status": "VALID",
+              "message": null,
+              "conflicts": [],
+              "error_code": null,
+              "source_row": 2,
+              "external_key": "AI_TEST_20261223_R61_001|AI_TEST_20261223_R61_PLAN|2026-12-23"
+            }
+          ],
+          "error": 0,
+          "total": 1,
+          "update": 0,
+          "skipped": 0,
+          "clear_rows": [],
+          "requires_clear_confirmation": false
+        },
+        "expires_at": "2026-12-24T09:17:43Z",
+        "validated_at": "2026-12-23T09:17:43Z",
+        "committed_at": "2026-12-23T09:17:43Z",
+        "created_at": "2026-12-23T09:17:43Z",
+        "updated_at": "2026-12-23T09:17:43Z",
+        "rows": [
+          {
+            "source_row": 2,
+            "external_key": "AI_TEST_20261223_R61_001|AI_TEST_20261223_R61_PLAN|2026-12-23",
+            "validation_status": "VALID",
+            "action": "new",
+            "error_code": null,
+            "error_field": null,
+            "error_message": null,
+            "entity_type": "benefit_enrollment",
+            "entity_id": 2,
+            "result_status": "SUCCEEDED",
+            "retryable": false,
+            "preview": {
+              "action": "new",
+              "summary": {
+                "new": {
+                  "plan_code": "AI_TEST_20261223_R61_PLAN",
+                  "employee_no": "AI_TEST_20261223_R61_001",
+                  "effective_from": "2026-12-23",
+                  "base_amount_cents": 2500000
+                },
+                "old": null
+              },
+              "conflicts": []
+            }
+          }
+        ]
+      },
+      "request_id": "01MAH32D5G5CACW7S39CQR17AF"
+    }
+  }
+}

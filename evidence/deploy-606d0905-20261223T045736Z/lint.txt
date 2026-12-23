@@ -1,0 +1,4 @@
+
+> @hrms/frontend@0.1.0 lint D:\code\ai\factoryHR\.worktrees\main-deploy-606d0905-20261223T045736Z\frontend
+> eslint . --max-warnings=0
+

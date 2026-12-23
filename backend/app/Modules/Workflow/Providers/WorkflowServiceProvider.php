@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Workflow\Providers;
 
+use App\Modules\Time\Contracts\LeaveRequestReader;
 use App\Modules\Workflow\Authorization\EloquentCaseMembershipDirectory;
 use App\Modules\Workflow\Contracts\ActorDirectory;
 use App\Modules\Workflow\Contracts\AssigneeDirectory;
@@ -25,10 +26,10 @@ use App\Modules\Workflow\Services\CaseCommandService;
 use App\Modules\Workflow\Services\CaseDecisionService;
 use App\Modules\Workflow\Services\DefaultActorDirectory;
 use App\Modules\Workflow\Services\DefaultAssigneeDirectory;
-use App\Modules\Workflow\Services\DefaultAssigneeEligibility;
 use App\Modules\Workflow\Services\DefaultWorkflowPrincipalResolver;
 use App\Modules\Workflow\Services\DomainEffectHandlerAdapter;
 use App\Modules\Workflow\Services\EloquentRoleReferenceReader;
+use App\Modules\Workflow\Services\EmploymentAssigneeEligibility;
 use App\Modules\Workflow\Services\MigrationRoleReferenceReaderService;
 use App\Modules\Workflow\Services\NullEffectHandler;
 use App\Modules\Workflow\Services\PayrollApprovalEffectHandler;
@@ -37,7 +38,9 @@ use App\Modules\Workflow\Services\PublishedTemplateVersionService;
 use App\Modules\Workflow\Services\ReportingApprovalDirectoryService;
 use App\Modules\Workflow\Services\WorkflowCaseGatewayService;
 use App\Modules\Workflow\Services\WorkflowDelegationRevocationService;
+use App\Shared\Authorization\Contracts\AccessSubjectStateDirectory;
 use App\Shared\Authorization\Contracts\CaseMembershipDirectory;
+use App\Shared\Authorization\Contracts\PersonEmploymentDirectory;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
@@ -84,7 +87,14 @@ final class WorkflowServiceProvider extends ServiceProvider
         $this->app->bind(MigrationRoleReferenceReader::class, MigrationRoleReferenceReaderService::class);
         $this->app->bindIf(ActorDirectory::class, DefaultActorDirectory::class);
         $this->app->bindIf(AssigneeDirectory::class, DefaultAssigneeDirectory::class);
-        $this->app->bindIf(AssigneeEligibility::class, DefaultAssigneeEligibility::class);
+        $this->app->bind(AssigneeEligibility::class, static function (Application $app): EmploymentAssigneeEligibility {
+            return new EmploymentAssigneeEligibility(
+                $app->make(AccessSubjectStateDirectory::class),
+                $app->make(PersonEmploymentDirectory::class),
+                // The Time read adapter also depends on Workflow decision services.
+                static fn (): LeaveRequestReader => $app->make(LeaveRequestReader::class),
+            );
+        });
         $this->app->bindIf(WorkflowPrincipalResolver::class, DefaultWorkflowPrincipalResolver::class);
         $this->app->bind(CaseCommandPort::class, CaseCommandService::class);
         $this->app->bind(CaseDecisionPort::class, CaseDecisionService::class);

@@ -1,0 +1,9 @@
+=== containers after ===
+=== project volumes after ===
+=== target volumes by name after ===
+ABSENT factoryhr_mysql-data
+ABSENT factoryhr_app-storage
+ABSENT factoryhr_minio-data
+ABSENT factoryhr_redis-data
+=== network ===
+ABSENT factoryhr_backend

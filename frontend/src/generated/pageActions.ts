@@ -2411,7 +2411,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "pageCode": "system-audit",
       "key": "system.audit.export",
       "label": "导出安全审计",
-      "capability": "iam.audit.read",
+      "capability": "iam.audit.export",
       "api": "POST /v1/audit/events/export",
       "ui": "secondary",
       "confirm": "danger",

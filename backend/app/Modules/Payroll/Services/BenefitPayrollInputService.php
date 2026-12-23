@@ -9,12 +9,6 @@ use App\Modules\Payroll\Models\BenefitEnrollment;
 use App\Modules\Payroll\Models\BenefitPlan;
 use App\Modules\Payroll\Models\BenefitTransaction;
 
-/**
- * Payroll-owned adapter for the benefit cost ledger. RECORD rows add cost and
- * REVERSAL rows subtract it without mutating the original row. Contributions
- * are netted per enrollment/plan so one employee may have multiple plans in a
- * single period.
- */
 final class BenefitPayrollInputService implements BenefitPayrollInputDirectory
 {
     public function frozenForPeriod(int $employmentId, string $period): array
@@ -42,16 +36,30 @@ final class BenefitPayrollInputService implements BenefitPayrollInputDirectory
             $byEnrollment[$enrollmentId] ??= [
                 'employee' => 0,
                 'employer' => 0,
-                'transaction_ids' => [],
             ];
             $byEnrollment[$enrollmentId]['employee'] += $sign * (int) $transaction->employee_amount_cents;
             $byEnrollment[$enrollmentId]['employer'] += $sign * (int) $transaction->employer_amount_cents;
-            $byEnrollment[$enrollmentId]['transaction_ids'][] = (int) $transaction->id;
+        }
+
+        $byPlan = [];
+
+        foreach ($byEnrollment as $enrollmentId => $amounts) {
+            $enrollment = $enrollments->get($enrollmentId);
+            $planKey = $enrollment === null ? 'enrollment:'.$enrollmentId : 'plan:'.$enrollment->plan_id;
+
+            if (! isset($byPlan[$planKey])) {
+                $byPlan[$planKey] = ['latest_id' => $enrollmentId, 'first_id' => $enrollmentId];
+            } else {
+                $byPlan[$planKey]['latest_id'] = max($byPlan[$planKey]['latest_id'], $enrollmentId);
+                $byPlan[$planKey]['first_id'] = min($byPlan[$planKey]['first_id'], $enrollmentId);
+            }
         }
 
         $result = [];
 
-        foreach ($byEnrollment as $enrollmentId => $amounts) {
+        foreach ($byPlan as $group) {
+            $enrollmentId = $group['latest_id'];
+            $amounts = $byEnrollment[$enrollmentId];
             $employee = max(0, (int) $amounts['employee']);
             $employer = max(0, (int) $amounts['employer']);
 
@@ -70,9 +78,9 @@ final class BenefitPayrollInputService implements BenefitPayrollInputDirectory
                 'employee_amount_cents' => $employee,
                 'employer_amount_cents' => $employer,
                 'source_type' => 'benefit_transaction',
-                'source_id' => 'enrollment:'.$enrollmentId.'|tx:'.implode(',', $amounts['transaction_ids']),
+                'source_id' => 'employment:'.$employmentId.'|plan:'.($enrollment !== null ? (int) $enrollment->plan_id : $enrollmentId),
                 'taxable' => false,
-                'sort_order' => 800 + $enrollmentId,
+                'sort_order' => 800 + $group['first_id'],
             ];
         }
 

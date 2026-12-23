@@ -1,0 +1,29 @@
+{
+  "createPlan": {
+    "status": 201,
+    "code": "OK",
+    "data": {
+      "id": 1,
+      "code": "AI_TEST_20261223_R61_PLAN",
+      "name": "AI_TEST R61 Plan",
+      "employer_rate": "0.160000",
+      "employee_rate": "0.080000",
+      "effective_from": "2026-01-01",
+      "effective_to": "2030-12-31",
+      "version": 1
+    },
+    "reqId": "01MAH2ZM5ZX01NAEQBGKZZA4SJ"
+  },
+  "createEnrollment": {
+    "status": 422,
+    "code": "VALIDATION_FAILED",
+    "data": {
+      "fields": {
+        "base_amount_cents": [
+          "base amount cents 字段是必填项。"
+        ]
+      }
+    },
+    "reqId": "01MAH2ZM87WAYDHP02174E9P75"
+  }
+}

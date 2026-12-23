@@ -1,0 +1,28 @@
+{
+  "txOnNewVersion": {
+    "status": 201,
+    "reqId": "01MAH32H6SB23R68RSJCYH4AW0",
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "id": 2,
+        "enrollment_id": 2,
+        "employment_id": 1013,
+        "period": "2027-03",
+        "base_amount_cents": 2500000,
+        "employee_amount_cents": 200000,
+        "employer_amount_cents": 400000,
+        "total_amount_cents": 600000,
+        "payroll_run_id": null,
+        "entry_type": "RECORD",
+        "reversal_of_id": null,
+        "reversed_by_id": null,
+        "reason": null,
+        "source_hash": "667d357e100f0d05d97e558807f5ea0cc0e8596aa8405402ead6a0e27323694a",
+        "status": "RECORDED"
+      },
+      "request_id": "01MAH32H6SB23R68RSJCYH4AW0"
+    }
+  }
+}

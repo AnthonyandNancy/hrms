@@ -1,0 +1,6 @@
+{
+  "createTx": {
+    "status": 201,
+    "text": "{\"code\":\"OK\",\"message\":\"OK\",\"data\":{\"id\":1,\"enrollment_id\":1,\"employment_id\":1013,\"period\":\"2027-03\",\"base_amount_cents\":2000000,\"employee_amount_cents\":160000,\"employer_amount_cents\":320000,\"total_amount_cents\":480000,\"payroll_run_id\":null,\"entry_type\":\"RECORD\",\"reversal_of_id\":null,\"reversed_by_id\":null,\"reason\":null,\"source_hash\":\"a9fbe82d6049e7281a7121190978ef47be94925914e3c34d4a77c9bdbe8550f5\",\"status\":\"RECORDED\"},\"request_id\":\"01MAH307V1BKGYVHHYQ1113D3S\"}"
+  }
+}

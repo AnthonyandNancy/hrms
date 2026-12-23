@@ -1718,6 +1718,9 @@ components:
             administrator:
               type: boolean
               description: Present on readiness probes; true when exactly one active privileged administrator exists.
+            app_key:
+              type: boolean
+              description: Present on readiness probes; true when the application key is valid for the configured cipher.
         time:
           type: string
           format: date-time
@@ -9773,7 +9776,7 @@ paths:
           $ref: "#/components/responses/ValidationFailed"
         "500":
           $ref: "#/components/responses/InternalError"
-      x-capability: iam.audit.read
+      x-capability: iam.audit.export
       x-action-label: 导出安全审计
   /v1/time/shifts/{id}:
     parameters:

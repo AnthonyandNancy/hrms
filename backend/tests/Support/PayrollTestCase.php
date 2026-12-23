@@ -14,6 +14,7 @@ use App\Modules\Payroll\Services\TaxParameterResolver;
 use App\Modules\Time\Models\AttendancePeriodClosure;
 use App\Modules\Time\Models\TimePayrollFactRow;
 use App\Modules\Time\Models\TimePayrollFactVersion;
+use App\Modules\Workflow\Contracts\AssigneeEligibility;
 use App\Shared\Auth\AuthenticatedPrincipal;
 use App\Shared\Authorization\Authorizer;
 use App\Shared\Authorization\Contracts\PayrollRunMembershipDirectory;
@@ -56,6 +57,7 @@ abstract class PayrollTestCase extends TestCase
         $this->withHeader('X-CSRF-Token', 'test-csrf-token');
 
         $this->app->instance(Authorizer::class, new AllowAllAuthorizer);
+        $this->app->instance(AssigneeEligibility::class, new FakeAssigneeEligibility);
 
         $this->scenario = new PayrollScenario($this->clock);
 

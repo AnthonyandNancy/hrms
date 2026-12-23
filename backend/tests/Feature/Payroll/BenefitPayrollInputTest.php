@@ -11,6 +11,7 @@ use App\Modules\Payroll\Models\PayrollInputSnapshot;
 use App\Modules\Payroll\Models\PayrollRunEmployee;
 use App\Modules\Payroll\Models\Payslip;
 use App\Modules\Payroll\Models\PayslipLine;
+use App\Modules\Payroll\Services\BenefitPayrollInputService;
 use App\Modules\Payroll\Services\BenefitService;
 use App\Modules\Payroll\Services\CalculationService;
 use App\Modules\Payroll\Services\PayrollRunService;
@@ -83,6 +84,92 @@ final class BenefitPayrollInputTest extends PayrollTestCase
 
         $this->expectException(ConflictException::class);
         $service->reverseTransaction(11, (int) $transaction->id, 'Synthetic duplicate reversal attempt.');
+    }
+
+    public function test_same_enrollment_cannot_record_the_same_month_twice(): void
+    {
+        $base = $this->seedPayrollBase();
+        $plan = $this->plan('SYNTHETIC', 'Synthetic benefit', '0.080000', '0.020000');
+        $enrollment = $this->enrollment((int) $base['employment_id'], $plan, 5_000_000, '2027-01-01');
+        $service = app(BenefitService::class);
+        $service->createTransaction(10, ['enrollment_id' => $enrollment->id, 'period' => '2027-03']);
+
+        try {
+            $service->createTransaction(10, ['enrollment_id' => $enrollment->id, 'period' => '2027-03']);
+            $this->fail('The same enrollment month must be rejected.');
+        } catch (ConflictException $exception) {
+            $this->assertSame('BENEFIT_PERIOD_DUPLICATE', $exception->details()['reason']);
+        }
+
+        $this->assertSame(1, BenefitTransaction::query()->count());
+    }
+
+    public function test_a_new_enrollment_version_cannot_record_an_already_recorded_month(): void
+    {
+        $base = $this->seedPayrollBase();
+        $plan = $this->plan('SYNTHETIC', 'Synthetic benefit', '0.080000', '0.020000');
+        $first = $this->enrollment((int) $base['employment_id'], $plan, 5_000_000, '2027-01-01');
+        $latest = $first->replicate()->fill(['version' => 2, 'base_amount_cents' => 8_000_000, 'created_at' => $this->clock->now()]);
+        $latest->save();
+        $service = app(BenefitService::class);
+        $service->createTransaction(10, ['enrollment_id' => $first->id, 'period' => '2027-03']);
+
+        try {
+            $service->createTransaction(10, ['enrollment_id' => $latest->id, 'period' => '2027-03']);
+            $this->fail('A revised enrollment must not duplicate the employee plan month.');
+        } catch (ConflictException $exception) {
+            $this->assertSame('BENEFIT_PERIOD_DUPLICATE', $exception->details()['reason']);
+        }
+
+        $this->assertSame(1, BenefitTransaction::query()->count());
+    }
+
+    public function test_historical_duplicate_versions_only_contribute_the_latest_version(): void
+    {
+        [$first, $latest, $transaction] = $this->historicalDuplicateVersions();
+
+        $rows = app(BenefitPayrollInputService::class)->frozenForPeriod((int) $first->employment_id, '2027-03');
+
+        $this->assertCount(1, $rows);
+        $this->assertSame(160_000, $rows[0]['employee_amount_cents']);
+        $this->assertSame(640_000, $rows[0]['employer_amount_cents']);
+        $this->assertSame('employment:'.$first->employment_id.'|plan:'.$first->plan_id, $rows[0]['source_id']);
+        $this->assertSame(800 + (int) $first->id, $rows[0]['sort_order']);
+        $this->assertSame('BENEFIT_SYNTHETIC', $rows[0]['item_code']);
+        $this->assertSame(2, BenefitTransaction::query()->count());
+        $this->assertSame((int) $latest->id, (int) $transaction->enrollment_id);
+    }
+
+    public function test_a_reversed_latest_version_does_not_fall_back_to_the_old_version(): void
+    {
+        [$first, , $transaction] = $this->historicalDuplicateVersions();
+        app(BenefitService::class)->reverseTransaction(11, (int) $transaction->id, 'Synthetic latest version reversal.');
+
+        $this->assertSame([], app(BenefitPayrollInputService::class)->frozenForPeriod((int) $first->employment_id, '2027-03'));
+        $this->assertSame(3, BenefitTransaction::query()->count());
+    }
+
+    /** @return array{BenefitEnrollment, BenefitEnrollment, BenefitTransaction} */
+    private function historicalDuplicateVersions(): array
+    {
+        $base = $this->seedPayrollBase();
+        $plan = $this->plan('SYNTHETIC', 'Synthetic benefit', '0.080000', '0.020000');
+        $first = $this->enrollment((int) $base['employment_id'], $plan, 5_000_000, '2027-01-01');
+        $latest = $first->replicate()->fill(['version' => 2, 'base_amount_cents' => 8_000_000, 'created_at' => $this->clock->now()]);
+        $latest->save();
+        $original = app(BenefitService::class)->createTransaction(10, ['enrollment_id' => $first->id, 'period' => '2027-03']);
+        $transaction = $original->replicate()->fill([
+            'enrollment_id' => $latest->id,
+            'base_amount_cents' => 8_000_000,
+            'employee_amount_cents' => 160_000,
+            'employer_amount_cents' => 640_000,
+            'total_amount_cents' => 800_000,
+            'source_hash' => null,
+            'created_at' => $this->clock->now(),
+        ]);
+        $transaction->save();
+
+        return [$first, $latest, $transaction];
     }
 
     private function plan(string $code, string $name, string $employerRate, string $employeeRate): BenefitPlan

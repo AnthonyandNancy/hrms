@@ -1,0 +1,100 @@
+ Container factoryhr-bootstrap-run-fecc8d9d595b Creating 
+ Container factoryhr-bootstrap-run-fecc8d9d595b Created 
+{
+    "passed": false,
+    "mode": "LIVE",
+    "checks": [
+        {
+            "name": "demo dataset exists",
+            "passed": true,
+            "detail": "Dataset registered."
+        },
+        {
+            "name": "mode is declared honestly",
+            "passed": true,
+            "detail": "Dataset mode is LIVE."
+        },
+        {
+            "name": "organizations applied",
+            "passed": true,
+            "detail": "run 1, staged rows 8."
+        },
+        {
+            "name": "organizations reconciles",
+            "passed": false,
+            "detail": "Differences: {\"count\":-1}"
+        },
+        {
+            "name": "people applied",
+            "passed": true,
+            "detail": "run 2, staged rows 12."
+        },
+        {
+            "name": "people reconciles",
+            "passed": true,
+            "detail": "Counts and sums match."
+        },
+        {
+            "name": "assignments applied",
+            "passed": true,
+            "detail": "run 3, staged rows 12."
+        },
+        {
+            "name": "assignments reconciles",
+            "passed": true,
+            "detail": "Counts and sums match."
+        },
+        {
+            "name": "terms applied",
+            "passed": true,
+            "detail": "run 4, staged rows 12."
+        },
+        {
+            "name": "terms reconciles",
+            "passed": true,
+            "detail": "Counts and sums match."
+        },
+        {
+            "name": "leave_openings applied",
+            "passed": true,
+            "detail": "run 5, staged rows 12."
+        },
+        {
+            "name": "leave_openings reconciles",
+            "passed": true,
+            "detail": "Counts and sums match."
+        },
+        {
+            "name": "payroll_ytd applied",
+            "passed": true,
+            "detail": "run 6, staged rows 12."
+        },
+        {
+            "name": "payroll_ytd reconciles",
+            "passed": true,
+            "detail": "Counts and sums match."
+        },
+        {
+            "name": "payroll YTD opening present",
+            "passed": true,
+            "detail": "1 payroll YTD run(s)."
+        },
+        {
+            "name": "all six domains reported",
+            "passed": true,
+            "detail": "6 domain(s) in the dataset manifest."
+        }
+    ],
+    "walkthrough": [
+        "Sign in with a demo operator account (credentials are documented in README; none are production accounts).",
+        "Open the employee directory and confirm 12 synthetic employees and 8 organization units.",
+        "Open one employment timeline and verify hire date, primary assignment and manager chain.",
+        "Open leave balances and trace each opening balance to its migration staging row and GRANT ledger entry.",
+        "Open payroll YTD for one employee and compare gross\/net\/tax totals with database\/migration-fixtures\/known-good\/payroll_ytd.csv.",
+        "Toggle a risky feature flag off and confirm the corresponding route returns 404 NOT_FOUND, then restore it with a reason.",
+        "Run retention:preview --all to confirm legal-hold visibility without deleting data."
+    ],
+    "deferred": []
+}
+FAIL: demo:verify mode=LIVE
+

@@ -9,6 +9,7 @@ use App\Modules\Platform\Models\PlatformInstallationState;
 use App\Shared\Health\ActiveAdministratorDirectory;
 use App\Shared\Health\WorkflowAssigneeConfiguration;
 use App\Shared\Time\Clock;
+use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -97,6 +98,29 @@ class HealthService
     {
         try {
             return $this->administrators->count() > 0;
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    public function appKeyConfigured(): bool
+    {
+        try {
+            $key = (string) config('app.key');
+
+            if ($key === '') {
+                return false;
+            }
+
+            if (str_starts_with($key, 'base64:')) {
+                $key = base64_decode(substr($key, 7), true);
+
+                if ($key === false || $key === '') {
+                    return false;
+                }
+            }
+
+            return Encrypter::supported($key, (string) config('app.cipher', 'AES-256-CBC'));
         } catch (Throwable) {
             return false;
         }

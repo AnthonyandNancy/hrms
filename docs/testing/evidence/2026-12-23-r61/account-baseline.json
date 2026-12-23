@@ -1,0 +1,99 @@
+{
+  "generatedAt": "2026-12-23T09:10:38.433Z",
+  "base": "http://localhost:5180",
+  "accounts": {
+    "demo.admin": {
+      "login": 200,
+      "me": 200,
+      "roles": [
+        "SUPER_ADMIN",
+        "SYSTEM_ADMIN"
+      ],
+      "permissions": 200,
+      "grantsCount": 455,
+      "capabilities": [
+        "benefit.import@",
+        "benefit.import@",
+        "benefit.manage@",
+        "benefit.manage@",
+        "benefit.read@",
+        "benefit.read@",
+        "engagement.notice.export@",
+        "engagement.notice.export@",
+        "engagement.notice.manage@",
+        "engagement.notice.manage@"
+      ]
+    },
+    "demo.hr": {
+      "login": 200,
+      "me": 200,
+      "roles": [
+        "HR_ADMIN"
+      ],
+      "permissions": 200,
+      "grantsCount": 139,
+      "capabilities": [
+        "benefit.import@",
+        "benefit.manage@",
+        "benefit.read@",
+        "engagement.notice.export@",
+        "engagement.notice.manage@",
+        "engagement.notice.publish@",
+        "engagement.notice.read@",
+        "iam.field.manage@",
+        "iam.menu.manage@",
+        "iam.permission.read@"
+      ]
+    },
+    "demo.manager": {
+      "login": 200,
+      "me": 200,
+      "roles": [
+        "LINE_MANAGER"
+      ],
+      "permissions": 200,
+      "grantsCount": 34,
+      "capabilities": [
+        "engagement.notice.read@",
+        "iam.session.manage@",
+        "lifecycle.case.read@",
+        "lifecycle.probation.manage@",
+        "lifecycle.transfer.manage@",
+        "notification.read@",
+        "org.position.staff.read@",
+        "org.tree.read@",
+        "people.employee.read@",
+        "performance.cycle.read@"
+      ]
+    },
+    "demo.employee": {
+      "login": 200,
+      "me": 200,
+      "roles": [],
+      "permissions": 200,
+      "grantsCount": 0,
+      "capabilities": []
+    },
+    "demo.payroll": {
+      "login": 429,
+      "me": 401,
+      "permissions": 401,
+      "grantsCount": 0,
+      "capabilities": []
+    },
+    "demo.payroll.approver": {
+      "login": 429,
+      "me": 401,
+      "permissions": 401,
+      "grantsCount": 0,
+      "capabilities": []
+    },
+    "demo.payroll.publisher": {
+      "login": 429,
+      "me": 401,
+      "permissions": 401,
+      "grantsCount": 0,
+      "capabilities": []
+    }
+  }
+}

@@ -1,0 +1,16 @@
+Deployment preflight
+Started: 2026-12-23T05:00:35Z
+Source: clean detached worktree of main (git worktree add --detach)
+Worktree: .worktrees/main-deploy-606d0905-20261223T045736Z
+Git HEAD: 606d0905b3e231fdd1f9e342db62b0e79c8e5f2e
+Git subject: fix: 修复审计缺陷并补齐数据范围与健康检查逻辑
+Tracked changes in clean worktree: 0
+Main worktree branch: fix/p1-defect-closure
+Main/HEAD/origin-main: 606d0905b3e231fdd1f9e342db62b0e79c8e5f2e 606d0905b3e231fdd1f9e342db62b0e79c8e5f2e 606d0905b3e231fdd1f9e342db62b0e79c8e5f2e
+Main worktree dirty tracked paths: 27
+Main worktree untracked paths: 16
+Release tag: main-606d0905-20261223T045736Z-cn-deploy
+Build time: 2026-12-23T05:00:35Z
+Host URL: http://localhost:5180
+Pre-reset database: tables=189 migrations=135 users=19 persons=48 employments=40
+Deployment source: clean detached worktree of main; main-worktree dirty code not included
