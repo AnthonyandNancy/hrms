@@ -30,7 +30,7 @@ final class AssignmentDirectoryService implements AssignmentDirectory
         return $this->occupants($assignments->unique('employment_id')->values()->all());
     }
 
-    public function secondments(?int $employmentId = null): array
+    public function secondments(?int $employmentId = null, ?string $asOf = null): array
     {
         $query = Assignment::query()
             ->where('assignment_type', 'SECONDMENT')
@@ -39,6 +39,10 @@ final class AssignmentDirectoryService implements AssignmentDirectory
 
         if ($employmentId !== null) {
             $query->where('employment_id', $employmentId);
+        }
+
+        if ($asOf !== null && $asOf !== '') {
+            $query->tap(fn ($builder) => AsOfQuery::whereValidOn($builder, $asOf));
         }
 
         return $this->occupants($query->get()->all());

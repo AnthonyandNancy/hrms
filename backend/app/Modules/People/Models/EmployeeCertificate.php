@@ -24,6 +24,7 @@ final class EmployeeCertificate extends Model
         'document_id',
         'recorded_at',
         'superseded_at',
+        'retirement_effective_on',
         'created_at',
         'updated_at',
     ];

@@ -478,6 +478,14 @@ final class TrainingService
                 return [...$this->enrollmentData($existing), 'outcome' => 'REPLAY'];
             }
 
+            if ((string) $session->status !== 'SCHEDULED') {
+                throw new ConflictException('Only a scheduled training session can accept new enrollments.', [
+                    'reason' => 'TRAINING_SESSION_NOT_ENROLLABLE',
+                    'session_id' => $sessionId,
+                    'status' => (string) $session->status,
+                ]);
+            }
+
             $count = TrainingEnrollment::query()
                 ->where('session_id', $sessionId)
                 ->whereIn('status', ['ENROLLED', 'ATTENDED', 'COMPLETED'])
@@ -606,6 +614,25 @@ final class TrainingService
             }
 
             $session = TrainingSession::query()->whereKey((int) $enrollment->session_id)->first();
+            $validExamIds = null;
+
+            if ($session !== null) {
+                $validExamIds = TrainingExam::query()
+                    ->where('status', 'PUBLISHED')
+                    ->whereNotNull('published_at')
+                    ->where(function ($query) use ($session): void {
+                        $query->where('session_id', (int) $session->id);
+                        if ($session->course_id !== null) {
+                            $query->orWhere(function ($inner) use ($session): void {
+                                $inner->whereNull('session_id')->where('course_id', (int) $session->course_id);
+                            });
+                        }
+                    })
+                    ->pluck('id')
+                    ->map(static fn (mixed $id): int => (int) $id)
+                    ->all();
+            }
+
             $publishedExam = $session === null
                 ? null
                 : TrainingExam::query()
@@ -622,6 +649,7 @@ final class TrainingService
                     ->first();
             $latestAttempt = TrainingExamAttempt::query()
                 ->where('enrollment_id', (int) $enrollment->id)
+                ->when($validExamIds !== null, fn ($query) => $query->whereIn('exam_id', $validExamIds))
                 ->orderByDesc('attempt_no')
                 ->first();
 
@@ -663,11 +691,14 @@ final class TrainingService
     /**
      * @return list<array<string, mixed>>
      */
-    public function sessions(?int $programId = null, ?string $status = null): array
+    public function sessions(?int $programId = null, ?string $status = null, ?string $asOf = null): array
     {
         return TrainingSession::query()
             ->when($programId !== null, fn ($builder) => $builder->where('program_id', $programId))
             ->when($status !== null && $status !== '', fn ($builder) => $builder->where('status', $status))
+            ->when($asOf !== null && $asOf !== '', fn ($builder) => $builder
+                ->where('starts_on', '<=', $asOf)
+                ->where('ends_on', '>=', $asOf))
             ->orderByDesc('id')
             ->get()
             ->map(fn (TrainingSession $session): array => $this->sessionData($session))

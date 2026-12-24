@@ -15,6 +15,7 @@ use App\Modules\Payroll\Services\BenefitPayrollInputService;
 use App\Modules\Payroll\Services\BenefitService;
 use App\Modules\Payroll\Services\CalculationService;
 use App\Modules\Payroll\Services\PayrollRunService;
+use App\Modules\Payroll\Services\TaxParameterResolver;
 use App\Shared\Exceptions\ConflictException;
 use Tests\Support\PayrollTestCase;
 
@@ -147,6 +148,99 @@ final class BenefitPayrollInputTest extends PayrollTestCase
 
         $this->assertSame([], app(BenefitPayrollInputService::class)->frozenForPeriod((int) $first->employment_id, '2027-03'));
         $this->assertSame(3, BenefitTransaction::query()->count());
+    }
+
+    public function test_historical_duplicate_versions_enter_payroll_once(): void
+    {
+        $this->clock->set('2027-03-31T01:00:00Z');
+        $this->seed2027StatutoryParameters();
+        [$first, $latest] = $this->historicalDuplicateVersions();
+        $employmentId = (int) $first->employment_id;
+        $this->closeTimeFact($employmentId, '2027-03', [
+            ['business_date' => '2027-03-01', 'scheduled_minutes' => 10_560, 'worked_minutes' => 10_560],
+        ]);
+
+        $runs = app(PayrollRunService::class);
+        $run = $runs->createRun(10, [
+            'scheme_id' => (int) \App\Modules\Payroll\Models\PayrollScheme::query()->value('id'),
+            'period' => '2027-03',
+        ]);
+        $run = $runs->lockInputs((int) $run->id, 10);
+
+        $snapshot = PayrollInputSnapshot::query()->where('run_id', $run->id)->firstOrFail();
+        $benefits = (array) $snapshot->payload_json['benefits'];
+        $this->assertCount(1, $benefits);
+        $this->assertSame('BENEFIT_SYNTHETIC', $benefits[0]['item_code']);
+        $this->assertSame(160_000, $benefits[0]['employee_amount_cents']);
+        $this->assertSame(640_000, $benefits[0]['employer_amount_cents']);
+
+        $result = app(CalculationService::class)->calculate($run, 10);
+        $this->assertGreaterThan(0, (int) $result['gross_cents']);
+
+        $payslip = Payslip::query()->where('run_id', $run->id)->firstOrFail();
+        $lines = PayslipLine::query()->where('payslip_id', $payslip->id)->get();
+        $employeeLines = $lines->where('category', 'DEDUCTION')->where('item_code', 'BENEFIT_SYNTHETIC')->values();
+        $employerLines = $lines->where('category', 'EMPLOYER_COST')->where('item_code', 'BENEFIT_SYNTHETIC_EMPLOYER')->values();
+
+        $this->assertCount(1, $employeeLines);
+        $this->assertSame(160_000, (int) $employeeLines[0]->amount_cents);
+        $this->assertCount(1, $employerLines);
+        $this->assertSame(640_000, (int) $employerLines[0]->amount_cents);
+        $this->assertSame((int) $latest->id, (int) $latest->refresh()->id);
+        $this->assertSame(2, BenefitTransaction::query()->count());
+    }
+
+    public function test_reversed_latest_version_produces_no_benefit_in_payroll(): void
+    {
+        $this->clock->set('2027-03-31T01:00:00Z');
+        $this->seed2027StatutoryParameters();
+        [$first, , $transaction] = $this->historicalDuplicateVersions();
+        $employmentId = (int) $first->employment_id;
+        $this->closeTimeFact($employmentId, '2027-03', [
+            ['business_date' => '2027-03-01', 'scheduled_minutes' => 10_560, 'worked_minutes' => 10_560],
+        ]);
+        app(BenefitService::class)->reverseTransaction(11, (int) $transaction->id, 'Synthetic latest version reversal.');
+
+        $runs = app(PayrollRunService::class);
+        $run = $runs->createRun(10, [
+            'scheme_id' => (int) \App\Modules\Payroll\Models\PayrollScheme::query()->value('id'),
+            'period' => '2027-03',
+        ]);
+        $run = $runs->lockInputs((int) $run->id, 10);
+
+        $snapshot = PayrollInputSnapshot::query()->where('run_id', $run->id)->firstOrFail();
+        $this->assertSame([], (array) $snapshot->payload_json['benefits']);
+        $this->assertSame(3, BenefitTransaction::query()->count());
+    }
+
+    private function seed2027StatutoryParameters(): void
+    {
+        $resolver = app(TaxParameterResolver::class);
+        $resolver->createVersion([
+            'parameter_set' => 'TAX',
+            'version' => 'DEMO-TAX-2027',
+            'effective_from' => '2027-01-01',
+            'effective_to' => '2027-12-31',
+            'THRESHOLD_CENTS' => 500_000,
+            'brackets' => [
+                ['lower_bound_cents' => 0, 'upper_bound_cents' => 1_000_000, 'rate_bps' => 3, 'quick_deduction_cents' => 0],
+                ['lower_bound_cents' => 1_000_000, 'upper_bound_cents' => 3_000_000, 'rate_bps' => 10, 'quick_deduction_cents' => 70_000],
+                ['lower_bound_cents' => 3_000_000, 'upper_bound_cents' => null, 'rate_bps' => 20, 'quick_deduction_cents' => 370_000],
+            ],
+        ], 99, true, 'SYNTHETIC-2027-PAYROLL-TEST');
+
+        foreach (['SOCIAL_INSURANCE', 'HOUSING_FUND'] as $set) {
+            $resolver->createVersion([
+                'parameter_set' => $set,
+                'version' => 'DEMO-'.$set.'-2027',
+                'effective_from' => '2027-01-01',
+                'effective_to' => '2027-12-31',
+                'MIN_BASE_CENTS' => 400_000,
+                'MAX_BASE_CENTS' => 3_000_000,
+                'EMPLOYEE_RATE' => $set === 'SOCIAL_INSURANCE' ? '8.000000' : '7.000000',
+                'EMPLOYER_RATE' => $set === 'SOCIAL_INSURANCE' ? '16.000000' : '7.000000',
+            ], 99, true, 'SYNTHETIC-2027-PAYROLL-TEST');
+        }
     }
 
     /** @return array{BenefitEnrollment, BenefitEnrollment, BenefitTransaction} */

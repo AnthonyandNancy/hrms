@@ -109,6 +109,7 @@ final class LeaveController
                 ],
                 page: (int) ($data['page'] ?? 1),
                 pageSize: (int) ($data['page_size'] ?? 20),
+                asOf: $asOf,
             );
             $result['items'] = $this->enrichRows($result['items']);
 

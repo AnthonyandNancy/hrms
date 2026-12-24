@@ -113,6 +113,65 @@ final class EmployeeChangeWorkflowAdapterTest extends PeopleTestCase
         $this->assertDatabaseHas('audit_events', ['action' => 'people.employee.change.applied']);
     }
 
+    public function test_approved_correction_keeps_a_scheduled_retirement_date(): void
+    {
+        $this->bindWorkflowPrincipal(10);
+        $this->app->instance(EffectRegistry::class, new EffectRegistry(
+            [new DomainEffectHandlerAdapter(app(EmployeeProfileChangeEffectHandler::class))],
+            [EmployeeProfileChangeEffectHandler::EFFECT_TYPE],
+        ));
+
+        $scenario = $this->scenario();
+        $employment = $scenario->employment($scenario->person(), 'CHG-ADAPTER-3');
+        $scenario->assignment($employment, $scenario->orgUnit('CHG-ADAPTER-ORG-3'));
+
+        $recordId = (int) $this->postJson("/v1/employees/{$employment->id}/education", [
+            'school' => '合成大学',
+            'degree' => 'BACHELOR',
+            'major' => '旧专业',
+            'start_date' => '2010-09-01',
+        ], ['Idempotency-Key' => 'chg-adapter-education-3'])->assertCreated()->json('data.id');
+
+        $this->deleteJson("/v1/employees/{$employment->id}/education/{$recordId}", [
+            'reason' => '合成未来退役安排',
+            'effective_from' => '2026-12-10',
+        ], ['Idempotency-Key' => 'chg-adapter-retire-3'])
+            ->assertOk()
+            ->assertJsonPath('data.retirement_scheduled', true);
+
+        $id = (int) $this->postJson("/v1/employees/{$employment->id}/change_requests", [
+            'reason' => '合成变更',
+            'diff' => [
+                'change_type' => 'PROFILE_CORRECTION',
+                'resource' => 'education',
+                'record_id' => $recordId,
+                'changes' => ['major' => '合成新专业'],
+            ],
+        ], ['Idempotency-Key' => 'chg-adapter-create-3'])->assertCreated()->json('data.id');
+
+        $caseId = (int) $this->postJson(
+            "/v1/employees/{$employment->id}/change_requests/{$id}/submit",
+            [],
+            ['Idempotency-Key' => 'chg-adapter-submit-3'],
+        )->assertOk()->json('data.case_id');
+
+        $this->actAs(20);
+        $this->bindWorkflowPrincipal(20);
+        $this->postJson("/v1/cases/{$caseId}/decisions", [
+            'action' => 'APPROVE',
+            'comment' => '合成审批通过',
+        ], ['Idempotency-Key' => 'chg-adapter-approve-3'])->assertOk();
+
+        $applied = \App\Modules\People\Models\EmployeeEducation::query()
+            ->where('employment_id', $employment->id)
+            ->where('major', '合成新专业')
+            ->whereNull('superseded_at')
+            ->sole();
+
+        $this->assertSame('2026-12-10', (string) $applied->getAttribute('retirement_effective_on'));
+        $this->assertDatabaseHas('employee_change_requests', ['id' => $id, 'status' => 'APPROVED']);
+    }
+
     private function bindWorkflowPrincipal(int $userId): void
     {
         Role::query()->firstOrCreate(

@@ -138,7 +138,7 @@ final class SecondmentService
         int $page,
         int $pageSize,
     ): ProjectionResult {
-        $all = $this->assignments->secondments($employmentId);
+        $all = $this->assignments->secondments($employmentId, $asOf);
 
         $rows = array_values(array_map(static fn (\App\Modules\People\Contracts\AssignmentOccupant $occupant): array => [
             'assignment_id' => $occupant->assignmentId,

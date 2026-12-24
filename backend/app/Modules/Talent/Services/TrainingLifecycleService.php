@@ -161,6 +161,7 @@ final class TrainingLifecycleService
             $enrollment = TrainingEnrollment::query()
                 ->where('session_id', $sessionId)
                 ->where('employment_id', $employmentId)
+                ->lockForUpdate()
                 ->first();
 
             if ($enrollment === null) {
@@ -178,6 +179,14 @@ final class TrainingLifecycleService
 
             if ($existing !== null) {
                 return $this->checkout($actorUserId, $existing, $input);
+            }
+
+            if (! in_array((string) $enrollment->status, ['ENROLLED', 'ATTENDED'], true)) {
+                throw new ConflictException('Only an active enrollment can be checked in.', [
+                    'reason' => 'TRAINING_ENROLLMENT_NOT_ACTIVE',
+                    'enrollment_id' => (int) $enrollment->id,
+                    'status' => (string) $enrollment->status,
+                ]);
             }
 
             $checkedInAt = $this->parseInstant($input['checked_in_at'] ?? null, 'checked_in_at') ?? $this->clock->now();

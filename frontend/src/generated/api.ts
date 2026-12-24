@@ -956,7 +956,10 @@ export interface paths {
         /** List monthly statutory contribution ledger rows */
         get: operations["benefitsTransactionsIndex"];
         put?: never;
-        /** Record a monthly contribution and optional payroll link */
+        /**
+         * Record a monthly contribution and optional payroll link
+         * @description The monthly period is compared as a half-open month window against both the enrollment and the plan validity. A period that does not intersect either window returns 409 BENEFIT_PERIOD_OUTSIDE_VALIDITY; a period already recorded returns 409 BENEFIT_PERIOD_DUPLICATE; a sealed payroll run returns 409 BENEFIT_PAYROLL_RUN_FROZEN.
+         */
         post: operations["benefitsTransactionsStore"];
         delete?: never;
         options?: never;
@@ -1158,7 +1161,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Publish a draft template version and archive the prior published version */
+        /**
+         * Publish a draft template version and archive the prior published version
+         * @description Publishing an older draft after a newer version of the same template code has already been published returns 409 TEMPLATE_VERSION_REGRESSION and leaves the newer version published. Templates are locked per code, so different codes publish independently.
+         */
         post: operations["publishContractTemplate"];
         delete?: never;
         options?: never;
@@ -4418,7 +4424,7 @@ export interface paths {
         };
         /**
          * List candidates with minimized contact PII
-         * @description List responses expose only presence flags for email and mobile; sensitive field access is audited.
+         * @description List responses expose only presence flags for email and mobile; sensitive field access is audited. Rows are filtered in SQL and then paged: `page` defaults to 1 and `page_size` to 20, `total` is the filtered row count before paging, and an out-of-range page returns an empty `items` array with the real `total`. `status` matches exactly, `search` is a case-insensitive contains match on the display name with LIKE wildcards escaped, and `talent_pool=true` restricts rows to candidates carrying an ACTIVE talent-pool tag. `page_size` above 100 or a non-boolean `talent_pool` returns 422.
          */
         get: operations["recruitmentCandidatesIndex"];
         put?: never;
@@ -4699,6 +4705,26 @@ export interface paths {
         put?: never;
         /** Run a report definition (synchronous, capped) */
         post: operations["reportingRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reporting/subscription-executions/{executionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a subscription execution and its current delivery status
+         * @description Requires capability `reporting.report.read`. Only the execution's own recipient may read it; anyone else, including the subscription owner, receives 404. The response carries execution identifiers, the stored authorization-relevant parameters and the live delivery state. It never carries report rows: the recipient's current permissions rebuild the result when the report is opened.
+         */
+        get: operations["reportSubscriptionExecutionShow"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5795,7 +5821,7 @@ export interface paths {
         };
         /**
          * Management leave request projections linked to Workflow cases
-         * @description Requires capability `time.leave.read`. Management actors use an explicit `employment_id`; `scope=all` remains the authorized ledger view.
+         * @description Requires capability `time.leave.read`. Management actors use an explicit `employment_id`; `scope=all` remains the authorized ledger view. Results are filtered to leave requests whose inclusive `[from_date, to_date]` interval covers the resolved `as_of` business date (company timezone by default); `from` and `to` further intersect that window (`to_date >= from` and `from_date <= to`).
          */
         get: operations["timeLeaveRequestsIndex"];
         put?: never;
@@ -6102,7 +6128,9 @@ export interface paths {
          * @description Capacity is enforced under a session row lock. Re-enrolling the same
          *     employment in the same session is idempotent and returns 200 with the
          *     existing enrollment; a full session returns 409 with reason
-         *     TRAINING_CAPACITY_REACHED.
+         *     TRAINING_CAPACITY_REACHED. A new enrollment in a session whose status is
+         *     no longer SCHEDULED returns 409 TRAINING_SESSION_NOT_ENROLLABLE; the
+         *     existing enrollment, if any, is still replayed unchanged.
          */
         post: operations["trainingEnrollmentsStore"];
         delete?: never;
@@ -6172,7 +6200,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Submit a training exam attempt only for an enrolled, checked-in learner */
+        /**
+         * Submit a training exam attempt only for an enrolled, checked-in learner
+         * @description The attempt must belong to an enrollment in the exam's own session, or to the exam's own course when the exam is session-agnostic. A mismatched session, a different course, or an exam that names neither a session nor a course returns 409 TRAINING_EXAM_SESSION_MISMATCH. An enrollment that is not ENROLLED, ATTENDED or COMPLETED returns 409 TRAINING_ENROLLMENT_NOT_ACTIVE. Completion grading only counts the latest attempt from a published exam in the matching session or course, so an older out-of-scope attempt cannot drive a PASS.
+         */
         post: operations["trainingExamAttemptStore"];
         delete?: never;
         options?: never;
@@ -6368,6 +6399,12 @@ export interface paths {
          *     IDEMPOTENCY_PAYLOAD_MISMATCH. Study minutes, records and reports remain
          *     live derivations from persisted check-in/check-out evidence; no client
          *     study-minute value is accepted or stored.
+         *
+         *     A new check-in requires the enrollment to be in ENROLLED or ATTENDED
+         *     state; a cancelled or otherwise inactive enrollment returns 409
+         *     TRAINING_ENROLLMENT_NOT_ACTIVE. An existing check-in row still accepts
+         *     its first checkout regardless of the later enrollment state, so recorded
+         *     attendance evidence is never stranded.
          */
         post: operations["trainingSessionCheckinsStore"];
         delete?: never;
@@ -13202,9 +13239,15 @@ export interface operations {
                     plan_id: number;
                     employment_id: number;
                     base_amount_cents: number;
-                    /** Format: date */
+                    /**
+                     * Format: date
+                     * @description First business date the enrollment is effective on. The window is half-open. A value on or after `effective_to` returns 422 BENEFIT_EFFECTIVE_RANGE_INVALID, and a window that does not intersect the plan validity returns 422 BENEFIT_ENROLLMENT_OUTSIDE_PLAN.
+                     */
                     effective_from: string;
-                    /** Format: date */
+                    /**
+                     * Format: date
+                     * @description First business date the enrollment is no longer effective on. Appending a version closes the open-ended predecessor at this date; the predecessor is not edited in place.
+                     */
                     effective_to?: string | null;
                 };
             };
@@ -13337,11 +13380,19 @@ export interface operations {
                 "application/json": {
                     code: string;
                     name: string;
+                    /** @description Plain decimal string with at least six decimal places, from zero to one. A value above `1.000000` is rejected with `BENEFIT_RATE_OUT_OF_RANGE`; a malformed value or a scale below six decimals is rejected with `BENEFIT_RATE_SCALE`. */
                     employer_rate: string;
+                    /** @description Plain decimal string with at least six decimal places, from zero to one. A value above `1.000000` is rejected with `BENEFIT_RATE_OUT_OF_RANGE`; a malformed value or a scale below six decimals is rejected with `BENEFIT_RATE_SCALE`. */
                     employee_rate: string;
-                    /** Format: date */
+                    /**
+                     * Format: date
+                     * @description First business date this plan version is effective on. It must be later than the previous version start date, otherwise 409 BENEFIT_PLAN_VERSION_ORDER.
+                     */
                     effective_from: string;
-                    /** Format: date */
+                    /**
+                     * Format: date
+                     * @description First business date this plan version is no longer effective on; the window is half-open. 422 BENEFIT_EFFECTIVE_RANGE_INVALID when it precedes `effective_from`.
+                     */
                     effective_to?: string | null;
                 };
             };
@@ -14650,13 +14701,16 @@ export interface operations {
             content: {
                 "application/json": {
                     reason: string;
-                    /** Format: date */
+                    /**
+                     * Format: date
+                     * @description Business date from which the record stops being current. A future date schedules the retirement; the record stays in the current profile until that date.
+                     */
                     effective_from: string;
                 };
             };
         };
         responses: {
-            /** @description Row retired without deleting history */
+            /** @description Retirement recorded as a business date. `retired` is true when the date is today, `retirement_scheduled` is true for a future date and `retirement_effective_on` echoes the stored date. No row is deleted and no version is superseded. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -14664,7 +14718,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Envelope"] & {
                         data?: {
-                            [key: string]: unknown;
+                            retired?: boolean;
+                            retirement_scheduled?: boolean;
+                            /** Format: date */
+                            retirement_effective_on?: string;
+                            id?: number;
+                            employment_id?: number;
+                            superseded_at?: string | null;
                         };
                     };
                 };
@@ -14957,13 +15017,16 @@ export interface operations {
             content: {
                 "application/json": {
                     reason: string;
-                    /** Format: date */
+                    /**
+                     * Format: date
+                     * @description Business date from which the record stops being current. A future date schedules the retirement; the record stays in the current profile until that date.
+                     */
                     effective_from: string;
                 };
             };
         };
         responses: {
-            /** @description Row retired without deleting history */
+            /** @description Retirement recorded as a business date. `retired` is true when the date is today, `retirement_scheduled` is true for a future date and `retirement_effective_on` echoes the stored date. No row is deleted and no version is superseded. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -14971,7 +15034,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Envelope"] & {
                         data?: {
-                            [key: string]: unknown;
+                            retired?: boolean;
+                            retirement_scheduled?: boolean;
+                            /** Format: date */
+                            retirement_effective_on?: string;
+                            id?: number;
+                            employment_id?: number;
+                            superseded_at?: string | null;
                         };
                     };
                 };
@@ -15120,13 +15189,16 @@ export interface operations {
             content: {
                 "application/json": {
                     reason: string;
-                    /** Format: date */
+                    /**
+                     * Format: date
+                     * @description Business date from which the record stops being current. A future date schedules the retirement; the record stays in the current profile until that date.
+                     */
                     effective_from: string;
                 };
             };
         };
         responses: {
-            /** @description Row retired without deleting history */
+            /** @description Retirement recorded as a business date. `retired` is true when the date is today, `retirement_scheduled` is true for a future date and `retirement_effective_on` echoes the stored date. No row is deleted and no version is superseded. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -15134,7 +15206,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Envelope"] & {
                         data?: {
-                            [key: string]: unknown;
+                            retired?: boolean;
+                            retirement_scheduled?: boolean;
+                            /** Format: date */
+                            retirement_effective_on?: string;
+                            id?: number;
+                            employment_id?: number;
+                            superseded_at?: string | null;
                         };
                     };
                 };
@@ -15284,13 +15362,16 @@ export interface operations {
             content: {
                 "application/json": {
                     reason: string;
-                    /** Format: date */
+                    /**
+                     * Format: date
+                     * @description Business date from which the record stops being current. A future date schedules the retirement; the record stays in the current profile until that date.
+                     */
                     effective_from: string;
                 };
             };
         };
         responses: {
-            /** @description Row retired without deleting history */
+            /** @description Retirement recorded as a business date. `retired` is true when the date is today, `retirement_scheduled` is true for a future date and `retirement_effective_on` echoes the stored date. No row is deleted and no version is superseded. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -15298,7 +15379,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Envelope"] & {
                         data?: {
-                            [key: string]: unknown;
+                            retired?: boolean;
+                            retirement_scheduled?: boolean;
+                            /** Format: date */
+                            retirement_effective_on?: string;
+                            id?: number;
+                            employment_id?: number;
+                            superseded_at?: string | null;
                         };
                     };
                 };
@@ -21246,8 +21333,13 @@ export interface operations {
                 /** @description Direct id lookup for the candidate detail route. */
                 candidate_id?: number;
                 status?: string;
+                /** @description Case-insensitive contains match on the candidate display name. */
                 search?: string;
+                /** @description When true, only candidates with an ACTIVE talent-pool tag are returned. */
+                talent_pool?: boolean;
+                /** @description One-based page number; defaults to 1. */
                 page?: number;
+                /** @description Rows per page; defaults to 20. */
                 page_size?: number;
             };
             header?: never;
@@ -21997,6 +22089,53 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    reportSubscriptionExecutionShow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                executionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Subscription execution metadata and live delivery state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: {
+                            executionId?: number;
+                            subscriptionId?: number;
+                            definitionCode?: string;
+                            /** Format: date */
+                            asOf?: string;
+                            filters?: {
+                                [key: string]: unknown;
+                            };
+                            /** @enum {string} */
+                            status?: "QUEUED" | "RUNNING" | "COMPLETED" | "FAILED" | "CANCELLED";
+                            failureReason?: string | null;
+                            reportRunId?: number | null;
+                            notificationId?: number | null;
+                            /** @description Live delivery state from the platform ledger, for example PENDING, SENT, FAILED or UNAVAILABLE when no channel is configured. */
+                            deliveryStatus?: string;
+                            deliveryError?: string | null;
+                            scheduledFor?: string | null;
+                            completedAt?: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -24881,6 +25020,14 @@ export interface operations {
                 /** @description Business date. Defaults to today in the legal entity timezone. */
                 as_of?: components["parameters"]["AsOf"];
                 employment_id?: number;
+                /** @description `self` returns the acting employment's requests; `all` returns the authorized ledger view with pagination. */
+                scope?: "self" | "all";
+                /** @description Ledger filter; keeps requests whose `to_date` is on or after this date. */
+                from?: string;
+                /** @description Ledger filter; keeps requests whose `from_date` is on or before this date. */
+                to?: string;
+                page?: number;
+                page_size?: number;
             };
             header?: never;
             path?: never;

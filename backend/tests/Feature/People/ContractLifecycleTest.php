@@ -166,6 +166,45 @@ final class ContractLifecycleTest extends PeopleTestCase
             ]]);
     }
 
+    public function test_an_older_draft_cannot_be_published_over_a_newer_published_version(): void
+    {
+        $first = $this->postJson('/v1/contract-templates', [
+            'code' => 'CN-REGRESSION',
+            'name' => 'Synthetic regression template v1',
+            'body' => 'Synthetic body version 1',
+        ], ['Idempotency-Key' => 'template-regress-1'])->assertCreated()->json('data.id');
+
+        $second = $this->postJson('/v1/contract-templates', [
+            'code' => 'CN-REGRESSION',
+            'name' => 'Synthetic regression template v2',
+            'body' => 'Synthetic body version 2',
+        ], ['Idempotency-Key' => 'template-regress-2'])->assertCreated()->json('data.id');
+
+        $this->postJson("/v1/contract-templates/{$second}/publish", [], ['Idempotency-Key' => 'template-regress-publish-2'])
+            ->assertOk()
+            ->assertJsonPath('data.version', 2);
+
+        $this->postJson("/v1/contract-templates/{$first}/publish", [], ['Idempotency-Key' => 'template-regress-publish-1'])
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'TEMPLATE_VERSION_REGRESSION');
+
+        $this->assertDatabaseHas('contract_templates', ['id' => $first, 'status' => 'DRAFT']);
+        $this->assertDatabaseHas('contract_templates', ['id' => $second, 'status' => 'PUBLISHED']);
+
+        $third = $this->postJson('/v1/contract-templates', [
+            'code' => 'CN-REGRESSION',
+            'name' => 'Synthetic regression template v3',
+            'body' => 'Synthetic body version 3',
+        ], ['Idempotency-Key' => 'template-regress-3'])->assertCreated()->json('data.id');
+
+        $this->postJson("/v1/contract-templates/{$third}/publish", [], ['Idempotency-Key' => 'template-regress-publish-3'])
+            ->assertOk()
+            ->assertJsonPath('data.version', 3);
+
+        $this->assertDatabaseHas('contract_templates', ['id' => $second, 'status' => 'ARCHIVED']);
+        $this->assertDatabaseHas('contract_templates', ['id' => $third, 'status' => 'PUBLISHED']);
+    }
+
     public function test_out_of_scope_contract_mutation_is_not_found_and_unknown_changes_are_rejected(): void
     {
         $scenario = $this->scenario();

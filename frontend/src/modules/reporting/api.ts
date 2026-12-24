@@ -1204,3 +1204,46 @@ export async function listOrgUnits(asOf: string): Promise<OrgUnitOption[]> {
 
   return units
 }
+
+export type ReportSubscriptionExecution = {
+  executionId: number
+  subscriptionId: number
+  definitionCode: string
+  asOf: string
+  filters: Record<string, string>
+  status: string
+  failureReason: string | null
+  reportRunId: number | null
+  notificationId: number | null
+  deliveryStatus: string
+  deliveryError: string | null
+  scheduledFor: string | null
+  completedAt: string | null
+}
+
+export async function getSubscriptionExecution(executionId: number): Promise<ReportSubscriptionExecution> {
+  const raw = await resourceGet<unknown>(`/v1/reporting/subscription-executions/${executionId}`)
+  if (!isRecord(raw)) throw new ApiError('INTERNAL', '服务端返回的数据不符合契约：订阅执行详情。', { status: 502 })
+  const filters: Record<string, string> = {}
+  if (isRecord(raw.filters)) {
+    for (const [key, value] of Object.entries(raw.filters)) {
+      if (value === null || value === undefined) continue
+      filters[key] = String(value)
+    }
+  }
+  return {
+    executionId: integer(raw.executionId),
+    subscriptionId: integer(raw.subscriptionId),
+    definitionCode: text(raw.definitionCode, 'definitionCode'),
+    asOf: text(raw.asOf, 'asOf'),
+    filters,
+    status: text(raw.status, 'status'),
+    failureReason: typeof raw.failureReason === 'string' ? raw.failureReason : null,
+    reportRunId: nullableInteger(raw.reportRunId),
+    notificationId: nullableInteger(raw.notificationId),
+    deliveryStatus: typeof raw.deliveryStatus === 'string' ? raw.deliveryStatus : 'UNAVAILABLE',
+    deliveryError: typeof raw.deliveryError === 'string' ? raw.deliveryError : null,
+    scheduledFor: typeof raw.scheduledFor === 'string' ? raw.scheduledFor : null,
+    completedAt: typeof raw.completedAt === 'string' ? raw.completedAt : null,
+  }
+}

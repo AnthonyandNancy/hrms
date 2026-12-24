@@ -14,7 +14,7 @@ interface AssignmentDirectory
     /**
      * @return list<AssignmentOccupant>
      */
-    public function secondments(?int $employmentId = null): array;
+    public function secondments(?int $employmentId = null, ?string $asOf = null): array;
 
     public function occupant(int $assignmentId): ?AssignmentOccupant;
 }

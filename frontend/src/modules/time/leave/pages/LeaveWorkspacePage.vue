@@ -20,6 +20,8 @@ import LeaveCalendarPanel from '../components/LeaveCalendarPanel.vue'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import SearchField from '@/shared/ui/SearchField.vue'
 import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import { todayBusinessDate } from '@/utils/format'
 import {
   formatLeaveQuantity,
@@ -81,6 +83,13 @@ const requests = ref<LeaveRequestItem[]>([])
 const policies = ref<LeavePolicy[]>([])
 const loading = ref(false)
 const loaded = ref(false)
+const leaveRequestAsOf = ref<string | null>(null)
+
+function onLeaveRequestAsOfChange(value: string): void {
+  if (value === '' || value === leaveRequestAsOf.value) return
+  leaveRequestAsOf.value = value
+  void load()
+}
 const pageError = ref('')
 const pageErrorDetails = ref<{ code: string; requestId: string | null }>({ code: '', requestId: null })
 const partialSections = ref<string[]>([])
@@ -202,9 +211,10 @@ async function load(): Promise<void> {
           scope: 'all',
           ...(employmentId !== null ? { employment_id: employmentId } : {}),
           page_size: 100,
+          ...(leaveRequestAsOf.value !== null ? { as_of: leaveRequestAsOf.value } : {}),
         })
       : canRead.value && !hasManagedSubject.value && hasEmployment.value
-        ? getLeaveRequests()
+        ? (leaveRequestAsOf.value !== null ? getLeaveRequests({ as_of: leaveRequestAsOf.value }) : getLeaveRequests())
         : Promise.resolve([])).then((value) => ({ key: 'requests', ok: true as const, value })).catch((reason: unknown) => ({ key: 'requests', ok: false as const, reason })),
   ]
 
@@ -423,6 +433,9 @@ function sectionLabel(key: string): string {
             <span data-testid="leave-as-of">余额截至：{{ asOfLabel }}</span>
             <span v-if="balanceSummary">摘要：{{ balanceSummary }}</span>
             <span>业务日期由服务端公司时区计算，页面不读取浏览器“今天”。</span>
+            <BusinessField label="请假业务日期">
+              <BusinessDatePicker :model-value="leaveRequestAsOf ?? ''" data-testid="leave-request-as-of" @change="onLeaveRequestAsOfChange" />
+            </BusinessField>
           </section>
           <EmptyState
             v-if="mineEmpty"

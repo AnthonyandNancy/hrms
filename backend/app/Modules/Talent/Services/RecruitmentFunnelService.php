@@ -142,7 +142,7 @@ final class RecruitmentFunnelService
     /**
      * @param  array<string, mixed>  $filters
      */
-    public function candidates(int $actorUserId, string $asOf, array $filters = []): ProjectionResult
+    public function candidates(int $actorUserId, string $asOf, array $filters = [], int $page = 1, int $pageSize = 20): ProjectionResult
     {
         $candidateQuery = Candidate::query()->orderBy('id');
 
@@ -160,7 +160,29 @@ final class RecruitmentFunnelService
                 ->select('candidate_id'));
         }
 
-        $candidates = $candidateQuery->get();
+        $status = isset($filters['status']) && (string) $filters['status'] !== ''
+            ? (string) $filters['status']
+            : null;
+
+        if ($status !== null) {
+            $candidateQuery->where('status', $status);
+        }
+
+        $search = isset($filters['search']) ? trim((string) $filters['search']) : '';
+
+        if ($search !== '') {
+            $searchPattern = '%'.addcslashes($search, '%_').'%';
+            $candidateQuery->where('display_name', 'like', $searchPattern);
+        }
+
+        if (filter_var($filters['talent_pool'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            $candidateQuery->whereIn('id', TalentPoolTag::query()
+                ->where('status', 'ACTIVE')
+                ->select('candidate_id'));
+        }
+
+        $total = (int) (clone $candidateQuery)->count();
+        $candidates = $candidateQuery->forPage($page, $pageSize)->get();
         $candidateIds = $candidates->pluck('id')->map(static fn ($id): int => (int) $id)->all();
 
         $applications = CandidateApplication::query()
@@ -232,7 +254,18 @@ final class RecruitmentFunnelService
             ];
         })->values()->all();
 
-        return $this->projection($items, $asOf);
+        return new ProjectionResult(
+            items: $items,
+            page: $page,
+            pageSize: $pageSize,
+            total: $total,
+            asOf: $asOf,
+            freshness: ProjectionResult::FRESHNESS_LIVE,
+            sourceHash: hash('sha256', json_encode($items, JSON_THROW_ON_ERROR)),
+            partial: false,
+            partialReason: null,
+            drilldown: null,
+        );
     }
 
     /**

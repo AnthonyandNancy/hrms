@@ -409,7 +409,7 @@ async function retire(id: number): Promise<void> {
   let reason: string
   try {
     const result = await ElMessageBox.prompt(
-      `确认退役${config.value.singular} #${id}？记录不会被物理删除，历史版本仍保留；退役后将不再出现在当前档案中。请输入退役原因（至少 3 个字符）。`,
+      `确认退役${config.value.singular} #${id}？记录不会被物理删除，历史版本仍保留；自退役生效日期起不再出现在当前档案中。请输入退役原因（至少 3 个字符）。`,
       `退役${config.value.singular}`,
       {
         confirmButtonText: '确认退役',
@@ -429,14 +429,21 @@ async function retire(id: number): Promise<void> {
 
   retiringId.value = id
   try {
-    await resourceDelete(`/v1/employees/${props.employmentId}/${props.resource}/${id}`, {
-      body: {
-        reason,
-        effective_from: todayBusinessDate(),
+    const retired = await resourceDelete<{ retirement_scheduled?: boolean; retirement_effective_on?: string } | null>(
+      `/v1/employees/${props.employmentId}/${props.resource}/${id}`,
+      {
+        body: {
+          reason,
+          effective_from: todayBusinessDate(),
+        },
+        idempotencyKey: nextIdempotencyKey(`profile-${props.resource}-retire`),
       },
-      idempotencyKey: nextIdempotencyKey(`profile-${props.resource}-retire`),
-    })
-    ElMessage.success(`${config.value.singular}已退役；历史版本仍保留。`)
+    )
+    ElMessage.success(
+      retired?.retirement_scheduled === true
+        ? `${config.value.singular}已安排于 ${retired.retirement_effective_on} 退役；生效前仍保留在当前档案。`
+        : `${config.value.singular}已退役；历史版本仍保留。`,
+    )
     await reload()
   } catch (reasonValue) {
     if (

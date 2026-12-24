@@ -51,6 +51,11 @@ final class BenefitService
             $query->where('code', (string) $filters['code']);
         }
 
+        $query->where('effective_from', '<=', $asOf)
+            ->where(function ($builder) use ($asOf): void {
+                $builder->whereNull('effective_to')->orWhere('effective_to', '>', $asOf);
+            });
+
         $total = (int) (clone $query)->count();
 
         return [
@@ -213,6 +218,12 @@ final class BenefitService
                 ->orderByDesc('id')
                 ->first();
 
+            /** @var BenefitPlan $lockedPlan */
+            $lockedPlan = BenefitPlan::query()
+                ->whereKey((int) $plan->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
             if ($latest !== null && $effectiveFrom <= (string) $latest->effective_from) {
                 throw new ConflictException(
                     'An enrollment movement must start after the previous effective date.',
@@ -225,6 +236,8 @@ final class BenefitService
             if ($latest !== null && $latest->effective_to === null) {
                 $latest->forceFill(['effective_to' => $effectiveFrom])->save();
             }
+
+            $this->assertEnrollmentWithinPlan($effectiveFrom, $effectiveTo, $lockedPlan, $latest);
 
             $enrollment = BenefitEnrollment::query()->create([
                 'employment_id' => $snapshot->employmentId,
@@ -335,6 +348,14 @@ final class BenefitService
                 );
             }
 
+            /** @var BenefitPlan $plan */
+            $plan = BenefitPlan::query()
+                ->whereKey((int) $latest->plan_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->assertEnrollmentWithinPlan((string) $latest->effective_from, $effectiveTo, $plan);
+
             $latestEffectiveTo = $latest->effective_to !== null ? (string) $latest->effective_to : null;
 
             if ((string) $latest->effective_from === (string) $existing->effective_from
@@ -417,8 +438,22 @@ final class BenefitService
         $employerAmount = $this->rateAmount((int) $enrollment->base_amount_cents, (string) $plan->employer_rate);
         $payrollRunId = isset($data['payroll_run_id']) ? (int) $data['payroll_run_id'] : null;
 
-        return DB::transaction(function () use ($actorUserId, $enrollment, $period, $employeeAmount, $employerAmount, $payrollRunId): BenefitTransaction {
+        return DB::transaction(function () use ($actorUserId, $enrollment, $plan, $period, $employeeAmount, $employerAmount, $payrollRunId): BenefitTransaction {
             $this->assertPayrollRunNotFrozen($payrollRunId);
+
+            /** @var BenefitEnrollment $lockedEnrollment */
+            $lockedEnrollment = BenefitEnrollment::query()
+                ->whereKey((int) $enrollment->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            /** @var BenefitPlan $lockedPlan */
+            $lockedPlan = BenefitPlan::query()
+                ->whereKey((int) $plan->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->assertPeriodWithinValidity($period, $lockedEnrollment, $lockedPlan);
 
             $enrollmentIds = BenefitEnrollment::query()
                 ->where('employment_id', (int) $enrollment->employment_id)
@@ -699,7 +734,77 @@ final class BenefitService
             );
         }
 
+        if (Decimal::fromString($rate)->compare(Decimal::fromString('1.000000')) > 0) {
+            throw new ValidationException(
+                [$field => ['Rates must be between 0 and 1.']],
+                'The given data was invalid.',
+                ['reason' => 'BENEFIT_RATE_OUT_OF_RANGE'],
+            );
+        }
+
         return $rate;
+    }
+
+    /**
+     * An enrollment must overlap the selected plan version. The caller uses one
+     * concrete plan row, so a newer version of the same code is never implied.
+     */
+    private function assertEnrollmentWithinPlan(string $from, ?string $to, BenefitPlan $plan, ?BenefitEnrollment $previous = null): void
+    {
+        if ($to !== null && $to <= $from) {
+            throw new ValidationException(
+                ['effective_to' => ['The effective_to date must be after effective_from.']],
+                'The given data was invalid.',
+                ['reason' => 'BENEFIT_EFFECTIVE_RANGE_INVALID'],
+            );
+        }
+
+        // A continued enrollment after an already-truncated version is an
+        // append, not a new claim on the selected version's window.
+        if ($previous !== null) {
+            return;
+        }
+
+        $planFrom = (string) $plan->effective_from;
+        $planTo = $plan->effective_to !== null ? (string) $plan->effective_to : null;
+
+        $endsAfterStart = $to === null || $to > $planFrom;
+        $startsBeforeEnd = $planTo === null || $from < $planTo;
+
+        if (! $endsAfterStart || ! $startsBeforeEnd) {
+            throw new ValidationException(
+                ['effective_from' => ['The enrollment period must overlap the selected plan version.']],
+                'The given data was invalid.',
+                ['reason' => 'BENEFIT_ENROLLMENT_OUTSIDE_PLAN'],
+            );
+        }
+    }
+
+    /**
+     * A monthly record must overlap both the enrollment and its plan version.
+     * Partial months keep the existing whole-month amount; only months with no
+     * overlap at all are refused.
+     */
+    private function assertPeriodWithinValidity(string $period, BenefitEnrollment $enrollment, BenefitPlan $plan): void
+    {
+        $periodStart = $period.'-01';
+        $periodEnd = \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', $periodStart, new \DateTimeZone('UTC'))
+            ->addMonthNoOverflow()
+            ->format('Y-m-d');
+
+        $overlaps = static function (string $from, ?string $to) use ($periodStart, $periodEnd): bool {
+            $startsBeforeEnd = $to === null || $periodStart < $to;
+
+            return $startsBeforeEnd && $periodEnd > $from;
+        };
+
+        if (! $overlaps((string) $enrollment->effective_from, $enrollment->effective_to !== null ? (string) $enrollment->effective_to : null)
+            || ! $overlaps((string) $plan->effective_from, $plan->effective_to !== null ? (string) $plan->effective_to : null)) {
+            throw new ConflictException(
+                'The period is outside the enrollment or plan validity window.',
+                ['reason' => 'BENEFIT_PERIOD_OUTSIDE_VALIDITY', 'period' => $period],
+            );
+        }
     }
 
     private function rateAmount(int $baseCents, string $rate): int

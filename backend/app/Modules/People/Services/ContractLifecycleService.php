@@ -725,11 +725,23 @@ final class ContractLifecycleService
     public function publishTemplate(int $templateId, int $actorUserId): array
     {
         return DB::transaction(function () use ($templateId, $actorUserId): array {
-            /** @var ContractTemplate $template */
-            $template = ContractTemplate::query()
-                ->whereKey($templateId)
+            $target = ContractTemplate::query()->whereKey($templateId)->first();
+
+            if ($target === null) {
+                throw new NotFoundOrForbiddenException;
+            }
+
+            // Lock every version of this code in a stable order so two
+            // publishers cannot archive each other's result.
+            $versions = ContractTemplate::query()
+                ->where('code', (string) $target->code)
+                ->orderBy('version')
+                ->orderBy('id')
                 ->lockForUpdate()
-                ->first();
+                ->get();
+
+            /** @var ContractTemplate|null $template */
+            $template = $versions->firstWhere('id', $templateId);
 
             if ($template === null) {
                 throw new NotFoundOrForbiddenException;
@@ -737,6 +749,19 @@ final class ContractLifecycleService
 
             if ((string) $template->status !== 'DRAFT') {
                 throw new ConflictException('Only a draft template can be published.', ['reason' => 'TEMPLATE_NOT_DRAFT']);
+            }
+
+            $maxPublishedVersion = ContractTemplate::query()
+                ->where('code', (string) $template->code)
+                ->whereNotNull('published_at')
+                ->max('version');
+
+            if ($maxPublishedVersion !== null && (int) $template->version < (int) $maxPublishedVersion) {
+                throw new ConflictException('Template version must not precede the latest published version.', [
+                    'reason' => 'TEMPLATE_VERSION_REGRESSION',
+                    'template_version' => (int) $template->version,
+                    'latest_published_version' => (int) $maxPublishedVersion,
+                ]);
             }
 
             ContractTemplate::query()

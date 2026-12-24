@@ -6,6 +6,7 @@ namespace App\Modules\Engagement\Providers;
 
 use App\Modules\Engagement\Adapters\NoticeApprovalWorkflowAdapter;
 use App\Modules\Engagement\Adapters\PayslipPublicationNotifierAdapter;
+use App\Modules\Engagement\Adapters\ReportSubscriptionNotifierAdapter;
 use App\Modules\Engagement\Console\SeedEngagementWorkflowTemplatesCommand;
 use App\Modules\Engagement\Contracts\ExternalNotificationChannel;
 use App\Modules\Engagement\Contracts\MigrationRoleReferenceReader;
@@ -28,6 +29,8 @@ use App\Modules\Engagement\Services\UnavailableExternalNotificationChannel;
 use App\Modules\IAM\Contracts\UserAudienceDirectory;
 use App\Modules\Payroll\Contracts\PayslipPublicationNotifier;
 use App\Modules\People\Contracts\NoticeAudienceDirectory;
+use App\Modules\Reporting\Contracts\ReportSubscriptionAccessChecker;
+use App\Modules\Reporting\Contracts\ReportSubscriptionNotifier;
 use App\Shared\Notifications\NotificationDeliveryRetry;
 use Illuminate\Support\ServiceProvider;
 
@@ -38,6 +41,7 @@ final class EngagementServiceProvider extends ServiceProvider
         $this->app->bind(MigrationRoleReferenceReader::class, MigrationRoleReferenceReaderService::class);
         $this->app->bindIf(ExternalNotificationChannel::class, UnavailableExternalNotificationChannel::class);
         $this->app->bind(PayslipPublicationNotifier::class, PayslipPublicationNotifierAdapter::class);
+        $this->app->bind(ReportSubscriptionNotifier::class, ReportSubscriptionNotifierAdapter::class);
         $this->app->bind(NoticePublicationDispatcher::class, QueueNoticePublicationDispatcher::class);
         $this->app->bind(NoticeMetadataPresenter::class, fn ($app): NoticeMetadataPresenter => new NoticeMetadataPresenter(
             $app->make(UserAudienceDirectory::class),
@@ -55,6 +59,7 @@ final class EngagementServiceProvider extends ServiceProvider
             $app->make(\App\Modules\Platform\Contracts\NotificationDeliveryLedger::class),
             $app->make(\App\Modules\People\Contracts\PeopleDirectory::class),
             $app->make(\App\Shared\Time\CompanyBusinessDate::class),
+            $app->make(ReportSubscriptionAccessChecker::class),
         ));
 
         $this->app->bind(PayslipNotificationService::class, fn ($app): PayslipNotificationService => new PayslipNotificationService(

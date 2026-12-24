@@ -63,13 +63,13 @@ final class TalentLedgerReadTest extends TalentTestCase
             'recorded_at' => $this->clock->now(),
         ]);
 
-        $this->getJson('/v1/training/sessions?program_id='.$program->id)
+        $this->getJson('/v1/training/sessions?program_id='.$program->id.'&as_of=2026-12-01')
             ->assertOk()
             ->assertJsonPath('data.total', 1)
             ->assertJsonPath('data.items.0.session_id', $session->id)
             ->assertJsonPath('data.items.0.capacity', 20);
 
-        $this->getJson('/v1/training/sessions?program_id=999999')
+        $this->getJson('/v1/training/sessions?program_id=999999&as_of=2026-12-01')
             ->assertOk()
             ->assertJsonPath('data.total', 0);
     }

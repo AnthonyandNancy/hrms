@@ -50,10 +50,54 @@ final class SecondmentTest extends LifecycleTestCase
         $this->assertSame('2026-12-01', (string) $secondment->valid_from);
         $this->assertSame('2027-03-31', (string) $secondment->valid_to);
 
-        $this->getJson('/v1/lifecycle/secondments?employment_id='.$employment->id)
+        $this->getJson('/v1/lifecycle/secondments?employment_id='.$employment->id.'&as_of=2026-12-01')
             ->assertOk()
             ->assertJsonPath('data.items.0.assignment_type', 'SECONDMENT')
             ->assertJsonPath('data.items.0.assignment_id', (int) $secondment->id);
+    }
+
+    public function test_secondment_rejects_an_inactive_host(): void
+    {
+        [$employment, , $hostOrg] = $this->seedEmploymentWithOrg();
+        $inactive = $this->peopleScenario->orgUnit('INACTIVE-HOST', null, 'Inactive host', 'DEPARTMENT', '2026-01-01', '2027-12-31');
+        $inactive->forceFill(['status' => 'INACTIVE'])->save();
+
+        $this->postJson('/v1/lifecycle/secondments', [
+            'employment_id' => $employment->id,
+            'host_org_unit_id' => $inactive->id,
+            'effective_from' => '2026-12-01',
+            'effective_to' => '2027-03-31',
+            'reason' => 'Synthetic inactive host',
+        ], ['Idempotency-Key' => 'sec-inactive-host'])
+            ->assertStatus(422)
+            ->assertJsonPath('data.reason', 'ORG_UNIT_NOT_ACTIVE');
+
+        $this->assertDatabaseMissing('assignments', ['employment_id' => $employment->id, 'org_unit_id' => $inactive->id]);
+        $this->assertSame(0, Assignment::query()
+            ->where('employment_id', $employment->id)
+            ->where('assignment_type', 'SECONDMENT')
+            ->count());
+    }
+
+    public function test_secondment_rejects_a_host_that_does_not_cover_the_window(): void
+    {
+        [$employment, , $hostOrg] = $this->seedEmploymentWithOrg();
+        $hostOrg->forceFill(['valid_from' => '2026-12-15'])->save();
+
+        $this->postJson('/v1/lifecycle/secondments', [
+            'employment_id' => $employment->id,
+            'host_org_unit_id' => $hostOrg->id,
+            'effective_from' => '2026-12-01',
+            'effective_to' => '2027-03-31',
+            'reason' => 'Synthetic future host',
+        ], ['Idempotency-Key' => 'sec-future-host'])
+            ->assertStatus(422)
+            ->assertJsonPath('data.fields.org_unit_id.0', 'The organization unit is not active on the assignment start date.');
+
+        $this->assertSame(0, Assignment::query()
+            ->where('employment_id', $employment->id)
+            ->where('assignment_type', 'SECONDMENT')
+            ->count());
     }
 
     public function test_secondment_replays_idempotently_and_rejects_changed_payload(): void

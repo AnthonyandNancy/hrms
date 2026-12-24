@@ -9,6 +9,7 @@ use App\Modules\IAM\Contracts\Principal;
 use App\Modules\Lifecycle\Contracts\EmploymentContractVersionLedger;
 use App\Modules\People\Contracts\ContractAccess;
 use App\Modules\People\Contracts\ContractFieldPolicy;
+use App\Modules\People\Contracts\EmploymentContractView;
 use App\Modules\People\Models\Assignment;
 use App\Modules\People\Models\EmploymentContract;
 use App\Modules\People\Services\EmploymentContractService;
@@ -302,21 +303,32 @@ final class EmploymentContractController
             ->orderBy('id')
             ->first();
 
+        $allowedActions = $this->allowedActions->for(
+            $principal,
+            'contract',
+            (int) $contract->id,
+            [
+                'status' => (string) $contract->status,
+                'subject_employment_id' => (int) $contract->employment_id,
+                'org_unit_id' => $assignment !== null ? (int) $assignment->org_unit_id : null,
+            ],
+            $asOf,
+        );
+
+        // A stored ACTIVE row whose end date already passed is still expired:
+        // the write path refuses it, so the projection must not offer it.
+        if (EmploymentContractView::isExpired($contract, $asOf)) {
+            $allowedActions = array_values(array_filter(
+                $allowedActions,
+                static fn (string $action): bool => ! in_array($action, ['people.contract.detail.amend', 'people.contract.detail.terminate'], true),
+            ));
+        }
+
         return ApiResponse::ok([
             ...$detail,
             'state' => (string) $contract->status,
             'version' => (int) $contract->version,
-            'allowed_actions' => $this->allowedActions->for(
-                $principal,
-                'contract',
-                (int) $contract->id,
-                [
-                    'status' => (string) $contract->status,
-                    'subject_employment_id' => (int) $contract->employment_id,
-                    'org_unit_id' => $assignment !== null ? (int) $assignment->org_unit_id : null,
-                ],
-                $asOf,
-            ),
+            'allowed_actions' => $allowedActions,
         ]);
     }
 

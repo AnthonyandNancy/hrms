@@ -332,6 +332,99 @@ beforeEach(() => {
 })
 
 
+describe('reporting subscription execution deep link', () => {
+  it('rebuilds the report for the execution recipient and hides the export panel', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/reporting/definitions') return Promise.resolve(definitionProjection([definition()]))
+      if (path === '/v1/reporting/subscription-executions/55') {
+        return Promise.resolve({
+          executionId: 55,
+          subscriptionId: 7,
+          definitionCode: 'WORKFORCE_HEADCOUNT',
+          asOf: '2026-10-31',
+          filters: { org_unit_id: '3' },
+          status: 'COMPLETED',
+          failureReason: null,
+          reportRunId: 91,
+          notificationId: 12,
+          deliveryStatus: 'FAILED',
+          deliveryError: 'No external channel is configured.',
+          scheduledFor: '2026-11-20T01:00:00Z',
+          completedAt: '2026-11-20T01:00:05Z',
+        })
+      }
+      return Promise.reject(new Error(`Unexpected path ${path}`))
+    })
+    resource.post.mockResolvedValue(reportResult())
+
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/reports', name: 'reports', component: { template: '<div />' } }],
+    })
+    await router.push('/reports?subscription_execution=55')
+    await router.isReady()
+
+    useCapabilities(['reporting.report.read'], [{ permission_key: 'reporting.report', page_code: 'reports', operations: ['read'] }])
+    const wrapper = mount(ReportsPage, { global: { plugins: [ElementPlus, router] } })
+    await flushPromises()
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledTimes(1)
+    expect(resource.post).toHaveBeenCalledWith(
+      '/v1/reporting/run',
+      expect.objectContaining({ as_of: '2026-10-31', filters: { org_unit_id: '3' } }),
+    )
+
+    const banner = wrapper.get('[data-testid="subscription-execution-banner"]')
+    expect(banner.text()).toContain('FAILED')
+    expect(banner.text()).toContain('按你当前权限实时重新计算')
+
+    expect(wrapper.findComponent(ExportPanel).exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('does not fabricate a result when the execution never completed', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/reporting/definitions') return Promise.resolve(definitionProjection([definition()]))
+      if (path === '/v1/reporting/subscription-executions/56') {
+        return Promise.resolve({
+          executionId: 56,
+          subscriptionId: 7,
+          definitionCode: 'WORKFORCE_HEADCOUNT',
+          asOf: '2026-10-31',
+          filters: {},
+          status: 'FAILED',
+          failureReason: 'RECIPIENT_NOT_AUTHORIZED',
+          reportRunId: null,
+          notificationId: null,
+          deliveryStatus: 'UNAVAILABLE',
+          deliveryError: null,
+          scheduledFor: null,
+          completedAt: null,
+        })
+      }
+      return Promise.reject(new Error(`Unexpected path ${path}`))
+    })
+
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/reports', name: 'reports', component: { template: '<div />' } }],
+    })
+    await router.push('/reports?subscription_execution=56')
+    await router.isReady()
+
+    useCapabilities(['reporting.report.read'], [{ permission_key: 'reporting.report', page_code: 'reports', operations: ['read'] }])
+    const wrapper = mount(ReportsPage, { global: { plugins: [ElementPlus, router] } })
+    await flushPromises()
+    await flushPromises()
+
+    expect(resource.post).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-testid="report-result"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="report-error"]').text()).toContain('不再拥有查看权限')
+    wrapper.unmount()
+  })
+})
+
 describe('reporting workspace', () => {
   it('keeps the page shell and denies requests when page and capability exist without UI read', async () => {
     resource.get.mockResolvedValue(definitionProjection([definition()]))

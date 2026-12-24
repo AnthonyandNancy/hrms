@@ -15,7 +15,7 @@ import { businessDate, checkIn, listCheckins, listEnrollments, trainingActionErr
 import { formatDateTimeInTimezone } from '@/utils/format'
 import { localDateTimeToUtc } from '@/utils/timezone'
 
-const props = defineProps<{ sessionId: number }>()
+const props = defineProps<{ sessionId: number; asOf?: string }>()
 
 defineOptions({ name: 'TrainingCheckinPanel' })
 
@@ -86,7 +86,7 @@ async function load(): Promise<void> {
   try {
     const [checkins, enrollments] = await Promise.all([
       listCheckins(requestSessionId),
-      listEnrollments(requestSessionId).catch(() => []),
+      listEnrollments(requestSessionId, undefined, props.asOf ?? businessDate()).catch(() => []),
     ])
     if (!isCurrentRequest()) return
 
@@ -198,7 +198,7 @@ async function submit(): Promise<void> {
   }
 }
 
-watch(() => props.sessionId, () => {
+watch(() => [props.sessionId, props.asOf] as const, () => {
   operationToken += 1
   formOpen.value = false
   checkout.value = null

@@ -66,6 +66,50 @@ final class EmploymentContractApiTest extends PeopleTestCase
             ->assertJsonPath('data.items.0.snapshot.template_id', $template->id);
     }
 
+    public function test_expired_contract_detail_does_not_offer_amend_or_terminate(): void
+    {
+        $scenario = $this->scenario();
+        $employment = $scenario->employment($scenario->person(), 'CON-EXPIRED-ACTIONS');
+        $scenario->assignment($employment, $scenario->orgUnit('CON-EXPIRED-ACTIONS-ORG'));
+
+        $expired = EmploymentContract::query()->create([
+            'employment_id' => (int) $employment->id,
+            'contract_no' => 'CON-EXPIRED-1',
+            'contract_type' => 'FIXED_TERM',
+            'status' => 'ACTIVE',
+            'start_date' => '2026-01-01',
+            'end_date' => '2026-01-31',
+            'version' => 1,
+            'recorded_at' => $this->clock->now(),
+            'source_type' => 'TEST',
+        ]);
+
+        $response = $this->getJson("/v1/employments/{$employment->id}/contracts/{$expired->id}")->assertOk();
+        $response->assertJsonPath('data.display_status', 'EXPIRED');
+        $actions = (array) $response->json('data.allowed_actions');
+        $this->assertNotContains('people.contract.detail.amend', $actions);
+        $this->assertNotContains('people.contract.detail.terminate', $actions);
+
+        $operative = EmploymentContract::query()->create([
+            'employment_id' => (int) $employment->id,
+            'contract_no' => 'CON-OPERATIVE-1',
+            'contract_type' => 'OPEN_ENDED',
+            'status' => 'ACTIVE',
+            'start_date' => '2026-01-01',
+            'end_date' => null,
+            'version' => 1,
+            'recorded_at' => $this->clock->now(),
+            'source_type' => 'TEST',
+        ]);
+
+        $live = (array) $this->getJson("/v1/employments/{$employment->id}/contracts/{$operative->id}")
+            ->assertOk()
+            ->json('data.allowed_actions');
+
+        $this->assertContains('people.contract.detail.amend', $live);
+        $this->assertContains('people.contract.detail.terminate', $live);
+    }
+
     public function test_create_contract_omitting_or_nulling_template_id_keeps_the_reference_empty(): void
     {
         $scenario = $this->scenario();

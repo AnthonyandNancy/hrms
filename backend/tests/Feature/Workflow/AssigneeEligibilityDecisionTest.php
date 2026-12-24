@@ -34,6 +34,10 @@ final class AssigneeEligibilityDecisionTest extends TestCase
             User::factory()->create(['id' => $id]);
         }
         $this->app->bind(PersonEmploymentDirectory::class, EloquentPersonEmploymentDirectory::class);
+        $this->app->bind(
+            \App\Modules\People\Contracts\ApproverEmploymentDirectory::class,
+            \App\Modules\People\Services\EloquentApproverEmploymentDirectory::class,
+        );
         $this->app->forgetInstance(AssigneeEligibility::class);
     }
 
@@ -105,7 +109,35 @@ final class AssigneeEligibilityDecisionTest extends TestCase
         $this->assertDatabaseMissing('workflow_tasks', ['case_id' => $case->id, 'assignee_user_id' => 999999]);
     }
 
-    private function managerCase(): CaseModel
+    public function test_workflow_approver_link_on_its_own_is_enough_to_make_the_approver_ineligible(): void
+    {
+        $case = $this->managerCase(withIdentityLink: false);
+        $this->approvedLeave((int) $case->id);
+
+        $this->assertSame(
+            [],
+            $this->app->make(PersonEmploymentDirectory::class)
+                ->employmentIdsForUser(10, '2026-11-23'),
+            'The IAM identity port must not start returning approver links.',
+        );
+
+        $this->decideThroughApi((int) $case->id, 'approver-link-leave')
+            ->assertConflict()->assertJsonPath('data.reason', 'ASSIGNEE_INELIGIBLE');
+
+        $this->assertSame(0, Decision::query()->where('case_id', $case->id)->count());
+        $this->assertDatabaseHas('workflow_tasks', ['case_id' => $case->id, 'assignee_user_id' => 10, 'status' => 'PENDING']);
+    }
+
+    public function test_workflow_approver_link_without_leave_can_decide(): void
+    {
+        $case = $this->managerCase(withIdentityLink: false);
+
+        $this->decideThroughApi((int) $case->id, 'approver-link-clear')->assertSuccessful();
+
+        $this->assertDatabaseHas('decisions', ['case_id' => $case->id, 'actor_user_id' => 10]);
+    }
+
+    private function managerCase(bool $withIdentityLink = true): CaseModel
     {
         $employment = Employment::query()->create([
             'person_id' => 1,
@@ -124,7 +156,9 @@ final class AssigneeEligibilityDecisionTest extends TestCase
             'valid_from' => '2020-01-01',
             'valid_to' => '9999-12-31',
             'recorded_at' => $this->clock->now(),
-            'link_purpose' => EmploymentUserLink::PURPOSE_IDENTITY,
+            'link_purpose' => $withIdentityLink
+                ? EmploymentUserLink::PURPOSE_IDENTITY
+                : EmploymentUserLink::PURPOSE_WORKFLOW_APPROVER,
         ]);
         $template = $this->createTemplate();
 

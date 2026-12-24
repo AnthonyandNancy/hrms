@@ -21,6 +21,7 @@ import {
   listEmployees,
   listEnrollments,
   listSessions,
+  businessDate,
   trainingActionErrorCopy,
   type CompletionResult,
   type EmployeeOption,
@@ -33,6 +34,7 @@ import { formatBusinessDate, formatDateTimeInTimezone, todayBusinessDate } from 
 const props = defineProps<{
   sessionId: number
   selectedProgramId: number | null
+  asOf?: string
 }>()
 
 defineOptions({ name: 'TrainingEnrollmentPanel' })
@@ -140,8 +142,8 @@ async function load(): Promise<void> {
 
   try {
     const [sessions, rows] = await Promise.all([
-      listSessions(props.selectedProgramId, undefined),
-      listEnrollments(props.sessionId),
+      listSessions(props.selectedProgramId, undefined, props.asOf ?? businessDate()),
+      listEnrollments(props.sessionId, undefined, props.asOf ?? businessDate()),
     ])
     sessionRow.value = sessions.find((item) => item.id === props.sessionId) ?? null
     enrollments.value = rows
@@ -265,6 +267,7 @@ async function submitCancel(): Promise<void> {
 
 watch(() => props.sessionId, () => void load(), { immediate: true })
 watch(() => props.selectedProgramId, () => void load())
+watch(() => props.asOf, () => void load())
 </script>
 
 <template>

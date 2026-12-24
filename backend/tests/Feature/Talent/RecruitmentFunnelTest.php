@@ -244,6 +244,83 @@ final class RecruitmentFunnelTest extends TalentTestCase
         ));
     }
 
+    public function test_candidate_list_pages_in_sql_and_rejects_invalid_paging(): void
+    {
+        foreach (range(1, 4) as $index) {
+            Candidate::query()->create([
+                'display_name' => 'Synthetic Paged Candidate '.$index,
+                'status' => $index === 4 ? 'SCREENING' : 'NEW',
+                'recorded_at' => $this->clock->now(),
+            ]);
+        }
+
+        $first = $this->getJson('/v1/recruitment/candidates?page=1&page_size=2')
+            ->assertOk()
+            ->assertJsonPath('data.page', 1)
+            ->assertJsonPath('data.page_size', 2)
+            ->assertJsonPath('data.total', 4);
+        $firstIds = array_column((array) $first->json('data.items'), 'candidate_id');
+
+        $second = $this->getJson('/v1/recruitment/candidates?page=2&page_size=2')
+            ->assertOk()
+            ->assertJsonPath('data.page', 2)
+            ->assertJsonPath('data.total', 4);
+        $secondIds = array_column((array) $second->json('data.items'), 'candidate_id');
+
+        $this->assertCount(2, $firstIds);
+        $this->assertCount(2, $secondIds);
+        $this->assertSame([], array_intersect($firstIds, $secondIds));
+
+        $beyond = $this->getJson('/v1/recruitment/candidates?page=9&page_size=2')
+            ->assertOk()
+            ->assertJsonPath('data.items', [])
+            ->assertJsonPath('data.total', 4)
+            ->assertJsonPath('data.page', 9);
+        $this->assertSame([], (array) $beyond->json('data.items'));
+
+        $screened = $this->getJson('/v1/recruitment/candidates?status=SCREENING&page=1&page_size=5')
+            ->assertOk()
+            ->assertJsonPath('data.total', 1);
+        $this->assertSame('SCREENING', (string) $screened->json('data.items.0.status'));
+
+        $searched = $this->getJson('/v1/recruitment/candidates?search=Paged%20Candidate%203&page=1&page_size=5')
+            ->assertOk()
+            ->assertJsonPath('data.total', 1);
+        $this->assertSame('Synthetic Paged Candidate 3', (string) $searched->json('data.items.0.display_name'));
+
+        foreach (['page=0', 'page=-5', 'page_size=0', 'page_size=101', 'page=abc', 'page_size=abc'] as $query) {
+            $this->getJson('/v1/recruitment/candidates?'.$query)->assertStatus(422);
+        }
+    }
+
+    public function test_candidate_list_talent_pool_filter_only_returns_tagged_candidates(): void
+    {
+        $tagged = Candidate::query()->create([
+            'display_name' => 'Synthetic Tagged Candidate',
+            'status' => 'NEW',
+            'recorded_at' => $this->clock->now(),
+        ]);
+        Candidate::query()->create([
+            'display_name' => 'Synthetic Untagged Candidate',
+            'status' => 'NEW',
+            'recorded_at' => $this->clock->now(),
+        ]);
+        \App\Modules\Talent\Models\TalentPoolTag::query()->create([
+            'candidate_id' => (int) $tagged->id,
+            'tag' => 'SENIOR',
+            'reason' => 'Synthetic talent pool evidence',
+            'retention_until' => null,
+            'status' => 'ACTIVE',
+            'recorded_at' => $this->clock->now(),
+        ]);
+
+        $response = $this->getJson('/v1/recruitment/candidates?talent_pool=true&page=1&page_size=10')
+            ->assertOk()
+            ->assertJsonPath('data.total', 1);
+
+        $this->assertSame((int) $tagged->id, (int) $response->json('data.items.0.candidate_id'));
+    }
+
     public function test_offer_list_audits_each_p3_salary_read_without_exposing_other_pii(): void
     {
         $candidate = $this->createAcceptedCandidate('REQ-FUNNEL-OFFER-AUDIT', 7500000);

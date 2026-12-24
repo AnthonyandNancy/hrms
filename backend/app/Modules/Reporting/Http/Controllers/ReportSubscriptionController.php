@@ -43,6 +43,18 @@ final class ReportSubscriptionController
         ));
     }
 
+    /**
+     * The recipient's own view of one occurrence. It re-checks live read
+     * authority and returns identifiers plus delivery state, never rows.
+     */
+    public function execution(Request $request, int $executionId): JsonResponse
+    {
+        return ApiResponse::ok($this->subscriptions->executionContext(
+            $this->principals->resolve(),
+            $executionId,
+        ));
+    }
+
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([

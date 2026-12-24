@@ -101,6 +101,13 @@ const plans = ref<BenefitPlan[]>([])
 const enrollments = ref<BenefitEnrollment[]>([])
 const transactions = ref<BenefitTransaction[]>([])
 const plansAsOf = ref<string | null>(null)
+const planListAsOf = ref<string>(todayBusinessDate())
+
+function onPlanListAsOfChange(value: string): void {
+  if (value === '' || value === planListAsOf.value) return
+  planListAsOf.value = value
+  void loadPlans()
+}
 const enrollmentsAsOf = ref<string | null>(null)
 const transactionsAsOf = ref<string | null>(null)
 const enrollmentReferenceAsOf = computed(() => enrollmentsAsOf.value ?? plansAsOf.value ?? todayBusinessDate())
@@ -357,7 +364,7 @@ async function loadPlans(): Promise<void> {
   plansForbidden.value = false
   plansLoaded.value = false
   try {
-    const result = await listBenefitPlans()
+    const result = await listBenefitPlans(planListAsOf.value)
     plans.value = result.items
     plansAsOf.value = result.asOf
   } catch (error) {
@@ -423,7 +430,7 @@ async function loadTab(tab: BenefitsTab): Promise<void> {
     enrollmentsLoaded.value = false
     // Plans and enrolment counts share one enrolment read to avoid N+1.
     const [planResult, enrollmentResult] = await Promise.all([
-      settle(listBenefitPlans()),
+      settle(listBenefitPlans(planListAsOf.value)),
       settle(listBenefitEnrollments({ page: 1, pageSize: 100 })),
     ])
     plansLoaded.value = true
@@ -872,6 +879,11 @@ onMounted(() => {
           </p>
 
           <template v-if="currentTab === 'plans'">
+            <div class="benefit-plan-as-of">
+              <BusinessField label="方案业务日期">
+                <BusinessDatePicker :model-value="planListAsOf" data-testid="benefit-plan-as-of" @change="onPlanListAsOfChange" />
+              </BusinessField>
+            </div>
             <section v-if="tabLoading('plans')" class="panel" data-testid="benefit-loading">
               <div class="panel__body">
                 <el-skeleton :rows="6" animated />

@@ -14,6 +14,7 @@ import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import PayrollRunPicker from '@/shared/ui/pickers/PayrollRunPicker.vue'
 import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import { listBenefitEnrollments, listBenefitPlans, listBenefitTransactions } from '@/modules/platform/api/settings'
+import { todayBusinessDate } from '@/utils/format'
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -1025,6 +1026,29 @@ describe('Step38 scoped reference races', () => {
       expect(vm.enrollmentOptions.map((row) => row.id)).toEqual([22])
     } finally {
       planRead.resolve(listResponse([]))
+      wrapper.unmount()
+    }
+  })
+})
+
+describe('Benefit plan list business date', () => {
+  it('reloads the plan versions for the business date chosen in the plans tab', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/benefits/plans') return Promise.resolve(listResponse([plan]))
+      return Promise.resolve(listResponse([]))
+    })
+    const wrapper = await mountBenefits('/benefits?tab=plans', ['benefit.read'])
+    try {
+      await flushPromises()
+      expect(resource.get).toHaveBeenCalledWith('/v1/benefits/plans', expect.objectContaining({ as_of: todayBusinessDate() }))
+
+      const picker = wrapper.findAllComponents(BusinessDatePicker).find((item) => item.props('modelValue') === todayBusinessDate())
+      expect(picker).toBeTruthy()
+      picker!.findComponent({ name: 'ElDatePicker' }).vm.$emit('change', '2028-03-01')
+      await flushPromises()
+
+      expect(resource.get).toHaveBeenCalledWith('/v1/benefits/plans', expect.objectContaining({ as_of: '2028-03-01' }))
+    } finally {
       wrapper.unmount()
     }
   })

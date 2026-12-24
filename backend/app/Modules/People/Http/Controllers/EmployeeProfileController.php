@@ -137,8 +137,9 @@ final class EmployeeProfileController
     }
 
     /**
-     * Append-only retirement. The row is never deleted: superseded_at closes
-     * its effective window and the response identifies the exact version.
+     * Append-only retirement. The row is never deleted: the requested
+     * effective_from is stored as the business retirement date, and the record
+     * leaves the current profile on that date without a scheduled job.
      */
     public function retire(Request $request, int $employmentId, int $id): JsonResponse
     {
@@ -149,7 +150,7 @@ final class EmployeeProfileController
 
         $data = $request->validate([
             'reason' => ['required', 'string', 'min:3', 'max:500'],
-            'effective_from' => ['nullable', new BusinessDateRule],
+            'effective_from' => ['required', new BusinessDateRule],
         ]);
 
         return $this->command(
@@ -169,14 +170,14 @@ final class EmployeeProfileController
                 'resource' => $resource,
                 'id' => $id,
                 'reason' => (string) $data['reason'],
-                'effective_from' => $data['effective_from'] ?? null,
+                'effective_from' => (string) $data['effective_from'],
             ],
             fn (): array => $this->profiles->retire(
                 $resource,
                 $employmentId,
                 $id,
                 (string) $data['reason'],
-                $data['effective_from'] ?? null,
+                (string) $data['effective_from'],
                 $principal->userId(),
             ),
             200,

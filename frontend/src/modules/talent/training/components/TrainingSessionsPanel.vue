@@ -30,6 +30,7 @@ const props = defineProps<{
   programId: number | null
   plans?: TrainingPlan[]
   selectedSessionId?: number | null
+  asOf?: string
 }>()
 
 const emit = defineEmits<{
@@ -119,7 +120,7 @@ async function load(): Promise<void> {
 
   try {
     const [sessions, courseRows] = await Promise.all([
-      listSessions(props.programId, undefined, businessDate()),
+      listSessions(props.programId, undefined, props.asOf ?? businessDate()),
       canManage.value
         ? listCourses(null, businessDate()).catch(() => [])
         : Promise.resolve([] as TrainingCourse[]),
@@ -256,7 +257,7 @@ async function finish(item: TrainingSession, status: 'COMPLETED' | 'CANCELLED'):
   }
 }
 
-watch(() => props.programId, () => void load())
+watch(() => [props.programId, props.asOf] as const, () => void load())
 onMounted(load)
 </script>
 

@@ -72,6 +72,7 @@ final class TrainingLifecycleTest extends TalentTestCase
     public function test_checkin_is_idempotent_and_records_are_derived(): void
     {
         $session = $this->seedTrainingSession();
+        $this->activateEnrollment($session, 1);
 
         $first = $this->postJson("/v1/training/sessions/{$session->id}/checkins", [
             'employment_id' => 1,
@@ -102,6 +103,7 @@ final class TrainingLifecycleTest extends TalentTestCase
     public function test_checkout_fills_an_existing_null_time_and_keeps_original_evidence_and_live_aggregates(): void
     {
         $session = $this->seedTrainingSession();
+        $this->activateEnrollment($session, 1);
         $plan = \App\Modules\Talent\Models\TrainingPlan::query()->create([
             'code' => 'SYN-CHECKOUT-PLAN',
             'title' => 'Synthetic checkout plan',
@@ -160,6 +162,12 @@ final class TrainingLifecycleTest extends TalentTestCase
         $this->getJson('/v1/training/checkins?session_id='.$session->id)->assertOk()
             ->assertJsonPath('data.items.0.checked_out_at', '2026-12-01T11:30:00Z')
             ->assertJsonPath('data.items.0.study_minutes', 150);
+        $this->postJson('/v1/training/enrollments/'.$this->enrollmentId($session).'/complete', [
+            'completion_result' => 'PASS',
+            'score' => 88,
+            'attended' => true,
+        ], ['Idempotency-Key' => 'complete-after-checkout'])->assertOk();
+
         $this->getJson('/v1/training/records?employment_id=1')->assertOk()
             ->assertJsonPath('data.items.0.checkin_count', 1)
             ->assertJsonPath('data.items.0.study_minutes', 150)
@@ -288,6 +296,7 @@ final class TrainingLifecycleTest extends TalentTestCase
     public function test_checkin_requires_an_explicit_offset_and_keeps_null_time_on_the_server_clock(): void
     {
         $session = $this->seedTrainingSession();
+        $this->activateEnrollment($session, 1);
 
         $this->postJson("/v1/training/sessions/{$session->id}/checkins", [
             'employment_id' => 1,
@@ -308,6 +317,7 @@ final class TrainingLifecycleTest extends TalentTestCase
     public function test_explicit_offset_checkin_is_normalized_to_utc(): void
     {
         $session = $this->seedTrainingSession();
+        $this->activateEnrollment($session, 1);
 
         $created = $this->postJson("/v1/training/sessions/{$session->id}/checkins", [
             'employment_id' => 1,
@@ -318,6 +328,71 @@ final class TrainingLifecycleTest extends TalentTestCase
         $this->assertSame('2026-12-01T01:00:00Z', $created->json('data.checked_in_at'));
         $this->assertSame('2026-12-01T03:30:00Z', $created->json('data.checked_out_at'));
         $this->assertSame(150, $created->json('data.study_minutes'));
+    }
+
+    public function test_cancelled_enrollment_cannot_gain_a_new_checkin(): void
+    {
+        $session = $this->seedTrainingSession();
+        $this->activateEnrollment($session, 1);
+        $this->postJson('/v1/training/enrollments/'.$this->enrollmentId($session).'/cancel', [
+            'reason' => 'Synthetic cancelled enrollment',
+        ], ['Idempotency-Key' => 'cancel-before-checkin'])->assertOk();
+
+        $auditCount = \App\Modules\Platform\Models\AuditEvent::query()
+            ->where('action', 'talent.training_checkin.recorded')
+            ->count();
+
+        $this->postJson("/v1/training/sessions/{$session->id}/checkins", [
+            'employment_id' => 1,
+            'checked_in_at' => '2026-12-01T09:00:00Z',
+        ], ['Idempotency-Key' => 'ci-after-cancel'])
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'CONFLICT')
+            ->assertJsonPath('data.reason', 'TRAINING_ENROLLMENT_NOT_ACTIVE');
+
+        $this->assertDatabaseCount('training_checkins', 0);
+        $this->assertSame($auditCount, \App\Modules\Platform\Models\AuditEvent::query()
+            ->where('action', 'talent.training_checkin.recorded')
+            ->count());
+    }
+
+    public function test_completed_or_cancelled_session_rejects_new_enrollment_and_keeps_replay(): void
+    {
+        $session = $this->seedTrainingSession();
+
+        $this->patchJson("/v1/training/sessions/{$session->id}", ['status' => 'COMPLETED'], ['Idempotency-Key' => 'session-complete-before-enrol'])
+            ->assertOk();
+
+        $this->postJson('/v1/training/enrollments', [
+            'session_id' => $session->id,
+            'employment_id' => 2,
+        ], ['Idempotency-Key' => 'enrol-terminal-session'])
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'TRAINING_SESSION_NOT_ENROLLABLE');
+
+        $this->assertSame(1, TrainingEnrollment::query()->where('session_id', $session->id)->count());
+    }
+
+    private function enrollmentId(\App\Modules\Talent\Models\TrainingSession $session): int
+    {
+        return (int) TrainingEnrollment::query()
+            ->where('session_id', (int) $session->id)
+            ->where('employment_id', 1)
+            ->value('id');
+    }
+
+    private function activateEnrollment(\App\Modules\Talent\Models\TrainingSession $session, int $employmentId): void
+    {
+        TrainingEnrollment::query()
+            ->where('session_id', (int) $session->id)
+            ->where('employment_id', $employmentId)
+            ->update([
+                'status' => 'ENROLLED',
+                'attended' => false,
+                'completion_result' => null,
+                'score' => null,
+                'completed_at' => null,
+            ]);
     }
 
     public function test_session_capacity_rejects_a_full_session_and_reenrolment_is_idempotent(): void

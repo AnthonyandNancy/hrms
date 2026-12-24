@@ -47,7 +47,38 @@ final class RecruitmentFunnelController
 
     public function candidates(Request $request): JsonResponse
     {
-        return $this->projections->ok($this->funnel->candidates($this->userId(), $this->asOf($request), $request->query()));
+        $filters = $request->validate([
+            'candidate_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'requisition_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'status' => ['sometimes', 'nullable', 'string', 'max:24'],
+            'search' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'talent_pool' => ['sometimes', 'nullable'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'page_size' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $page = (int) ($filters['page'] ?? 1);
+        $pageSize = (int) ($filters['page_size'] ?? 20);
+        unset($filters['page'], $filters['page_size']);
+
+        if (array_key_exists('talent_pool', $filters) && $filters['talent_pool'] !== null) {
+            $filters['talent_pool'] = filter_var($filters['talent_pool'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+
+            if ($filters['talent_pool'] === null) {
+                throw new \App\Shared\Exceptions\ValidationException(
+                    ['talent_pool' => ['The talent_pool field must be true or false.']],
+                    'The given data was invalid.',
+                );
+            }
+        }
+
+        return $this->projections->ok($this->funnel->candidates(
+            $this->userId(),
+            $this->asOf($request),
+            $filters,
+            $page,
+            $pageSize,
+        ));
     }
 
     public function importCandidates(Request $request): JsonResponse

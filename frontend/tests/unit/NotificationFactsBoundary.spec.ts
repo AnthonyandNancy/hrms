@@ -141,4 +141,16 @@ describe('notification notice facts boundary', () => {
     expect(resource.get).toHaveBeenCalledWith('/v1/engagement/notices/7')
     expect(wrapper.get('[data-testid="notification-action-error"]').text()).toContain('该公告不可见或已撤回')
   })
+  it('links a report-ready notification to the recipient re-computation page', async () => {
+    resource.get.mockResolvedValue([
+      notification({ type: 'REPORT_READY', payload: { execution_id: 55 } }),
+    ])
+
+    const wrapper = await mountInbox()
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('订阅报表已生成')
+    expect(wrapper.text()).toContain('报表订阅')
+    expect(wrapper.get('a[href="/reports?subscription_execution=55"]').text()).toBeTruthy()
+  })
 })

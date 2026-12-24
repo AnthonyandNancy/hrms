@@ -388,8 +388,12 @@ function benefitAsOf(page: PageResult<Raw>): string {
   contractError('福利业务日期 as_of')
 }
 
-export async function listBenefitPlans(): Promise<BenefitPageResult<BenefitPlan>> {
-  const page = pageFrom(await resourceGet<unknown>('/v1/benefits/plans', { page: 1, page_size: 100 }))
+export async function listBenefitPlans(asOf?: string): Promise<BenefitPageResult<BenefitPlan>> {
+  const page = pageFrom(await resourceGet<unknown>('/v1/benefits/plans', {
+    page: 1,
+    page_size: 100,
+    ...(asOf !== undefined && asOf !== '' ? { as_of: asOf } : {}),
+  }))
   return { ...page, asOf: benefitAsOf(page), items: page.items.map(benefitPlanOf) }
 }
 

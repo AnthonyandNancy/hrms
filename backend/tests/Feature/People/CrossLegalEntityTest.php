@@ -30,6 +30,44 @@ final class CrossLegalEntityTest extends PeopleTestCase
             ->assertJsonPath('data.fields.org_unit_id.0', 'The organization unit is not active on the assignment start date.');
     }
 
+    public function test_assignment_rejects_an_inactive_host_even_when_dates_cover_the_window(): void
+    {
+        $scenario = $this->scenario();
+        $scenario->orgUnit('HOME-DEPT-INACTIVE');
+        $inactive = $scenario->orgUnit('INACTIVE-DEPT', null, 'Inactive', 'DEPARTMENT', '2026-01-01', '9999-12-31');
+        $inactive->forceFill(['status' => 'INACTIVE'])->save();
+        $employment = $scenario->employment($scenario->person(), 'X-INACTIVE', ['valid_from' => '2026-03-01', 'hire_date' => '2026-03-01']);
+
+        $this->postJson("/v1/employments/{$employment->id}/assignments", [
+            'org_unit_id' => $inactive->id,
+            'assignment_type' => 'MATRIX',
+            'valid_from' => '2026-03-01',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'ORG_UNIT_NOT_ACTIVE');
+
+        $this->assertDatabaseMissing('assignments', ['employment_id' => $employment->id, 'org_unit_id' => $inactive->id]);
+    }
+
+    public function test_assignment_rejects_a_host_that_does_not_cover_the_window(): void
+    {
+        $scenario = $this->scenario();
+        $scenario->orgUnit('HOME-DEPT-WINDOW');
+        $closing = $scenario->orgUnit('CLOSING-DEPT', null, 'Closing', 'DEPARTMENT', '2026-01-01', '2026-04-01');
+        $employment = $scenario->employment($scenario->person(), 'X-WINDOW', ['valid_from' => '2026-03-01', 'hire_date' => '2026-03-01']);
+
+        $this->postJson("/v1/employments/{$employment->id}/assignments", [
+            'org_unit_id' => $closing->id,
+            'assignment_type' => 'PROJECT',
+            'valid_from' => '2026-03-01',
+            'valid_to' => '2026-05-01',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('data.fields.org_unit_id.0', 'The organization unit must remain active for the assignment validity window.');
+
+        $this->assertDatabaseMissing('assignments', ['employment_id' => $employment->id, 'org_unit_id' => $closing->id]);
+    }
+
     public function test_employee_number_is_unique_company_wide(): void
     {
         $scenario = $this->scenario();

@@ -58,6 +58,9 @@ const candidateListRows = computed(() => visibleCandidates.value.map((row) => ({
 
 const state = ref<LoadState>('idle')
 const candidates = ref<Candidate[]>([])
+const candidateTotal = ref(0)
+const candidatePage = ref(1)
+const candidatePageSize = ref(20)
 const requisitions = ref<Requisition[]>([])
 const requisitionLookupError = ref('')
 const pageError = ref<unknown>(null)
@@ -110,13 +113,17 @@ async function load(): Promise<void> {
     ? listRequisitions({}, 1, 100)
     : Promise.reject(new ApiError('FORBIDDEN', '缺少招聘需求读取能力', { status: 403 }))
 
-  const [requisitionPage, candidatePage] = await Promise.allSettled([
+  const [requisitionPage, candidateResult] = await Promise.allSettled([
     requisitionRead,
-    listCandidates({
-      requisitionId: appliedRequisitionFilter.value === '' ? null : Number(appliedRequisitionFilter.value),
-      search: appliedSearch.value,
-      talentPool: talentPoolOnly.value,
-    }),
+    listCandidates(
+      {
+        requisitionId: appliedRequisitionFilter.value === '' ? null : Number(appliedRequisitionFilter.value),
+        search: appliedSearch.value,
+        talentPool: talentPoolOnly.value,
+      },
+      candidatePage.value,
+      candidatePageSize.value,
+    ),
   ])
 
   if (sequence !== requestSequence) return
@@ -130,24 +137,41 @@ async function load(): Promise<void> {
       : '部分数据：缺少 recruitment.requisition.read，按需求筛选暂不可用。'
   }
 
-  if (candidatePage.status === 'rejected') {
+  if (candidateResult.status === 'rejected') {
     candidates.value = []
-    pageError.value = candidatePage.reason
-    state.value = isForbidden(candidatePage.reason) ? 'forbidden' : 'error'
+    candidateTotal.value = 0
+    pageError.value = candidateResult.reason
+    state.value = isForbidden(candidateResult.reason) ? 'forbidden' : 'error'
     return
   }
 
-  candidates.value = candidatePage.value.items
+  candidates.value = candidateResult.value.items
+  candidateTotal.value = candidateResult.value.total
   state.value = 'ready'
 }
 
+function changePage(page: number): void {
+  if (page === candidatePage.value || page < 1) return
+  candidatePage.value = page
+  void load()
+}
+
+function changePageSize(pageSize: number): void {
+  if (pageSize === candidatePageSize.value || pageSize < 1) return
+  candidatePageSize.value = pageSize
+  candidatePage.value = 1
+  void load()
+}
+
 function applyFilters(): void {
+  candidatePage.value = 1
   appliedRequisitionFilter.value = requisitionFilter.value
   appliedSearch.value = search.value.trim()
   void load()
 }
 
 function resetFilters(): void {
+  candidatePage.value = 1
   requisitionFilter.value = ''
   search.value = ''
   appliedRequisitionFilter.value = ''
@@ -354,24 +378,36 @@ onBeforeUnmount(() => {
           description="候选人由导入或新增动作进入管道；本页不会生成演示候选人。"
         />
 
-        <CandidatePipeline
-          v-else-if="viewMode === 'pipeline'"
-          :candidates="visibleCandidates"
-          :can-move="session.uiCan('talent.recruitment', 'update') && canManage"
-          :moving-id="movingId"
-          @move="askMove"
-        />
+        <template v-else-if="viewMode === 'pipeline'">
+          <CandidatePipeline
+            :candidates="visibleCandidates"
+            :can-move="session.uiCan('talent.recruitment', 'update') && canManage"
+            :moving-id="movingId"
+            @move="askMove"
+          />
+          <el-pagination
+            class="candidate-workspace__pagination"
+            layout="total, prev, pager, next"
+            :total="candidateTotal"
+            :current-page="candidatePage"
+            :page-size="candidatePageSize"
+            data-testid="candidate-pipeline-pagination"
+            @current-change="changePage"
+          />
+        </template>
 
         <section v-else class="candidate-workspace__list" data-testid="candidate-list-view">
           <DataTable
             :columns="CANDIDATE_LIST_COLUMNS"
             :rows="candidateListRows as unknown as Array<Record<string, unknown>>"
-            :total="candidateListRows.length"
-            :page="1"
-            :page-size="Math.max(1, candidateListRows.length)"
+            :total="candidateTotal"
+            :page="candidatePage"
+            :page-size="candidatePageSize"
             row-key="id"
             data-testid="candidate-list-table"
             empty-title="当前筛选下没有候选人"
+            @update:page="changePage"
+            @update:page-size="changePageSize"
           >
             <template #cell-displayName="{ row }">
               <router-link :to="`/recruitment/candidates/${row.id}`">{{ row.displayName }}</router-link>

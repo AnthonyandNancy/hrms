@@ -5,7 +5,7 @@ declare(strict_types=1);
 // @generated. Do not edit by hand.
 
 return [
-    'registry_digest' => '3884f1508d638f5a882688162a7e486a98361f1de0e8daebed47dc66b09f7642',
+    'registry_digest' => '9d91756e546cffc924ae1e6562739d3639fd980033393dea063d9fea357eb051',
     'pages' => [
         'account' => [
             'page_code' => 'account',
@@ -1595,6 +1595,7 @@ return [
                 'GET /v1/reporting/definitions',
                 'POST /v1/reporting/exports',
                 'POST /v1/reporting/run',
+                'GET /v1/reporting/subscription-executions/{executionId}',
             ],
             'actions' => [
                 [
@@ -3281,6 +3282,12 @@ return [
             'api' => 'GET /v1/reporting/exports/{jobId}/download',
             'capability_codes' => [
                 'reporting.export',
+            ],
+        ],
+        [
+            'api' => 'GET /v1/reporting/subscription-executions/{executionId}',
+            'capability_codes' => [
+                'reporting.report.read',
             ],
         ],
         [

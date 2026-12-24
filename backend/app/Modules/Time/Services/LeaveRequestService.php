@@ -546,6 +546,8 @@ final class LeaveRequestService
             ->where('employment_id', $employmentId)
             ->orderByDesc('id');
 
+        $query->where('from_date', '<=', $asOf)->where('to_date', '>=', $asOf);
+
         if ($toDate !== null && $toDate !== '') {
             $query->where('to_date', '>=', $toDate);
         }
@@ -562,9 +564,13 @@ final class LeaveRequestService
      * @param  array<string, mixed>  $filters
      * @return array{items: list<array<string, mixed>>, total: int, page: int, page_size: int}
      */
-    public function scopedRequests(array $scopeEmploymentIds, array $filters, int $page, int $pageSize): array
+    public function scopedRequests(array $scopeEmploymentIds, array $filters, int $page, int $pageSize, ?string $asOf = null): array
     {
         $query = LeaveRequestProjection::query();
+
+        if ($asOf !== null && $asOf !== '') {
+            $query->where('from_date', '<=', $asOf)->where('to_date', '>=', $asOf);
+        }
 
         if ($scopeEmploymentIds !== []) {
             $query->whereIn('employment_id', $scopeEmploymentIds);

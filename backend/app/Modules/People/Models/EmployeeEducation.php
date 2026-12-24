@@ -25,6 +25,7 @@ final class EmployeeEducation extends Model
         'notes',
         'recorded_at',
         'superseded_at',
+        'retirement_effective_on',
         'created_at',
         'updated_at',
     ];

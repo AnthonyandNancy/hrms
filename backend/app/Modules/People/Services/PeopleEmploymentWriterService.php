@@ -18,6 +18,7 @@ use App\Shared\Observability\AuditRecorder;
 use App\Shared\Observability\OutboxRecorder;
 use App\Shared\Time\BusinessDate;
 use App\Shared\Time\Clock;
+use App\Shared\Time\DateRange;
 
 /**
  * Transaction-participating People writer used by Lifecycle effects. It owns
@@ -32,6 +33,7 @@ final class PeopleEmploymentWriterService implements PeopleEmploymentWriter
         private readonly PersonService $persons,
         private readonly AssignmentTimeline $timeline,
         private readonly EmploymentHistoryLock $employmentHistory,
+        private readonly AssignmentHostValidator $hosts,
     ) {}
 
     public function createPerson(array $person, ?int $actorUserId): int
@@ -107,6 +109,14 @@ final class PeopleEmploymentWriterService implements PeopleEmploymentWriter
 
     public function createAssignment(int $employmentId, array $input, ?int $actorUserId): int
     {
+        $this->hosts->assertHostValid(
+            (int) $input['org_unit_id'],
+            new DateRange(
+                (string) $input['valid_from'],
+                (string) ($input['valid_to'] ?? BusinessDate::OPEN_END),
+            ),
+        );
+
         $existing = Assignment::query()
             ->where('employment_id', $employmentId)
             ->lockForUpdate()

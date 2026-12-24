@@ -594,10 +594,12 @@ export async function listSessions(
 export async function listEnrollments(
   sessionId?: number | null,
   employmentId?: number | null,
+  asOf?: string,
 ): Promise<TrainingEnrollment[]> {
   const raw = await resourceGet<unknown>('/v1/training/enrollments', {
     ...(sessionId !== null && sessionId !== undefined ? { session_id: sessionId } : {}),
     ...(employmentId !== null && employmentId !== undefined ? { employment_id: employmentId } : {}),
+    ...(asOf !== undefined && asOf !== '' ? { as_of: asOf } : {}),
   })
   return items(raw, 'enrollments')
     .map(normaliseEnrollment)

@@ -27,6 +27,7 @@ import {
 const props = defineProps<{
   sessionId: number | null
   courseId: number | null
+  asOf?: string
 }>()
 
 defineOptions({ name: 'TrainingExamPanel' })
@@ -152,7 +153,7 @@ async function loadAttemptEnrollments(): Promise<void> {
   }
   attemptEnrollmentsLoading.value = true
   try {
-    const enrollments = await listEnrollments(props.sessionId)
+    const enrollments = await listEnrollments(props.sessionId, undefined, props.asOf ?? businessDate())
     attemptEnrollments.value = enrollments.filter((row) =>
       row.status === 'ENROLLED' || row.status === 'ATTENDED' || row.status === 'COMPLETED',
     )
@@ -213,7 +214,7 @@ async function publish(row: TrainingExam): Promise<void> {
   }
 }
 
-watch(() => [props.sessionId, props.courseId], () => void load(), { immediate: true })
+watch(() => [props.sessionId, props.courseId, props.asOf], () => void load(), { immediate: true })
 </script>
 
 <template>

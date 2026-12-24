@@ -8,6 +8,7 @@ use App\Modules\Talent\Models\TrainingCheckin;
 use App\Modules\Talent\Models\TrainingEnrollment;
 use App\Modules\Talent\Models\TrainingExam;
 use App\Modules\Talent\Models\TrainingExamAttempt;
+use App\Modules\Talent\Models\TrainingSession;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundException;
 use App\Shared\Exceptions\ValidationException;
@@ -60,6 +61,22 @@ final class TrainingExamAttemptService
             if (! $sessionMatches) {
                 throw new ConflictException('The exam does not belong to the enrollment session.', [
                     'reason' => 'TRAINING_EXAM_SESSION_MISMATCH',
+                ]);
+            }
+
+            $session = TrainingSession::query()->whereKey((int) $enrollment->session_id)->first();
+            $sessionCourseId = $session?->course_id !== null ? (int) $session->course_id : null;
+            $examCourseId = $exam->course_id !== null ? (int) $exam->course_id : null;
+
+            $courseMatches = $exam->session_id !== null
+                ? $examCourseId === null || ($sessionCourseId !== null && $examCourseId === $sessionCourseId)
+                : $examCourseId !== null && $sessionCourseId !== null && $examCourseId === $sessionCourseId;
+
+            if ($session === null || ! $courseMatches) {
+                throw new ConflictException('The exam course does not belong to the enrollment course.', [
+                    'reason' => 'TRAINING_EXAM_SESSION_MISMATCH',
+                    'exam_id' => $examId,
+                    'enrollment_id' => $enrollmentId,
                 ]);
             }
 

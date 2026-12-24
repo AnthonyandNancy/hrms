@@ -4,6 +4,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   fieldLabel,
+  getSubscriptionExecution,
   listReportDefinitions,
   reportCellText,
   reportDomainLabel,
@@ -11,6 +12,7 @@ import {
   statusText,
   type ReportDefinition,
   type ReportResult,
+  type ReportSubscriptionExecution,
 } from '../api'
 import { formatBusinessDate, formatDateTimeInTimezone, todayBusinessDate } from '@/utils/format'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
@@ -61,6 +63,46 @@ const selectedDefinition = computed(
 const canRead = computed(() => session.can('reporting.report.read'))
 const canUiRead = computed(() => session.uiCan('reporting.report', 'read'))
 const canExport = computed(() => session.can('reporting.export'))
+
+const subscriptionExecution = ref<ReportSubscriptionExecution | null>(null)
+const subscriptionExecutionError = ref('')
+const subscriptionExecutionId = computed<number | null>(() => {
+  const raw = route?.query?.subscription_execution
+  const value = Array.isArray(raw) ? raw[0] : raw
+  if (typeof value !== 'string' || !/^\d+$/.test(value)) return null
+  const parsed = Number(value)
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null
+})
+
+/**
+ * A notification links here with an execution identifier. The stored execution
+ * holds no rows: the recipient's current permissions rebuild the result, which
+ * is what makes a revoked recipient read nothing.
+ */
+async function openSubscriptionExecution(): Promise<void> {
+  const executionId = subscriptionExecutionId.value
+  subscriptionExecution.value = null
+  subscriptionExecutionError.value = ''
+
+  if (executionId === null || !canRead.value || !canUiRead.value) return
+
+  try {
+    const execution = await getSubscriptionExecution(executionId)
+    subscriptionExecution.value = execution
+    selectedCode.value = execution.definitionCode
+
+    if (execution.status !== 'COMPLETED') {
+      runError.value = execution.failureReason === 'RECIPIENT_NOT_AUTHORIZED'
+        ? '订阅报表未生成：收件人已不再拥有查看权限。'
+        : `订阅报表尚未成功完成（当前状态 ${execution.status}），没有可展示的结果。`
+      return
+    }
+
+    await execute({ asOf: execution.asOf, filters: { ...execution.filters } })
+  } catch (reason) {
+    subscriptionExecutionError.value = errorCopy(reason)
+  }
+}
 const loadErrorMessage = computed(() => (loadError.value === null ? '' : errorCopy(loadError.value)))
 const loadRequestId = computed(() => (loadError.value === null ? null : requestIdFromError(loadError.value)))
 
@@ -124,6 +166,8 @@ async function load(): Promise<void> {
   } finally {
     loading.value = false
   }
+
+  await openSubscriptionExecution()
 }
 
 /**
@@ -230,6 +274,26 @@ void load()
               />
             </template>
 
+            <el-alert
+              v-if="subscriptionExecution"
+              type="info"
+              :closable="false"
+              show-icon
+              data-testid="subscription-execution-banner"
+            >
+              <template #title>订阅执行 #{{ subscriptionExecution.executionId }} · 运行状态 {{ subscriptionExecution.status }} · 投递状态 {{ subscriptionExecution.deliveryStatus }}；报表结果按你当前权限实时重新计算，非历史快照。</template>
+            </el-alert>
+
+            <el-alert
+              v-if="subscriptionExecutionError"
+              type="error"
+              :closable="false"
+              show-icon
+              data-testid="subscription-execution-error"
+            >
+              <template #title>{{ subscriptionExecutionError }}</template>
+            </el-alert>
+
             <ErrorState
               v-if="runError"
               title="报表查询失败"
@@ -291,7 +355,7 @@ void load()
               </div>
             </section>
             <ExportPanel
-              v-if="selectedDefinition && session.uiCan('reporting.report', 'export') && canExport"
+              v-if="selectedDefinition && subscriptionExecutionId === null && session.uiCan('reporting.report', 'export') && canExport"
               :definition="selectedDefinition"
               :as-of="asOf"
               :filters="filters"

@@ -24,6 +24,7 @@ final class EmployeeContact extends Model
         'is_primary',
         'recorded_at',
         'superseded_at',
+        'retirement_effective_on',
         'created_at',
         'updated_at',
     ];

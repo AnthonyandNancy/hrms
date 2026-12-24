@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Workflow;
 
+use App\Modules\People\Contracts\ApproverEmploymentDirectory;
 use App\Modules\Time\Contracts\LeaveRequestReader;
 use App\Modules\Workflow\Services\EmploymentAssigneeEligibility;
 use App\Shared\Authorization\Contracts\AccessSubjectStateDirectory;
 use App\Shared\Authorization\EmploymentRef;
+use Closure;
+use Tests\Fakes\FakeApproverEmploymentDirectory;
 use Tests\Fakes\FakePersonEmploymentDirectory;
 use Tests\TestCase;
 
@@ -26,6 +29,9 @@ final class EmploymentAssigneeEligibilityTest extends TestCase
 
     /** @var array<int, list<array<string, mixed>>> */
     private array $leaveRequests = [];
+
+    /** @var list<array{employment_id: int, as_of: string|null}> */
+    private array $leaveCalls = [];
 
     protected function setUp(): void
     {
@@ -198,11 +204,48 @@ final class EmploymentAssigneeEligibilityTest extends TestCase
         $this->assertTrue($this->eligibility()->isEligible(self::USER_ID, self::BUSINESS_DATE));
     }
 
-    private function eligibility(): EmploymentAssigneeEligibility
+    public function test_approved_leave_is_read_for_the_case_business_date(): void
     {
-        return new EmploymentAssigneeEligibility(
+        $this->link(900, validFrom: '2020-01-01');
+        $this->approvedLeave(900, fromDate: '2027-02-20', toDate: '2027-03-20');
+
+        $this->eligibility()->isEligible(self::USER_ID, self::BUSINESS_DATE);
+
+        $this->assertSame(
+            [['employment_id' => 900, 'as_of' => self::BUSINESS_DATE]],
+            $this->leaveCalls,
+        );
+    }
+
+    public function test_a_workflow_approver_link_counts_as_employment_evidence(): void
+    {
+        $this->subject();
+        $this->employments->employmentByUser[self::USER_ID] = [];
+        $this->employments->contexts[900] = new EmploymentRef(
+            employmentId: 900,
+            personId: 1,
+            userId: null,
+            validFrom: '2020-01-01',
+            validTo: '9999-12-31',
+        );
+
+        $approvers = new class([self::USER_ID => [900]]) implements ApproverEmploymentDirectory
+        {
+            /** @param array<int, list<int>> $ids */
+            public function __construct(private array $ids) {}
+
+            public function employmentIdsForApprover(int $userId, string $businessDate): array
+            {
+                return $this->ids[$userId] ?? [];
+            }
+        };
+
+        $this->approvedLeave(900, fromDate: '2027-02-20', toDate: '2027-03-20');
+
+        $eligibility = new EmploymentAssigneeEligibility(
             $this->subjects,
             $this->employments,
+            $approvers,
             fn (): LeaveRequestReader => new class($this->leaveRequests) implements LeaveRequestReader
             {
                 /**
@@ -216,6 +259,44 @@ final class EmploymentAssigneeEligibilityTest extends TestCase
                 }
             },
         );
+
+        $this->assertFalse($eligibility->isEligible(self::USER_ID, self::BUSINESS_DATE));
+    }
+
+    private function eligibility(): EmploymentAssigneeEligibility
+    {
+        return new EmploymentAssigneeEligibility(
+            $this->subjects,
+            $this->employments,
+            new FakeApproverEmploymentDirectory($this->employments),
+            fn (): LeaveRequestReader => $this->recordingLeaveReader(),
+        );
+    }
+
+    /**
+     * Leaves are read for the case business date; every call is recorded so a
+     * test can prove the date travelled.
+     */
+    private function recordingLeaveReader(): LeaveRequestReader
+    {
+        return new class($this->leaveRequests, function (int $employmentId, ?string $asOf): void {
+            $this->leaveCalls[] = ['employment_id' => $employmentId, 'as_of' => $asOf];
+        }) implements LeaveRequestReader
+        {
+
+            /**
+             * @param  array<int, list<array<string, mixed>>>  $requests
+             * @param  Closure(int, string|null): void  $record
+             */
+            public function __construct(private array $requests, private Closure $record) {}
+
+            public function forEmployment(int $employmentId, ?string $asOf = null): array
+            {
+                ($this->record)($employmentId, $asOf);
+
+                return $this->requests[$employmentId] ?? [];
+            }
+        };
     }
 
     private AccessSubjectStateDirectory $subjects;

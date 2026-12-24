@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Workflow\Services;
 
+use App\Modules\People\Contracts\ApproverEmploymentDirectory;
 use App\Modules\Time\Contracts\LeaveRequestReader;
 use App\Modules\Workflow\Contracts\AssigneeEligibility;
 use App\Shared\Authorization\Contracts\AccessSubjectStateDirectory;
@@ -19,6 +20,7 @@ final class EmploymentAssigneeEligibility implements AssigneeEligibility
     public function __construct(
         private readonly AccessSubjectStateDirectory $subjects,
         private readonly PersonEmploymentDirectory $employments,
+        private readonly ApproverEmploymentDirectory $approverEmployments,
         private readonly Closure $leave,
     ) {}
 
@@ -28,7 +30,7 @@ final class EmploymentAssigneeEligibility implements AssigneeEligibility
             return false;
         }
 
-        $employmentIds = $this->employments->employmentIdsForUser($userId, $businessDate);
+        $employmentIds = $this->approverEmployments->employmentIdsForApprover($userId, $businessDate);
 
         // Management-only accounts have no employment evidence to disqualify them.
         if ($employmentIds === []) {
@@ -88,7 +90,7 @@ final class EmploymentAssigneeEligibility implements AssigneeEligibility
 
     private function isOnApprovedLeave(int $employmentId, string $businessDate): bool
     {
-        foreach (($this->leave)()->forEmployment($employmentId) as $request) {
+        foreach (($this->leave)()->forEmployment($employmentId, $businessDate) as $request) {
             if (! in_array((string) ($request['state'] ?? ''), self::ABSENCE_STATES, true)) {
                 continue;
             }

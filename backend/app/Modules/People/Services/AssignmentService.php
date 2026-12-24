@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\People\Services;
 
-use App\Modules\Organization\Contracts\OrganizationFacts;
 use App\Modules\People\Models\Assignment;
 use App\Modules\People\Models\Employment;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
@@ -23,7 +22,7 @@ final class AssignmentService
         private readonly Clock $clock,
         private readonly AuditRecorder $audit,
         private readonly OutboxRecorder $outbox,
-        private readonly OrganizationFacts $organization,
+        private readonly AssignmentHostValidator $hosts,
     ) {}
 
     /**
@@ -49,19 +48,7 @@ final class AssignmentService
                 throw new ValidationException(['valid_from' => ['Assignment must be within the employment validity window.']]);
             }
 
-            $orgUnit = $this->organization->orgUnit((int) $input['org_unit_id']);
-
-            if ($orgUnit === null) {
-                throw new ValidationException(['org_unit_id' => ['The organization unit does not exist.']]);
-            }
-
-            if (! (new DateRange($orgUnit->validFrom, $orgUnit->validTo))->contains($range->validFrom())) {
-                throw new ValidationException(['org_unit_id' => ['The organization unit is not active on the assignment start date.']]);
-            }
-
-            if (! (new DateRange($orgUnit->validFrom, $orgUnit->validTo))->contains($range->validTo()->addDays(-1))) {
-                throw new ValidationException(['org_unit_id' => ['The organization unit must remain active for the assignment validity window.']]);
-            }
+            $this->hosts->assertHostValid((int) $input['org_unit_id'], $range);
 
             $managerAssignmentId = $input['manager_assignment_id'] ?? null;
 
@@ -106,7 +93,7 @@ final class AssignmentService
             $now = $this->clock->now();
             $assignment = Assignment::query()->create([
                 'employment_id' => $employmentId,
-                'org_unit_id' => (int) $orgUnit->id,
+                'org_unit_id' => (int) $input['org_unit_id'],
                 'position_id' => $input['position_id'] ?? null,
                 'manager_assignment_id' => $managerAssignmentId,
                 'assignment_type' => $assignmentType,

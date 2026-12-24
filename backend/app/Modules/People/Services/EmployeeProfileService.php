@@ -16,6 +16,7 @@ use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
+use App\Shared\Time\BusinessDate;
 use App\Shared\Time\Clock;
 use App\Shared\Time\CompanyBusinessDate;
 use Carbon\CarbonImmutable;
@@ -55,7 +56,12 @@ final class EmployeeProfileService implements EmployeeProfileVersionWriter
         $query = $model::query()->where('employment_id', $employmentId);
 
         if ($resource !== 'change_requests') {
-            $query->whereNull('superseded_at');
+            $today = $this->businessDates->today()->value();
+            $query->whereNull('superseded_at')
+                ->where(function ($builder) use ($today): void {
+                    $builder->whereNull('retirement_effective_on')
+                        ->orWhere('retirement_effective_on', '>', $today);
+                });
         }
 
         return $query
@@ -113,11 +119,17 @@ final class EmployeeProfileService implements EmployeeProfileVersionWriter
         $this->assertProfileResource($resource);
         $model = $this->model($resource);
 
-        return DB::transaction(function () use ($resource, $employmentId, $id, $data, $actorUserId, $model): array {
+        $today = $this->businessDates->today()->value();
+
+        return DB::transaction(function () use ($resource, $employmentId, $id, $data, $actorUserId, $model, $today): array {
             $current = $model::query()
                 ->whereKey($id)
                 ->where('employment_id', $employmentId)
                 ->whereNull('superseded_at')
+                ->where(function ($builder) use ($today): void {
+                    $builder->whereNull('retirement_effective_on')
+                        ->orWhere('retirement_effective_on', '>', $today);
+                })
                 ->lockForUpdate()
                 ->first();
 
@@ -135,6 +147,7 @@ final class EmployeeProfileService implements EmployeeProfileVersionWriter
             $copy->forceFill([
                 'recorded_at' => $this->clock->now(),
                 'superseded_at' => null,
+                'retirement_effective_on' => $current->getAttribute('retirement_effective_on'),
             ]);
             $copy->save();
 
@@ -160,18 +173,21 @@ final class EmployeeProfileService implements EmployeeProfileVersionWriter
     }
 
     /**
-     * Append-only retirement. The row is never deleted; its effective history
-     * ends at superseded_at. A repeat on an already retired version is a stable
-     * 409 (an idempotent replay with the same key is handled by CommandRunner).
+     * Append-only retirement. The row is never deleted; retirement_effective_on
+     * records the business date from which it stops being current, while
+     * superseded_at stays reserved for version replacement. The row leaves the
+     * current profile on that date without any scheduled job. A repeat on an
+     * already retired version is a stable 409 (an idempotent replay with the
+     * same key is handled by CommandRunner).
      *
-     * @return array{retired: true, id: int, employment_id: int, superseded_at: string|null}
+     * @return array{retired: bool, retirement_scheduled: bool, retirement_effective_on: string, id: int, employment_id: int, superseded_at: string|null}
      */
     public function retire(
         string $resource,
         int $employmentId,
         int $id,
         string $reason,
-        ?string $effectiveFrom,
+        string $effectiveFrom,
         int $actorUserId,
     ): array {
         if (! in_array($resource, self::PROFILE_RESOURCES, true)) {
@@ -186,9 +202,18 @@ final class EmployeeProfileService implements EmployeeProfileVersionWriter
             );
         }
 
-        $model = $this->model($resource);
+        if (BusinessDate::tryFrom($effectiveFrom) === null) {
+            throw new ValidationException(
+                ['effective_from' => ['A valid effective_from date is required.']],
+                'The given data was invalid.',
+                ['reason' => 'RETIRE_EFFECTIVE_DATE_REQUIRED'],
+            );
+        }
 
-        return DB::transaction(function () use ($resource, $employmentId, $id, $reason, $effectiveFrom, $actorUserId, $model): array {
+        $model = $this->model($resource);
+        $today = $this->businessDates->today()->value();
+
+        return DB::transaction(function () use ($resource, $employmentId, $id, $reason, $effectiveFrom, $actorUserId, $model, $today): array {
             $row = $model::query()
                 ->whereKey($id)
                 ->where('employment_id', $employmentId)
@@ -199,27 +224,28 @@ final class EmployeeProfileService implements EmployeeProfileVersionWriter
                 throw new NotFoundOrForbiddenException;
             }
 
-            if ($row->getAttribute('superseded_at') !== null) {
+            if ($row->getAttribute('superseded_at') !== null || $row->getAttribute('retirement_effective_on') !== null) {
                 throw new ConflictException(
                     'This profile record is already retired or superseded.',
                     ['reason' => 'PROFILE_ALREADY_RETIRED', 'record_id' => $id, 'resource' => $resource],
                 );
             }
 
-            $supersededAt = $this->clock->now();
-            $row->forceFill(['superseded_at' => $supersededAt])->save();
+            $row->forceFill(['retirement_effective_on' => $effectiveFrom])->save();
+            $scheduled = $effectiveFrom > $today;
 
             $this->audit->record(
                 actorUserId: $actorUserId,
                 action: 'people.profile.retired',
                 aggregateType: $resource,
                 aggregateId: $id,
-                before: ['employment_id' => $employmentId, 'resource' => $resource, 'record_id' => $id, 'superseded_at' => null],
+                before: ['employment_id' => $employmentId, 'resource' => $resource, 'record_id' => $id, 'retirement_effective_on' => null],
                 after: [
                     'employment_id' => $employmentId,
                     'resource' => $resource,
                     'record_id' => $id,
-                    'superseded_at' => $supersededAt->toIso8601ZuluString(),
+                    'retirement_effective_on' => $effectiveFrom,
+                    'retirement_scheduled' => $scheduled,
                 ],
                 metadata: [
                     'reason' => $reason,
@@ -228,10 +254,12 @@ final class EmployeeProfileService implements EmployeeProfileVersionWriter
             );
 
             return [
-                'retired' => true,
+                'retired' => ! $scheduled,
+                'retirement_scheduled' => $scheduled,
+                'retirement_effective_on' => $effectiveFrom,
                 'id' => (int) $row->getKey(),
                 'employment_id' => $employmentId,
-                'superseded_at' => $supersededAt->toIso8601ZuluString(),
+                'superseded_at' => null,
             ];
         });
     }
@@ -566,6 +594,12 @@ final class EmployeeProfileService implements EmployeeProfileVersionWriter
             'recorded_at' => $this->iso($row->getAttribute('recorded_at')),
             'superseded_at' => $this->iso($row->getAttribute('superseded_at')),
         ];
+
+        if ($resource !== 'change_requests') {
+            $base['retirement_effective_on'] = $row->getAttribute('retirement_effective_on') !== null
+                ? (string) $row->getAttribute('retirement_effective_on')
+                : null;
+        }
 
         $payload = match ($resource) {
             'education' => [

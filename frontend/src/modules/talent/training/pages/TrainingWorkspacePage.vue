@@ -10,6 +10,8 @@ import LoadingState from '@/components/LoadingState.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
 import SearchPanel from '@/shared/ui/SearchPanel.vue'
 import SearchField from '@/shared/ui/SearchField.vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import TrainingProgramDrawer from '../components/TrainingProgramDrawer.vue'
 import TrainingPlansPanel from '../components/TrainingPlansPanel.vue'
 import TrainingCoursesPanel from '../components/TrainingCoursesPanel.vue'
@@ -36,6 +38,14 @@ import {
 } from '../api'
 
 defineOptions({ name: 'TrainingWorkspacePage' })
+
+const viewAsOf = ref<string>(businessDate())
+
+function onViewAsOfChange(value: string): void {
+  if (value === '' || value === viewAsOf.value) return
+  viewAsOf.value = value
+  void load()
+}
 
 const tabs: Array<{ name: WorkspaceTab; label: string }> = [
   { name: 'plans', label: '计划' },
@@ -207,7 +217,7 @@ async function load(): Promise<void> {
     }
 
     if (selectedProgramId.value !== null && session.can('training.session.manage')) {
-      sessions.value = await listSessions(selectedProgramId.value, undefined, businessDate())
+      sessions.value = await listSessions(selectedProgramId.value, undefined, viewAsOf.value)
     } else {
       sessions.value = []
     }
@@ -236,7 +246,7 @@ async function reloadSessions(): Promise<void> {
     return
   }
   try {
-    sessions.value = await listSessions(selectedProgramId.value, undefined, businessDate())
+    sessions.value = await listSessions(selectedProgramId.value, undefined, viewAsOf.value)
   } catch (reason) {
     sessions.value = []
     captureError(reason)
@@ -404,6 +414,12 @@ onMounted(async () => {
             </SearchField>
           </SearchPanel>
 
+          <div class="training-workspace__as-of">
+            <BusinessField label="场次业务日期">
+              <BusinessDatePicker :model-value="viewAsOf" data-testid="training-view-as-of" @change="onViewAsOfChange" />
+            </BusinessField>
+          </div>
+
           <el-tabs :model-value="activeTab" data-testid="training-workspace-tabs" @tab-change="changeTab">
             <el-tab-pane v-for="tab in visibleTabs" :key="tab.name" :label="tab.label" :name="tab.name" />
           </el-tabs>
@@ -420,6 +436,7 @@ onMounted(async () => {
             :program-id="selectedProgramId"
             :plans="plans"
             :selected-session-id="selectedSessionId"
+            :as-of="viewAsOf"
             @open-session="openSession"
           />
           <EmptyState
@@ -431,14 +448,16 @@ onMounted(async () => {
             v-else-if="activeTab === 'enrollments' && selectedSessionId !== null"
             :session-id="selectedSessionId"
             :selected-program-id="selectedProgramId"
+            :as-of="viewAsOf"
           />
-          <TrainingCheckinPanel v-else-if="activeTab === 'checkins' && selectedSessionId !== null" :session-id="selectedSessionId" />
+          <TrainingCheckinPanel v-else-if="activeTab === 'checkins' && selectedSessionId !== null" :session-id="selectedSessionId" :as-of="viewAsOf" />
           <TrainingExamPanel
             v-else-if="activeTab === 'exams' && selectedSessionId !== null"
             :session-id="selectedSessionId"
             :course-id="selectedSession?.courseId ?? null"
+            :as-of="viewAsOf"
           />
-          <TrainingFeedbackPanel v-else-if="activeTab === 'feedback' && selectedSessionId !== null" :session-id="selectedSessionId" />
+          <TrainingFeedbackPanel v-else-if="activeTab === 'feedback' && selectedSessionId !== null" :session-id="selectedSessionId" :as-of="viewAsOf" />
           <TrainingRecordsPanel v-else-if="activeTab === 'records'" />
           <TrainingReportsPanel v-else-if="activeTab === 'reports'" />
 
@@ -447,6 +466,7 @@ onMounted(async () => {
             :program-id="selectedProgramId"
             :session-id="selectedSessionId"
             :session-row="selectedSession"
+            :as-of="viewAsOf"
             @update:open="(value) => { if (!value) closeDrawer() }"
           />
         </template>

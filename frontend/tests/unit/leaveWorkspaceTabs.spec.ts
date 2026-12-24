@@ -5,6 +5,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSessionStore } from '@/stores/session'
 import LeaveWorkspacePage from '@/modules/time/leave/pages/LeaveWorkspacePage.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -311,6 +312,26 @@ describe('Leave workspace seven-tab closure', () => {
   })
 })
 
+
+describe('Leave request business date filter', () => {
+  it('omits as_of by default and sends the explicitly chosen business date on reload', async () => {
+    const wrapper = await mountPage(['time.leave.read', 'time.leave.ledger.read'], '/leave', null, 'COMPANY')
+    await flushPromises()
+
+    const requestCalls = () => resource.get.mock.calls.filter(([path]) => path === '/v1/time/leave/requests')
+    expect(requestCalls().length).toBeGreaterThan(0)
+    expect(requestCalls().at(-1)?.[1]).toMatchObject({ scope: 'all' })
+    expect(requestCalls().at(-1)?.[1]).not.toHaveProperty('as_of')
+
+    const picker = wrapper.findAllComponents(BusinessDatePicker).find((item) => item.props('modelValue') === '')
+    expect(picker).toBeTruthy()
+    picker!.findComponent({ name: 'ElDatePicker' }).vm.$emit('change', '2027-01-05')
+    await flushPromises()
+
+    expect(requestCalls().at(-1)?.[1]).toMatchObject({ scope: 'all', as_of: '2027-01-05' })
+    wrapper.unmount()
+  })
+})
 
 describe('Leave managed read subject application', () => {
   it('keeps existing nonmanagement requests visible on the default tab', async () => {

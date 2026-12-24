@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
 import { formatBusinessDate, formatDateTimeInTimezone } from '@/utils/format'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
-import type { TrainingSession } from '../api'
+import { businessDate, type TrainingSession } from '../api'
 import TrainingEnrollmentPanel from './TrainingEnrollmentPanel.vue'
 import TrainingCheckinPanel from './TrainingCheckinPanel.vue'
 import TrainingExamPanel from './TrainingExamPanel.vue'
@@ -15,6 +15,7 @@ const props = defineProps<{
   programId: number | null
   sessionId: number | null
   sessionRow?: TrainingSession | null
+  asOf?: string
 }>()
 
 const emit = defineEmits<{ 'update:open': [value: boolean] }>()
@@ -79,12 +80,13 @@ function handleOpenChange(value: boolean): void {
             v-if="sessionId !== null && canViewEnrollment"
             :session-id="sessionId"
             :selected-program-id="programId"
+            :as-of="asOf ?? businessDate()"
           />
           <p v-else class="session-drawer__forbidden">当前账号缺少 training.enrollment.manage，报名面板不可用。</p>
         </el-tab-pane>
 
         <el-tab-pane label="签到" name="checkin">
-          <TrainingCheckinPanel v-if="sessionId !== null && canViewCheckin" :session-id="sessionId" />
+          <TrainingCheckinPanel v-if="sessionId !== null && canViewCheckin" :session-id="sessionId" :as-of="asOf ?? businessDate()" />
           <p v-else class="session-drawer__forbidden">当前账号缺少 training.checkin.manage，签到面板不可用。</p>
         </el-tab-pane>
 
@@ -93,12 +95,13 @@ function handleOpenChange(value: boolean): void {
             v-if="sessionId !== null && canViewExam"
             :session-id="sessionId"
             :course-id="sessionRow?.courseId ?? null"
+            :as-of="asOf ?? businessDate()"
           />
           <p v-else class="session-drawer__forbidden">当前账号缺少 training.exam.manage，考核面板不可用。</p>
         </el-tab-pane>
 
         <el-tab-pane label="反馈" name="feedback">
-          <TrainingFeedbackPanel v-if="sessionId !== null && canViewFeedback" :session-id="sessionId" />
+          <TrainingFeedbackPanel v-if="sessionId !== null && canViewFeedback" :session-id="sessionId" :as-of="asOf ?? businessDate()" />
           <p v-else class="session-drawer__forbidden">当前账号缺少 training.feedback.manage，反馈面板不可用。</p>
         </el-tab-pane>
       </el-tabs>

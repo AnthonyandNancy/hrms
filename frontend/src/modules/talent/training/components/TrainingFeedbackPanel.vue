@@ -20,7 +20,7 @@ import {
   type TrainingFeedback,
 } from '../api'
 
-const props = defineProps<{ sessionId: number }>()
+const props = defineProps<{ sessionId: number; asOf?: string }>()
 
 defineOptions({ name: 'TrainingFeedbackPanel' })
 
@@ -79,7 +79,7 @@ async function load(): Promise<void> {
   try {
     const [sessionFeedback, sessionEnrollments] = await Promise.all([
       listFeedback(null, businessDate()),
-      listEnrollments(props.sessionId),
+      listEnrollments(props.sessionId, undefined, props.asOf ?? businessDate()),
     ])
     enrollments.value = sessionEnrollments
     const enrollmentIds = new Set(sessionEnrollments.map((row) => row.id))
@@ -138,7 +138,7 @@ async function submit(): Promise<void> {
   }
 }
 
-watch(() => props.sessionId, () => void load(), { immediate: true })
+watch(() => [props.sessionId, props.asOf], () => void load(), { immediate: true })
 </script>
 
 <template>

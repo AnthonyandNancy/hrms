@@ -537,6 +537,12 @@ return [
         'risk' => 'medium',
         'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'field_or_export'],
     ],
+    'GET /v1/reporting/subscription-executions/{executionId}' => [
+        'capability' => 'reporting.report.read',
+        'anchor' => 'SELF',
+        'risk' => 'medium',
+        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'field_or_export'],
+    ],
     'GET /v1/reporting/subscriptions' => [
         'capability' => 'reporting.subscription.manage',
         'anchor' => 'SELF',

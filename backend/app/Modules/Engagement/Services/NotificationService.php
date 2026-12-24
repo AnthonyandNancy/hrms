@@ -9,6 +9,7 @@ use App\Modules\Engagement\Models\Notification;
 use App\Modules\IAM\Contracts\Principal;
 use App\Modules\People\Contracts\PeopleDirectory;
 use App\Modules\Platform\Contracts\NotificationDeliveryLedger;
+use App\Modules\Reporting\Contracts\ReportSubscriptionAccessChecker;
 use App\Shared\Exceptions\NotFoundException;
 use App\Shared\Notifications\NotificationDeliveryRecord;
 use App\Shared\Notifications\NotificationDeliveryRetry;
@@ -31,6 +32,7 @@ final class NotificationService implements NotificationDeliveryRetry
         private readonly ?NotificationDeliveryLedger $deliveries = null,
         private readonly ?PeopleDirectory $people = null,
         private readonly ?CompanyBusinessDate $businessDates = null,
+        private readonly ?ReportSubscriptionAccessChecker $reportAccess = null,
     ) {}
 
     public function supportsChannel(string $channel): bool
@@ -66,6 +68,22 @@ final class NotificationService implements NotificationDeliveryRetry
             if ($unexpected !== [] || ! isset($payload['payslip_id'])) {
                 throw new \InvalidArgumentException(
                     'Payslip notifications may contain only payslip_id; received: '.implode(',', $unexpected),
+                );
+            }
+
+            return;
+        }
+
+        if ($type === 'REPORT_READY') {
+            $allowed = ['execution_id'];
+            $unexpected = array_values(array_diff(array_keys($payload), $allowed));
+            $executionId = $payload['execution_id'] ?? null;
+
+            if ($unexpected !== []
+                || ! is_int($executionId)
+                || $executionId <= 0) {
+                throw new \InvalidArgumentException(
+                    'Report notifications may contain only a positive integer execution_id; received: '.implode(',', $unexpected),
                 );
             }
         }
@@ -340,6 +358,15 @@ final class NotificationService implements NotificationDeliveryRetry
             return $employmentId !== null && $payslip->employmentId === $employmentId
                 ? null
                 : '该工资条不属于当前账号，原通知内容不可查看。';
+        }
+
+        if ($type === 'REPORT_READY') {
+            $executionId = isset($payload['execution_id']) ? (int) $payload['execution_id'] : 0;
+            $checker = $this->reportAccess ?? app(ReportSubscriptionAccessChecker::class);
+
+            return $executionId > 0 && $checker->canOpen($executionId, (int) $principal->userId())
+                ? null
+                : '订阅报表不可访问或您已不再拥有查看权限。';
         }
 
         return null;

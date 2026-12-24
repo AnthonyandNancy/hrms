@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Workflow\Providers;
 
+use App\Modules\People\Contracts\ApproverEmploymentDirectory;
 use App\Modules\Time\Contracts\LeaveRequestReader;
 use App\Modules\Workflow\Authorization\EloquentCaseMembershipDirectory;
 use App\Modules\Workflow\Contracts\ActorDirectory;
@@ -91,6 +92,7 @@ final class WorkflowServiceProvider extends ServiceProvider
             return new EmploymentAssigneeEligibility(
                 $app->make(AccessSubjectStateDirectory::class),
                 $app->make(PersonEmploymentDirectory::class),
+                $app->make(ApproverEmploymentDirectory::class),
                 // The Time read adapter also depends on Workflow decision services.
                 static fn (): LeaveRequestReader => $app->make(LeaveRequestReader::class),
             );

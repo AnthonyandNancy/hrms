@@ -269,6 +269,7 @@ const NOTIFICATION_TYPES: Record<string, string> = {
   CASE_APPROVED: '审批已通过',
   CASE_REJECTED: '审批已驳回',
   PAYSLIP_PUBLISHED: '工资条发布',
+  REPORT_READY: '报表订阅',
 }
 
 export function notificationTypeLabel(code: string): string {

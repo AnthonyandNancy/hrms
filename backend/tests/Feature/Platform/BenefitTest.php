@@ -253,6 +253,113 @@ final class BenefitTest extends PeopleTestCase
         $this->assertArrayNotHasKey('total_amount_cents', $transactions->json('data.items.0'));
     }
 
+    public function test_rates_above_one_and_outside_the_enrollment_plan_window_are_rejected(): void
+    {
+        $this->benefitEmployment();
+
+        $this->postJson('/v1/benefits/plans', [
+            'code' => 'OVER_ONE',
+            'name' => 'Over one',
+            'employer_rate' => '1.250000',
+            'employee_rate' => '0.080000',
+            'effective_from' => '2026-01-01',
+        ], ['Idempotency-Key' => 'benefit-rate-over-one'])
+            ->assertStatus(422)
+            ->assertJsonPath('data.reason', 'BENEFIT_RATE_OUT_OF_RANGE');
+
+        $this->postJson('/v1/benefits/plans', [
+            'code' => 'EXACTLY_ONE',
+            'name' => 'Exactly one',
+            'employer_rate' => '1.000000',
+            'employee_rate' => '0.000000',
+            'effective_from' => '2029-01-01',
+            'effective_to' => '2029-07-01',
+        ], ['Idempotency-Key' => 'benefit-rate-exactly-one'])->assertCreated();
+
+        $this->assertSame(1, BenefitPlan::query()->count());
+
+        $planId = (int) BenefitPlan::query()->value('id');
+
+        $this->postJson('/v1/benefits/enrollments', [
+            'plan_id' => $planId,
+            'employment_id' => $this->benefitEmploymentId,
+            'base_amount_cents' => 1_000_000,
+            'effective_from' => '2028-01-01',
+            'effective_to' => '2028-06-30',
+        ], ['Idempotency-Key' => 'benefit-enrollment-before-plan'])
+            ->assertStatus(422)
+            ->assertJsonPath('data.reason', 'BENEFIT_ENROLLMENT_OUTSIDE_PLAN');
+
+        $enrollmentId = (int) $this->postJson('/v1/benefits/enrollments', [
+            'plan_id' => $planId,
+            'employment_id' => $this->benefitEmploymentId,
+            'base_amount_cents' => 1_000_000,
+            'effective_from' => '2029-01-01',
+            'effective_to' => '2029-04-01',
+        ], ['Idempotency-Key' => 'benefit-enrollment-inside-plan'])->assertCreated()->json('data.id');
+
+        $this->postJson('/v1/benefits/transactions', [
+            'enrollment_id' => $enrollmentId,
+            'period' => '2028-12',
+        ], ['Idempotency-Key' => 'benefit-period-before-enrollment'])
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'BENEFIT_PERIOD_OUTSIDE_VALIDITY');
+
+        $this->postJson('/v1/benefits/transactions', [
+            'enrollment_id' => $enrollmentId,
+            'period' => '2029-04',
+        ], ['Idempotency-Key' => 'benefit-period-after-enrollment'])
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'BENEFIT_PERIOD_OUTSIDE_VALIDITY');
+
+        $this->postJson('/v1/benefits/transactions', [
+            'enrollment_id' => $enrollmentId,
+            'period' => '2029-01',
+        ], ['Idempotency-Key' => 'benefit-period-inside'])->assertCreated();
+
+        $this->assertSame(1, BenefitEnrollment::query()->count());
+        $this->assertSame(1, \App\Modules\Payroll\Models\BenefitTransaction::query()->count());
+    }
+
+    public function test_plan_listing_returns_only_versions_effective_on_the_requested_business_date(): void
+    {
+        $this->benefitEmployment();
+        $openPlanId = (int) $this->postJson('/v1/benefits/plans', [
+            'code' => 'BASIC_MEDICAL',
+            'name' => 'Basic medical',
+            'employer_rate' => '0.080000',
+            'employee_rate' => '0.020000',
+            'effective_from' => '2026-01-01',
+        ], ['Idempotency-Key' => 'benefit-plan-asof-open'])->assertCreated()->json('data.id');
+        $boundedPlanId = (int) $this->postJson('/v1/benefits/plans', [
+            'code' => 'SUPPLEMENTARY_2028',
+            'name' => 'Supplementary 2028',
+            'employer_rate' => '0.030000',
+            'employee_rate' => '0.010000',
+            'effective_from' => '2028-01-01',
+            'effective_to' => '2028-07-01',
+        ], ['Idempotency-Key' => 'benefit-plan-asof-bounded'])->assertCreated()->json('data.id');
+
+        $beforeBoth = $this->getJson('/v1/benefits/plans?as_of=2027-06-01')->assertOk();
+        $beforeBoth->assertJsonPath('data.total', 1)->assertJsonPath('data.as_of', '2027-06-01');
+        $this->assertSame([$openPlanId], array_map('intval', array_column((array) $beforeBoth->json('data.items'), 'id')));
+
+        $duringBoth = $this->getJson('/v1/benefits/plans?as_of=2028-03-01')->assertOk();
+        $duringBoth->assertJsonPath('data.total', 2);
+        $this->assertEqualsCanonicalizing(
+            [$openPlanId, $boundedPlanId],
+            array_map('intval', array_column((array) $duringBoth->json('data.items'), 'id')),
+        );
+
+        // effective_to is exclusive: on 2028-07-01 the bounded plan is over.
+        $afterBounded = $this->getJson('/v1/benefits/plans?as_of=2028-07-01')->assertOk();
+        $afterBounded->assertJsonPath('data.total', 1);
+        $this->assertSame([$openPlanId], array_map('intval', array_column((array) $afterBounded->json('data.items'), 'id')));
+
+        $lastDay = $this->getJson('/v1/benefits/plans?as_of=2028-06-30')->assertOk();
+        $lastDay->assertJsonPath('data.total', 2);
+    }
+
     public function test_benefit_tables_have_one_declared_owner(): void
     {
         $owners = ModuleBoundaryScanner::TABLE_OWNERS['Payroll'];

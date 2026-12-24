@@ -401,6 +401,65 @@ describe('requisition workspace', () => {
   })
 })
 
+describe('candidate pagination', () => {
+  const calls: Array<[string, Record<string, unknown>]> = []
+
+  function pagedLoads() {
+    calls.length = 0
+    resource.get.mockImplementation((path: string, params: Record<string, unknown> = {}) => {
+      calls.push([path, params])
+      if (path === '/v1/recruitment/requisitions') return Promise.resolve(listEnvelope([requisition()]))
+      if (path === '/v1/recruitment/candidates') {
+        const page = Math.max(1, Number(params.page ?? 1))
+        const pageSize = Math.min(2, Math.max(1, Number(params.page_size ?? 20)))
+        const rows = [
+          candidate({ candidate_id: 31, display_name: '第一页甲' }),
+          candidate({ candidate_id: 32, display_name: '第一页乙' }),
+          candidate({ candidate_id: 33, display_name: '第二页甲' }),
+          candidate({ candidate_id: 34, display_name: '第二页乙' }),
+        ]
+        const items = rows.slice((page - 1) * pageSize, page * pageSize)
+        return Promise.resolve(listEnvelope(items, { page, page_size: Number(params.page_size ?? 20), total: rows.length }))
+      }
+      return Promise.reject(new Error(`Unexpected GET ${path}`))
+    })
+  }
+
+  it('asks the server for the next page and keeps the reported total', async () => {
+    pagedLoads()
+    const wrapper = await mountAt(CandidateWorkspacePage, '/recruitment/candidates')
+
+    const candidateCalls = () => calls.filter(([path]) => path === '/v1/recruitment/candidates')
+    expect(candidateCalls().at(-1)?.[1]).toMatchObject({ page: 1, page_size: 20 })
+    expect(wrapper.find('[data-testid="candidate-pipeline-pagination"]').exists()).toBe(true)
+
+    wrapper.findComponent({ name: 'ElPagination' }).vm.$emit('current-change', 2)
+    await flushPromises()
+    await flushPromises()
+
+    expect(candidateCalls().at(-1)?.[1]).toMatchObject({ page: 2, page_size: 20 })
+    expect(wrapper.text()).toContain('第二页甲')
+    expect(wrapper.text()).not.toContain('第一页甲')
+    wrapper.unmount()
+  })
+
+  it('resets to the first page when the filters are applied', async () => {
+    pagedLoads()
+    const wrapper = await mountAt(CandidateWorkspacePage, '/recruitment/candidates')
+
+    const candidateCalls = () => calls.filter(([path]) => path === '/v1/recruitment/candidates')
+    wrapper.findComponent({ name: 'ElPagination' }).vm.$emit('current-change', 2)
+    await flushPromises()
+    expect(candidateCalls().at(-1)?.[1]).toMatchObject({ page: 2 })
+
+    await wrapper.get('form[role="search"]').trigger('submit')
+    await flushPromises()
+
+    expect(candidateCalls().at(-1)?.[1]).toMatchObject({ page: 1 })
+    wrapper.unmount()
+  })
+})
+
 describe('candidate pipeline', () => {
   function mockCandidateLoads(rows: () => unknown[], candidates: () => unknown[]) {
     resource.get.mockImplementation((path: string) => {
@@ -464,7 +523,7 @@ describe('candidate pipeline', () => {
 
     expect(resource.get).toHaveBeenLastCalledWith(
       '/v1/recruitment/candidates',
-      expect.objectContaining({ requisition_id: 11, page: 1, page_size: 100 }),
+      expect.objectContaining({ requisition_id: 11, page: 1, page_size: 20 }),
     )
   })
 

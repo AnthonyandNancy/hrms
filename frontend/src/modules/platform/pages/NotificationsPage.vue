@@ -127,6 +127,7 @@ function notificationSummary(item: InboxNotification): string {
   if (item.type === 'CASE_REJECTED') return '你发起的审批被驳回，请查看审批意见。'
   if (item.type === 'CASE_ASSIGNED') return '有审批案例指派给你。'
   if (item.type === 'PAYSLIP_PUBLISHED') return '工资条已发布，可前往工资条页面查看详情。'
+  if (item.type === 'REPORT_READY') return '订阅报表已生成，点击查看按当前权限重算的结果。'
   return '有新的业务通知，请查看关联对象。'
 }
 
@@ -138,6 +139,13 @@ function noticeIdOf(item: InboxNotification): number | null {
 }
 
 function notificationLink(item: InboxNotification): string | null {
+  if (item.type === 'REPORT_READY') {
+    const raw = item.payload.execution_id
+    const executionId = typeof raw === 'number' ? raw : Number(raw)
+    return Number.isSafeInteger(executionId) && executionId > 0
+      ? `/reports?subscription_execution=${executionId}`
+      : null
+  }
   const noticeId = noticeIdOf(item)
   if ((item.type === 'NOTICE_PUBLISHED' || item.type === 'NOTICE_REMINDER') && noticeId !== null) {
     return `/notices?notice=${noticeId}`

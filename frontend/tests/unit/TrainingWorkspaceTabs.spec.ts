@@ -8,6 +8,7 @@ import { defineComponent } from 'vue'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
 import UiPermissionGate from '@/components/UiPermissionGate.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -247,6 +248,28 @@ describe('training nine-tab workspace', () => {
     expect(resource.get).toHaveBeenCalledWith('/v1/training/programs', expect.objectContaining({ as_of: expect.any(String) }))
     expect(resource.get).toHaveBeenCalledWith('/v1/training/sessions', expect.objectContaining({ program_id: 3, as_of: expect.any(String) }))
     expect(wrapper.text()).toContain('合成培训室')
+  })
+
+  it('reloads sessions and enrollments for the chosen session business date', async () => {
+    mockReads()
+
+    const wrapper = await mountAt('/training?tab=enrollments&session=91')
+    await flushPromises()
+
+    const callsTo = (path: string) => resource.get.mock.calls.filter(([called]) => called === path)
+    expect(callsTo('/v1/training/sessions').at(-1)?.[1]).toMatchObject({ program_id: 3, as_of: expect.any(String) })
+    expect(callsTo('/v1/training/enrollments').at(-1)?.[1]).toMatchObject({ session_id: 91, as_of: expect.any(String) })
+
+    const workspacePicker = wrapper.findAllComponents(BusinessDatePicker).find((item) => item.element.closest('.training-workspace__as-of') !== null)
+    expect(workspacePicker).toBeTruthy()
+    workspacePicker!.findComponent({ name: 'ElDatePicker' }).vm.$emit('change', '2028-06-05')
+    await flushPromises()
+    await flushPromises()
+
+    expect(callsTo('/v1/training/sessions').at(-1)?.[1]).toMatchObject({ program_id: 3, as_of: '2028-06-05' })
+    expect(callsTo('/v1/training/enrollments').at(-1)?.[1]).toMatchObject({ session_id: 91, as_of: '2028-06-05' })
+    expect(wrapper.findComponent({ name: 'TrainingEnrollmentPanel' }).props('asOf')).toBe('2028-06-05')
+    wrapper.unmount()
   })
 
   it('opens the session operation drawer from program/session query parameters without a new route', async () => {

@@ -14,6 +14,7 @@ use App\Modules\People\Commands\ResetArchivePeriodsCommand;
 use App\Modules\People\Commands\SeedDemoApproversCommand;
 use App\Modules\People\Commands\SeedPeopleDemoCommand;
 use App\Modules\People\Commands\SeedPeopleWorkflowTemplatesCommand;
+use App\Modules\People\Contracts\ApproverEmploymentDirectory;
 use App\Modules\People\Contracts\AssignmentDirectory;
 use App\Modules\People\Contracts\DepartmentMembershipPort;
 use App\Modules\People\Contracts\DepartmentStaffingDirectory;
@@ -40,6 +41,7 @@ use App\Modules\People\Services\AssignmentDirectoryService;
 use App\Modules\People\Services\ContractLifecycleService;
 use App\Modules\People\Services\DepartmentMembershipService;
 use App\Modules\People\Services\DepartmentStaffingService;
+use App\Modules\People\Services\EloquentApproverEmploymentDirectory;
 use App\Modules\People\Services\EloquentEmploymentArchiveDirectory;
 use App\Modules\People\Services\EloquentNoticeAudienceDirectory;
 use App\Modules\People\Services\EloquentPeopleWorkspaceDirectory;
@@ -114,7 +116,7 @@ final class PeopleServiceProvider extends ServiceProvider
         }
 
         $this->app->bindIf(EmploymentManagerDirectory::class, EloquentEmploymentManagerDirectory::class);
-
+        $this->app->bindIf(ApproverEmploymentDirectory::class, EloquentApproverEmploymentDirectory::class);
     }
 
     public function boot(): void

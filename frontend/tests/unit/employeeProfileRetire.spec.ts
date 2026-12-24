@@ -213,6 +213,21 @@ describe('employee profile retire', () => {
     },
   )
 
+  it('reports a scheduled retirement date instead of claiming the row is already gone', async () => {
+    axiosDelete.mockImplementation(() => {
+      return Promise.resolve({ data: { data: { retired: false, retirement_scheduled: true, retirement_effective_on: '2026-12-10' } } })
+    })
+
+    const wrapper = await mountSection()
+    await wrapper.get('[aria-label="退役教育经历 #61"]').trigger('click')
+    await flushPromises()
+
+    expect(messages.success).toHaveBeenCalledWith(expect.stringContaining('2026-12-10'))
+    expect(messages.success).toHaveBeenCalledWith(expect.stringContaining('生效前仍保留在当前档案'))
+    expect(messages.success).not.toHaveBeenCalledWith(expect.stringContaining('已退役；历史版本仍保留'))
+    wrapper.unmount()
+  })
+
   it('refreshes rather than pretending success when the row is already retired', async () => {
     axiosDelete.mockRejectedValue(
       new ApiError('CONFLICT', 'already retired', {

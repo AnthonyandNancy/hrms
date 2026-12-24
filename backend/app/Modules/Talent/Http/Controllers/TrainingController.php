@@ -232,12 +232,14 @@ final class TrainingController
 
     public function sessions(Request $request): JsonResponse
     {
+        $asOf = $this->asOf($request);
         $items = $this->training->sessions(
             $request->query('program_id') !== null ? (int) $request->query('program_id') : null,
             is_string($request->query('status')) ? $request->query('status') : null,
+            $asOf,
         );
 
-        return $this->projections->ok($this->projection($items, $this->asOf($request)));
+        return $this->projections->ok($this->projection($items, $asOf));
     }
 
     public function storeSession(Request $request): JsonResponse
@@ -284,10 +286,16 @@ final class TrainingController
 
     public function enrollments(Request $request): JsonResponse
     {
+        $asOf = $this->asOf($request);
+
         /** @var \Illuminate\Database\Eloquent\Collection<int, TrainingEnrollment> $rows */
         $rows = TrainingEnrollment::query()
             ->when($request->query('session_id') !== null, fn ($query) => $query->where('session_id', (int) $request->query('session_id')))
             ->when($request->query('employment_id') !== null, fn ($query) => $query->where('employment_id', (int) $request->query('employment_id')))
+            ->whereIn('session_id', TrainingSession::query()
+                ->select('id')
+                ->where('starts_on', '<=', $asOf)
+                ->where('ends_on', '>=', $asOf))
             ->orderByDesc('id')
             ->get();
 
@@ -308,7 +316,7 @@ final class TrainingController
             ];
         })->values()->all();
 
-        return $this->projections->ok($this->projection($items, $this->asOf($request)));
+        return $this->projections->ok($this->projection($items, $asOf));
     }
 
     public function storeEnrollment(Request $request): JsonResponse
