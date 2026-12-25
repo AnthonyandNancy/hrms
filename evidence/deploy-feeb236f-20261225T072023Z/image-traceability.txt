@@ -1,0 +1,20 @@
+=== compose ps ===
+factoryhr-minio-1|minio|minio/minio:latest|running|healthy
+factoryhr-mysql-1|mysql|mysql:8.4|running|healthy
+factoryhr-nginx-1|nginx|factoryhr/frontend:main-feeb236f-20261225T072023Z-cn-deploy|running|healthy
+factoryhr-php-app-1|php-app|factoryhr/php-app:main-feeb236f-20261225T072023Z-cn-deploy|running|healthy
+factoryhr-php-scheduler-1|php-scheduler|factoryhr/php-app:main-feeb236f-20261225T072023Z-cn-deploy|running|healthy
+factoryhr-php-worker-1|php-worker|factoryhr/php-app:main-feeb236f-20261225T072023Z-cn-deploy|running|healthy
+factoryhr-redis-1|redis|redis:7-alpine|running|healthy
+=== built image ids ===
+factoryhr/php-app:main-feeb236f-20261225T072023Z-cn-deploy|sha256:34631955ee69c1f8f432f3aa45058d4a59d0b4070c50dd43e0edb7a8b3146abe
+factoryhr/frontend:main-feeb236f-20261225T072023Z-cn-deploy|sha256:95c726cf4234603a4ef3ea09b2c61d5cb80fd52305db3972c5cb13325e530269
+=== running container image ids ===
+/factoryhr-php-app-1|factoryhr/php-app:main-feeb236f-20261225T072023Z-cn-deploy|sha256:34631955ee69c1f8f432f3aa45058d4a59d0b4070c50dd43e0edb7a8b3146abe
+/factoryhr-php-worker-1|factoryhr/php-app:main-feeb236f-20261225T072023Z-cn-deploy|sha256:34631955ee69c1f8f432f3aa45058d4a59d0b4070c50dd43e0edb7a8b3146abe
+/factoryhr-php-scheduler-1|factoryhr/php-app:main-feeb236f-20261225T072023Z-cn-deploy|sha256:34631955ee69c1f8f432f3aa45058d4a59d0b4070c50dd43e0edb7a8b3146abe
+/factoryhr-nginx-1|factoryhr/frontend:main-feeb236f-20261225T072023Z-cn-deploy|sha256:95c726cf4234603a4ef3ea09b2c61d5cb80fd52305db3972c5cb13325e530269
+=== runtime build metadata ===
+APP_COMMIT=feeb236fe23cd2d9601058e716d24a3aef5d48b2
+SPA_BUILD_SHA=feeb236fe23cd2d9601058e716d24a3aef5d48b2
+APP_BUILD_TIME=2026-12-25T07:20:23Z

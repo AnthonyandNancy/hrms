@@ -1,0 +1,42 @@
+changed_test_files=20
+tests/Contract/OpenApiSchemaContractTest.php
+tests/Feature/Authorization/DynamicAnchorIsolationTest.php
+tests/Feature/Authorization/FeatureAccessVersusRowScopeTest.php
+tests/Feature/IAM/AssignedRunAuthorityTest.php
+tests/Feature/Imports/OrganizationImportHandlersTest.php
+tests/Feature/Lifecycle/ChecklistTerminalStateTest.php
+tests/Feature/Lifecycle/OnboardingEffectTest.php
+tests/Feature/Lifecycle/SecondmentTest.php
+tests/Feature/Organization/PositionApiTest.php
+tests/Feature/Payroll/CorrectionRunTest.php
+tests/Feature/Payroll/PayrollHttpLifecycleTest.php
+tests/Feature/People/CrossLegalEntityTest.php
+tests/Feature/People/EmploymentWriteTest.php
+tests/Feature/People/TermsVersionTest.php
+tests/Feature/Time/Http/TimeEndpointsTest.php
+tests/Feature/Time/LeaveLedgerBalanceTest.php
+tests/Feature/Time/LeavePolicyAndOnBehalfTest.php
+tests/Feature/Time/LeaveWorkflowEffectTest.php
+tests/Unit/Authorization/AllowedActionResolverTest.php
+tests/Unit/Time/LeaveEquationTest.php
+
+PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: D:\code\ai\factoryHR\.worktrees\main-deploy-feeb236f-20261225T072023Z\backend\phpunit.xml
+
+..........................
+OpenApiSchemaContractTest: 0 success-schema violations across 453 operations
+.
+OpenApiSchemaContractTest: 0 error-set violations across 453 operations
+.
+OpenApiSchemaContractTest: 0 capability violations across 453 operations
+...................................  63 / 290 ( 21%)
+............................................................... 126 / 290 ( 43%)
+............................................................... 189 / 290 ( 65%)
+............................................................... 252 / 290 ( 86%)
+......................................                          290 / 290 (100%)
+
+Time: 01:43.021, Memory: 110.00 MB
+
+OK (290 tests, 2162 assertions)

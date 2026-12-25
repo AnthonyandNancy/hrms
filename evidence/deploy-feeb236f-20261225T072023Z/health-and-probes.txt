@@ -1,0 +1,19 @@
+### GET /v1/health
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true},"time":"2026-12-25T07:41:47Z"},"request_id":"01MAP2C6DT2AKDWSG01CP10RPW"}
+HTTP_STATUS=200
+### GET /v1/health/live
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","time":"2026-12-25T07:41:48Z"},"request_id":"01MAP2C6M6QXX2P2KMGM50CB4V"}
+HTTP_STATUS=200
+### GET /v1/health/ready
+{"code":"OK","message":"OK","data":{"status":"ready","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true,"migrations":true,"installation":true,"administrator":true,"app_key":true},"workflow_assignees":"configured","time":"2026-12-25T07:41:48Z"},"request_id":"01MAP2C6T363RSMZM6ED7C3RH6"}
+HTTP_STATUS=200
+### GET /v1/meta
+{"code":"OK","message":"OK","data":{"version":"1.0.0","environment":"local","server_time":"2026-12-25T07:41:48Z","supported_timezones":["UTC","Asia\/Shanghai","Asia\/Singapore","Asia\/Hong_Kong","Asia\/Tokyo"],"api_version":"v1","commit":"feeb236fe23cd2d9601058e716d24a3aef5d48b2","build_time":"2026-12-25T07:20:23Z","spa_build_sha":"feeb236fe23cd2d9601058e716d24a3aef5d48b2"},"request_id":"01MAP2C70A9G59Z364AJ0A1E34"}
+HTTP_STATUS=200
+### GET /up (Accept: application/json)
+{"status":"up"}
+HTTP_STATUS=200
+### GET /up (Accept: text/plain)
+OK
+
+HTTP_STATUS=200

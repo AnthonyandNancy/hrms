@@ -1,0 +1,10 @@
+commit=feeb236fe23cd2d9601058e716d24a3aef5d48b2
+branch=detached
+worktree=/d/code/ai/factoryHR/.worktrees/main-deploy-feeb236f-20261225T072023Z
+git_head=feeb236fe23cd2d9601058e716d24a3aef5d48b2
+tracked_status_lines=0
+staged_diff_exit=0
+tracked_diff_exit=0
+compose_env_present=yes
+backend_env_present=yes
+temp_browser_script_present=no

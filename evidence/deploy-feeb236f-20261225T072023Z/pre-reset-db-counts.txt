@@ -1,0 +1,16 @@
+tables	190
+migrations	137
+migration_batches	1
+users	18
+persons	23
+employments	23
+org_units	9
+assignments	27
+employment_terms	25
+employment_user_links	8
+payroll_runs	3
+cases	21
+employment_archive_periods	0
+notice_publication_intents	0
+report_subscription_executions	0
+company	锦禾人事管理系统	CN	Asia/Shanghai	CNY

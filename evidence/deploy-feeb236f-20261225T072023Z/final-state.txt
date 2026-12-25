@@ -1,0 +1,42 @@
+=== final compose ps ===
+factoryhr-minio-1|minio|minio/minio:latest|running|healthy
+factoryhr-mysql-1|mysql|mysql:8.4|running|healthy
+factoryhr-nginx-1|nginx|factoryhr/frontend:main-feeb236f-20261225T072023Z-cn-deploy|running|healthy
+factoryhr-php-app-1|php-app|factoryhr/php-app:main-feeb236f-20261225T072023Z-cn-deploy|running|healthy
+factoryhr-php-scheduler-1|php-scheduler|factoryhr/php-app:main-feeb236f-20261225T072023Z-cn-deploy|running|healthy
+factoryhr-php-worker-1|php-worker|factoryhr/php-app:main-feeb236f-20261225T072023Z-cn-deploy|running|healthy
+factoryhr-redis-1|redis|redis:7-alpine|running|healthy
+=== image digests ===
+factoryhr/php-app:main-feeb236f-20261225T072023Z-cn-deploy|sha256:34631955ee69c1f8f432f3aa45058d4a59d0b4070c50dd43e0edb7a8b3146abe
+factoryhr/frontend:main-feeb236f-20261225T072023Z-cn-deploy|sha256:95c726cf4234603a4ef3ea09b2c61d5cb80fd52305db3972c5cb13325e530269
+=== final ready ===
+{"code":"OK","message":"OK","data":{"status":"ready","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true,"migrations":true,"installation":true,"administrator":true,"app_key":true},"workflow_assignees":"configured","time":"2026-12-25T07:46:09Z"},"request_id":"01MAP2M5TVX54JPHSD4KCA9FMN"}
+=== final health ===
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true},"time":"2026-12-25T07:46:09Z"},"request_id":"01MAP2M5GT44NPEQ6G1769KJFD"}
+=== final meta ===
+{"code":"OK","message":"OK","data":{"version":"1.0.0","environment":"local","server_time":"2026-12-25T07:46:09Z","supported_timezones":["UTC","Asia\/Shanghai","Asia\/Singapore","Asia\/Hong_Kong","Asia\/Tokyo"],"api_version":"v1","commit":"feeb236fe23cd2d9601058e716d24a3aef5d48b2","build_time":"2026-12-25T07:20:23Z","spa_build_sha":"feeb236fe23cd2d9601058e716d24a3aef5d48b2"},"request_id":"01MAP2M63EZNYQ017WZRZQQMSN"}
+=== final feature flags ===
+feature_flags=export_enabled=0,payroll_enabled=0,recruitment_enabled=0,self_service_enabled=0,time_enabled=0
+iam_pages_table_count=55
+=== main worktree tracked changes ===
+main_staged_count=0
+main_tracked_modified_count=0
+main_untracked_top_count=1
+=== clean worktree check ===
+commit=feeb236fe23cd2d9601058e716d24a3aef5d48b2
+branch=detached
+worktree=/d/code/ai/factoryHR/.worktrees/main-deploy-feeb236f-20261225T072023Z
+git_head=feeb236fe23cd2d9601058e716d24a3aef5d48b2
+tracked_status_lines=0
+staged_diff_exit=0
+tracked_diff_exit=0
+compose_env_present=yes
+backend_env_present=yes
+temp_browser_script_present=no
+=== locks / leftover restore containers ===
+locks=0
+restore_containers=0
+=== git refs ===
+HEAD=feeb236fe23cd2d9601058e716d24a3aef5d48b2
+main=feeb236fe23cd2d9601058e716d24a3aef5d48b2
+origin_main=feeb236fe23cd2d9601058e716d24a3aef5d48b2

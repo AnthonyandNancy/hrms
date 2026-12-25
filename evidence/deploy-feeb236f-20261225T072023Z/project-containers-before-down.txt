@@ -1,0 +1,7 @@
+factoryhr-minio-1|minio|minio/minio:latest|running|healthy
+factoryhr-mysql-1|mysql|mysql:8.4|running|healthy
+factoryhr-nginx-1|nginx|factoryhr/frontend:main-a485129d-20261224T060607Z-cn-deploy|running|healthy
+factoryhr-php-app-1|php-app|factoryhr/php-app:main-a485129d-20261224T060607Z-cn-deploy|running|healthy
+factoryhr-php-scheduler-1|php-scheduler|factoryhr/php-app:main-a485129d-20261224T060607Z-cn-deploy|running|healthy
+factoryhr-php-worker-1|php-worker|factoryhr/php-app:main-a485129d-20261224T060607Z-cn-deploy|running|healthy
+factoryhr-redis-1|redis|redis:7-alpine|running|healthy

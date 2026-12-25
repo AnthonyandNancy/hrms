@@ -1,0 +1,20 @@
+restore_target=mysql:8.4 (--network none), temporary container factoryhr-restore-feeb236f-20261225T072023Z
+backup=backups/deploy/factoryhr-pre-main-feeb236f-20261225T072023Z.sql.gz
+backup_bytes=251638
+backup_sha256=ae07f13a544c8921ebbe0295a02c76cb70c86edcc882f6d914b8f15b3eb9e37e
+tables	190
+migrations	137
+migration_batches	1
+users	18
+persons	23
+employments	23
+org_units	9
+assignments	27
+employment_terms	25
+employment_user_links	8
+payroll_runs	3
+cases	21
+employment_archive_periods	0
+notice_publication_intents	0
+report_subscription_executions	0
+company	锦禾人事管理系统	CN	Asia/Shanghai	CNY

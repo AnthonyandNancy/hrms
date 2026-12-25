@@ -1,0 +1,5 @@
+text_files_scanned=50
+secret_samples=6
+secret_sample_names=APP_KEY,DB_PASSWORD,MYSQL_ROOT_PASSWORD,MINIO_ROOT_PASSWORD,DEMO_SEED_PASSWORD,ADMIN_PASSWORD
+pattern_samples=2
+hits=0

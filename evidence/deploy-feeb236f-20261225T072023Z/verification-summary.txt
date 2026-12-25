@@ -1,0 +1,90 @@
+Deployment: factoryhr
+Verified: 2026-12-25T07:46Z
+URL: http://localhost:5180
+
+Code
+- Branch: main (HEAD == main == origin/main)
+- Git HEAD: feeb236fe23cd2d9601058e716d24a3aef5d48b2
+- Git subject: fix: 修复健康检查与数据范围解析逻辑
+- main advanced since the previous deployment (a485129d) by one commit: feeb236f (the fix commit; also carries R25 audit evidence/docs).
+- Release tag: main-feeb236f-20261225T072023Z-cn-deploy
+- Build time: 2026-12-25T07:20:23Z
+- Source: clean detached worktree of main (.worktrees/main-deploy-feeb236f-20261225T072023Z, tracked diff 0); main worktree has no staged or tracked changes and only the untracked evidence directory for this deployment.
+- Deployed images:
+  - factoryhr/php-app:main-feeb236f-20261225T072023Z-cn-deploy sha256:34631955ee69c1f8f432f3aa45058d4a59d0b4070c50dd43e0edb7a8b3146abe
+  - factoryhr/frontend:main-feeb236f-20261225T072023Z-cn-deploy sha256:95c726cf4234603a4ef3ea09b2c61d5cb80fd52305db3972c5cb13325e530269
+- php-app, php-worker, php-scheduler and nginx all run the same image IDs listed above.
+- /v1/meta commit and spa_build_sha both equal feeb236fe23cd2d9601058e716d24a3aef5d48b2; build_time=2026-12-25T07:20:23Z.
+
+Database reset
+- Pre-reset database backup taken and restored successfully in an isolated temporary mysql:8.4 container (--network none, removed afterwards).
+  - Backup: backups/deploy/factoryhr-pre-main-feeb236f-20261225T072023Z.sql.gz
+  - Size: 251638 bytes
+  - SHA-256: ae07f13a544c8921ebbe0295a02c76cb70c86edcc882f6d914b8f15b3eb9e37e
+  - Pre-reset source counts: tables=190, migrations=137, migration_batches=1, users=18, persons=23, employments=23, org_units=9, assignments=27, employment_terms=25, employment_user_links=8, payroll_runs=3, cases=21, employment_archive_periods=0, notice_publication_intents=0, report_subscription_executions=0, company=锦禾人事管理系统|CN|Asia/Shanghai|CNY.
+  - Restore verification matched every listed count and the company row.
+- Env backup: backups/deploy/compose.env.pre-main-feeb236f-20261225T072023Z.bak
+  - SHA-256: e0667b7de2f0722803338a3ccfab4fc52ade8ba799bf42b3c459fbd1817f8409
+- Removed old factoryhr stack, network and all 4 project volumes (factoryhr_mysql-data, factoryhr_app-storage, factoryhr_minio-data, factoryhr_redis-data); all four confirmed ABSENT before fresh install.
+- Fresh install ran through deploy/scripts/docker_up.sh (production reference baseline, not --demo):
+  - Database preflight: FRESH_EMPTY; Laravel write PDO matched the verified MySQL target.
+  - Migrations: 137 (all batch 1); tables: 190.
+  - Company: 锦禾人事管理系统 | CN | Asia/Shanghai | CNY.
+  - Root org: FACTORYHR-HQ | 锦禾人事管理系统总部 | COMPANY | INSTALL.
+  - Administrator: demo.admin | ACTIVE | is_privileged=1.
+
+Seed data
+- 9 seed commands exited 0:
+  1. iam:seed-demo
+  2. people:seed-demo
+  3. talent:seed-demo
+  4. time:seed-demo -> employees=6 missing=0 annual_type=1
+  5. people:seed-demo-approvers --as-of=2026-12-25 (initial) -> user=3 linked=0 already=1 skipped=0
+  6. demo:seed --live --json -> 6/6 domains APPLIED, deferred=[] (organizations 8 rows; people/assignments/terms/leave_openings/payroll_ytd 12 rows each)
+  7. people:seed-demo-approvers --as-of=2026-12-25 (post-import) -> user=3 linked=3 already=1 skipped=0
+  8. time:seed-demo (post-import, idempotent) -> employees=0 missing=0 annual_type=1
+  9. payroll:seed-parameters --year=2026 --approved-by=1 -> 9 synthetic DEMO-2026-V1 statutory rows (is_demo=1)
+- Final database state:
+  - tables=190, migrations=137, migration_batches=1
+  - users=7, persons=18, employments=18, org_units=8, assignments=20, employment_terms=18
+  - leave_accounts=18, leave_ledger_entries=18, stg_leave_openings=12, payroll_ytd=12
+  - employment_user_links=7 (7 active: 4 DEMO_SEED/IDENTITY + 3 DEMO_APPROVER_SEED/WORKFLOW_APPROVER)
+  - iam_ui_permissions=141, statutory_parameters=9 (all DEMO-2026-V1, is_demo=1)
+  - payroll_runs=0, cases=0, employment_archive_periods=0, notice_publication_intents=0, report_subscription_executions=0
+  - 6 DEMO employees (DEMO-0001..DEMO-0006) each have 7200 minutes DEMO_OPENING annual leave; the 12 imported employees have 57600 minutes total MIGRATION_OPENING.
+  - multi_link_employments=0; current_gen_active_user_role_dups=0; historical_role_generations_preserved=1.
+  - Feature flags all 0: export_enabled, payroll_enabled, recruitment_enabled, self_service_enabled, time_enabled.
+  - Schema checks present: report_subscription_executions table; retirement_effective_on columns (4 tables); payroll_runs.active_run_slot; employment_user_links.link_purpose.
+  - Latest migration: 2026_12_23_230100_create_report_subscription_executions.
+
+Verification
+- 7/7 Compose services running and healthy.
+- /v1/health: db/cache/storage=true; /v1/health/live: OK; /v1/health/ready: status=ready with migrations/installation/administrator/app_key=true and workflow_assignees=configured (confirmed again at final check).
+- /up: JSON {"status":"up"} with Accept: application/json and text OK with Accept: text/plain, both HTTP 200.
+- smoke.sh: 7/7 PASS (base URL http://127.0.0.1:5180, --expect-commit matched feeb236f...).
+- PHP code parity: OK php-app, php-worker and php-scheduler run identical application code.
+- Migration traceability: source=137, running php-app image=137 (file list match), database=137; latest source/database migration 2026_12_23_230100_create_report_subscription_executions.
+- Authenticated API: demo.admin login HTTP 200 with CSRF token present; /v1/me 200 with roles SUPER_ADMIN,SYSTEM_ADMIN and company 锦禾人事管理系统; /v1/system/pages 200 (55 items with page_size=100; iam_pages table also 55); /v1/employees 200 (18 items); missing-CSRF PUT /v1/platform/features/time_enabled returned 419 CSRF_FAILED and time_enabled stayed 0; logout 200; post-logout /v1/me returned 401 UNAUTHENTICATED.
+- Backend targeted suites (20 changed test files from a485129d..feeb236f): 290 tests / 2162 assertions PASS.
+- Frontend targeted unit tests (7 changed spec files): 205 tests PASS.
+- Frontend pnpm typecheck PASS; pnpm lint PASS.
+- capability:audit OK (49 existing non-blocking negative-test manifest warnings).
+- arch:test Module boundaries OK (scanned 954 module PHP files; 7 existing non-blocking warnings).
+- OpenAPI lint OK (353 paths, 453 operations, 3.1.0); Redocly validation valid (19 warnings).
+- Real Chromium (headless Playwright, temporary script removed after run):
+  - Login page title 登录 · HRMS; login HTTP 200; redirect to http://localhost:5180/dashboard.
+  - Dashboard title 首页看板 · HRMS; metrics 7/7; company and build SHA rendered; transient pre-login toast cleared and no session-expired alert on dashboard; screenshot captured.
+  - Employees page /hr/employees: title 员工列表 · HRMS; 18 visible employee rows (DEMO-0001 张伟 etc.); screenshot captured.
+  - Notices page /notices: title 公告列表 · HRMS; 公告工作台 loaded; screenshot captured.
+  - pageErrors=0; consoleErrors=1 (the expected pre-login GET /v1/me 401 bootstrap response); consoleWarnings=0.
+
+Known issues / not run
+- demo:verify remains 15 PASS / 1 FAIL (exit 1): only organizations reconciles reports {"count":-1}. All 8 org units exist; this is the pre-existing reconciliation issue where the installer reuses the root org while reconciliation counts only MIGRATION-source rows. It is not caused by this clean deploy or seed run.
+- deploy/scripts/tests/docker_up_guard_test.sh was NOT RUN this round (the Windows Git Bash guard test had probe/timeout issues in the previous deployment). The real first-install path via deploy/scripts/docker_up.sh did complete successfully.
+- Full gate:all, full backend/frontend suites, pint/phpstan and the Playwright e2e suite were NOT RUN for this deployment verification; only the targeted checks listed above are reported as PASS.
+- Observation (pre-existing, not changed): opening /login triggers an unauthenticated GET /v1/me 401 and a transient "登录状态已失效" toast; the toast clears automatically and does not affect login or dashboard data.
+
+Backups and artifacts
+- Evidence directory: evidence/deploy-feeb236f-20261225T072023Z/ (53 files; sensitive scan covered 50 text files against 6 secret samples and 2 TOTP patterns with 0 hits)
+- Backups are under backups/deploy/ and were not committed.
+- No application code was changed, committed, or pushed by this deployment task.
